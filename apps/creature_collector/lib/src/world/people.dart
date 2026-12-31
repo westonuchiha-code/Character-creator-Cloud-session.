@@ -44,7 +44,10 @@ class Someone {
   }
 }
 
-/// Your partner, on the very way you went.
+/// Whom a monster walks behind: where they are and how fast they go.
+typedef Leader = ({double x, double y, double z, double speed});
+
+/// A monster behind you or your rival, on the very way they went.
 class Follower {
   Follower(this.kind, this.x, this.y, this.z, this.facing);
 
@@ -70,7 +73,7 @@ class Follower {
     hidden = true;
   }
 
-  void advance(double dt, Walker you) {
+  void advance(double dt, Leader you) {
     final last = _way.isEmpty ? (x, y, z) : _way.last;
     if (_far(last, (you.x, you.y, you.z)) > 0.05) {
       _way.add((you.x, you.y, you.z));

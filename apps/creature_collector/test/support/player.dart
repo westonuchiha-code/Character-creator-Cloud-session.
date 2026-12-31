@@ -36,6 +36,9 @@ class Read extends Do {}
 class Pick extends Do {
   Pick(this.word);
   final String word;
+
+  /// The question it answers (the next one is not its own).
+  Box? of;
 }
 
 /// Puts a name together.
@@ -141,7 +144,8 @@ class Player {
         }
       case Pick():
         final b = w.box;
-        if (b is! Choosing) {
+        now.of ??= b;
+        if (b is! Choosing || !identical(b, now.of)) {
           _next();
           break;
         }

@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadKeys, isGameButtonKey;
 
+import '../battle/monsters.dart' show partners;
+import '../scene/battle_view.dart';
 import '../scene/world_view.dart';
 import '../world/boxes.dart';
 import 'hud.dart';
@@ -81,10 +83,11 @@ class PlayPageState extends State<PlayPage> {
       _hud = await Hud.load(widget.file);
       if (_android) touch = await TouchControls.load(widget.file);
       final view = await WorldView.load(widget.file);
+      final arena = await BattleView.load(widget.file, partners);
       if (!mounted) return;
       _pad.start();
       view.world.begin();
-      setState(() => session = Session(view));
+      setState(() => session = Session(view, arena));
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
@@ -132,7 +135,10 @@ class PlayPageState extends State<PlayPage> {
     }
     _tapped = null;
     _next = false;
+    final before = s.battle;
     s.advance(dt, asked);
+    // (Another scene to draw.)
+    if (!identical(before, s.battle)) setState(() {});
     _tick.value++;
   }
 

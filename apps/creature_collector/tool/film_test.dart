@@ -64,6 +64,9 @@ final scenes = <String, List<Do> Function()>{
   ],
   // With no partner yet, up the track out of town.
   'edge': () => [Go(-2, -10), Go(-1, -20, run: true), Read(), Rest(1)],
+  // On the way out your rival's fight, and the end.
+  for (final k in partners)
+    'rival-$k': () => [Go(0, 1.6), Go(0, 3), Read(), Rest(1000)],
   // Picking a partner, and out with it.
   for (final (i, k) in partners.indexed)
     'partner-$k': () => [
@@ -149,7 +152,12 @@ void main() {
     final renderer = GpuRenderer();
     final view = await WorldView.load(exported);
     view.world.clock.set(hour, 0);
-    final s = Session(view);
+    final s = Session(
+      view,
+      scene.startsWith('rival')
+          ? await BattleView.load(exported, partners)
+          : null,
+    );
     final player = Player(
       view.world,
       (scenes[scene] ?? scenes[scene.split('-').first]!)(),
@@ -188,6 +196,16 @@ void main() {
         ..story.momCalled = true
         ..goTo('lab_inside', 'start_0');
     }
+    if (scene.startsWith('rival-')) {
+      final mine = scene.split('-').last;
+      view.world
+        ..story.you = 'Nico'
+        ..story.rival = 'Dex'
+        ..story.momCalled = true
+        ..goTo('lab_inside', 'start_0')
+        ..you.z = 0.6
+        ..picked(mine);
+    }
     if (scene == 'town') {
       view.world
         ..story.momCalled = true
@@ -203,7 +221,7 @@ void main() {
     };
     var most = 0;
     for (var f = 0; f < (from + length) * fps; f++) {
-      if (player.done || (s.battle?.done ?? false)) {
+      if (player.done || (scene.startsWith('battle') && s.battle!.done)) {
         // ignore: avoid_print
         print(
           'done, $most triangles at most, at ${(f / fps).toStringAsFixed(1)} s',

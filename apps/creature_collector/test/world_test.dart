@@ -135,6 +135,8 @@ void main() {
       ...clockStopped,
       ...phoneFirst,
       ...offer, ...notYet, ...goodLuck, ...stopThere, //
+      ...rivalStops, ...rivalSendsOut, youSendOut, ...youWon, ...youLost, //
+      ...rivalLost, ...rivalWon, ...rivalLeaves, ...theEnd, //
       ...rivalBefore, ...rivalWaits, ...rivalPicks, //
       for (final place in things.values)
         for (final pages in place.values) ...pages,
@@ -236,6 +238,8 @@ void main() {
         [for (final k in partners) k == mine || k == beats(mine) ? null : k],
       );
       // It comes along, and out through the door with you.
+      // (Your rival's fight is tried in rival_test.dart.)
+      w.story.won = true;
       run(w, [Go(0, 1.6), Go(0, 4), Rest(1)]);
       expect(w.place.id, 'town');
       expect(w.follower!.hidden, true);

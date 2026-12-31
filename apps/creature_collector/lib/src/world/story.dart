@@ -17,6 +17,9 @@ class Story {
 
   /// The monsters you and your rival took (null: none yet).
   String? partner, rivals;
+
+  /// Your rival has fought you: whether you won (null: not yet).
+  bool? won;
 }
 
 const readyNames = ['Max', 'Cole', 'Ray'];
@@ -39,6 +42,23 @@ const notYet = ['Professor: Go on, {you}. Which one will it be?'];
 const rivalWaits = ['{rival}: Go ahead and pick. I can wait.'];
 const rivalBefore = ['{rival}: The professor called me in too.'];
 const rivalPicks = ["{rival}: Then I'll take this one."];
+const rivalStops = [
+  '{rival}: Hold on, {you}!',
+  "{rival}: Let's find out who picked the better one. Come on!",
+];
+const rivalSendsOut = [
+  '{rival} wants to fight!',
+  '{rival} sends out {theirs}!',
+];
+const youSendOut = 'Go, {mine}!';
+const youWon = ['You beat {rival}!'];
+const youLost = ['{rival} won the fight.'];
+const rivalLost = ['{rival}: What? No way! I picked the wrong one!'];
+const rivalWon = ['{rival}: Yes! I knew I picked the right one!'];
+const rivalLeaves = [
+  "{rival}: I'm going to make mine even stronger. See you around, {you}!",
+];
+const theEnd = ['This is the end of the demo.', 'Thank you for playing!'];
 const goodLuck = ['Professor: Take good care of each other.'];
 
 /// At the edge of town with no partner.

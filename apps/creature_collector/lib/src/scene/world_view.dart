@@ -166,15 +166,21 @@ class WorldView {
 
   void _partners(double dt) {
     for (final (i, k) in partners.indexed) {
-      final m = _monsters[k]!, f = world.follower;
-      final yours = f?.kind == k;
-      final here = yours ? !f!.hidden : _shown!.id == 'lab_inside';
+      final m = _monsters[k]!, his = world.rivalsOwn;
+      final f = world.follower?.kind == k
+          ? world.follower
+          : (his?.kind == k ? his : null);
+      final inLab = _shown!.id == 'lab_inside';
+      // (The one your rival left with is gone.)
+      final here = f == null
+          ? inLab && world.story.rivals != k
+          : (f == his ? inLab : !f.hidden);
       if (here != scene.root.children.contains(m.root)) {
         _shows(m.root, here);
         here ? m.cling(_effects) : m.letGo();
       }
       if (!here) continue;
-      if (!yours) {
+      if (f == null) {
         final t = _shown!.thing('$partnerSpot${i + 1}')!;
         m
           ..x = t.x
@@ -187,7 +193,7 @@ class WorldView {
       }
       // At the gait that suits its hurry.
       var gait = 'idle';
-      if (f!.speed > 0.05) {
+      if (f.speed > 0.05) {
         for (final g in const ['walk', 'trot', 'run']) {
           final c = m.clips[g];
           if (c == null || c.pace <= 0) continue;

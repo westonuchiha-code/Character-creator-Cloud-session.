@@ -7,16 +7,23 @@ import 'dart:ui' show Size;
 
 import 'package:engine3d/engine3d.dart' show Camera, Scene;
 
+import '../battle/battle.dart';
+import '../battle/monsters.dart';
 import '../scene/battle_camera.dart' show Part;
+import '../scene/battle_view.dart';
 import '../scene/world_view.dart';
 import '../world/boxes.dart';
+import '../world/story.dart';
 import '../world/world.dart';
 import 'battle_play.dart';
 import 'input.dart';
 
 class Session {
-  Session(this.view);
+  Session(this.view, [this.arena]);
   final WorldView view;
+
+  /// Where the fights are shown.
+  final BattleView? arena;
   World get world => view.world;
 
   /// The fight going on (null: none).
@@ -25,12 +32,35 @@ class Session {
   Scene get scene => battle?.view.scene ?? view.scene;
   Camera get camera => battle?.view.camera ?? view.camera;
 
-  double get black => battle?.black ?? world.black;
+  double get black =>
+      battle == null ? world.black : math.max(battle!.black, _gone);
+
+  /// How dark it is again after the fight.
+  double _gone = 0;
 
   /// The picture's shape, wide over high.
   void shape(Size size, List<Part> Function() boxes) {
     view.aspect = size.width / size.height;
+    _boxes = boxes;
     battle?.view.frame(view.aspect, boxes());
+  }
+
+  List<Part> Function() _boxes = () => const [];
+
+  void _fight(String mine, String theirs) {
+    final a = arena!..frame(view.aspect, _boxes());
+    _gone = 0;
+    battle = BattlePlay(
+      a,
+      Battle(Monster(mine, 5), Monster(theirs, 5)),
+      opening: [
+        for (final l in rivalSendsOut) world.named(l),
+        world.named(youSendOut),
+      ],
+      closing: (won) => [
+        for (final l in won ? youWon : youLost) world.named(l),
+      ],
+    );
   }
 
   double time = 0;
@@ -72,9 +102,14 @@ class Session {
     _was = a;
     if (battle case final b?) {
       b.advance(dt, wish, sideways: right ? 1 : (left ? -1 : 0));
+      if (world.fight != null && b.done && (_gone += dt / 0.5) >= 1) {
+        world.fought(won: b.battle.won == Side.mine);
+        battle = null;
+      }
       return;
     }
     world.advance(dt, wish);
+    if (world.fight case (final mine, final theirs)?) _fight(mine, theirs);
     view.advance(dt);
   }
 }

@@ -44,6 +44,14 @@ class Wish {
 class World {
   World(this.places, {GameClock? clock, this.walks = 1.5, this.runs = 3.6})
     : clock = clock ?? GameClock() {
+    _arrange();
+  }
+
+  /// Everything as it is at the very start.
+  void _arrange() {
+    story = Story();
+    follower = rivalsOwn = null;
+    people.clear();
     _stand('home_bedroom', 'start_0');
     final lab = places['lab_inside'];
     if (lab != null) {
@@ -60,6 +68,29 @@ class World {
 
   /// Your partner behind you (null: you have none yet).
   Follower? follower;
+
+  /// Your rival's behind them.
+  Follower? rivalsOwn;
+
+  /// The fight that is on: your monster and theirs (null: none). Whoever
+  /// shows it says how it ended with [fought].
+  (String, String)? fight;
+
+  void fought({required bool won}) {
+    story.won = won;
+    fight = null;
+    _dark = false;
+    black = 1;
+  }
+
+  Leader get _lead => (x: you.x, y: you.y, z: you.z, speed: you.speed);
+
+  /// What the others say, with the names picked.
+  String named(String t) => t
+      .replaceAll('{you}', story.you)
+      .replaceAll('{rival}', story.rival)
+      .replaceAll('{mine}', kinds[story.partner]?.name ?? '')
+      .replaceAll('{theirs}', kinds[story.rivals]?.name ?? '');
 
   /// What happens by itself, one after the other: each until it says so.
   final _acts = <bool Function(double dt)>[];
@@ -113,7 +144,7 @@ class World {
   late Walker you;
   Box? box;
 
-  final story = Story();
+  var story = Story();
 
   /// How long the phone has been ringing (null: it is not).
   double? ringing;
@@ -157,10 +188,8 @@ class World {
   /// Puts you in place [id] at its spot [at], as it is.
   void goTo(String id, String at) => _stand(id, at);
 
-  void say(List<String> pages, {void Function()? then}) => box = Saying([
-    for (final p in pages)
-      p.replaceAll('{you}', story.you).replaceAll('{rival}', story.rival),
-  ], then: then);
+  void say(List<String> pages, {void Function()? then}) =>
+      box = Saying([for (final p in pages) named(p)], then: then);
 
   void advance(double dt, Wish w) {
     if (_going case final (String, String) to?) {
@@ -182,6 +211,9 @@ class World {
     regarding = null;
     if (_acts.isNotEmpty) {
       you.speed = 0;
+      follower?.advance(dt, _lead);
+      final r = _who('rival');
+      rivalsOwn?.advance(dt, (x: r.x, y: r.y, z: r.z, speed: r.speed));
       if (_acts.first(dt)) _acts.removeAt(0);
       return;
     }
@@ -192,8 +224,8 @@ class World {
     }
     you.advance(dt, w.x, w.z, run: w.run);
     _apart();
-    follower?.advance(dt, you);
-    if (_edge()) return;
+    follower?.advance(dt, _lead);
+    if (_edge() || _challenge()) return;
     _doors();
   }
 
@@ -300,6 +332,74 @@ class World {
     return true;
   }
 
+  /// On your way out of the lab with your partner: your rival's fight, and
+  /// the end.
+  bool _challenge() {
+    if (place.id != 'lab_inside' || story.rivals == null) return false;
+    if (story.won != null || you.z < 2.1 || you.x.abs() > 1.6) return false;
+    final r = _who('rival'), lab = place;
+    final x = you.x, z = you.z;
+    you.speed = 0;
+    _do(() => _watched = r);
+    _say([rivalStops.first]);
+    _acts
+      ..add((dt) => r.goTo(r.x, 1.1, dt, walks, lab))
+      ..add((dt) => r.goTo(x - 1.1, z - 0.5, dt, walks, lab))
+      ..add((dt) {
+        you.facing = Walker.turned(
+          you.facing,
+          math.atan2(r.x - you.x, r.z - you.z),
+          dt * 10,
+        );
+        return r.turnTo(x, z, dt);
+      });
+    _do(() => _watched = null);
+    _say([rivalStops.last]);
+    _darken(0.5);
+    _do(() => fight = (story.partner!, story.rivals!));
+    _acts.add((dt) => fight == null);
+    _do(() => say(story.won! ? rivalLost : rivalWon));
+    _say(rivalLeaves);
+    // Round you and out, their monster behind them.
+    _acts
+      ..add((dt) => r.goTo(x - 1.1, 3.2, dt, walks, lab))
+      ..add((dt) => r.goTo(0, 3.9, dt, walks, lab));
+    _do(() {
+      r.place = '';
+      rivalsOwn = null;
+    });
+    var waited = 0.0;
+    _acts.add((dt) => (waited += dt) > 0.8);
+    _darken(1.2);
+    _say(theEnd);
+    _do(() {
+      _arrange();
+      begin();
+    });
+    return true;
+  }
+
+  /// As it is once both have picked: for tests and films from there.
+  void picked(String mine) {
+    final lab = places['lab_inside']!, r = _who('rival'), his = beats(mine);
+    final t = lab.thing('$partnerSpot${partners.indexOf(his) + 1}')!;
+    story
+      ..offered = true
+      ..partner = mine
+      ..rivals = his;
+    follower = Follower(mine, you.x, you.y, you.z, you.facing)..hidden = true;
+    rivalsOwn = Follower(his, t.x, t.top, t.z, 0);
+    r
+      ..x = t.x
+      ..z = t.z + 0.85
+      ..facing = math.pi;
+  }
+
+  void _darken(double seconds) {
+    _do(() => _dark = true);
+    _acts.add((dt) => (black = math.min(1, black + dt / seconds)) == 1);
+  }
+
   /// Walks you towards ([x], [z]). False: there, or no further.
   bool _walkYou(double x, double z, double dt) {
     final dx = x - you.x, dz = z - you.z;
@@ -352,7 +452,10 @@ class World {
       ..add((dt) => r.goTo(r.x, 1.5, dt, walks, lab))
       ..add((dt) => r.goTo(to.x, 1.5, dt, walks, lab))
       ..add((dt) => r.goTo(to.x, to.z + 0.85, dt, walks, lab));
-    _do(() => story.rivals = his);
+    _do(() {
+      story.rivals = his;
+      rivalsOwn = Follower(his, to.x, to.y, to.z, 0);
+    });
     _say(['{rival} got the ${kinds[his]!.name}!']);
     _do(() => _watched = null);
     _say(goodLuck);

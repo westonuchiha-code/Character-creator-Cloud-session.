@@ -26,7 +26,8 @@ speaks.
    south of the lane face away from the camera.
 5. Names at the very start, then picking a partner, who follows you. **Done.**
    Leaving town without one brings the professor, who takes you to the lab.
-6. The rival's fight. The end.
+6. The rival's fight on your way out of the lab, and the end. **Done.** Win or
+   lose the opening goes on; then it starts over from the names.
 
 Later, not now: tall grass and catching, levels and evolving, other Wardens,
 the gym, bag, shop, healing, storage, journal, saving.
@@ -65,7 +66,6 @@ the gym, bag, shop, healing, storage, journal, saving.
   phone you stand and nod, seen from behind.
 - There is no lab coat for the realistic people: the professor's is a suit
   jacket in white.
-- The one your rival took stays by them on its panel until the fight is built.
 - The rival's fight is fought in the lab, in the clear floor by the door.
 - The wall clock's hands are painted on its face, so it cannot show the time
   that was set.
