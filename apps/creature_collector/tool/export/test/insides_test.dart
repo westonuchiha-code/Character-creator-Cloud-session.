@@ -150,10 +150,17 @@ void main() {
           if (m.kind == MarkKind.bed) continue;
           final c = _cell(d, m.x, m.z);
           // (Someone sitting: on a seat, with a way to it.)
-          if (m.kind == MarkKind.npc && _seat(d, c)) {
-            final (x, z) = c;
+          final seat = m.kind == MarkKind.npc ? _seat(d, c) : null;
+          if (seat != null) {
             expect(
-              [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)].any(from),
+              [
+                for (final (x, z) in objectCells(seat)) ...[
+                  (x + 1, z),
+                  (x - 1, z),
+                  (x, z + 1),
+                  (x, z - 1),
+                ],
+              ].any(from),
               isTrue,
               reason: 'the seat at ${m.x} ${m.z} is cut off',
             );
@@ -167,12 +174,14 @@ void main() {
   }
 }
 
-/// Whether something to sit on stands in cell [c].
-bool _seat(RoomDesign d, (int, int) c) => d.objects.any(
-  (o) =>
-      roomObjectType(o.type)!.tags.seats.isNotEmpty &&
-      objectCells(o).contains(c),
-);
+/// What there is to sit on in cell [c] (null: nothing).
+PlacedObject? _seat(RoomDesign d, (int, int) c) => d.objects
+    .where(
+      (o) =>
+          roomObjectType(o.type)!.tags.seats.isNotEmpty &&
+          objectCells(o).contains(c),
+    )
+    .firstOrNull;
 
 (int, int) _cell(RoomDesign d, double x, double z) => (
   ((x + d.widthM / 2) * 2).floor().clamp(0, d.width - 1),
