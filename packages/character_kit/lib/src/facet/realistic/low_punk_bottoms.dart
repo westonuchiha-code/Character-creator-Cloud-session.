@@ -673,9 +673,9 @@ final lowPunkBottoms = <LowPart>[
     ],
   ),
   LowPart(
-    id: 'low_jeans_scrawl',
+    id: 'low_trousers_scrawl',
     slot: PartSlot.bottom,
-    label: 'Wide jeans, painted all over',
+    label: 'Wide trousers, painted all over',
     cut: LowBottomCut(LowLegCuts.wide, rise: 0.02),
     paint: LowBottomPaint(
       const LowTrousers(
@@ -765,6 +765,7 @@ final lowPunkBottoms = <LowPart>[
         fade: 1,
         stack: 0.4,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF6A90BC,
@@ -804,6 +805,7 @@ final lowPunkBottoms = <LowPart>[
         fade: 0.5,
         folds: 0.4,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF24242A,
