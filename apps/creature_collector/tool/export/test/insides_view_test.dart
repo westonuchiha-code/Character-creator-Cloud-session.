@@ -21,28 +21,91 @@ final _rooms = <String, (RoomDesign Function(), List<(Vector3, Vector3)>)>{
   'bedroom': (
     homeBedroom,
     [
-      (Vector3(2.9, 2.1, 1.3), Vector3(-1.6, 0.5, -2.2)),
-      (Vector3(-3.0, 2.1, 1.4), Vector3(2.6, 0.5, -1.2)),
-      (Vector3(-2.9, 2.2, -1.2), Vector3(1.8, 0, 2.7)),
+      (Vector3(-0.6, 2, 2.3), Vector3(-1.8, 0.5, -2.4)),
+      (Vector3(-3.0, 2, 1.8), Vector3(3, 0.5, -1.6)),
+      (Vector3(1.5, 2, -2), Vector3(-2, 0.3, 2.6)),
       (Vector3(0, 8.6, 0.02), Vector3(0, 0, 0)),
     ],
   ),
   'downstairs': (
     homeDownstairs,
     [
-      (Vector3(1.6, 2.3, 3.2), Vector3(-3.6, 1.0, -2.0)),
-      (Vector3(-1.6, 2.3, 2.4), Vector3(4.0, 0.7, -2.4)),
-      (Vector3(1.6, 2.4, -2.2), Vector3(-2.6, 0.6, 2.6)),
+      (Vector3(-0.2, 2.3, 3.6), Vector3(0.6, 0.9, -2)),
+      (Vector3(1.6, 2.2, 3.0), Vector3(-4.2, 0.7, -1)),
+      (Vector3(-1.6, 2.2, 2.6), Vector3(4.4, 0.8, -2)),
       (Vector3(0, 11.5, 0.02), Vector3(0, 0, 0)),
     ],
   ),
   'lab': (
     labInside,
     [
-      (Vector3(2.4, 2.4, 3.7), Vector3(-2.4, 0.9, -2.8)),
-      (Vector3(-2.4, 2.4, 3.7), Vector3(3.2, 0.9, -2.6)),
-      (Vector3(1.8, 2.6, -2.4), Vector3(-3.4, 0.4, 3.4)),
+      (Vector3(0.4, 2.4, 3.9), Vector3(0, 0.9, -2.8)),
+      (Vector3(2.6, 2.3, 3.6), Vector3(-4.6, 0.8, -0.6)),
+      (Vector3(-2.6, 2.3, 3.6), Vector3(4.8, 0.8, -0.4)),
       (Vector3(0, 12, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
+  'rival': (
+    rivalHouse,
+    [
+      (Vector3(0.2, 2.3, 3.6), Vector3(-0.6, 0.9, -2)),
+      (Vector3(-1.6, 2.2, 3.0), Vector3(4.2, 0.7, -1)),
+      (Vector3(1.6, 2.2, 2.6), Vector3(-4.4, 0.8, -2)),
+      (Vector3(0, 11.5, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
+  'rival_bed': (
+    rivalBedroom,
+    [
+      (Vector3(0.6, 2, 2.3), Vector3(1.8, 0.5, -2.4)),
+      (Vector3(3.0, 2, 1.8), Vector3(-3.0, 0.5, -1.6)),
+      (Vector3(-1.5, 2, -2), Vector3(2.0, 0.3, 2.6)),
+      (Vector3(0, 8.6, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
+  'gamer': (
+    gamerHouse,
+    [
+      (Vector3(-1.8, 2.0, 1.4), Vector3(2.8, 0.6, -0.5)),
+      (Vector3(3.2, 2.0, 1.2), Vector3(-1.6, 0.6, -0.8)),
+      (Vector3(1.2, 1.9, 1.5), Vector3(3.2, 0.7, -1.2)),
+      (Vector3(0, 8, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
+  'couple': (
+    coupleHouse,
+    [
+      (Vector3(-1.0, 2.1, 2.6), Vector3(2.6, 0.6, -1.6)),
+      (Vector3(2.2, 2.1, 2.2), Vector3(-3.0, 0.7, -1.2)),
+      (Vector3(-3.2, 2.1, 2.4), Vector3(1.6, 1.0, -2.6)),
+      (Vector3(0, 12.5, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
+  'neighbour': (
+    neighbourHouse,
+    [
+      // (In at the door, from behind; then each side.)
+      (Vector3(0.4, 2.2, 3.1), Vector3(-0.1, 0.8, -1.6)),
+      (Vector3(1.6, 1.9, 2.4), Vector3(-4, 0.7, -1.4)),
+      (Vector3(-1.8, 1.9, 2.4), Vector3(4, 0.7, -1.4)),
+    ],
+  ),
+  'couple_bed': (
+    coupleBedroom,
+    [
+      (Vector3(-2.2, 1.9, 2.3), Vector3(0.8, 0.5, -1.8)),
+      (Vector3(2.8, 1.9, 0.6), Vector3(-2.2, 0.5, -0.8)),
+      (Vector3(-2.6, 1.9, -1.6), Vector3(1.8, 0.4, 1.6)),
+      (Vector3(0, 9, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
+  'store': (
+    cornerStore,
+    [
+      (Vector3(-0.6, 2.1, 3.7), Vector3(1.4, 1.0, -1.6)),
+      (Vector3(0.8, 2.1, 3.6), Vector3(-3.0, 0.8, -1.4)),
+      (Vector3(-0.2, 2.1, -2.8), Vector3(2.0, 0.8, 3.4)),
+      (Vector3(0, 11, 0.02), Vector3(0, 0, 0)),
     ],
   ),
 };
@@ -53,14 +116,18 @@ void main() {
     expect(await GpuRenderer.prepare(), isTrue);
     for (final MapEntry(key: name, value: (make, looks)) in _rooms.entries) {
       if (_only.isNotEmpty && name != _only) continue;
+      final d = make();
+      // (A room that names a dark look is seen dark, but not so dark that
+      // the picture shows nothing.)
+      final dark = d.lighting == 'tvRoom';
       final view = await instantiateRoom(
-        buildRoomModel(make(), look: FacetLook.clean),
+        buildRoomModel(d, look: FacetLook.clean),
       );
       final s = Scene(
         sky: 0xFF101214,
-        ambient: 0xFF6E6E70,
+        ambient: dark ? 0xFF343640 : 0xFF6E6E70,
         sunDirection: Vector3(-0.4, -0.7, -0.6),
-        sunColor: 0xFF55534E,
+        sunColor: dark ? 0xFF14161C : 0xFF55534E,
         fogNear: 200,
         fogFar: 400,
       )..root.add(view.root);
@@ -89,6 +156,10 @@ void main() {
             height: _h,
           );
         }
+        // (Each one by itself too.)
+        final one = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('$_out/${name}_${i + 1}.png')
+            .writeAsBytesSync(one!.buffer.asUint8List());
         c.drawImage(
           img,
           ui.Offset(i % 2 * (_w + 8.0), i ~/ 2 * (_h + 8.0)),

@@ -255,7 +255,8 @@ class RoomOptions extends EveryOption<RoomAt> {
           c.lining != d.lining ||
           c.logicPick != d.thing ||
           c.platform != d.platform ||
-          c.chosenMark != d.mark,
+          c.chosenMark != d.mark ||
+          c.showStyle != null,
     );
   }
 

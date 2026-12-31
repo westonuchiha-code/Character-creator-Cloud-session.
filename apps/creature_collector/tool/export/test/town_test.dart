@@ -3,6 +3,7 @@
 // at the lake.
 import 'dart:math' as math;
 
+import 'package:export_assets/insides.dart';
 import 'package:export_assets/town.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
@@ -25,6 +26,18 @@ void main() {
     expect(fixed.buildings.length, d.buildings.length);
     expect(fixed.objects.length, d.objects.length);
     expect(fixed.paths.length, townWays.length + townBeyond.length);
+  });
+
+  test('no shop in the first town: every building but the lab is a home, '
+      'and each has its inside', () {
+    // (The lab and the gamer's house keep their bags of rubbish.)
+    const shop = ['sfPostBox', 'sfBinSquare'];
+    expect(d.objects.where((o) => shop.contains(o.type)), isEmpty);
+    final insideNames = {for (final make in insides.values) make().name};
+    for (final b in d.buildings) {
+      expect(b.sign, isFalse, reason: b.id);
+      expect(insideNames, contains(b.rooms['door']), reason: b.id);
+    }
   });
 
   test('nothing stands on a way', () {

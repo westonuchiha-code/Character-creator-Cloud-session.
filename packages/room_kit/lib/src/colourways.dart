@@ -49,6 +49,9 @@ import 'street_objects.dart'
         winterColourways,
         winterSlots;
 import 'catalogue.dart';
+import 'real_home.dart' show realHomeColourways, realHomeSlots;
+import 'real_lab.dart' show realLabColourways, realLabSlots;
+import 'real_store.dart' show realStoreColourways, realStoreSlots;
 import 'road_signs.dart' show roadSignColourways, roadSignSlots;
 import 'photo_tiles.dart';
 import 'pack_art.dart' show to15;
@@ -66,7 +69,16 @@ const colourSlots = ['body', 'trim', 'accent', 'fabric', 'metal'];
 /// is turned to the slot's colour from its own commonest colour, kept as
 /// a texture of its own ([paintedTexture]).
 class ColourSlot {
-  const ColourSlot(this.name, this.colours, {this.textures = const {}});
+  const ColourSlot(
+    this.name,
+    this.colours, {
+    this.textures = const {},
+    this.lit = const {},
+  });
+
+  /// The slot's colours on lit parts (a cloth shade with its lamp on):
+  /// these glow in the slot's new colour. Any other light keeps its own.
+  final Set<int> lit;
   final String name;
   final List<int> colours;
   final Set<String> textures;
@@ -369,6 +381,8 @@ bool _paintable(ShapePart p) =>
 
 final _greyTexes = <String, bool>{};
 bool _greyTex(String id) => _greyTexes[id] ??= () {
+  // (What a realistic thing is made of: near white, its wear brown.)
+  if (id.startsWith('rl_')) return true;
   final t = roomTextures[id];
   if (t == null) return false;
   for (final c in t.pixels) {
@@ -448,6 +462,9 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (roadSignSlots[t.id] case final own?) return own;
   if (beachSlots[t.id] case final own?) return own;
   if (winterSlots[t.id] case final own?) return own;
+  if (realHomeSlots[t.id] case final own?) return own;
+  if (realLabSlots[t.id] case final own?) return own;
+  if (realStoreSlots[t.id] case final own?) return own;
   final area = <int, double>{};
   for (final p in t.shape().parts) {
     if (!_paintable(p)) continue;
@@ -593,6 +610,15 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
   if (winterColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
+  if (realHomeColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (realStoreColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (realLabColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
   if (colourSlotsOf(t).isEmpty) return const [originalColourway];
   var h = 0;
   for (final c in t.id.codeUnits) {
@@ -636,10 +662,13 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
   final k = t.shape();
   final w = colourwayOf(t, id);
   if (w.isOriginal) return k;
-  final slotOf = <int, ColourSlot>{};
+  final slotOf = <int, ColourSlot>{}, litSlotOf = <int, ColourSlot>{};
   for (final s in colourSlotsOf(t)) {
     for (final c in s.colours) {
       slotOf[c] = s;
+    }
+    for (final c in s.lit) {
+      litSlotOf[c] = s;
     }
   }
   final out = ShapeKit()..moving.addAll(k.moving);
@@ -676,7 +705,11 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
       );
       continue;
     }
-    final s = _paintable(p) ? slotOf[p.colour] : null;
+    final s = _paintable(p)
+        ? slotOf[p.colour]
+        : p.lit || p.group == 'glow'
+        ? litSlotOf[p.colour]
+        : null;
     final to = s == null ? null : w.colours[s.name];
     if (s != null &&
         w.clear.contains(s.name) &&

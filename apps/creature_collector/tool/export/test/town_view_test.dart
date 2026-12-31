@@ -29,6 +29,7 @@ const _far = String.fromEnvironment('FAR', defaultValue: '85');
 const views = {
   'lane': ((-41.0, 3.4), (-14.0, -3.0)),
   'square': ((5.0, 7.6), (-8.0, -8.0)),
+  'neighbour': ((-1.5, 3.0), (-9.5, -10.0)),
   'grass': ((2.0, -21.0), (-2.0, -46.0)),
   'lake': ((19.5, 9.0), (28.0, 24.0)),
   'lab': ((19.0, -1.0), (28.0, -19.0)),
@@ -176,7 +177,7 @@ void main() {
         ('Your house', -23.0, 12.0),
         ("Rival's house", -3.5, 14.5),
         ("Gamer's house", -30.0, -15.0),
-        ('Corner store', -9.0, -19.0),
+        ("Neighbour's", -9.0, -11.5),
         ("Old couple's", 13.5, -10.5),
         ('The lab', 28.0, -33.0),
         ('The dark lake', 28.0, 33.0),

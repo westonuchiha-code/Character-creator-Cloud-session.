@@ -50,6 +50,7 @@ import 'road_signs.dart' show roadSignTextures;
 import 'photo_tiles.dart' show photoTextures;
 import 'dungeon_finishes.dart' show dungeonTextures;
 import 'pond_objects.dart' show pondTextures;
+import 'real_art.dart' show realTextures;
 import 'snow_ground.dart' show icePixels, snowCapPixels;
 import 'skater_graphics.dart';
 import 'street_objects.dart' show scrapTextures;
@@ -436,6 +437,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...dungeonTextures,
   // The road signs' (road_signs.dart).
   ...roadSignTextures,
+  // The realistic style's own things' (real_art.dart).
+  ...realTextures,
   // Snow lying on things and icicles (snow_ground.dart, snow_build.dart).
   'snow': RoomTexture.made('snow', 64, 64, snowCapPixels),
   'ice': RoomTexture.made('ice', 16, 16, icePixels),

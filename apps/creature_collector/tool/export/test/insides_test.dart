@@ -20,14 +20,45 @@ const _named = <String, List<String>>{
     'bookshelf', 'wardrobe', 'dresser_radio',
   ],
   'home_downstairs': [
-    'phone', 'tv', 'kitchen', 'fridge', 'kettle', 'table', 'radio', //
-    'cabinet', 'notice_board', 'sofa',
+    'phone', 'tv', 'kitchen', 'stove', 'fridge', 'kettle', 'table', //
+    'radio', 'cabinet', 'notice_board', 'sofa', 'bookshelf',
   ],
   'lab_inside': [
     'partner_1', 'partner_2', 'partner_3', 'computer', 'whiteboard', //
     'tube_1', 'tube_2', 'tube_3', 'tube_4', 'tube_5', 'tube_6', //
-    'cage_1', 'cage_2', 'cage_3', 'control_panel', 'scope',
+    'cage_1', 'cage_2', 'cage_3', 'control_panel', 'bench', 'generator',
   ],
+  'rival_house': [
+    'sewing_machine', 'sewing_chair', 'table', 'table_chair_1', 'tv', //
+    'kitchen', 'stove', 'fridge', 'cabinet', 'bookshelf', 'clock', 'sofa',
+  ],
+  'rival_bedroom': [
+    'bed', 'clock', 'tv', 'console', 'gamepad', 'computer', 'poster', //
+    'bookshelf', 'wardrobe', 'empty_cage',
+  ],
+  'gamer_house': [
+    'tv', 'console', 'gamepad', 'beanbag', 'rat_cage', 'fridge', //
+    'bed', 'computer', 'monitor', 'rubbish', 'tapes', 'lamp',
+  ],
+  'neighbour_house': [
+    'table', 'table_chair_1', 'table_chair_2', 'table_chair_3', //
+    'table_chair_4', 'bowl_1', 'sofa', 'stove', 'sink', 'fridge', //
+    'cabinet', 'bookshelf_1', 'clock_1',
+  ],
+  'couple_house': [
+    'armchair_1', 'armchair_2', 'tv', 'table', 'clock_1', 'clock_2', //
+    'stove', 'sink', 'fridge', 'cabinet',
+  ],
+  'couple_bedroom': ['bed', 'radio', 'wardrobe', 'dresser', 'clock'],
+};
+
+/// How many places for people each room has.
+const _people = {
+  'lab_inside': 4,
+  'rival_house': 1,
+  'gamer_house': 1,
+  'couple_house': 2,
+  'neighbour_house': 1,
 };
 
 void main() {
@@ -36,13 +67,50 @@ void main() {
     final all = {town.name, for (final make in insides.values) make().name};
     expect(all, hasLength(insides.length + 1));
     final inward = {for (final b in town.buildings) ...b.rooms.values};
-    expect(inward, {homeDownstairs().name, labInside().name});
+    expect(inward, {
+      homeDownstairs().name,
+      labInside().name,
+      rivalHouse().name,
+      gamerHouse().name,
+      coupleHouse().name,
+      neighbourHouse().name,
+    });
     for (final make in insides.values) {
       final outs = make().marks.where((m) => m.kind == MarkKind.exit);
       expect(outs, isNotEmpty);
       for (final m in outs) {
         expect(all, contains(m.to));
       }
+    }
+  });
+
+  test('the first town has no shop: its houses are only homes', () {
+    const shop = ['reCheckout', 'reShelves', 'reMagRack', 'twCheckout'];
+    for (final make in insides.values) {
+      final d = make();
+      expect(d.objects.where((o) => shop.contains(o.type)), isEmpty);
+      expect(
+        d.marks.map((m) => m.kind).toSet().difference({
+          MarkKind.start, MarkKind.exit, MarkKind.npc, MarkKind.bed, //
+        }),
+        isEmpty,
+      );
+    }
+  });
+
+  test('a room kept for later is whole, and in no town', () {
+    final inward = {
+      for (final b in firstTown().buildings) ...b.rooms.values,
+      for (final make in insides.values)
+        for (final m in make().marks) m.to,
+    };
+    for (final MapEntry(key: name, value: make) in keptInsides.entries) {
+      final d = make(), r = repairRoom(d);
+      expect(insides, isNot(contains(name)));
+      expect(inward, isNot(contains(d.name)));
+      expect(r.objects.length, d.objects.length);
+      expect(r.openings.length, d.openings.length);
+      expect(exportRoomGlb(d, look: FacetLook.clean), isNotEmpty);
     }
   });
 
@@ -64,7 +132,8 @@ void main() {
         expect(r.objects.length, d.objects.length);
         expect(r.openings.length, d.openings.length);
         expect(r.marks.length, d.marks.length);
-        expect(r.decks.length + r.pits.length, name == 'lab_inside' ? 0 : 1);
+        final floors = ['home', 'couple', 'rival'].any(name.startsWith);
+        expect(r.decks.length + r.pits.length, floors ? 1 : 0);
         for (final k in r.decks) {
           expect(k.stairs, hasLength(1));
         }
@@ -73,29 +142,66 @@ void main() {
         }
       });
 
+      test(
+        'a monster as big as a person can walk beside you from the door',
+        () {
+          final (_, open) = _open(d);
+          final m = d.marks.firstWhere((m) => m.kind == MarkKind.exit);
+          final (x, z) = _cell(d, m.x, m.z);
+          // (Two metres square clear within a few steps of the way in.)
+          var room = false;
+          for (var i = x - 6; i <= x + 3; i++) {
+            for (var j = z - 7; j <= z; j++) {
+              room |= [
+                for (var a = 0; a < 4; a++)
+                  for (var b = 0; b < 4; b++) (i + a, j + b),
+              ].every(open.contains);
+            }
+          }
+          if (!name.endsWith('bedroom')) expect(room, isTrue);
+        },
+      );
+
       test('its things are in the file by name', () {
         for (final id in _named[name]!) {
           expect(nodes, contains('obj_$id'));
         }
-        if (name == 'home_bedroom') {
+        for (final o in d.objects.where((o) => o.type == 'hmWallClock')) {
           for (final hand in ['hour', 'minute', 'second']) {
-            expect(nodes, contains('clock_${hand}Hand'));
+            expect(nodes, contains('${o.id}_${hand}Hand'));
           }
         }
       });
 
       test('its marks are in the file, and can be stood on', () {
         expect(nodes.keys, containsAll(['mark_start_0', 'mark_exit_0']));
-        if (name == 'lab_inside') {
-          expect(
-            nodes.keys,
-            containsAll([for (var i = 0; i < 4; i++) 'mark_npc_$i']),
-          );
-        }
+        final people = d.marks.where((m) => m.kind == MarkKind.npc).length;
+        expect(people, _people[name] ?? 0);
+        expect(
+          nodes.keys,
+          containsAll([for (var i = 0; i < people; i++) 'mark_npc_$i']),
+        );
         final (from, open) = _open(d);
         for (final m in d.marks) {
           if (m.kind == MarkKind.bed) continue;
           final c = _cell(d, m.x, m.z);
+          // (Someone sitting: on a seat, with a way to it.)
+          final seat = m.kind == MarkKind.npc ? _seat(d, c) : null;
+          if (seat != null) {
+            expect(
+              [
+                for (final (x, z) in objectCells(seat)) ...[
+                  (x + 1, z),
+                  (x - 1, z),
+                  (x, z + 1),
+                  (x, z - 1),
+                ],
+              ].any(from),
+              isTrue,
+              reason: 'the seat at ${m.x} ${m.z} is cut off',
+            );
+            continue;
+          }
           expect(open, contains(c), reason: '${m.kind.name} at ${m.x} ${m.z}');
           expect(from(c), isTrue, reason: '${m.kind.name} is cut off');
         }
@@ -103,6 +209,15 @@ void main() {
     });
   }
 }
+
+/// What there is to sit on in cell [c] (null: nothing).
+PlacedObject? _seat(RoomDesign d, (int, int) c) => d.objects
+    .where(
+      (o) =>
+          roomObjectType(o.type)!.tags.seats.isNotEmpty &&
+          objectCells(o).contains(c),
+    )
+    .firstOrNull;
 
 (int, int) _cell(RoomDesign d, double x, double z) => (
   ((x + d.widthM / 2) * 2).floor().clamp(0, d.width - 1),

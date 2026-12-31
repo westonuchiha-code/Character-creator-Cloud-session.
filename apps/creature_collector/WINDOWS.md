@@ -12,7 +12,6 @@ door. Heights are above that floor. Every building has one front door.
 | Arched, two panes | 1.2 m, 0.9 to 2.2 m | `arch`: 1.0 m, 0.75 to 2.1 m | Near: narrower, sill 15 cm lower |
 | Round | 0.9 m, 1.15 to 2.05 m | `round`: 1.0 m, 1.05 to 2.05 m | Near: 10 cm bigger |
 | Long, on a curved wall | 0.9 to 2.0 m high | none | No: rooms have straight walls only |
-| Shop glass, on a curved wall | 0.55 to 2.6 m high | none | No |
 
 ## Building by building
 
@@ -32,11 +31,7 @@ door. Heights are above that floor. Every building has one front door.
 | Old couple's | ground (only one) | about 8, all round | long, curved |
 | Gamer's house | ground | front 2, back 2 | square |
 | | first, second | front 2, back 2 on each; ends bare | round |
-| Corner store | ground, front | 1 by the glass door, under the awning | shop glass, flat |
-| | ground, back | 1 | square |
-| | ground, round ends | the whole of both ends | shop glass, curved |
-| | upstairs | front 2, back 2 | round |
-| | upstairs, round ends | round both ends | long, curved |
+| Neighbour's house | ground (only one) | about 8, all round | long, curved |
 
 ## What is on them
 
@@ -52,4 +47,4 @@ The door fades to black, and the inside is its own full-size room.
 | The lab | blinds, some dark or dirty glass; over half lit |
 | Old couple's | pale curtains and a glow, nearly all lit |
 | Gamer's house | dirty glass and blinds, dark; one lit at the front, one floor up |
-| Corner store | the shop's own glass all lit; curtains and blinds upstairs, half lit |
+| Neighbour's house | rust curtains, dark glass and a glow, half of them lit |

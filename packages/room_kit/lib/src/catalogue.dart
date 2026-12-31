@@ -20,6 +20,9 @@ import 'bakery_objects.dart';
 import 'adventure_props.dart';
 import 'bunker_props.dart';
 import 'range_props.dart';
+import 'real_home.dart';
+import 'real_lab.dart';
+import 'real_store.dart';
 import 'grave_props.dart';
 import 'hall_props.dart';
 import 'lab_props.dart';
@@ -996,6 +999,24 @@ class ShapeKit {
   void movable(String name, Movable m) => moving[name] = m;
 }
 
+/// The style an object is made in, so that a person or a game can tell
+/// which belong together. One more style is one more line here: the Room
+/// Creator, the catalogue and the files take it from this list.
+///
+/// Not the look a room is shown in ([RoomStyle]): that changes what
+/// everything in it is made of, this is how the thing itself was made.
+enum ObjectStyle {
+  /// For the anime characters: simple shapes, bright colours.
+  cartoon('Cartoon'),
+
+  /// For the non-anime characters: real proportions, muted colours, wear,
+  /// as a console game of the early 2000s had them.
+  realistic('Realistic');
+
+  const ObjectStyle(this.label);
+  final String label;
+}
+
 /// An object of the catalogue: its id and name, its group in the picture
 /// grid, its footprint in cells ([w] across, [d] deep, unturned), its
 /// height, whether it can stand on a surface ([small]) or lies under
@@ -1014,8 +1035,19 @@ class RoomObjectType {
     this.mount = RoomMount.floor,
     this.tags = const RoomTags(),
     this.crown,
+    this.style = ObjectStyle.cartoon,
+    this.versionOf,
   });
   final String id, label, group;
+
+  /// The style it is made in.
+  final ObjectStyle style;
+
+  /// The object of another style that this is a version of (the id of the
+  /// cartoon stove a realistic one stands beside; null: none).
+  final String? versionOf;
+
+  bool get isRealistic => style == ObjectStyle.realistic;
   final int w, d;
 
   /// A tree's crown, reaching over more ground than its trunk's
@@ -1042,6 +1074,38 @@ class RoomObjectType {
 
   /// The footprint in cells after [turn] quarter turns.
   (int, int) footprint(int turn) => turn.isOdd ? (d, w) : (w, d);
+}
+
+/// The objects that are the same thing as [t] in another style, by
+/// style (a stove's cartoon one and its realistic one).
+Map<ObjectStyle, List<RoomObjectType>> otherStylesOf(RoomObjectType t) =>
+    _otherStyles[t.id] ??= () {
+      final first = t.versionOf ?? t.id;
+      final out = <ObjectStyle, List<RoomObjectType>>{};
+      for (final o in roomObjects) {
+        if (o.style == t.style || (o.versionOf ?? o.id) != first) continue;
+        (out[o.style] ??= []).add(o);
+      }
+      return out;
+    }();
+final _otherStyles = <String, Map<ObjectStyle, List<RoomObjectType>>>{};
+
+/// [t]'s style for a file: `style`, and `otherStyles` (style to object
+/// ids) where the same thing is there in another. (Nothing for an Item
+/// Creator item, a car or a moving platform: they are not of a style.)
+Map<String, Object?> objectStyleJson(RoomObjectType t) {
+  if (isItemType(t.id) || isCarType(t.id) || isPlatformType(t.id)) {
+    return const {};
+  }
+  final others = otherStylesOf(t);
+  return {
+    'style': t.style.name,
+    if (others.isNotEmpty)
+      'otherStyles': {
+        for (final e in others.entries)
+          e.key.name: [for (final o in e.value) o.id],
+      },
+  };
 }
 
 /// The ground a tree's crown reaches over ([x0]..[x1] by [z0]..[z1],
@@ -1427,6 +1491,11 @@ final roomObjects = <RoomObjectType>[
   ...industrialObjects,
   // The scrapyard's heaps, made of the Car Creator's parts.
   ...scrapObjects,
+  // The realistic style's own ([ObjectStyle.realistic]): a house's, a
+  // laboratory's, a store's.
+  ...realHomeObjects,
+  ...realLabObjects,
+  ...realStoreObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's

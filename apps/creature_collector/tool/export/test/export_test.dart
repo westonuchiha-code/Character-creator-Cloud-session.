@@ -64,6 +64,13 @@ const touchKinds = [
   'touch_stick', 'touch_stick_knob', 'touch_button_big', 'touch_pause', //
 ];
 
+/// The rooms one can go into (the other houses stay locked until their
+/// people are made).
+const openRooms = [
+  'home_bedroom', 'home_downstairs', 'lab_inside', //
+  'rival_house', 'rival_bedroom',
+];
+
 void main() {
   const only = String.fromEnvironment('ONLY');
   final out = Directory('../../assets/exports')..createSync(recursive: true);
@@ -80,7 +87,8 @@ void main() {
   }
 
   write('town', 'town', () => exportRoomGlb(firstTown(), look: look));
-  for (final MapEntry(key: id, value: make) in insides.entries) {
+  for (final id in openRooms) {
+    final make = insides[id]!;
     write(id, 'insides', () => exportRoomGlb(make(), look: look));
   }
   for (final MapEntry(key: id, value: (design, moves)) in people.entries) {

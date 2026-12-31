@@ -880,7 +880,7 @@ class RoomDesign {
 
   /// The most doors and windows in a small room, and in the biggest
   /// ([openingCap]: one more for every 8 cells of wall over 96).
-  static const maxOpenings = 8, maxOpeningsBig = 32;
+  static const maxOpenings = 12, maxOpeningsBig = 32;
 
   /// The most decks, and a fence's heights (0: none).
   static const maxDecks = 24;

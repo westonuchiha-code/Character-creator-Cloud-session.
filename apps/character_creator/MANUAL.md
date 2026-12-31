@@ -3046,10 +3046,32 @@ Place: it rides along the nearest wall. Each door has settings: which way it
 **Shutters** (down, half up, up). **Open passage** and **Open archway** are
 doorways with nothing in them (3 cells wide): a bare hole through the wall
 in the wall's own finish, for caves, ruins and sewers; nothing opens or
-locks. A small room takes 8 doors and windows; a big one up to 32.
+locks. A small room takes 12 doors and windows; a big one up to 32.
 
 ### Objects
 
+- **Style**: which objects **Add** shows: **All**, **Cartoon** (simple
+  shapes and bright colours, for the anime characters) or **Realistic**
+  (real proportions, calm colours and wear, for the non-anime ones; their
+  names end in "(realistic)"). Any object goes in any room, and both
+  styles can stand together. This is how a thing was made; the room's
+  **Look** (Room page) changes what everything in it is painted with.
+  Realistic ones look their best in a Realistic room.
+  - Realistic so far: an old tube TV (off, on with a late film, or static),
+    an old gas stove whose oven opens, a round-shouldered old fridge whose
+    door opens, an iron bed, a sewing machine on its table, a wooden
+    table and chair, a small table lamp and a standard lamp (lit, each shade glows
+    in its own colour), a kitchen sink with a curtain under it, a sofa and
+    an armchair, a wardrobe with a mirror in its door (it opens) and a
+    parlour plant. For a laboratory: an upright glass tank with a lit
+    panel behind the water (lit, dark; what you stand in it shows as a
+    shape against the light), a desk with an oscilloscope, meters, a
+    microscope and test tubes, a diesel generator, a small wire cage and
+    a rat's cage with a wheel (both go on a table or the floor, their
+    doors open). For a store: shelves of plain goods, a magazine rack, a
+    counter with an old crank register (its drawer opens) and a crate of
+    fruit. Each has calm colourways of its own; the labels and covers are
+    drawn pictures without words.
 - **Add**: a picture grid of every object (furniture, electronics, kitchen,
   bathroom, office, arcade cabinets, fun-park rides, plants, decals and
   posters, logic things like switches, levers, keys and notes...). Pick one

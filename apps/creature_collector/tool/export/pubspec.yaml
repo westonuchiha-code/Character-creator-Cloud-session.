@@ -13,6 +13,7 @@ dependencies:
   room_kit: {path: "../../../../packages/room_kit"}
   vfx_kit: {path: "../../../../packages/vfx_kit"}
 dev_dependencies:
+  character_creator: {path: "../../../character_creator"}
   flutter_test: {sdk: flutter}
 flutter:
   uses-material-design: false

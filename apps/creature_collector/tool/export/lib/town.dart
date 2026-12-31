@@ -41,7 +41,7 @@ enum TownPlace {
   lab('The lab'),
   couple("Old couple's house"),
   gamer("Gamer's house"),
-  store('Corner store');
+  neighbour("Neighbour's house");
 
   const TownPlace(this.label);
   final String label;
@@ -58,7 +58,7 @@ final townLayout = [
   SetDown(labBlock, 28, -19),
   SetDown(coupleBlock, 13, -7),
   SetDown(gamerBlock, -30, -8),
-  SetDown(storeBlock, -9, -8),
+  SetDown(neighbourBlock, -9, -8, dice: 57, throws: (156, 39)),
   const SetDown(lakeBlock, 26, 14),
   const SetDown(woodsWestBlock, -46, 4),
   const SetDown(woodsEastBlock, -46, 4),
@@ -173,6 +173,18 @@ double _trackAt(TownWay way, double z) {
 RoomDesign firstTown() {
   var rnd = math.Random(41);
   double jitter(double by) => (rnd.nextDouble() - 0.5) * 2 * by;
+  // [set]'s own dice for [lay] if it has some, the town's thrown on.
+  void withDice(SetDown set, int throws, void Function() lay) {
+    if (set.dice == null) return lay();
+    final town = rnd;
+    rnd = math.Random(set.dice! + throws);
+    lay();
+    rnd = town;
+    for (var i = 0; i < throws; i++) {
+      rnd.nextInt(1 << 26);
+    }
+  }
+
   final (lakeX, lakeZ, lakeWide, lakeLong) = lake;
   var d = RoomDesign(
     name: 'First town',
@@ -307,10 +319,20 @@ RoomDesign firstTown() {
     }
   }
   // (The land under each way is its own ground, so it shows no gap.)
-  for (final w in townWays) {
-    for (var i = 0; i < 2; i++) {
-      stroke(TerrainTool.paint, w.line, w.wide / 2 + 0.5, 9, ground: w.ground);
-    }
+  for (final s in townLayout) {
+    withDice(s, s.throws.$1, () {
+      for (final w in s.ways) {
+        for (var i = 0; i < 2; i++) {
+          stroke(
+            TerrainTool.paint,
+            w.line,
+            w.wide / 2 + 0.5,
+            9,
+            ground: w.ground,
+          );
+        }
+      }
+    });
   }
   for (final s in townLayout.where((s) => s.block.square > 0)) {
     for (var i = 0; i < 5; i++) {
@@ -483,21 +505,23 @@ RoomDesign firstTown() {
   // What must stand just where its block has it, then what grows about.
   for (final must in const [true, false]) {
     for (final s in townLayout) {
-      for (final o in s.block.things.where((o) => o.must == must)) {
-        final ok = put(
-          o.type,
-          s.x + o.x,
-          s.z + o.z,
-          turn: o.turn,
-          spread: o.spread,
-          dry: o.dry,
-          off: must ? -99 : 0.2,
-          colours: o.colours,
-        );
-        if (must && !ok) {
-          throw StateError('${s.block.id}: ${o.type} does not go there');
+      withDice(s, must ? 0 : s.throws.$2, () {
+        for (final o in s.block.things.where((o) => o.must == must)) {
+          final ok = put(
+            o.type,
+            s.x + o.x,
+            s.z + o.z,
+            turn: o.turn,
+            spread: o.spread,
+            dry: o.dry,
+            off: must ? -99 : 0.2,
+            colours: o.colours,
+          );
+          if (must && !ok) {
+            throw StateError('${s.block.id}: ${o.type} does not go there');
+          }
         }
-      }
+      });
     }
   }
 
