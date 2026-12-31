@@ -92,6 +92,22 @@ void main() {
     expect(w.place.id, 'home_bedroom');
   }, skip: haveExports ? false : noExports);
 
+  test('you never speak', () {
+    final all = [
+      ...momsCall,
+      ...clockStopped,
+      ...phoneFirst,
+      for (final place in things.values)
+        for (final pages in place.values) ...pages,
+    ];
+    final yours = RegExp(r"^You:|(^|[^\w'])(I|I'm|I'll|I've|my|me)([^\w']|$)");
+    // (Mom may say what she likes, and the computer's message is in quotes.)
+    expect(
+      all.where((t) => !t.startsWith('Mom:') && yours.hasMatch(t)),
+      isEmpty,
+    );
+  });
+
   test('down the stairs the phone rings, and it is Mom', () {
     final w = World(places)..story.clockSet = true;
     run(w, [Go(-1.5, 1.2), Go(-1.6, 2.4), Go(-0.7, 2.5), Rest(1)]);

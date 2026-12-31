@@ -64,12 +64,7 @@ class WorldView {
     if (!identical(w.place, _shown)) _show(w.place);
     you
       ..stand(p.x, p.y, p.z, p.facing)
-      ..advance(
-        dt,
-        speed: p.speed,
-        move: w.calling ? 'listenNod' : 'idle',
-        talking: w.speaking,
-      );
+      ..advance(dt, speed: p.speed, move: w.calling ? 'listenNod' : 'idle');
     _ring();
     _follow(dt);
     _effects.advance(dt, camera);

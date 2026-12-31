@@ -58,12 +58,6 @@ class World {
   /// On the telephone.
   bool calling = false;
 
-  /// You are the one speaking.
-  bool get speaking => switch (box) {
-    final Saying b => !b.whole && b.page.startsWith('You:'),
-    _ => false,
-  };
-
   /// How black the picture is, 0 to 1.
   double black = 1;
   (String, String)? _going;

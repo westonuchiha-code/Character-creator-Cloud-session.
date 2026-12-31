@@ -10,6 +10,9 @@ out on the PlayStation 1"; "the main thing is to get all the mechanics
 there"; "foundational so it could potentially be expanded into something
 larger". No added story.
 
+How it plays, rule by rule: HOW_IT_PLAYS.md. The player's character never
+speaks.
+
 ## Steps
 1. Bedroom: walk, look at things, set the clock. **Done.**
 2. Battles: the rules (**done**, `lib/src/battle`), then the battle screen.

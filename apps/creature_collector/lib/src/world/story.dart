@@ -1,4 +1,5 @@
 /// How far the story has come, and what is said on the way. Pure Dart.
+/// You never speak: others talk, and the rest is plain description.
 library;
 
 class Story {
@@ -10,17 +11,14 @@ class Story {
 }
 
 const clockStopped = [
-  'The clock on the wall has stopped. Better set it first.',
+  'The clock on the wall has stopped. It has to be set first.',
 ];
-const phoneFirst = ['The phone is ringing. Better answer it first.'];
+const phoneFirst = ['The phone is ringing.'];
 
 const momsCall = [
-  'You: Hello?',
   "Mom: Hi, honey! It's Mom.",
   "Mom: Today's the day! You start as a Warden.",
-  'You: I know. I hardly slept.',
-  "Mom: That's just nerves. Everybody has them on a first day.",
+  "Mom: Nervous? Everybody is on a first day.",
   'Mom: Go see the professor and get your partner.',
   "Mom: You'll do great, honey.",
-  'You: Thanks, Mom.',
 ];

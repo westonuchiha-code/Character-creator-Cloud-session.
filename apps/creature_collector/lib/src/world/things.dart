@@ -4,7 +4,7 @@ library;
 
 const things = <String, Map<String, List<String>>>{
   'home_bedroom': {
-    'bed': ["Your bed. It's still warm.", 'No. Not today.'],
+    'bed': ["Your bed. It's still warm."],
     'bed_lamp': ['The lamp is on. You left it on all night.'],
     'tv': [
       'The TV is on.',
@@ -33,19 +33,19 @@ const things = <String, Map<String, List<String>>>{
       'A cooking show. She says to leave it in for four hours.',
     ],
     'radio': ["It's off. It hums a little anyway."],
-    'kitchen': ["Last night's dishes. They can wait."],
+    'kitchen': ["Last night's dishes."],
     'kettle': ["It's still hot. You've had three cups already."],
     'fridge': ['Milk, eggs, and half a pizza.', 'Breakfast, if you like.'],
     'jar_shelf': ['Jam from Mom. Every jar has a date on it.'],
     'table': ['A table for four. You use the one chair.'],
     'mug': ['Cold coffee.'],
     'cabinet': ['The good plates. They came with the house.'],
-    'bin': ['Full. You should take it out later.'],
+    'bin': ["It's full."],
     'notice_board': [
       'Bills, a bus schedule, and a note in your own writing:',
       '"FIRST DAY. DON\'T BE LATE."',
     ],
-    'sofa': ['If you sit down now you will never get up.'],
+    'sofa': ['A soft old sofa. It is hard to get up from.'],
     'armchair': ['A good chair. It was the first thing you bought.'],
     'floor_lamp': ['A lamp.'],
   },
