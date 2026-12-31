@@ -23,6 +23,7 @@ class LowHairLook {
     this.sweep = 0,
     this.wisp = 0.5,
     this.picture,
+    this.sleek = 0,
   });
   final LowStrands strands;
 
@@ -56,6 +57,11 @@ class LowHairLook {
   /// hair over the brow is swept to one side, and how much of each cut end
   /// is loose thin strands (0-1).
   final double sweep, wisp;
+
+  /// More than 0: a plain haircut without a painted picture has smooth fine
+  /// strands, combed over by [sweep] where it is swept to one side; how
+  /// clearly they show (0-1).
+  final double sleek;
 
   /// Its painted picture ([LowHairPictures]), for a plain haircut.
   final String? picture;

@@ -276,7 +276,9 @@ extension Ps2BlockHair on Ps2Model {
       onSkin.add(on);
       buried.add(closeOf(all[c % cols]).$1 >= 1 && far < 0.006 * _size);
       rowsOf[0].add(p);
-      if (on) {
+      // (Over the round of the head, as beside a parting, it goes straight
+      // in to the skin: there is nothing below for it to hang to.)
+      if (on || h > 0.86) {
         rowsOf[1].add(skin);
         rowsOf[2].add(skin);
       } else {

@@ -45,6 +45,44 @@ extension _PlainPaint on _Ps2Painter {
     p.nz,
   ), LowHairPictures._of(hairLook.picture) != null);
 
+  // Fine smooth strands from root to tip: dark at the parting, a broad soft
+  // light over the round of the head, darker again at the ends.
+  void _sleek(Float32List tone, int n, double Function(double u) endAt) {
+    final base = m.hairSheets.firstWhere((s) => s.name == 'plain');
+    final uv = base.uv!, round = base.colP, look = hairLook;
+    for (var x = 0; x < n; x++) {
+      final u = (x + 0.5) / n;
+      var j = 0;
+      while (j + 2 < base.cols && uv[j + 1].$1 < u) {
+        j++;
+      }
+      final (a, b) = (uv[j].$1, uv[j + 1].$1);
+      final az =
+          round[j] +
+          (round[j + 1] - round[j]) *
+              ((u - a) / math.max(1e-6, b - a)).clamp(0, 1);
+      final e = math.max(0.02, endAt(u));
+      // (The front is combed over; the sides and the back fall straight.)
+      final over = look.sweep / 360 * rSmooth(75, 25, az.abs());
+      for (var y = 0; y < PlainAtlas.base.h * n; y++) {
+        final v = (y + 0.5) / n, down = (v / e).clamp(0.0, 1.0);
+        final s = u + over * v + 0.012 * (_noise(v * 6, 21) - 0.5);
+        final wave = 0.25 * _noise(v * 9 + u * 7, 22);
+        final broad = _noise(s * 24 + wave, 23) - 0.5;
+        final mid = _noise(s * 70 + wave, 24) - 0.5;
+        final fine = _noise(s * 230, 25) - 0.5;
+        final d = (down - 0.36 - 0.12 * broad) / 0.24;
+        final sheen = math.exp(-d * d);
+        final strand = look.sleek * (0.36 * broad + 0.5 * mid + 0.4 * fine);
+        tone[y * n + x] =
+            0.6 *
+            (0.84 + strand * (0.8 + 0.6 * sheen) + 0.26 * sheen) *
+            (0.72 + 0.28 * rSmooth(0, 0.1, down)) *
+            (1 - 0.14 * rSmooth(0.7, 1, down));
+      }
+    }
+  }
+
   Uint8List plainPicture(int size) {
     final n = size * 2; // (Two by two for each texel.)
     final look = hairLook;
@@ -105,6 +143,7 @@ extension _PlainPaint on _Ps2Painter {
         solid[y * n + x] = a;
       }
     }
+    if (painted == null && look.sleek > 0) _sleek(tone, n, endAt);
     if (painted != null) {
       final w = painted.width, h = painted.height;
       for (var y = 0; y < n; y++) {
