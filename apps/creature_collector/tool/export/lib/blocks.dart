@@ -446,6 +446,7 @@ final gamerBlock = TownBlock(
           accent: 0xFF4A3A5E,
           acUnits: true,
           lit: true,
+          rooms: const {'door': "The gamer's house"},
         ),
     const [WindowLook.dirty, WindowLook.blinds],
     share: 0,

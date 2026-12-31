@@ -573,12 +573,86 @@ RoomDesign rivalHouse() {
   );
 }
 
+/// The gamer's house: one narrow room in the steel boxes, dark but for
+/// the television, with a rat in a cage beside whoever is playing and
+/// rubbish nobody has taken out.
+RoomDesign gamerHouse() {
+  const blinds = InsideWindow(WindowLook.blinds, cloth: 0xFF6A6470);
+  const dirty = InsideWindow(WindowLook.dirty);
+  final s = _Set(
+    repairRoom(
+      RoomDesign(
+        name: "The gamer's house",
+        width: 15,
+        depth: 7,
+        height: 2.6,
+        floor: 'phBoardFloor',
+        walls: 'pkCorrugated',
+        ceiling: 'pkCorrugated',
+        style: RoomStyle.realistic,
+        // (A dark room with a television on: how a game lights it is its
+        // own.)
+        lighting: 'tvRoom',
+        openings: [
+          const RoomOpening(
+            id: 'front_door',
+            kind: OpeningKind.door,
+            wall: RoomWall.front,
+            at: 5,
+            style: 'steel',
+          ),
+          _window('window_front_1', RoomWall.front, 1, blinds),
+          _window('window_front_2', RoomWall.front, 8, dirty),
+          _window('window_back_1', RoomWall.back, 1, dirty),
+          _window('window_back_2', RoomWall.back, 8, blinds),
+        ],
+      ),
+    ),
+  );
+  s
+    // The television, the console and the beanbag in front of them.
+    ..put('tv_stand', 'tvStand', 14, 2, 3)
+    ..put('tv', 'reTubeTv', 14, 2, 3, way: 'blackPlastic', value: 'on')
+    ..put('games_rug', 'rug', 10, 2, 0, way: 'mallTeal')
+    ..put('console', 'skConsole', 13, 3, 3, way: 'putty')
+    ..put('gamepad', 'skGamepad', 12, 4, 3)
+    ..put('beanbag', 'skBeanbagLeather', 9, 2, 1, way: 'bottleGreen')
+    // The rat, where it can be watched.
+    ..put('rat_table', 'hmDresser', 11, 0, 0)
+    ..put('rat_cage', 'reRatCage', 11, 0, 0)
+    ..put('fridge', 'reFridge', 13, 5, 3, way: 'avocado')
+    ..put('noodles_1', 'fdNoodles', 8, 1, 0, way: 'black')
+    ..put('can_1', 'sdCan', 12, 1, 0, way: 'graphite')
+    ..put('can_2', 'sdCanCrushed', 11, 5, 1, way: 'graphite')
+    ..put('can_3', 'sdCanCrushed', 8, 5, 0, way: 'tealCopper')
+    ..put('bottle', 'sdBottle2L', 12, 6, 0)
+    ..put('fan', 'hmFanBox', 9, 6, 2, way: 'almond')
+    // The bed and the other computer, at the dark end.
+    ..put('bed', 'reBed', 0, 0, 1, way: 'hospital')
+    ..put('desk', 'desk', 0, 5, 2)
+    ..put('computer', 'sgComputer', 1, 6, 2, way: 'black')
+    ..put('monitor', 'sgMonitor', 0, 6, 2, way: 'black')
+    ..put('noodles_2', 'fdNoodles', 2, 6, 0, way: 'navy')
+    ..put('rubbish', 'sfBinBags', 5, 0, 0)
+    ..put('tapes', 'sgTapeBox', 4, 3, 0)
+    ..put('lamp', 'skPendant', 6, 3, 0, value: 'off');
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, -0.75, 0.9, facing: 180),
+      RoomMark(MarkKind.exit, -0.75, 1.4, to: 'First town'),
+      // (In the beanbag, playing.)
+      RoomMark(MarkKind.npc, 1.5, 0.0, facing: 90),
+    ],
+  );
+}
+
 /// Every inside, by its file's name (assets/exports/<name>.glb).
 final insides = <String, RoomDesign Function()>{
   'home_bedroom': homeBedroom,
   'home_downstairs': homeDownstairs,
   'lab_inside': labInside,
   'rival_house': rivalHouse,
+  'gamer_house': gamerHouse,
 };
 
 /// Rooms made and kept for later: in no town yet, and not written with

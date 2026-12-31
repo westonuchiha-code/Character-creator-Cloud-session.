@@ -33,10 +33,14 @@ const _named = <String, List<String>>{
     'mirror', 'empty_cage', 'fridge', 'stove', 'sink', 'cabinet', //
     'bookshelf', 'clock', 'sofa',
   ],
+  'gamer_house': [
+    'tv', 'console', 'gamepad', 'beanbag', 'rat_cage', 'fridge', //
+    'bed', 'computer', 'monitor', 'rubbish', 'tapes', 'lamp',
+  ],
 };
 
 /// How many places for people each room has.
-const _people = {'lab_inside': 4, 'rival_house': 1};
+const _people = {'lab_inside': 4, 'rival_house': 1, 'gamer_house': 1};
 
 void main() {
   test('every way out leads to a room or area there is', () {
@@ -48,6 +52,7 @@ void main() {
       homeDownstairs().name,
       labInside().name,
       rivalHouse().name,
+      gamerHouse().name,
     });
     for (final make in insides.values) {
       final outs = make().marks.where((m) => m.kind == MarkKind.exit);

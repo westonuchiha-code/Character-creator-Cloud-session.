@@ -54,6 +54,15 @@ final _rooms = <String, (RoomDesign Function(), List<(Vector3, Vector3)>)>{
       (Vector3(0, 12, 0.02), Vector3(0, 0, 0)),
     ],
   ),
+  'gamer': (
+    gamerHouse,
+    [
+      (Vector3(-1.8, 2.0, 1.4), Vector3(2.8, 0.6, -0.5)),
+      (Vector3(3.2, 2.0, 1.2), Vector3(-1.6, 0.6, -0.8)),
+      (Vector3(1.2, 1.9, 1.5), Vector3(3.2, 0.7, -1.2)),
+      (Vector3(0, 8, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
   'store': (
     cornerStore,
     [
@@ -71,14 +80,18 @@ void main() {
     expect(await GpuRenderer.prepare(), isTrue);
     for (final MapEntry(key: name, value: (make, looks)) in _rooms.entries) {
       if (_only.isNotEmpty && name != _only) continue;
+      final d = make();
+      // (A room that names a dark look is seen dark, but not so dark that
+      // the picture shows nothing.)
+      final dark = d.lighting == 'tvRoom';
       final view = await instantiateRoom(
-        buildRoomModel(make(), look: FacetLook.clean),
+        buildRoomModel(d, look: FacetLook.clean),
       );
       final s = Scene(
         sky: 0xFF101214,
-        ambient: 0xFF6E6E70,
+        ambient: dark ? 0xFF343640 : 0xFF6E6E70,
         sunDirection: Vector3(-0.4, -0.7, -0.6),
-        sunColor: 0xFF55534E,
+        sunColor: dark ? 0xFF14161C : 0xFF55534E,
         fogNear: 200,
         fogFar: 400,
       )..root.add(view.root);
