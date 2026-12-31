@@ -18,6 +18,6 @@ const people = <String, (Map<String, Object?>, Set<String>)>{
       'bottom': 'low_jeans_straight',
       'shoes': 'low_shoe_canvas',
     },
-    _walks,
+    {..._walks, 'listenNod'},
   ),
 };

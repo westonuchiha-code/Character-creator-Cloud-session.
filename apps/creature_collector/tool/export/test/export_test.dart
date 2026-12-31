@@ -1,5 +1,5 @@
 // Writes the demo's assets with the creators' own exporters into
-// ../../assets/exports. --dart-define=ONLY=bedroom,people writes some.
+// ../../assets/exports (the rooms: insides_test.dart and town_test.dart). --dart-define=ONLY=people,effects writes some.
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -12,10 +12,8 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:export_assets/people.dart';
 import 'package:export_assets/slim.dart';
-import 'package:export_assets/stand_in_rooms.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
-import 'package:room_kit/room_kit.dart';
 
 const look = FacetLook.clean;
 
@@ -42,7 +40,7 @@ const uiPieces = [
 const effects = [
   'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', //
   'claw_light', 'blunt_heavy', 'spore_cloud', 'poison_breath', 'dive_dust',
-  'buff_up', 'debuff_down', 'poison_hit',
+  'emote_exclaim', 'buff_up', 'debuff_down', 'poison_hit',
 ];
 const touchStyle = 'retro';
 const touchKinds = [
@@ -64,16 +62,6 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 9)));
   }
 
-  for (final MapEntry(key: id, value: make) in {
-    'bedroom': bedroom,
-    'lab': lab,
-  }.entries) {
-    write(id, 'rooms', () {
-      final d = make(), fixed = repairRoom(d);
-      expect(fixed.objects.length, d.objects.length);
-      return exportRoomGlb(fixed, look: look);
-    });
-  }
   for (final MapEntry(key: id, value: (design, moves)) in people.entries) {
     write(id, 'people', () {
       // (Read back, a design keeps only what the creator knows.)

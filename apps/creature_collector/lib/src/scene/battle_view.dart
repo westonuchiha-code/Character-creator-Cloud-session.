@@ -90,7 +90,8 @@ class BattleView {
   static Future<BattleView> load(
     ReadFile file,
     List<String> kinds, {
-    String place = 'lab',
+    String place = 'lab_inside',
+    (double, double) spot = (0, 1.6),
   }) async {
     final blots = await imageFromBytes(await file(shadowFile));
     final monsters = <String, MonsterView>{};
@@ -101,7 +102,9 @@ class BattleView {
     return BattleView._(
       monsters,
       await EffectsView.load(_effectNames, file),
-      await loadGltf(await file('$place.glb'), name: place),
+      // (The spot fought on is the middle of things.)
+      (await loadGltf(await file('$place.glb'), name: place))
+        ..position = Vector3(-spot.$1, 0, -spot.$2),
     );
   }
 

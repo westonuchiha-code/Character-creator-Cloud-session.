@@ -7,14 +7,15 @@ import 'dart:math' as math;
 import 'boxes.dart';
 import 'clock.dart';
 import 'place.dart';
+import 'story.dart';
 import 'things.dart';
 import 'walker.dart';
 
-/// Which door leads where: (place, door) to (place, the door you come out
-/// of).
-const ways = {
-  ('bedroom', 'stairs'): ('downstairs', 'stairs'),
-  ('downstairs', 'stairs'): ('bedroom', 'stairs'),
+/// Where you come out, by where you came from and where you go (else at a
+/// place's first start).
+const comesOut = {
+  ('home_downstairs', 'home_bedroom'): 'start_1',
+  ('town', 'home_downstairs'): 'start_1',
 };
 
 /// What the player asks for in one step: pushed to the right and to the
@@ -37,10 +38,7 @@ class Wish {
 class World {
   World(this.places, {GameClock? clock, this.walks = 1.5, this.runs = 3.6})
     : clock = clock ?? GameClock() {
-    _stand('bedroom', null);
-    // You have just got up: beside the bed.
-    final bed = place.thing('inBed');
-    if (bed != null) _put(bed.x1 + 0.45, bed.z, math.pi / 2);
+    _stand('home_bedroom', 'start_0');
   }
 
   /// The places there are, by name.
@@ -52,38 +50,50 @@ class World {
   late Walker you;
   Box? box;
 
-  /// The clock on the wall is going.
-  bool clockSet = false;
+  final story = Story();
+
+  /// How long the phone has been ringing (null: it is not).
+  double? ringing;
+
+  /// On the telephone.
+  bool calling = false;
+
+  /// You are the one speaking.
+  bool get speaking => switch (box) {
+    final Saying b => !b.whole && b.page.startsWith('You:'),
+    _ => false,
+  };
 
   /// How black the picture is, 0 to 1.
   double black = 1;
   (String, String)? _going;
 
-  /// A doorway stood in as you arrive, or that did not let you through:
-  /// nothing until you are out of it.
+  /// A way out that did not let you through: nothing until you are off it.
   String? _spent;
 
   static const fadeTime = 0.3;
 
-  void _stand(String id, String? door) {
+  void _stand(String id, String at) {
     place = places[id]!;
-    final d = place.doors.where((d) => d.id == door).firstOrNull;
+    final s = place.spot(at)!;
     you = Walker(
       place.solids,
-      x: d == null ? 0 : d.x + d.inX * 0.55,
-      z: d == null ? 0 : d.z + d.inZ * 0.55,
-      facing: d == null ? 0 : math.atan2(d.inX, d.inZ),
-      step: place.extras['outdoor'] == true ? 0.3 : 0.06,
+      x: s.x,
+      y: s.y,
+      z: s.z,
+      facing: s.facing,
+      step: place.extras['outdoor'] == true
+          ? 0.3
+          : place.climbs
+          ? 0.22
+          : 0.06,
       walks: walks,
       runs: runs,
     );
-    _spent = d?.id;
+    _spent = null;
+    // The first time down, the phone rings.
+    if (id == 'home_downstairs' && !story.momCalled) ringing = 0;
   }
-
-  void _put(double x, double z, double facing) => you
-    ..x = x
-    ..z = z
-    ..facing = facing;
 
   void say(List<String> pages, {void Function()? then}) =>
       box = Saying(pages, then: then);
@@ -99,13 +109,14 @@ class World {
       return;
     }
     black = math.max(0, black - dt / fadeTime);
+    if (ringing case final r?) ringing = r + dt;
     if (box case final b?) {
       you.speed = 0;
       _answer(b, dt, w);
       return;
     }
     if (w.use) {
-      final t = place.before(you.x, you.z, you.facing, _says);
+      final t = place.before(you.x, you.y, you.z, you.facing, _says);
       if (t != null) return _look(t);
     }
     you.advance(dt, w.x, w.z, run: w.run);
@@ -113,37 +124,58 @@ class World {
   }
 
   void _doors() {
-    final d = place.doors.where((d) => d.holds(you.x, you.z)).firstOrNull;
+    final d = place.spots
+        .where((s) => s.to != null && s.holds(you.x, you.y, you.z))
+        .firstOrNull;
     if (d == null) {
       _spent = null;
       return;
     }
-    if (d.id == _spent) return;
-    _spent = d.id;
-    final to = ways[(place.id, d.id)];
+    if (d.name == _spent) return;
+    _spent = d.name;
+    final stay = _stay(d);
+    if (stay != null) return say(stay);
+    final to = places.values.where((p) => p.called == d.to).firstOrNull;
     if (to == null) return;
-    if (!clockSet && place.id == 'bedroom') {
-      say(const ["The clock on the wall has stopped. Better set it first."]);
-      return;
-    }
-    if (places.containsKey(to.$1)) _going = to;
+    _going = (to.id, comesOut[(place.id, to.id)] ?? 'start_0');
   }
 
+  /// What keeps you from going out by [d] (null: nothing).
+  List<String>? _stay(Spot d) => switch (place.id) {
+    'home_bedroom' when !story.clockSet => clockStopped,
+    'home_downstairs' when ringing != null => phoneFirst,
+    _ => null,
+  };
+
   bool _says(Thing t) =>
-      t.type == wallClock || (things[place.id]?.containsKey(t.type) ?? false);
+      t.name == wallClock || (things[place.id]?.containsKey(t.name) ?? false);
 
   /// What is right before you to look at (null: nothing).
   Thing? get before => box == null && _going == null
-      ? place.before(you.x, you.z, you.facing, _says)
+      ? place.before(you.x, you.y, you.z, you.facing, _says)
       : null;
 
   void _look(Thing t) {
-    if (t.type == wallClock) return _lookAtClock();
-    say(things[place.id]![t.type]!);
+    if (t.name == wallClock) return _lookAtClock();
+    if (t.name == phone && ringing != null) return _answerPhone(t);
+    say(things[place.id]![t.name]!);
+  }
+
+  void _answerPhone(Thing t) {
+    you.facing = math.atan2(t.x - you.x, t.z - you.z);
+    ringing = null;
+    calling = true;
+    say(
+      momsCall,
+      then: () {
+        calling = false;
+        story.momCalled = true;
+      },
+    );
   }
 
   void _lookAtClock() {
-    if (!clockSet) {
+    if (!story.clockSet) {
       say(const ['The clock has stopped.'], then: _setClock);
       return;
     }
@@ -168,7 +200,7 @@ class World {
       (i) {
         if (i == 1) return _ask(h, m);
         clock.set(h, m);
-        clockSet = true;
+        story.clockSet = true;
         say(['You set the clock to ${GameClock.say(h, m)}.', 'It ticks.']);
       },
     );

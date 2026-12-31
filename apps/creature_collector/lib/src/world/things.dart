@@ -1,31 +1,55 @@
-/// What things say when they are looked at, by place and by the Room
-/// Creator's own name for the thing. A row here is all a thing needs.
+/// What things say when they are looked at, by place and by the name the
+/// room gives them (`obj_<name>`). A row here is all a thing needs.
 library;
 
 const things = <String, Map<String, List<String>>>{
-  'bedroom': {
-    'inBed': ["Your bed. It's still warm.", 'No. Not today.'],
-    'skCrt': [
+  'home_bedroom': {
+    'bed': ["Your bed. It's still warm.", 'No. Not today.'],
+    'bed_lamp': ['The lamp is on. You left it on all night.'],
+    'tv': [
       'The TV is on.',
-      "A man in a grey suit points at a grey map. Fog again, he says. "
-          "He doesn't sound surprised.",
+      'A man in a grey suit points at a grey map. Fog again, he says.',
     ],
-    'skConsole': [
-      "Your game console. The controller's lead won't reach the bed. "
-          "You've tried.",
-    ],
-    'apComputer': [
+    'console': ["Your game console. You're stuck on the last boss."],
+    'gamepad': ['The controller. One of the buttons sticks.'],
+    'computer': [
       'Your computer. One message is open.',
       '"Your first day as a Warden is today. Please be on time."',
       "You've read it nine times.",
     ],
-    'hmDresser': ['Clean shirts, all folded. You were nervous last night.'],
-    'books': [
+    'poster': ["A poster of a bridge. You've never been there."],
+    'bookshelf': [
       "A book about looking after monsters. You've read the first chapter "
           'three times and the rest not at all.',
     ],
+    'wardrobe': ["You're already dressed. You were dressed by five."],
+    'dresser': ['Clean shirts, all folded. You were nervous last night.'],
+    'dresser_radio': ['An old radio. It only gets the one station.'],
+  },
+  'home_downstairs': {
+    'phone': ["The telephone. Mom's number is the only one you know by heart."],
+    'tv': [
+      'The TV is on.',
+      'A cooking programme. She says to leave it in for four hours.',
+    ],
+    'radio': ["It's off. It hums a little anyway."],
+    'kitchen': ["Last night's dishes. They can wait."],
+    'kettle': ["It's still hot. You've had three cups already."],
+    'fridge': ['Milk, eggs, and half a pizza.', 'Breakfast, if you like.'],
+    'jar_shelf': ['Jam from Mom. Every jar has a date on it.'],
+    'table': ['A table for four. You use the one chair.'],
+    'mug': ['Cold coffee.'],
+    'cabinet': ['The good plates. They came with the house.'],
+    'bin': ['Full. You should take it out later.'],
+    'notice_board': [
+      'Bills, a bus timetable, and a note in your own writing:',
+      '"FIRST DAY. DON\'T BE LATE."',
+    ],
+    'sofa': ['If you sit down now you will never get up.'],
+    'armchair': ['A good chair. It was the first thing you bought.'],
+    'floor_lamp': ['A lamp.'],
   },
 };
 
-/// The wall clock is not only looked at.
-const wallClock = 'hmWallClock';
+/// These are more than looked at.
+const wallClock = 'clock', phone = 'phone';

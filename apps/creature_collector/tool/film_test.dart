@@ -21,22 +21,59 @@ import '../test/support/player.dart';
 
 final scenes = <String, List<Do> Function()>{
   'battle': () => [Rest(1000)],
+  // Getting up: the clock, then down the stairs.
   'bedroom': () => [
     Rest(1),
-    LookAt('skCrt'),
+    Go(-0.4, -2.3),
+    Go(0.7, -2.5),
+    LookAt('clock'),
     Read(),
-    LookAt('apComputer'),
-    Read(),
-    Go(1, 0),
-    Go(2.3, -1.2),
-    LookAt('hmWallClock'),
-    Read(),
-    SetTo(7, 5),
+    SetTo(8, 5),
     Pick('Yes'),
     Read(),
-    Go(1.6, 0.2),
-    Go(-1, 1.2, run: true),
+    Go(-0.6, -1.5),
+    Go(-0.9, 1),
+    Go(2.2, 1),
+    LookAt('tv'),
+    Read(),
+    Go(-1.5, 1),
+    Go(-1.6, 2.4),
+    Go(-0.7, 2.5),
+    Rest(1.5),
+  ],
+  // Down the stairs, the phone, Mom.
+  'phone': () => [
+    Go(-1.5, 1),
+    Go(-1.6, 2.4),
+    Go(-0.7, 2.5),
+    Rest(1.2),
+    Go(0.2, -3),
+    Go(0.6, -2.8),
+    LookAt('phone'),
+    Read(),
+    Rest(0.5),
+  ],
+  // Round the downstairs.
+  'downstairs': () => [
+    Go(-1.5, 1),
+    Go(-1.6, 2.4),
+    Go(-0.7, 2.5),
     Rest(1),
+    Go(0.2, -3),
+    Go(3.4, -1.9),
+    LookAt('fridge'),
+    Read(),
+    Go(0, -1.7),
+    Go(-4.4, -1.6),
+    Go(-4.5, -0.3),
+    LookAt('tv'),
+    Read(),
+    Go(-4.4, -1.6),
+    Go(-0.8, -1.6),
+    Go(-0.5, 2),
+    Go(-0.5, 3.2),
+    Read(),
+    Rest(0.5),
   ],
 };
 
@@ -78,6 +115,7 @@ void main() {
         opening: ['Your rival sends out ${Monster(kinds[1], 5).name}!'],
       );
     }
+    if (scene != 'bedroom') view.world.story.clockSet = true;
     s.shape(size.width / tall);
     Directory(out).createSync(recursive: true);
     final raw = File('$out/film.rgba').openSync(mode: FileMode.write);

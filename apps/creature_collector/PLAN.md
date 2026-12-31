@@ -11,9 +11,10 @@ there"; "foundational so it could potentially be expanded into something
 larger". No added story.
 
 ## Steps
-1. Bedroom: walk, look at things, set the clock. **Done, in a stand-in room.**
+1. Bedroom: walk, look at things, set the clock. **Done.**
 2. Battles: the rules (**done**, `lib/src/battle`), then the battle screen.
-3. Downstairs, the phone, Mom's call.
+   **Done**: four moves, health, every move shown, to the knockout.
+3. Downstairs, the phone, Mom's call. **Done.**
 4. Through the town to the lab.
 5. Picking a partner, who then follows you.
 6. The rival's fight. The end.
@@ -25,21 +26,25 @@ the gym, bag, shop, healing, storage, journal, saving.
 - `lib/src/battle`: the rules, no pictures. A new type matchup, move or
   monster is a new row (`types.dart`, `moves.dart`, `monsters.dart`).
 - `lib/src/world`: where you are and what is said, no pictures. A thing to
-  look at is a row in `things.dart`; a door that leads somewhere is a row in
-  `ways` (`world.dart`).
+  look at is a row in `things.dart`, by the room's own name for it. Ways out
+  and where you stand are the rooms' marked spots (INSIDES.md). How far the
+  story is and what is said: `story.dart`.
 - `lib/src/scene`: draws it. `lib/src/game`: buttons, text box, screen.
 - `tool/export`: everything seen, written by the creators' own exporters into
   `assets/exports` (not in git). `cd tool/export && flutter test
-  test/export_test.dart`, or `--dart-define=ONLY=bedroom`.
+  test/export_test.dart`, or `--dart-define=ONLY=people`; the rooms by
+  `test/insides_test.dart` (INSIDES.md).
 - `tool/film_test.dart`: films a scripted player (`test/support/player.dart`).
 
 ## Choices taken from the old game
 - The partners' strong own-type moves come a few levels after the rival's
   first fight. With them at level five he won 97 times in 100.
-- You cannot go downstairs before the clock is set.
+- You cannot go downstairs before the clock is set, nor out of the house
+  before the phone is answered.
 
 ## Stand-ins and wants
-- `stand_in_rooms.dart`: the bedroom, until the town's insides are made.
+- No move holds a telephone to the ear, and no handset can be held: on the
+  phone you stand and nod, seen from behind.
+- The rival's fight is fought in the lab, in the clear floor by the door.
 - The wall clock's hands are painted on its face, so it cannot show the time
   that was set.
-- The bedroom window is dark at every hour.

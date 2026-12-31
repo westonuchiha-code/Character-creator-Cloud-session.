@@ -10,13 +10,14 @@ class Walker {
   Walker(
     this.solids, {
     this.x = 0,
+    double y = 0,
     this.z = 0,
     this.facing = 0,
     this.step = 0.3,
     this.walks = 1.5,
     this.runs = 3.6,
   }) {
-    y = solids.floorBelow(x, z, 1)?.y ?? 0;
+    this.y = solids.floorBelow(x, z, y + 1)?.y ?? y;
   }
 
   final Solids solids;

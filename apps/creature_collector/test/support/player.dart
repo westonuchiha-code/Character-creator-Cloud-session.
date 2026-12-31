@@ -21,8 +21,8 @@ class Go extends Do {
 
 /// Turns to a thing and looks at it.
 class LookAt extends Do {
-  LookAt(this.type);
-  final String type;
+  LookAt(this.name);
+  final String name;
 }
 
 /// Waits, reads what is said to its end, picks a choice, sets the clock.
@@ -48,6 +48,7 @@ class Player {
   final World world;
   final List<Do> todo;
   double _in = 0, _pause = 0;
+  Place? _from;
   bool _pressed = false;
 
   /// How long one thing may take before something is wrong.
@@ -73,7 +74,7 @@ class Player {
     final now = todo.first, w = world, you = w.you;
     if (_in > patience && now is! Rest) {
       throw StateError(
-        'stuck at ${now.runtimeType}${now is LookAt ? " ${now.type}" : ""}, ${you.x.toStringAsFixed(2)} ${you.z.toStringAsFixed(2)}, in ${w.place.id}',
+        'stuck at ${now.runtimeType}${now is LookAt ? " ${now.name}" : ""}, ${you.x.toStringAsFixed(2)} ${you.z.toStringAsFixed(2)}, in ${w.place.id}',
       );
     }
     if (_pressed) {
@@ -84,6 +85,12 @@ class Player {
       case Rest():
         if (_in >= now.seconds) _next();
       case Go():
+        // (Something said, or a door gone through, ends the walk.)
+        if (_in == dt) _from = w.place;
+        if (w.box != null || !identical(_from, w.place)) {
+          _next();
+          break;
+        }
         final dx = now.x - you.x, dz = now.z - you.z;
         final d = math.sqrt(dx * dx + dz * dz);
         if (d < 0.08) {
@@ -97,8 +104,8 @@ class Player {
           _next();
           break;
         }
-        final Thing t = w.place.thing(now.type)!;
-        if (w.before?.type == now.type) {
+        final Thing t = w.place.thing(now.name)!;
+        if (w.before?.name == now.name) {
           _pause += dt;
           return _pause > 0.25 ? _press() : const Asked();
         }

@@ -11,9 +11,20 @@ import 'solids.dart';
 /// Something in a place: the Room Creator's name for it, where it stands
 /// and what room it takes on the floor.
 class Thing {
-  Thing(this.node, this.type, this.x0, this.z0, this.x1, this.z1, this.top);
-  final String node, type;
-  final double x0, z0, x1, z1, top;
+  Thing(
+    this.name,
+    this.type,
+    this.x0,
+    this.z0,
+    this.x1,
+    this.z1,
+    this.foot,
+    this.top,
+  );
+
+  /// The room's own name for it, and the Room Creator's for its kind.
+  final String name, type;
+  final double x0, z0, x1, z1, foot, top;
 
   double get x => (x0 + x1) / 2;
   double get z => (z0 + z1) / 2;
@@ -26,28 +37,33 @@ class Thing {
   }
 }
 
-/// A way out: the middle of the doorway, and the way into the room from it.
-class Doorway {
-  Doorway(this.id, this.x, this.z, this.inX, this.inZ, this.wide);
-  final String id;
-  final double x, z, inX, inZ, wide;
+/// A spot the room is marked with: where one stands, the way one faces.
+class Spot {
+  Spot(this.name, this.x, this.y, this.z, this.dx, this.dz, this.to);
+  final String name;
+  final double x, y, z, dx, dz;
 
-  /// Whether someone at ([px], [pz]) is in it.
-  bool holds(double px, double pz) {
-    final dx = px - x, dz = pz - z;
-    final into = dx * inX + dz * inZ, along = (dx * inZ - dz * inX).abs();
-    return into < 0.3 && into > -1 && along < wide / 2;
+  /// The room a way out leads to, by its name (null: no way out).
+  final String? to;
+
+  double get facing => math.atan2(dx, dz);
+
+  /// Whether someone at ([px], [py], [pz]) is on the way out here.
+  bool holds(double px, double py, double pz) {
+    final x1 = px - x, z1 = pz - z;
+    final on = x1 * dx + z1 * dz, beside = (x1 * dz - z1 * dx).abs();
+    return on > -0.3 && on < 1 && beside < 0.75 && (py - y).abs() < 1;
   }
 }
 
 class Place {
-  Place._(this.id, this.solids, this.things, this.doors, this.extras);
+  Place._(this.id, this.solids, this.things, this.spots, this.extras);
 
   factory Place.read(String id, Uint8List bytes) {
     final glb = GlbFile.parse(bytes);
     final solids = Solids();
     final things = <Thing>[];
-    final doors = <Doorway>[];
+    final spots = <Spot>[];
     void walk(int node, List<double>? box) {
       final name = glb.nameOf(node), e = glb.extrasOf(node);
       if (glb.hidden(node) || e['sky'] != null) return;
@@ -55,29 +71,21 @@ class Place {
       if (e['stub'] == true || name.endsWith('_shadow')) return;
       // (Doors stand open: their leaf is no hindrance.)
       if (e['door'] != null) return;
-      if (e['wall'] is String && e['inward'] is List) {
-        final i = (e['inward']! as List).cast<num>();
-        for (final c in glb.childrenOf(node)) {
-          if (!glb.nameOf(c).startsWith('doorway_')) continue;
-          // (A doorway without a leaf is as wide as a door.)
-          var wide = 1.0;
-          for (final l in glb.childrenOf(c)) {
-            if (glb.extrasOf(l)['door'] case final Json d) {
-              wide = (d['width']! as num).toDouble();
-            }
-          }
-          final (x, _, z) = glb.positionOf(c);
-          doors.add(
-            Doorway(
-              glb.nameOf(c).substring('doorway_'.length),
-              x,
-              z,
-              i[0].toDouble(),
-              i[2].toDouble(),
-              wide,
-            ),
-          );
-        }
+      if (e['mark'] is String) {
+        final (x, y, z) = glb.positionOf(node);
+        final f = (e['facing']! as List).cast<num>();
+        spots.add(
+          Spot(
+            e['name']! as String,
+            x,
+            y,
+            z,
+            f[0].toDouble(),
+            f[1].toDouble(),
+            e['to'] as String?,
+          ),
+        );
+        return;
       }
       final object = e['object'];
       final own = object is String
@@ -98,37 +106,62 @@ class Place {
         walk(c, own);
       }
       if (object is String && own![0].isFinite) {
-        things.add(Thing(name, object, own[0], own[2], own[3], own[5], own[4]));
+        things.add(
+          Thing(
+            (e['id'] as String?) ?? name,
+            object,
+            own[0],
+            own[2],
+            own[3],
+            own[5],
+            own[1],
+            own[4],
+          ),
+        );
       }
     }
 
     for (final n in glb.roots) {
       walk(n, null);
     }
-    return Place._(id, solids, things, doors, glb.extras);
+    return Place._(id, solids, things, spots, glb.extras);
   }
 
   final String id;
   final Solids solids;
   final List<Thing> things;
-  final List<Doorway> doors;
+  final List<Spot> spots;
   final Json extras;
 
-  Thing? thing(String type) {
+  /// The room's name, as other rooms' ways out give it.
+  String get called => extras['room']! as String;
+
+  /// It has a storey you can climb to.
+  bool get climbs => (extras['decks'] as List?)?.isNotEmpty ?? false;
+
+  Spot? spot(String name) => spots.where((s) => s.name == name).firstOrNull;
+
+  Thing? thing(String name) {
     for (final t in things) {
-      if (t.type == type) return t;
+      if (t.name == name) return t;
     }
     return null;
   }
 
   /// What someone at ([x], [z]), turned [facing], is looking at, of those
   /// [that] will do: right before them, the thing on top first.
-  Thing? before(double x, double z, double facing, bool Function(Thing) that) {
+  Thing? before(
+    double x,
+    double y,
+    double z,
+    double facing,
+    bool Function(Thing) that,
+  ) {
     final lx = x + math.sin(facing) * 0.5, lz = z + math.cos(facing) * 0.5;
     Thing? best;
     var least = double.infinity;
     for (final t in things) {
-      if (!that(t)) continue;
+      if (!that(t) || t.foot > y + 2.2 || t.top < y - 0.1) continue;
       final d = t.from(lx, lz);
       if (d > 0.32) continue;
       // (Between a thing and what stands on it, the one on it.)
