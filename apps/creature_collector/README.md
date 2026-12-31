@@ -20,3 +20,13 @@ from the Room Creator.
 The second writes `assets/exports/town.glb` (not in git) and its pictures.
 `test/pieces_view_test.dart` pictures every building shape, plant and ground
 there is to choose from.
+
+## Building it for a phone
+`.github/workflows/creature_collector.yml`, started by hand only. All that the
+game reads is written by one command (in `tool/export`), then the app is opened
+with it before the APK is made:
+
+    flutter test test/export_test.dart
+
+`tool/playthrough_test.dart` plays the whole game as a new player would, through
+the app's own page with fingers or a controller, and pictures it.

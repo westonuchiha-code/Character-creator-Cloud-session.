@@ -160,7 +160,7 @@ class TouchControls {
       return;
     }
     if (_held[finger] != TouchControl.stick) return;
-    final d = (at - centreOf(TouchControl.stick)) / _travel;
+    final d = (at - centreOf(TouchControl.stick)) / travel;
     _push = d.distance > 1 ? d / d.distance : d;
   }
 
@@ -176,7 +176,8 @@ class TouchControls {
     _quick.clear();
   }
 
-  double get _travel {
+  /// How far a thumb goes to push the stick all the way.
+  double get travel {
     final about = _pieces[TouchControl.stick]!.about;
     final t = ((about['hud']! as Json)['touch']! as Json)['travel']! as Json;
     return (t['radius']! as num) * _dot;
@@ -212,7 +213,7 @@ class TouchControls {
       final m = ((about['press']! as Json)['centre']! as List).cast<num>();
       p.draw(c, s.centre - Offset(m[0] * _dot, m[1] * _dot), _dot, on ? 1 : 0);
       if (t == TouchControl.stick) {
-        _knob.drawAt(c, _whole(s.centre + _push * _travel), _dot, on ? 1 : 0);
+        _knob.drawAt(c, _whole(s.centre + _push * travel), _dot, on ? 1 : 0);
       }
       if (dim) c.restore();
     }

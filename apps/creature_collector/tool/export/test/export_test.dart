@@ -1,5 +1,6 @@
 // Writes the demo's assets with the creators' own exporters into
-// ../../assets/exports (the insides: insides_test.dart). --dart-define=ONLY=people,effects writes some.
+// ../../assets/exports: all the game reads. --dart-define=ONLY=people,effects
+// writes some.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -12,6 +13,7 @@ import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
+import 'package:export_assets/insides.dart';
 import 'package:export_assets/people.dart';
 import 'package:export_assets/slim.dart';
 import 'package:export_assets/town.dart';
@@ -78,6 +80,9 @@ void main() {
   }
 
   write('town', 'town', () => exportRoomGlb(firstTown(), look: look));
+  for (final MapEntry(key: id, value: make) in insides.entries) {
+    write(id, 'insides', () => exportRoomGlb(make(), look: look));
+  }
   for (final MapEntry(key: id, value: (design, moves)) in people.entries) {
     write(id, 'people', () {
       // (Read back, a design keeps only what the creator knows.)
