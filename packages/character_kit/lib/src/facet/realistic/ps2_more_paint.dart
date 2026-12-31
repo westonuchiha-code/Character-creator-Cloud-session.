@@ -299,53 +299,117 @@ extension _MorePaint on _Ps2Painter {
 
   // ------------------------------------------------ the helmet
 
-  // Its shell [deg] round at [h] (head heights up from the chin).
-  _Rgb _helmetAt(_At p, double deg, double h, double l) {
-    final a = deg.abs();
+  // Its shell, its goggles and its peak; [r] is the row of each.
+  _Rgb _helmetAt(_At p, double r, double l) {
     final shell = _hatColor(0), flash = _hatColor(1), third = _hatColor(2);
-    const dark = (0.09, 0.09, 0.1);
-    final gloss = 0.32 * rBell(p.ny - 0.55, 0.2) * rSmooth(0.5, 0.9, h);
-    // The goggles: their lens, the frame round it, the strap behind.
-    final mid = 0.52 - 0.03 * rSmooth(26, 0, a);
-    final eye = math.pow(a / 47, 4) + math.pow((h - mid) / 0.125, 4);
-    if (eye < 1.0) {
-      final t = ((h - mid) / 0.125 + 1) / 2;
-      final glint = rSmooth(0.06, 0.0, ((deg + 14) / 40 + 0.4 - t).abs());
-      final c = _mix(_mul(third, 0.45), third, rSmooth(0, 1, t));
-      return _mix(c, (1, 1, 1), 0.12 + 0.5 * glint);
-    }
-    if (eye < 2.2) {
-      return _mul(flash, l * (1 - 0.25 * rBell(eye - 1, 0.15)));
-    }
-    if (eye < 3.4) return _mul(dark, l);
-    if (a > 47 && (h - 0.52).abs() < 0.06) {
-      final edge = (h - 0.52).abs() > 0.046;
-      return _mul(edge ? dark : flash, l * 0.95);
-    }
-    // The chin's guard: a mouth of slots, two vents beside it.
-    if (h < 0.33) {
-      final slot = math.pow(a / 15, 4) + math.pow((h - 0.17) / 0.07, 4);
-      if (slot < 1) {
-        return _mul(dark, (h / 0.036) % 1.0 < 0.4 ? 3.2 : 1);
+    const dark = (0.07, 0.07, 0.08);
+    final name = p.sheet.name;
+    if (name == 'goggles') {
+      final a = p.col.abs();
+      // The frame's top and under side.
+      if (r < 1 || r > 2) return _mul(flash, l * (r < 1 ? 0.8 : 0.5));
+      final v = r - 1;
+      // (Its lower edge cut up over the nose.)
+      final nose = 0.2 * rBell(a, 9);
+      final lens =
+          math.pow(a / 46.5, 5) +
+          math.pow((v - 0.47 + nose * 0.5) / (0.39 - nose * 0.5), 4);
+      if (a > 50) {
+        // Where the strap goes on.
+        return _mul((v - 0.5).abs() > 0.36 ? dark : flash, l * 0.9);
       }
-      final vent =
-          math.pow((a - 34) / 9, 2) +
-          math.pow((h - 0.17 - (a - 34) * 0.004) / 0.035, 2);
-      if (vent < 1) return _mul(dark, 1.2);
-      if (vent < 1.7) l -= 0.15;
+      if (lens < 1) {
+        // A mirrored lens: dark below, the sky across its top, a glint.
+        final sky = rSmooth(0.75, 0.1, v + 0.1 * math.cos(p.col * 0.04));
+        var c = _mix(_mul(third, 0.38), third, sky);
+        c = _mix(c, (1, 1, 1), 0.3 * rSmooth(0.38, 0.12, v));
+        final glint = rSmooth(0.05, 0.0, ((p.col + 20) / 60 + v - 0.55).abs());
+        final glint2 = rSmooth(0.02, 0.0, ((p.col + 9) / 60 + v - 0.55).abs());
+        return _mix(c, (1, 1, 1), 0.55 * math.max(glint, glint2));
+      }
+      if (lens < 1.3) return dark;
+      return _mul(flash, l * (0.92 + 0.14 * rSmooth(0.7, 0.1, v)));
     }
-    if (h < 0.0) return _mul(dark, l);
-    // Flashes swept back along its sides, a stripe over the top.
+    if (name == 'brim' || name == 'under') {
+      final u = p.col.abs();
+      if (name == 'under') {
+        if (u > 0.965 || r > 0.97) return _mix(shell, dark, 0.85);
+        return _mul(shell, u > 0.86 ? 0.62 : 0.74 + 0.08 * r);
+      }
+      var c = shell;
+      // The stripe from the crown runs on to its tip; a blade on each side.
+      final stripe = 0.21 + 0.07 * r;
+      if (u < stripe) c = flash;
+      if ((u - stripe - 0.075).abs() < 0.036) c = third;
+      final wing = u - 0.5 - 0.3 * (r - 0.3);
+      if (wing > 0 && r > 0.16 && r < 0.9) c = flash;
+      if (u > 0.965 || r > 0.97) c = _mix(shell, dark, 0.85);
+      // (A step moulded across it, a screw at each side.)
+      l -= 0.1 * rBell(r - 0.14, 0.02);
+      if (math.pow((u - 0.93) / 0.03, 2) + math.pow((r - 0.08) / 0.05, 2) < 1) {
+        return _mul(dark, 2.4);
+      }
+      if (u > 0.86) l -= 0.1;
+      final gloss = 0.25 * rBell(r - 0.6, 0.16) * rSmooth(0.7, 0.2, u);
+      return _mix(_mul(c, l + 0.03), (1, 1, 1), gloss);
+    }
+    final deg = _Ps2Painter._wrap(p.col), a = deg.abs();
+    final h = (p.y - f.chinY) / f.headH;
+    final x = p.x / s;
+    // (Inside its lower edge.)
+    if (r < 1) return _mul(dark, 0.8);
+    if (r < 1.22) return _mul(dark, 1.6 * l);
+    // The port: its dark inside, the guard's top and the brow's under
+    // side going in to it, a rubber edge round it.
+    if (a < 59 && r > 3.86 && r < 7.14) {
+      if (r < 4 || r > 7 || a > 55.5) return _mul(dark, 1.5 * l);
+      if (r < 5) {
+        return _mul(shell, l * (0.86 - 0.3 * rSmooth(4.5, 5, r)));
+      }
+      if (r > 6) return _mul(shell, 0.45 + 0.2 * rSmooth(6.4, 7, r));
+      return _mul(dark, 1.4 - 0.6 * rSmooth(46, 52, a));
+    }
+    final gloss =
+        0.3 * rBell(p.ny - 0.55, 0.2) * rSmooth(0.5, 0.9, h) +
+        0.12 * rBell(h - 0.2, 0.05) * rSmooth(60, 20, a);
+    // The goggles' strap round the back.
+    if (a > 55 && (h - 0.535).abs() < 0.062) {
+      final e = (h - 0.535).abs();
+      if (e > 0.05) return _mul(dark, l * 1.3);
+      final c = (e - 0.022).abs() < 0.007 ? third : flash;
+      return _mul(c, l * (0.9 + 0.08 * math.cos(deg * 1.6)));
+    }
+    // The snout: a mouth of slots, a vent in each cheek.
+    if (r > 1.3 && r < 4) {
+      final slot = math.pow(a / 13, 4) + math.pow((h - 0.13) / 0.085, 4);
+      if (slot < 1) {
+        return _mul(dark, ((h + 0.005) / 0.034) % 1.0 < 0.42 ? 3.6 : 1);
+      }
+      if (slot < 1.7) return _mul(_mix(shell, dark, 0.75), l);
+      final vent =
+          math.pow((a - 37) / 9, 2) +
+          math.pow((h - 0.2 - (a - 37) * 0.004) / 0.03, 2);
+      if (vent < 1) return _mul(dark, 1.2);
+      if (vent < 1.6) l -= 0.14;
+    }
     var c = shell;
-    final sweep = h - 0.13 - 0.0042 * (a - 40);
-    if (a > 40 && sweep > 0 && sweep < 0.17 - 0.0008 * (a - 40)) c = flash;
-    if (a > 52 && sweep > -0.07 && sweep < -0.025) c = third;
-    if (h > 0.72) {
-      final x = p.x / s;
-      if (x.abs() < 0.016) c = flash;
-      if ((x.abs() - 0.034).abs() < 0.006) c = third;
-      // (Two vents on the brow.)
-      if (h < 0.92 && (a - 20).abs() < 7) return _mul(dark, 1.1);
+    // A blade swept back from the snout along each side, a thin one over
+    // it; another from the brow's corner back over the ear.
+    final low = 0.015 + 0.0006 * (a - 18), high = 0.075 + 0.0031 * (a - 18);
+    if (a > 18 && a < 128 - (h - 0.2) * 70) {
+      if (h > low && h < high) c = flash;
+      if (h > high + 0.022 && h < high + 0.05 && a > 40) c = third;
+    }
+    final up = h - 0.63 - 0.0026 * (a - 64);
+    if (a > 64 && a < 128 + up * 200 && up > 0 && up < 0.085) c = third;
+    // A stripe from the brow over the top and down the back.
+    if (r >= 7 || a > 150) {
+      if (x.abs() < 0.024) c = flash;
+      if ((x.abs() - 0.037).abs() < 0.0065) c = third;
+    }
+    // (A pair of vents behind.)
+    if ((a - 152).abs() < 7 && (h - 0.83).abs() < 0.018) {
+      return _mul(dark, 1.3);
     }
     return _mix(_mul(c, l), (1, 1, 1), gloss.clamp(0.0, 0.4));
   }

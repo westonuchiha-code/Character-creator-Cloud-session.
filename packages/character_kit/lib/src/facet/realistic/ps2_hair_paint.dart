@@ -745,9 +745,7 @@ extension _HairPaint on _Ps2Painter {
     final arc = rad * 0.085 * s;
     double stitch(double d) =>
         rBell(d, 0.0022) * (0.5 + 0.5 * math.cos(arc * 900));
-    if (look.stuff == LowHatStuff.helmet && name == 'crown') {
-      return _helmetAt(p, deg, t, l);
-    }
+    if (look.stuff == LowHatStuff.helmet) return _helmetAt(p, t, l);
     if (name == 'brim' || name == 'under') {
       final top = name == 'brim';
       var c = _hatColor(top ? look.brimColor : look.underColor);

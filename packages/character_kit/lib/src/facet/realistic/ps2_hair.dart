@@ -172,7 +172,8 @@ class LowHat {
   final double side;
 
   /// A closed helmet: a shell right round the head and its face, out to a
-  /// guard over the chin (of the rest only the brim, its peak, is used).
+  /// guard over the chin, goggles in its port and a peak over them (of the
+  /// rest only the line is used: where hair is held in under it).
   final bool helmet;
 
   /// Ear defenders: a cup over each ear and an arch between them over
@@ -225,6 +226,9 @@ abstract final class HAtlas {
   static const brim = PRect(0, 256, 512, 96);
   static const under = PRect(0, 352, 512, 96);
   static const knot = PRect(0, 448, 256, 64);
+
+  /// A helmet's goggles (it has no knot).
+  static const goggles = PRect(0, 448, 512, 64);
   static const whole = PRect(0, 0, size, size, 0);
 }
 
@@ -1105,7 +1109,6 @@ extension Ps2Hair on Ps2Model {
 
   void _helmet(LowHat s) {
     final k = f.headH, z = _size;
-    double deg(int j) => -180 + 360 * j / hatCols;
     int c(V3 p) => _c(p, const {FJ.head: 1}, head: 1);
     // The head at its widest, and its nose.
     var wide = 0.0, ahead = 0.0, behind = 0.0;
@@ -1114,59 +1117,191 @@ extension Ps2Hair on Ps2Model {
       ahead = math.max(ahead, _headAt(0, h).$3 - f.headZ);
       behind = math.max(behind, f.headZ - _headAt(180, h).$3);
     }
-    wide += 0.027 * z;
+    wide += 0.031 * z;
     ahead += 0.012 * z;
     behind += 0.03 * z;
-    // (How high; how wide; how far ahead, behind; how far the guard or the
-    // brow stands out in the middle.)
-    const rows = <(double, double, double, double, double)>[
-      (-0.05, 0.66, 0.66, 0.6, 0.02),
-      (-0.06, 0.8, 0.8, 0.76, 0.024),
-      (0.06, 0.92, 0.92, 0.9, 0.04),
-      (0.2, 0.99, 0.98, 0.97, 0.046),
-      (0.33, 1.01, 1.0, 1.0, 0.03),
-      (0.385, 1.02, 1.0, 1.0, 0.004),
-      (0.52, 1.02, 1.0, 1.02, 0.006),
-      (0.66, 1.03, 1.0, 1.03, 0.004),
-      (0.71, 1.04, 1.02, 1.03, 0.012),
+    // A place on it: [d] round, [h] up; its share of the width and of the
+    // depth ahead and behind; how far its front stands out as a snout (a
+    // wedge) or a brow (round).
+    V3 at(
+      double d,
+      double h,
+      double w,
+      double a,
+      double b, [
+      double snout = 0,
+      double brow = 0,
+    ]) {
+      final r = d * math.pi / 180;
+      final x = math.sin(r), y = math.cos(r);
+      final q = math
+          .pow(math.pow(x.abs(), 2.3) + math.pow(y.abs(), 2.3), 1 / 2.3)
+          .toDouble();
+      final wedge = math.pow(math.max(0.0, 1 - d.abs() / 72), 1.2);
+      return (
+        d.abs() == 180 ? 0 : x / q * wide * w,
+        f.chinY + h * k,
+        f.headZ +
+            y / q * (y > 0 ? ahead * a : behind * b) +
+            (snout * wedge + brow * rSmooth(62, 8, d.abs())) * z,
+      );
+    }
+
+    // Round it: close columns over the eyes' port and the snout.
+    const degs = <double>[
+      -180, -158, -135, -110, -85, -62, -48, -24, 0, //
+      24, 48, 62, 85, 110, 135, 158, 180,
+    ];
+    final grid = <List<int>>[], rowP = <double>[];
+    void ring(V3 Function(double d) p) {
+      final row = [for (final d in degs.take(degs.length - 1)) c(p(d))];
+      grid.add(row..add(row.first));
+      rowP.add(grid.length - 1);
+    }
+
+    // Its lower edge rises behind, clear of the neck; the guard's top
+    // edge rises from the snout to the cheeks.
+    double back(double d) => rSmooth(50, 180, d.abs());
+    double cheek(double d) => rSmooth(0, 62, d.abs());
+    ring((d) => at(d, -0.03 + 0.035 * back(d), 0.74, 0.74, 0.7, 0.03));
+    ring((d) => at(d, -0.085 + 0.035 * back(d), 0.86, 0.86, 0.8, 0.052));
+    ring((d) => at(d, 0.03 + 0.02 * back(d), 0.96, 0.93, 0.93, 0.072));
+    ring((d) => at(d, 0.16, 1, 0.96, 1, 0.082));
+    ring((d) => at(d, 0.29 + 0.09 * cheek(d), 1.01, 0.97, 1, 0.058));
+    // The port: set back to just off the face between the guard and the
+    // brow.
+    for (final (h, up) in const [(0.35, 0.07), (0.665, 0.0)]) {
+      ring((d) {
+        final a = d.abs();
+        if (a > 55) return at(d, h + up * cheek(d), 1.02, 1, 1.02);
+        final r = _lerp(0.97, 0.955, a / 48);
+        return at(d, h + up * cheek(d), r, r, r);
+      });
+    }
+    // (How high; how wide; how far ahead, behind; the brow.)
+    const dome = <(double, double, double, double, double)>[
+      (0.71, 1.04, 1.02, 1.03, 0.02),
       (0.88, 0.98, 0.95, 0.98, 0.004),
       (1.03, 0.8, 0.76, 0.8, 0),
       (1.13, 0.5, 0.48, 0.5, 0),
     ];
-    final grid = <List<int>>[], rowP = <double>[];
-    for (final (h, w, a, b, out) in rows) {
-      final row = [
-        for (var j = 0; j < hatCols; j++)
-          () {
-            final r = deg(j) * math.pi / 180;
-            final x = math.sin(r), y = math.cos(r);
-            final q = math
-                .pow(math.pow(x.abs(), 2.3) + math.pow(y.abs(), 2.3), 1 / 2.3)
-                .toDouble();
-            return c((
-              x / q * wide * w,
-              f.chinY + h * k,
-              f.headZ +
-                  y / q * (y > 0 ? ahead * a : behind * b) +
-                  out * z * rSmooth(62, 8, deg(j).abs()),
-            ));
-          }(),
-      ];
-      grid.add(row..add(row.first));
-      rowP.add(h);
+    for (final (h, w, a, b, brow) in dome) {
+      ring((d) => at(d, h, w, a, b, 0, brow));
     }
     final tip = c((0, f.chinY + 1.165 * k, f.headZ - 0.005));
-    grid.add([for (var j = 0; j <= hatCols; j++) tip]);
-    rowP.add(1.165);
+    grid.add([for (var j = 0; j < degs.length; j++) tip]);
+    rowP.add(grid.length - 1);
     _sheet(
       'crown',
       HAtlas.crown,
       grid.reversed.toList(),
-      colP: [for (var j = 0; j <= hatCols; j++) deg(j)],
+      colP: degs,
       rowP: rowP.reversed.toList(),
+      us: [for (final d in degs) (d + 180) / 360],
       into: hatSheets,
     );
-    if (s.brim case final b?) _brim(b, s);
+
+    // The goggles in the port: a frame and its lens round the face, its
+    // ends out on the shell where the strap goes on.
+    const gDegs = <double>[-57, -40, -20, 0, 20, 40, 57];
+    final goggles = <List<int>>[];
+    for (final (out, row) in const [(0.0, 0), (1.0, 1), (1.0, 2), (0.0, 3)]) {
+      goggles.add([
+        for (final d in gDegs)
+          () {
+            final a = d.abs(), end = a > 50;
+            // (Higher over the nose, lower on the cheeks.)
+            final low = 0.4 + 0.045 * rSmooth(26, 4, a) + 0.03 * cheek(d);
+            final h = switch (row) {
+              0 => 0.668,
+              1 => 0.648,
+              2 => low,
+              _ => low - 0.02,
+            };
+            final r = end
+                ? 1.03 + 0.012 * out
+                : _lerp(0.96, 0.955, a / 48) +
+                      out * _lerp(0.024 * z / ahead, 0.09, a / 40);
+            return c(at(d, end ? _lerp(h, 0.53, 0.35) : h, r, r, r));
+          }(),
+      ]);
+    }
+    _sheet(
+      'goggles',
+      HAtlas.goggles,
+      goggles,
+      colP: gDegs,
+      rowP: const [0, 1, 2, 3],
+      us: [for (final d in gDegs) (d + 57) / 114],
+      into: hatSheets,
+    );
+
+    // The peak: moulded, long and wide, rising from the brow, its sides
+    // coming back down onto the shell.
+    V3 onDome(double d, double h) {
+      var i = 0;
+      while (i + 2 < dome.length && dome[i + 1].$1 < h) {
+        i++;
+      }
+      final a = dome[i], b = dome[i + 1];
+      final t = ((h - a.$1) / (b.$1 - a.$1)).clamp(0.0, 1.0);
+      return at(
+        d,
+        h,
+        _lerp(a.$2, b.$2, t),
+        _lerp(a.$3, b.$3, t),
+        _lerp(a.$4, b.$4, t),
+        0,
+        _lerp(a.$5, b.$5, t),
+      );
+    }
+
+    // (Across it: its two outer columns are the foot of a wall down each
+    // side.)
+    const across = <double>[-1, -0.86, -0.45, 0, 0.45, 0.86, 1];
+    final peak = <List<int>>[];
+    for (final t in const [0.0, 0.45, 1.0]) {
+      peak.add([
+        for (final v in across)
+          () {
+            final foot = v.abs() == 1;
+            final u = foot ? 0.9 * v : v;
+            final wall = foot ? _lerp(0.03, 0.013, t) * z : 0.0;
+            final root = onDome(u * 68, 0.935 - 0.17 * u * u - wall / k);
+            final end = (
+              u * 0.09 * z,
+              f.chinY + (1.005 - 0.05 * u * u) * k - wall,
+              f.headZ + ahead + (0.13 - 0.035 * u * u) * z,
+            );
+            return c((
+              _lerp(root.$1 * 0.985, end.$1, t) * (foot ? 1.03 : 1),
+              _lerp(root.$2, end.$2, t) + 0.012 * z * math.sin(math.pi * t),
+              _lerp(root.$3 - 0.003 * z, end.$3, t),
+            ));
+          }(),
+      ]);
+    }
+    final top = _sheet(
+      'brim',
+      HAtlas.brim,
+      peak,
+      colP: across,
+      rowP: const [0, 0.45, 1],
+      into: hatSheets,
+    )..face = 1;
+    hatSheets.add(
+      PSheet(
+        'under',
+        HAtlas.under,
+        top.rows,
+        top.cols,
+        top.ids,
+        top.us,
+        top.vs,
+        colP: across,
+        rowP: top.rowP,
+      )..face = -1,
+    );
   }
 
   void _brim(LowBrim b, LowHat s) {

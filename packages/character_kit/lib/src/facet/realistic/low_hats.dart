@@ -484,19 +484,9 @@ final lowHats = <LowPart>[
     'low_hat_helmet_moto',
     'Motocross helmet and goggles',
     const LowHat(
-      line: [0, 0.8, 60, 0.79, 90, 0.4, 135, 0.12, 180, 0.08],
+      line: [0, 0.1, 90, 0.1, 135, 0.12, 180, 0.08],
       rows: [(0, 0.03)],
       helmet: true,
-      brim: LowBrim(
-        -52,
-        52,
-        [
-          -52, 0.02, -40, 0.066, -20, 0.088, 0, 0.092, 20, 0.088, 40, 0.066, //
-          52, 0.02,
-        ],
-        [0, 0.014],
-        bow: 0.018,
-      ),
     ),
     const LowHatLook(LowHatStuff.helmet, brimColor: 0, underColor: 1),
     const {_hat: 0xFFF2F3F6, _accent: 0xFFF0409A, _trim: 0xFF38B8F0},
