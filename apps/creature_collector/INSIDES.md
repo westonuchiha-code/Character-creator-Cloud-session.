@@ -24,7 +24,7 @@ name. Each thing is a node `obj_<name>` with its own `solids`.
 |------|------|
 | Your bedroom | `start_0` waking up, beside the bed; `start_1` coming up the stairs; `bed_0`; `exit_0` the stairs down |
 | Your house | `start_0` down from the bedroom (on the landing); `start_1` in at the front door; `exit_0` up to the bedroom; `exit_1` the front door |
-| The laboratory | `start_0` in at the door; `exit_0` the door; `npc_0` the professor, behind the partners; `npc_1` the rival, at their right |
+| The laboratory | `start_0` in at the door; `exit_0` the door; `npc_0` the professor, behind the partners; `npc_1` the rival, at their right; `npc_2` a helper at the bench; `npc_3` a helper at the tubes |
 
 A partner stands on the middle of its lit panel (0.07 m high).
 

@@ -87,7 +87,10 @@ void main() {
       test('its marks are in the file, and can be stood on', () {
         expect(nodes.keys, containsAll(['mark_start_0', 'mark_exit_0']));
         if (name == 'lab_inside') {
-          expect(nodes.keys, containsAll(['mark_npc_0', 'mark_npc_1']));
+          expect(
+            nodes.keys,
+            containsAll([for (var i = 0; i < 4; i++) 'mark_npc_$i']),
+          );
         }
         final (from, open) = _open(d);
         for (final m in d.marks) {
