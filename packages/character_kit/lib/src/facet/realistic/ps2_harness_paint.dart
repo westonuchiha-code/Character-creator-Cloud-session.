@@ -285,17 +285,10 @@ extension _HarnessPaint on _Ps2Painter {
       final e = waist + 0.02 - v - (front ? 0.5 : 0.3) * x + 0.045;
       if (e > 0 && x > 0.02) {
         final t = (e / 0.021) % 1.0;
+        // (Each plate edged in the second colour.)
+        if (t > 0.86) return (second, l);
         l += 0.17 - 0.34 * t + 0.2 * rBell(t - 0.08, 0.05);
         on = true;
-      }
-      // (A dark slit in at each side.)
-      if (front) {
-        final cut = _poly(
-          const [0.062, -0.062, 0.1, -0.05, 0.1, -0.066, 0.07, -0.07],
-          x,
-          v,
-        );
-        if (cut < 0) return (second, l - 0.15);
       }
     }
     if (has(LowTopTrim.slashes) && front) {

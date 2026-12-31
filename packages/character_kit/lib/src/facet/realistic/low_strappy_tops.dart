@@ -402,7 +402,7 @@ final lowStrappyTops = <LowPart>[
       trims: {LowTopTrim.hipPlates},
     ),
     const {_top: 0xFFF4C414, _accent: 0xFF3A2A10, _trim: 0xFFC89A3A},
-    const {_accent: 'Slits', _trim: 'Studs'},
+    const {_accent: 'Plate edges', _trim: 'Studs'},
     const [
       Colorway('Cherry', {
         _top: 0xFFD01A2A,
