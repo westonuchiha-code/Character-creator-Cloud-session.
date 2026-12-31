@@ -5,8 +5,8 @@ it's Mom, walk through the town to the lab, pick one of three partners, fight
 your rival. It ends after that fight. Plays as the old handheld games do;
 looks like our own. Names are working names: "Warden", "monster".
 
-The owner: "imagine if instead of Pokemon coming out on the Game Boy it came
-out on the PlayStation 1"; "the main thing is to get all the mechanics
+What the owner is after: a handheld monster game of the old kind, as if it had
+come out on the first 3D consoles instead. In their words: "the main thing is to get all the mechanics
 there"; "foundational so it could potentially be expanded into something
 larger". No added story.
 
