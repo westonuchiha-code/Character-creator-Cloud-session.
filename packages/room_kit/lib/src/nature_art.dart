@@ -4,6 +4,7 @@
 /// placed marks, each tile repeating in both directions.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'hill_art.dart' show hillTextures;
@@ -134,6 +135,28 @@ Uint32List _frondArt() {
   return p.px;
 }
 
+/// A blade of grass or a reed's leaf, root (the bottom) to tip (the
+/// top): fine streaks along it, darkest at the root, a paler rib.
+Uint32List _bladeArt() {
+  const w = 16, h = 64;
+  final px = Uint32List(w * h);
+  for (var x = 0; x < w; x++) {
+    final streak = ((x * 7 + 3) % 16) / 16 - 0.5;
+    final rib = x == 7 || x == 8 ? 0.07 : 0.0;
+    for (var y = 0; y < h; y++) {
+      final up = 1 - y / (h - 1);
+      final v =
+          0.56 +
+          0.42 * math.pow(up, 0.8) +
+          streak * 0.13 * (0.5 + up / 2) +
+          rib;
+      final g = (v.clamp(0.0, 1.0) * 255).round();
+      px[y * w + x] = 0xFF000000 | g << 16 | g << 8 | g;
+    }
+  }
+  return px;
+}
+
 /// Every nature texture by id (`nt_...`).
 final natureTextures = <String, RoomTexture>{
   'nt_leaf': RoomTexture.made('nt_leaf', 32, 32, _leafArt),
@@ -141,6 +164,7 @@ final natureTextures = <String, RoomTexture>{
   'nt_bark': RoomTexture.made('nt_bark', 32, 32, _barkArt),
   'nt_rock': RoomTexture.made('nt_rock', 32, 32, _rockArt),
   'nt_frond': RoomTexture.made('nt_frond', 16, 32, _frondArt),
+  'nt_blade': RoomTexture.made('nt_blade', 16, 64, _bladeArt),
   ...naturePhotoTextures,
   // (A hillside's cover: grass worn to earth and stones.)
   ...hillTextures,

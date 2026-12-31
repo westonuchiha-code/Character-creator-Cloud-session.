@@ -210,6 +210,94 @@ void main() {
     expect(rock, greaterThan(3));
   });
 
+  test('a building\'s band has its own shape, round where it is round, and '
+      'its wings have theirs', () {
+    for (final form in BuildingForm.values) {
+      for (final facing in BuildingFacing.values) {
+        AreaBuilding of(BuildingForm f, int w, int dd) => AreaBuilding(
+          id: 'b',
+          x: 20,
+          z: 20,
+          width: w,
+          depth: dd,
+          form: f,
+          facing: facing,
+        );
+        final b = of(form, 24, 20).copyWith(
+          wings: [
+            BuildingWing(
+              side: WingSide.right,
+              along: 4,
+              part: of(BuildingForm.tower, 12, 12),
+            ),
+          ],
+        );
+        final d = RoomDesign(
+          name: 'b',
+          width: 80,
+          depth: 80,
+          floor: 'phGrass',
+          outdoor: true,
+          buildings: [b],
+        );
+        final sh = buildRoomModel(
+          d.copyWith(terrain: () => RoomTerrain.flat(d)),
+        ).root.children.singleWhere((p) => p.name == 'b_shadow');
+        final m = sh.mesh!;
+        var wing = 0;
+        final why = '${form.name} ${facing.name}';
+        final pieces = [
+          for (final pc in buildingPieces(b))
+            if (!pc.onTop) pc.body,
+        ];
+        expect(pieces, hasLength(2));
+        for (var i = 0; i < m.vertexCount; i++) {
+          final x = m.positions[i * 3], z = m.positions[i * 3 + 2];
+          final outer = m.uvs[i * 2 + 1] < 0.1;
+          final inside = buildingInsideAny(d, b, x, z);
+          // (Never farther than its reach; a square corner's a little.)
+          expect(inside, greaterThan(-2.2), reason: '$why $x, $z');
+          if (buildingInside(d, pieces[1], x, z) > -1.7 && outer) wing++;
+          if (outer && form == BuildingForm.tower) {
+            expect(inside, greaterThan(-1.52), reason: why);
+          }
+        }
+        expect(wing, greaterThan(5), reason: why);
+        // (No piece of it folded over itself: a dark spike.)
+        for (var q = 0; q < m.vertexCount; q += 4) {
+          (double, double) v(int k) =>
+              (m.positions[(q + k) * 3], m.positions[(q + k) * 3 + 2]);
+          double turn(int a, int b, int c) {
+            final (ax, az) = v(a);
+            final (bx, bz) = v(b);
+            final (cx, cz) = v(c);
+            return (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+          }
+
+          expect(
+            turn(0, 2, 1) * turn(1, 2, 3),
+            greaterThan(-1e-6),
+            reason: why,
+          );
+        }
+        // (Every triangle looks up.)
+        for (var t = 0; t < m.triangleCount; t++) {
+          Vector3 v(int k) {
+            final i = m.indices[t * 3 + k] * 3;
+            return Vector3(
+              m.positions[i],
+              m.positions[i + 1],
+              m.positions[i + 2],
+            );
+          }
+
+          final n = (v(1) - v(0)).cross(v(2) - v(0));
+          expect(n.y, greaterThan(-1e-4), reason: why);
+        }
+      }
+    }
+  });
+
   test('the picture: white at its rim, dark in the middle, the crown\'s '
       'lighter and broken', () {
     final t = roomTexture(shadowTexture)!;
@@ -291,4 +379,95 @@ void main() {
       view.dispose();
     },
   );
+
+  test('on bumpy land no ground shows through a shadow, and flat land pays '
+      'nothing for it', () {
+    RoomDesign land({required bool bumpy}) {
+      final d = RoomDesign(
+        name: 'Bumps',
+        width: 80,
+        depth: 60,
+        floor: 'phLitter',
+        outdoor: true,
+      );
+      var t = RoomTerrain.flat(d);
+      if (bumpy) {
+        for (final (x, z) in const [(12.0, 12.0), (20.0, 14.0), (27.0, 11.0)]) {
+          for (var k = 0; k < 3; k++) {
+            t = t.brush(TerrainTool.raise, x, z, 4, 4)!;
+          }
+        }
+      }
+      return placeObject(
+        repairRoom(
+          d.copyWith(
+            terrain: () => t,
+            linings: const [
+              RoomLining(
+                id: 'w',
+                kind: LiningKind.pines,
+                points: [(10, 22), (70, 22)],
+              ),
+            ],
+          ),
+        ),
+        'ntdPineBroad',
+        38,
+        32,
+        0,
+      ).$1!;
+    }
+
+    int check(RoomDesign d) {
+      var tris = 0, seen = 0;
+      final model = buildRoomModel(d);
+      void walk(RoomPart p, Matrix4 at) {
+        final here = at.multiplied(
+          Matrix4.compose(p.position, p.rotation, Vector3.all(1)),
+        );
+        if (p.extras['shadow'] == true) {
+          final m = p.mesh!;
+          tris += m.triangleCount;
+          for (var i = 0; i < m.indices.length; i += 3) {
+            final v = [
+              for (var k = 0; k < 3; k++)
+                here.transformed3(
+                  Vector3(
+                    m.positions[m.indices[i + k] * 3],
+                    m.positions[m.indices[i + k] * 3 + 1],
+                    m.positions[m.indices[i + k] * 3 + 2],
+                  ),
+                ),
+            ];
+            for (final (a, b, c) in const [
+              (0.34, 0.33, 0.33),
+              (0.5, 0.5, 0.0),
+              (0.0, 0.5, 0.5),
+              (0.5, 0.0, 0.5),
+            ]) {
+              final q = v[0] * a + v[1] * b + v[2] * c;
+              seen++;
+              expect(
+                q.y - groundHeight(d, q.x, q.z),
+                greaterThan(0),
+                reason: '${p.name} at ${q.x}, ${q.z}',
+              );
+            }
+          }
+        }
+        for (final c in p.children) {
+          walk(c, here);
+        }
+      }
+
+      walk(model.root, Matrix4.identity());
+      expect(seen, greaterThan(100));
+      return tris;
+    }
+
+    // (As many as it always was: 8 to each half metre-long strip side.)
+    final flat = check(land(bumpy: false));
+    expect(flat, lessThan(600));
+    expect(check(land(bumpy: true)), greaterThan(flat));
+  });
 }

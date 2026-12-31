@@ -29,6 +29,7 @@ import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
+import 'window_looks.dart';
 import 'pack_art.dart' show to15;
 import 'shadow_art.dart';
 import 'mesh_tags.dart';
@@ -1859,11 +1860,17 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     return out;
   }
 
-  // (A yard: every wall, and every piece of one round its openings, cut
-  // at the same heights, those of all its openings among them: where two
-  // pieces meet they share every corner, and no speck of sky shows.)
-  final levels = !tight
+  // (Every piece of a wall round its openings is cut at the whole wall's
+  // heights: shaded by its corners, a strip over a window is as light as
+  // the wall beside it. A [tight] one: those of all its openings among
+  // them too: where two pieces meet they share every corner, and no speck
+  // of sky shows.)
+  final own = (d.rough || d.crumbled) && !d.outdoor && !tight;
+  final rowCount = math.max(1, (h / (0.5 * g)).ceil());
+  final levels = own
       ? const <double>[]
+      : !tight
+      ? [for (var k = 0; k <= rowCount; k++) k * h / rowCount]
       : ({
           0.0,
           for (var y = 0.5 * g; y < h - 1e-3; y += 0.5 * g) y,
@@ -1882,12 +1889,14 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
                 }(),
           if (d.trim.band != null) d.trim.bandHeight,
         }.toList()..sort());
-  List<double>? rowsOf(double y0, double y1) => !tight
+  // (But no sliver of a row under 2 cm.)
+  final least = tight ? 1e-3 : 0.02;
+  List<double>? rowsOf(double y0, double y1) => own
       ? null
       : [
           0,
           for (final y in levels)
-            if (y > y0 + 1e-3 && y < y1 - 1e-3) (y - y0) / (y1 - y0),
+            if (y > y0 + least && y < y1 - least) (y - y0) / (y1 - y0),
           1,
         ];
 
@@ -1992,8 +2001,10 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   // (A yard's walls go a little into the ground: no sky shows along
   // their foot.)
   final foot = yard ? -0.06 : 0.0;
-  // (Beside an opening a yard's wall is closed only as high as the hole:
-  // past it that side would show as a line in the lit wall.)
+  // (Beside an opening a wall is closed only as high as the hole's
+  // straight side: past it that side would be buried in the wall, its
+  // edge a thin line up the lit wall. An arch closes itself from its
+  // spring up, a round hole all round. A fence's gateway: all its height.)
   // ([u]: that side; [low], [high]: how far up the wall it is built.
   // Openings over one another: each that reaches it.)
   List<(double, double)>? holesOf(
@@ -2003,12 +2014,22 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     double high,
   ) {
     final o = c.$3;
-    if (o == null || !yard) return null;
+    if (o == null || d.outdoor) return null;
+    (double, double) side(RoomOpening o, double a, double b) {
+      final (y0, y1) = _spanOver(d, run, o, a, b);
+      if ((o.styleInfo?.tall ?? TallShape.rect) == TallShape.round ||
+          o.style == 'round') {
+        return (y0, y0);
+      }
+      // (A shaped one's straight sides go up to the middle of its head.)
+      return (y0, _holeShape(o, a, b - a, y0, y1)?.$2.$2 ?? y1);
+    }
+
     return [
       for (final (o, a, b) in stacked[o] ?? [(o, c.$1, c.$2)])
         if ((a - u).abs() < 1e-6 || (b - u).abs() < 1e-6)
-          if (_spanOver(d, run, o, a, b) case final (double, double) s
-              when s.$1 < high && s.$2 > low)
+          if (side(o, a, b) case final (double, double) s
+              when s.$1 < high && s.$2 > low && s.$2 > s.$1 + 1e-6)
             s,
     ];
   }
@@ -2411,6 +2432,7 @@ RoomPart _openingPart(
       extras: {
         'opening': o.id,
         'window': {'width': round4(l), 'sill': o.bottom, 'top': o.top},
+        if (o.pane != null) 'pane': o.pane!.toJson(),
       },
       children: [
         RoomPart(
@@ -2418,11 +2440,14 @@ RoomPart _openingPart(
           mesh: _merge(k.parts),
           material: 'objects',
         ),
-        RoomPart(
-          'window_${o.id}_glass',
-          mesh: _coloured(glass.build(), 0xFF9CC4D8),
-          material: 'glass',
-        ),
+        if (o.pane == null)
+          RoomPart(
+            'window_${o.id}_glass',
+            mesh: _coloured(glass.build(), 0xFF9CC4D8),
+            material: 'glass',
+          )
+        else
+          ..._insideWindow(o, glass.build(), l, o.bottom, o.top),
       ],
     );
   }
@@ -2690,12 +2715,12 @@ RoomPart _object(
           Matrix4.translation(-m.pivot);
     }
     final far = opened(m);
-    if (far == 0) return Matrix4.identity();
+    if (far == 0 && m.rest == 0) return Matrix4.identity();
     if (m.axis != null) {
       return Matrix4.translation(m.pivot) *
           Matrix4.compose(
             Vector3.zero(),
-            Quaternion.axisAngle(m.axis!, m.angle * far),
+            Quaternion.axisAngle(m.axis!, m.rest + m.angle * far),
             Vector3.all(1),
           ) *
           Matrix4.translation(-m.pivot);
@@ -2979,8 +3004,8 @@ RoomPart _object(
       at = pivot - base + Vector3(0, lift, 0);
     } else {
       final far = m == null ? 0.0 : opened(m);
-      rot = m?.axis != null && far != 0
-          ? Quaternion.axisAngle(m!.axis!, m.angle * far)
+      rot = m?.axis != null && (far != 0 || m!.rest != 0)
+          ? Quaternion.axisAngle(m!.axis!, m.rest + m.angle * far)
           : Quaternion.identity();
       at = pivot + (m?.slide ?? Vector3.zero()) * far;
     }
@@ -3054,7 +3079,8 @@ RoomPart _object(
         if (m != null && m.rides)
           ...m.rideJson(g)
         else ...{
-          if (m?.axis != null) 'openAngle': round4(m!.angle),
+          if (m?.axis != null && m!.rest == 0) 'openAngle': round4(m.angle),
+          if (m != null && m.rest != 0) 'rest': round4(m.rest),
           if (m?.axis != null) 'axis': [m!.axis!.x, m.axis!.y, m.axis!.z],
           if (m?.slide != null) 'slide': [m!.slide!.x, m.slide!.y, m.slide!.z],
           // (What a game may want to know about the part: a stocked
@@ -3098,6 +3124,7 @@ RoomPart _object(
       // (What is in the way of a car or a walker: solids.dart.)
       if (objectSolids(t) case final solids when solids.isNotEmpty)
         'solids': [for (final x in solids) x.toJson()],
+      if (walkThroughObjects.contains(o.type)) 'walkThrough': true,
       if (o.value != null) 'state': o.value,
       if (t.tags.states.isNotEmpty) 'states': t.tags.states,
       'flags': o.state,
@@ -3282,7 +3309,10 @@ Mesh _merge(
       }
       if (hidden) continue;
       idx.addAll([base + a, base + b, base + cc]);
-      sort.addAll([n.x * push, n.y * push, n.z * push]);
+      // (A sheet on the ground, [ShapePart.lying]: far under it all.)
+      sort.addAll(
+        p.lying ? const [0, -20, 0] : [n.x * push, n.y * push, n.z * push],
+      );
     }
   }
   return Mesh(

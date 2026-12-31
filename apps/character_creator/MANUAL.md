@@ -3219,6 +3219,8 @@ a deck and stops at its edge, as real light does.
   whiteboards, cubicle panels, a photocopier and mailboxes; a toaster (its
   toast down, popped up, or taken out), a microwave, a
   vending machine, a dryer, a carousel and arcade motorbikes.
+  The wall clock stands at ten past ten; its hour, minute and second hands
+  are parts of their own in the exported file, so a game can set the time.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
 - **Wrecked cars**: your saved Car Creator cars, then the ready-made ones.
@@ -3775,6 +3777,15 @@ a deck and stops at its edge, as real light does.
   level straight; it stands in a grassy hill with bushes and young
   cedars on top, and a car drives through. The trees and rock have the
   Photo look too.
+- **Dark woods** (group **Forest**), for a grim, foggy place; they look
+  their best in the Realistic look: **Dark pine** tall, broad and leaning
+  (10 to 14 m, branches down to the ground), **Dead tree** claw, forked
+  and leaning, **Wall of dark pines** (8 m of a wood's edge; it can follow
+  a street, see Tree and rock walls), **Grass** knee, waist and head high
+  (4 x 4 m patches, two of each: put any beside any other, turned any
+  way, with no gap), and for the water's edge **Cattails, a clump**,
+  **Cattails, 4 m of bank** (joins end to end) and **Reeds, a tall
+  clump**. A game lets people walk through all grass and reeds.
 - **Industrial objects** (group **Industrial**), for yards between
   warehouses: **Tank on legs**, **Pipe run** (sections butt end to
   end), **Pipe bridge** (pipes carried over a road; a car drives
@@ -3948,7 +3959,23 @@ outdoors first.
   at night), **Side stairs to the walkways**, **Stairs up to the roof**,
   **Lit band round the roof**, and on a boxy building with a flat roof a
   **Clock tower** (a plain clock whose hands a game can turn; shown
-  where one fits: a flat roof, from 10 m wide and 7 m deep) and a **Fence round the roof**.
+  where one fits: a flat roof, from 10 m wide and 7 m deep) and a
+  **Fence round the roof**.
+- **Windows**: how they look. Nobody sees through any of them, so they
+  suit any house: **Dark glass** (the sky and trees soft in it, never
+  lit), **Plain glow** (the same glass, a warm light at night),
+  **Curtains**, **Blinds** and **Dirty glass**. Turn on one, or several to
+  share the windows among them; with none on, lit windows show the older
+  painted rooms. **Curtains and blinds** is their colour, **Lit at night**
+  how many have a light behind them. **One window** picks a single window
+  by its number, side and floor to give it a look of its own, keep it
+  always lit or always dark, or have it **Boarded over**. A window round
+  a curve is one window. A wing has its own.
+  A room's own windows (Openings page) take the same five from
+  inside, in every window style and width but the tall ones, which have
+  glass of their own: **Looks like**, the cloth's
+  colour, **Night outside** and **Boarded over**. Curtains hang from a
+  rail and blinds from a box, in front of the frame.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,
   each in its own shade, each standing level on the ground in front of
   it, so a row steps down a hill.
@@ -3959,8 +3986,8 @@ outdoors first.
   least one).
 - **Fence round its lot**: **None**, **Picket fence**, **Farm fence** or
   **Steel bar fence** round the building, **Fence out from its walls**
-  (0.5 to 8 m), **A gate at its front** (the steel fence's double gate;
-  the wooden ones leave a way in) and **Fence colours**. It breaks like
+  (0.5 to 8 m), **A gate at its front** (in front of its door:
+  the steel fence's double gate; the wooden ones leave a way in) and **Fence colours**. It breaks like
   a street's fence (see Fence along it).
 - **Walls that break**: **None**, **Its front** or **All round**. Each
   stretch of plain ground-floor wall a car fits through (2 m wide or
@@ -4053,10 +4080,10 @@ Indoors the page only says so.
 - **Wires**: Off or On. On hangs wires from pole to pole between the
   area's utility poles (Objects, Street group). With fewer than two poles
   near each other there is nothing to hang them on.
-- **Tree and rock walls**: a wall of cedars or a cut rock face that
+- **Tree and rock walls**: a wall of cedars or dark pines, or a cut rock face, that
   follows a street round its bends and up its slopes. It needs a street
   (Terrain, Streets). Up to 24.
-  - **Add a wall**: Wall of cedars or Cut rock face. It goes along the
+  - **Add a wall**: Wall of cedars, Wall of dark pines or Cut rock face. It goes along the
     street the wall you were changing is on (else the first street), on
     its left, or its right if the left is taken.
   - **Wall**: which one you are changing, when there is more than one.
@@ -4065,7 +4092,7 @@ Indoors the page only says so.
     street was laid), **From** and **To** (where along the street it
     starts and ends), **Out from the road** (0 to 12 m beyond the pavement
     or guardrail).
-  - **Height**: cedars 8 to 18 m, rock 1.5 to 9 m.
+  - **Height**: cedars 8 to 18 m, pines 8 to 20 m, rock 1.5 to 9 m.
   - **Remove this wall**.
 
   Where a wall would cross another road, a building, a bridge, water or

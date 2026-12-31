@@ -40,6 +40,7 @@ bool _keepsMaterial(String material) =>
     material == shadowMaterial ||
     material == 'puddle' ||
     material.startsWith(castMaterial) ||
+    material == windowPanesMaterial ||
     _glowPart(material) ||
     itemMaterialOf(material) != null;
 
@@ -70,6 +71,8 @@ RoomModel _realisticModel(RoomModel m) {
     if (p.name.startsWith('obj_')) {
       final id = p.name.substring(4);
       final o = d.object(id);
+      // (A fence's panel is painted already: fence_build.dart.)
+      if (o == null && p.extras.containsKey('fence')) return p;
       final out = _realisticThing(p, o?.type ?? '');
       if (!d.outdoor && o != null && !_hung(up)) {
         final t = roomObjectType(o.type);
@@ -198,7 +201,13 @@ RoomPart _realisticThing(RoomPart p, String type) {
   final tris = <_ShadeTri>[];
   final bends = <_Side, Vector3>{};
   void gather(RoomPart q, Matrix4 up, {required bool shown}) {
-    final seen = shown && q.visible && q.extras['visible'] != false;
+    // (What a game turns, a clock's hand, leaves no shade behind it:
+    // [Movable.rest].)
+    final seen =
+        shown &&
+        q.visible &&
+        q.extras['visible'] != false &&
+        !q.extras.containsKey('rest');
     final at = identical(q, p)
         ? up
         : up.multiplied(
@@ -300,7 +309,7 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
     ..sort((a, b) => byStuff[b]!.length.compareTo(byStuff[a]!.length));
   final colourOf = <(RealStuff, int), int>{};
   for (final s in order) {
-    final out = _RealMesh(mesh, s, shade);
+    final out = _RealMesh(mesh, s, shade, floor: _grassFloor[type]);
     for (final t in byStuff[s]!) {
       out.triangle(
         t,
@@ -313,9 +322,7 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
       RoomPart(
         first ? p.name : '${p.name}_${s.name}',
         mesh: out.build(),
-        material: s == RealStuff.picture
-            ? 'tex:rp_$texture'
-            : 'tex:${s.texture}',
+        material: s.drawn ? 'tex:rp_$texture' : 'tex:${s.texture}',
         position: first ? p.position.clone() : null,
         rotation: first ? p.rotation.clone() : null,
         extras: first ? p.extras : null,
@@ -547,15 +554,27 @@ int _between(int a, int b) {
   return (a & 0xFF000000) | half(16) | half(8) | half(0);
 }
 
+/// The ground between the blades of a patch of tall grass: as light all
+/// over, the darker the taller it is. (Its few corners, each under a
+/// blade or not, would make every patch a square of its own.)
+const _grassFloor = {
+  'ntdGrassKnee': 0.8, 'ntdGrassKnee2': 0.8, //
+  'ntdGrassDeep': 0.72, 'ntdGrassDeep2': 0.72,
+  'ntdGrassHead': 0.64, 'ntdGrassHead2': 0.64,
+};
+
 /// The triangles of one part that are one stuff, being put together.
 class _RealMesh {
-  _RealMesh(this.from, this.stuff, this.shade) {
+  _RealMesh(this.from, this.stuff, this.shade, {this.floor}) {
     final b = from.bounds;
     long = [b[3] - b[0], b[4] - b[1], b[5] - b[2]];
   }
   final Mesh from;
   final RealStuff stuff;
   final _Shade? shade;
+
+  /// How light its flat ground is, all of it the same ([_grassFloor]).
+  final double? floor;
   late final List<double> long;
 
   final pos = <double>[], nor = <double>[], uv = <double>[], sort = <double>[];
@@ -585,8 +604,7 @@ class _RealMesh {
       RealStuff.boards => long[b] > long[a],
       _ => false,
     };
-    (double, double) uvAt(Vector3 q, (double, double) own) =>
-        stuff == RealStuff.picture
+    (double, double) uvAt(Vector3 q, (double, double) own) => stuff.drawn
         ? own
         : turn
         ? (q[b] / stuff.metres, q[a] / stuff.metres)
@@ -671,7 +689,9 @@ class _RealMesh {
     );
     return _known[key] ??= () {
       var k = 1.0;
-      if (shade case (final tree, final at, :final ground, bends: _)) {
+      if (floor != null && p.y < 0.04 && n.y > 0.9) {
+        k = floor!;
+      } else if (shade case (final tree, final at, :final ground, bends: _)) {
         k =
             _lit[(
               r(p.x, 1000),

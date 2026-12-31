@@ -825,6 +825,7 @@ class ShapePart {
     this.lit = false,
     this.inLooks,
     this.inStates,
+    this.lying = false,
   });
   final String group;
 
@@ -842,6 +843,11 @@ class ShapePart {
   /// Lit up while the object glows, on a moving part (a ride's bulbs):
   /// the `glow` group's look on a part that moves.
   final bool lit;
+
+  /// A sheet lying on the ground that the rest of the object stands on
+  /// (the lawn under tall grass): with no depth buffer, drawn before all
+  /// that stands. The same shape either way, and nothing in the file.
+  final bool lying;
   final Mesh mesh;
   final int colour;
   final Matrix4 transform;
@@ -895,11 +901,15 @@ class TexMap {
 /// times a second, starting [phase] radians in (at rest too: a carousel's
 /// horses stand at alternate heights). [pivot] is in the object's space
 /// with every part at rest.
+///
+/// A part a game sets by turning it (a clock's hand) is modelled at its
+/// zero (twelve o'clock) and stands turned [rest] radians about [axis].
 class Movable {
   const Movable(
     this.pivot, {
     this.axis,
     this.angle = 0,
+    this.rest = 0,
     this.slide,
     this.parent,
     this.rpm = 0,
@@ -911,7 +921,7 @@ class Movable {
   });
   final Vector3 pivot;
   final Vector3? axis;
-  final double angle;
+  final double angle, rest;
   final Vector3? slide;
   final String? parent;
   final double rpm, bob, rock, rate, phase;
@@ -1034,6 +1044,7 @@ class ShapeKit {
     bool lit = false,
     bool inside = false,
     bool solid = false,
+    bool lying = false,
     Set<int>? inLooks,
   }) => _put(
     ShapePart(
@@ -1051,6 +1062,7 @@ class ShapeKit {
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
       inLooks: inLooks,
+      lying: lying,
     ),
     inside,
     solid,
@@ -1531,6 +1543,7 @@ final roomObjects = <RoomObjectType>[
   // district's tanks, pipes, containers, lights, crane and dock.
   ...forestObjects,
   ...forestMassObjects,
+  ...darkWoodsObjects,
   ...industrialObjects,
   // The scrapyard's heaps, made of the Car Creator's parts.
   ...scrapObjects,

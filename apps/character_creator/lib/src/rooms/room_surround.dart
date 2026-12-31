@@ -83,7 +83,7 @@ List<PageRow> surroundRows(RoomCtx ctx) {
   if (d.streets.isEmpty) {
     rows.add(
       NoteRow(
-        'A wall of cedars or a cut rock face follows a street round its '
+        'A wall of cedars or pines or a cut rock face follows a street round its '
         'bends and up its slopes. Lay a street first (Terrain, Streets).',
       ),
     );

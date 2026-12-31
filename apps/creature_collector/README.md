@@ -1,0 +1,22 @@
+# Creature Collector (working name)
+
+A demo: a creature collector with a dark, foggy feel, made only of what the
+creators export. Android only; `.ci-skip` keeps it out of the builds for now.
+
+## The first town
+Six buildings round a cobbled square, a lake, the lab, woods all round, and a
+track north through the tall grass. `tool/export/lib/blocks.dart` holds the named
+blocks it is made of (each house, street stretch, the lake's edge, each run of
+woods); `town.dart` sets them down (`townLayout`). A later town picks its blocks
+and sets them down its own way. `MISSING_PIECES.md` lists what is still wanted
+from the Room Creator.
+`townWays` is every way people walk; nothing may stand on one.
+
+    cd tool/export && flutter pub get
+    flutter test test/town_test.dart
+    flutter test --enable-impeller --enable-flutter-gpu \
+      test/town_view_test.dart --dart-define=OUT=<folder>
+
+The second writes `assets/exports/town.glb` (not in git) and its pictures.
+`test/pieces_view_test.dart` pictures every building shape, plant and ground
+there is to choose from.

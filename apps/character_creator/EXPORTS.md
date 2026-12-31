@@ -7712,11 +7712,29 @@ use the node's position and turn. Each one:
   `dwPlatform`, a swing's chains) has its solids on **its own moving
   node** (`<id>_platform`), measured from that node, so they go where it
   goes. Only what stands still (a frame, a base) is on `obj_<id>`.
+- A dark pine (`ntdPine...`) is only its trunk: its low boughs give way.
+- None on grass and reeds: their node has `walkThrough: true`. Someone
+  walks through them and a car drives over them; what else happens there
+  (hiding, slowing down, something jumping out) is the game's.
 - None on what stops nothing: coverings, things under 6 cm high or on the
   ceiling, and the ramps, which are driven on (their `ramps` data and mesh).
 - Guardrails, track barriers and bridge parapets have their own lines
   (`roads`' `rails` and `bridges`, `tracks`' barriers); the land and roads
   are their meshes.
+
+### A room's window looks
+
+An opening of kind `window` can have `pane` (left out: its style's own
+glass): `look` (`glass`, `glow`, `curtains`, `blinds`, `dirty`), `cloth`
+(`#RRGGBB`), `night` and `boards`. Its `window_<id>` node then holds
+`window_<id>_pane_day` and `_pane_night` (glass) or `_cloth_day` and
+`_cloth_night` (curtains, blinds: hung on the room's side, with
+`_rail`), `window_<id>_outside` (its outside face) and
+`window_<id>_boards...` (planks). Both times are always in the file:
+`extras.shownAt` is `day` or `night`, and the one not shown has
+`visible: false`; a game's clock shows one and hides the other. Nobody
+sees through them. The day ones are unlit (`glow:`), the night ones
+shaded by the room's lights (`tex:wl_panes`).
 
 ### Buildings (version 5)
 
@@ -7745,6 +7763,7 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `clockTower`, `roofFence` | (only when on; boxy, flat roof) a tower in the middle of the front, up over the roof, with a plain round clock (10 m wide or more, 7 m deep or more, no outside walkways); a bar fence round the roof |
 | `doorsAlong` | (when not 0) cells a school entrance and a clock tower are moved along the front from its middle (below 0: to the left, seen from the front), as far as the front has room |
 | `backDoor`, `leftDoor`, `rightDoor` | (only when on) a door in its back, its left or its right side (as seen from its front), besides the front's: a house door, arched with `arches`; in an arched porch on a round wall; a school's, a pair of its glass doors; a compound's, a gate. See "Back and side doors" below |
+| `windows` | how its windows look (left out: the older painted rooms): `looks` (`glass`, `glow`, `curtains`, `blinds`, `dirty`; several: shared among its windows), `cloth` (`#RRGGBB`, curtains and blinds), `share` (0-1, how many are lit at night) and `picks` (one window's own `look`, `lit`, `boards`, by its number from 0); a wing's part has its own |
 | `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
 | `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). It lies flat, level with the building's ground floor and so with its doors, and runs on flat into the street's pavement; its edges are straight, and a gap under 0.6 m between two pavements facing each other is paved over. Things put on it stand on it at the kerb's height |
 | `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
@@ -7786,6 +7805,7 @@ Parts of a piece (`<pid>` its id):
 | Node | What it is |
 |------|------------|
 | `<pid>_building_<tile>_<RRGGBB>` | one mesh per finish (material `building:<tile>_<RRGGBB>`: the owner's photo tile recoloured) |
+| `<pid>_panes` / `<pid>_panes_lit` / `<pid>_panes_dark` | windows with a look (`windows`): by day (`tex:wl_panes`, shaded like a wall), their lit twin (`glow:wl_panes_lit`, unlit), and those never lit (always shown). Nothing behind them shows, so a game needs no room there. Switched like the next row's; planks are in the building's `boards` part |
 | `<pid>_windows` / `<pid>_windows_lit` | the glass by day and its lit twin (material `glow:nl_windows`: unlit, the rooms behind the glass in its picture, each pane's colour in `COLOR_0` tinting its own: see Night lighting); `extras`: `state: lit`, `litWhen` false / true; the one not shown has `visible: false` (KHR_node_visibility) |
 | `<pid>_windows_dark` | panes that stay dark at night (always shown) |
 | `<pid>_sign` | the sign board: a picture slot, `extras`: `picture: sign`, `size` [w, h] m; its picture places run corner to corner, so any picture laid on it fills it. With a ready picture on the board it has `visible: false`: to use a game's own instead, show this and hide the two below |
@@ -7912,8 +7932,8 @@ follows a street round its bends and up its slopes, or a line of cells.
 | Key | Value |
 |-----|-------|
 | `id` | its name |
-| `kind` | `cedars` (a wall of cedars: 13 m high as made, 8 to 18) or `rock` (a cut rock face: 4.6 m, 1.5 to 9) |
-| `colourway` | (when not the original) a colourway of its catalogue object (`ntfCedarWall`, `ntfRockFace`) |
+| `kind` | `cedars` (a wall of cedars: 13 m high as made, 8 to 18), `pines` (a wall of dark pines: 15 m, 8 to 20) or `rock` (a cut rock face: 4.6 m, 1.5 to 9) |
+| `colourway` | (when not the original) a colourway of its catalogue object (`ntfCedarWall`, `ntdPineWall`, `ntfRockFace`) |
 | `height` | (when set) metres |
 | `street`, `side`, `from`, `to`, `out` | along a street: its id, `left` or `right` of the way the street is laid, the stretch (0 to 1 along it), and how far beyond its pavement or guardrail (metres, up to 12) |
 | `points` | or, without `street`: a line through cells' middles (`[[x, z], …]`, up to 24), its front facing right of the way it is drawn |
@@ -8050,6 +8070,11 @@ another thing: `battle_backdrop`, Battle set-up.)
 | `ntfCedarGrove` | a clump of seven cedars, seen from all round | 12 x 12, 15.4 m |
 | `ntfRockFace`, `ntfRockFaceShort` | a cut rock face, 8 m and 4 m long, strata in ledges, grass along its top (what a `rock` lining is made of) | 16 x 4 and 8 x 4, 4.7 m |
 | `ntfVerge` | a strip of undergrowth, 8 m: ferns, tufts, low bushes | 16 x 2, 0.75 m |
+| `ntdPineTall`, `ntdPineBroad`, `ntdPineLean` | dark pines, branches down to the ground | 3 x 3, 14, 10 and 12 m |
+| `ntdDeadClaw`, `ntdDeadForked`, `ntdDeadLean` | bare, twisted dead trees | 2 x 2, 6, 7 and 5.3 m |
+| `ntdPineWall` | a wall of dark pines, 8 m (what a `pines` lining is made of) | 16 x 10, 18.8 m |
+| `ntdGrassKnee`, `ntdGrassDeep`, `ntdGrassHead` (each also with `2`: another) | 4 m of thick grass, knee, waist and head high (0.5, 0.95 and 1.6 m, plumes to 2 m); any stands beside any other, turned any way, with no gap | 8 x 8 |
+| `ntdCattails`, `ntdCattailBank`, `ntdReedClump` | for the water's edge: a clump of cattails, 4 m of bank that joins end to end along x, a clump of tall reeds | 3 x 3, 8 x 2 and 4 x 4, 2.1 to 2.7 m |
 | `rdTunnelMouth` | a road tunnel's mouth: a concrete portal set into a hill, 2 m of tunnel behind it | 22 x 4, 8.7 m |
 | `rdTunnelBore` | 8 m of the tunnel under its hill, a row of lamps along its crown (a light: `range` 11) | 22 x 16, 14.3 m |
 
@@ -8374,6 +8399,7 @@ with a controller.
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb, frosted plastic at 0.7, with the same `extras.clear`: `tint`, `cover`, `edge`, `shine`, and `glow` when it glows) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Shared lists | meshes that are copies of each other (every tyre of a stack) point at the same `accessors`: a list equal byte for byte is in the file once. Each mesh and node is still its own; a game that changes a mesh's vertices or colours in place copies that list first (`packages/room_kit/test/shared_lists_test.dart`) |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, `pivot`, and `openAngle` + `axis` or `slide`; one that opens stands as its object's `state` says, and it and what it opens out of are whole in the file, so a game opens and shuts it whichever way it was saved (from `pivot`, not from where the node now is); a ride's parts nest in the part they ride on (see Rides) |
+| A clock's hands | the wall clock's (`hmWallClock`) `<id>_hourHand`, `<id>_minuteHand` and `<id>_secondHand`, each a node on the clock's middle; `extras`: `moves`, `pivot`, `axis` (0, 0, -1), `hand`, `secondsPerTurn` (43200, 3600, 60) and `rest`, the turn it is saved at (ten past ten). To set the time, set the node's turn about `axis` to 2π × (seconds since twelve ÷ `secondsPerTurn`) radians, from zero and not from where it stands: 0 is twelve o'clock and more is clockwise. Hide `<id>_secondHand` for a clock without one. Nothing of the hands is baked into the face |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
 | Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines: laid in the surface, `inRoad: true`, see Streets), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` (a guardrail's and a concrete wall's lengths mitred where they meet: no gap on a curve; the rail's steel tile runs on along it, a quarter metre a repeat) and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
 | Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
@@ -9472,7 +9498,7 @@ z] cells], gate)}]`. A street run lines it past its pavement (or its
 guardrail), facing the road, following its curves and hills, stopping
 where another street meets it, on bridges and at buildings. A lot run
 goes round the building and its wings (never through any building:
-it stops 0.3 m short of a wall), its way in at the front middle: the steel
+it stops 0.3 m short of a wall), its way in straight out from its door: the steel
 fence's is its gate, the wooden ones leave a 3.2 m opening. A points run
 follows its points, a way in in the middle of its longest side when
 `gate` is on.
@@ -9861,6 +9887,9 @@ light well as it is, and has no lit copy:
   Only the lamps go past it: the day's light alone stops at the picture's
   own brightness on both, so by day the ground near a lamp is the very
   colour of the ground around it.
+  (Where a terrain's grounds meet, `terrain:<i>_<j>~lit` is only the part
+  of that block's picture under the pool: the lit node has its own
+  `TEXCOORD_0` for it, and `textureSizes` its own smaller size.)
 
 The lit node's `extras`:
 

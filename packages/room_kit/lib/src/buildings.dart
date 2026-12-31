@@ -37,6 +37,7 @@ import 'dart:math' as math;
 import 'design.dart';
 import 'read.dart';
 import 'shop_signs.dart' show shopSign;
+import 'window_looks.dart';
 
 /// The side a building's front faces (front: +z, toward the area's
 /// front; left: -x).
@@ -272,6 +273,7 @@ class AreaBuilding {
     this.units = 1,
     this.wings = const [],
     this.rooms = const {},
+    this.windows = const BuildingWindows(),
   });
 
   final String id;
@@ -397,6 +399,10 @@ class AreaBuilding {
   /// or a terraced house's doors keyed with its prefix, 'w1_door').
   final Map<String, String> rooms;
 
+  /// How its windows look (window_looks.dart): none of them seen
+  /// through.
+  final BuildingWindows windows;
+
   static const maxFloors = 30, minSize = 6, maxSize = 80;
   static const minStorey = 2.6, maxStorey = 4.5;
 
@@ -465,6 +471,7 @@ class AreaBuilding {
     int? units,
     List<BuildingWing>? wings,
     Map<String, String>? rooms,
+    BuildingWindows? windows,
   }) => AreaBuilding(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -513,6 +520,7 @@ class AreaBuilding {
     units: units ?? this.units,
     wings: wings ?? this.wings,
     rooms: rooms ?? this.rooms,
+    windows: windows ?? this.windows,
   );
 
   /// Its own parts kept within their limits (no place, no wings: what a
@@ -605,6 +613,7 @@ class AreaBuilding {
     if (backDoor) 'backDoor': true,
     if (leftDoor) 'leftDoor': true,
     if (rightDoor) 'rightDoor': true,
+    if (windows != const BuildingWindows()) 'windows': windows.toJson(),
   };
 
   Map<String, Object?> toJson() => {
@@ -691,6 +700,7 @@ class AreaBuilding {
             if (e.key is String && e.value is String)
               e.key as String: e.value as String,
       },
+      windows: BuildingWindows.fromJson(j['windows']),
     );
   }
 
@@ -743,6 +753,7 @@ class AreaBuilding {
       other.pavingFront == pavingFront &&
       other.units == units &&
       _listEq(other.wings, wings) &&
+      other.windows == windows &&
       _mapEq(other.rooms, rooms);
 
   @override
@@ -772,6 +783,7 @@ class AreaBuilding {
       pavingFront,
       Object.hashAll(wings),
       breakWalls,
+      windows,
     ),
     Object.hashAllUnordered(rooms.entries.map((e) => '${e.key}=${e.value}')),
   );

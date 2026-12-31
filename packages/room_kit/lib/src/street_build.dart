@@ -115,14 +115,19 @@ const _slushes = {'asphalt', 'phAsphalt', 'phAsphaltGrey'};
 
 /// [poly] where [f] <= 0 (empty: none of it); the edges it was cut
 /// along (each from where the outline leaves the kept part to where it
-/// comes back) are added to [cut].
+/// comes back) are added to [cut], and a side of [poly] lying along the
+/// cut itself with it.
 List<_Pt> _clipTo(
   List<_Pt> poly,
   double Function(double x, double z) f, [
   List<(_Pt, _Pt)>? cut,
 ]) {
   if (poly.length < 3) return const [];
-  final v = [for (final (x, z) in poly) f(x, z)];
+  // (A corner on the cut to within rounding is on it.)
+  final v = [
+    for (final (x, z) in poly)
+      if (f(x, z) case final d) d.abs() < 1e-9 ? 0.0 : d,
+  ];
   final out = <_Pt>[];
   final crossed = <(_Pt, bool)>[];
   for (var i = 0; i < poly.length; i++) {
@@ -171,6 +176,23 @@ List<_Pt> _clipTo(
       final (q, leaves) = crossed[i];
       if (!leaves) continue;
       cut.add((q, crossed[(i + 1) % crossed.length].$1));
+    }
+    // (A side both of whose corners are on the cut: nothing crosses, but
+    // it is the border, where just past it is outside. Without it a road
+    // whose edge fell on the squares' own lines had no kerb there.)
+    for (var i = 0; i < poly.length; i++) {
+      final a = poly[i], b = poly[(i + 1) % poly.length];
+      if (v[i] != 0 || v[(i + 1) % poly.length] != 0 || same(a, b)) continue;
+      final (mx, mz) = ((a.$1 + b.$1) / 2, (a.$2 + b.$2) / 2);
+      final (dx, dz) = (b.$1 - a.$1, b.$2 - a.$2);
+      final k = 0.02 / math.sqrt(dx * dx + dz * dz);
+      // (Which way is out: away from the piece's other corners.)
+      var side = 0.0;
+      for (final (x, z) in out) {
+        side += dx * (z - a.$2) - dz * (x - a.$1);
+      }
+      final o = side > 0 ? k : -k;
+      if (f(mx + dz * o, mz - dx * o) > 0) cut.add((a, b));
     }
   }
   return out;

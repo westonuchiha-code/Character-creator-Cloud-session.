@@ -33,6 +33,41 @@ void main() {
     ], isEmpty);
   });
 
+  test('windows: looks, colour, one window of its own, in the .glb', () {
+    final c = RoomController(_area);
+    choice(c, 'addBuilding', BuildingType.house.label).pick();
+    expect(c.design.buildings.first.windows.isPlain, isTrue);
+    row<SwitchRow>(c, 'building:look:curtains').onChanged(true);
+    row<SwitchRow>(c, 'building:look:blinds').onChanged(true);
+    row<ColourRow>(c, 'building:cloth').onPick(0xFF884444);
+    row<NumberRow>(c, 'building:share').onChanged(0.5);
+    row<ChoiceRow>(c, 'building:window').choices[1].pick();
+    choice(c, 'building:windowLook', WindowLook.dirty.label).pick();
+    choice(c, 'building:windowLit', 'Always lit').pick();
+    row<SwitchRow>(c, 'building:windowBoards').onChanged(true);
+    expect(
+      c.design.buildings.first.windows,
+      const BuildingWindows(
+        looks: [WindowLook.curtains, WindowLook.blinds],
+        cloth: 0xFF884444,
+        share: 0.5,
+        picks: {1: WindowPick(look: WindowLook.dirty, lit: true, boards: true)},
+      ),
+    );
+    final glb = glbJson(exportRoomGlb(c.design));
+    expect(
+      (glb['materials']! as List).any(
+        (m) => (m as Map)['name'] == windowPanesMaterial,
+      ),
+      isTrue,
+    );
+    final ids = [
+      for (final r in rows(c))
+        if (r.selectable) r.id,
+    ];
+    expect(ids.toSet().length, ids.length);
+  });
+
   test('add from every type; pick one; change it', () {
     final c = RoomController(_area);
     for (final t in [BuildingType.house, BuildingType.fort]) {
