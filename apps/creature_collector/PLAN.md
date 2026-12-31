@@ -74,6 +74,10 @@ saving, a start menu (potions and the team's order outside a fight).
   own data; the camera comes round to your face for the call. (The math
   library's `Quaternion.rotated` and `fromTwoVectors` turn the other way from
   its matrices: use a node's `local`.)
+- A big follower keeps to its side and goes round the outside of the well and
+  the lamp posts (`Follower._out`), so it never crosses between you and the
+  camera; whatever its size it looks the way you walk while it steps aside.
+- Each move says which hands it is posed for; `scene/hands_view.dart` shows them.
 
 ## Choices taken from the old game
 - The partners' strong own-type moves come a few levels after the rival's

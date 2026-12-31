@@ -480,7 +480,10 @@ class WorldView {
   Vector3? get _lean {
     final f = world.follower;
     if (f == null || f.hidden || !f.beside || !_shown!.outdoor) return null;
-    final by = 0.4 * ((f.wide - 0.4) / 0.8).clamp(0.0, 1.0);
+    // (Half way to it when it swings wide.)
+    final by =
+        0.4 * ((f.wide - 0.4) / 0.8).clamp(0.0, 1.0) +
+        0.12 * f.out.clamp(0.0, 1.0);
     return Vector3((f.x - world.you.x) * by, 0, (f.z - world.you.z) * by);
   }
 
@@ -492,7 +495,9 @@ class WorldView {
     if (!_shown!.outdoor) return f.hidden ? 0 : 0.5;
     // (As far as the picture is narrow, but not so far that you are small.)
     final wide = (f.apart + f.wide / 2) / (0.52 * aspect) + f.back - 3.4;
-    return math.max(f.back + f.long / 2 - 0.6, wide).clamp(0.6, 3.4);
+    return math
+        .max(f.back + f.long / 2 - 0.6, wide)
+        .clamp(0.6, 3.4 + 0.5 * f.out);
   }
 
   /// Close up on the one you are asked about, above the words.

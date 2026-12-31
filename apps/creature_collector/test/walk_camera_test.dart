@@ -213,13 +213,16 @@ void main() {
           Go(-10, 14, run: true),
           Rest(1),
         ]);
-        var all = 0, seen = 0, covers = 0, side = 0;
+        var all = 0, seen = 0, covers = 0, side = 0, away = 0;
         for (var i = 0; i < 60 * 60 && !p.done; i++) {
           s.advance(1 / 60, asPushed(p.play(1 / 60), s));
           final f = w.follower!, c = s.camera;
           if (f.hidden || i < 150) continue;
           all++;
           if (f.beside) side++;
+          if (w.you.speed > 0.3 && wrap(f.facing - w.you.facing).abs() > 0.8) {
+            away++;
+          }
           (double, double, double) at(double x, double y, double z) {
             final dx = x - c.position.x, dy = y - c.position.y;
             final dz = z - c.position.z;
@@ -244,7 +247,8 @@ void main() {
         // ignore: avoid_print
         print(
           '$kind ${size.width}: beside ${side * 100 ~/ all}, in the picture '
-          '${seen * 100 ~/ all}, before you ${covers * 100 ~/ all} of 100; '
+          '${seen * 100 ~/ all}, before you ${covers * 100 ~/ all}, '
+          'looking away ${away * 100 ~/ all} of 100; '
           '${w.follower!.wide.toStringAsFixed(2)} wide, '
           '${w.follower!.long.toStringAsFixed(2)} long, '
           '${w.follower!.back.toStringAsFixed(2)} back',
@@ -252,13 +256,10 @@ void main() {
         expect(p.done, true);
         expect(side / all, greaterThan(0.85), reason: kind);
         expect(seen / all, greaterThan(0.9), reason: kind);
-        // (The giants, three and four metres wide, pass before you for a moment
-        // where the well or a lamp post makes them change sides.)
-        expect(
-          covers / all,
-          lessThan(w.follower!.wide > 3 ? 0.2 : 0.05),
-          reason: kind,
-        );
+        // (The giants go round the outside of the well and the lamp posts.)
+        expect(covers / all, lessThan(0.05), reason: kind);
+        // It looks the way you go (but for the moment you turn about).
+        expect(away / all, lessThan(0.05), reason: kind);
       }
     }
   }, skip: haveExports ? false : noExports);

@@ -111,7 +111,17 @@ class Follower {
   double _toward = 0, _faced = 0, _turning = 0;
 
   /// How far to the side of you its middle is, and how far back.
-  double get apart => 0.6 + wide / 2;
+  double get apart => 0.6 + wide / 2 + _out;
+
+  /// How much further out than that it goes now: a big one keeps to its side
+  /// and goes round the outside of what stands there. (Changing sides it
+  /// would pass between you and the camera, and hide all of you.)
+  double _out = 0, _outTo = 0;
+  static const _furthest = 2.8;
+
+  /// (For the camera: from when it starts to swing out.)
+  double get out => math.max(_out, _outTo);
+  bool get _big => wide > 1.5;
   double get back => math.max(0.4, ahead - 0.15);
 
   (double, double) _spot(Leader you, double facing, double s, double on) {
@@ -123,20 +133,29 @@ class Follower {
   }
 
   /// Whether there is room for it at your side [s], now and a little on.
-  bool _room(Leader you, double facing, double s, Place p) {
-    final r = math.max(0.15, wide / 2);
+  /// [out]: that much further from you than now.
+  bool _room(Leader you, double facing, double s, Place p, [double out = 0]) {
+    // (A big one's outermost claws and thorns may brush by.)
+    final r = math.max(0.15, wide / 2 * (_big ? 0.85 : 1));
     for (final on in [
       0.0,
       if (you.speed > 0.1) 0.5,
       if (you.speed > 0.1) 1.0,
+      // (Time enough to swing out.)
+      if (you.speed > 0.1 && _big) ...[1.8, 2.6, 3.4],
     ]) {
-      final (tx, tz) = _spot(you, facing, s, on);
+      var (tx, tz) = _spot(you, facing, s, on);
+      tx += math.cos(facing) * s * out;
+      tz -= math.sin(facing) * s * out;
       final floor = p.solids.floorBelow(tx, tz, you.y + 0.6)?.y;
       if (floor == null || (floor - you.y).abs() > 0.5) return false;
       if (p.deep(tx, floor, tz)) return false;
       final fx = math.sin(facing) * on, fz = math.cos(facing) * on;
       final low = you.y + 0.45;
-      if (p.solids.clear(you.x + fx, low, you.z + fz, tx, low, tz) < 1) {
+      // (Out there something may stand between you, but nothing in its way.)
+      if (_out + out > 0.01
+          ? on == 0 && p.solids.clear(x, low, z, tx, low, tz) < 1
+          : p.solids.clear(you.x + fx, low, you.z + fz, tx, low, tz) < 1) {
         return false;
       }
       // (All its length: at both ends and in the middle.)
@@ -170,11 +189,23 @@ class Follower {
       side = -side;
       _across = 0;
     }
-    final here = _room(you, facing, side, p);
+    var here = _room(you, facing, side, p, -_out);
+    if (_big) {
+      // The nearest to you there is room for.
+      var to = here ? 0.0 : _out;
+      for (var o = 0.4; !here && o <= _furthest; o += 0.4) {
+        here = _room(you, facing, side, p, o - _out);
+        if (here) to = o;
+      }
+      final most = dt * math.max(you.speed, 1.2);
+      _outTo = to;
+      _out += (to - _out).clamp(-most, most);
+    }
     final there = (!here || _across > 0.6) && _room(you, facing, -side, p);
     if (there) {
       side = -side;
       _across = 0;
+      _out = _outTo = 0;
     }
     _free = here || there ? _free + dt : 0;
     // (Behind at once, out again when there has been room for a moment.)
@@ -207,14 +238,22 @@ class Follower {
       return;
     }
     final pace = math.min(d * 5, math.max(you.speed, 1.2) * 1.5);
-    x += dx / d * pace * dt;
-    z += dz / d * pace * dt;
+    // On the way with you it looks where you go, near enough, and steps aside
+    // with that; nor does it go back: it lets you come up.
+    final fx = math.sin(facing), fz = math.cos(facing);
+    var goes = (dx * fx + dz * fz) / d * pace;
+    final aside = (dx * fz - dz * fx) / d * pace;
+    final walking = you.speed > 0.3;
+    if (walking) goes = math.max(goes, 0);
+    x += (fx * goes + fz * aside) * dt;
+    z += (fz * goes - fx * aside) * dt;
     y = p.solids.floorBelow(x, z, y + 0.5)?.y ?? y;
-    speed = pace;
-    if (pace > 0.3) {
+    speed = math.sqrt(goes * goes + aside * aside);
+    if (walking || pace > 0.3) {
+      final on = walking ? math.max(goes, aside.abs() * 1.5 + 0.1) : goes;
       this.facing = Walker.turned(
         this.facing,
-        math.atan2(dx, dz),
+        math.atan2(fx * on + fz * aside, fz * on - fx * aside),
         dt * (long < 1.2 ? 9 : 5),
       );
     }
