@@ -199,25 +199,41 @@ void main() {
   test('what follows walks at your side, in the picture', () {
     for (final size in const [Size(412, 612), Size(451, 393)]) {
       s.shape(size, () => const []);
-      for (final kind in kinds.keys) {
+      for (final (kind, fromLab) in [
+        for (final k in kinds.keys) (k, false),
+        // (Out of the lab towards the camera, which then has to come round.)
+        for (final k in const ['burningPanther', 'giantCrab', 'thornyGiant'])
+          (k, true),
+      ]) {
         clear();
         final w = s.world..goTo('town', 'start_0');
         w.you = Walker(w.place.solids, x: -23, z: 14.5, facing: math.pi / 2);
         w.follower = Follower(kind, -23, 0, 14.5, math.pi / 2)..hidden = true;
-        final p = Player(w, [
-          Go(-12, 13.5, run: true),
-          Go(0, 14.6),
-          Rest(1),
-          Go(13, 13.4, run: true),
-          Go(4, 13.4),
-          Go(-10, 14, run: true),
-          Rest(1),
-        ]);
+        if (fromLab) {
+          w.goTo('town', 'lab_door_out');
+          final you = w.you;
+          w.follower = Follower(kind, you.x, 0, you.z, you.facing)
+            ..through(you);
+        }
+        final p = Player(
+          w,
+          fromLab
+              ? [Go(28, 0), Go(22.3, 8.2, run: true), Go(13, 13.4, run: true)]
+              : [
+                  Go(-12, 13.5, run: true),
+                  Go(0, 14.6),
+                  Rest(1),
+                  Go(13, 13.4, run: true),
+                  Go(4, 13.4),
+                  Go(-10, 14, run: true),
+                  Rest(1),
+                ],
+        );
         var all = 0, seen = 0, covers = 0, side = 0, away = 0;
         for (var i = 0; i < 60 * 60 && !p.done; i++) {
           s.advance(1 / 60, asPushed(p.play(1 / 60), s));
           final f = w.follower!, c = s.camera;
-          if (f.hidden || i < 150) continue;
+          if (f.hidden || (!fromLab && i < 150)) continue;
           all++;
           if (f.beside) side++;
           if (w.you.speed > 0.3 && wrap(f.facing - w.you.facing).abs() > 0.8) {
@@ -246,7 +262,7 @@ void main() {
         }
         // ignore: avoid_print
         print(
-          '$kind ${size.width}: beside ${side * 100 ~/ all}, in the picture '
+          '$kind${fromLab ? ' from the lab' : ''} ${size.width}: beside ${side * 100 ~/ all}, in the picture '
           '${seen * 100 ~/ all}, before you ${covers * 100 ~/ all}, '
           'looking away ${away * 100 ~/ all} of 100; '
           '${w.follower!.wide.toStringAsFixed(2)} wide, '
@@ -254,11 +270,13 @@ void main() {
           '${w.follower!.back.toStringAsFixed(2)} back',
         );
         expect(p.done, true);
-        expect(side / all, greaterThan(0.85), reason: kind);
+        // (The gate is too narrow for two.)
+        if (!fromLab) expect(side / all, greaterThan(0.85), reason: kind);
         expect(seen / all, greaterThan(0.9), reason: kind);
         // (The giants go round the outside of the well and the lamp posts.)
         expect(covers / all, lessThan(0.05), reason: kind);
         // It looks the way you go (but for the moment you turn about).
+        if (fromLab) expect(covers, 0, reason: kind);
         expect(away / all, lessThan(0.05), reason: kind);
       }
     }

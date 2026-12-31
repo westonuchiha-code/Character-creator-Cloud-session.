@@ -64,6 +64,7 @@ class WalkCamera {
     _sinceLook = 99;
     _over = _lift = 0;
     _leans = Vector3.zero();
+    _round = 0;
     _level = at.y;
     _mid = at + Vector3(0, aim, 0);
     var best = -1.0, pick = 0.0;
@@ -96,7 +97,8 @@ class WalkCamera {
   /// follows you, [other]: whom you listen to or what
   /// you look at (its middle); [round]: it is to come behind you, whichever
   /// way you go; [lean]: how far beside you it looks; [face]: it is to
-  /// see your face, from a little to your right.
+  /// see your face, from a little to your right; [beast]: which way from you
+  /// a big one stands that it is not to swing behind.
   void follow(
     double dt,
     Vector3 at,
@@ -111,6 +113,7 @@ class WalkCamera {
     bool round = false,
     Vector3? lean,
     bool face = false,
+    double? beast,
   }) {
     double ease(double rate) => 1 - math.exp(-rate * dt);
     _sinceLook = lookX != 0 || lookY != 0 || dragX != 0 || dragY != 0
@@ -120,6 +123,7 @@ class WalkCamera {
     pitch = (pitch + lookY * lookSpeed * 0.6 * dt - dragY * dragged * 0.8)
         .clamp(-1.1, 0.35);
 
+    if (_sinceLook == 0) _round = 0;
     _level += (at.y - _level) * ease(8);
     var mid = Vector3(at.x, _level + aim, at.z);
     var back = _usual(big);
@@ -147,9 +151,16 @@ class WalkCamera {
       // Round behind you, the more the further you go across the picture;
       // not at all when you come towards it.
       final off = wrap(facing + math.pi - yaw);
-      yaw = wrap(
-        yaw + math.sin(off) * comesRound * math.min(1.2, speed / 3) * dt,
-      );
+      var turn = math.sin(off);
+      if (beast == null || off.abs() < 1.4) {
+        _round = 0;
+      } else if (_round == 0 && off.abs() < 2.9) {
+        // (Round the side of you that is free, and then all the way.)
+        final to = (beast - yaw) * off.sign % (2 * math.pi);
+        if (to < off.abs() + 0.3) _round = -off.sign;
+      }
+      if (_round != 0) turn = _round;
+      yaw = wrap(yaw + turn * comesRound * math.min(1.2, speed / 3) * dt);
     }
     // (Slowly: it is not to swing with every step beside you.)
     _leans += ((lean ?? Vector3.zero()) - _leans) * ease(1.5);
@@ -202,6 +213,9 @@ class WalkCamera {
       ..yaw = yaw
       ..pitch = pitch - _lift - _over;
   }
+
+  /// Which way it is going round you to keep clear of a big one (0: it is not).
+  double _round = 0;
 
   /// The way from you to the camera, tilted [lift] further down.
   Vector3 _away(double lift) {

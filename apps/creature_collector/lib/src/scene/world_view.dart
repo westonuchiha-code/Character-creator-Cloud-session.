@@ -487,6 +487,14 @@ class WorldView {
     return Vector3((f.x - world.you.x) * by, 0, (f.z - world.you.z) * by);
   }
 
+  /// Which way from you the one that follows is, if it is big enough to
+  /// hide you.
+  double? get _beast {
+    final f = world.follower;
+    if (f == null || f.hidden || math.max(f.wide, f.long) < 1.5) return null;
+    return math.atan2(f.x - world.you.x, f.z - world.you.z);
+  }
+
   /// How much further off the camera is for the one that follows you.
   double get _big {
     final f = world.follower;
@@ -534,6 +542,7 @@ class WorldView {
       round: comeRound,
       face: world.phoning != null,
       lean: _lean,
+      beast: _beast,
       other: other != null
           ? Vector3(other.x, other.y + WalkCamera.aim, other.z)
           : thing != null
