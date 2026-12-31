@@ -223,6 +223,12 @@ enum LowKnit {
   partyDots,
   sides,
   fading,
+
+  /// A wide net; slashed to ribbons; stripes up and down under a top cut
+  /// in points.
+  wideNet,
+  slashed,
+  uprights,
 }
 
 class LowSockLook {
@@ -801,6 +807,30 @@ extension _ShoePaint on _Ps2Painter {
         }
       case LowKnit.net:
         if (!band) return _net(x, down) ? _mul(main, l) : skinLit(l);
+      case LowKnit.wideNet:
+        if (!band) {
+          const n = 0.027;
+          final p = ((x + down) / n) % 1.0, q = ((x - down) / n) % 1.0;
+          return p < 0.1 || q < 0.1 ? _mul(main, l) : skinLit(l);
+        }
+      case LowKnit.slashed:
+        if (!band) {
+          final j = (d / 0.034).floor(), y = d / 0.034 - j - 0.5;
+          final u = (a / 60 + 0.37 * j + 12) % 1.0 - 0.5;
+          final open =
+              0.4 * (1 - math.pow(u * 2.2, 2)) * (0.6 + 0.4 * _hash(j, 3));
+          final e = (y - 0.35 * u).abs() - open;
+          if (e < 0) return skinLit(l - 0.14 * rSmooth(-0.14, 0, e));
+          if (e < 0.05) l += 0.1;
+        }
+      case LowKnit.uprights:
+        final point = 0.03 + 0.028 * (1 - ((a / 40 + 9) % 1.0 - 0.5).abs() * 2);
+        if (d < point) {
+          c = second;
+          l += 0.03;
+        } else if ((a / 24 + 15) % 1.0 < 0.5) {
+          c = second;
+        }
       case LowKnit.garden:
         c = _mix(main, second, rSmooth(0.06, 0.42, d));
         final j = (d / 0.05).floor();

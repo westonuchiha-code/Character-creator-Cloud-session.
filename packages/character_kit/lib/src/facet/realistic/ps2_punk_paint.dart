@@ -480,6 +480,42 @@ extension _PunkPaint on _Ps2Painter {
     if (has(LowSkirtSewn.piping) && edgeUp > 0.002 && edgeUp < 0.0075) {
       c = _mul(_second, l * (1.05 - 40 * (edgeUp - 0.0047).abs()));
     }
+    if (has(LowSkirtSewn.furPoints)) {
+      final t = ((u * 13) % 1.0 - 0.5).abs() * 2;
+      final tuft = 0.006 * _noise(u * 400, 2);
+      final top = (0.036 + 0.044 * (1 - t) + tuft) * s;
+      if (up < top) {
+        final wave = 0.006 * math.sin(u * 60) + 0.012 * _noise(u * 90, 4);
+        final n = ((up / s + wave) / 0.0145).floor() % 4;
+        final ink = [
+          _second,
+          _third,
+          _mix(_second, (1, 1, 1), 0.6),
+          _mix(_third, _cloth, 0.4),
+        ][n];
+        final lay = 0.4 * (_noise(u * 700, up * 60) - 0.5);
+        c = _mul(ink, (l + lay + 0.04).clamp(0.4, 1.15));
+      } else {
+        c = _mul(c, 1 - 0.3 * rSmooth(0.014, 0, up - top));
+      }
+    }
+    if (has(LowSkirtSewn.scallopLaced)) {
+      final t = (u * 6) % 1.0;
+      final at = (0.088 + 0.03 * math.sin(t * math.pi)) * s, e = d - at;
+      if (e > 0) {
+        // (The gathered cloth under it, checked with fine lines.)
+        final fine =
+            ((x / 0.026) % 1.0 - 0.5).abs() < 0.04 ||
+            ((d / 0.026) % 1.0 - 0.5).abs() < 0.04;
+        final under = _mul(_second, l * (fine ? 1.18 : 1));
+        c = _mul(under, 1 - 0.32 * rSmooth(0.014, 0, e));
+      }
+      final k = (t * 7) % 1.0 - 0.5;
+      if ((e + 0.012 - 0.011 * (k.abs() * 4 - 1)).abs() < 0.002) {
+        c = _mul(_third, l);
+      }
+      if (e.abs() < 0.003) c = _mul(_third, l * 0.9);
+    }
     if (has(LowSkirtSewn.studRows)) {
       for (final at in const [0.018, 0.042, 0.066]) {
         c = _stud(
@@ -564,6 +600,32 @@ extension _PunkPaint on _Ps2Painter {
         if (e < 0.12) return _mix(_mul(_third, l), _cloth, 0.55);
       }
     }
+    if (has(LowSewn.sideLaces)) {
+      final x = u - 78 * w.girth, e = x.abs();
+      if (e < 0.021) {
+        final k = (y / 0.024) % 1.0 - 0.5;
+        final cord = ((k.abs() * 2) * 0.013 - e).abs() < 0.0024;
+        final hole = math.sqrt(math.pow(e - 0.0165, 2) + math.pow(k * .024, 2));
+        if (hole < 0.0034) return _mul(_third, 1.2 - 90 * hole);
+        if (e < 0.0135) return cord ? _mul(_second, l) : _mul(_cloth, l * 0.4);
+        return _mul(_cloth, l * 0.86);
+      }
+    }
+    if (has(LowSewn.number) && p.x > 0) {
+      // (Seven, three: thick strokes, cut square.)
+      final x = u - 0.02, h = y - 0.27 * s;
+      double bar(double ax, double ay, double bx, double by) =>
+          _seg(x, h, ax, ay, bx, by) - 0.0072;
+      final e = [
+        bar(-0.043, 0.032, -0.012, 0.032),
+        bar(-0.012, 0.032, -0.031, -0.032),
+        bar(0.012, 0.032, 0.04, 0.032),
+        bar(0.04, 0.032, 0.04, -0.032),
+        bar(0.018, 0, 0.04, 0),
+        bar(0.012, -0.032, 0.04, -0.032),
+      ].reduce(math.min);
+      if (e < 0) return _mul(_second, l);
+    }
     if (has(LowSewn.boneHand)) {
       final x = u - 0.035, h = y - 0.2 * s;
       var e = 9.0;
@@ -640,6 +702,46 @@ extension _PunkPaint on _Ps2Painter {
 
   _Rgb? _punkHips(LowTrousers w, _At p, double d, double l) {
     final has = w.sewn.contains, front = p.nz > 0;
+    if (has(LowSewn.bigEyelets)) {
+      final x = p.x.abs() / s, y = d / s - 0.058 - 0.05 * x;
+      if (y.abs() < 0.0185) {
+        final k = ((x / 0.043 + 0.5) % 1.0 - 0.5) * 0.043;
+        final r = math.sqrt(k * k + y * y);
+        if (r < 0.0072) return _mul(_cloth, 0.55);
+        if (r < 0.0128) return _mul(_third, 1.2 - 100 * (r - 0.01).abs());
+        return _mul(_second, l * (y.abs() > 0.016 ? 0.75 : 1));
+      }
+    }
+    if (has(LowSewn.studBelts)) {
+      for (final (at, lean, gap) in const [
+        (0.046, 0.04, 0.0145),
+        (0.076, -0.06, 0.019),
+      ]) {
+        final x = p.x / s, y = d / s - at - lean * x;
+        if (y.abs() > 0.0115) continue;
+        final k = ((x / gap) % 1.0 - 0.5) * gap;
+        final q = math.max(k.abs(), y.abs()) / 0.0052;
+        if (q < 1) return _mul(_third, 1.25 - 0.55 * q - (y < 0 ? 0 : 0.2));
+        return _mul(_mul(_second, 0.9), l * (y.abs() > 0.0095 ? 0.7 : 1));
+      }
+    }
+    if (has(LowSewn.wings) && !front) {
+      final x = (p.x.abs() / s - 0.062).abs() / 0.036;
+      final y = (0.128 - d / s) / 0.036;
+      if (x < 1.1 && y.abs() < 1.1) {
+        final e = _poly(
+          const [
+            0.06, 0.1, 0.3, 0.5, 0.7, 0.72, 1.05, 0.75, 0.85, 0.45, 0.92, //
+            0.32, 0.7, 0.18, 0.74, 0.02, 0.5, -0.05, 0.5, -0.22, 0.28, -0.22,
+            0.2, -0.45, 0.06, -0.3,
+          ],
+          x,
+          y,
+        );
+        final rib = ((y + 0.45 * x) * 5.5) % 1.0;
+        if (e < 0) return _mul(_third, l * (rib < 0.2 && x > .25 ? 0.6 : 1));
+      }
+    }
     if (has(LowSewn.wrapFront) && front) {
       final e = p.x / s + 0.055 + 0.42 * (d / s - 0.05);
       if (e.abs() < 0.0022) return _mul(_cloth, 0.45);

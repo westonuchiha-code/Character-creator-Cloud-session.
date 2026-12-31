@@ -16,6 +16,11 @@ enum LowSkirtSewn {
   piping,
   lacedWaist,
 
+  /// Dyed fur round the hem, in points; a yoke with a scalloped, laced
+  /// edge over a second cloth.
+  furPoints,
+  scallopLaced,
+
   photos, // (clear plastic) instant photos in rows of pockets
   band, // a waistband
   hemStripes, // two stripes round the hem

@@ -2522,6 +2522,52 @@ final lowSocks = <LowPart>[
     ],
   ),
   _knitted(
+    'low_sock_net_wide',
+    'Wide fishnets',
+    const LowSock(0.66, off: 0.0005),
+    const LowSockLook(LowKnit.wideNet, rib: 0, band: 0.028),
+    const {ColorChannel.sock: 0xFF1F1F23},
+    ways: const [
+      Colorway('White', {ColorChannel.sock: 0xFFF4F4F2}),
+      Colorway('Acid green', {ColorChannel.sock: 0xFFA8F02A}),
+      Colorway('Violet', {ColorChannel.sock: 0xFF8A4AE0}),
+    ],
+  ),
+  _knitted(
+    'low_sock_slashed',
+    'Slashed stockings',
+    const LowSock(0.66, off: 0.0005),
+    const LowSockLook(LowKnit.slashed, rib: 0, band: 0.03),
+    const {ColorChannel.sock: 0xFF1F1F23},
+    ways: const [
+      Colorway('Red', {ColorChannel.sock: 0xFFB81E30}),
+      Colorway('Silver grey', {ColorChannel.sock: 0xFFA8ACB6}),
+      Colorway('Teal', {ColorChannel.sock: 0xFF127A80}),
+    ],
+  ),
+  _knitted(
+    'low_sock_uprights',
+    'Striped stockings, pointed tops',
+    const LowSock(0.62),
+    const LowSockLook(LowKnit.uprights, rib: 0, band: 0.012),
+    const {ColorChannel.sock: 0xFFF4EEE0, ColorChannel.sockShade: 0xFF1E1C20},
+    second: 'Stripes and points',
+    ways: const [
+      Colorway('Violet and lime', {
+        ColorChannel.sock: 0xFF4A2A8A,
+        ColorChannel.sockShade: 0xFFB8F03C,
+      }),
+      Colorway('Red and cream', {
+        ColorChannel.sock: 0xFFC81E30,
+        ColorChannel.sockShade: 0xFFFFF2DC,
+      }),
+      Colorway('Teal and rust', {
+        ColorChannel.sock: 0xFF12606A,
+        ColorChannel.sockShade: 0xFFF08A4A,
+      }),
+    ],
+  ),
+  _knitted(
     'low_sock_warmers',
     'Slouchy legwarmers',
     const LowSock(0.4, off: 0.016, slouch: true, over: true),

@@ -2838,4 +2838,24 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
+  lowHat(
+    'low_hat_beret_fur',
+    'Fluffy fur beret',
+    const LowHat(
+      line: [0, 0.81, 45, 0.77, 90, 0.68, 135, 0.56, 180, 0.52],
+      rows: [(0, 0.016), (0.2, 0.026), (0.5, 0.055), (0.84, 0.066), (1, 0.056)],
+      peak: 1.09,
+      square: 2.6,
+      lean: 0.03,
+      side: 0.022,
+    ),
+    const LowHatLook(LowHatStuff.fur),
+    const {_hat: 0xFF6A2AC0, _accent: 0xFFA87AF0},
+    const {_accent: 'Tips'},
+    const [
+      Colorway('Snow', {_hat: 0xFFD8D4D0, _accent: 0xFFFFFFFF}),
+      Colorway('Hot pink', {_hat: 0xFFD83A88, _accent: 0xFFFF9AD0}),
+      Colorway('Moss', {_hat: 0xFF4A6A2A, _accent: 0xFFA8C870}),
+    ],
+  ),
 ];

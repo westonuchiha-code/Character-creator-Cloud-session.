@@ -20,6 +20,9 @@ enum LowCuffStuff {
   hoops,
   plates,
   lace,
+
+  /// Cloth with leather straps buckled across it.
+  buckled,
 }
 
 class LowGearPaint extends LowPaint {
@@ -902,6 +905,22 @@ extension _GearPaint on _Ps2Painter {
       case LowCuffStuff.net:
         final on = edge < 0.05 || _ShoePaint._net(arc * 0.62, v * 0.115);
         return (_mul(of(ColorChannel.wrist), l), on);
+      case LowCuffStuff.buckled:
+        final c = of(ColorChannel.wrist), metal = of(ColorChannel.wristMetal);
+        final t = (v * 5) % 1.0 - 0.5, a = (p.col + 360) % 180 - 90;
+        if (t.abs() < 0.3 && edge > 0.03) {
+          final bx = a.abs() / 24, by = t.abs() / 0.3;
+          final frame = math.max(bx, by);
+          if (frame < 1 && frame > 0.62) {
+            return (_metal(metal, 1 - (frame - 0.8).abs() * 4, 0.2), true);
+          }
+          final hole = math.sqrt(
+            math.pow((a.abs() - 52) / 9, 2) + t * t / 0.012,
+          );
+          if (hole < 1) return (_metal(metal, 1 - hole * 0.6, 0.2), true);
+          return (_mul(of(ColorChannel.wrist2), l + 0.05), true);
+        }
+        return (_mul(c, l - 0.14 * rSmooth(0.4, 0.3, t.abs())), true);
       case LowCuffStuff.pyramids:
         final c = of(ColorChannel.wrist), metal = of(ColorChannel.wristMetal);
         final x = ((p.col / 15) % 1.0 - 0.5) * 2, y = ((v * 3) % 1.0 - 0.5) * 2;

@@ -66,6 +66,15 @@ enum LowSewn {
   wrapFront,
   sideChains,
 
+  /// Lace round the hem; laced up the outsides; a number on one thigh; a
+  /// slung belt of big eyelets; two studded belts; a pair of wings behind.
+  laceHem,
+  sideLaces,
+  number,
+  bigEyelets,
+  studBelts,
+  wings,
+
   // Seams.
   panels, // long curved ones down the front
   curve, // one sweeping from the hip round under the knee
@@ -1068,6 +1077,14 @@ extension _TrouserPaint on _Ps2Painter {
     // The hem.
     if (!_gathered && cuff == null && p.row > hem - 1) {
       final edge = (hem - p.row) * _lastRow;
+      if (has(LowSewn.laceHem) && edge < 0.03) {
+        final u = a * w.girth, wave = (u / 0.017) % 1.0 - 0.5;
+        if (edge < 0.007 * (1 - 4 * wave * wave)) return skinLit(l - 0.12);
+        final dx = wave * 0.017, dy = edge - 0.017;
+        final r = math.sqrt(dx * dx + dy * dy);
+        final hole = (r - 0.0045).abs() < 0.0013 || (edge - .025).abs() < .001;
+        return _mul(_second, (l + 0.05) * (hole ? 0.6 : 1));
+      }
       if (has(LowSewn.frayed)) {
         final long = 0.02 + 0.022 * _noise(a * 0.9, 4);
         if (edge < long && _noise(a * 2.6, 9) > 0.35) {

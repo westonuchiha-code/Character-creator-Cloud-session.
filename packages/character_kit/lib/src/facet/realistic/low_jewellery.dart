@@ -623,4 +623,50 @@ final lowJewellery = <LowPart>[
     names: const {_wrist: 'Lace'},
     stuff: LowCuffStuff.lace,
   ),
+  _part(
+    PartSlot.wrists,
+    'low_wrist_buckled',
+    'Buckled arm warmers',
+    const LowCuffCut([LowBand(1.14, 1.96, off: 0.006)]),
+    const {_wrist: 0xFF1E1D22, _wrist2: 0xFF34323A, _wristMetal: 0xFFD3D7DD},
+    const [
+      Colorway('Red straps', {
+        _wrist: 0xFF1E1D22,
+        _wrist2: 0xFFB01C2A,
+        _wristMetal: 0xFFE8ECF2,
+      }),
+      Colorway('Sand and brass', {
+        _wrist: 0xFFD8C098,
+        _wrist2: 0xFF7A4A2A,
+        _wristMetal: 0xFFE0B04A,
+      }),
+      Colorway('Lilac', {
+        _wrist: 0xFFC0A8F0,
+        _wrist2: 0xFF4A2A8A,
+        _wristMetal: 0xFFF0F2F8,
+      }),
+    ],
+    names: const {_wrist: 'Cloth', _wrist2: 'Straps', _wristMetal: 'Buckles'},
+    stuff: LowCuffStuff.buckled,
+  ),
+  _part(
+    PartSlot.neck,
+    'low_neck_daisy',
+    'Choker, one big daisy',
+    const LowNecklaceCut([
+      LowChain.choker(
+        LowLinks.ribbon,
+        thick: 0.006,
+        pendant: LowPendant.flower,
+        size: (0.044, 0.044),
+      ),
+    ]),
+    const {_neck: 0xFFFF6AB0, _pend: 0xFF7AE83A},
+    const [
+      Colorway('White on black', {_neck: 0xFF1E1C20, _pend: 0xFFFFFFFF}),
+      Colorway('Sun on sky', {_neck: 0xFF4AB8F0, _pend: 0xFFFFD83A}),
+      Colorway('Violet on lime', {_neck: 0xFFB8F03C, _pend: 0xFF7A3AD0}),
+    ],
+    names: const {_neck: 'Ribbon', _pend: 'Flower'},
+  ),
 ];

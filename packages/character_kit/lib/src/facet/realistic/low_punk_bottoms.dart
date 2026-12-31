@@ -1115,4 +1115,402 @@ final lowPunkBottoms = <LowPart>[
       }),
     ],
   ),
+  LowPart(
+    id: 'low_skirt_fur_points',
+    slot: PartSlot.bottom,
+    label: 'Glossy mini, dyed fur in points',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(
+        rise: 0.046,
+        length: 0.27,
+        flare: 0.1,
+        ease: 0.009,
+        fan: 0.3,
+      ),
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(cloth: LowCloth.satin, fade: 0),
+      sewn: {LowSkirtSewn.band, LowSkirtSewn.furPoints},
+      folds: 0.25,
+      shine: 0.5,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFFF5AB0,
+      ColorChannel.bottomTrim: 0xFFFFE24A,
+      ColorChannel.bottomMetal: 0xFF8AE83A,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'First fur',
+      ColorChannel.bottomMetal: 'Second fur',
+    },
+    colorways: const [
+      Colorway('Ice', {
+        ColorChannel.bottom: 0xFF4AB8F0,
+        ColorChannel.bottomTrim: 0xFFE8F4FF,
+        ColorChannel.bottomMetal: 0xFF8AA8E8,
+      }),
+      Colorway('Ember', {
+        ColorChannel.bottom: 0xFF2A1E2A,
+        ColorChannel.bottomTrim: 0xFFF0581A,
+        ColorChannel.bottomMetal: 0xFFFFC02A,
+      }),
+      Colorway('Grape', {
+        ColorChannel.bottom: 0xFF7A3AD0,
+        ColorChannel.bottomTrim: 0xFFFF8AD0,
+        ColorChannel.bottomMetal: 0xFF3AD0C0,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_skirt_washed_scallop',
+    slot: PartSlot.bottom,
+    label: 'Washed denim yoke, laced, over a check',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(
+        rise: 0.05,
+        length: 0.3,
+        flare: 0.3,
+        ease: 0.008,
+        soft: 0.01,
+      ),
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(
+        cloth: LowCloth.photo,
+        weave: LowTopWeave.washed,
+        at: 0.06,
+        fade: 0,
+      ),
+      sewn: {LowSkirtSewn.band, LowSkirtSewn.scallopLaced},
+      folds: 0.8,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFD898A8,
+      ColorChannel.bottomTrim: 0xFF8A2A48,
+      ColorChannel.bottomMetal: 0xFF1E1C20,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Checked cloth and wash',
+      ColorChannel.bottomMetal: 'Laces',
+    },
+    colorways: const [
+      Colorway('Sky and navy', {
+        ColorChannel.bottom: 0xFFA8C8E8,
+        ColorChannel.bottomTrim: 0xFF2A3A6A,
+        ColorChannel.bottomMetal: 0xFFFFFFFF,
+      }),
+      Colorway('Moss and gold', {
+        ColorChannel.bottom: 0xFF7A8A5A,
+        ColorChannel.bottomTrim: 0xFFE0B04A,
+        ColorChannel.bottomMetal: 0xFF2A2A1E,
+      }),
+      Colorway('Stone and lime', {
+        ColorChannel.bottom: 0xFF8A8890,
+        ColorChannel.bottomTrim: 0xFFA8E02A,
+        ColorChannel.bottomMetal: 0xFF1E1C20,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_skirt_pleats_chains',
+    slot: PartSlot.bottom,
+    label: 'Pleated mini, belt and hanging chains',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(
+        rise: 0.046,
+        length: 0.26,
+        flare: 0.36,
+        wave: 0.012,
+        hug: 0.02,
+      ),
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(cloth: LowCloth.twill, fade: 0),
+      sewn: {LowSkirtSewn.belt, LowSkirtSewn.chains, LowSkirtSewn.piping},
+      pleats: 26,
+      folds: 0.4,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF232328,
+      ColorChannel.bottomTrim: 0xFF9AE82A,
+      ColorChannel.bottomMetal: 0xFFC8CCD4,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Belt and hem line',
+      ColorChannel.bottomMetal: 'Chains',
+    },
+    colorways: const [
+      Colorway('Red and gold', {
+        ColorChannel.bottom: 0xFFA81C28,
+        ColorChannel.bottomTrim: 0xFF1E1C20,
+        ColorChannel.bottomMetal: 0xFFE8B84A,
+      }),
+      Colorway('White and violet', {
+        ColorChannel.bottom: 0xFFF0EEEA,
+        ColorChannel.bottomTrim: 0xFF6A3AC0,
+        ColorChannel.bottomMetal: 0xFFD8DCE4,
+      }),
+      Colorway('Navy and orange', {
+        ColorChannel.bottom: 0xFF22305A,
+        ColorChannel.bottomTrim: 0xFFFF7A1A,
+        ColorChannel.bottomMetal: 0xFFE8ECF2,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_skirt_puffball',
+    slot: PartSlot.bottom,
+    label: 'Puffball skirt, eyes all over',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(
+        rise: 0.05,
+        length: 0.28,
+        flare: 0.5,
+        ease: 0.012,
+        soft: 0.02,
+      ),
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(
+        cloth: LowCloth.photo,
+        weave: LowTopWeave.eyes,
+        at: 0.034,
+        fade: 0,
+      ),
+      sewn: {LowSkirtSewn.band, LowSkirtSewn.gathers},
+      folds: 1,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFD81E5A,
+      ColorChannel.bottomTrim: 0xFF1E1C22,
+      ColorChannel.bottomMetal: 0xFFFFFFFF,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Iris',
+      ColorChannel.bottomMetal: 'White of the eye',
+    },
+    colorways: const [
+      Colorway('Violet and lime', {
+        ColorChannel.bottom: 0xFF6A3AC0,
+        ColorChannel.bottomTrim: 0xFF8AD82A,
+        ColorChannel.bottomMetal: 0xFFF8FFE8,
+      }),
+      Colorway('Black and gold', {
+        ColorChannel.bottom: 0xFF222228,
+        ColorChannel.bottomTrim: 0xFFF0B030,
+        ColorChannel.bottomMetal: 0xFFFFF6E0,
+      }),
+      Colorway('Aqua', {
+        ColorChannel.bottom: 0xFF7AE0DC,
+        ColorChannel.bottomTrim: 0xFF2A5AC0,
+        ColorChannel.bottomMetal: 0xFFFFFFFF,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_shorts_satin_lace',
+    slot: PartSlot.bottom,
+    label: 'Satin shorts, lace hem',
+    cut: LowBottomCut(LowLegCuts.cutoffs, rise: 0.045),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.satin,
+        waist: LowWaist.drawstring,
+        sewn: {LowSewn.laceHem},
+        fade: 0,
+        folds: 0.8,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF2A2830,
+      ColorChannel.bottomTrim: 0xFF1C1A20,
+      ColorChannel.bottomMetal: 0xFFE8E4EC,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Lace',
+      ColorChannel.bottomMetal: 'Cord',
+    },
+    colorways: const [
+      Colorway('Peach and cream', {
+        ColorChannel.bottom: 0xFFFFC0A0,
+        ColorChannel.bottomTrim: 0xFFFFF6E4,
+        ColorChannel.bottomMetal: 0xFFE08A6A,
+      }),
+      Colorway('Emerald and black', {
+        ColorChannel.bottom: 0xFF1E8A5A,
+        ColorChannel.bottomTrim: 0xFF1E1C20,
+        ColorChannel.bottomMetal: 0xFFF0D870,
+      }),
+      Colorway('Lilac and white', {
+        ColorChannel.bottom: 0xFFB89AE8,
+        ColorChannel.bottomTrim: 0xFFFFFFFF,
+        ColorChannel.bottomMetal: 0xFF6A3AC0,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_shorts_big_eyelets',
+    slot: PartSlot.bottom,
+    label: 'Close shorts, slung eyelet belt',
+    cut: LowBottomCut(LowLegCuts.hotShorts, loose: false, rise: 0.03),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.jersey,
+        waist: LowWaist.elastic,
+        sewn: {LowSewn.bigEyelets},
+        fade: 0,
+        folds: 0.3,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF222226,
+      ColorChannel.bottomTrim: 0xFF2E2C32,
+      ColorChannel.bottomMetal: 0xFFD4D8DE,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Belt',
+      ColorChannel.bottomMetal: 'Eyelets',
+    },
+    colorways: const [
+      Colorway('Cherry and white', {
+        ColorChannel.bottom: 0xFFB81E30,
+        ColorChannel.bottomTrim: 0xFFF4F0EA,
+        ColorChannel.bottomMetal: 0xFF7A808C,
+      }),
+      Colorway('Cobalt and gold', {
+        ColorChannel.bottom: 0xFF2443B8,
+        ColorChannel.bottomTrim: 0xFF1E1C24,
+        ColorChannel.bottomMetal: 0xFFE8B84A,
+      }),
+      Colorway('Mint and violet', {
+        ColorChannel.bottom: 0xFF8ADCC0,
+        ColorChannel.bottomTrim: 0xFF4A2A8A,
+        ColorChannel.bottomMetal: 0xFFF0F2F8,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_trousers_laced_sides',
+    slot: PartSlot.bottom,
+    label: 'Slim trousers, laced up the sides',
+    cut: LowBottomCut(LowLegCuts.leggings, loose: false, rise: 0.03),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.satin,
+        waist: LowWaist.button,
+        sewn: {LowSewn.sideLaces},
+        fade: 0,
+        folds: 0.4,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF202024,
+      ColorChannel.bottomTrim: 0xFF3A3840,
+      ColorChannel.bottomMetal: 0xFFC8CCD4,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Laces',
+      ColorChannel.bottomMetal: 'Eyelets',
+    },
+    colorways: const [
+      Colorway('Oxblood and cream', {
+        ColorChannel.bottom: 0xFF5A1420,
+        ColorChannel.bottomTrim: 0xFFF4E8D0,
+        ColorChannel.bottomMetal: 0xFFE0B04A,
+      }),
+      Colorway('White and red', {
+        ColorChannel.bottom: 0xFFEEECE8,
+        ColorChannel.bottomTrim: 0xFFC81E30,
+        ColorChannel.bottomMetal: 0xFF8A8E98,
+      }),
+      Colorway('Petrol and lime', {
+        ColorChannel.bottom: 0xFF14505A,
+        ColorChannel.bottomTrim: 0xFFA8E82A,
+        ColorChannel.bottomMetal: 0xFFE8ECF2,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_joggers_number',
+    slot: PartSlot.bottom,
+    label: 'Wide joggers, a number on the thigh',
+    cut: LowBottomCut(LowLegCuts.wide, rise: 0.03),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.jersey,
+        waist: LowWaist.drawstring,
+        sewn: {LowSewn.number},
+        fade: 0,
+        folds: 1,
+        stack: 0.8,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFB4B8BE,
+      ColorChannel.bottomTrim: 0xFF22305A,
+      ColorChannel.bottomMetal: 0xFFF4F2EC,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Number',
+      ColorChannel.bottomMetal: 'Cord',
+    },
+    colorways: const [
+      Colorway('Pink and red', {
+        ColorChannel.bottom: 0xFFF8B8CC,
+        ColorChannel.bottomTrim: 0xFFC81E30,
+        ColorChannel.bottomMetal: 0xFFFFFFFF,
+      }),
+      Colorway('Forest and cream', {
+        ColorChannel.bottom: 0xFF2A5A3A,
+        ColorChannel.bottomTrim: 0xFFF4E8C8,
+        ColorChannel.bottomMetal: 0xFFF4E8C8,
+      }),
+      Colorway('Black and orange', {
+        ColorChannel.bottom: 0xFF26262C,
+        ColorChannel.bottomTrim: 0xFFFF7A1A,
+        ColorChannel.bottomMetal: 0xFFE8E8EC,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_shorts_wings',
+    slot: PartSlot.bottom,
+    label: 'Washed shorts, two stud belts, wings behind',
+    cut: LowBottomCut(LowLegCuts.hotShorts, loose: false, rise: 0.025),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.denim,
+        waist: LowWaist.button,
+        sewn: {LowSewn.studBelts, LowSewn.wings, LowSewn.frayed},
+        fade: 0.8,
+        folds: 0.3,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF4A4A50,
+      ColorChannel.bottomTrim: 0xFF1E1C20,
+      ColorChannel.bottomMetal: 0xFFD8DCE2,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Belts',
+      ColorChannel.bottomMetal: 'Studs and wings',
+    },
+    colorways: const [
+      Colorway('Sky and white', {
+        ColorChannel.bottom: 0xFF8AB4DC,
+        ColorChannel.bottomTrim: 0xFFFFFFFF,
+        ColorChannel.bottomMetal: 0xFFF4F4F8,
+      }),
+      Colorway('Rust and brass', {
+        ColorChannel.bottom: 0xFFA85A34,
+        ColorChannel.bottomTrim: 0xFF3A2418,
+        ColorChannel.bottomMetal: 0xFFF0C860,
+      }),
+      Colorway('Violet and lime', {
+        ColorChannel.bottom: 0xFF5A3A9A,
+        ColorChannel.bottomTrim: 0xFF1E1A2A,
+        ColorChannel.bottomMetal: 0xFFB8F03C,
+      }),
+    ],
+  ),
 ];
