@@ -6281,7 +6281,7 @@ A chooses, B closes):
   takes the pair's colour; stitching, buttons and white stripes keep theirs.
   Every pair comes in **Its own paint**, with its stitching and button
   colours; choose that to go back to it. **Finer denim**, beside it on the jeans
-  that have it (every pair of jeans), is the same paint with more in it: the
+  that have it (every pair of jeans, and the dungarees), is the same paint with more in it: the
   cloth's grain, stitched seams and pockets, creases and worn edges. **Your own picture** goes on any trousers or shorts:
   at the foot of the Bottoms page, **Save the template to paint on** gives a
   1536 x 1024 picture with the front laid flat on the left and the back on
