@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../exports/glb.dart' show Json;
 import '../battle/battle.dart';
+import '../battle/monsters.dart' show Monster;
 import '../battle/moves.dart';
 import '../scene/battle_camera.dart' show Part;
 import '../battle/team.dart';
@@ -211,10 +212,11 @@ class Hud {
       return;
     }
     final m = v.battle.monster(Side.mine);
-    final col = whole((frame.width - 20 * dot - 76 * dot) / 2);
+    final (second, side) = moveColumns(m, frame.width, dot);
     for (final (i, id) in m.moveIds.indexed) {
-      final p = at + Offset((i % 2) * col, (i ~/ 2) * _line * dot);
-      _choices.add(Rect.fromLTWH(p.dx, p.dy, col, _line * dot));
+      final p = at + Offset((i % 2) * second, (i ~/ 2) * _line * dot);
+      final wide = i.isEven ? second : side - second - 3 * dot;
+      _choices.add(Rect.fromLTWH(p.dx, p.dy, wide, _line * dot));
       _write(c, p + Offset(13 * dot, 0), dot, [
         (moves[id]!.name, m.left[i] > 0 ? _ink : _dull),
       ]);
@@ -224,15 +226,56 @@ class Hud {
     }
     // What the one under the hand is, and how often it is left.
     final id = m.moveIds[play.chosen], move = moves[id]!;
-    final side = Offset(frame.right - 78 * dot, at.dy);
+    final right = at + Offset(side, 0);
     c.drawRect(
-      Rect.fromLTWH(side.dx - 6 * dot, at.dy, dot, frame.height - 16 * dot),
+      Rect.fromLTWH(right.dx - 3 * dot, at.dy, dot, frame.height - 16 * dot),
       Paint()..color = const Color(0x80FFFFFF),
     );
-    _write(c, side, dot, [(move.element.label, _lit)]);
-    _write(c, side + Offset(0, _line * dot), dot, [
+    _write(c, right, dot, [(move.element.label, _lit)]);
+    _write(c, right + Offset(0, _line * dot), dot, [
       ('${m.left[play.chosen]}/${move.uses}', _ink),
     ]);
+  }
+
+  /// Where the second column of [m]'s moves starts and where what is told of
+  /// one does, in a box so [wide]: each as far along as the words need, and
+  /// evenly where there is room.
+  (double, double) moveColumns(Monster m, double wide, double dot) {
+    double whole(double v) => (v / dot).floorToDouble() * dot;
+    var first = 0.0, told = 0.0;
+    for (final (i, id) in m.moveIds.indexed) {
+      final move = moves[id]!;
+      if (i.isEven) first = math.max(first, _wide(move.name, dot));
+      told = math.max(
+        told,
+        math.max(
+          _wide(move.element.label, dot),
+          _wide('${move.uses}/${move.uses}', dot),
+        ),
+      );
+    }
+    final inside = wide - 16 * dot;
+    final side = inside - told;
+    // (13 for the hand, 4 between.)
+    return (
+      whole(math.max(first + 17 * dot, (side - 3 * dot) / 2)),
+      whole(side),
+    );
+  }
+
+  /// How far [m]'s moves reach past their room on [size], dots (0: not).
+  double moveOver(Monster m, Size size, double ratio) {
+    final dot = dotOn(size, ratio);
+    final (second, side) = moveColumns(m, _frameOn(size, dot, 2).width, dot);
+    var over = 0.0;
+    for (final (i, id) in m.moveIds.indexed) {
+      final wide = _wide(moves[id]!.name, dot);
+      final room = i.isEven
+          ? second - 13 * dot
+          : side - 4 * dot - second - 13 * dot;
+      over = math.max(over, (wide - room) / dot);
+    }
+    return over;
   }
 
   /// What it has come to with its new level, over your plate.

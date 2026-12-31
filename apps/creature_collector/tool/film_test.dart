@@ -240,7 +240,11 @@ void main() {
       final fight = await BattleView.load(exported, kinds);
       s.battle = BattlePlay(
         fight,
-        Battle(Monster(kinds[0], 5), Monster(kinds[1], 5), seed: seed),
+        Battle(
+          Monster(kinds[0], level > 0 ? level : 5),
+          Monster(kinds[1], 5),
+          seed: seed,
+        ),
         opening: ['Your rival sends out ${Monster(kinds[1], 5).name}!'],
       );
     }
