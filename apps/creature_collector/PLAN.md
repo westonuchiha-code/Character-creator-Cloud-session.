@@ -82,8 +82,8 @@ speaks.
 14. The rival's house. **Done.** Both floors, the clocks on the walls keeping
    the game's time, and the sister sitting at the table (`Sitter`: stays in the
    chair, spoken to over the table). No map from her yet: that comes after the
-   journal. The other three houses are locked until somebody lives in them;
-   their rooms are made (INSIDES.md): to open one, add its room to `openRooms`
+   journal. The other three houses (four rooms) are open too, with nobody in
+   them yet. A new room is a row in `openRooms`
    (`tool/export/test/export_test.dart`), `placeFiles`, `comesOut` and `things`.
 
 Later, not now (all need the second town): other Wardens, the gym, shop,

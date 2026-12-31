@@ -77,6 +77,56 @@ const things = <String, Map<String, List<String>>>{
     'dresser_radio': ['An old radio.'],
     'empty_cage': ['An empty cage. The door is open.'],
   },
+  'gamer_house': {
+    'tv': ['A game is paused.'],
+    'console': ['A game console. It is hot.'],
+    'gamepad': ['The controller. The buttons are worn smooth.'],
+    'beanbag': ['A beanbag chair. It has a dent in it.'],
+    'rat_cage': ['A cage, a wheel, and a water bottle.'],
+    'fridge': ['Soda. Only soda.'],
+    'noodles_1': ['Instant noodles. They went cold a while ago.'],
+    'noodles_2': ['More instant noodles.'],
+    'fan': ['A fan. It pushes the warm air around.'],
+    'bed': ['A bed. There is a game under the pillow.'],
+    'computer': ['Pages and pages of notes about one boss.'],
+    'rubbish': ['Trash bags. It has been a few weeks.'],
+    'tapes': ['A box of tapes. None of them are labeled.'],
+    'lamp': ["It's off."],
+  },
+  'neighbour_house': {
+    'table': ['The table is set for four.'],
+    'sink': ['The dishes are done.'],
+    'stove': ['A pot of soup was on here. It smells good.'],
+    'kettle': ['The kettle is still warm.'],
+    'fridge': ['Vegetables, and a cake with a slice gone.'],
+    'cabinet': ['Bowls, stacked by size.'],
+    'bookshelf_1': ['Books about gardens.'],
+    'bookshelf_2': ['Books about the weather.'],
+    'sofa': ['A soft old sofa.'],
+    'floor_lamp': ['A lamp.'],
+    'plant_1': ['A house plant. The leaves have been dusted.'],
+    'plant_2': ['A house plant. It gets the good light.'],
+  },
+  'couple_house': {
+    'tv': ['Static. The sound is all the way up.'],
+    'armchair_1': ['An old armchair. The cushion never sprang back.'],
+    'armchair_2': ['An armchair. This is the comfortable one.'],
+    'table': ['The table has just been wiped.'],
+    'stove': ['An old stove, scrubbed clean.'],
+    'kettle': ["It's full."],
+    'sink': ['The sink is spotless.'],
+    'fridge': ['Leftovers, with the day written on each one.'],
+    'cabinet': ['The good plates.'],
+    'floor_lamp': ['A lamp.'],
+    'plant_1': ['A house plant. Somebody talks to it.'],
+  },
+  'couple_bedroom': {
+    'bed': ['The bed is made. The corners are perfect.'],
+    'bed_lamp': ['A lamp.'],
+    'wardrobe': ['Winter coats, and it smells like mothballs.'],
+    'dresser': ['Folded handkerchiefs.'],
+    'radio': ['A radio. It is set to the news.'],
+  },
   'lab_inside': {
     'tube_1': ['Something is asleep in the tube.'],
     'tube_2': ['Something is asleep in the tube.'],
@@ -103,9 +153,6 @@ const things = <String, Map<String, List<String>>>{
     'basin': ['A sink. It is spotless.'],
   },
   'town': {
-    'couple_door': ['The door is locked.'],
-    'gamer_door': ['The door is locked. Something is beeping inside.'],
-    'neighbour_door': ['The door is locked.'],
     'avWell1': ['An old stone well. It is a long way down.'],
     'vgNotice1': [
       'The town notice board.',
@@ -118,6 +165,10 @@ const things = <String, Map<String, List<String>>>{
 };
 
 /// These are more than looked at.
+/// Whether that is a clock on a wall (`clock`, `clock_1`...).
+bool isClock(String name) => _clock.hasMatch(name);
+final _clock = RegExp(r'^clock(_\d+)?$');
+
 const wallClock = 'clock', phone = 'phone', partnerSpot = 'partner_';
 
 /// In the bedroom: where everyone rests, and where things are stored.

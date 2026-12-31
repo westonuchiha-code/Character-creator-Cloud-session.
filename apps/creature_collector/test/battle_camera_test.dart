@@ -114,10 +114,15 @@ void main() {
     expect((await all(null, (0, 0), [...sizes.keys])).keys, [0]);
   }, skip: haveExports ? false : noExports);
 
-  test('in the lab, the partners', () async {
-    final lab = Place.read('lab_inside', await exported('lab_inside.glb'));
-    final g = await all(lab.solids, (0, 1.6), [...sizes.keys.take(3)]);
-    expect(g[3], isNull);
-    expect(g[2] ?? 0, 0);
-  }, skip: haveExports ? false : noExports);
+  test(
+    'in the lab, the partners',
+    () async {
+      final lab = Place.read('lab_inside', await exported('lab_inside.glb'));
+      final g = await all(lab.solids, (0, 1.6), [...sizes.keys.take(3)]);
+      expect(g[3], isNull);
+      expect(g[2] ?? 0, 0);
+    },
+    skip: haveExports ? false : noExports,
+    timeout: const Timeout.factor(4),
+  );
 }

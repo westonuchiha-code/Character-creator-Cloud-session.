@@ -109,12 +109,7 @@ void main() {
       ..goTo('home_downstairs', 'start_1');
     run(w, [Go(-0.5, 3.6), Rest(1)]);
     expect(w.place.id, 'town');
-    // A locked door says so.
-    run(w, [Go(-23, 18.9), Go(-23, 14), Go(-30.8, 9), Go(-30.8, 4.3)]);
-    expect(w.place.id, 'town');
-    expect((w.box! as Saying).page, contains('locked'));
-    run(w, [Read(), Go(-30.8, 9)]);
-    expect(w.box, null);
+    run(w, [Go(-23, 18.9), Go(-23, 14)]);
     // Not into the lake.
     run(w, [Go(-8, 13, run: true), Go(18, 13.2, run: true)]);
     for (var i = 0; i < 600; i++) {
@@ -132,6 +127,44 @@ void main() {
     run(w, [Go(0, 4), Rest(1)]);
     expect(w.place.id, 'town');
     expect(w.you.x, closeTo(28, 0.2));
+  }, skip: haveExports ? false : noExports);
+
+  test('every house is entered and left, by every door and stair', () {
+    final w = World(places)
+      ..story.clockSet = true
+      ..story.momCalled = true;
+    final seen = <String>{};
+    for (final from in places.values) {
+      for (final way in from.spots) {
+        final to = places.values.where((p) => p.called == way.to).firstOrNull;
+        if (to == null) continue;
+        seen.add(to.id);
+        // From a step before it, through, and back by the way one came in.
+        w.goTo(from.id, from.spots.first.name);
+        w.you
+          ..x = way.x - way.dx * 0.9
+          ..z = way.z - way.dz * 0.9
+          ..y = way.y;
+        run(w, [Go(way.x, way.z), Rest(1.5)]);
+        expect(w.place.id, to.id, reason: '${from.id} ${way.name}');
+        final (x, z) = (w.you.x, w.you.z);
+        final back = to.spots.where((s) => s.to == from.called).toList()
+          ..sort(
+            (a, b) => (math.pow(a.x - x, 2) + math.pow(a.z - z, 2)).compareTo(
+              math.pow(b.x - x, 2) + math.pow(b.z - z, 2),
+            ),
+          );
+        final b = back.first;
+        expect(
+          math.sqrt(math.pow(b.x - x, 2) + math.pow(b.z - z, 2)),
+          lessThan(1.8),
+          reason: '${from.id} ${way.name}',
+        );
+        run(w, [Go(b.x, b.z), Rest(1.5)]);
+        expect(w.place.id, from.id, reason: 'back by ${to.id} ${b.name}');
+      }
+    }
+    expect(seen, places.keys.toSet());
   }, skip: haveExports ? false : noExports);
 
   test('you never speak', () {

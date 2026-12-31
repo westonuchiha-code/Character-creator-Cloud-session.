@@ -11,7 +11,7 @@ import '../battle/monsters.dart' show kinds, partners;
 import '../world/boxes.dart';
 import '../world/people.dart' show Follower, Sitter, Someone;
 import '../world/place.dart';
-import '../world/things.dart' show partnerSpot;
+import '../world/things.dart' show isClock, partnerSpot;
 import '../world/walker.dart';
 import '../world/world.dart';
 import 'effects_view.dart';
@@ -27,7 +27,8 @@ typedef ReadFile = Future<Uint8List> Function(String path);
 /// The places the game has now, by their files.
 const placeFiles = [
   'home_bedroom', 'home_downstairs', 'town', 'lab_inside', //
-  'rival_house', 'rival_bedroom',
+  'rival_house', 'rival_bedroom', //
+  'gamer_house', 'neighbour_house', 'couple_house', 'couple_bedroom',
 ];
 
 class WorldView {
@@ -119,19 +120,29 @@ class WorldView {
     final t = world.clock.time;
     final s = t.hour % 12 * 3600 + t.minute * 60 + t.second;
     // (Every room's clock keeps the same time.)
-    final id = _shown!.id, room = _rooms[id]!;
-    for (final (hand, turn) in const [
-      ('hourHand', 43200), ('minuteHand', 3600), ('secondHand', 60), //
-    ]) {
-      final h = _hands.putIfAbsent((id, hand), () => room.find('clock_$hand'));
-      h?.rotation = Quaternion.axisAngle(
-        Vector3(0, 0, -1),
-        2 * math.pi * (s % turn) / turn,
-      );
+    final place = _shown!, room = _rooms[place.id]!;
+    final clocks = _clocks[place.id] ??= [
+      for (final t in place.things)
+        if (isClock(t.name)) t.name,
+    ];
+    for (final clock in clocks) {
+      for (final (hand, turn) in const [
+        ('hourHand', 43200), ('minuteHand', 3600), ('secondHand', 60), //
+      ]) {
+        final h = _hands.putIfAbsent((
+          place.id,
+          '${clock}_$hand',
+        ), () => room.find('${clock}_$hand'));
+        h?.rotation = Quaternion.axisAngle(
+          Vector3(0, 0, -1),
+          2 * math.pi * (s % turn) / turn,
+        );
+      }
     }
   }
 
   final _hands = <(String, String), Node?>{};
+  final _clocks = <String, List<String>>{};
 
   /// Who else there is, and what they do while nothing is asked of them.
   static const _otherFiles = {

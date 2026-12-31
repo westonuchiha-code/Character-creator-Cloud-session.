@@ -60,6 +60,10 @@ void main() {
       ('rival_house', 'start_1'),
       ('rival_house', 'start_0'),
       ('rival_bedroom', 'start_0'),
+      ('gamer_house', 'start_0'),
+      ('neighbour_house', 'start_0'),
+      ('couple_house', 'start_0'),
+      ('couple_bedroom', 'start_0'),
     ]) {
       clear();
       s.world.goTo(id, at);

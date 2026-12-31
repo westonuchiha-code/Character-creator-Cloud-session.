@@ -30,6 +30,10 @@ const comesOut = {
   ('rival_house', 'rival_bedroom'): 'start_1',
   ('town', 'rival_house'): 'start_1',
   ('rival_house', 'town'): 'rival_door_out',
+  ('gamer_house', 'town'): 'gamer_door_out',
+  ('neighbour_house', 'town'): 'neighbour_door_out',
+  ('couple_house', 'town'): 'couple_door_out',
+  ('couple_bedroom', 'couple_house'): 'start_1',
 };
 
 /// A fight that is to be: yours, theirs, and whether theirs is a wild one
@@ -1063,7 +1067,7 @@ class World with Asks {
   };
 
   bool _says(Thing t) =>
-      t.name == wallClock ||
+      isClock(t.name) ||
       partnerOn(t.name) != null ||
       (things[place.id]?.containsKey(t.name) ?? false);
 
@@ -1082,7 +1086,7 @@ class World with Asks {
   void _look(Thing t) {
     _looked = t;
     if (_yours && t.name == wallClock) return _lookAtClock();
-    if (t.name == wallClock) return say(["It's ${clock.said}."]);
+    if (isClock(t.name)) return say(["It's ${clock.said}."]);
     if (partnerOn(t.name) case final k?) return _lookAtPartner(k);
     if (_yours && t.name == bed && team.mine.isNotEmpty) return _lieDown(t);
     if (_yours && t.name == computer && !story.potionFound) {

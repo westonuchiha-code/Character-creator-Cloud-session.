@@ -64,11 +64,11 @@ const touchKinds = [
   'touch_stick', 'touch_stick_knob', 'touch_button_big', 'touch_pause', //
 ];
 
-/// The rooms one can go into (the other houses stay locked until their
-/// people are made).
+/// The rooms one can go into.
 const openRooms = [
   'home_bedroom', 'home_downstairs', 'lab_inside', //
-  'rival_house', 'rival_bedroom',
+  'rival_house', 'rival_bedroom', //
+  'gamer_house', 'neighbour_house', 'couple_house', 'couple_bedroom',
 ];
 
 void main() {
