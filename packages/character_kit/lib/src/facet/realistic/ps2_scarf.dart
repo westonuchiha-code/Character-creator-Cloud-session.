@@ -144,12 +144,15 @@ extension Ps2Scarf on Ps2Model {
       final before = List<double?>.filled(us.length, null);
       final j = cut.behind ? 0 : cols ~/ 2;
       final start = zc + way * (foot[j] + cut.thick * s * 0.55);
+      double x(double u, double v) => (x0 + lean * v) * s + u * half(v) * s;
+      (V3, V3, RCorner)? meet(double u, double v) =>
+          _meet(on, (x(u, v), y1 - v * long * s, way * 0.8), (0, 0, -way));
+      final zs = <List<double>>[], hits = <List<RCorner?>>[];
       for (var i = 0; i <= steps; i++) {
-        final v = i / steps, y = y1 - v * long * s;
-        final row = <int>[];
+        final v = i / steps;
+        final row = <double>[], met = <RCorner?>[];
         for (final (k, u) in us.indexed) {
-          final x = (x0 + lean * v) * s + u * half(v) * s;
-          final hit = _meet(on, (x, y, way * 0.8), (0, 0, -way));
+          final hit = meet(u, v);
           var z = hit == null ? null : hit.$1.$3 * way + off * s;
           final was = before[k];
           if (i == 0) z = start * way;
@@ -157,9 +160,34 @@ extension Ps2Scarf on Ps2Model {
             z = math.max(z ?? -9, was - 0.55 * long * s / steps);
           }
           before[k] = z;
+          row.add(z!);
+          met.add(hit?.$3);
+        }
+        zs.add(row);
+        hits.add(met);
+      }
+      // (Clear of what bulges out between its corners too.)
+      for (var i = 1; i < steps; i++) {
+        for (var k = 0; k + 1 < us.length; k++) {
+          final hit = meet((us[k] + us[k + 1]) / 2, (i + 0.5) / steps);
+          if (hit == null) continue;
+          final q = [(i, k), (i, k + 1), (i + 1, k), (i + 1, k + 1)];
+          final at = q.fold(0.0, (sum, c) => sum + zs[c.$1][c.$2] / 4);
+          final more = hit.$1.$3 * way + 0.004 * s - at;
+          if (more <= 0) continue;
+          for (final (a, b) in q) {
+            zs[a][b] += more;
+          }
+        }
+      }
+      for (var i = 0; i <= steps; i++) {
+        final v = i / steps, y = y1 - v * long * s;
+        final row = <int>[];
+        for (final (k, u) in us.indexed) {
           final bulge = 0.005 * s * (1 - u * u) * (1 - 0.6 * v);
-          final p = (x, y, (z! + bulge) * way);
-          row.add(hit == null ? _c(p, const {FJ.chest: 1}) : _like(hit.$3, p));
+          final p = (x(u, v), y, (zs[i][k] + bulge) * way);
+          final like = hits[i][k];
+          row.add(like == null ? _c(p, const {FJ.chest: 1}) : _like(like, p));
         }
         rows.add(cut.behind ? row.reversed.toList() : row);
       }

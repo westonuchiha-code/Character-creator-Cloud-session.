@@ -671,12 +671,13 @@ class Ps2Model {
     if (!f.female || wear.skirt == null || overHips || jeans == null) {
       return const {};
     }
+    // (Never the row where a top's own hem goes in.)
     return {
       if (marks.containsKey('waist')) jeans - 2,
       jeans - 1,
       jeans + 1,
       jeans + 3,
-    };
+    }..remove(marks['under']);
   }
 
   // ------------------------------------------------------------ the legs

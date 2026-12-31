@@ -347,6 +347,30 @@ void main() {
           }
 
           for (final s in m.gear[PartSlot.neck]!) {
+            if (s.name.startsWith('scarf')) {
+              // (A scarf's ends, and its point in front, hang over it.)
+              if (s.name == 'scarfRing' || s.name == 'scarfKnot') continue;
+              var deep = 0.0;
+              for (var i = 1; i + 1 < s.rows; i++) {
+                for (var j = 0; j + 1 < s.cols; j++) {
+                  final q = [
+                    at[s.at(i, j)], at[s.at(i, j + 1)], //
+                    at[s.at(i + 1, j)], at[s.at(i + 1, j + 1)],
+                  ];
+                  double mid(double Function((double, double, double) p) of) =>
+                      q.fold(0.0, (sum, p) => sum + of(p) / 4);
+                  final x = mid((p) => p.$1), y = mid((p) => p.$2);
+                  deep = math.max(deep, front(x, y) - mid((p) => p.$3));
+                }
+              }
+              if (deep > 0.002) {
+                bad.add(
+                  '${top.id} ${neck.id} ${s.name}: '
+                  '${(deep * 1000).toStringAsFixed(1)} mm in',
+                );
+              }
+              continue;
+            }
             if (!s.name.startsWith('chain')) continue;
             var deep = 0.0;
             for (var j = 0; j + 1 < s.cols; j++) {

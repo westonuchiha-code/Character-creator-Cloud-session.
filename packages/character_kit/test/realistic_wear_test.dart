@@ -416,6 +416,9 @@ void main() {
       'low_knit_shoulders',
       'low_crop_frill',
       'low_knit_foldover',
+      'low_dress_top_flowers',
+      'low_top_brocade',
+      'low_swim_top_band',
     };
     for (final sex in RealisticSex.values) {
       for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
@@ -801,6 +804,31 @@ void main() {
         ('neck', 0.5, 0.5),
       ]) {
         expect(dark(piece, u, v), bald(piece, u, v));
+      }
+    }
+  });
+
+  test('a swimsuit on bare legs is worn alone', () {
+    final swim = lowParts.where(
+      (p) => p.cut is LowTopCut && (p.cut as LowTopCut).shape?.swim == true,
+    );
+    expect(swim, hasLength(7));
+    for (final sex in RealisticSex.values) {
+      for (final p in swim) {
+        Uint8List on(int under) {
+          final d = RealisticDesign(
+            sex: sex,
+            outfit: ROutfit.of(sex),
+            clothes: {'top': p.id, 'bottom': LowWear.bare},
+            colors: {ColorChannel.underpants: under},
+          );
+          final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+          expect(realisticGlbDesign(glb)!.clothes['top'], p.id);
+          return Uint8List.fromList(_bodyPicture(glb).getBytes());
+        }
+
+        // (Whatever underwear is chosen, none of it shows.)
+        expect(on(0xFF10E010), on(0xFFE010E0), reason: '${sex.name} ${p.id}');
       }
     }
   });
