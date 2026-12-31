@@ -159,7 +159,8 @@ class Follower {
   bool _settles(Walker you, Place p, double pace) {
     final fx = math.sin(you.facing), fz = math.cos(you.facing);
     for (var o = 0.0; o <= (_big ? _furthest : 0); o += 0.4) {
-      for (var on = 0.0; on <= 2; on += 0.4) {
+      // (Walking on it waits there for you: so it may be a step further.)
+      for (var on = 0.0; on <= (pace > 0 ? 2.9 : 2); on += 0.4) {
         final at = (
           x: you.x + fx * on,
           y: you.y,
@@ -261,17 +262,26 @@ class Follower {
   }
 
   /// Whether there is room for it at your side [s], now and a little on.
-  /// [out]: that much further from you than now.
-  bool _room(Leader you, double facing, double s, Place p, [double out = 0]) {
+  /// [out]: that much further from you than now; [lead]: it is that far on
+  /// already, and lets you come up.
+  bool _room(
+    Leader you,
+    double facing,
+    double s,
+    Place p, [
+    double out = 0,
+    double lead = 0,
+  ]) {
     // (A big one's outermost claws and thorns may brush by.)
     final r = math.max(0.15, wide / 2 * (_big ? 0.85 : 1));
-    for (final on in [
+    for (final step in [
       0.0,
       if (you.speed > 0.1) 0.5,
       if (you.speed > 0.1) 1.0,
       // (Time enough to swing out.)
       if (you.speed > 0.1 && _big) ...[1.8, 2.6, 3.4],
     ]) {
+      final on = math.max(step, lead);
       var (tx, tz) = _spot(you, facing, s, on);
       tx += math.cos(facing) * s * out;
       tz -= math.sin(facing) * s * out;
@@ -287,7 +297,7 @@ class Follower {
       final low = you.y + 0.45;
       // (Out there something may stand between you, but nothing in its way.)
       if (_out + out > 0.01
-          ? on == 0 && p.solids.clear(x, low, z, tx, low, tz) < 1
+          ? step == 0 && p.solids.clear(x, low, z, tx, low, tz) < 1
           : p.solids.clear(you.x + fx, low, you.z + fz, tx, low, tz) < 1) {
         return false;
       }
@@ -322,12 +332,19 @@ class Follower {
       side = -side;
       _across = 0;
     }
-    var here = _room(you, facing, side, p, -_out);
+    // (What stands where it has gone by is not in its way.)
+    final lead = beside && you.speed > 0.3
+        ? ((x - you.x) * math.sin(facing) +
+                  (z - you.z) * math.cos(facing) +
+                  back)
+              .clamp(0.0, 3.0)
+        : 0.0;
+    var here = _room(you, facing, side, p, -_out, lead);
     if (_big) {
       // The nearest to you there is room for.
       var to = here ? 0.0 : _out;
       for (var o = 0.4; !here && o <= _furthest; o += 0.4) {
-        here = _room(you, facing, side, p, o - _out);
+        here = _room(you, facing, side, p, o - _out, lead);
         if (here) to = o;
       }
       final most = dt * math.max(you.speed, 1.2);

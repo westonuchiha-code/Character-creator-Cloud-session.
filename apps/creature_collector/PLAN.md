@@ -98,11 +98,11 @@ speaks.
    file's `linings`) are solid from below; over the edge from above you jump
    down (`jumpBigForward`) and your monster with you. Wild ones in all of its
    grass (`battle/wild.dart`). The old walker gives one potion
-   (`story.gifted`); the bank jumper tells about jumping. Their words and names
-   (Hiker, Jumper) are ours and wait for the owner. Open: the walker sits on
-   the log once the log is in the file; the two finds (`chest_0`, `chest_1`)
-   are empty, since the guide has only the potion here; the far end is closed
-   (`closed` in `world/ways.dart`).
+   (`story.gifted`), getting up from his log for it (`Rester`); the bank
+   jumper tells about jumping. Their words and names (Hiker, Jumper), and the
+   signpost's, are ours and wait for the owner. Open: the two finds
+   (`chest_0`, `chest_1`) stay empty, since the guide has only the potion here;
+   the far end is closed (`closed` in `world/ways.dart`).
 
 Later, not now (all need the second town): other Wardens, the gym, shop,
 healing, storage.

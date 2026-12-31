@@ -183,7 +183,7 @@ void main() {
       (1, 'road_jumper', 'talkExplain', 1.0),
     ]) {
       final file = realisticGlbJob((
-        people[name]!().toJson(),
+        townspeople[name]!().toJson(),
         [move],
         false,
         1024,

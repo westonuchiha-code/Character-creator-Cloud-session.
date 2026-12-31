@@ -162,6 +162,10 @@ const things = <String, Map<String, List<String>>>{
     'bcRowboat1': ['A rowboat. It is tied up.'],
     'sfBench1': ['A bench by the water.'],
   },
+  // (Ours, and new: waits for the owner, with the road's other words.)
+  'road_1': {
+    'vgSignpost1': ['South: the first town.'],
+  },
 };
 
 /// These are more than looked at.
