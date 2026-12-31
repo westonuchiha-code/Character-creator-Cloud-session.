@@ -826,8 +826,13 @@ class ShapePart {
     this.inLooks,
     this.inStates,
     this.lying = false,
+    this.clear = false,
   });
   final String group;
+
+  /// Clear plastic on a moving part ([Movable.clears]): the `clear`
+  /// group's look on a part that moves.
+  final bool clear;
 
   /// The states it is shown in (an arcade cabinet's cracked screen:
   /// `broken`); null: every one. Built in a node of its own,
@@ -918,6 +923,8 @@ class Movable {
     this.rate = 0,
     this.phase = 0,
     this.info = const {},
+    this.lies,
+    this.clears = false,
   });
   final Vector3 pivot;
   final Vector3? axis;
@@ -929,6 +936,14 @@ class Movable {
   /// What a game may want to know about the part (written into its
   /// extras as they are): a biplane's `body`, `look` and `seats`.
   final Map<String, Object?> info;
+
+  /// How its node is turned as it lies (null: not at all): a part a game
+  /// takes away (a phone's handset) has its own axes, not the object's.
+  final Quaternion? lies;
+
+  /// Whether its blocks go clear with a clear colourway, as the body's do
+  /// (a node of their own in it, `<id>_<part>_clear`).
+  final bool clears;
 
   /// Whether it is a ride's part.
   bool get rides => rpm != 0 || bob != 0 || rock != 0 || parent != null;

@@ -28,6 +28,7 @@
 import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:room_kit/room_kit.dart' show roomObjects;
 
 import 'free_arm.dart' show freeArm, freeArmLeft;
 import 'hand_place.dart' show DeckFeet, HandAim, HandGoal, HandScene, faceReach;
@@ -42,6 +43,7 @@ import 'stack_track.dart';
 part 'moves_everyday_beats.dart';
 part 'moves_everyday_first.dart';
 part 'moves_everyday_hatch.dart';
+part 'moves_everyday_phone.dart';
 part 'moves_everyday_seat.dart';
 part 'moves_everyday_shop.dart';
 part 'moves_everyday_stack.dart';
@@ -87,9 +89,18 @@ class Held {
     this.from,
     this.to,
     this.size,
+    this.turn,
+    this.shape = 'fist',
     this.open = false,
   });
   final String item, hand;
+
+  /// How far (degrees about Y; 0: facing +Z) what it is taken from or put
+  /// back on is turned, where that matters (a phone).
+  final double? turn;
+
+  /// The shape of the hand round it.
+  final String shape;
 
   /// Held with open hands (flat on a box's sides), not in a fist.
   final bool open;
@@ -1032,6 +1043,7 @@ final everydayAll = <Everyday>[
   ...everydayShop,
   ...everydayThings,
   ...everydayStack,
+  ...everydayPhone,
   ...everydayStand,
   ...everydayTalk,
   ...everydayBeats,
@@ -1055,6 +1067,7 @@ final everydayGroups = <(String, List<String>)>[
   ('Everyday: shops', [for (final e in everydayShop) e.id]),
   ('Everyday: with things', [for (final e in everydayThings) e.id]),
   ('Everyday: carrying a stack', [for (final e in everydayStack) e.id]),
+  ('Everyday: on the phone', [for (final e in everydayPhone) e.id]),
   ('Everyday: standing about', [for (final e in everydayStand) e.id]),
   ('Everyday: talking', [for (final e in everydayTalk) e.id]),
   ('Everyday: scene beats', [for (final e in everydayBeats) e.id]),
@@ -1284,6 +1297,7 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
               if (h.from case final p?) 'from': p3(p),
               if (h.to case final p?) 'to': p3(p),
               if (h.size case final p?) 'size': p3(p),
+              'turn': ?h.turn,
             },
         ],
     },
@@ -1291,11 +1305,11 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
 }
 
 /// The hand shapes move [id] is posed for where a hand holds something
-/// (`L`, `R`: `fist`); empty for a move that holds nothing.
+/// ([Held.shape]); empty for a move that holds nothing.
 Map<String, String> everydayHandShapes(String id) => {
   for (final h in everydayById[id]?.held ?? const <Held>[])
     if (!h.open) ...{
-      if (h.hand != 'left') 'R': 'fist',
-      if (h.hand != 'right') 'L': 'fist',
+      if (h.hand != 'left') 'R': h.shape,
+      if (h.hand != 'right') 'L': h.shape,
     },
 };

@@ -164,6 +164,9 @@ class FacetBuilder {
   final _cloth = <ClothAt?>[];
   final _polys = <_Poly>[];
 
+  /// The corner points added so far.
+  List<Vector3> get points => List.unmodifiable(_pos);
+
   int get triangleCount => _polys.fold(0, (n, p) => n + p.idx.length - 2);
 
   /// A corner point following [w], its baked brightness [shade] (1: none);

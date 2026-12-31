@@ -10,7 +10,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
-import 'body.dart' show facetBindJoints, headOutline;
+import 'body.dart' show cupHandSkin, facetBindJoints, headOutline;
 import 'spec.dart';
 import 'wardrobe/earrings.dart' show earLobe;
 import 'weapons.dart';
@@ -211,4 +211,19 @@ TorsoRing _ringNear(FacetSpec s, double y) {
     }
   }
   return best;
+}
+
+/// The attach points of a figure built to be posed, by its root node: what
+/// a move needs to know of where its hands hold and its ears are.
+final attachPointsOf = Expando<List<AttachPoint>>('attach points');
+
+/// The cup hand ([HandShape.cup]) of such a figure, by its root node: the
+/// points of its skin on side `L` or `R`, from the hand's joint (bind
+/// pose).
+final cupHandOf = Expando<List<Vector3> Function(String side)>('cup hand');
+
+/// Notes both for the figure of [s] under [root].
+void noteFigure(Node root, FacetSpec s) {
+  attachPointsOf[root] = facetAttachPoints(s);
+  cupHandOf[root] = (side) => cupHandSkin(s, side == 'L' ? 1 : -1);
 }
