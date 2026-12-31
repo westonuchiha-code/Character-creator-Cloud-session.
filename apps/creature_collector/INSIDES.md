@@ -1,0 +1,29 @@
+# The insides: files, names and marked spots
+
+`tool/export/lib/insides.dart` makes them; to write the files:
+
+    cd tool/export
+    flutter test test/insides_test.dart --dart-define=GLB=../../assets/exports
+
+| File | Room's name | Reached from |
+|------|-------------|--------------|
+| `home_bedroom.glb` | Your bedroom | the stairs in Your house |
+| `home_downstairs.glb` | Your house | the town's `building_home`, door `door` |
+| `lab_inside.glb` | The laboratory | the town's `building_lab`, door `door` |
+
+A door's `room` (town) and an exit mark's `to` (insides) hold the room's
+name. Each thing is a node `obj_<name>` with its own `solids`.
+
+| Room | Things to look at or use (`obj_...`) |
+|------|------|
+| Your bedroom | `bed` `clock` `tv` `console` `gamepad` `computer` `poster` `bookshelf` `wardrobe` `dresser` `dresser_radio` `bed_lamp` |
+| Your house | `phone` `tv` `radio` `kitchen` `kettle` `fridge` `jar_shelf` `table` `mug` `cabinet` `bin` `notice_board` `sofa` `armchair` `floor_lamp` |
+| The laboratory | `partner_1` `partner_2` `partner_3` (left to right from the door) `tube_1`-`tube_6` `cage_1`-`cage_3` `computer` `whiteboard` `control_panel` `scope` `meter` `bench` `medicine_cabinet` `notice_board` `filing_1`-`filing_3` `bookshelf_1` `bookshelf_2` `basin` |
+
+| Room | Marked spots (`mark_...`) |
+|------|------|
+| Your bedroom | `start_0` waking up, beside the bed; `start_1` coming up the stairs; `bed_0`; `exit_0` the stairs down |
+| Your house | `start_0` down from the bedroom (on the landing); `start_1` in at the front door; `exit_0` up to the bedroom; `exit_1` the front door |
+| The laboratory | `start_0` in at the door; `exit_0` the door; `npc_0` the professor, behind the partners; `npc_1` the rival, at their right |
+
+A partner stands on the middle of its lit panel (0.07 m high).
