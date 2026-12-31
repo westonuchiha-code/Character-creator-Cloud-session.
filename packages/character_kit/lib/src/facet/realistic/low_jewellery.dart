@@ -661,12 +661,28 @@ final lowJewellery = <LowPart>[
         size: (0.044, 0.044),
       ),
     ]),
-    const {_neck: 0xFFFF6AB0, _pend: 0xFF7AE83A},
+    const {
+      _neck: 0xFFFF6AB0,
+      _pend: 0xFF7AE83A,
+      ColorChannel.metal: 0xFFFFE24A,
+    },
     const [
-      Colorway('White on black', {_neck: 0xFF1E1C20, _pend: 0xFFFFFFFF}),
-      Colorway('Sun on sky', {_neck: 0xFF4AB8F0, _pend: 0xFFFFD83A}),
-      Colorway('Violet on lime', {_neck: 0xFFB8F03C, _pend: 0xFF7A3AD0}),
+      Colorway('White on black', {
+        _neck: 0xFF1E1C20,
+        _pend: 0xFFFFFFFF,
+        ColorChannel.metal: 0xFFF0B030,
+      }),
+      Colorway('Sun on sky', {
+        _neck: 0xFF4AB8F0,
+        _pend: 0xFFFFD83A,
+        ColorChannel.metal: 0xFF2A5AC0,
+      }),
+      Colorway('Violet on lime', {
+        _neck: 0xFFB8F03C,
+        _pend: 0xFF7A3AD0,
+        ColorChannel.metal: 0xFFFFFFFF,
+      }),
     ],
-    names: const {_neck: 'Ribbon', _pend: 'Flower'},
+    names: const {_neck: 'Ribbon', _pend: 'Flower', ColorChannel.metal: 'Bead'},
   ),
 ];
