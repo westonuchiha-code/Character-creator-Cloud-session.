@@ -9,9 +9,10 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 
 import '../exports/glb.dart';
+import 'hands_view.dart';
 
 class PersonView {
-  PersonView._(this.root, this._moves, this._face, this._extras)
+  PersonView._(this.root, this._moves, this._face, this.hands, this._extras)
     : height = (_extras['height']! as num).toDouble(),
       walks = _speed(_extras, 'walk'),
       runs = _speed(_extras, 'run');
@@ -33,6 +34,7 @@ class PersonView {
       Node(name: 'person', children: [m.node]),
       Animator(m.animations)..play('idle'),
       await _Face.load(glb, m.node),
+      HandsView(m.node, glb.extras),
       glb.extras,
     );
   }
@@ -45,6 +47,7 @@ class PersonView {
   final Node root;
   final Animator _moves;
   final _Face? _face;
+  final HandsView hands;
 
   /// Metres, and metres a second of its walk and run.
   final double height, walks, runs;
@@ -66,7 +69,10 @@ class PersonView {
         : speed > 0.05
         ? 'walk'
         : move;
-    if (goes != _doing) _moves.play(_doing = goes, fade: 0.18);
+    if (goes != _doing) {
+      _moves.play(_doing = goes, fade: 0.18);
+      hands.pose(goes);
+    }
     final own = switch (goes) {
       'run' => runs,
       'walk' => walks,

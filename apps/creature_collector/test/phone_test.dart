@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:creature_collector/src/battle/monsters.dart';
 import 'package:creature_collector/src/game/input.dart';
 import 'package:creature_collector/src/game/session.dart';
@@ -76,6 +78,27 @@ void main() {
       s.advance(1 / 60, const Asked());
     }
     expect((w.box! as Saying).pages, momsCall);
+    // The hand on it is closed round it, and really there.
+    expect(s.view.you.hands.shown, {'L': 'open', 'R': 'cup'});
+    updateSkins(room);
+    final hands = <String>[];
+    room.visit(Matrix4.identity(), (n, world) {
+      if (!n.name.contains('hand_R')) return;
+      for (final part in [n, ...n.children]) {
+        final m = part.mesh;
+        if (m == null) continue;
+        hands.add(n.name);
+        final p = m.positions;
+        final far = [
+          for (var i = 0; i < p.length; i += 3)
+            (world.transformed3(Vector3(p[i], p[i + 1], p[i + 2])) -
+                    at('grip_R'))
+                .length,
+        ];
+        expect(far.reduce(math.max), inInclusiveRange(0.05, 0.25));
+      }
+    });
+    expect(hands.where((h) => h.contains('hand_R')).toSet().length, 1);
     // The cord's far end is at the phone.
     expect(
       (at('cord', Vector3(0, 1, 0)) - at('phone_cord')).length,
@@ -102,5 +125,6 @@ void main() {
     expect((c - head).length, greaterThan(1.2));
     run([Read(), Rest(4)]);
     expect((w.phoning, w.story.momCalled), (null, true));
+    expect(s.view.you.hands.shown, {'L': 'open', 'R': 'open'});
   }, skip: haveExports ? false : noExports);
 }
