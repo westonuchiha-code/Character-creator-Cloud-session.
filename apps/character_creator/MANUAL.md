@@ -3607,7 +3607,9 @@ locks. A small room takes 12 doors and windows; a big one up to 32.
   their best in the Realistic look: **Dark pine** tall, broad and leaning
   (10 to 14 m, branches down to the ground), **Dead tree** claw, forked
   and leaning, **Wall of dark pines** (8 m of a wood's edge; it can follow
-  a street, see Tree and rock walls), **Grass** knee, waist and head high
+  a street, see Tree and rock walls), **Earth bank** (8 m of bare soil
+  with turf hanging over its lip; it can follow a street or a line too),
+  **Grass** knee, waist and head high
   (4 x 4 m patches, two of each: put any beside any other, turned any
   way, with no gap), and for the water's edge **Cattails, a clump**,
   **Cattails, 4 m of bank** (joins end to end) and **Reeds, a tall
@@ -3844,10 +3846,10 @@ Indoors the page only says so.
 - **Wires**: Off or On. On hangs wires from pole to pole between the
   area's utility poles (Objects, Street group). With fewer than two poles
   near each other there is nothing to hang them on.
-- **Tree and rock walls**: a wall of cedars or dark pines, or a cut rock face, that
+- **Tree and rock walls**: a wall of cedars or dark pines, a cut rock face or an earth bank, that
   follows a street round its bends and up its slopes. It needs a street
   (Terrain, Streets). Up to 24.
-  - **Add a wall**: Wall of cedars, Wall of dark pines or Cut rock face. It goes along the
+  - **Add a wall**: Wall of cedars, Wall of dark pines, Cut rock face or Earth bank. It goes along the
     street the wall you were changing is on (else the first street), on
     its left, or its right if the left is taken.
   - **Wall**: which one you are changing, when there is more than one.
@@ -3856,7 +3858,9 @@ Indoors the page only says so.
     street was laid), **From** and **To** (where along the street it
     starts and ends), **Out from the road** (0 to 12 m beyond the pavement
     or guardrail).
-  - **Height**: cedars 8 to 18 m, pines 8 to 20 m, rock 1.5 to 9 m.
+  - **Height**: cedars 8 to 18 m, pines 8 to 20 m, rock 1.5 to 9 m, an earth
+    bank 0.5 to 4 m on level ground (where the land rises behind it, it is
+    as high as that).
   - **Remove this wall**.
 
   Where a wall would cross another road, a building, a bridge, water or

@@ -65,6 +65,8 @@ final naturePhotoTextures = <String, RoomTexture>{
   'np_shrub': _plant('np_shrub', 'shrub'),
   'np_bark': _plant('np_bark', 'bark'),
   'np_rock': _plant('np_rock', 'rock'),
+  'np_earth': _plant('np_earth', 'earth'),
+  'np_turf': _plant('np_turf', 'grass'),
   // (Cast concrete for the street objects' footings and stone bollards.)
   'np_concrete': _plant('np_concrete', 'concrete'),
   // (The beach set's: a straw umbrella's thatch, a jetty's weathered

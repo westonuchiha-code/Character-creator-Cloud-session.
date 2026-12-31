@@ -579,8 +579,12 @@ const cedarShadowReach = 5.0, rockShadowReach = 1.8;
 RoomPart? _liningShadow(RoomDesign d, LiningSpan s, LiningKind kind) {
   final line = s.line;
   if (line.length < 2) return null;
-  final trees = kind != LiningKind.rock;
-  final reach = trees ? cedarShadowReach : rockShadowReach;
+  final trees = kind != LiningKind.rock && kind != LiningKind.bank;
+  final reach = trees
+      ? cedarShadowReach
+      : kind == LiningKind.bank
+      ? 1.0
+      : rockShadowReach;
   const e = 0.5 / shadowSize;
   // (The contact blot from its middle out: a wall of trees' starts part
   // of the way out, lighter.)

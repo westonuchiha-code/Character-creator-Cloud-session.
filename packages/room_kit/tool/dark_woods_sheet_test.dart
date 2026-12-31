@@ -4,9 +4,11 @@
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/dark_woods_sheet_test.dart --dart-define=OUT=<folder>
 //   (ONLY=ntdPineTall: one piece, or SCENE=edge / SCENE=grass /
-//   SCENE=steps: the three heights of grass side by side)
+//   SCENE=steps: the three heights of grass side by side,
+//   SCENE=bank: an earth bank along a rise, with its way up)
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart' show FacetLook;
@@ -169,6 +171,50 @@ void main() {
           '${triangles(d) - triangles(land(120))} tris',
           await shot(d, 20, 1.7, 4),
         ),
+      ]);
+    }
+    if (_only == '' && (_scene == '' || _scene == 'bank')) {
+      // (Land that steps up 1.5 m, a slope built out to it at one end.)
+      final flat = land(60);
+      final (nx, nz) = RoomTerrain.pointsFor(60, 60);
+      double ease(double v) {
+        final t = v.clamp(0.0, 1.0);
+        return t * t * (3 - 2 * t);
+      }
+
+      final t = RoomTerrain(
+        nx: nx,
+        nz: nz,
+        heights: Float32List.fromList([
+          for (var j = 0; j < nz; j++)
+            for (var i = 0; i < nx; i++)
+              () {
+                final foot = 15 + math.sin(i / 4);
+                final face = ease((foot - 0.2 - j) / 1.5);
+                final slope = ((foot + 10 - j) / 11).clamp(0.0, 1.0);
+                final on = 1 - ease(((i - 6).abs() - 3) / 3);
+                return 1.5 * (face + (math.max(slope, face) - face) * on);
+              }(),
+        ]),
+      );
+      final d = repairRoom(
+        flat.copyWith(
+          terrain: () => t,
+          linings: [
+            RoomLining(
+              id: 'bank',
+              kind: LiningKind.bank,
+              points: [
+                for (var x = 9; x <= 29; x += 4)
+                  (x * 2, ((15 + math.sin(x / 4)) * 2).round()),
+              ],
+            ),
+          ],
+        ),
+      );
+      await sheet('bank', [
+        ('${triangles(d) - triangles(flat)} tris', await shot(d, 9, 2.2, 0.9)),
+        ('from above it', await shot(d, 16, 7, 0.5)),
       ]);
     }
     if (_only == '' && (_scene == '' || _scene == 'steps')) {

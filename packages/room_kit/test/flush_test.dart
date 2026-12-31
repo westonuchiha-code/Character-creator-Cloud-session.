@@ -77,6 +77,9 @@ const _limits = <String, int>{
   'obj:ntdCattails': 483,
   'obj:ntdReedClump': 170,
   'obj:ntdCattailBank': 155,
+  // (The grass along its lip, measured 2026-12-31: blades through blades,
+  // as above; its soil and turf by themselves draw in order.)
+  'obj:ntdEarthBank': 55,
 };
 
 /// A subject not in [_limits]: an object or a shell, a full room.

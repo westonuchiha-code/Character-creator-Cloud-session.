@@ -23,7 +23,8 @@ const maxLinings = 24;
 enum LiningKind {
   cedars('Wall of cedars', 'ntfCedarWall', 13, 8, 18),
   rock('Cut rock face', 'ntfRockFace', 4.6, 1.5, 9),
-  pines('Wall of dark pines', 'ntdPineWall', 15, 8, 20);
+  pines('Wall of dark pines', 'ntdPineWall', 15, 8, 20),
+  bank('Earth bank', 'ntdEarthBank', 1.5, 0.5, 4);
 
   const LiningKind(this.label, this.object, this.height, this.low, this.high);
   final String label;
@@ -333,6 +334,16 @@ LiningLayout _lay(RoomDesign d, RoomLining l) {
     }
   }
 
+  // (An earth bank is as high as the land it holds up, and runs out where
+  // the land does; on level ground it stands [RoomLining.tall] high.)
+  final holds =
+      l.kind != LiningKind.bank ||
+      line.any(
+        (q) =>
+            groundHeight(d, q.$1 + q.$3 * depth, q.$2 + q.$4 * depth) >
+            groundHeight(d, q.$1, q.$2) + 0.3,
+      );
+
   // (Spans: the usable stretches, cut every [_spanPoints] points.)
   final spans = <LiningSpan>[];
   var arc = 0.0;
@@ -379,7 +390,9 @@ LiningLayout _lay(RoomDesign d, RoomLining l) {
                     bx: bx,
                     bz: bz,
                     y0: groundHeight(d, x, z),
-                    y1: groundHeight(d, x + bx * depth, z + bz * depth),
+                    y1: holds
+                        ? groundHeight(d, x + bx * depth, z + bz * depth)
+                        : groundHeight(d, x, z) + l.tall,
                     arc: arcs[q],
                     i: q,
                   );
@@ -428,6 +441,8 @@ List<Map<String, Object?>> liningGameData(RoomDesign d) => [
               'back': [
                 for (final p in s.points) [round4(p.bx), round4(p.bz)],
               ],
+              if (run.lining.kind == LiningKind.bank)
+                'top': [for (final p in s.points) round4(p.y1)],
             },
         ],
       },

@@ -6,6 +6,9 @@ part of 'street_objects.dart';
 //   ntdPineTall, ntdPineBroad, ntdPineLean     dark pines, branches low
 //   ntdPineWall                                8 m of a wood of them: a
 //                                              town's edge (a lining)
+//   ntdEarthBank                               8 m of a bank of earth, turf
+//                                              hanging over its lip (a
+//                                              lining: along any line)
 //   ntdDeadClaw, ntdDeadForked, ntdDeadLean    bare, twisted dead trees
 //   ntdGrassKnee(2), ntdGrassDeep(2),        4 x 4 m of thick grass, knee
 //   ntdGrassHead(2)                            high (0.5 m), waist high
@@ -28,6 +31,10 @@ const _dwBladeDry = 0xFFC8B984, _dwRoot = 0xFF9CCB84;
 const _dwReed = 0xFF9CB670, _dwBroad = 0xFF3C5030;
 const _dwPlume = 0xFFD2C8A8, _dwPlumeDark = 0xFFAA9E7E;
 const _dwCattail = 0xFF3C281C;
+const _dwEarth = 0xFF6E5540, _dwEarthDark = 0xFF46362B;
+const _dwEarthPale = 0xFF86694E;
+// (The Park grass ground's own green, so the turf goes on into it.)
+const _dwTurf = 0xFF6A9C44;
 
 // ------------------------------------------------------------- pines
 
@@ -1008,6 +1015,228 @@ void _dwBlades(
   n.tri(b, a, e, c, tex: 'nt_blade', ua: ub, ub: ua, uc: ue);
 }
 
+// ---------------------------------------------------------- earth bank
+
+/// A bank of earth along [p], from the land at each point ([LiningPoint]'s
+/// `y0`) up to the land it holds behind it (`y1`): bare soil worn in under
+/// the lip, the turf hanging over it in tufts, a root here and there. Where
+/// there is nothing to hold it runs out into the slope.
+void _dwEarthBank(
+  ShapeKit k,
+  List<LiningPoint> p, {
+  bool capStart = true,
+  bool capEnd = true,
+  int seed = 0,
+}) {
+  final n = NtKit(k);
+  final a0 = p.first.arc, a1 = p.last.arc;
+  final count = math.max(1, ((a1 - a0) * 2).round());
+  // (Numbered along the whole run, so spans meet: its columns are half a
+  // metre apart.)
+  double h(int j, int r) => _flHash((a0 * 2).round() + j, seed * 13 + r);
+  double arcOf(int j) => a0 + (a1 - a0) * j / count;
+  double riseAt(int j) {
+    final q = _flAt(p, arcOf(j));
+    return math.max(0.0, q.$6 - q.$2);
+  }
+
+  // Rows from the foot up: (how far up, how far back, how rough). The soil
+  // leans back, then is hollow under the turf, which stands out over it.
+  const rows = [
+    (-1.0, 0.0, 0.0),
+    (0.16, 0.10, 0.12),
+    (0.46, 0.26, 0.2),
+    (0.8, 0.46, 0.14),
+    (0.93, 0.44, 0.06),
+  ];
+  Vector3 at(int j, int r) {
+    final (x, y0, z, bx, bz, _) = _flAt(p, arcOf(j));
+    final rise = riseAt(j), s = math.min(1.0, rise / 0.8);
+    if (r < rows.length) {
+      final (up, back, rough) = rows[r];
+      final d = (back + rough * h(j, r)) * s;
+      final y = up < 0
+          ? -0.25
+          : rise *
+                (up + (r == rows.length - 1 ? 0 : 0.08 * (h(j, r + 9) - .5)));
+      return Vector3(x + bx * d, y0 + y - 0.06 * (1 - s), z + bz * d);
+    }
+    // (The turf: under its lip, over its lip, back to the land.)
+    final lip = (0.16 + 0.2 * h(j, 21)) * s;
+    final (d, y) = switch (r - rows.length) {
+      0 => (lip + 0.05, rise - (0.15 + 0.12 * h(j, 22)) * s),
+      1 => (lip + 0.1 * s, rise + 0.03),
+      2 => (0.9, rise + 0.05),
+      _ => (1.9, rise - 0.04),
+    };
+    // (With nothing to hold, it is under the land.)
+    return Vector3(x + bx * d, y0 + y - 0.12 * (1 - s), z + bz * d);
+  }
+
+  const tones = [_dwEarth, _dwEarthPale, _dwEarth, _dwEarthDark];
+  final turf = rows.length;
+  void quad(int j, int ra, int rb, int c, String tex, double scale) {
+    final a = at(j, ra), b = at(j + 1, ra), e = at(j + 1, rb), f = at(j, rb);
+    final u0 = arcOf(j) / scale, u1 = arcOf(j + 1) / scale;
+    double v(Vector3 q, int r) =>
+        r > turf ? (r - turf) * 0.9 / scale : q.y / scale;
+    n.tri(
+      a,
+      b,
+      e,
+      c,
+      tex: tex,
+      ua: (u0, v(a, ra)),
+      ub: (u1, v(b, ra)),
+      uc: (u1, v(e, rb)),
+    );
+    n.tri(
+      a,
+      e,
+      f,
+      c,
+      tex: tex,
+      ua: (u0, v(a, ra)),
+      ub: (u1, v(e, rb)),
+      uc: (u0, v(f, rb)),
+    );
+  }
+
+  // (Drawn left to right its front is to the right: seen from there the
+  // line runs right to left, so columns go round the other way.)
+  for (var j = 0; j < count; j++) {
+    if (riseAt(j) < 0.04 && riseAt(j + 1) < 0.04) continue;
+    for (var r = 0; r + 1 < rows.length; r++) {
+      quad(j, r, r + 1, tones[r], 'np_earth', 1.6);
+    }
+    quad(j, rows.length - 1, turf, _dwEarthDark, 'np_earth', 1.6);
+    quad(j, turf, turf + 1, _dwTurf, 'np_turf', 2);
+    quad(j, turf + 1, turf + 2, _dwTurf, 'np_turf', 2);
+    quad(j, turf + 2, turf + 3, _dwTurf, 'np_turf', 2);
+  }
+  // Its ends and its back, where it stands by itself.
+  for (final (j, on) in [(0, capStart), (count, capEnd)]) {
+    if (!on || riseAt(j) < 0.3) continue;
+    final foot = _flAt(p, arcOf(j));
+    final low = Vector3(
+      foot.$1 + foot.$4 * 1.9,
+      foot.$2 - 0.25,
+      foot.$3 + foot.$5 * 1.9,
+    );
+    // (Cut so no two of its triangles lie over each other: the hollow
+    // under the turf is not seen from its low back corner.)
+    const soilTop = 4;
+    Vector3 q(int r) => r < 0 ? low : at(j, r);
+    (double, double) uv(Vector3 v) => ((v - low).length / 1.6, v.y / 1.6);
+    for (final (r0, r1, r2) in [
+      for (var r = 0; r < soilTop - 1; r++) (r, r + 1, -1),
+      (soilTop - 1, soilTop, turf + 3),
+      (soilTop - 1, turf + 3, -1),
+      for (var r = turf; r < turf + 3; r++) (r, r + 1, soilTop),
+    ]) {
+      final a = q(j == 0 ? r0 : r1), b = q(j == 0 ? r1 : r0), c = q(r2);
+      n.tri(
+        a,
+        b,
+        c,
+        _dwEarthDark,
+        tex: 'np_earth',
+        ua: uv(a),
+        ub: uv(b),
+        uc: uv(c),
+      );
+    }
+  }
+  for (var j = 0; j < count; j++) {
+    final a = _flAt(p, arcOf(j)), b = _flAt(p, arcOf(j + 1));
+    if (riseAt(j) < 0.1 || riseAt(j + 1) < 0.1) continue;
+    final ta = at(j, turf + 3), tb = at(j + 1, turf + 3);
+    final la = Vector3(ta.x, a.$2 - 0.25, ta.z);
+    final lb = Vector3(tb.x, b.$2 - 0.25, tb.z);
+    n.tri(
+      ta,
+      tb,
+      lb,
+      _dwEarthDark,
+      tex: 'np_earth',
+      ua: (0, 1),
+      ub: (0.3, 1),
+      uc: (0.3, 0),
+    );
+    n.tri(
+      ta,
+      lb,
+      la,
+      _dwEarthDark,
+      tex: 'np_earth',
+      ua: (0, 1),
+      ub: (0.3, 0),
+      uc: (0, 0),
+    );
+  }
+
+  // Grass along the lip: some standing, some hanging over the edge.
+  for (var j = 0; j < count; j++) {
+    final rise = math.min(riseAt(j), riseAt(j + 1));
+    if (rise < 0.35) continue;
+    for (var t = 0; t < 3; t++) {
+      double q(int i) => _flHash((a0 * 2).round() * 3 + j * 3 + t, seed + i);
+      final f = (t + q(50)) / 3;
+      final lip = at(j, turf + 1) * (1 - f) + at(j + 1, turf + 1) * f;
+      final (_, _, _, bx, bz, _) = _flAt(p, arcOf(j));
+      final l = math.max(1e-6, math.sqrt(bx * bx + bz * bz));
+      final out = Vector3(-bx / l, 0, -bz / l);
+      final side = Vector3(out.z, 0, -out.x);
+      final hang = t != 1;
+      for (var b = 0; b < 3; b++) {
+        final slew = side * ((b - 1) * 0.12 + 0.1 * (q(51 + b) - 0.5));
+        final foot = lip - out * (hang ? 0.03 : 0.12) + slew;
+        final tip = hang
+            ? foot +
+                  out * (0.12 + 0.14 * q(55 + b)) +
+                  slew +
+                  Vector3(0, -0.12 - 0.28 * q(58 + b), 0)
+            : foot +
+                  out * (0.1 * q(55 + b)) +
+                  slew * 1.4 +
+                  Vector3(0, 0.14 + 0.2 * q(58 + b), 0);
+        final c = q(61 + b);
+        _dwBlades(
+          n,
+          foot - side * 0.05,
+          foot + side * 0.05,
+          tip,
+          c < 0.2
+              ? _dwBladeDry
+              : c < 0.6
+              ? _dwBladeDark
+              : _dwBlade,
+        );
+      }
+    }
+    // A root out of the soil, back in lower down.
+    if (rise > 0.8 && h(j, 70) < 0.16) {
+      final a = at(j, 4), b = at(j, 3), c = at(j, 2);
+      final (_, _, _, bx, bz, _) = _flAt(p, arcOf(j));
+      final out = Vector3(-bx, 0, -bz) * 0.1;
+      final way = Vector3(-bz, 0, bx) * (0.5 * (h(j, 71) - 0.5));
+      _dwLimb(
+        n,
+        [
+          a - out,
+          b + out + way * 0.4,
+          c + out * 0.8 + way,
+          c - out + way * 1.5,
+        ],
+        [0.03, 0.028, 0.02, 0.012],
+        4,
+        _dwBark,
+      );
+    }
+  }
+  n.done();
+}
+
 // ------------------------------------------------------------- by water
 
 /// A long leaf from [foot] by [mid] to its point [tip], [w0] and [w1]
@@ -1363,6 +1592,28 @@ final darkWoodsObjects = <RoomObjectType>[
     (k) => _dwPineWall(k, _flStraight(8, 1.5)),
     tags: _frPhoto,
   ),
+  RoomObjectType(
+    'ntdEarthBank',
+    'Earth bank',
+    'Forest',
+    16,
+    4,
+    1.8,
+    (k) => _dwEarthBank(k, [
+      for (final q in _flStraight(8, 0.9))
+        (
+          x: q.x,
+          z: q.z,
+          bx: q.bx,
+          bz: q.bz,
+          y0: 0.0,
+          y1: 1.5,
+          arc: q.arc,
+          i: q.i,
+        ),
+    ]),
+    tags: _frPhoto,
+  ),
 ];
 
 const _dwPineSlots = [
@@ -1381,6 +1632,11 @@ const _dwCattailSlots = [
   ColourSlot('trim', [_dwCattail]),
 ];
 const _darkWoodsSlots = <String, List<ColourSlot>>{
+  'ntdEarthBank': [
+    ColourSlot('body', [_dwEarth, _dwEarthDark, _dwEarthPale]),
+    ColourSlot('accent', [_dwTurf, _dwBlade, _dwBladeDark, _dwBladeDry]),
+    ColourSlot('trim', [_dwBark]),
+  ],
   'ntdPineTall': _dwPineSlots,
   'ntdPineBroad': _dwPineSlots,
   'ntdPineLean': _dwPineSlots,
