@@ -618,6 +618,8 @@ Map<String, Object?> _splatJson(
   'count': library.length,
   'filter': 'nearest',
   'fade': 'opacity',
+  // (Marks on a thing are lit as it is: EXPORTS.md, Effects: Light.)
+  'light': 'scene',
   'premultipliedAlpha': false,
   'groups': {
     for (final g in PaintGroup.values)

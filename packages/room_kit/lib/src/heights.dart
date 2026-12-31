@@ -283,16 +283,43 @@ List<Map<String, Object?>> roomSolids(RoomDesign d) {
     final reach = d.openSky && run.convexStart(d) ? t : 0.0;
     final low = run.side == RoomWall.back || run.side == RoomWall.right;
     var from = run.from * c - (low ? reach : 0);
-    for (final o in holes) {
-      final inset = o.style == null ? 0.0 : openingInset;
-      final a = o.at * c + inset, b = (o.at + o.width) * c - inset;
-      final (y0, y1) = o.style == null
-          ? (o.bottom, o.top)
-          : openingSpan(o, b - a, h);
+    (double, double) across(RoomOpening o) {
+      final inset = openingInsetOf(o);
+      return (o.at * c + inset, (o.at + o.width) * c - inset);
+    }
+
+    for (var i = 0; i < holes.length;) {
+      // (Openings over one another, off a deck and under it: together,
+      // piece by piece along the wall.)
+      final group = [holes[i]];
+      var (a, b) = across(holes[i]);
+      for (i++; i < holes.length && across(holes[i]).$1 < b - 1e-6; i++) {
+        group.add(holes[i]);
+        b = math.max(b, across(holes[i]).$2);
+      }
       wall(run.name, from, a, 0, h);
-      wall(run.name, a, b, 0, y0);
-      wall(run.name, a, b, y1, h);
-      if (o.kind == OpeningKind.window) wall('window_${o.id}', a, b, y0, y1);
+      final cuts = {
+        for (final o in group) ...[across(o).$1, across(o).$2],
+      }.toList()..sort();
+      for (var j = 0; j + 1 < cuts.length; j++) {
+        final u0 = cuts[j], u1 = cuts[j + 1], m = (u0 + u1) / 2;
+        final here = [
+          for (final o in group)
+            if (across(o).$1 < m && across(o).$2 > m)
+              (o, openingHole(d, o.id)!),
+        ]..sort((p, q) => p.$2.bottom.compareTo(q.$2.bottom));
+        var y = 0.0;
+        for (final (_, g) in here) {
+          wall(run.name, u0, u1, y, g.bottom);
+          y = g.top;
+        }
+        wall(run.name, u0, u1, y, h);
+        for (final (o, g) in here) {
+          if (o.kind == OpeningKind.window) {
+            wall('window_${o.id}', u0, u1, g.bottom, g.top);
+          }
+        }
+      }
       from = b;
     }
     wall(run.name, from, run.to * c + (low ? 0 : reach), 0, h);

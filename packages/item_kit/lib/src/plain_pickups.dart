@@ -2,7 +2,7 @@
 /// armor, ammunition and power-ups to walk over and grab. Big plain shapes
 /// that read from across a room; what is lit is a piece of its own
 /// (`glow`). The power-ups are things to wear: a ring for four fingers, a
-/// winged high-top, wraparound shades, a medallion. [pickupFacts] tells a
+/// winged high-top, wraparound shades, a medallion, a flame badge. [pickupFacts] tells a
 /// game which other items (first-aid kits, magazines, ammunition boxes)
 /// are pickups too. Parts stand on each other or a little apart
 /// (docs/MODEL_RULES.md).
@@ -184,6 +184,34 @@ const _shades = [
   ]),
 ];
 
+// c: rim, flame, tips, heart.
+const _flames = [
+  PlainWay('ember', 'Plum rim, orange fire', [
+    0xFF43214F,
+    0xFFFF7A1A,
+    0xFFF0321E,
+    0xFFFFE96B,
+  ]),
+  PlainWay('ice', 'Cream rim, blue fire', [
+    _cream,
+    0xFF2E8CFF,
+    0xFF4B3BE0,
+    0xFFA8FBFF,
+  ]),
+  PlainWay('toxic', 'Grape rim, lime fire', [
+    0xFF3C2470,
+    0xFF8FE82A,
+    0xFF1FAE5A,
+    0xFFFBFFB0,
+  ]),
+  PlainWay('candy', 'Teal rim, pink fire', [
+    0xFF0F5560,
+    0xFFFF5FB4,
+    0xFFB52BD0,
+    0xFFFFD84D,
+  ]),
+];
+
 const pickupKinds = <PlainKind>[
   PlainKind(
     'healthCanister',
@@ -282,6 +310,17 @@ const pickupKinds = <PlainKind>[
     rarity: 4,
     rests: 'side',
   ),
+  PlainKind(
+    'powerFlame',
+    'Power flame',
+    'pickup',
+    'power',
+    'metal',
+    _flames,
+    note: 'A fat flame badge, lying: blasts reach further',
+    rarity: 4,
+    rests: 'side',
+  ),
 ];
 
 final Map<String, PlainBuilder> pickupBuilders = {
@@ -295,6 +334,7 @@ final Map<String, PlainBuilder> pickupBuilders = {
   'powerSneaker': _sneaker,
   'powerShades': _glasses,
   'powerMedal': _medal,
+  'powerFlame': _flame,
 };
 
 /// What a game is told of a thing that can be picked up. How much it
@@ -316,7 +356,7 @@ class PickupFacts {
   final String size;
 
   /// A power-up's power, as it looks: `damage`, `speed`, `unseen`,
-  /// `shield`. A suggestion.
+  /// `shield`, `reach` (blasts go further). A suggestion.
   final String? gives;
 
   /// It lies on its back on the ground: floating, it shows its face
@@ -395,6 +435,13 @@ const Map<String, PickupFacts> pickupFacts = {
     'power',
     'medium',
     gives: 'shield',
+    lying: true,
+    realistic: 'yellow',
+  ),
+  'powerFlame': PickupFacts(
+    'power',
+    'medium',
+    gives: 'reach',
     lying: true,
     realistic: 'yellow',
   ),
@@ -1757,4 +1804,117 @@ void _medal(PlainBuild b) {
   b.hold = o + v3(0, 0.01, 0);
   b.holdRadius = 0.02;
   b.points['light'] = o + v3(0, 0.035, 0);
+}
+
+/// A flame's outline, its tip up: a round foot, a tall tongue leaning to
+/// the right, a lick on each side of it.
+const _fire = <P2>[
+  (0.0, -0.142),
+  (0.042, -0.136),
+  (0.08, -0.114),
+  (0.106, -0.078),
+  (0.116, -0.034),
+  (0.117, 0.014),
+  (0.11, 0.056),
+  (0.094, 0.096),
+  (0.082, 0.052),
+  (0.064, 0.02),
+  (0.061, 0.062),
+  (0.053, 0.104),
+  (0.038, 0.14),
+  (0.01, 0.174),
+  (0.008, 0.138),
+  (-0.006, 0.104),
+  (-0.028, 0.074),
+  (-0.052, 0.034),
+  (-0.06, 0.064),
+  (-0.076, 0.098),
+  (-0.102, 0.124),
+  (-0.108, 0.08),
+  (-0.115, 0.04),
+  (-0.119, 0.0),
+  (-0.117, -0.04),
+  (-0.106, -0.08),
+  (-0.08, -0.115),
+  (-0.042, -0.136),
+];
+
+/// The hot heart low in it: one drop leaning the same way.
+const _fireHeart = <P2>[
+  (0.0, -0.105),
+  (0.03, -0.098),
+  (0.05, -0.077),
+  (0.055, -0.048),
+  (0.046, -0.018),
+  (0.03, 0.01),
+  (0.016, 0.046),
+  (0.004, 0.012),
+  (-0.018, -0.012),
+  (-0.036, -0.034),
+  (-0.042, -0.06),
+  (-0.032, -0.088),
+];
+
+/// [p] (going anticlockwise) drawn in by [d] all round.
+List<P2> _drawnIn(List<P2> p, double d) => [
+  for (var i = 0; i < p.length; i++)
+    () {
+      final a = p[(i - 1) % p.length], o = p[i], b = p[(i + 1) % p.length];
+      P2 inward(P2 from, P2 to) {
+        final x = to.$1 - from.$1, y = to.$2 - from.$2;
+        final l = math.sqrt(x * x + y * y);
+        return (-y / l, x / l);
+      }
+
+      final m = inward(a, o), n = inward(o, b);
+      final k = d / (1 + m.$1 * n.$1 + m.$2 * n.$2);
+      return (o.$1 + (m.$1 + n.$1) * k, o.$2 + (m.$2 + n.$2) * k);
+    }(),
+];
+
+/// A fat flame badge lying on its back, its tip away from the front: a
+/// heavy rim, the lit flame on it, its hot heart on that.
+void _flame(PlainBuild b) {
+  final c = b.c;
+  const foot = (0.0, -0.045);
+  extrude(
+    b.s,
+    _fire,
+    const [(0, 0.95), (0.005, 1), (0.02, 1), (0.025, 0.96)],
+    frameUp(),
+    about: foot,
+    side: b.mat('brass', c[0], w: 64, h: 12, edge: 'none'),
+    cap0: b.mat('brass', shade(c[0], 0.75), w: 16, h: 16, edge: 'none'),
+    cap1: b.mat('brass', mix(c[0], 0xFFFFFFFF, 0.12), w: 48, h: 48),
+  );
+  final light = _glow(b, c[1]);
+  extrude(
+    light,
+    _drawnIn(_fire, 0.013),
+    const [(0.0271, 1), (0.039, 1), (0.047, 0.95)],
+    frameUp(),
+    about: foot,
+    side: b.mat('flat', shade(c[2], 0.9), w: 8, h: 8, edge: 'none'),
+    // (Its tongues go over to the tips' colour in hard steps.)
+    cap1: b.art('flat', c[1], 64, 80, (a) {
+      a.picture(0, 0, 64, 80, (u, v) {
+        final x = u - 0.5, y = (v - 0.72) * 1.3;
+        final d = math.sqrt(x * x + y * y);
+        return mix(c[1], c[2], ((d - 0.36) * 8).floor().clamp(0, 3) / 3);
+      });
+    }, edge: 'none'),
+  );
+  extrude(
+    light,
+    _fireHeart,
+    const [(0.0491, 1), (0.055, 1), (0.06, 0.8)],
+    frameUp(),
+    about: foot,
+    side: b.mat('flat', c[3], w: 8, h: 8, edge: 'none'),
+    cap1: _lit(b, c[3], w: 24, h: 32),
+  );
+  b.hold = v3(0, 0.0125, 0.03);
+  b.holdRadius = 0.02;
+  b.points['light'] = v3(0, 0.0604, 0.045);
+  b.points['tip'] = v3(0.01, 0.0125, -0.174);
 }

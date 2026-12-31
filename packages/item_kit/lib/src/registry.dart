@@ -137,7 +137,7 @@ const itemFamilies = <ItemFamily>[
     noun: 'Pickup',
   ),
   ItemFamily('accessory', 'Accessories'),
-  ItemFamily('food', 'Food'),
+  ItemFamily('food', 'Food', ready: true, main: 'foodKind', noun: 'Food'),
   ItemFamily('bag', 'Bags'),
 ];
 

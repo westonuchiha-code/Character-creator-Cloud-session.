@@ -241,37 +241,7 @@ final stabHeavy = _hit(
 /// cracks jumping out past it and lumps knocked loose. `blunt_hit` (a
 /// ring and dust) is the light one.
 final bluntHeavy = _hit('blunt_heavy', 802, 2.4, 11, 0xFFFF8A1C, [
-  for (final (rgb, k, own) in const [
-    (_rim, 1.22, false),
-    (_white, 1.0, false),
-    (_white, 0.55, true),
-  ])
-    for (final (dir, s) in const [
-      (0.0, 0.7),
-      (180.0, 0.7),
-      (34.0, 0.6),
-      (146.0, 0.6),
-      (214.0, 0.6),
-      (326.0, 0.6),
-      (90.0, 0.5),
-      (270.0, 0.5),
-    ])
-      _put(
-        SpriteShape.shard,
-        s * k * 0.5 * math.cos(dir * math.pi / 180),
-        s * k * 0.5 * math.sin(dir * math.pi / 180),
-        0,
-        0.2,
-        [
-          Key(0, s * k * 0.7),
-          Key(0.2, s * k * 1.05),
-          Key(0.65, s * k),
-          Key(1, s * k * 0.3),
-        ],
-        _solid(rgb, hold: 0.95),
-        dir: dir,
-        own: own,
-      ),
+  ..._bluntStar,
   // The cracks left when the star is gone.
   for (final (rgb, k) in const [(_rim, 1.0), (_white, 0.8)])
     for (final dir in const [12.0, 75.0, 140.0, 200.0, 262.0, 318.0])
@@ -300,6 +270,162 @@ final bluntHeavy = _hit('blunt_heavy', 802, 2.4, 11, 0xFFFF8A1C, [
       sprite: SpriteShape.rock,
     ),
 ]);
+
+/// The way each point of [bluntHeavy]'s star goes, and its size.
+const _bluntPoints = [
+  (0.0, 0.7),
+  (180.0, 0.7),
+  (34.0, 0.6),
+  (146.0, 0.6),
+  (214.0, 0.6),
+  (326.0, 0.6),
+  (90.0, 0.5),
+  (270.0, 0.5),
+];
+
+/// [bluntHeavy]'s star: its dark rim, its colour and its white heart.
+final _bluntStar = [
+  for (final (rgb, k, own) in const [
+    (_rim, 1.22, false),
+    (_white, 1.0, false),
+    (_white, 0.55, true),
+  ])
+    for (final (dir, s) in _bluntPoints)
+      _put(
+        SpriteShape.shard,
+        s * k * 0.5 * math.cos(dir * math.pi / 180),
+        s * k * 0.5 * math.sin(dir * math.pi / 180),
+        0,
+        0.2,
+        [
+          Key(0, s * k * 0.7),
+          Key(0.2, s * k * 1.05),
+          Key(0.65, s * k),
+          Key(1, s * k * 0.3),
+        ],
+        _solid(rgb, hold: 0.95),
+        dir: dir,
+        own: own,
+      ),
+];
+
+/// [bluntHeavy] in the clean look: the same star at the same times, with
+/// smooth edges, a light line down each point and room for its tips.
+/// Where the other leaves cracks and lumps, long slivers shoot out from
+/// behind it and small shards are knocked loose at both sides, all
+/// thinning away to nothing.
+final bluntHeavyClean = VfxEffect(
+  name: 'blunt_heavy$cleanSuffix',
+  frames: bluntHeavy.ownFrames,
+  endingFrames: bluntHeavy.ending,
+  fps: bluntHeavy.fps,
+  blend: bluntHeavy.blend,
+  billboardMetres: 2.8,
+  anchor: bluntHeavy.anchorName,
+  seed: bluntHeavy.seed,
+  pixelScale: 1,
+  smooth: true,
+  tint: bluntHeavy.tint,
+  emitters: [
+    // (The slivers and the shards first: they come out from behind the star.)
+    for (final (dir, len) in const [
+      (17.0, 0.62),
+      (62.0, 0.5),
+      (118.0, 0.5),
+      (163.0, 0.62),
+      (197.0, 0.62),
+      (242.0, 0.5),
+      (298.0, 0.5),
+      (343.0, 0.62),
+    ])
+      for (final (rgb, wide, more, own) in const [
+        (_rim, 0.085, 0.09, false),
+        (_white, 0.05, 0.0, false),
+        (_white, 0.02, -0.1, true),
+      ])
+        _put(
+          SpriteShape.dot,
+          0.42 * math.cos(dir * math.pi / 180),
+          0.36 * math.sin(dir * math.pi / 180),
+          0,
+          0.4,
+          [
+            Key(0, wide / 2),
+            Key(0.45, wide / 2),
+            Key(0.75, wide * 0.3),
+            const Key(1, 0),
+          ],
+          _solid(rgb, hold: 1),
+          dir: dir,
+          speed: 1.6,
+          stretch: ((len + more) / wide - 1) / 1.6,
+          own: own,
+        ),
+    // The shards: a dark rim and its colour, flying as one.
+    for (final (x, y, dir, v, r) in const [
+      (-0.6, 0.3, 138.0, 1.9, 0.2),
+      (-0.3, 0.42, 108.0, 2.2, 0.15),
+      (-0.72, 0.0, 176.0, 1.7, 0.16),
+      (0.6, 0.32, 44.0, 2.0, 0.18),
+      (0.26, 0.44, 76.0, 2.3, 0.16),
+      (0.72, 0.02, 6.0, 1.6, 0.17),
+    ])
+      for (final (rgb, k) in const [(_rim, 1.35), (_white, 1.0)])
+        Emitter(
+          burst: 1,
+          burstAt: 0.083,
+          offsetX: x,
+          offsetY: y,
+          lifeMin: 0.38,
+          lifeMax: 0.38,
+          speedMin: v,
+          speedMax: v,
+          direction: dir,
+          gravity: -6,
+          drag: 1.5,
+          sprite: SpriteShape.shard,
+          size: [Key(0, r * k), Key(0.5, r * k), const Key(1, 0)],
+          colour: _solid(rgb, hold: 1),
+        ),
+    // Under its middle, so no gap shows between its points.
+    for (final (rgb, r, own) in const [
+      (_rim, 0.2, false),
+      (_white, 0.16, false),
+      (_white, 0.1, true),
+    ])
+      _put(
+        SpriteShape.dot,
+        0,
+        0,
+        0,
+        0.2,
+        [Key(0, r), Key(0.65, r), Key(1, r * 0.6)],
+        _solid(rgb, hold: 0.95),
+        own: own,
+      ),
+    ..._bluntStar,
+    // The light line down each point.
+    for (final (dir, s) in _bluntPoints)
+      _put(
+        SpriteShape.dot,
+        s * 0.6 * math.cos(dir * math.pi / 180),
+        s * 0.6 * math.sin(dir * math.pi / 180),
+        0,
+        0.2,
+        [
+          const Key(0, 0.011),
+          const Key(0.2, 0.017),
+          const Key(0.65, 0.016),
+          const Key(1, 0.006),
+        ],
+        _solid(_white, hold: 0.95),
+        dir: dir,
+        speed: 0.01,
+        stretch: (s * 1.5 / 0.034 - 1) / 0.01,
+        own: true,
+      ),
+  ],
+);
 
 /// One claw's rake: down and to the left from ([x], [y]), curving.
 List<Emitter> _rake(double x, double y, double big) => [

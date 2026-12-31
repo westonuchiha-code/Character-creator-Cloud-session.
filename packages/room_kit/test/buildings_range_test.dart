@@ -528,6 +528,22 @@ void main() {
     }
   });
 
+  test('beside a half-dome, level with its flat back, is not near it', () {
+    final d = _area.copyWith(
+      buildings: [
+        BuildingType.house
+            .make('half', 90, 90)
+            .copyWith(form: BuildingForm.halfDome, width: 12, depth: 12),
+      ],
+    );
+    final b = d.buildings.single;
+    final (x0, z0, x1, _) = buildingRect(d, b);
+    // (Just behind the wall: as far as it is; 10 m to its side: that.)
+    expect(buildingInside(d, b, (x0 + x1) / 2, z0 - 1), closeTo(-1.3, 1e-6));
+    expect(buildingInside(d, b, x1 + 10, z0), lessThan(-10));
+    expect(buildingInside(d, b, x0 - 10, z0), lessThan(-10));
+  });
+
   test('a walled compound across a ridge: its gate meets level ground', () {
     // (A ridge down the area, the gate on its crest, looking along it.)
     final (nx, nz) = RoomTerrain.pointsFor(_area.width, _area.depth);

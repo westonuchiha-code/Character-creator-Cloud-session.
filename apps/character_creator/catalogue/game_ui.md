@@ -19,7 +19,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - TV Broadcast `tv`: A race on television: flat dark slabs, white name boxes, a timing tower, condensed heavy type
 - Angular Sport `sport`: Red blocks cut on a slash with a white edge, sharp leaning lettering, a red disc gauge, dots for bars
 - Trip Computer `lcd`: Grey-cased liquid-crystal screens: dark bar digits on grey-green glass, block bar graphs, a map in dots
-- **What each style has**: Big digits `digits_big` / Digits `digits` / Small letters and digits `text` / Speed on a gauge `speedo` / Revs on a gauge `tacho` / Speed as a number `speed_digital` / Gear `gear` / Shift lights `rev_lights` / Race position `position` / ST, ND, RD, TH `ordinal` / A row of the running order: place, name, gap `leaderboard_row` / Lap counter `lap` / Race, best, lap, last lap, gap and sector times `time` / A row of a list of lap times `lap_row` / Sector marks `sector` / Progress %, distance, time left, drift score, drift distance `stat` / Progress through the race as a bar `progress` / Boost or nitro `boost` / Fuel `fuel` / Engine temperature `temp` / Car damage `damage` / Map from above `map_flat` / Tilted map that turns with the car `map_tilted` / The course as an outline `map_outline` / The course as a line `map_line` / The player on a map `map_player` / A rival on a map `map_rival` / Checkpoints on a map `map_checkpoint` / 3, 2, 1, GO `countdown` / Start lights `start_lights` / Wrong way `wrong_way` / Final lap `final_lap` / Finish `finish` / Money earned `popup_money` / Reputation or heat gained `popup_rep` / A line of the objectives `objective` / Touch: steering pad `touch_steer` / Touch: the knob on the steering pad `touch_steer_knob` / Touch: gas `touch_gas` / Touch: brake and reverse `touch_brake` / Touch: drift `touch_drift` / Touch: boost `touch_boost` / Touch: back on the road `touch_reset` / Touch: change car `touch_change_car` / Touch: pause `touch_pause` / Touch: thumb stick, its base `touch_stick` / Touch: thumb stick, its knob `touch_stick_knob` / Touch: a blank button, big `touch_button_big` / Touch: a blank button, small `touch_button_small` / Touch: jump `touch_jump` / Touch: attack `touch_attack` / Touch: use `touch_use` / Touch: talk `touch_talk`
+- **What each style has**: Big digits `digits_big` / Digits `digits` / Small letters and digits `text` / Speed on a gauge `speedo` / Revs on a gauge `tacho` / Speed as a number `speed_digital` / Gear `gear` / Shift lights `rev_lights` / Race position `position` / ST, ND, RD, TH `ordinal` / A row of the running order: place, name, gap `leaderboard_row` / Lap counter `lap` / Race, best, lap, last lap, gap and sector times `time` / A row of a list of lap times `lap_row` / Sector marks `sector` / Progress %, distance, time left, drift score, drift distance `stat` / Progress through the race as a bar `progress` / Boost or nitro `boost` / Fuel `fuel` / Engine temperature `temp` / Car damage `damage` / Map from above `map_flat` / Tilted map that turns with the car `map_tilted` / The course as an outline `map_outline` / The course as a line `map_line` / The player on a map `map_player` / A rival on a map `map_rival` / Checkpoints on a map `map_checkpoint` / 3, 2, 1, GO `countdown` / Start lights `start_lights` / Wrong way `wrong_way` / Final lap `final_lap` / Finish `finish` / Money earned `popup_money` / Reputation or heat gained `popup_rep` / A line of the objectives `objective` / Touch: steering pad `touch_steer` / Touch: the knob on the steering pad `touch_steer_knob` / Touch: gas `touch_gas` / Touch: brake and reverse `touch_brake` / Touch: drift `touch_drift` / Touch: boost `touch_boost` / Touch: back on the road `touch_reset` / Touch: change car `touch_change_car` / Touch: pause `touch_pause` / Touch: thumb stick, its base `touch_stick` / Touch: thumb stick, its knob `touch_stick_knob` / Touch: a blank button, big `touch_button_big` / Touch: a blank button, small `touch_button_small` / Touch: jump `touch_jump` / Touch: attack `touch_attack` / Touch: use `touch_use` / Touch: talk `touch_talk` / Touch: cast a spell `touch_cast` / Touch: shoot `touch_shoot` / Touch: aim `touch_aim` / Touch: reload `touch_reload` / Touch: throw `touch_throw` / Touch: block, guard `touch_guard` / Touch: dodge, roll `touch_dodge` / Touch: use an item `touch_item` / Touch: swap weapon, spell or character `touch_swap` / Touch: crouch, slide `touch_crouch` / Touch: map `touch_map`
 
 ## Pieces: Arrows
 
@@ -118,6 +118,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - race_touch_attack: Touch: Attack (normal, pressed)
 - race_touch_use: Touch: Use, pick up, open (normal, pressed)
 - race_touch_talk: Touch: Talk (normal, pressed)
+- race_touch_cast: Touch: Cast a spell (normal, pressed)
+- race_touch_shoot: Touch: Shoot (normal, pressed)
+- race_touch_aim: Touch: Aim (normal, pressed)
+- race_touch_reload: Touch: Reload (normal, pressed)
+- race_touch_throw: Touch: Throw (normal, pressed)
+- race_touch_guard: Touch: Block, guard (normal, pressed)
+- race_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- race_touch_item: Touch: Use an item (normal, pressed)
+- race_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- race_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- race_touch_map: Touch: Map (normal, pressed)
 - digits_race_big: Big racing digits (the digital speed)
 - digits_race_big_gold: Big racing digits, gold (top speed, boosting)
 - digits_race: Racing digits: laps, timers
@@ -193,6 +204,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - sim_touch_attack: Touch: Attack (normal, pressed)
 - sim_touch_use: Touch: Use, pick up, open (normal, pressed)
 - sim_touch_talk: Touch: Talk (normal, pressed)
+- sim_touch_cast: Touch: Cast a spell (normal, pressed)
+- sim_touch_shoot: Touch: Shoot (normal, pressed)
+- sim_touch_aim: Touch: Aim (normal, pressed)
+- sim_touch_reload: Touch: Reload (normal, pressed)
+- sim_touch_throw: Touch: Throw (normal, pressed)
+- sim_touch_guard: Touch: Block, guard (normal, pressed)
+- sim_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- sim_touch_item: Touch: Use an item (normal, pressed)
+- sim_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- sim_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- sim_touch_map: Touch: Map (normal, pressed)
 - dash_digits_big: Big digits: the speed, the place
 - dash_digits: Digits: laps, times, scores
 - dash_text: Small letters and digits: names, gaps, labels
@@ -247,6 +269,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - dash_touch_attack: Touch: Attack (normal, pressed)
 - dash_touch_use: Touch: Use, pick up, open (normal, pressed)
 - dash_touch_talk: Touch: Talk (normal, pressed)
+- dash_touch_cast: Touch: Cast a spell (normal, pressed)
+- dash_touch_shoot: Touch: Shoot (normal, pressed)
+- dash_touch_aim: Touch: Aim (normal, pressed)
+- dash_touch_reload: Touch: Reload (normal, pressed)
+- dash_touch_throw: Touch: Throw (normal, pressed)
+- dash_touch_guard: Touch: Block, guard (normal, pressed)
+- dash_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- dash_touch_item: Touch: Use an item (normal, pressed)
+- dash_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- dash_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- dash_touch_map: Touch: Map (normal, pressed)
 - neon_digits_big: Big digits: the speed, the place
 - neon_digits: Digits: laps, times, scores
 - neon_text: Small letters and digits: names, gaps, labels
@@ -300,6 +333,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - neon_touch_attack: Touch: Attack (normal, pressed)
 - neon_touch_use: Touch: Use, pick up, open (normal, pressed)
 - neon_touch_talk: Touch: Talk (normal, pressed)
+- neon_touch_cast: Touch: Cast a spell (normal, pressed)
+- neon_touch_shoot: Touch: Shoot (normal, pressed)
+- neon_touch_aim: Touch: Aim (normal, pressed)
+- neon_touch_reload: Touch: Reload (normal, pressed)
+- neon_touch_throw: Touch: Throw (normal, pressed)
+- neon_touch_guard: Touch: Block, guard (normal, pressed)
+- neon_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- neon_touch_item: Touch: Use an item (normal, pressed)
+- neon_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- neon_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- neon_touch_map: Touch: Map (normal, pressed)
 - glass_digits_big: Big digits: the speed, the place
 - glass_digits: Digits: laps, times, scores
 - glass_text: Small letters and digits: names, gaps, labels
@@ -353,6 +397,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - glass_touch_attack: Touch: Attack (normal, pressed)
 - glass_touch_use: Touch: Use, pick up, open (normal, pressed)
 - glass_touch_talk: Touch: Talk (normal, pressed)
+- glass_touch_cast: Touch: Cast a spell (normal, pressed)
+- glass_touch_shoot: Touch: Shoot (normal, pressed)
+- glass_touch_aim: Touch: Aim (normal, pressed)
+- glass_touch_reload: Touch: Reload (normal, pressed)
+- glass_touch_throw: Touch: Throw (normal, pressed)
+- glass_touch_guard: Touch: Block, guard (normal, pressed)
+- glass_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- glass_touch_item: Touch: Use an item (normal, pressed)
+- glass_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- glass_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- glass_touch_map: Touch: Map (normal, pressed)
 - minimal_digits_big: Big digits: the speed, the place
 - minimal_digits: Digits: laps, times, scores
 - minimal_text: Small letters and digits: names, gaps, labels
@@ -406,6 +461,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - minimal_touch_attack: Touch: Attack (normal, pressed)
 - minimal_touch_use: Touch: Use, pick up, open (normal, pressed)
 - minimal_touch_talk: Touch: Talk (normal, pressed)
+- minimal_touch_cast: Touch: Cast a spell (normal, pressed)
+- minimal_touch_shoot: Touch: Shoot (normal, pressed)
+- minimal_touch_aim: Touch: Aim (normal, pressed)
+- minimal_touch_reload: Touch: Reload (normal, pressed)
+- minimal_touch_throw: Touch: Throw (normal, pressed)
+- minimal_touch_guard: Touch: Block, guard (normal, pressed)
+- minimal_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- minimal_touch_item: Touch: Use an item (normal, pressed)
+- minimal_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- minimal_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- minimal_touch_map: Touch: Map (normal, pressed)
 - arcade_digits_big: Big digits: the speed, the place
 - arcade_digits: Digits: laps, times, scores
 - arcade_text: Small letters and digits: names, gaps, labels
@@ -459,6 +525,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - arcade_touch_attack: Touch: Attack (normal, pressed)
 - arcade_touch_use: Touch: Use, pick up, open (normal, pressed)
 - arcade_touch_talk: Touch: Talk (normal, pressed)
+- arcade_touch_cast: Touch: Cast a spell (normal, pressed)
+- arcade_touch_shoot: Touch: Shoot (normal, pressed)
+- arcade_touch_aim: Touch: Aim (normal, pressed)
+- arcade_touch_reload: Touch: Reload (normal, pressed)
+- arcade_touch_throw: Touch: Throw (normal, pressed)
+- arcade_touch_guard: Touch: Block, guard (normal, pressed)
+- arcade_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- arcade_touch_item: Touch: Use an item (normal, pressed)
+- arcade_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- arcade_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- arcade_touch_map: Touch: Map (normal, pressed)
 - tv_digits_big: Big digits: the speed, the place
 - tv_digits: Digits: laps, times, scores
 - tv_text: Small letters and digits: names, gaps, labels
@@ -512,6 +589,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - tv_touch_attack: Touch: Attack (normal, pressed)
 - tv_touch_use: Touch: Use, pick up, open (normal, pressed)
 - tv_touch_talk: Touch: Talk (normal, pressed)
+- tv_touch_cast: Touch: Cast a spell (normal, pressed)
+- tv_touch_shoot: Touch: Shoot (normal, pressed)
+- tv_touch_aim: Touch: Aim (normal, pressed)
+- tv_touch_reload: Touch: Reload (normal, pressed)
+- tv_touch_throw: Touch: Throw (normal, pressed)
+- tv_touch_guard: Touch: Block, guard (normal, pressed)
+- tv_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- tv_touch_item: Touch: Use an item (normal, pressed)
+- tv_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- tv_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- tv_touch_map: Touch: Map (normal, pressed)
 - sport_digits_big: Big digits: the speed, the place
 - sport_digits: Digits: laps, times, scores
 - sport_text: Small letters and digits: names, gaps, labels
@@ -565,6 +653,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - sport_touch_attack: Touch: Attack (normal, pressed)
 - sport_touch_use: Touch: Use, pick up, open (normal, pressed)
 - sport_touch_talk: Touch: Talk (normal, pressed)
+- sport_touch_cast: Touch: Cast a spell (normal, pressed)
+- sport_touch_shoot: Touch: Shoot (normal, pressed)
+- sport_touch_aim: Touch: Aim (normal, pressed)
+- sport_touch_reload: Touch: Reload (normal, pressed)
+- sport_touch_throw: Touch: Throw (normal, pressed)
+- sport_touch_guard: Touch: Block, guard (normal, pressed)
+- sport_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- sport_touch_item: Touch: Use an item (normal, pressed)
+- sport_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- sport_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- sport_touch_map: Touch: Map (normal, pressed)
 - lcd_digits_big: Big digits: the speed, the place
 - lcd_digits: Digits: laps, times, scores
 - lcd_text: Small letters and digits: names, gaps, labels
@@ -618,6 +717,17 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - lcd_touch_attack: Touch: Attack (normal, pressed)
 - lcd_touch_use: Touch: Use, pick up, open (normal, pressed)
 - lcd_touch_talk: Touch: Talk (normal, pressed)
+- lcd_touch_cast: Touch: Cast a spell (normal, pressed)
+- lcd_touch_shoot: Touch: Shoot (normal, pressed)
+- lcd_touch_aim: Touch: Aim (normal, pressed)
+- lcd_touch_reload: Touch: Reload (normal, pressed)
+- lcd_touch_throw: Touch: Throw (normal, pressed)
+- lcd_touch_guard: Touch: Block, guard (normal, pressed)
+- lcd_touch_dodge: Touch: Dodge, roll (normal, pressed)
+- lcd_touch_item: Touch: Use an item (normal, pressed)
+- lcd_touch_swap: Touch: Swap weapon, spell or character (normal, pressed)
+- lcd_touch_crouch: Touch: Crouch, slide (normal, pressed)
+- lcd_touch_map: Touch: Map (normal, pressed)
 
 ## Pieces: Screens
 
@@ -778,6 +888,9 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - item_scrap: Item kind: scrap
 - item_bomb: Item kind: bomb
 - item_book: Item kind: book
+- item_toast: Item kind: toast
+- item_life: Item kind: life
+- item_speed: Item kind: speed
 
 ## Pieces: Battle
 

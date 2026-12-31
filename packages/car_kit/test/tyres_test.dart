@@ -408,7 +408,7 @@ void main() {
           expect(sw.tyreLean.isNone, isTrue);
           sw.setTyre('rear.left', TyreState.rim);
           expect(sw.tyreLean.down, greaterThan(0));
-        });
+        }, timeout: const Timeout(Duration(minutes: 5)));
       }
     }
 

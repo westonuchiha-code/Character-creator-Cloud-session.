@@ -68,9 +68,12 @@ void main() {
     // (the file's own colours as without variants: the same materials
     // first, the same clips)
     bool blood(Object? m) => '${(m! as Map)['name']}'.startsWith('blood_');
+    // (Its shadow's comes after the variants'.)
+    bool shadow(Object? m) => (m! as Map)['name'] == groundShadowMaterial;
+    expect((j['materials']! as List).where(shadow), hasLength(1));
     final own = [
       for (final m in plain['materials']! as List)
-        if (!blood(m)) m,
+        if (!blood(m) && !shadow(m)) m,
     ];
     final made = j['materials']! as List;
     expect(made.sublist(0, own.length), own);

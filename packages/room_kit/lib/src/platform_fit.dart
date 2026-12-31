@@ -65,6 +65,30 @@ Iterable<(int, int)> _cells(RoomDesign d, _Box b) sync* {
   }
 }
 
+/// The lowest the underside of [p], the platform of [o], may rest in [d]
+/// (metres from what it stands over): that itself (0), or, all of it over
+/// pits, the floor of the shallowest (a bottomless one: as deep as a pit
+/// can be); stairs down into one keep it up over them.
+double platformLowest(RoomDesign d, PlacedObject o, RoomPlatform p) {
+  if (o.level != 0 || d.pits.isEmpty) return 0;
+  final (w, dd) = o.turn.isOdd ? (p.depth, p.width) : (p.width, p.depth);
+  var low = -RoomPit.maxDeep;
+  for (var x = o.x; x < o.x + w; x++) {
+    for (var z = o.z; z < o.z + dd; z++) {
+      final k = d.pitAt(x, z);
+      if (k == null || _onFlight(k, x, z)) return 0;
+      if (!k.bottomless) low = math.max(low, -k.deep);
+    }
+  }
+  return low;
+}
+
+/// Whether stairs or a ramp down into [k] are on cell ([x], [z]).
+bool _onFlight(RoomPit k, int x, int z) => k.stairs.any((s) {
+  final (deck, f) = k.flight(s);
+  return f.cells(deck).contains((x, z));
+});
+
 /// [p], the platform of [o] in [d], measured to the room: its top (and
 /// what it hangs from) under the ceiling or the deck over it. A hung
 /// one whose chains reach the ceiling is hung from it; the rest have a
@@ -84,29 +108,55 @@ RoomPlatform platformIn(RoomDesign d, PlacedObject o, RoomPlatform p) {
       }
     }
   }
-  if (over == null) return p.copyWith(ceiling: false);
+  double cm(double v) => (v * 100 + 1e-6).floor() / 100;
+  // (Its top no lower than what it is over lets its underside be.)
+  final least = ((platformLowest(d, o, p) + p.thick) * 100).round() / 100;
+  if (over == null) {
+    return p.copyWith(top: math.max(least, p.top), ceiling: false);
+  }
   final h = over - standHeight(d, o);
   final m = p.motion;
-  double cm(double v) => (v * 100).floor() / 100;
   if (!p.hung) {
     return p.copyWith(
-      top: cm(math.max(p.thick, math.min(p.top, h - 0.05))),
+      top: cm(math.max(least, math.min(p.top, h - 0.05))),
       ceiling: false,
     );
   }
   final swings = m.kind == PlatformKind.swing;
-  final least = swings ? PlatformMotion.minHang : RoomPlatform.dropChain;
-  final top = cm(math.max(p.thick, math.min(p.top, h - least)));
+  final chain = swings ? PlatformMotion.minHang : RoomPlatform.dropChain;
+  final top = cm(math.max(least, math.min(p.top, h - chain)));
   p = p.copyWith(top: top);
   // (A frame's bar stands 8 cm over its chains.)
   if (p.pivot < h - 0.1) return p.copyWith(ceiling: false);
   return p.copyWith(
     ceiling: true,
     motion: swings
-        ? m.copyWith(hang: cm(math.max(least, h - top)))
-        : m.copyWith(rise: cm(math.max(0, h - top - least))),
+        ? m.copyWith(hang: cm(math.max(chain, h - top)))
+        : m.copyWith(rise: cm(math.max(0, h - top - chain))),
   );
 }
+
+/// The type platform [o] would be at cell ([x], [z]) of [d]: what
+/// `checkPlace` goes by (whether its chains reach the ceiling there).
+String platformTypeAt(
+  RoomDesign d,
+  PlacedObject o,
+  int x,
+  int z, {
+  int? turn,
+  int level = 0,
+}) => platformIn(
+  d,
+  PlacedObject(
+    id: o.id,
+    type: o.type,
+    x: x,
+    z: z,
+    turn: turn ?? o.turn,
+    level: level,
+  ),
+  o.platform!,
+).typeId;
 
 /// A new platform [p] to put down in [d] (for `placeObject`'s `from`),
 /// its numbers as they are.
@@ -423,6 +473,16 @@ Iterable<_Box> _things(RoomDesign d, PlacedObject o, double reach) sync* {
       for (final (cx, cz) in s.cells(k)) {
         final x = cx * cell - hw, z = cz * cell - hd;
         yield (x, 0, z, x + cell, k.height, z + cell);
+      }
+    }
+  }
+  // (Stairs down into a pit, under the floor.)
+  for (final k in d.pits) {
+    for (final s in k.stairs) {
+      final (deck, f) = k.flight(s);
+      for (final (cx, cz) in f.cells(deck)) {
+        final x = cx * cell - hw, z = cz * cell - hd;
+        yield (x, -k.deep, z, x + cell, 0, z + cell);
       }
     }
   }

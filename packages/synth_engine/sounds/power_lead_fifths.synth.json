@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Two strings at once",
+  "about": "A fifth on every key, bent into tune at the start",
+  "kind": "Lead",
+  "voice": {"volume": -8.0, "notes": 16, "glide": 0.05},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.4, "cents": 6},
+  "chord": {"kind": "fifth"},
+  "menv": {"attack": 0.001, "decay": 0.08, "sustain": 0, "pitch": -2},
+  "dirt": {"drive": 20, "tone": 4500},
+  "filter": {"type": "ladder_low24", "cutoff": 4200, "envelope": 0},
+  "lfo1": {"rate": 5.6, "fade": 0.6, "pitch": 0.2},
+  "amp": {"attack": 0.004, "decay": 0.3, "sustain": 0.9, "release": 0.15},
+  "echo": {"mix": 0.22, "time": 0.33},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

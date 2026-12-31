@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'arena_data.dart';
 import 'build.dart' show buildingsNear, roomClearanceOk;
 import 'catalogue.dart';
 import 'design.dart';
@@ -96,6 +97,15 @@ class BattleSpace {
         final half = p.length > 0 ? p.length / 2 : (t?.w ?? 2) / 4;
         final ux = math.cos(p.turn) * half, uz = -math.sin(p.turn) * half;
         _line((p.x - ux, p.z - uz), (p.x + ux, p.z + uz), t?.height ?? 1.2);
+      }
+    }
+    for (final (_, things) in arenaThings(d)) {
+      for (final p in things) {
+        // (An arch is walked through, and a car's way in.)
+        if (p.part == ArenaPart.arch) continue;
+        final along = arenaAlong(p);
+        final ux = along.$1 * p.length / 2, uz = along.$2 * p.length / 2;
+        _line((p.x - ux, p.z - uz), (p.x + ux, p.z + uz), p.type.height);
       }
     }
     for (final run in liningLayout(d)) {

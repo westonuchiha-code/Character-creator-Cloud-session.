@@ -134,6 +134,22 @@ Turn a pattern on and hold keys: the instrument plays them for you, in time.
 - Echo, chop and both wobbles have **In time**: choose a note length and they
   follow the tempo.
 
+## Drawn curves
+
+On **Drawn curves** you draw how something moves while a note sounds, and there are
+two of them.
+
+- **Drag** a point to move it. **Tap** where there is none to add one (up to 16).
+  Underneath you can set the chosen point exactly or remove it.
+- The buttons under the picture are shapes to start from.
+- **Let it move the filter** connects it. On **Connections** you can
+  let it move anything else instead, or several things.
+- **Length** is how long it takes, in seconds, or **In bars** at the sound's
+  tempo.
+- **Goes**: once, on hold at one point (**Waits at**) until you let the key go,
+  round and round, or there and back.
+- **Line**: straight, smooth or in steps.
+
 ## Connections
 
 A connection lets one thing turn a knob for you while you play. How hard
@@ -205,6 +221,24 @@ is a sound too.
 
 The second sound is a copy: changing it here doesn't change the one you
 chose. Both are saved together as one sound, with both recordings.
+
+## Scales, tunings and chords
+
+On **Scale & chords**:
+
+- **Keep to** picks a scale. Keys outside it play the nearest note that is in
+  it, so whatever you press fits. **Root** is the note it starts from.
+- **Chord** makes one key play a whole chord. **In key** gives every key the
+  chord that belongs there in your scale, so you can play a song with one
+  finger.
+- **Turned**, **Open** and **With bass** move the chord's notes further apart.
+- **Strum** lets them come one after another, as on a guitar.
+- With a pattern on, the pattern plays the chord's notes.
+- A chord takes as many of **Notes at once** (page Voice) as it has notes.
+- **Tuning** changes how the keys are tuned: chords that ring without
+  beating, tunings from before the piano, notes between the keys, gamelan
+  tunings, or your own, set key by key in cents at the bottom of the page.
+  **Concert pitch** moves the whole instrument.
 
 ## Your own recordings
 

@@ -57,6 +57,7 @@ class RoomAt {
     this.z = 0,
     this.level = 0,
     this.building,
+    this.window = 0,
     this.lining,
     this.thing,
     this.platform,
@@ -74,6 +75,7 @@ class RoomAt {
         z: c.cursorZ,
         level: c.cursorLevel,
         building: c.building,
+        window: c.window,
         lining: c.lining,
         thing: c.logicPick,
         platform: c.platform,
@@ -85,7 +87,7 @@ class RoomAt {
       );
 
   final RoomDesign d;
-  final int x, z, level;
+  final int x, z, level, window;
   final String? building, lining, thing, platform;
   final int? mark;
   final TerrainTool tool;
@@ -99,6 +101,7 @@ class RoomAt {
     ..cursorZ = z
     ..cursorLevel = level
     ..building = building
+    ..window = window
     ..lining = lining
     ..logicPick = thing
     ..platform = platform
@@ -252,6 +255,7 @@ class RoomOptions extends EveryOption<RoomAt> {
       showed: () =>
           inside ||
           c.building != d.building ||
+          c.window != d.window ||
           c.lining != d.lining ||
           c.logicPick != d.thing ||
           c.platform != d.platform ||
@@ -720,6 +724,40 @@ List<RoomAt> placeBases() {
         ],
       ),
     ),
+    // (An arena with all it can have, and one drawn by its corners.)
+    for (final a in const [
+      RoomArena(
+        id: 'arena1',
+        x: 60,
+        z: 60,
+        width: 30,
+        length: 26,
+        gateTurn: 60,
+        patches: 'phMud',
+        rim: 'phGravel',
+        crest: 4,
+        drops: 1,
+        dropWidth: 6,
+        dropLow: 0.5,
+        middle: ArenaMiddle.mound,
+        middleSize: 8,
+        starts: 4,
+      ),
+      RoomArena(
+        id: 'arena1',
+        x: 60,
+        z: 60,
+        outline: ArenaOutline.drawn,
+        points: [(36, 36), (84, 38), (88, 60), (82, 84), (38, 82)],
+        starts: 4,
+      ),
+    ])
+      () {
+        final field = emptyRoom(120).copyWith(outdoor: true, floor: 'phGrass');
+        return RoomAt(
+          field.copyWith(terrain: () => RoomTerrain.flat(field), arenas: [a]),
+        );
+      }(),
     // (A track that climbs and comes down again, its sides unlike.)
     RoomAt(
       area(80).copyWith(
@@ -852,6 +890,21 @@ List<RoomAt> builtAreas() {
         ),
       );
     }(),
+    // (Curtains in every window, its wing's too, all of them lit at night;
+    // and dark glass, where their colour and light show nothing.)
+    for (final look in [WindowLook.curtains, WindowLook.glass])
+      () {
+        final b = house.copyWith(
+          width: 18,
+          depth: 18,
+          windows: BuildingWindows(looks: [look], share: 1),
+        );
+        return lot(
+          b.copyWith(
+            wings: [BuildingWing(along: 2, part: b.copyWith(width: 14))],
+          ),
+        );
+      }(),
     // (Two of each, to pick from.)
     RoomAt(
       emptyRoom(80).copyWith(

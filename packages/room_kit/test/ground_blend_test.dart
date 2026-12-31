@@ -454,6 +454,39 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   group('paving painted over a mountain', () {
+    test('a world\'s tiles say where, each in its own metres', () {
+      final d = ridgeTrack(rock: 'phConcrete');
+      final hilly = hillyPatches(d);
+      expect(hilly, isNotEmpty);
+      final world = WorldFiles(d, times: const []);
+      final said = <(String, double, double)>{};
+      for (final t in world.tiles) {
+        final at = (t['at']! as List).cast<num>();
+        final j = jsonOf(world.glb(t['id']! as String));
+        final terrain =
+            ((j['asset']! as Map)['extras'] as Map? ??
+                    j['extras']! as Map)['terrain']!
+                as Map;
+        for (final p
+            in (terrain['bentOverHills'] as List? ?? const []).cast<Map>()) {
+          final [x, z] = (p['middle']! as List).cast<num>();
+          said.add((
+            p['ground']! as String,
+            ((x + at[0]) * 100).roundToDouble(),
+            ((z + at[2]) * 100).roundToDouble(),
+          ));
+        }
+      }
+      expect(said, {
+        for (final p in hilly)
+          (
+            p.ground,
+            (p.middle(d).$1 * 100).roundToDouble(),
+            (p.middle(d).$2 * 100).roundToDouble(),
+          ),
+      });
+    }, timeout: const Timeout(Duration(minutes: 5)));
+
     List<double> road(RoomDesign d) {
       final line = gradeNetOf(d).lineOf(d.streets.first)!;
       return [

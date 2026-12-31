@@ -454,6 +454,7 @@ class TopPart extends FacetPart {
     this.prints,
     this.joinsSeat = false,
     this.overTop = false,
+    this.ownUnder = false,
     this.glass = false,
     super.fits,
     super.channels,
@@ -496,6 +497,11 @@ class TopPart extends FacetPart {
   /// [paintArm] (bare arms, or what it has on of its own) is for when it
   /// is worn as the top itself. It is never worn under a jacket.
   final bool overTop;
+
+  /// [overTop]: worn as the top itself it paints something under itself
+  /// that is not part of it (a waistcoat's plain vest). Taken as a piece
+  /// to go over a top (`equip_pieces.dart`), that is left out.
+  final bool ownUnder;
 
   /// A see-through jacket's cut: its shell (hem to collar) and sleeve
   /// (shoulder to cuff). It is worn over the top with the top and the

@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "No wrong keys, dusk",
+  "about": "Whatever you press belongs together",
+  "kind": "Pad",
+  "voice": {"volume": -9.4, "notes": 16},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.25, "cents": 8},
+  "osc3": {"wave": "sine", "level": 0.4, "semis": 12},
+  "scale": {"keep": "dorian", "root": "D"},
+  "chord": {"kind": "in_key_seven", "open": "on"},
+  "filter": {"type": "smooth_low", "cutoff": 2600, "envelope": 0},
+  "lfo1": {"rate": 0.15, "filter": 0.6},
+  "amp": {"attack": 0.7, "decay": 1, "sustain": 1, "release": 2.2},
+  "ensemble": {"mix": 0.3},
+  "room": {"mix": 0.4, "time": 5, "shimmer": 0.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "D3", "at": 0, "for": 2.2, "velocity": 0.8},
+    {"note": "F#3", "at": 2.4, "for": 2.2, "velocity": 0.8},
+    {"note": "G3", "at": 4.8, "for": 2.6, "velocity": 0.8}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Bows in thirds",
+  "about": "Each key brings its own chord, a player at a time",
+  "kind": "Strings",
+  "voice": {"volume": -2.1, "notes": 16},
+  "blow": {"level": 0.7, "kind": "bow", "push": 0.5, "bright": 0.5, "body": 0.7, "start": 0.12},
+  "osc1": {"level": 0},
+  "chord": {"kind": "in_key", "open": "on", "strum": 0.05},
+  "scale": {"keep": "harmonic_minor", "root": "A", "tuning": "pure"},
+  "filter": {"type": "smooth_low", "cutoff": 6000, "envelope": 0},
+  "lfo1": {"rate": 5.2, "fade": 0.6, "pitch": 0.12},
+  "amp": {"attack": 0.08, "decay": 0.2, "sustain": 1, "release": 0.35},
+  "ensemble": {"mix": 0.25},
+  "room": {"mix": 0.3, "time": 2.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 1.4, "velocity": 0.7},
+    {"note": "D4", "at": 1.5, "for": 1.4, "velocity": 0.75},
+    {"note": "E4", "at": 3, "for": 1.4, "velocity": 0.8},
+    {"note": "A3", "at": 4.5, "for": 1.9, "velocity": 0.75}
+  ]
+}

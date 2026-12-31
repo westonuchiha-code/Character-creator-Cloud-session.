@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Sunday hands",
+  "about": "One finger, a full nine chord on a soft electric piano",
+  "kind": "Keys",
+  "voice": {"volume": -0.2, "notes": 16},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs"},
+  "op2": {"level": 0.35, "ratio": 1, "decay": 1.2, "sustain": 0.1},
+  "op1": {"decay": 2.5, "sustain": 0.2},
+  "op3": {"level": 0.5, "decay": 1.5, "sustain": 0.1},
+  "op4": {"level": 0.3, "ratio": 14, "decay": 0.15, "sustain": 0},
+  "op5": {"level": 0},
+  "chord": {"kind": "in_key_seven", "bass": "on", "strum": 0.012},
+  "scale": {"root": "F", "keep": "major"},
+  "ensemble": {"mix": 0.35},
+  "room": {"mix": 0.18},
+  "amp": {"attack": 0.002, "decay": 3, "sustain": 0.4, "release": 0.35},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "F3", "at": 0, "for": 0.9, "velocity": 0.7},
+    {"note": "D3", "at": 1, "for": 0.9, "velocity": 0.6},
+    {"note": "Bb3", "at": 2, "for": 0.6, "velocity": 0.8},
+    {"note": "C3", "at": 2.7, "for": 0.5, "velocity": 0.75},
+    {"note": "F3", "at": 3.3, "for": 1.6, "velocity": 0.9}
+  ]
+}

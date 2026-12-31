@@ -22,6 +22,7 @@ import 'package:vehicle_kit/vehicle_kit.dart'
 import 'package:vfx_kit/vfx_kit.dart'
     show
         bloodEffectBase,
+        cleanLookName,
         encodePng,
         energyFiles,
         fireRigsOf,
@@ -469,6 +470,16 @@ const _effectsAfter = {
 Set<String> clipEffects(Map<String, Object?> json) {
   final library = {for (final (n, _) in allPackEffects()) n};
   final out = <String>{};
+  // (Those that stay on it, a fire cat's embers: as they are, and in the
+  // colour nearest its own.)
+  final own = (json['extras'] as Map?)?['effects'];
+  if (own is List) {
+    for (final e in own.whereType<Map>()) {
+      for (final name in [e['effect'], e['tinted']]) {
+        if (library.contains(name)) out.add(name as String);
+      }
+    }
+  }
   for (final a in (json['animations'] as List?) ?? const []) {
     final clip = a as Map;
     final extras = clip['extras'] as Map?;
@@ -883,7 +894,11 @@ Future<PackResult> writeGamePack(
       'files': {for (final f in files.entries) '$dir/${f.key}': f.value.length},
     });
   }
-  // Effects: the flipbook sheet and its description each.
+  // Effects: the flipbook sheet and its description each (one that has a
+  // clean look with that look beside it: the game picks).
+  for (final name in fx.toList()) {
+    if (cleanLookName(name) case final clean?) fx.add(clean);
+  }
   final rigsWritten = <String>{};
   steps = allSteps();
   for (final (i, name) in fx.indexed) {

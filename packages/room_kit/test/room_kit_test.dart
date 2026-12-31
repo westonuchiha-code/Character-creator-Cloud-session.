@@ -300,6 +300,7 @@ void main() {
       expect(
         roomObjects.length -
             skaterObjects.length -
+            arenaObjects.length -
             kitchenObjects.length -
             garageObjects.length -
             obObjects.length -
@@ -363,7 +364,8 @@ void main() {
             shoreObjects.length -
             graveObjects.length -
             railObjects.length -
-            labObjects.length,
+            labObjects.length -
+            schoolObjects.length,
         inInclusiveRange(15, 20),
       );
       expect(roomObjects.toSet().containsAll(skaterObjects), isTrue);

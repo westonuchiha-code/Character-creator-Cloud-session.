@@ -194,6 +194,12 @@ List<_Pc> _handset(_Cols c) {
 /// on it face up (earpiece, keypad, mouthpiece), its curly cord out of
 /// the handset's foot round into the base's side. Clear: boards, the
 /// base's bell, the handset's speaker and mic.
+///
+/// The handset and the cord are parts of their own: a game takes the
+/// handset off (its node's axes are its own: +y to the earpiece, +z out
+/// of its face, 0 at the middle of its back), and stretches the cord to
+/// wherever it goes (its node stands where the cord leaves the base, +y
+/// to the handset's foot).
 void _slimPhone(ShapeKit k) {
   const c = _slimCols;
   final shell = _shellOf(c), rubber = _rubberOf(c);
@@ -228,20 +234,21 @@ void _slimPhone(ShapeKit k) {
   ];
   final straightA = [cord[0], cord[1]];
   final straightB = [cord[5], cord[6]];
+  final cordLook = _Look(c.accent, group: 'cord');
   final ps = <_Pc>[
     _Pc(_alongX(prof, -bx, bx, skip: {0}), shell),
     ..._moved([
       _button(_pill(0, 0, 0.018, 0.006), 0, 0.002, rubber),
     ], onSlope(-0.085, 0)),
-    _Pc(_tube(straightA, 0.002, capStart: false), _Look(c.accent)),
-    _Pc(_tube(straightB, 0.002, caps: false), _Look(c.accent)),
+    _Pc(_tube(straightA, 0.002, capStart: false), cordLook),
+    _Pc(_tube(straightB, 0.002, caps: false), cordLook),
     _Pc(
       _tube(
         _coil(cord.sublist(1, 6), coil: 0.0035, pitch: 0.0042),
         0.0012,
         sides: 4,
       ),
-      _Look(c.accent),
+      cordLook,
     ),
     // Inside the base: its board and bell.
     ..._moved([
@@ -262,9 +269,74 @@ void _slimPhone(ShapeKit k) {
       ..._capacitor(0.005, 0.0045, 0.01).map((p) => p.moved(_at(0, -0.01, 0))),
     ], _upAt(0, 0, 0)),
     _clearBottom(_rr(0, 0, bx * 2, bz * 2, 0.002, seg: 1), c),
-    ..._moved(_slimHandset(c, hl, ht), onSlope(0, 0.0035)),
+    for (final p in _moved(_slimHandset(c, hl, ht), onSlope(0, 0.0035)))
+      p.on('handset'),
   ];
-  _add(k, ps, Matrix4.rotationY(-0.35));
+  final yaw = Matrix4.rotationY(-0.35);
+  _add(k, ps, yaw);
+  final lies = yaw.multiplied(onSlope(0, 0.0035));
+  k.movable(
+    'handset',
+    Movable(
+      lies.getTranslation(),
+      lies: Quaternion.fromRotation(lies.getRotation()),
+      clears: true,
+      info: const {
+        'comesOff': true,
+        'earpiece': [0, 0.08, 0.026],
+        'mouthpiece': [0, -0.08, 0.026],
+        'cordAt': [0, -0.105, 0.0117],
+      },
+    ),
+  );
+  final from = yaw.transformed3(cord.last);
+  final along = yaw.transformed3(cord.first) - from;
+  k.movable(
+    'cord',
+    Movable(
+      from,
+      lies: Quaternion.fromTwoVectors(_v(0, 1, 0), along.normalized()),
+      // (With the handset off, the held one's own cord comes from here:
+      // [slimCordPiece].)
+      info: const {'goesWith': 'handset'},
+    ),
+  );
+}
+
+/// The slim corded phone's handset alone, in its own colours and its own
+/// axes (its node's in [_slimPhone]): each piece's mesh, colour and
+/// picture. What a character holds of it.
+List<({Mesh mesh, int colour, String? tex})> slimHandsetPieces() => [
+  for (final p in _slimHandset(_slimCols, 0.21, 0.026))
+    if (!p.look.inside && p.geo.tris.isNotEmpty)
+      (
+        mesh: p.geo.build(Matrix4.identity()),
+        colour: p.look.colour,
+        tex: p.look.tex,
+      ),
+];
+
+/// The phone's cord drawn out, for a handset that is off it: coils along
+/// +y from 0 to 1 m, to be turned to the phone and stretched along y.
+({Mesh mesh, int colour}) slimCordPiece() {
+  const turns = 56, round = 5;
+  return (
+    mesh: _tube(
+      [
+        for (var i = 0; i <= turns * round; i++)
+          () {
+            final a = 2 * math.pi * i / round;
+            // (in to the middle at its ends)
+            final t = i / (turns * round);
+            final r = 0.0042 * math.min(1, math.min(t, 1 - t) * turns / 2);
+            return _v(r * math.cos(a), t, r * math.sin(a));
+          }(),
+      ],
+      0.0013,
+      sides: 3,
+    ).build(Matrix4.identity()),
+    colour: _slimCols.accent,
+  );
 }
 
 /// The one-piece handset: wider at the ear and the mouth, a keypad in

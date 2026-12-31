@@ -32,6 +32,10 @@ const buildingShadowReach = 1.5;
 /// A flat piece of shadows being put together: quads of ground, each
 /// with its corner of the picture.
 class _ShadowMesh {
+  _ShadowMesh({this.cells = 1});
+
+  /// The fewest cells a side a [patch] is cut in.
+  final int cells;
   final pos = <double>[], uvs = <double>[];
   final idx = <int>[];
 
@@ -48,6 +52,7 @@ class _ShadowMesh {
     double Function(double x, double z) y,
     Vector3 Function(Vector3 world) local,
   ) {
+    n = math.max(n, cells);
     double side(int a, int b) => math.sqrt(
       math.pow(c[a].$1 - c[b].$1, 2) + math.pow(c[a].$2 - c[b].$2, 2),
     );
@@ -395,13 +400,23 @@ typedef _FootLine = List<(double x, double z, double nx, double nz)>;
   }
 
   const q = math.pi / 2;
-  final deck = [if (p.deck) (-hw, hw, p.front, hd)];
+  // (What stands out from its front, past the walls: a deck, a porch, a
+  // clock tower. Each from a little inside them.)
+  final out = [
+    if (p.deck) (-hw, hw, p.front, hd),
+    if (p.porch) (p.porchSide.$1, p.porchSide.$2, p.front - 0.5, hd),
+    if (p.clockTower)
+      (p.tower.$1, p.tower.$2, p.front - 0.5, p.front + BuildingPlan.towerOut),
+  ];
   switch (b.form) {
     case BuildingForm.box:
+      return p.deck
+          ? ([(-hw, hw, -hd, hd)], line)
+          : ([(-hw, hw, -hd, p.front), ...out], line);
     case BuildingForm.walled:
       return ([(-hw, hw, -hd, hd)], line);
     case BuildingForm.containers:
-      return ([p.body(0), ...deck], line);
+      return ([p.body(0), ...out], line);
     case BuildingForm.arch:
       final (rx, _) = p.arch;
       return ([(-rx, rx, -hd, hd)], line);
@@ -431,15 +446,35 @@ typedef _FootLine = List<(double x, double z, double nx, double nz)>;
     case BuildingForm.tower:
       arc(0, 0, p.towerRadius, p.towerRadius, 0, 4 * q);
   }
-  return (deck, line);
+  return (out, line);
 }
 
 /// The dark band along the foot of building [b] of [d] and its wings, as
 /// each is built (round where it is round), following the ground
 /// (`<id>_shadow`, room space).
 RoomPart? _buildingShadow(RoomDesign d, AreaBuilding b) {
-  double y(double x, double z) => groundHeight(d, x, z) + shadowLift;
-  final out = _ShadowMesh();
+  // (On its paving: cut finer, to lie on it out to its edge and over
+  // that; under the wall, as high as just inside the wall's face.)
+  final paved = b.paving > 0 && d.streets.isNotEmpty;
+  double y(double x, double z) {
+    const under = 0.15, e = 0.01;
+    if (paved) {
+      double deep(double x, double z) => buildingInsideAny(d, b, x, z);
+      final at = deep(x, z) - under;
+      if (at > 0) {
+        final gx = deep(x + e, z) - deep(x - e, z);
+        final gz = deep(x, z + e) - deep(x, z - e);
+        final l = math.sqrt(gx * gx + gz * gz);
+        if (l > 1e-9) {
+          x -= gx / l * at;
+          z -= gz / l * at;
+        }
+      }
+    }
+    return groundHeight(d, x, z) + shadowLift;
+  }
+
+  final out = _ShadowMesh(cells: paved ? 7 : 1);
   // (The picture's contact blot: its middle at the wall, its rim out.)
   const e = 0.5 / shadowSize;
   const mid = (0.5, 0.25), rimU = (1 - e, 0.25), rimV = (0.5, e / 2);

@@ -23,14 +23,17 @@ part 'battle_more.dart';
 part 'driving.dart';
 part 'gun_fx.dart';
 part 'hits.dart';
+part 'looks.dart';
 part 'junkyard.dart';
 part 'monsters.dart';
 part 'more.dart';
 part 'round_fx.dart';
+part 'row_blast.dart';
 part 'spells_small.dart';
 part 'walking.dart';
 part 'wasteland.dart';
 part 'weather.dart';
+part 'worn.dart';
 
 /// The colours the tintable shooting effects can be given.
 const shootingTints = {...magicTints, 'green': 0xFF50E040};

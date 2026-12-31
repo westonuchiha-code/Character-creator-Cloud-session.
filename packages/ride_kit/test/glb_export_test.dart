@@ -21,10 +21,18 @@ void main() {
         final json =
             jsonDecode(utf8.decode(glb.sublist(20, 20 + jsonLen))) as Map;
         final nodes = json['nodes'] as List;
-        // Every piece, then the root that holds them.
-        expect(nodes.length, model.pieces.length + 1);
-        expect((nodes.last as Map)['children'], hasLength(model.pieces.length));
-        final wheels = nodes.where((n) => (n as Map)['extras'] != null);
+        // Every piece and its shadow, then the root that holds them.
+        bool shadow(Object? n) =>
+            ((n as Map)['extras'] as Map?)?['shadow'] == true;
+        expect(nodes.where(shadow), hasLength(1));
+        expect(nodes.length, model.pieces.length + 2);
+        expect(
+          (nodes.last as Map)['children'],
+          hasLength(model.pieces.length + 1),
+        );
+        final wheels = nodes.where(
+          (n) => (n as Map)['extras'] != null && !shadow(n),
+        );
         expect(wheels.length, model.pieces.where((p) => p.wheel).length);
         final extras = json['extras'] as Map;
         expect(extras['triangles'], model.triangleCount);
@@ -95,6 +103,8 @@ void main() {
     final node = await loadGltf(exportRideGlb(model), name: 'ride');
     var triangles = 0;
     void walk(Node n) {
+      // (Its shadow, hidden, is no part of it.)
+      if (!n.visible) return;
       triangles += n.mesh?.triangleCount ?? 0;
       n.children.forEach(walk);
     }

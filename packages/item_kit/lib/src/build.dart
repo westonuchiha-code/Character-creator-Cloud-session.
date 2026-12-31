@@ -58,6 +58,7 @@ ItemModel buildItem(GameItemDesign raw, FacetLook look) {
     'drop' ||
     'material' ||
     'trinket' ||
+    'food' ||
     'ammo' ||
     'bomb' ||
     'pickup' => buildPlain(d, look),

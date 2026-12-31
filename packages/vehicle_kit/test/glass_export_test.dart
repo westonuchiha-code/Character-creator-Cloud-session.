@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart' show groundShadowMaterial;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vehicle_kit/vehicle_kit.dart';
 
@@ -25,7 +26,14 @@ class _Glb {
   late final Map<String, Object?> json;
   late final ByteData bin;
 
-  List<Map> list(String k) => [for (final e in json[k]! as List) e as Map];
+  /// (Without the shadow it stands in: the last mesh, texture and material,
+  /// no part of the vehicle.)
+  List<Map> list(String k) => [
+    for (final e in (json[k]! as List).cast<Map>())
+      if (e['name'] != groundShadowMaterial &&
+          !(k == 'meshes' && '${e['name']}'.endsWith('_shadow')))
+        e,
+  ];
 
   /// Accessor [i]'s numbers (scalars, or each component in turn).
   List<num> read(int i) {

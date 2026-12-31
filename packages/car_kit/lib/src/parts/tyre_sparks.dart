@@ -100,6 +100,7 @@ Map<String, Object?> sparkPlacement(double rimRadius) => {
   'blend':
       'additive; or plain alpha, which keeps their colour over a bright '
       'sky by day',
+  'light': 'glow',
   'pixelsPerMetre': rimSparkPixelsPerMetre,
   'contact':
       'a wheel\'s first rim contact (its outer flange) is enough: the '

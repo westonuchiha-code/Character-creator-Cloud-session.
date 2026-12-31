@@ -16,14 +16,22 @@ import 'catalogue.dart';
 import 'design.dart';
 import 'logic.dart';
 import 'rules.dart';
+import 'walk_platforms.dart';
+
+export 'walk_platforms.dart';
 
 /// Where a person can stand in room [design], and how they move: a
 /// circle [radius] wide that steps up or down at most [climb] at a time
 /// (a stair's step; a parapet or a deck's edge is more).
 class WalkMap {
-  WalkMap(this.design) {
+  /// [from]: the map of the same room before something in it changed (its
+  /// moving platforms go on from where they are).
+  WalkMap(this.design, {WalkMap? from})
+    : platforms = WalkPlatform.of(design, from?.platforms ?? const []) {
     final d = design;
     for (final o in d.objects) {
+      // (A moving platform is wherever it is now.)
+      if (o.platform != null) continue;
       final t = roomObjectType(o.type);
       if (t == null || !blocks(t) || o.on != null) continue;
       final cells = objectCells(o);
@@ -56,6 +64,9 @@ class WalkMap {
   }
 
   final RoomDesign design;
+
+  /// The moving platforms, as they are now ([carried] moves them on).
+  final List<WalkPlatform> platforms;
   final _blocked0 = <(int, int)>{}, _blocked1 = <(int, int)>{};
   final _stairs = <(int, int), (RoomDeck, RoomStair)>{};
 
@@ -81,8 +92,80 @@ class WalkMap {
 
   /// Every height a person could stand at on ([x], [z]): the floor, a
   /// deck's top, a stair's step or a ramp, a pit's floor (dry, or in
-  /// water shallow enough to wade in; never over a bottomless one).
+  /// water shallow enough to wade in; never over a bottomless one), a
+  /// moving platform's top; none with a platform on it or too low over it.
   List<double> surfaces(double x, double z) {
+    final still = _surfaces(x, z);
+    if (platforms.isEmpty) return still;
+    if (platforms.any((p) => p.post(x, z))) return const [];
+    final here = [
+      for (final p in platforms)
+        if (p.covers(x, z)) p,
+    ];
+    if (here.isEmpty) return still;
+    return [
+      for (final s in [...still, for (final p in here) p.top])
+        if (!here.any((p) => p.top > s + 0.005 && p.under < s + headroom)) s,
+    ];
+  }
+
+  /// Moves the platforms on by [dt] seconds with nobody on them.
+  void unridden(double dt) {
+    for (final p in platforms) {
+      p.step(dt, false);
+    }
+  }
+
+  /// Moves the platforms on by [dt] seconds with someone standing at ([x],
+  /// [z], [y]), and says where that leaves them: carried by the one they
+  /// are on, moved out of the way of one that comes at them, or with
+  /// nothing under them ([WalkCarry.fell]).
+  WalkCarry carried(double dt, double x, double z, double y) {
+    if (platforms.isEmpty) return WalkCarry(x, z, y);
+    WalkPlatform? on;
+    for (final p in platforms) {
+      if (p.covers(x, z) &&
+          (p.top - y).abs() < 0.02 &&
+          (on == null || p.top > on.top)) {
+        on = p;
+      }
+    }
+    for (final p in platforms) {
+      p.step(dt, identical(p, on));
+    }
+    if (on != null && on.now.solid) {
+      final (nx, nz, turned) = on.carry(x, z);
+      return WalkCarry(nx, nz, on.top, turned: turned, launch: on.now.launch);
+    }
+    final h = standAt(x, z, y);
+    if (h != null) return WalkCarry(x, z, h);
+    // (Pushed aside, if there is floor beside them.)
+    if (on == null) {
+      final aside = nearestFit(x, z, y, reach: 1.5);
+      if (aside != null && (aside.$3 - y).abs() <= climb) {
+        return WalkCarry(aside.$1, aside.$2, aside.$3);
+      }
+    }
+    return WalkCarry(x, z, y, fell: true);
+  }
+
+  /// Whether they stand on the room itself at ([x], [z], [y]), with room
+  /// all round, not on something that moves.
+  bool firm(double x, double z, double y) =>
+      !platforms.any((p) => p.covers(x, z) && p.top <= y + 0.02) &&
+      _surfaces(x, z).any((s) => (s - y).abs() < 0.02) &&
+      fits(x, z, y);
+
+  /// How deep the pit under ([x], [z]) is (metres; null: none, or no floor
+  /// to it).
+  double? pitUnder(double x, double z) {
+    if (design.pits.isEmpty) return null;
+    final (cx, cz) = cellAt(x, z);
+    final p = design.pitAt(cx, cz);
+    return p == null || p.bottomless ? null : p.deep;
+  }
+
+  List<double> _surfaces(double x, double z) {
     final d = design;
     final (cx, cz) = cellAt(x, z);
     if (!d.isFloor(cx, cz)) return const [];
@@ -219,7 +302,7 @@ class WalkMap {
       final (cx, cz) = cells[cells.length ~/ 2];
       final (ix, iz) = o.wall.inward;
       final (x, z) = d.cellCentre(cx + ix * 1.5, cz + iz * 1.5);
-      final p = nearestFit(x, z, 0, reach: 3);
+      final p = nearestFit(x, z, d.floorOf(o), reach: 3);
       if (p != null) return p;
     }
     return nearestFit(0, 0, 0, reach: math.max(d.widthM, d.depthM)) ??
@@ -476,9 +559,11 @@ String? thingInReach(
     final (x0, z0, x1, z1) = rect(o.x, o.z, w, dd);
     consider(o.id, x0, z0, x1, z1);
   }
-  if (y < 0.5) {
+  {
     for (final w in d.openings) {
       if (w.kind != OpeningKind.door) continue;
+      // (Off a deck, from the deck.)
+      if (w.level == 0 ? y >= 0.5 : (d.floorOf(w) - y).abs() > 0.5) continue;
       final cells = openingCells(d, w);
       final (ax, az) = cells.first;
       final (bx, bz) = cells.last;

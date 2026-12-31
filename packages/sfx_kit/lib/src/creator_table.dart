@@ -174,6 +174,66 @@ const List<CreatorRule> creatorRules = [
     {'takeOff': 'body_jump voice:effort', 'land': 'body_land body_land_heavy'},
   ),
   ('move', 'land', {'land': 'body_land body_land_heavy'}),
+  // A platformer's moves (moves_platform.dart).
+  (
+    'move',
+    'doubleJump secondHop',
+    {'jumping again': 'body_jump voice:effort body_roll'},
+  ),
+  (
+    'move',
+    'longJump',
+    {'takeOff': 'body_jump voice:effort', 'land': 'body_land body_slide'},
+  ),
+  (
+    'move',
+    'wallSlideLeft wallSlideRight',
+    {'while sliding': 'body_slide step_scuff'},
+  ),
+  (
+    'move',
+    'wallKickLeft wallKickRight',
+    {'the kick off': 'body_jump step_scuff voice:effort'},
+  ),
+  ('move', 'runTurn', {'the turn': 'step_scuff body_slide'}),
+  (
+    'move',
+    'teeterFront teeterBack',
+    {
+      'the voice': 'voice:gasp voice:scream',
+      'the feet': 'step_scuff body_cloth',
+    },
+  ),
+  ('move', 'crouchWalk', {'each footfall': 'step_carpet step_scuff'}),
+  ('move', 'crawl', {'each hand and knee': 'step_scuff body_cloth'}),
+  ('move', 'swimIdle swimForward', {'each stroke': 'body_splash step_water'}),
+  (
+    'move',
+    'swimUnder',
+    {'all the time': 'place_underwater_loop place_bubbles_loop'},
+  ),
+  ('move', 'swimOut', {'coming out': 'body_splash body_grab voice:effort'}),
+  (
+    'move',
+    'ledgeQuickUp ledgeQuickUpRun ledgeJumpUp ledgeJumpUpRun',
+    {'the pull': 'body_grab body_jump voice:effort'},
+  ),
+  (
+    'move',
+    'landHard',
+    {
+      'land': 'body_land_heavy battle_fall',
+      'the voice': 'voice:ugh voice:grumble',
+    },
+  ),
+  ('move', 'glideHang', {'in the air': 'place_wind_gust body_rope'}),
+  ('move', 'groundPoundStart', {'the spin': 'body_roll body_jump'}),
+  ('move', 'groundPoundFall', {'while falling': 'body_fall_loop voice:effort'}),
+  (
+    'move',
+    'groundPoundLand',
+    {'land': 'body_land_heavy magic_earth_hit battle_fall'},
+  ),
   ('move', 'fall', {'while falling': 'body_fall_loop voice:scream'}),
   (
     'move',
@@ -1025,6 +1085,7 @@ const List<CreatorRule> creatorRules = [
     'debris_metal',
     {'with it': 'thing:clang thing:bin_lid car_crash'},
   ),
+  ('effect', 'debris_wood', {'with it': _smash}),
   ('effect', 'debris_sparks', {'with it': 'battle_hit_metal thing:clang'}),
   (
     'energy',
@@ -1354,7 +1415,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'roomObject',
-    'group=Lights sfLampTall sfLampPost sfLampHook inYardLight inWallLamp wnStringLights rdTunnelBore grLights',
+    'group=Lights sfLampTall sfLampPost sfLampHook inYardLight arTower inWallLamp wnStringLights rdTunnelBore grLights',
     {
       'switching': 'world_switch ui_toggle_on ui_toggle_off',
       'near it': 'place_neon_loop place_room_tone_loop',
@@ -1625,6 +1686,14 @@ const List<CreatorRule> creatorRules = [
       'the door': 'world_cupboard world_button_press',
     },
   ),
+  (
+    'roomObject',
+    'hmToaster',
+    {
+      'pushing the toast down': 'world_lever world_button_press',
+      'the toast popping up': 'world_switch thing:ratchet',
+    },
+  ),
   ('roomObject', 'apShower', {'while it runs': 'thing:shower_loop'}),
   ('roomObject', 'apToilet', {'flushing': 'thing:toilet'}),
   ('roomObject', 'apWasher apDryer', {'while it runs': 'thing:washer_loop'}),
@@ -1745,10 +1814,10 @@ const List<CreatorRule> creatorRules = [
     'sfCone sfBarricade cbBarrierLamp',
     {'knocked over': 'thing:cone'},
   ),
-  ('roomObject', 'tkTyreWall', {'hit': 'thing:tyre_thud'}),
+  ('roomObject', 'tkTyreWall arTyre arTyres', {'hit': 'thing:tyre_thud'}),
   (
     'roomObject',
-    'tkJersey sfBollardStone inBarrier inWall cbBarrier',
+    'tkJersey arBlocks sfBollardStone inBarrier inWall cbBarrier',
     {'hit': 'battle_hit_stone car_crash'},
   ),
   (
@@ -1761,7 +1830,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'roomObject',
-    'tkChevronR tkChevronL tkMarkerPost sfBollard sfSignBlade sfSignPost sfSignRoad rsNa* rsEu* rsJp* sfMeter fcMetal* fcChain* fcGate* dgGirder dgPanel dgPipes inPipeRun inPipeBridge inTank inContainer inDock rpSteel',
+    'tkChevronR tkChevronL tkMarkerPost sfBollard sfSignBlade sfSignPost sfSignRoad rsNa* rsEu* rsJp* sfMeter fcMetal* fcChain* fcGate* dgGirder dgPanel dgPipes inPipeRun inPipeBridge inTank inContainer inDock rpSteel arTower arArch',
     {'hit': 'thing:clang car_crash battle_hit_metal'},
   ),
   (
@@ -1781,7 +1850,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'roomObject',
-    'rpPlank rpSteel rpDirt rpRoadEnd',
+    'rpPlank rpSteel rpDirt rpRoadEnd arRamp',
     {
       'landing on it': 'car_land board_land',
       'going over it': 'board_roll_wood_loop car_rumble_strip_loop',
@@ -2014,7 +2083,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'ground',
-    'concrete pkConcrete paving asphalt phSlabs phAsphalt phAsphaltGrey phPavement phConcrete phKerb dgFactoryConcrete dgFactoryCracked dgRuinFlags dgSewerGrime',
+    'concrete pkConcrete paving asphalt phSlabs phAsphalt phAsphaltGrey phPavement phConcrete phKerb phPoolAqua phPoolCream phPoolCoral dgFactoryConcrete dgFactoryCracked dgRuinFlags dgSewerGrime',
     {
       'walking': 'step_concrete',
       'running': 'step_concrete_run',
@@ -2035,7 +2104,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'ground',
-    'phDirt phEarth phLitter dgCaveDirt',
+    'phDirt phEarth phMud phLitter dgCaveDirt',
     {
       'walking': 'step_mud step_grass step_gravel',
       'running': 'step_mud_run step_grass_run step_gravel_run',
@@ -2259,6 +2328,23 @@ const List<CreatorRule> creatorRules = [
     {
       'all the time': 'place_lapping_loop place_city_loop place_city_night_loop place_wind_loop place_frogs_loop',
       'now and then': 'place_bird_call car_pass_by',
+    },
+  ),
+  (
+    'room',
+    'Banger_ground',
+    {
+      'all the time': 'place_race_day_loop place_wind_loop place_birds_loop',
+      'now and then': 'thing:tyre_thud thing:clang',
+    },
+  ),
+  (
+    'room',
+    'Drained_pool',
+    {
+      'all the time':
+          'place_wind_loop place_wind_high_loop place_race_day_loop',
+      'now and then': 'thing:clang',
     },
   ),
   (

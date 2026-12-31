@@ -670,6 +670,44 @@ void main() {
     });
   }
 
+  test(
+    'computer junk: two monitors and the tapes in every car, in the .glb',
+    () {
+      for (final b in _takes.keys.where(
+        (b) => _takes[b]!.contains('computers'),
+      )) {
+        final m = buildCarModel(_car(b, 'computers'));
+        final items = ((m.gameData['back'] as Map)['roomItems'] as List)
+            .toSet();
+        expect(
+          items,
+          containsAll(['skCrt', 'sgMonitor', 'sgTapeBox', 'sgFloppyBox']),
+          reason: b,
+        );
+        expect(items, containsAll(['skBox', 'sgComputer']), reason: b);
+        final json = glbJson(exportCarGlb(m))!;
+        final screen = _back(m)
+            .firstWhere((p) => p.room == 'tex:sg_screenA')
+            .name;
+        final node = (json['nodes'] as List).cast<Map>().firstWhere(
+          (n) => n['name'] == screen,
+        );
+        final prim =
+            (((json['meshes'] as List)[node['mesh'] as int]
+                            as Map)['primitives']
+                        as List)
+                    .first
+                as Map;
+        final count =
+            ((json['accessors'] as List)[prim['indices'] as int]
+                    as Map)['count']
+                as int;
+        // (A monitor's screen: 3 x 3 cells of two triangles.)
+        expect(count, 2 * 3 * 3 * 2 * 3, reason: b);
+      }
+    },
+  );
+
   test('a sound wall faces the back; a show van has a bed and a ceiling', () {
     final van = buildCarModel(_car('keiVan', 'showVan'));
     final room = cabinBack(CarKit.mountsOf(carBody('keiVan')!).cabin)!;

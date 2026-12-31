@@ -10,6 +10,8 @@ import 'package:engine3d/engine3d.dart';
 
 import 'brush_clips.dart';
 import 'energy_clips.dart';
+import 'moves/stack_track.dart' show settleStack, stackTracks;
+import 'stack_export.dart' show StackKeys;
 import 'held_props.dart' show clipProps, glbPropSet;
 import 'move_fit.dart';
 import 'move_fit_base.dart';
@@ -51,6 +53,8 @@ import 'moves/moves_remix.dart'
         fieldHands,
         fieldRoot,
         fieldRootTurn,
+        platformExtras,
+        platformGroups,
         rideExtras,
         rideIds,
         rigSpecs;
@@ -324,6 +328,7 @@ final Map<String, ClipUse> gameClips = {
   'ledgeClimbUp': _f('world'),
   for (final id in climbIds)
     id: _f(id.startsWith('ledge') ? 'world' : 'locomotion'),
+  for (final e in platformGroups.entries) e.key: _f(e.value),
   'giveItem': _f('world'),
   'receiveItem': _f('world'),
   'drinkPotion': _f('item'),
@@ -420,6 +425,7 @@ Character facetRig(
   };
   final at = model.bindJoints;
   final root = Node(name: 'actor');
+  noteFigure(root, model.spec);
   final joints = <String, Node>{};
   for (final name in facetJoints) {
     final up = parents[name];
@@ -570,6 +576,10 @@ FacetClip bakeGlbClip(
     loadout ?? loadoutOf(sword: sword, shield: shield),
     brushSolved[built],
   );
+  // (two monitors carried: where each is, key by key)
+  if (!identical(clip, built)) stackTracks[clip] = stackTracks[built];
+  settleStack(rig.root, clip);
+  final stack = StackKeys.of(clip, rig, n);
   // (a gun's move: where the gun points, key by key)
   final gun = GunTrack.of(id, rig, times, gunSolved[built]);
   for (var k = 0; k < n; k++) {
@@ -615,6 +625,7 @@ FacetClip bakeGlbClip(
     energy?.sample(k, times[k]);
     paint?.sample(k, times[k]);
     gun?.sample(k, times[k]);
+    stack?.sample(k, times[k]);
     if (rootKind != null || handsAt != null) {
       rig.root.visit(Matrix4.identity(), (nd, w) {
         if (nd.name == 'footL' || nd.name == 'footR') {
@@ -665,9 +676,11 @@ FacetClip bakeGlbClip(
     attachRotations: {
       'shield_L': shieldTurn,
       if (energy != null) facetEnergyOriginNode: energy.rotations,
+      ...?stack?.turns,
     },
     attachTranslations: {
       if (energy != null) facetEnergyOriginNode: energy.translations,
+      ...?stack?.places,
     },
     extras: {
       'fit': ?fit,
@@ -680,6 +693,9 @@ FacetClip bakeGlbClip(
       // A gun's move (EXPORTS.md "Gun moves"): its shots, how the gun's
       // own parts move in it, whether it fits.
       if (gun != null) 'gun': gun.extras,
+      // Two monitors carried (EXPORTS.md "Carrying a stack"): their nodes,
+      // when they are let go and how they fly, whether they fit.
+      'stack': ?stack?.extras,
       'moveId': id,
       'label': m.label,
       'loop': m.loop,
@@ -749,6 +765,10 @@ FacetClip bakeGlbClip(
         shield: shield,
       ),
       'gear': gearState(id, loadout ?? loadoutOf(sword: sword, shield: shield)),
+      // (whether it could stay in the hands, whatever our stage does)
+      if ((loadout ?? loadoutOf(sword: sword, shield: shield)) case final l
+          when l != Loadout.unarmed)
+        'gearCan': gearCan(id, l) ? 'held' : 'stowed',
       if (jt != null)
         'jump': {
           'takeOff': jt.takeOff,
@@ -786,6 +806,9 @@ FacetClip bakeGlbClip(
       if (rootKind == 'climb') 'rootClimb': _r(climbSpeed(feet, times)),
       // Climbing and ledges: the grip, and how the root goes.
       ...?climbExtras(id, clip, rig.hipsY),
+      // Platformer moves: what comes before and after, the wall, the
+      // water, the bar, and how the root goes.
+      ...?platformExtras(id, clip, rig),
       // Riding a board: the stance class, where the soles stand on the
       // deck (`rideFeet`), a push's speed, an ollie's deck track.
       ...?rideExtras(clip, times),
@@ -887,9 +910,11 @@ Map<String, String> clipHands(String id, Map<String, String> hands) => {
       final shape => shape.name,
     },
   for (final p in clipProps(id) ?? const <Map<String, Object?>>[])
-    (p['hand'] == 'left' ? 'L' : 'R'): HandShape.named(
-      (p['handShape'] as String?) ?? 'fist',
-    ).name,
+    // (Two monitors lie on open hands.)
+    if (p['hand'] != 'both')
+      (p['hand'] == 'left' ? 'L' : 'R'): HandShape.named(
+        (p['handShape'] as String?) ?? 'fist',
+      ).name,
 };
 
 /// What loadout [l] carries on which attach node (with a [sword] and a

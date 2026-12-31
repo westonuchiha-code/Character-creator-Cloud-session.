@@ -67,6 +67,7 @@ typedef _Climb = ({
   'ledge' => (_n(0, -0.4, 1), _n(0, -1, -0.4)),
   // (up along the fore arm as much as ahead: the wrist nearly straight)
   'rope' => (_n(-side * 0.34, 0.75, 0.75), _n(-side, 0, -0.45)),
+  'bar' => (_n(0, 1, 0.15), _n(0, -0.15, 1)),
   _ => (_n(0, 1, 0.5), _n(0, -0.5, 1)),
 };
 
@@ -85,6 +86,7 @@ Vector3? _elbowWay(String kind, String limb, double side) =>
     : switch (kind) {
         'rope' => _n(side * 0.75, -1, 0.1),
         'wall' => _n(side * 0.3, -1, 0),
+        'bar' => _n(side, 0, 0.4),
         _ => null,
       };
 
@@ -664,14 +666,25 @@ final _climbFits = <String, _ClimbFit>{
   'ledgeDrop': (kind: 'ledge', at: _dropAt, ref: _hangRef, feet: false),
   'ropeClimb': (kind: 'rope', at: _ropeAt, ref: _ropeAt(0), feet: true),
   'wallClimb': (kind: 'wall', at: _wallAt, ref: _wallAt(0), feet: true),
+  // (moves_platform.dart)
+  'glideHang': (kind: 'bar', at: _glideAt, ref: _glideAt(0), feet: false),
+  for (final id in _quickIds.keys)
+    id: (kind: 'ledge', at: (t) => _quickAt(id, t), ref: _hangRef, feet: false),
 };
 
-Move _climbMove(String id, String label, double d, {bool loop = true}) => _bake(
+Move _climbMove(
+  String id,
+  String label,
+  double d, {
+  bool loop = true,
+  int fps = 40,
+}) => _bake(
   id,
   label,
   d,
   (t) => _climbFits[id]!.at(t).pose,
   loop: loop,
+  fps: fps,
   grounded: false,
 );
 
@@ -760,6 +773,18 @@ Map<String, Object>? climbExtras(String id, AnimationClip clip, double hipsY) {
       }
     case 'ledgeGrab':
       root = {'catchAt': _grabCatch};
+    case 'ledgeQuickUp' ||
+        'ledgeQuickUpRun' ||
+        'ledgeJumpUp' ||
+        'ledgeJumpUpRun':
+      final (:jump, :run) = _quickIds[id]!;
+      // (onto the edge itself: the root stands on it at the end)
+      final z = g.at.z + ((run ? 1.02 : 0.5) - _edgeZ) * hipsY / _hipsUp;
+      root = {
+        if (jump) 'catchAt': _jumpCatch,
+        'rootOffset': [0.0, r(z)],
+        'rootRise': r(g.at.y),
+      };
   }
   return {
     'grip': {
@@ -847,6 +872,37 @@ double? _torsoFront(Node root) {
   return front;
 }
 
+/// How far ahead of [bar] a bar held overhead goes to pass a head (hair,
+/// hat and all) that comes up higher than the arms reach; 0 when it is
+/// over the head. [w]: the joints as posed, [rest] as made.
+double _pastHead(
+  Node root,
+  Map<String, Matrix4> w,
+  Map<String, Matrix4> rest,
+  Vector3 bar,
+) {
+  final head = w['head']?.getTranslation();
+  final at = rest['head']?.getTranslation();
+  if (head == null || at == null) return 0;
+  var top = double.negativeInfinity, front = double.negativeInfinity;
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null) continue;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      var best = 0;
+      for (var k = 1; k < per; k++) {
+        if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
+      }
+      if (boneAt(skin, v * per + best).name != 'head') continue;
+      top = math.max(top, skin.bindPositions[v * 3 + 1] - at.y + head.y);
+      front = math.max(front, skin.bindPositions[v * 3 + 2] - at.z + head.z);
+    }
+  }
+  if (top < bar.y - 0.01) return 0;
+  return math.max(0, front + 0.03 - bar.z);
+}
+
 /// The limbs a climbing move can hold with: the joint above, the two
 /// bones' joints and the end (wrist or ankle), and which way the elbow or
 /// knee bends (about its own x: an elbow -, a knee +).
@@ -886,6 +942,33 @@ void fitClimb(String id, Character c, AnimationClip clip) {
       values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
     }
     clip.channels.add(Channel(node, AnimPath.rotation, keyed.times, values));
+  }
+
+  // (an arm keyed anew on its own, as with a vape wand in the hand: all
+  // the limbs get the same keys, the closest there are)
+  final limbs = [
+    for (final ch in _chains.values)
+      for (final name in [ch.$2, ch.$3, ch.$4]) ?rot(name),
+  ];
+  final most = limbs.reduce((a, b) => b.times.length > a.times.length ? b : a);
+  if (limbs.any((ch) => ch.times.length != most.times.length)) {
+    final turns = {for (final ch in limbs) ch: <double>[]};
+    final q = [0.0, 0.0, 0.0, 0.0];
+    for (final t in most.times) {
+      for (final ch in limbs) {
+        ch.sample(t, q);
+        turns[ch]!.addAll(q);
+      }
+    }
+    for (final ch in limbs) {
+      if (ch.times.length == most.times.length) continue;
+      clip.channels[clip.channels.indexOf(ch)] = Channel(
+        ch.target,
+        AnimPath.rotation,
+        most.times,
+        Float32List.fromList(turns[ch]!),
+      );
+    }
   }
 
   final hips = j['hips']!;
@@ -965,6 +1048,7 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   final surfZ = switch (fit.kind) {
     'ledge' => _edgeZ,
     'rope' => _ropeZ,
+    'bar' => _barZ,
     _ => _wallZ,
   };
   final chestB = _add(
@@ -974,11 +1058,14 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   final frontF =
       refW['chest']!.getTranslation().z +
       (_torsoFront(c.root) ?? _chestFront * c.hipsY / _hipsUp);
-  final extra = math.max(
-    0.0,
-    (surfZ - chestB.$3 - _chestFront) * s -
-        (place0('handL', (0, 0, surfZ)).z - frontF),
-  );
+  // (a bar overhead is over the chest, not ahead of it)
+  final extra = fit.kind == 'bar'
+      ? _pastHead(c.root, refW, rest, place0('handL', (0, _barY, _barZ)))
+      : math.max(
+          0.0,
+          (surfZ - chestB.$3 - _chestFront) * s -
+              (place0('handL', (0, 0, surfZ)).z - frontF),
+        );
   double lift(String limb, Vector3 from) {
     final b = ref.holds[limb];
     if (b == null) return 0;
@@ -1000,7 +1087,7 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   }
 
   final upHands = switch (fit.kind) {
-    'ledge' => lift('handL', sF[1.0]!),
+    'ledge' || 'bar' => lift('handL', sF[1.0]!),
     'rope' => hung(),
     _ => 0.0,
   };
@@ -1040,6 +1127,19 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   if (fit.kind == 'wall') grip.z = place('handL', (0, 0, _wallZ)).z;
   if (fit.kind == 'rope') grip.z = place('handL', (0, 0, _ropeZ)).z;
   _grips[clip] = ClimbGrip(fit.kind, grip, s, contact, targets);
+
+  // (up onto the ledge: the body goes to this figure's own edge)
+  if (_quickIds.containsKey(id)) {
+    final k = c.hipsY / _hipsUp;
+    for (final ch in clip.channels) {
+      if (ch.path != AnimPath.translation || ch.target != hips) continue;
+      for (var i = 0; i < ch.times.length; i++) {
+        final on = _quickOnto(id, ch.times[i]);
+        ch.values[i * 3 + 1] += (grip.y - _edgeY * k) * on;
+        ch.values[i * 3 + 2] += (grip.z - _edgeZ * k) * on;
+      }
+    }
+  }
 
   // Each key: the holding hands and feet put on their holds.
   final chans = {

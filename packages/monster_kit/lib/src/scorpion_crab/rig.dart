@@ -54,7 +54,8 @@ class ScPose {
   /// The tail curled further (radians over the whole tail; negative:
   /// straighter), swung (+ to its left), and its last joints struck
   /// forward (radians).
-  final double tailCurl, tailYaw, tailStrike;
+  double tailCurl;
+  final double tailYaw, tailStrike;
 
   /// Where the claws go ([clawR] mirrors [clawL] if null), by
   /// [clawWeight] from where they rest; how far each opens (0 shut, 1

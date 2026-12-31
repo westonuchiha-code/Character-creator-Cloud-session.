@@ -17,6 +17,7 @@ import 'dart:ui' as ui;
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_everyday.dart';
 import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/moves/stack_prop.dart';
 import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
@@ -295,6 +296,8 @@ List<Node> _held(
 ) {
   final out = <Node>[];
   for (final h in e.held) {
+    // (the two monitors are drawn as themselves: StackProp)
+    if (e.stack != null) continue;
     final inHand =
         (h.take == null || t >= h.take!) &&
         (h.release == null || t <= h.release!);
@@ -472,6 +475,7 @@ Future<List<ui.Image>> _shoot(
   final clip = buildClip(moveById(e.id)!, rig);
   final extras = everydayExtras(e.id, rig)!;
   final out = <ui.Image>[];
+  final stack = StackProp();
   // What the picture takes in: the figure and its furniture.
   var minX = -0.45 * k, maxX = 0.45 * k, minZ = -0.3 * k, maxZ = 0.3 * k;
   for (final f in e.furniture) {
@@ -506,6 +510,7 @@ Future<List<ui.Image>> _shoot(
     for (final n in extra) {
       scene.root.add(n);
     }
+    if (stack.place(clip, rig.root, t)) scene.root.add(stack.root);
     final target = Vector3((minX + maxX) / 2, h * 0.45, (minZ + maxZ) / 2);
     var span = math.max(h * 1.2, wide * 1.15);
     for (final f in e.furniture) {

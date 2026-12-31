@@ -318,6 +318,7 @@ class ScorpionCrabSpec {
       legMarks,
       eyeKind,
       eyeLook,
+      jaws,
       feelerKind;
   late final bool clearLegs;
 
@@ -430,6 +431,7 @@ class ScorpionCrabSpec {
     clearLegs = p('legFinish') == 'glass';
     eyeKind = p('eyes');
     eyeLook = p('eyeLook');
+    jaws = p('jaws');
     feelerKind = p('feelers');
     colors = {for (final c in t.channels) c.id: c.valueIn(d)};
     u = z('size');
@@ -442,6 +444,7 @@ class ScorpionCrabSpec {
       'pear' => (0.48, 0.46, 0.24, 2.0, 0.5),
       'dome' => (0.52, 0.6, 0.2, 2.0, 0.2),
       'box' => (0.38, 0.48, 0.2, 3.4, 0.5),
+      'keel' => (0.46, 0.7, 0.36, 1.45, 0.4),
       _ => (0.32, 0.26, 0.11, 2.6, 0.5),
     };
     shell = Lofted(
@@ -463,12 +466,17 @@ class ScorpionCrabSpec {
               ? _round((s + 0.45) / 1.45, 2.2)
               : 1 - 0.25 * ((-0.45 - s) / 0.55),
         'box' => (s) => _round(s, 3.5) * (1 - 0.08 * s),
+        'keel' =>
+          (s) => s >= 0.3
+              ? _round((s - 0.3) / 0.7, 1.7)
+              : _round((0.3 - s) / 1.3, 1.5),
         _ => (s) => _round(s, 3) * (1 - 0.28 * s),
       },
       hp: switch (shellKind) {
         'pear' => (s) => _round(s, 2) * (1 - 0.15 * s),
         'dome' => (s) => _round(s, 2.6),
         'box' => (s) => _round(s, 3) * (1 - 0.1 * s),
+        'keel' => (s) => _round(s, 3) * (1 - 0.1 * s),
         'scorpion' => (s) => _round(s, 2.5) * (1 - 0.1 * s),
         _ => (s) => _round(s, 2.0),
       },
@@ -627,6 +635,7 @@ class ScorpionCrabSpec {
       'spindly' => (1.8, 0.62, const [0.38, 0.4, 0.22]),
       'spiky' => (1.15, 1.05, const [0.36, 0.38, 0.26]),
       'stout' => (0.8, 1.5, const [0.37, 0.37, 0.26]),
+      'blade' => (1.1, 1.2, const [0.34, 0.32, 0.34]),
       _ => (1.0, 1.0, const [0.36, 0.38, 0.26]),
     };
     final base = u * 0.62 * z('legLength') * lenK * math.sqrt(sk);
@@ -705,9 +714,12 @@ class ScorpionCrabSpec {
           'fiddler' => (0.17, 0.08, 0.12, 0.03),
           'mitts' => (0.15, 0.09, 0.07, 0.04),
           'raptor' => (0.12, 0.045, 0.085, 0.02),
+          'cleaver' => (0.21, 0.092, 0.19, 0.04),
           _ => (0.16, 0.055, 0.13, 0.022),
         };
         var k = ck * math.sqrt(sk);
+        // (One always the bigger, as an old crab's are.)
+        if (clawKind == 'cleaver') k *= side > 0 ? 1.12 : 0.88;
         if (clawKind == 'fiddler') {
           // One huge claw (its left), one small. The huge one goes by
           // the body: its palm never longer than 0.45 of the shell's
@@ -886,6 +898,18 @@ class ScorpionCrabSpec {
         for (final a in const [-0.62, -0.22, 0.22, 0.62]) {
           eyeList.add(eye(0.93, a, 0.045));
         }
+      case 'glare':
+        for (final side in const [1.0, -1.0]) {
+          final at = shell.point(0.86, side * 0.62);
+          eyeList.add(
+            ScEye(at, Vector3(side * 0.3, 0.12, 1).normalized(), cw * 0.06),
+          );
+        }
+      case 'single':
+        final at = shell.point(0.9, 0);
+        final r = math.max(cw * 0.105, 0.03 * u);
+        at.y -= r * 0.35;
+        eyeList.add(ScEye(at, Vector3(0, 0.12, 1).normalized(), r));
       default:
         // Two on a mound on top, a few small ones at each front corner.
         eyeList

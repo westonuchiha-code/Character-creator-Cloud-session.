@@ -290,7 +290,9 @@
       "z": 13,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "white"
     },

@@ -110,6 +110,7 @@ Uint8List energyGlb(EnergyPiece piece, {EnergyColours? colours}) {
           'slot': s.name,
           'colour': s == EnergySlot.spark ? 'core' : s.name,
           'blend': s == EnergySlot.core ? 'opaque' : 'additive',
+          'light': 'glow',
           // (engine3d: a glowing clear surface)
           if (s != EnergySlot.core)
             'clear': {
@@ -285,6 +286,7 @@ Map<String, Object?> energySidecar(
         energyMaterialNames[s]!: {
           'colour': s == EnergySlot.spark ? 'core' : s.name,
           'blend': s == EnergySlot.core ? 'opaque' : 'additive',
+          'light': 'glow',
         },
     },
     'recolour':

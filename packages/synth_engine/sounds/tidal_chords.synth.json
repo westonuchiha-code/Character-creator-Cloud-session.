@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Swells and sinks",
+  "about": "Loudness drawn by hand: in, almost gone, and in again",
+  "kind": "Pad",
+  "voice": {"volume": -15.9, "notes": 16, "unison": 4, "detune": 22},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "triangle", "level": 0.6, "semis": -12},
+  "chord": {"kind": "nine"},
+  "draw1": {"bars": 2, "play": "round", "line": "smooth", "points": 5, "point": [-1, 0.6, -0.7, 0.9, -1], "wide": [1, 0.8, 0.6, 1]},
+  "tempo": {"bpm": 90},
+  "filter": {"type": "smooth_low", "cutoff": 2200, "envelope": 0},
+  "amp": {"attack": 0.4, "decay": 1, "sustain": 1, "release": 1.6},
+  "room": {"mix": 0.35, "time": 4},
+  "links": [
+    {"from": "draw1", "to": "voice.volume", "by": 0.2},
+    {"from": "draw1", "to": "filter.cutoff", "by": 0.12},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "Eb3", "at": 0, "for": 5.2, "velocity": 0.8}
+  ]
+}

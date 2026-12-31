@@ -157,6 +157,16 @@ void main() {
       fig.show(const ActorState(0, 0, 0, 'drinkPotion', 1.0), now: 3);
       expect(bottle.visible, isTrue);
 
+      // One file, two nodes: both monitors of the stack, while it is carried.
+      for (final on in ['stack_low', 'stack_high']) {
+        final one = fig.root.find('prop:$on')!;
+        expect(fig.root.find(on)!.children, contains(one));
+        fig.show(const ActorState(0, 0, 0, 'idle', 0.5), now: 4);
+        expect(one.visible, isFalse, reason: on);
+        fig.show(const ActorState(0, 0, 0, 'stackWalk', 0.5), now: 5);
+        expect(one.visible, isTrue, reason: on);
+      }
+
       // The ponytail swings after the head when she turns, then settles.
       final chains = (json['extras'] as Map)['swayChains'] as List;
       expect(chains, isNotEmpty);

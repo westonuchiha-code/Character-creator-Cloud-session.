@@ -159,7 +159,7 @@ Map<String, Object?> _json(Uint8List glb) {
 
 /// The pairs of moves that follow each other: the first ends where the
 /// second starts.
-const _joins = [
+final _joins = [
   ('stoolSit', 'stoolIdle'),
   ('stoolIdle', 'stoolDrink'),
   ('stoolDrink', 'stoolIdle'),
@@ -179,10 +179,18 @@ const _joins = [
   ('hatchIn', 'turretStand'),
   ('turretStand', 'hatchOut'),
   ('hatchOut', 'hatchIn'),
+  for (final hand in ['', 'Left']) ...[
+    ('phonePickUp$hand', 'phoneTalk$hand'),
+    ('phoneTalk$hand', 'phoneListen$hand'),
+    ('phoneListen$hand', 'phoneTalk$hand'),
+    ('phoneTalk$hand', 'phoneHangUp$hand'),
+    ('phoneListen$hand', 'phoneHangUp$hand'),
+    ('phoneHangUp$hand', 'phonePickUp$hand'),
+  ],
 ];
 
 /// The moves with a hand at the figure's own face, and a moment it is there.
-const _atFace = <String, double>{
+final _atFace = <String, double>{
   'stoolDrink': 2.5,
   'radioTalk': 1.0,
   'binocularsLook': 1.0,
@@ -192,6 +200,12 @@ const _atFace = <String, double>{
   'lookout': 3.0,
   'wipeBrow': 1.8,
   'cough': 1.0,
+  for (final hand in ['', 'Left']) ...{
+    'phonePickUp$hand': 2.7,
+    'phoneTalk$hand': 1.0,
+    'phoneListen$hand': 1.0,
+    'phoneHangUp$hand': 0.02,
+  },
 };
 
 /// The moves whose hands rest on a counter, and when (seconds; null: to
@@ -439,6 +453,9 @@ void main() {
           // is held.
           for (final h in e.held) {
             if (h.hand != 'both') continue;
+            // (Its right hand leaves to catch the upper one:
+            // stack_moves_test.dart.)
+            if (e.id == 'stackNearMiss') continue;
             double? between;
             for (var i = 0; i < n; i++) {
               final t = e.duration * i / n;
@@ -1565,7 +1582,7 @@ void main() {
         }
         final hands = x['hands'] as Map;
         // (a holding hand is a fist; flat on a box's sides it is not)
-        final shape = h.open ? isNot('fist') : equals('fist');
+        final shape = h.open ? isNot('fist') : equals(h.shape);
         if (h.hand != 'left') expect(hands['R'], shape, reason: e.id);
         if (h.hand != 'right') expect(hands['L'], shape, reason: e.id);
       }

@@ -274,7 +274,8 @@ DogPose _groom(DogRig rig, double t, double length) {
     tailSway: 1.5,
     frontL: DogLeg(
       y: high * (0.95 + 0.25 * over + 0.03 * lick) * up,
-      z: 0.16 * s.u * up,
+      // (A bigger paw is held as much further out.)
+      z: (0.16 * s.u + 2.4 * s.front.radius * (s.pawK - 1)) * up,
       x: -0.03 * s.u * up,
       pastern: -1.1 * up,
       toes: -0.5 * up,
@@ -304,6 +305,8 @@ DogPose _purr(DogRig rig, double t, double length) {
   final s = rig.spec;
   final k = t / length, w = 2 * math.pi * k;
   final tread = math.sin(w * 3);
+  // (A bigger paw comes up further, so its toes clear the ground.)
+  final lift = 0.035 * s.u + 0.9 * s.front.radius * (s.pawK - 1);
   return DogPose(
     pitch: 0.03,
     loin: -0.1,
@@ -314,11 +317,11 @@ DogPose _purr(DogRig rig, double t, double length) {
     lids: 0.7,
     ears: 0.5,
     frontL: DogLeg(
-      y: 0.035 * s.u * math.max(0.0, tread),
+      y: lift * math.max(0.0, tread),
       toes: -0.3 * math.max(0.0, tread),
     ),
     frontR: DogLeg(
-      y: 0.035 * s.u * math.max(0.0, -tread),
+      y: lift * math.max(0.0, -tread),
       toes: -0.3 * math.max(0.0, -tread),
     ),
     tailLift: 1.35,
@@ -451,7 +454,11 @@ DogPose _swipe(DogRig rig, double t, double length) {
     ears: -0.9,
     frontL: DogLeg(
       y: 0.55 * u * (1 - 0.35 * short) * back + 0.22 * u * hit,
-      z: (0.05 + 0.3 * short) * u * back + 0.42 * u * hit,
+      // (A bigger paw as much further out in front.)
+      z:
+          (0.05 + 0.3 * short) * u * back +
+          2.4 * s.front.radius * (s.pawK - 1) * back +
+          0.42 * u * hit,
       x: -0.04 * s.u * hit,
       pastern: -0.9 * back + 0.5 * hit,
       toes: -0.6 * back + 0.5 * hit,

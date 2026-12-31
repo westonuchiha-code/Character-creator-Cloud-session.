@@ -68,11 +68,15 @@ const colourSlots = ['body', 'trim', 'accent', 'fabric', 'metal'];
 /// print) takes its colourway in the pictures themselves: each picture
 /// is turned to the slot's colour from its own commonest colour, kept as
 /// a texture of its own ([paintedTexture]).
+///
+/// [glows]: its glowing parts take the colourway too (a spell ring's
+/// lines); otherwise a glow keeps its light's own colour.
 class ColourSlot {
   const ColourSlot(
     this.name,
     this.colours, {
     this.textures = const {},
+    this.glows = false,
     this.lit = const {},
   });
 
@@ -82,6 +86,7 @@ class ColourSlot {
   final String name;
   final List<int> colours;
   final Set<String> textures;
+  final bool glows;
   int get key => colours.first;
 }
 
@@ -705,24 +710,29 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
       );
       continue;
     }
-    final s = _paintable(p)
-        ? slotOf[p.colour]
+    final own = slotOf[p.colour];
+    final s = _paintable(p) || (own != null && own.glows && p.tex == null)
+        ? own
         : p.lit || p.group == 'glow'
         ? litSlotOf[p.colour]
         : null;
     final to = s == null ? null : w.colours[s.name];
     if (s != null &&
         w.clear.contains(s.name) &&
-        (p.group == 'body' || p.group == 'clear')) {
+        (p.group == 'body' ||
+            p.group == 'clear' ||
+            (k.moving[p.group]?.clears ?? false))) {
+      final moves = k.moving[p.group]?.clears ?? false;
       out.parts.add(
         ShapePart(
-          'clear',
+          moves ? p.group : 'clear',
           p.mesh,
           to == null ? p.colour : recolour(p.colour, s.key, to),
           p.transform,
           half: p.half,
           inLooks: p.inLooks,
           inStates: p.inStates,
+          clear: moves,
         ),
       );
       continue;

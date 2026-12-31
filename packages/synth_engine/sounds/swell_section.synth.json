@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Swell and stab",
+  "about": "Quiet, a long climb, then cut off: drawn by hand",
+  "kind": "Brass",
+  "voice": {"volume": -14.2, "notes": 16, "unison": 3, "detune": 14},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "chord": {"kind": "major", "open": "on"},
+  "draw1": {"time": 1.9, "points": 5, "point": [0.7, -0.8, -0.5, 1, 1], "wide": [0.12, 0.3, 1, 0.2], "line": "smooth"},
+  "filter": {"type": "ladder_low24", "cutoff": 1500, "envelope": 0},
+  "amp": {"attack": 0.01, "decay": 0.2, "sustain": 1, "release": 0.07},
+  "room": {"mix": 0.25, "time": 2},
+  "links": [
+    {"from": "draw1", "to": "voice.volume", "by": 0.25},
+    {"from": "draw1", "to": "filter.cutoff", "by": 0.22},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "F3", "at": 0, "for": 1.95, "velocity": 0.9},
+    {"note": "G3", "at": 2.2, "for": 1.95, "velocity": 0.9}
+  ]
+}

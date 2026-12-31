@@ -476,7 +476,7 @@ class GamePackPageState extends State<GamePackPage> {
           ),
         ),
       // The Game UI kit, a theme and a racing HUD style at a time (the
-      // whole kit is 37 MB, nearly all of it the racing HUD).
+      // whole kit is 44 MB, nearly all of it the racing HUD).
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
         child: Text(
@@ -504,12 +504,12 @@ class GamePackPageState extends State<GamePackPage> {
         ),
         (
           'racing',
-          'Racing HUD, every style (about 36 MB)',
+          'Racing HUD, every style (about 43 MB)',
           [for (final h in racingStyles) uiStyleId(h.id)],
         ),
         (
           'touch',
-          'Touch controls for a phone, every style (about 11 MB)',
+          'Touch controls for a phone, every style (about 18 MB)',
           [for (final h in racingStyles) uiTouchId(h.id)],
         ),
       ])

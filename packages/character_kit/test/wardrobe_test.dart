@@ -247,9 +247,16 @@ void main() {
           socks: p.id,
           bottom: 'armour_tassets',
         ),
-        'neck_tie_skinny' => junoDesign.copyWith(
+        'neck_tie_skinny' ||
+        'neck_scarf_stars' ||
+        'neck_scarf_checks' ||
+        'neck_scarf_zigzag' => junoDesign.copyWith(
           accessories: {PartSlot.neck: p.id},
         ),
+        _ when badgeParts.contains(p) => junoDesign.copyWith(
+          accessories: {(p as AccessoryPart).slot: p.id},
+        ),
+        _ when waistcoatParts.contains(p) => junoDesign.copyWith(top: p.id),
         // (Underwear shows under a bra, not under a long top.)
         'under_briefs' => junoDesign.copyWith(top: 'under_bra', bottom: p.id),
         // (Bottoms are worn: some colourways change only their trim.)
@@ -1628,6 +1635,29 @@ void p3Tests() {
       }
     }
     expect(worn, ids);
+  });
+
+  test('the wizards: whole looks, all different, on every body', () async {
+    expect(wizardOutfits.length, 10);
+    expect({for (final o in wizardOutfits) o.id}.length, 10);
+    // No uniform: no two wear the same clothes.
+    expect(
+      {for (final o in wizardOutfits) '${o.top}|${o.outer}|${o.bottom}'}.length,
+      10,
+    );
+    for (final o in wizardOutfits) {
+      for (final base in facetBaseDesigns) {
+        final d = wardrobeOutfit(o.id)!.on(base);
+        expect(d.validate(), isEmpty, reason: '${o.id} on ${base.name}');
+        final m = FacetModel.build(d.toSpec());
+        final loaded = await loadGltfModel(exportFacetGlb(m), name: o.id);
+        var tris = 0;
+        loaded.node.visit(Matrix4.identity(), (n, _) {
+          tris += n.mesh?.triangleCount ?? 0;
+        });
+        expect(tris, m.triangleCount + m.wristTriangles, reason: o.id);
+      }
+    }
   });
 
   test('a jacket wears a mirrored back print on its own back', () {

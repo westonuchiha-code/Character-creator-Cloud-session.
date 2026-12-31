@@ -1,6 +1,7 @@
 import '../design.dart';
 import '../parts.dart';
 import 'street_jp.dart';
+import 'wizard_outfits.dart';
 
 /// A whole look from the wardrobe: a part per slot with its colours, to
 /// put on any character ([Outfit.on]); the character keeps its own body,
@@ -1595,9 +1596,9 @@ const _tealSuit = {
 
 /// The look called [id].
 Outfit? wardrobeOutfit(String id) {
-  // (Street JP is a list of its own: see
-  // `street_jp.dart`.)
-  for (final o in [...wardrobeOutfits, ...streetJpOutfits]) {
+  // (Street JP and the wizards are lists of their own: see
+  // `street_jp.dart`, `wizard_outfits.dart`.)
+  for (final o in [...wardrobeOutfits, ...streetJpOutfits, ...wizardOutfits]) {
     if (o.id == id) return o;
   }
   return null;

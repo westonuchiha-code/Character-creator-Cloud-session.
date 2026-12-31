@@ -6,8 +6,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:car_kit/acts.dart' show ActView, carActs;
+import 'package:car_kit/acts.dart'
+    show ActRig, ActView, Fx, carActs, drawActEffect;
 import 'package:car_kit/car_kit.dart';
+import 'package:character_creator/src/cars/car_act.dart' show actFramesJob;
 import 'package:character_creator/src/cars/car_controller.dart';
 import 'package:character_creator/src/cars/car_render.dart';
 import 'package:character_creator/src/cars/car_stage.dart';
@@ -18,6 +20,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vfx_kit/vfx_kit.dart' as vfx;
 
 const _out = String.fromEnvironment('OUT');
 const _acts = String.fromEnvironment('ACTS');
@@ -34,6 +37,7 @@ Map<String, List<double>> _places(Car c, Node top) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => _factory = CarFactory(inline: true));
   setUpAll(() async {
     if (_out.isNotEmpty) await GpuRenderer.prepare();
   });
@@ -42,8 +46,9 @@ void main() {
     WidgetTester t,
     CarController ctl,
     CarCam cam,
-    String? act,
-  ) async {
+    String? act, {
+    bool night = false,
+  }) async {
     await t.pumpWidget(
       MaterialApp(
         home: SizedBox(
@@ -55,6 +60,7 @@ void main() {
             cam: cam,
             look: FacetLook.ps1,
             act: act,
+            night: night,
           ),
         ),
       ),
@@ -134,6 +140,71 @@ void main() {
     await t.pumpWidget(const SizedBox());
   }, timeout: const Timeout(Duration(minutes: 5)));
 
+  testWidgets('at night the smoke of an act goes dark, its fire does not', (
+    t,
+  ) async {
+    await t.runAsync(() async {
+      final car = await instantiateCar(
+        buildCarModel(CarKit.repair(const CarDesign())),
+      );
+      final rig = ActRig(car);
+      final view = ActView(Camera(position: Vector3(0, 0.5, 3)), 160, 160);
+      // How bright a frame of [name] is drawn, its brightest and its mean.
+      Future<(int, double)> drawn(String name, double at, int light) async {
+        final fx = vfx.vfxLibrary.firstWhere((f) => f.name == name);
+        final (px0, glow, n) = actFramesJob(fx)[(fx.frames * at).floor()];
+        final rec = ui.PictureRecorder();
+        final canvas = ui.Canvas(rec)
+          ..drawColor(const Color(0xFF000000), BlendMode.src);
+        drawActEffect(
+          canvas,
+          view,
+          rig,
+          Fx(fx, 0),
+          await imageFromArgb(px0, n, n),
+          Vector3(0, 0.5, 0),
+          light: light,
+          glow: glow == null ? null : await imageFromArgb(glow, n, n),
+        );
+        final img = await rec.endRecording().toImage(160, 160);
+        final px = (await img.toByteData())!.buffer.asUint8List();
+        var top = 0, sum = 0;
+        for (var i = 0; i < px.length; i += 4) {
+          final v = px[i] + px[i + 1] + px[i + 2];
+          sum += v;
+          if (v > top) top = v;
+        }
+        return (top, sum / (px.length / 4));
+      }
+
+      const day = 0xFFFFFFFF, night = 0xFF5F6B8B;
+      final (smokeDay, _) = await drawn('tyre_smoke_heavy', 0.5, day);
+      final (smokeNight, _) = await drawn('tyre_smoke_heavy', 0.5, night);
+      expect(smokeNight, lessThan(smokeDay * 0.55));
+      expect(smokeNight, greaterThan(smokeDay * 0.3));
+      expect(
+        await drawn('hit_spark', 0.1, night),
+        await drawn('hit_spark', 0.1, day),
+      );
+      // Both in one picture: its fire as bright, the whole darker.
+      final (fireDay, allDay) = await drawn('fire_engine_medium', 0.5, day);
+      final (fireNight, allNight) = await drawn(
+        'fire_engine_medium',
+        0.5,
+        night,
+      );
+      expect(fireNight, closeTo(fireDay, 12));
+      expect(allNight, lessThan(allDay * 0.95));
+    });
+    // The night preview says so to the act it plays.
+    final ctl = CarController(), cam = CarCam();
+    final s = await stand(t, ctl, cam, 'happy', night: true);
+    expect(s.actor!.light, 0xFF5F6B8B);
+    await stand(t, ctl, cam, 'happy');
+    expect(s.actor!.light, 0xFFFFFFFF);
+    await t.pumpWidget(const SizedBox());
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
   testWidgets('every feeling and status effect is on the Feelings pages', (
     t,
   ) async {
@@ -183,4 +254,6 @@ void main() {
 }
 
 const _wait = Duration(milliseconds: 20);
-final _factory = CarFactory(inline: true);
+// (One a test: a car it keeps was finished on its own test's clock, and
+// waiting for that one in the next test would never end.)
+CarFactory _factory = CarFactory(inline: true);

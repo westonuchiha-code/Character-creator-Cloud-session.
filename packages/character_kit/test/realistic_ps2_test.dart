@@ -511,7 +511,10 @@ void main() {
       final images = (g.json['images']! as List).cast<Map>();
       expect(images.first['name'], 'body');
       expect(
-        [for (final m in g.json['materials']! as List) (m as Map)['name']],
+        [
+          for (final m in glbJsonWithoutShadow(g.json)['materials']! as List)
+            (m as Map)['name'],
+        ],
         ['body', 'face'],
       );
       final pic = img.decodePng(g.image(0))!;

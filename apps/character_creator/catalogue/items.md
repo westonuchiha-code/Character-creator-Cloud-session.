@@ -84,7 +84,11 @@ Everything to pick up, use, sell or collect: ready-made ones, then each family's
 
 ## Ready-made: Pickups (`pickup`)
 
-- **By name**: Health canister / Big health case / Armor helmet / Armor plate / Armor vest / Ammo bag / Power ring / Power sneaker / Power shades / Power medallion / Medic bag / Plate carrier / Ammo can, open / Adrenaline kit / Trauma pouch / Combat helmet / Armor plate, bare / Carton of rounds / Armor piercing rounds / Camouflage net, rolled / Ballistic shield
+- **By name**: Health canister / Big health case / Armor helmet / Armor plate / Armor vest / Ammo bag / Power ring / Power sneaker / Power shades / Power medallion / Power flame / Medic bag / Plate carrier / Ammo can, open / Adrenaline kit / Trauma pouch / Combat helmet / Armor plate, bare / Carton of rounds / Armor piercing rounds / Camouflage net, rolled / Ballistic shield
+
+## Ready-made: Food (`food`)
+
+- **By name**: Slice of toast, Toast with a bite taken
 
 ## Kinds of healing & cures (`cureKind`)
 
@@ -285,6 +289,7 @@ After each: its colourways (`pickupWay`: `<kind>.<way>`).
 - Power sneaker `powerSneaker`: White, blue and lime `sky` / Orange and grape `sunset` / Mint and red `mint`; A winged high-top with a lit sole: faster
 - Power shades `powerShades`: Black, violet to cyan `violet` / White, pink to amber `sunset` / Navy, lime to teal `toxic`; Wraparound shades, the lens lit: unseen
 - Power medallion `powerMedal`: Gold, red light `gold` / Silver, orange light `silver` / Rose gold, pink light `rose`; A shield on a heavy chain, lying: nothing hurts
+- Power flame `powerFlame`: Plum rim, orange fire `ember` / Cream rim, blue fire `ice` / Grape rim, lime fire `toxic` / Teal rim, pink fire `candy`; A fat flame badge, lying: blasts reach further
 - Medic bag `medicBag`: Red `red`, Olive `olive`, Navy `navy`, Rescue orange `orange`; A soft zipped medic bag: a lot of health
 - Plate carrier `plateCarrier`: Coyote `coyote`, Ranger green `ranger`, Black `black`, Wolf grey `grey`; Two plates in a webbed carrier, magazines in front: a lot of armor
 - Ammo can, open `beltCan`: Olive drab `olive`, Desert tan `tan`, Navy grey `grey`; A steel can, a belt of rounds over its side, cartons beside it
@@ -296,6 +301,13 @@ After each: its colourways (`pickupWay`: `<kind>.<way>`).
 - Armor piercing rounds `apRounds`: Black case, black tips `black` / Green case, green tips `green` / Tan case, red tips `tan`; Marked bullets in a hard case: hits harder
 - Camouflage net, rolled `camoRoll`: Woodland `woodland`, Desert `desert`, Snow `snow`, City grey `city`; A net with leaves, strapped in a roll: unseen
 - Ballistic shield `ballisticShield`: Black `black`, Olive `olive`, Navy `navy`; A bowed shield with a window: nothing hurts
+
+## Kinds of food (`foodKind`)
+
+After each: its colourways (`foodWay`: `<kind>.<way>`).
+
+- Slice of toast `toast`: Plain `plain`, Buttered `butter`, Strawberry jam `jam`
+- Toast with a bite taken `toastBitten`: Plain `plain`, Buttered `butter`, Strawberry jam `jam`
 
 ## Potions & drinks: Type > Type
 
@@ -1218,3 +1230,7 @@ After each: its colourways (`pickupWay`: `<kind>.<way>`).
 ## Pickups: Colour > Colourway
 
 - **Sliders**: Wear 0 to 1
+
+## Food: Colour > Colourway
+
+- **Sliders**: How toasted 0 to 1
