@@ -11,6 +11,8 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
 
+import 'pet_checks.dart' show clipWorld;
+
 const attacks = ['whirl', 'clawSwipe', 'toxicSpray', 'clackCall'];
 final t = scorpionCrabType;
 
@@ -59,28 +61,6 @@ List<MonsterDesign> everyOption() {
               'claws': d.id,
             }, k++),
   ];
-}
-
-Map<String, Matrix4> clipWorld(MonsterModel m, MonsterClip c, int i) {
-  final out = <String, Matrix4>{};
-  final bind = {for (final j in m.joints) j.name: j.bind};
-  for (final j in m.joints) {
-    final r = c.rotations[j.name]!;
-    final up = j.parent;
-    final local = Matrix4.compose(
-      up == null
-          ? Vector3(
-              c.rootPlace[i * 3],
-              c.rootPlace[i * 3 + 1],
-              c.rootPlace[i * 3 + 2],
-            )
-          : j.bind - bind[up]!,
-      Quaternion(r[i * 4], r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]),
-      Vector3.all(1),
-    );
-    out[j.name] = up == null ? local : out[up]! * local;
-  }
-  return out;
 }
 
 void main() {

@@ -594,11 +594,20 @@ MonsterClip _bake(
     final t = math.min(mv.duration, i / monsterClipFps);
     times[i] = t;
     // (A loop's last key is its first.)
-    final pose = _aboveGround(
-      rig,
-      mv.pose(rig, mv.loop && i == n ? 0 : t),
-      low,
-    );
+    final told = mv.pose(rig, mv.loop && i == n ? 0 : t);
+    if (mv.id == 'ko') {
+      // (Over on its back, it comes down onto the ground itself.)
+      final world = rig.world(told);
+      var gap = double.infinity;
+      low.forEach((j, points) {
+        for (final v in points) {
+          gap = math.min(gap, world[j]!.transformed3(v).y);
+        }
+      });
+      final k = (t / mv.duration * 2 - 0.5).clamp(0.0, 1.0);
+      if (gap > 0) told.offset.y -= gap * k * k * (3 - 2 * k);
+    }
+    final pose = _aboveGround(rig, told, low);
     final (at, turns) = rig.local(pose);
     place[i * 3] = at.x;
     place[i * 3 + 1] = at.y;

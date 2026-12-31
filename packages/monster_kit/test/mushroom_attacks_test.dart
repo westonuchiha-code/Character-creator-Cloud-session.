@@ -73,7 +73,13 @@ Map<String, Matrix4> clipWorld(MonsterModel m, MonsterClip c, int i) {
         : moved != null
         ? Vector3(moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2])
         : j.bind - bind[up]!;
-    final local = Matrix4.compose(pos, q, Vector3.all(1));
+    final by = c.scales[j.name];
+    final k = i * 3;
+    final local = Matrix4.compose(
+      pos,
+      q,
+      by == null ? Vector3.all(1) : Vector3(by[k], by[k + 1], by[k + 2]),
+    );
     out[j.name] = up == null ? local : out[up]! * local;
   }
   return out;

@@ -62,6 +62,7 @@ void main() {
       'Weather',
       'Guns',
       'Row blast',
+      'On a creature',
     ]);
     expect(gunEffects.map((e) => e.name), [
       'gun_flash_ball',

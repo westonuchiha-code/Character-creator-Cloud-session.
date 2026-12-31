@@ -337,7 +337,7 @@ packages:
     source: hosted
     version: "2.4.4"
   vfx_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../vfx_kit"
       relative: true

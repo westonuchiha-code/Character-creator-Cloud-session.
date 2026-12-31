@@ -4580,27 +4580,42 @@ Camera shots: Whole monster, Side, legs, From above, Face, Tail, Moving room.
 ### Cat
 
 It shares the dog's skeleton and pages, with a cat's own body, face, coats
-and moves.
+and moves, and it can have an element (fire).
 
-- **Head**: Head (standard, wedge, round, flat-faced, broad; eyes: slit
-  pupils, wide pupils, half shut), Ears (upright, large, small, tufted tips,
-  folded forward, curled back), Sizes.
-- **Body**: Body (build: standard, slender, round and low, large, kitten;
-  coat: short, medium, long, curly), Markings (pattern: solid, tabby
+- **Head**: Head (standard, wedge, round, flat-faced, broad, big cat; eyes:
+  slit pupils, wide pupils, half shut, narrow and wild), Ears (upright,
+  large, small, tufted tips, folded forward, curled back, small and round),
+  Sizes.
+- **Body**: Body (build: standard, slender, round and low, large, kitten,
+  big cat with heavy shoulders; coat: short, medium, long, curly), Markings (pattern: solid, tabby
   stripes, spots, tortoiseshell, colourpoint, patches; white markings: none,
   socks and tail tip, chin and bib, white below), Collar (none, plain, tag,
-  studded, bandana), Sizes (size 0.12 to 0.9: a kitten to a big prowler).
-- **Legs & tail**: leg length; tail (long, carried up, fluffy, bobtail) and
-  its length.
-- **Colours**: Colourway (10) and the same ten colours as the dog.
+  studded, bandana), Sizes (size 0.12 to 1.4: a kitten to a panther taller than
+  a table; length; shoulders and thighs).
+- **Legs & tail**: leg length, paw size; tail (long, carried up, fluffy,
+  bobtail, long and thick) and its length.
+- **Element**: what makes it a fire cat. Three choices, mixed as you like:
+  - Skin: embers in the fur (hair tips burning in clumps) or glowing lava
+    cracks (black crust, split and lit from inside;
+    they run on from the body into the head and legs).
+  - Parts: flames on the tail, along the back, both, or both and the paws;
+    and how big they are. They burn upright in every move and blow back
+    when it runs.
+  - Effect: embers rising off it all the time.
+  - Colours: the glow, and its hottest part (blue fire, green fire...).
+
+  Shuffling everything leaves the element as it is; shuffling on the
+  Element page changes only the element.
+- **Colours**: Colourway (11) and the same ten colours as the dog.
 - **Moves**: friendly: idle, walk, trot, run, stalk, sniff, sit, loaf, lie,
   rest, sleep, stretch and yawn, wash, meow, pleased, scratch, pounce,
   nervous, scared, irritated, sick. Enemy: battle idle, hiss with its back
   arched, swipe and bite, yowl, hit, guard, dodge, KO, victory.
 
-13 ready-made cats (Load): Black Cat, Marmalade Tom, Ginger and White, Brown
+15 ready-made cats (Load): Black Cat, Marmalade Tom, Ginger and White, Brown
 Tabby, Calico, Round Grey, Cream Longhair, Tabby Kitten, Temple Cat, Folded
-Ears, Alley Boss, Ember Prowler, Curly Cat.
+Ears, Alley Boss, Ember Prowler, Curly Cat, **Fire Cat** and what it grows
+into, **Burning Panther** (1.15 m at the shoulder).
 
 Dogs and cats: with several sliders pushed to their ends (very short legs
 under a deep body), a paw can touch the body in a scratch, a swipe or a
@@ -4654,14 +4669,17 @@ a hermit's spiral shell, and so on.
 
 - **Shell & back**: Shell (Monster row; shell: scorpion plate, round crab,
   wide with side spines, pear (spider crab), dome (horseshoe), square (land
-  crab); back: scorpion segments, tucked under (crab), spiral shell
+  crab), keeled with sharp sides; back: scorpion segments, tucked under (crab), spiral shell
   (hermit), spined plate (horseshoe); shell plates: smooth, ridges, spines,
-  knobs, spiked crest, rim spikes), Markings (plain, spots, mottled,
+  knobs, spiked crest, rim spikes, big cone spikes, long curved thorns, heavy
+  armour plates, crystals, barnacles, coral fans: these last six grow on the
+  back, the legs and the tail too), Markings (plain, spots, mottled,
   stripes, bands, pale rim, fire patches), Sizes (size 0.1 to 3 m, shell
   size, back size). A spiral shell's mouth always fits round the body's
   back end, whatever the shell and its size; the back size sets how big
   its coil is.
-- **Claws**: Claws (pincers, crushers, slender, spiny, one huge (fiddler),
+- **Claws**: Claws (pincers, crushers, slender, spiny, one huge (fiddler), one huge and
+  toothed,
   round mitts, spiked grabbers, none; held forward, folded in front or
   raised high), Sizes (claw size, arm length). Claws too big for their arms
   swing out and up on their own, so they never cross each other or touch
@@ -4672,12 +4690,19 @@ a hermit's spiral shell, and so on.
   blade, pincers: on the curled and held-out tails); tail length and
   thickness. A curled tail curls less when it would run into the back.
 - **Legs**: Legs (six, eight or ten; pointed, long and spindly, spiky, back
-  paddles, stout, bristly; stance: spread, sideways, tall, low and wide) and
+  paddles, stout, bristly, curved blades; stance: spread, sideways, tall, low and wide) and
   Leg look (marks, solid or clear finish, length, thickness).
-- **Eyes & feelers**: eyes (scorpion eyes on top, short stalks, tall
-  stalks, big side eyes, row of beads), eye look (glossy, jewel ring,
-  glowing, milky), feelers (none, antennae, long whips).
-- **Colours**: Colourway (20, four with clear legs) and Colours (shell,
+- **Eyes, jaws & feelers**: eyes (scorpion eyes on top, short stalks, tall
+  stalks, big side eyes, row of beads, glaring under brows, one big eye), eye
+  look (glossy, jewel ring, glowing, milky), feelers (none, antennae, long
+  whips); jaws (plain, hanging fangs, side jaws).
+- **Element**: what makes it a water one. Three choices, mixed as you like:
+  - Skin: wet with round deep-sea lights in the shell, or light rippling
+    through it.
+  - Parts: weed hanging off it, vents blowing water, or both; and how big.
+  - Effect: dripping wet, froth at the mouth, or both.
+  - Colours: the glow and its brightest part.
+- **Colours**: Colourway (21, four with clear legs) and Colours (shell,
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
 - **Moves**: idle, battle idle, walk, run, pinch, tail strike (a crab with
@@ -4687,11 +4712,12 @@ a hermit's spiral shell, and so on.
   at the mouth), clack for help, hit, guard (claws up), dodge (a side
   skitter), KO (flips over onto its back), victory.
 
-25 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
+27 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
 Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
 Land, Fiddler, Ghost, King, Spider, Hermit, Coconut, Shore, Horseshoe.
 Mixes: Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail,
-Dome Lancer.
+Dome Lancer. Water: **Water Crab** (0.45 m across) and what it grows into,
+**Giant Armoured Crab** (2.2 m).
 
 Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
 Legs, Eyes and feelers, From behind, Moving room (the Moves page). The
@@ -4705,7 +4731,9 @@ shapes and the paint (patterns, gills, net veil) are the Item Creator's
 mushroom maker's, so a monster and a mushroom item can match.
 
 - **Cap**: Cap (Monster row; cap: round, flat, bell, tall cone, umbrella,
-  wavy rim, funnel, honeycomb head, puffball, shaggy mop; pattern: plain,
+  wavy rim, funnel, honeycomb head, puffball, shaggy mop, torn and hanging,
+  a crooked point with a wide brim;
+  pattern: plain,
   spots, stripes, scales, frosted, speckled, two-tone fade, rings of
   colour), Underside (gills, pores, ridges, teeth, smooth) and Sizes (cap
   width, cap height, cap tipped back or forward).
@@ -4713,18 +4741,30 @@ mushroom maker's, so a monster and a mushroom item can match.
   size (0.15 to 3 m), stem height and width. The stem grows a longer neck
   on its own when a low cap would cover the face, the arms or a veil.
 - **Face**: eyes (round, beady, angry, sleepy, one big eye, an eye on the
-  cap, none), mouth (smile, frown, fangs, gape, stitched, none), eye size.
+  cap, sunken and burning, five sunken eyes, none), mouth (smile, frown,
+  fangs, gape, stitched, torn open and full of teeth, screaming
+  with fangs, none), eye size.
   Eyes are never too small to read: on a thin stem they stand out of it.
 - **Arms**: none, nubs, noodle arms (gilled cuffs), big fists (clubbed,
   with knuckles), twig claws (crooked root arms and fingers), little caps
-  for hands; arm length. Arms keep clear of the body, the cap, a veil and
+  for hands, thorny claws, long and heavy with clawed hands; arm length. Arms keep clear of the body, the cap, a veil and
   the ground in every move.
 - **Legs**: two, four or six; stubby (gilled cuffs), long and lanky,
-  stompers (toed), roots (knuckled, three root tips); length, thickness.
+  stompers (toed), roots (knuckled, three root tips), long and spidery (knees
+  up, standing on points); length, thickness.
 - **Extras**: ring (none, collar, skirt, net veil: a real net you see
-  through), drips (none, ink, drops), on the cap (nothing, baby
-  mushrooms that wobble, spikes, warts), glow (off, on).
-- **Colours**: Colourway (20) and Colours (cap, pattern, underside, stem,
+  through, ruff of petals), drips (none, ink, drops), on the cap (nothing, baby
+  mushrooms that wobble, spikes, warts, crown of thorns, swollen boils,
+  eyes all over),
+  thorns (none, round the stem, stem, arms and legs), growing on it (nothing,
+  a beard of feelers, shelf mushrooms, a branch through the cap), glow (off, on).
+- **Element**: what makes it a poison one. Three choices, mixed as you like:
+  - Skin: glowing veins, or mould and weeping sores.
+  - Parts: thorny creepers hanging off the cap, spores blowing off it, or
+    both; and how big.
+  - Effect: drifting spores, slime from the mouth, or both.
+  - Colours: the glow and its brightest part.
+- **Colours**: Colourway (21) and Colours (cap, pattern, underside, stem,
   limbs, hands and feet, eyes, drips, veil and ring, glow).
 - **Moves**: idle, battle idle, walk, run, rest (planted like a plain
   mushroom), sprout (an entrance: springs up from planted), cap slam, cap
@@ -4733,10 +4773,13 @@ mushroom maker's, so a monster and a mushroom item can match.
   for help, hit, guard (ducked under its cap), dodge (a hop aside), KO
   (wilts over till its cap is on the ground), victory.
 
-18 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
+24 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
 Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding
 Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother,
-Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
+Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper, Crooked Witch, Howling Crawler,
+Grave Walker, Twig Wanderer.
+Poison: **Poison Mushroom** (0.55 m tall) and what it grows into, **Thorny
+Giant** (2.8 m).
 
 Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows
@@ -4915,7 +4958,7 @@ effects are made in code (no bought art).
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
-Magic sizes, Weather, Guns, Row blast.**
+Magic sizes, Weather, Guns, Row blast, On a creature.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -5143,6 +5186,10 @@ ending of thin slivers and small shards instead of square bits. Tap
 **Clean** under its name, or press Select, to see it. The original stays
 the default. Whichever is shown, exporting writes both (the clean one is
 `blunt_heavy_clean`), and so does a game pack, so the game can use either.
+
+- On a creature: effects that stay on a living thing and go round for as
+  long as it does. **Embers** off a burning coat, for a fire monster; can be
+  **coloured** with left/right. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust
