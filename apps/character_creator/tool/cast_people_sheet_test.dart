@@ -111,8 +111,8 @@ void main() {
     }
 
     // Everybody at one scale: 2.16 m from under the feet to over a tall
-    // hat; a face 0.44 m of it.
-    const tall = 2.16, face = 0.44;
+    // hat; a face 0.5 m of it.
+    const tall = 2.16, face = 0.5;
     const small = _grid > 0;
     final per = small ? people.length : 3;
     for (var from = 0; from < people.length; from += per) {
@@ -155,7 +155,7 @@ void main() {
             : [
                 (mid, tall, 0.0, fw, 9.0),
                 (mid, tall, math.pi, fw, 9.0),
-                (head, face, 0.35, 860, 14.0),
+                (head + Vector3(0, 0.03, 0), face, 0.35, 860, 14.0),
               ];
         var at = x.toDouble();
         for (final (target, span, yaw, w, fov) in views) {

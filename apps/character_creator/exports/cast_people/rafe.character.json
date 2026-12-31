@@ -1,0 +1,46 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Rafe",
+  "body": "male",
+  "proportions": {
+    "height": 1.03,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.05,
+    "build": 1.0
+  },
+  "tweaks": {
+    "armWidth": 0.3,
+    "muscle": 0.5
+  },
+  "stubble": 1.0,
+  "hair": "low_hair_big_waves",
+  "top": "low_tank_ribbed",
+  "bottom": "low_jeans_straight",
+  "shoes": "low_shoe_moccasin",
+  "accessories": {
+    "neck": "low_neck_dog_tags",
+    "wrists": "low_wrist_bandana",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4282263064,
+    "hairLight": 4289229888,
+    "top": 4281096778,
+    "bottom": 4291327036,
+    "shoe": 4285151778,
+    "necklace": 4282000404,
+    "pendant": 4293978320,
+    "wrist": 4290262060,
+    "wrist2": 4293978320
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 33,
+    "age": 0.3,
+    "beard": "circle",
+    "moustache": true
+  }
+}
