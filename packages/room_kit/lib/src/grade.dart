@@ -1004,11 +1004,13 @@ double _padSoilAtGrid(RoomDesign d, double gx, double gz) {
   // pads' height, blended where two meet (a terraced row's steps), so it
   // never jumps.)
   var hold = 0.0, sum = 0.0, weight = 0.0;
+  double? under;
   for (final k in _padGridOf(d).at(x, z)) {
     final p = pads[k];
     if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
     final e = p.outside(d, x, z);
-    final h = p.cutOnly ? math.min(p.floor, soil) : p.floor;
+    final level = p.floor - (under ??= _underPaving(d, x, z));
+    final h = p.cutOnly ? math.min(level, soil) : level;
     final o = e - buildingApron;
     final bank = ((h - soil).abs() * 1.6 + 0.6).clamp(1.0, 10.0);
     if (o >= bank) continue;
@@ -1026,6 +1028,20 @@ double _padSoilAtGrid(RoomDesign d, double gx, double gz) {
     if (!g.isEmpty && g.outside(x, z) - gradeShoulder <= 0) return soil;
   }
   return soil + (sum / weight - soil) * hold;
+}
+
+/// How much lower than its floor a building's pad is at ([x], [z]): under
+/// its paving (AreaBuilding.paving) by the pavement's kerb, so that the
+/// paving, a kerb over the land, lies level with the floor and runs on
+/// flat into the street's; easing off over a metre past the paving.
+double _underPaving(RoomDesign d, double x, double z) {
+  if (d.streets.isEmpty) return 0;
+  final net = streetNetOf(d);
+  if (net.isEmpty || net.lotBoxes.isEmpty) return 0;
+  final t = net.paved(x, z, past: 1) - 0.05;
+  if (t >= 1) return 0;
+  final kerb = net.kerbAt(x, z);
+  return t <= 0 ? kerb : kerb * (1 - t * t * (3 - 2 * t));
 }
 
 /// How far past a building's walls its level pad reaches (metres).

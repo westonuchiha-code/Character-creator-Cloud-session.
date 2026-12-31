@@ -32,6 +32,10 @@ const buildingShadowReach = 1.5;
 /// A flat piece of shadows being put together: quads of ground, each
 /// with its corner of the picture.
 class _ShadowMesh {
+  _ShadowMesh({this.cells = 1});
+
+  /// The fewest cells a side a [patch] is cut in.
+  final int cells;
   final pos = <double>[], uvs = <double>[];
   final idx = <int>[];
 
@@ -47,6 +51,7 @@ class _ShadowMesh {
     double Function(double x, double z) y,
     Vector3 Function(Vector3 world) local,
   ) {
+    n = math.max(n, cells);
     final base = pos.length ~/ 3;
     for (var j = 0; j <= n; j++) {
       for (var i = 0; i <= n; i++) {
@@ -340,8 +345,28 @@ List<(double, double, double, double)> _buildingFeet(
 /// The dark band along the foot of building [b] of [d], following the
 /// ground round it (`<id>_shadow`, room space).
 RoomPart? _buildingShadow(RoomDesign d, AreaBuilding b) {
-  double y(double x, double z) => groundHeight(d, x, z) + shadowLift;
-  final out = _ShadowMesh();
+  // (On its paving: cut finer, to lie on it out to its edge and over
+  // that; under the wall, as high as just inside the wall's face.)
+  final paved = b.paving > 0 && d.streets.isNotEmpty;
+  double y(double x, double z) {
+    const under = 0.15, e = 0.01;
+    if (paved) {
+      double deep(double x, double z) => buildingInsideAny(d, b, x, z);
+      final at = deep(x, z) - under;
+      if (at > 0) {
+        final gx = deep(x + e, z) - deep(x - e, z);
+        final gz = deep(x, z + e) - deep(x, z - e);
+        final l = math.sqrt(gx * gx + gz * gz);
+        if (l > 1e-9) {
+          x -= gx / l * at;
+          z -= gz / l * at;
+        }
+      }
+    }
+    return groundHeight(d, x, z) + shadowLift;
+  }
+
+  final out = _ShadowMesh(cells: paved ? 7 : 1);
   // (The picture's contact blot: its middle at the wall, its rim out.)
   const e = 0.5 / shadowSize;
   const mid = (0.5, 0.25), rimU = (1 - e, 0.25), rimV = (0.5, e / 2);
