@@ -16,6 +16,7 @@ import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:character_kit/realistic.dart' show RealisticDesign;
+import 'package:export_assets/people.dart';
 import 'package:export_assets/town_2.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,11 @@ const views = {
   'nook': ((-47.0, 56.5), (-52.0, 48.0)),
   'behind': ((-8.0, 111.0), (-17.0, 113.5)),
   'down': ((34.0, 91.0), (20.0, 50.0)),
+  'sleeper': ((-2.4, 113.6), (-0.6, 121.0)),
+  'hall_door': ((21.6, 107.4), (28.0, 105.2)),
+  'healer': ((14.6, 24.6), (20.4, 29.2)),
+  'pond_side': ((-15.6, 39.6), (-21.6, 36.0)),
+  'far_side': ((-53.2, 40.6), (-49.6, 35.6)),
   'round': ((-6.5, 53.0), (26.0, 92.0)),
 };
 
@@ -172,6 +178,30 @@ void main() {
       name: 'walker',
     )).node;
     hangArms(walker, 9);
+    // Those who are there, each at their own mark.
+    final there = <Node>[];
+    for (final (i, name) in town2Folk.indexed) {
+      final model = await loadGltfModel(
+        realisticGlbJob((
+          people[name]!().toJson(),
+          [i == 0 ? 'sleep' : peopleMoves[name]!.elementAt(1)],
+          false,
+          1024,
+        )),
+        name: name,
+      );
+      Animator(model.animations)
+        ..play(model.animations.keys.first, fade: 0)
+        ..update(1);
+      final m = d.marks.where((m) => m.kind == MarkKind.npc).elementAt(i);
+      model.node
+        ..rotation = Quaternion.axisAngle(
+          Vector3(0, 1, 0),
+          m.facing * math.pi / 180,
+        )
+        ..position = Vector3(m.x, ground(m.x, m.z), m.z);
+      there.add(model.node);
+    }
     final look = lightingLooks.firstWhere((l) => l.id == _look);
     for (final MapEntry(key: name, value: (from, to)) in views.entries) {
       if (!wanted(name)) continue;
@@ -218,6 +248,7 @@ void main() {
         math.atan2(fx, fz),
       );
       s.root.add(walker);
+      there.forEach(s.root.add);
       final v = (aim - eye).normalized();
       final c = Camera(
         yaw: math.atan2(-v.x, -v.z),
@@ -235,6 +266,7 @@ void main() {
       );
       await save(await rec.endRecording().toImage(1280, 960), '${name}_$_look');
       s.root.children.remove(root);
+      there.forEach(s.root.children.remove);
     }
   }, timeout: const Timeout(Duration(minutes: 9)));
 }

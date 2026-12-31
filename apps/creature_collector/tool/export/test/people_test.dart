@@ -7,13 +7,29 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:engine3d/engine3d.dart';
 import 'package:export_assets/insides.dart';
 import 'package:export_assets/people.dart';
 import 'package:export_assets/road.dart';
+import 'package:export_assets/town_2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
 const _glb = String.fromEnvironment('GLB');
+
+double tall(Uint8List glb) {
+  var top = 0.0;
+  final j = glbJson(glb);
+  for (final m in (j['meshes']! as List).cast<Map>()) {
+    for (final p in (m['primitives'] as List).cast<Map>()) {
+      final a =
+          (j['accessors']! as List)[(p['attributes'] as Map)['POSITION'] as int]
+              as Map;
+      top = math.max(top, ((a['max'] as List)[1] as num).toDouble());
+    }
+  }
+  return top;
+}
 
 void main() {
   test("the rival's sister fits her chair and table", () {
@@ -80,21 +96,6 @@ void main() {
   });
 
   test('the two on the road: true size, their own moves, told apart', () {
-    double tall(Uint8List glb) {
-      var top = 0.0;
-      final j = glbJson(glb);
-      for (final m in (j['meshes']! as List).cast<Map>()) {
-        for (final p in (m['primitives'] as List).cast<Map>()) {
-          final a =
-              (j['accessors']! as List)[(p['attributes'] as Map)['POSITION']
-                      as int]
-                  as Map;
-          top = math.max(top, ((a['max'] as List)[1] as num).toDouble());
-        }
-      }
-      return top;
-    }
-
     for (final (name, low, high) in const [
       ('road_walker', 1.7, 1.9),
       ('road_jumper', 1.48, 1.65),
@@ -111,6 +112,62 @@ void main() {
       ], unorderedEquals(peopleMoves[name]!));
       expect(tall(file), inInclusiveRange(low, high), reason: name);
     }
+  });
+
+  test(
+    'the second town: true size, their own moves, made of what is there',
+    () {
+      for (final (i, name) in town2Folk.indexed) {
+        final d = people[name]!();
+        for (final v in d.clothes.values) {
+          expect(v, isNot(contains('skirt')), reason: name);
+          expect(v, isNot(contains('dress')), reason: name);
+        }
+        final file = realisticGlbJob((
+          d.toJson(),
+          peopleMoves[name]!,
+          false,
+          256,
+        ));
+        expect([
+          for (final a in (glbJson(file)['animations']! as List).cast<Map>())
+            (a['extras']! as Map)['moveId'],
+        ], unorderedEquals(peopleMoves[name]!));
+        expect(tall(file), inInclusiveRange(1.5, 2.05), reason: name);
+        expect(town2People.length, greaterThan(i));
+      }
+    },
+  );
+
+  test('the old man asleep lies right across the road', () async {
+    final m = await loadGltfModel(
+      realisticGlbJob((oldSleeper().toJson(), const ['sleep'], false, 256)),
+      name: 'sleeper',
+    );
+    Animator(m.animations)
+      ..play(m.animations.keys.first, fade: 0)
+      ..update(1);
+    final at = <String, Vector3>{};
+    m.node.visit(Matrix4.identity(), (n, w) {
+      at[n.name] = w.transformed3(Vector3.zero());
+    });
+    final (x, u, facing) = town2People.first;
+    // (Facing 0: his own x is the road's width.)
+    expect(facing % 180, 0);
+    final (head, foot) = (at['head_top']!, at['footL']!);
+    expect(foot.x - head.x, greaterThan(1.25));
+    expect((foot.z - head.z).abs(), lessThan(0.3));
+    expect(head.y, lessThan(0.45));
+    // Neither side leaves room for a body.
+    var left = 0.0, right = 0.0;
+    while (insideTown2(x - left, u) > 0) {
+      left += 0.05;
+    }
+    while (insideTown2(x + right, u) > 0) {
+      right += 0.05;
+    }
+    expect(left + head.x, lessThan(0.6));
+    expect(right - foot.x, lessThan(0.6));
   });
 
   if (_glb.isNotEmpty) {

@@ -136,42 +136,49 @@ const town2SmallTrees = [(-17.0, 113.5), (-52.0, 49.0)];
 /// The woods all round, closed past the three ways out, each stretch with
 /// the open ground on its right.
 const town2Woods = <String, List<(double, double)>>{
-  'woods_west': [
-    (-57, -3), (-57, 14), (-58, 30), (-57, 45), (-53.3, 47.6), (-53.3, 50.4), //
-    (-57, 53), (-70, 54), (-84, 58), (-92, 70), (-93, 92), (-86, 97), //
-    (-78, 92), (-77, 78), (-71, 68), (-57, 67),
-  ],
   'woods_north': [
-    (-57, 67), (-57, 90), (-56, 111), (-48, 120), (-32, 122), (-20, 120), //
-    (-18.2, 114.8), (-15.6, 114.8), (-13, 118), (-5, 118), (-1.8, 121), //
+    (-57, 67.5), (-57, 90), (-56, 111), (-48, 120), (-32, 122), (-20, 120), //
+    (-18.2, 114.8), (-15.6, 114.8), (-13, 118), (-5, 118), (-1.5, 121), //
     (-3, 128), (-5, 136), (-7, 146), (1, 157), (14, 165), (33, 166), //
     (39, 157), (33, 148), (20, 146), (10, 139),
   ],
+  // (A line turns every corner itself and runs 3 m past the next one's
+  // start on the straight: a line's ends fall away, and at a corner that
+  // was a gap.)
   'woods_east': [
-    (10, 139), (3.4, 130), (1.0, 121), (5, 120), (14, 125), (30, 127), //
+    (10, 139), (3.4, 130), (0.7, 121), (5, 120), (14, 125), (30, 127), //
     (47, 127), (56, 119), (57, 100), (57, 74), (56, 50), (57, 25), (57, -3), //
+    (24, -7), (20, -7),
   ],
   'woods_south': [
-    (57, -3), (24, -7), (9, -7), (6, -18), (-3, -28), (-15, -34), (-33, -35), //
+    (23.5, -7), (9, -7), (6, -18), (-3, -28), (-15, -34), (-33, -35), //
     (-39, -25), (-33, -16), (-17, -14), (-10, -7), (-24, -7), (-57, -3), //
+    (-57, 14), (-58, 30), (-57, 45), (-53.3, 47.6), (-53.3, 50.4), //
+    (-57, 53), (-62, 53.4),
+  ],
+  'woods_west': [
+    (-58.5, 53.1), (-70, 54), (-84, 58), (-92, 70), (-93, 92), (-86, 97), //
+    (-78, 92), (-77, 78), (-71, 68), (-57, 67), (-57, 71),
   ],
 };
 
-/// The wood in the middle of the town and the pines from the nook's gap to
-/// the pond: both walked round, never into (closed; open ground outside).
+/// The wood in the middle of the town, the pines from the nook's gap to
+/// the pond, and those from the pond's other end over the bank: walked
+/// round, never into (closed; open ground outside). Each at least twice
+/// as thick as a wall of pines is deep, or its back shows on the far side.
 final town2Copses = <String, List<(double, double)>>{
   'wood': [
-    (-19, 71), (-15.5, 78), (-15, 90), (-15.5, 101), (-15.6, 112.2), //
-    (-18.2, 112.2), (-21, 106), (-30, 106), (-38, 103), (-41, 94), (-41, 82), //
-    (-38, 73), (-29, 70), (-19, 71),
+    (-19, 71), (-15.5, 78), (-15, 90), (-14.5, 101), (-13.4, 107), //
+    (-13.4, 112.2), (-21.4, 112.2), (-24, 106), (-30, 106), (-38, 103), //
+    (-41, 94), (-41, 82), (-38, 73), (-29, 70), (-19, 71),
   ],
   'nook_pines': [
-    (-50.7, 47.6), (-46, 46), (-43.8, 42), (-43.4, 38), (-41, 38), (-41.2, 43), (-42.6, 49), //
-    (-50.7, 50.4), (-50.7, 47.6),
+    (-50.7, 43), (-46.5, 42), (-43.8, 38), (-39.4, 41), (-41, 49), //
+    (-50.7, 50.4), (-50.7, 43),
   ],
-  // (From the pond's other end over the bank.)
   'nook_end': [
-    (-42.4, 22.6), (-42.4, 29.2), (-45, 29.6), (-45, 22.6), (-42.4, 22.6), //
+    (-41.8, 21.6), (-41.8, 29.2), (-49.4, 29.6), (-49.4, 21.6), //
+    (-41.8, 21.6),
   ],
 };
 
@@ -285,7 +292,7 @@ double town2Land(double x, double u) {
 /// The six people outdoors: where and which way (0: back towards the way
 /// in). The first lies across the road north.
 const town2People = [
-  (-0.4, 121.0, 270),
+  (-0.4, 121.0, 0),
   (-5.2, 114.5, 90),
   (27.0, 105.6, 270),
   (-21.0, 36.5, 270),
@@ -400,6 +407,15 @@ RoomDesign secondTown() {
   for (final w in town2Ways) {
     for (var i = 0; i < 2; i++) {
       stroke(w.line, w.wide / 2 + 0.4, 9, w.ground);
+    }
+  }
+  // (The cobbles run out unevenly into the earth at the street's ends.)
+  for (final (x, u) in const [(-3.2, 111.4), (-4.3, 18.4)]) {
+    for (var i = 0; i < 3; i++) {
+      dab(x, u, 2.1, 10, _stone);
+    }
+    for (var i = 0; i < 5; i++) {
+      dab(x + jitter(1.4), u + jitter(1.8), 0.9, 6, _stone);
     }
   }
   for (var i = 0; i < 5; i++) {
@@ -532,7 +548,14 @@ RoomDesign secondTown() {
       final way = turn ?? rnd.nextInt(4);
       final (w, deep) = way.isEven ? (kind.w, kind.d) : (kind.d, kind.w);
       final half = math.min(w, deep) / 4;
-      if (offWays(ox, ou) < half + off ||
+      // (Its low boughs never over a road, nor in the eye of a camera
+      // behind somebody walking it.)
+      final clear = switch (type) {
+        'ntdPineBroad' => math.max(off, 3.8),
+        'ntdPineTall' || 'ntdPineLean' => math.max(off, 2.4),
+        _ => off,
+      };
+      if (offWays(ox, ou) < half + clear ||
           offBanks(ox, ou, lane) < half + bank ||
           insideTown2(ox, ou) < wood ||
           offCopses(ox, ou) < wood) {
@@ -615,7 +638,7 @@ RoomDesign secondTown() {
     (26.0, 66.0), (20.0, 82.0), (23.0, 104.0), (22.0, 119.0), (51.0, 104.0), //
     (22.0, 9.0), (28.0, 13.0), (-22.0, 9.0), (-28.0, 13.0), (41.0, 9.0), //
     (-41.0, 8.0), (-21.0, 27.5), (12.0, 12.0), (-15.0, 66.5), (-27.0, 52.0), //
-    (-33.0, 66.0), (-34.0, 49.0), (20.0, 44.5), (13.0, 85.0), (12.0, 116.0), //
+    (-34.0, 49.0), (20.0, 44.5), (13.0, 85.0), (12.0, 116.0), //
   ].indexed) {
     put(
       const [
@@ -646,34 +669,6 @@ RoomDesign secondTown() {
     );
   }
 
-  // ---- The edge of the woods, uneven, a dead tree here and there.
-  for (final line in [...town2Woods.values, ...town2Copses.values]) {
-    for (var k = 0; k + 1 < line.length; k++) {
-      final (ax, au) = line[k];
-      final (bx, bu) = line[k + 1];
-      final len = math.sqrt((bx - ax) * (bx - ax) + (bu - au) * (bu - au));
-      if (len < 2) continue;
-      // (Onto the open ground: right of the way it is drawn.)
-      final ix = (bu - au) / len, iu = -(bx - ax) / len;
-      for (var s = 1.0; s < len; s += 4.2) {
-        final out = 1.4 + rnd.nextDouble() * rnd.nextDouble() * 4;
-        put(
-          switch (rnd.nextInt(12)) {
-            0 => 'ntdDeadClaw',
-            1 => 'ntdDeadForked',
-            2 => 'ntdDeadLean',
-            3 || 4 => 'ntdPineLean',
-            < 9 => 'ntdPineBroad',
-            _ => 'ntdPineTall',
-          },
-          ax + (bx - ax) * s / len + ix * out,
-          au + (bu - au) * s / len + iu * out,
-          spread: 1,
-          off: 1,
-        );
-      }
-    }
-  }
   // The tall grass, both sides of the road west, higher the farther on.
   final west = [
     town2Ways.firstWhere((w) => w.id == 'road_west'),
@@ -702,6 +697,37 @@ RoomDesign secondTown() {
       }
     }
   }
+  // ---- The edge of the woods, uneven, a dead tree here and there.
+  for (final line in [...town2Woods.values, ...town2Copses.values]) {
+    for (var k = 0; k + 1 < line.length; k++) {
+      final (ax, au) = line[k];
+      final (bx, bu) = line[k + 1];
+      final len = math.sqrt((bx - ax) * (bx - ax) + (bu - au) * (bu - au));
+      if (len < 2) continue;
+      // (Onto the open ground: right of the way it is drawn.)
+      final ix = (bu - au) / len, iu = -(bx - ax) / len;
+      for (var s = 1.0; s < len; s += 4.2) {
+        // (Along the road west close in: the tall grass has the rest.)
+        final grassy = ax < -56 && bx < -56 && au > 50;
+        final out =
+            1.4 + rnd.nextDouble() * rnd.nextDouble() * (grassy ? 0.4 : 4);
+        put(
+          switch (rnd.nextInt(12)) {
+            0 => 'ntdDeadClaw',
+            1 => 'ntdDeadForked',
+            2 => 'ntdDeadLean',
+            3 || 4 => 'ntdPineLean',
+            < 9 => 'ntdPineBroad',
+            _ => 'ntdPineTall',
+          },
+          ax + (bx - ax) * s / len + ix * out,
+          au + (bu - au) * s / len + iu * out,
+          spread: 1,
+          off: 1,
+        );
+      }
+    }
+  }
   for (final (x, u) in const [
     (-30.0, 6.0), (-34.0, 6.0), (30.0, 6.0), (34.0, 6.0), (34.0, 10.0), //
     (36.0, 56.0), (32.0, 78.0), (36.0, 78.0), (48.0, 40.0), (-26.0, 48.0), //
@@ -714,12 +740,18 @@ RoomDesign secondTown() {
   for (final (at, from) in [(lowBank, -52.0), (hallBank, 27.0)]) {
     for (var x = from; x <= 52; x += 3.4) {
       if (at == lowBank && (x - town2BankUp).abs() < town2BankGap + 3) continue;
+      // (At its foot only what is walked through: a rock there can shut
+      // somebody who jumps down in against the bank.)
       final foot = rnd.nextInt(3) != 0;
-      put(
-        const [
+      final kinds = [
+        for (final t in const [
           'ntFern', 'ntRockMossy', 'ntFern', 'ntBushWide', 'ntRockSmall', //
           'ntGrassTuft', 'ntfStump',
-        ][rnd.nextInt(7)],
+        ])
+          if (!foot || objectSolids(roomObjectType(t)!).isEmpty) t,
+      ];
+      put(
+        kinds[rnd.nextInt(kinds.length)],
         x + jitter(1),
         at(x) + (foot ? -0.9 : 3.2 + rnd.nextDouble()),
         bank: 0,

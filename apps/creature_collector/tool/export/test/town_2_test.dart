@@ -125,10 +125,11 @@ void main() {
       }
     }
   }
-  // The old man, right across the road.
+  // The old man, right across the road (as long as he lies asleep: see
+  // people_test.dart).
   final (manX, manU, _) = town2People.first;
-  final (ma, mu) = inTown2(manX - 0.9, manU - 0.25);
-  final (mb, mv) = inTown2(manX + 0.9, manU + 0.25);
+  final (ma, mu) = inTown2(manX - 0.7, manU - 0.25);
+  final (mb, mv) = inTown2(manX + 0.7, manU + 0.25);
   shut['north'] = touching([(ma, mu), (mb, mu), (mb, mv), (ma, mv)]);
 
   bool open(int c) {
@@ -196,6 +197,9 @@ void main() {
     expect(fixed.buildings.length, d.buildings.length);
     expect(fixed.objects.length, d.objects.length);
     expect(fixed.linings.length, d.linings.length);
+    for (final l in [...town2Woods.values, ...town2Copses.values]) {
+      expect(l.length, lessThanOrEqualTo(RoomLining.maxPoints));
+    }
     expect(fixed.paths.length, d.paths.length);
     expect(markNames(d.marks), [
       'start_0', 'start_1', 'start_2', 'exit_0', 'exit_1', 'exit_2', //

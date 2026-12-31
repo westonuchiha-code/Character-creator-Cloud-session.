@@ -50,14 +50,20 @@ The second writes `assets/exports/town_2.glb` (not in git) and its pictures
 | `start_0`, `exit_0` | the way in, to and from the first road |
 | `start_1`, `exit_1` | the road west |
 | `start_2`, `exit_2` | the road north; a game keeps it shut with `npc_0` |
-| `npc_0` | the old man, across the road where the pines leave 3 m |
-| `npc_1` to `npc_5` | beside the road; at the hall's door; by the pond; on its far side, past a small tree; by the healing house |
+| `npc_0` | the old man (`town2_sleeper`), asleep across the road where the pines leave 2.2 m; he faces 0 so that he lies across it |
+| `npc_1` | his granddaughter (`town2_kin`), beside the road |
+| `npc_2` | at the hall's door (`town2_hall`) |
+| `npc_3` | watching the pond (`town2_pond`) |
+| `npc_4` | on the pond's far side, past a small tree (`town2_far_side`) |
+| `npc_5` | by the healing house (`town2_healer`) |
 | the only two `ntTreePine` | the small trees: solid until a game takes them away |
 | doors `door` of `heal`, `store`, `ochre`, `plum`, `hall` | each with its room's name; the hall's stays shut |
 
 The small tree on the way behind the wood shuts a short way only: the same
 path is open from the road west.
 
-Still to do: the six people, the insides (one at a time), and polish: a flat
-dark patch shows low in the pine wall in a few places close by (the nook, over
-the pond), and the grass along the road west is thin past the first stretch.
+The six are in `tool/export/lib/people.dart` (`town2Folk`, in the marks'
+order), each with only the moves they need (`peopleMoves`); their files:
+`flutter test test/people_test.dart --dart-define=GLB=../../assets/exports`.
+
+Still to do: the insides, one at a time.

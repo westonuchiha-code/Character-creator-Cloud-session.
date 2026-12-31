@@ -780,7 +780,7 @@ final healBlock = TownBlock(
   deep: 9,
 );
 
-const _hallWall = 0xFF4A4C50, _hallRoof = 0xFF34343A;
+const _hallWall = 0xFF565A5E, _hallRoof = 0xFF34343A;
 
 /// The big hall: concrete gone dark, a tower like a silo, not one light.
 /// Its doors stay shut till the end.
@@ -794,7 +794,7 @@ final hallBlock = TownBlock(
       storey: 4.4,
       ground: GroundFloor.entrance,
       roofFinish: RoofFinish.metal,
-      wall: WallFinish.cast,
+      wall: WallFinish.stucco,
       arches: true,
       colour: _hallWall,
       roofColour: _hallRoof,
@@ -810,7 +810,7 @@ final hallBlock = TownBlock(
               depth: 16,
               floors: 4,
               form: BuildingForm.tower,
-              wall: WallFinish.cast,
+              wall: WallFinish.stucco,
               colour: _hallWall,
               roofColour: _hallRoof,
               clutter: true,

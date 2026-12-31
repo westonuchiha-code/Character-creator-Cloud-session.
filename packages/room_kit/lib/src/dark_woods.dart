@@ -491,16 +491,70 @@ void _dwPineWall(
     final crown = foot + Vector3(0, tall * 0.8, 0);
     _dwLimb(n, [foot, crown], [0.07 * s, 0], 3, _dwBarkDark);
   });
-  n.done();
 
   // The wood behind them, one dark mass, its top ragged and never seen
   // but between crowns.
+  // (How much of it stands at a point: a run's own ends fall away over
+  // their last 2 m.)
+  double falls(int j) {
+    final end = math.min(capStart ? j : 9, capEnd ? p.length - 1 - j : 9);
+    return end == 0 ? 0.4 : (end == 1 ? 0.75 : 1.0);
+  }
+
+  // (Its face is trees too, wherever a gap in front shows it: low boughs
+  // hung one over another from the ground to its top, each its own size
+  // and way, and young tops standing up along its edge.)
+  row(0.2, 0.62, (m, arc) {
+    var j = 0;
+    while (j + 2 < p.length && p[j + 1].arc < arc) {
+      j++;
+    }
+    final t = (arc - p[j].arc) / math.max(1e-6, p[j + 1].arc - p[j].arc);
+    final fall = falls(j) + (falls(j + 1) - falls(j)) * t;
+    const tiers = 7;
+    for (var i = 0; i <= tiers; i++) {
+      double h(int v) => _flHash(m * 16 + i, seed * 7 + 90 + v);
+      final top = i == tiers;
+      final y = (0.5 + (4.9 / (tiers - 1)) * math.min(i, tiers - 1)) * s * fall;
+      // (Just before the mass at that height, see [_dwWood].)
+      final deep =
+          1.45 +
+          (y < 3.2 * s ? 0.1 * y / s : 0.32 + 0.2 * (y / s - 3.2)) * fall;
+      final (x, g, z, fx, fz) = stand(arc, deep, 0.5 * h(1) - 0.25);
+      final ax = -fz, az = fx;
+      Vector3 at(double along, double up, double out) =>
+          Vector3(x + ax * along + fx * out, g + up, z + az * along + fz * out);
+      final wide = (0.42 + 0.4 * h(2)) * s;
+      final c = h(3) < 0.3
+          ? _dwNeedle
+          : (h(3) < 0.75 ? _dwNeedleDark : _dwShade);
+      final (a, b, tip) = top
+          ? (
+              at(-wide, y - 0.8 * s, 0.05),
+              at(wide, y - 0.8 * s, 0.05),
+              at(0.5 * h(4) - 0.25, y + (0.6 + 1.9 * h(5)) * s * fall, -0.2),
+            )
+          : (
+              at(wide * 0.7, y + 0.55 * s * fall, -0.02),
+              at(-wide * 0.7, y + (0.35 + 0.4 * h(5)) * s * fall, -0.02),
+              at(
+                0.9 * h(4) - 0.45,
+                math.max(0.02, y - (0.45 + 0.75 * h(6)) * s),
+                0.2 + 0.25 * h(7),
+              ),
+            );
+      // (Its face to the road.)
+      final face = (b - a).cross(tip - a);
+      final (q, r) = face.x * fx + face.z * fz >= 0 ? (a, b) : (b, a);
+      n.tri(q, r, tip, c, tex: 'nt_needle', ub: (0, 1), uc: (1, 0));
+    }
+  });
+  n.done();
+
   Vector3 at(int j, int r) {
     final q = p[j];
     final (d0, y, rag) = _dwWood[r];
-    // (A run's own ends: the wood falls away over its last 2 m.)
-    final end = math.min(capStart ? j : 9, capEnd ? p.length - 1 - j : 9);
-    final fall = end == 0 ? 0.4 : (end == 1 ? 0.75 : 1.0);
+    final fall = falls(j);
     final d = 1.45 + (d0 - 1.45) * fall;
     final top = rag * (1.6 * _flHash(q.i, 31 + seed * 13) - 0.4);
     return Vector3(
