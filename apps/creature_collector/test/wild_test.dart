@@ -120,7 +120,7 @@ void main() {
     final m = Monster('waterCrab', 5)..hp = 3;
     final b = Battle(m, Monster('fireCat', 2), seed: 4, wild: true);
     final out = b.give(items['potion']!, m);
-    expect((out[1] as Healed).hpNow, min(23, m.maxHp));
+    expect((out[1] as Treated).hpNow, min(23, m.maxHp));
     expect(out.length, greaterThan(2));
   });
 

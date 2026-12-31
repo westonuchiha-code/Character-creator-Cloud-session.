@@ -328,6 +328,12 @@ class BattleView {
         case Healed():
           _bars(h);
           told(battle, h).forEach(tell);
+        case Treated():
+          if (identical(h.monster, battle.monster(h.side))) {
+            if (h.by > 0) _bars(Healed(h.side, h.by, h.hpNow));
+            if (h.rid != null) _wait(0, start: () => _status[h.side] = null);
+          }
+          told(battle, h).forEach(tell);
         case Shifted():
           _wait(
             0.35,

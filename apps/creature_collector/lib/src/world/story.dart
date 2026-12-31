@@ -58,10 +58,9 @@ const youSendOut = 'Go, {out}!';
 const allDown = ['{you} has no monster left to fight with!'];
 const backHome = ['Home again. Your monsters are well rested.'];
 const wellRested = ['Your monsters are well rested.'];
-const potionStored = [
-  'One thing is in storage: a Potion.',
-  'You took the Potion.',
-];
+const potionStored = ['One thing is in storage: a Potion.'];
+const potionTaken = ['You took the Potion.'];
+const bagFull = ['Your bag is full.'];
 const toStorage = ['Six are with you already. {wild} went to storage.'];
 const youWon = ['You beat {rival}!'];
 const youLost = ['{rival} won the fight.'];

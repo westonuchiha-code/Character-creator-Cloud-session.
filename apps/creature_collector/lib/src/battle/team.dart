@@ -1,7 +1,10 @@
 /// What you have with you: your monsters, and the bag. Pure Dart.
 library;
 
+import 'dart:math' as math;
+
 import 'monsters.dart';
+import 'moves.dart';
 
 /// A thing in the bag, one row each.
 class Item {
@@ -10,6 +13,8 @@ class Item {
     this.about, {
     this.price = 0,
     this.heals = 0,
+    this.cures = const {},
+    this.revives = false,
     this.ball,
   });
   final String name, about;
@@ -17,6 +22,42 @@ class Item {
 
   /// Health it gives back.
   final int heals;
+
+  /// More than any has: all of it.
+  static const all = 9999;
+
+  /// What it rids a monster of.
+  final Set<Status> cures;
+
+  /// It brings back one that is down, with half its health (and does nothing
+  /// for any other).
+  final bool revives;
+
+  bool get medicine => heals > 0 || cures.isNotEmpty || revives;
+
+  /// Whether it would do anything for [m].
+  bool helps(Monster m) => revives
+      ? !m.up
+      : m.up && (heals > 0 && m.hp < m.maxHp || cures.contains(m.status));
+
+  /// Does it: how much health that gave, and what it is rid of.
+  ({int by, Status? rid}) treat(Monster m) {
+    assert(helps(m));
+    final to = revives ? math.max(1, m.maxHp ~/ 2) : m.hp + heals;
+    final by = math.min(m.maxHp, to) - m.hp;
+    final rid = revives || cures.contains(m.status) ? m.status : null;
+    m.hp += by;
+    if (rid != null) m.status = null;
+    return (by: by, rid: rid);
+  }
+
+  /// What is said of it.
+  String did(Monster m, int by, Status? rid) => revives
+      ? '${m.name} is back on its feet!'
+      : [
+          if (by > 0) '${m.name} got $by health back.',
+          if (rid != null) '${m.name} is no longer ${rid.label}.',
+        ].join(' ');
 
   /// What it catches with (null: nothing).
   final Ball? ball;
@@ -57,7 +98,74 @@ const items = <String, Item>{
     price: 300,
     heals: 20, //
   ),
+  'betterPotion': Item(
+    'Better Potion',
+    'Gives a monster 50 health.',
+    price: 700,
+    heals: 50, //
+  ),
+  'bestPotion': Item(
+    'Best Potion',
+    'Gives a monster 200 health.',
+    price: 1200,
+    heals: 200, //
+  ),
+  'fullPotion': Item(
+    'Full Potion',
+    'Gives a monster all its health.',
+    price: 2500,
+    heals: Item.all, //
+  ),
+  'reviver': Item(
+    'Reviver',
+    'Brings back one that has fainted.',
+    price: 1500,
+    revives: true, //
+  ),
+  'antidote': Item(
+    'Antidote',
+    'Cures poison.',
+    price: 100,
+    cures: {Status.poisoned}, //
+  ),
+  'paralysisCure': Item(
+    'Paralysis Cure',
+    'Cures paralysis.',
+    price: 200,
+    cures: {Status.paralysed}, //
+  ),
+  'sleepCure': Item(
+    'Sleep Cure',
+    'Wakes a monster up.',
+    price: 250,
+    cures: {Status.asleep}, //
+  ),
+  'burnCure': Item(
+    'Burn Cure',
+    'Cures a burn.',
+    price: 250,
+    cures: {Status.burned}, //
+  ),
+  'freezeCure': Item(
+    'Freeze Cure',
+    'Thaws a monster out.',
+    price: 250,
+    cures: {Status.frozen}, //
+  ),
+  'fullCure': Item(
+    'Full Cure',
+    'Cures whatever ails a monster.',
+    price: 600,
+    cures: {
+      Status.poisoned, Status.paralysed, Status.asleep, Status.burned, //
+      Status.frozen,
+    },
+  ),
 };
+
+/// Money as it is written: '$3,000'.
+String dollars(int n) =>
+    '\$${'$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',')}';
 
 class Team {
   /// Six with you; more go to storage.
@@ -90,8 +198,9 @@ class Team {
     return true;
   }
 
-  void take(String item) {
-    final now = bag[item]! - 1;
+  void take(String item, [int n = 1]) {
+    final now = bag[item]! - n;
+    assert(now >= 0);
     now == 0 ? bag.remove(item) : bag[item] = now;
   }
 

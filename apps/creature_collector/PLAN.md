@@ -60,6 +60,13 @@ speaks.
    team or the people goes in there, and `test/save_test.dart` saves, closes and
    opens at every step of the story.
 
+11. The bag. **Done.** In your own menu: twenty kinds, 99 of each, Use or Toss
+   (as many as you say), and your money. In a fight what you pick is used, not
+   thrown away, as in the old game, and you say on whom. The medicines are rows
+   in `items` (`battle/team.dart`); how lists look, in a fight or out of it, is
+   one piece (`Hud._list`). Not in: what restores a move's uses (how much is not
+   settled).
+
 Later, not now: other Wardens, the gym, shop, healing, storage, the team's
 order outside a fight.
 

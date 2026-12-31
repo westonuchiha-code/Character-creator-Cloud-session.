@@ -110,6 +110,22 @@ class Given extends Happening {
   final Item item;
 }
 
+/// What that did for [monster].
+class Treated extends Happening {
+  const Treated(
+    super.side,
+    this.monster,
+    this.item,
+    this.by,
+    this.hpNow,
+    this.rid,
+  );
+  final Monster monster;
+  final Item item;
+  final int by, hpNow;
+  final Status? rid;
+}
+
 /// Another of [side]'s in its place.
 class Sent extends Happening {
   const Sent(super.side, this.back, this.out);
@@ -265,14 +281,13 @@ class Battle {
     ]);
   }
 
-  /// A potion for [m], in the fight or not.
+  /// A medicine for [m], whether it is out or not.
   List<Happening> give(Item item, Monster m) {
-    assert(!over && !mustSend && m.up);
-    final by = min(item.heals, m.maxHp - m.hp);
-    m.hp += by;
+    assert(!over && !mustSend);
+    final (:by, :rid) = item.treat(m);
     return _theirGo([
       Given(Side.mine, item),
-      if (identical(m, monster(Side.mine))) Healed(Side.mine, by, m.hp),
+      Treated(Side.mine, m, item, by, m.hp, rid),
     ]);
   }
 

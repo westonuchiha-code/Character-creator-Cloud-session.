@@ -48,6 +48,12 @@ class Spell extends Do {
   final String name;
 }
 
+/// Says how many.
+class HowMany extends Do {
+  HowMany(this.n);
+  final int n;
+}
+
 /// Opens your own menu.
 class OpenMenu extends Do {}
 
@@ -108,6 +114,17 @@ class Player {
       return const Asked();
     }
     switch (now) {
+      case HowMany():
+        final b = w.box;
+        if (b is! Counting) {
+          _next();
+          break;
+        }
+        if ((_pause += dt) < 0.4) break;
+        _pause = 0;
+        if (b.n == now.n) return _press();
+        _pressed = true;
+        return Asked(z: b.n < now.n ? -1 : 1);
       case OpenMenu():
         if (w.box != null) {
           _next();
@@ -263,7 +280,7 @@ class Fighter {
       return const Asked(use: true);
     }
     _pause = 0.35;
-    if (b.picking == Picking.monster || b.picking == Picking.item) {
+    if (b.lists) {
       return Asked(z: to > b.chosen ? 1 : -1);
     }
     return to % 2 != b.chosen % 2

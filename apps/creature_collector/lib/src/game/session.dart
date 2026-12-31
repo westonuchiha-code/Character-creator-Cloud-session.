@@ -8,6 +8,7 @@ import 'dart:ui' show Size;
 import 'package:engine3d/engine3d.dart' show Camera, Scene;
 
 import '../battle/battle.dart';
+import '../battle/team.dart' show dollars;
 import '../scene/battle_camera.dart' show Part;
 import '../scene/battle_view.dart';
 import '../scene/walk_camera.dart' show wrap;
@@ -78,7 +79,7 @@ class Session {
           if (b.won == Side.mine) ...[
             '${world.story.you} beat ${p.name}!',
             '${p.name}: ${p.beatenSays}',
-            '${world.story.you} got \$${p.prize} for winning!',
+            '${world.story.you} got ${dollars(p.prize)} for winning!',
           ],
         ] else if (!f.wild)
           for (final l in b.won == Side.mine ? youWon : youLost) world.named(l),
@@ -127,7 +128,7 @@ class Session {
       _heldFor += dt;
       // After a moment, over and over.
       again =
-          (asked is SettingClock || asked is Spelling) &&
+          (asked is SettingClock || asked is Spelling || asked is Counting) &&
           _heldFor > 0.4 &&
           (before / 0.07).floor() != (_heldFor / 0.07).floor();
     } else {

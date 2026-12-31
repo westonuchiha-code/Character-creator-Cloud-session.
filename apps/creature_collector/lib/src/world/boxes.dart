@@ -56,6 +56,34 @@ class Choosing extends Box {
   void move(int by) => chosen = (chosen + by) % choices.length;
 }
 
+/// One row of a list: what, and how much of it; [dull]: of no use now.
+typedef Entry = ({String what, String much, bool dull});
+
+/// A longer list to pick from, and what is told of the row the hand is on.
+class Listing extends Choosing {
+  Listing(
+    this.rows,
+    this.tells,
+    void Function(int) then, {
+    super.chosen,
+    super.back,
+  }) : super('', [for (final r in rows) r.what], then);
+  final List<Entry> rows;
+  final String Function(int) tells;
+}
+
+/// How many: up and down, 1 to [most] and round again.
+class Counting extends Box {
+  Counting(this.question, this.most, this.then, {this.back});
+  final String question;
+  final int most;
+  final void Function(int) then;
+  final void Function()? back;
+  int n = 1;
+
+  void move(int by) => n = (n - 1 + by) % most + 1;
+}
+
 /// A name put together letter by letter.
 class Spelling extends Box {
   Spelling(this.question, this.then);
@@ -175,6 +203,14 @@ mixin Asks {
         if (w.use) {
           _shut(b, () => b.then(b.chosen));
         } else if (w.back && b.back != null) {
+          _shut(b, b.back);
+        }
+      case Counting():
+        if (w.up) b.move(1);
+        if (w.down) b.move(-1);
+        if (w.use) {
+          _shut(b, () => b.then(b.n));
+        } else if (w.back) {
           _shut(b, b.back);
         }
       case Spelling():

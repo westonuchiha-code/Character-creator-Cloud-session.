@@ -14,7 +14,6 @@ import '../battle/battle.dart';
 import '../battle/monsters.dart' show Monster;
 import '../battle/moves.dart';
 import '../scene/battle_camera.dart' show Part;
-import '../battle/team.dart';
 import '../world/boxes.dart';
 import '../world/clock.dart';
 import 'battle_play.dart';
@@ -114,6 +113,19 @@ class Hud {
     );
   }
 
+  /// There is more: at the right end of [r]'s bottom.
+  void _more(Canvas c, Rect r, double dot, double time) {
+    final a = _pieces['arrow_next']!;
+    final frames = (a.about['frameCount'] as int?) ?? 1;
+    final fps = (a.about['fps'] as num?) ?? 6;
+    a.draw(
+      c,
+      r.bottomRight - Offset(a.wide + 5, a.high + 4) * dot,
+      dot,
+      (time * fps).floor() % frames,
+    );
+  }
+
   void _hand(Canvas c, Offset tip, double dot, double time) {
     final hand = _pieces['hand_theme']!;
     final frames = (hand.about['frameCount'] as int?) ?? 1;
@@ -168,7 +180,10 @@ class Hud {
     if (play.box case final box?) return paint(c, size, ratio, box, time);
     if (!v.alone) {
       _plate(c, his, dot, play, Side.theirs);
-      _plate(c, yours, dot, play, Side.mine);
+      // (A list has its place, and tells as much.)
+      if (!play.choosing || !play.lists) {
+        _plate(c, yours, dot, play, Side.mine);
+      }
     }
     if (v.grown case final g?) _numbers(c, frame, dot, g);
     window.drawOver(c, frame, dot);
@@ -182,16 +197,9 @@ class Hud {
       return;
     }
     final list = play.picking;
-    if (list == Picking.monster || list == Picking.item) {
-      _write(c, at, dot, [
-        (
-          list == Picking.item
-              ? items[play.bag[play.chosen]]!.about
-              : 'Send out which one?',
-          _ink,
-        ),
-      ], wide: frame.width - 20 * dot);
-      _list(c, size, frame, dot, play, time);
+    if (play.lists) {
+      _write(c, at, dot, [(play.tells, _ink)], wide: frame.width - 20 * dot);
+      _list(c, frame, dot, play.rows, play.chosen, time);
       return;
     }
     if (list == Picking.what) {
@@ -304,16 +312,16 @@ class Hud {
   /// Your monsters, or what is in the bag, above the words.
   void _list(
     Canvas c,
-    Size size,
     Rect frame,
     double dot,
-    BattlePlay play,
+    List<Entry> all,
+    int chosen,
     double time,
   ) {
     const most = 6;
-    final n = play.count, rows = math.min(n, most);
+    final n = all.length, rows = math.min(n, most);
     final from = math.min(
-      math.max(0, play.chosen - most + 1),
+      math.max(0, chosen - most + 1),
       math.max(0, n - most),
     );
     final high = (_line * rows + 14) * dot, wide = 176.0 * dot;
@@ -324,6 +332,14 @@ class Hud {
       high,
     );
     _pieces['window']!.drawOver(c, r, dot);
+    if (from + rows < n) {
+      _more(
+        c,
+        r.translate(-(wide / dot / 2).floor() * dot, 3 * dot),
+        dot,
+        time,
+      );
+    }
     // (A tap picks by its place in the whole list.)
     for (var i = 0; i < from; i++) {
       _choices.add(Rect.zero);
@@ -334,23 +350,13 @@ class Hud {
         r.top + (6 + (i - from) * _line) * dot,
       );
       _choices.add(Rect.fromLTWH(p.dx, p.dy, wide - 14 * dot, _line * dot));
-      final String what, much;
-      var ink = _ink;
-      if (play.picking == Picking.item) {
-        final id = play.bag[i];
-        what = items[id]!.name;
-        much = 'x${play.team!.bag[id]}';
-      } else {
-        final m = play.team!.mine[i];
-        what = '${m.name} L${m.level}';
-        much = '${m.hp}/${m.maxHp}';
-        if (!m.up) ink = _dull;
-      }
+      final (:what, :much, :dull) = all[i];
+      final ink = dull ? _dull : _ink;
       _write(c, p + Offset(13 * dot, 0), dot, [(what, ink)]);
       _write(c, Offset(r.right - 8 * dot - _wide(much, dot), p.dy), dot, [
         (much, ink),
       ]);
-      if (i == play.chosen) {
+      if (i == chosen) {
         _hand(
           c,
           p + Offset(11 * dot, (_line / 2).roundToDouble() * dot),
@@ -427,16 +433,16 @@ class Hud {
           (box.page.substring(box.shown), _unsaid),
         ], wide: room);
         if (box.whole) {
-          final a = _pieces['arrow_next']!;
-          final frames = (a.about['frameCount'] as int?) ?? 1;
-          final fps = (a.about['fps'] as num?) ?? 6;
-          a.draw(
-            c,
-            frame.bottomRight - Offset(a.wide + 5, a.high + 4) * dot,
-            dot,
-            (time * fps).floor() % frames,
-          );
+          _more(c, frame, dot, time);
         }
+      case Listing():
+        _write(c, at, dot, [(box.tells(box.chosen), _ink)], wide: room);
+        _list(c, frame, dot, box.rows, box.chosen, time);
+      case Counting():
+        _write(c, at, dot, [
+          ('${box.question}\n', _ink),
+          ('x${box.n}', time % 0.8 < 0.55 ? _lit : _ink),
+        ], wide: room);
       case Choosing():
         _write(c, at, dot, [(box.question, _ink)], wide: room);
         final most = box.choices.map((t) => _wide(t, dot)).reduce(math.max);

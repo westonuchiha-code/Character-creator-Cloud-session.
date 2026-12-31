@@ -9,10 +9,12 @@ import '../battle/monsters.dart';
 import '../battle/team.dart';
 import '../scene/battle_view.dart';
 import '../battle/moves.dart';
+import '../world/bag.dart';
 import '../world/boxes.dart';
 
 /// What is being picked from.
-enum Picking { what, move, monster, item }
+/// ([patient]: the one a medicine is for.)
+enum Picking { what, move, monster, item, patient }
 
 class BattlePlay with Asks {
   BattlePlay(
@@ -89,11 +91,28 @@ class BattlePlay with Asks {
   /// The things in your bag.
   List<String> get bag => [...?team?.bag.keys];
 
+  /// What the medicine is that is being given.
+  late String _medicine;
+
+  bool get lists =>
+      picking == Picking.monster ||
+      picking == Picking.item ||
+      picking == Picking.patient;
+
+  /// The list to pick from, and what is told of the one the hand is on.
+  List<Entry> get rows =>
+      picking == Picking.item ? bagRows(team!) : monsterRows(team!);
+  String get tells => switch (picking) {
+    Picking.item => items[bag[chosen]]!.about,
+    Picking.patient => onWhich(team!.mine[chosen]),
+    _ => 'Send out which one?',
+  };
+
   /// How many there are to pick from.
   int get count => switch (picking) {
     Picking.what => whats.length,
     Picking.move => battle.monster(Side.mine).moveIds.length,
-    Picking.monster => team!.mine.length,
+    Picking.monster || Picking.patient => team!.mine.length,
     Picking.item => bag.length,
   };
 
@@ -105,7 +124,7 @@ class BattlePlay with Asks {
     } else if (choosing) {
       if (battle.mustSend) picking = Picking.monster;
       final n = count;
-      if (picking == Picking.monster || picking == Picking.item) {
+      if (lists) {
         if (w.up || w.down) chosen = (chosen + (w.down ? 1 : -1)) % n;
       } else {
         if (w.up || w.down) chosen = _to(chosen ^ 2, n);
@@ -114,7 +133,7 @@ class BattlePlay with Asks {
       if (w.use) {
         _go();
       } else if (w.back && !battle.mustSend) {
-        picking = _first;
+        picking = picking == Picking.patient ? Picking.item : _first;
         if (_swaps) _nextOut();
       }
     }
@@ -284,11 +303,15 @@ class BattlePlay with Asks {
           team!.take(id);
           return _show(battle.throwBall(item));
         }
-        if (mine.hp == mine.maxHp) {
-          return view.tell('${mine.name} has all its health.');
-        }
-        team!.take(id);
-        _show(battle.give(item, mine));
+        _medicine = id;
+        picking = Picking.patient;
+        // (The one that is out first.)
+        chosen = team!.mine.indexOf(mine);
+      case Picking.patient:
+        final item = items[_medicine]!, m = team!.mine[chosen];
+        if (!item.helps(m)) return view.tell(noEffect.single);
+        team!.take(_medicine);
+        _show(battle.give(item, m));
     }
   }
 }

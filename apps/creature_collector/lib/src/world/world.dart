@@ -8,6 +8,7 @@ import '../battle/battle.dart';
 import '../battle/monsters.dart';
 import '../battle/team.dart';
 import '../battle/wild.dart';
+import 'bag.dart';
 import 'boxes.dart';
 import 'clock.dart';
 import 'people.dart';
@@ -304,19 +305,98 @@ class World with Asks {
   }
 
   /// The player's own menu.
-  static const saves = 'Save', closes = 'Close';
+  static const bag = 'Bag', saves = 'Save', closes = 'Close';
   Choosing? _menu;
 
   void _openMenu() {
     you.speed = 0;
     follower?.speed = 0;
-    const rows = [saves, closes];
+    const rows = [bag, saves, closes];
     box = _menu = Choosing('What do you want to do?', rows, (i) {
       switch (rows[i]) {
+        case bag:
+          _openBag();
         case saves:
           _askSave();
       }
     }, back: () {});
+  }
+
+  /// What is in the bag, and your money.
+  void _openBag([int on = 0]) {
+    final all = [...team.bag.keys];
+    box = Listing(
+      [...bagRows(team), (what: closes, much: '', dull: false)],
+      (i) => [
+        if (i < all.length)
+          items[all[i]]!.about
+        else if (all.isEmpty)
+          'The bag is empty.'
+        else
+          'Close the bag.',
+        'Money: ${dollars(team.money)}',
+      ].join('\n'),
+      (i) {
+        if (i < all.length) _openItem(all[i], i);
+      },
+      chosen: math.min(on, all.length),
+      back: () {},
+    );
+  }
+
+  void _openItem(String id, int row) {
+    final item = items[id]!, have = team.bag[id]!;
+    void again() => _openBag(row);
+    box = Choosing('${item.name} x$have', const ['Use', 'Toss', closes], (i) {
+      switch (i) {
+        case 0 when !item.medicine:
+          say(const ['That is for a fight with a wild monster.'], then: again);
+        case 0 when team.mine.isEmpty:
+          say(const ['You have no monster to use it on.'], then: again);
+        case 0:
+          _treat(id, row);
+        case 1:
+          _toss(id, row);
+        default:
+          again();
+      }
+    }, back: again);
+  }
+
+  void _treat(String id, int row, [int on = 0]) {
+    final item = items[id]!;
+    void again() => _openBag(row);
+    box = Listing(
+      monsterRows(team),
+      (i) => onWhich(team.mine[i]),
+      (i) {
+        final m = team.mine[i];
+        if (!item.helps(m)) {
+          return say(noEffect, then: () => _treat(id, row, i));
+        }
+        team.take(id);
+        final (:by, :rid) = item.treat(m);
+        say([item.did(m, by, rid)], then: again);
+      },
+      chosen: on,
+      back: again,
+    );
+  }
+
+  void _toss(String id, int row) {
+    void again() => _openBag(row);
+    final name = items[id]!.name, have = team.bag[id]!;
+    void ask(int n) {
+      final what = n == 1 ? 'the $name' : '$n of the $name';
+      box = Choosing('Throw away $what?', const ['No', 'Yes'], (i) {
+        if (i == 0) return again();
+        team.take(id, n);
+        say(['You threw away $what.'], then: again);
+      }, back: again);
+    }
+
+    if (have == 1) return ask(1);
+    box = Counting('Throw away how many?', have, ask, back: again);
   }
 
   void _askSave() => box = Choosing('Save the game?', const ['Yes', 'No'], (i) {
@@ -929,10 +1009,15 @@ class World with Asks {
     }),
   );
 
-  void _findPotion(Thing t) => say([
-    ...things[place.id]![t.name]!,
-    ...potionStored,
-  ], then: () => story.potionFound = team.put('potion'));
+  void _findPotion(Thing t) {
+    // (It stays there if you have no room for it.)
+    final got = story.potionFound = team.put('potion');
+    say([
+      ...things[place.id]![t.name]!,
+      ...potionStored,
+      ...got ? potionTaken : bagFull,
+    ]);
+  }
 
   void _lookAtClock() {
     if (!story.clockSet) {

@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:creature_collector/src/battle/battle.dart';
 import 'package:creature_collector/src/battle/monsters.dart';
+import 'package:creature_collector/src/battle/moves.dart';
 import 'package:creature_collector/src/game/battle_play.dart';
 import 'package:creature_collector/src/game/hud.dart';
 import 'package:creature_collector/src/game/play_page.dart';
@@ -58,6 +59,37 @@ final scenes = <String, List<Do> Function()>{
     Read(),
     Rest(4),
   ],
+  // Your bag: a medicine for one of yours, one that does nothing, and some
+  // thrown away.
+  'bag': () => [
+    Go(-15, 13.7),
+    OpenMenu(),
+    Rest(1),
+    Pick('Bag'),
+    Rest(0.8),
+    Pick('Better Potion'),
+    Rest(0.6),
+    Pick('Use'),
+    Rest(0.8),
+    Pick('Soot L9'),
+    Read(),
+    Rest(0.6),
+    Pick('Antidote'),
+    Pick('Use'),
+    Rest(0.6),
+    Pick('Water Crab L7'),
+    Read(),
+    Rest(0.6),
+    Pick('Ball'),
+    Pick('Toss'),
+    HowMany(3),
+    Rest(0.6),
+    Pick('Yes'),
+    Read(),
+    Rest(1),
+    Pick('Close'),
+    Rest(1),
+  ],
   // Saved from your menu; closed; opened again, and on.
   'save': () => [
     Go(-12, 13.4),
@@ -91,6 +123,10 @@ final scenes = <String, List<Do> Function()>{
     'rival-$k': () => [Go(0, 1.6), Go(0, 3), Read(), Rest(1000)],
   // Into the tall grass until something comes out.
   'wild': () => [
+    for (var i = 0; i < 8; i++) ...[Go(-6, -24), Go(-10, -30)],
+  ],
+  // The same, yours hurt and poisoned from before.
+  'wildHurt': () => [
     for (var i = 0; i < 8; i++) ...[Go(-6, -24), Go(-10, -30)],
   ],
   // Out of the lab, through its gate and the town, with one behind you.
@@ -275,7 +311,7 @@ void main() {
     }
     if (scene != 'bedroom') view.world.story.clockSet = true;
     if (scene == 'names') view.world.begin();
-    if (scene == 'save') {
+    if (scene == 'save' || scene == 'bag') {
       view.world
         ..story.you = 'Nico'
         ..story.momCalled = true
@@ -288,6 +324,22 @@ void main() {
         ..you.z = 14
         ..follower!.through(view.world.you)
         ..played = 2540;
+      if (scene == 'bag') {
+        view.world.team
+          ..mine.add(Monster('waterCrab', 7)..status = Status.poisoned)
+          ..mine.add(
+            Monster('poisonMushroom', 9)
+              ..called = 'Soot'
+              ..hp = 4,
+          )
+          ..put('potion', 2)
+          ..put('ball', 8)
+          ..put('betterPotion')
+          ..put('antidote', 3)
+          ..put('sleepCure')
+          ..put('reviver')
+          ..put('fullCure');
+      }
     }
     if (scene == 'edge') {
       view.world
@@ -347,6 +399,13 @@ void main() {
         t.mine[0] = Monster(kind, level - 1)
           ..learnt = Monster.learntAt(level) - 1;
       }
+    }
+    if (scene.startsWith('wildHurt')) {
+      view.world.team
+        ..mine.first.hp = 6
+        ..mine.first.status = Status.poisoned
+        ..mine.add(Monster('fireCat', 6)..hp = 0)
+        ..put('antidote');
     }
     if (scene == 'warden') {
       s.seed = seed;

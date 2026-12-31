@@ -5,6 +5,7 @@ import 'package:creature_collector/main.dart';
 import 'package:creature_collector/src/game/input.dart';
 import 'package:creature_collector/src/game/play_page.dart';
 import 'package:creature_collector/src/world/boxes.dart';
+import 'package:creature_collector/src/world/world.dart';
 import 'package:flutter/widgets.dart' show UniqueKey;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,6 +60,10 @@ void main() {
     await on(const Asked(use: true));
     final you = w.story.you;
     await on(const Asked(menu: true));
+    final menu = w.box! as Choosing;
+    while (menu.choices[menu.chosen] != World.saves) {
+      await on(const Asked(z: 1));
+    }
     await on(const Asked(use: true));
     await on(const Asked(use: true));
     expect((w.box! as Saying).page, '$you saved the game.');
