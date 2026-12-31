@@ -97,6 +97,8 @@ class LowBall extends LowPiece {
     this.off = 0,
     this.up = 0,
     this.lump = 0,
+    this.face = false,
+    this.petals = 1,
     this.rows = 6,
     this.sides = 10,
   }) : high = high ?? wide,
@@ -108,6 +110,11 @@ class LowBall extends LowPiece {
 
   /// How uneven it is (a share of its size).
   final double lump;
+
+  /// Its middle faces out from the head (a coil lying flat, a flower), and
+  /// how far in it is cut between its petals or a star's points (1: not).
+  final bool face;
+  final double petals;
   final int rows, sides;
 }
 
@@ -255,14 +262,17 @@ extension Ps2HairPieces on Ps2Model {
 
   void _stem(LowStem s, double side) {
     final z = _size;
-    final (skin, out) = _spot(s.deg * side, s.h);
+    // (Under a hat it comes out below the hat's edge.)
+    final under = hat != null && s.hang > 0.3 ? hatLine(s.deg * side) : 9.0;
+    final low = under < 9 && s.h > under - 0.14;
+    final (skin, out) = _spot(s.deg * side, low ? under - 0.14 : s.h);
     final way = (s.deg + s.turn) * side * math.pi / 180;
     final level = (math.sin(way), 0.0, math.cos(way));
     // (A bulge has a row at its widest and one at its waist.)
     // (A round bubble has two at its widest.)
     final per = s.lump >= 0.4 ? 3 : 2;
     final rows = s.lumps > 0 ? s.lumps * per : s.rows;
-    var pitch = s.aim * math.pi / 180;
+    var pitch = (low ? math.min(s.aim, -50) : s.aim) * math.pi / 180;
     var p = _sub(skin, _mul(out, 0.004 * z));
     final step = s.long * z / rows;
     final path = <V3>[p];
@@ -295,6 +305,13 @@ extension Ps2HairPieces on Ps2Model {
       }
       path.add(p);
     }
+    // (A fan ends in an edge, not in a point.)
+    if (s.tip > 1) {
+      path[rows] = _add(
+        path[rows - 1],
+        _mul(_sub(path[rows], path[rows - 1]), 0.12),
+      );
+    }
     double radius(int i) {
       final t = i / rows;
       if (i == rows) return 0;
@@ -323,6 +340,11 @@ extension Ps2HairPieces on Ps2Model {
             ),
           ),
       ]);
+    }
+    // (A thick one is closed at its root: it can be seen from under there.)
+    if (s.thick > 0.03) {
+      final root = _sub(path.first, _mul(out, 0.004 * z));
+      rings.insert(0, List.filled(s.sides, root));
     }
     _pieceSheet(s.slot, rings, stiff: s.hang == 0);
   }
@@ -399,6 +421,15 @@ extension Ps2HairPieces on Ps2Model {
               final own = i == 0 || i == b.rows
                   ? 1.0
                   : 1 + b.lump * (2 * rnd.nextDouble() - 1);
+              if (b.face) {
+                final r = math.sin(a) * own * (j.isOdd ? b.petals : 1);
+                final x = b.wide * r * math.cos(o), d = b.deep * math.cos(a);
+                return _add(c, (
+                  (x * math.cos(way) + d * math.sin(way)) * z,
+                  b.high * r * math.sin(o) * z,
+                  (d * math.cos(way) - x * math.sin(way)) * z,
+                ));
+              }
               final x = b.wide * math.sin(a) * math.cos(o) * own;
               final d = b.deep * math.sin(a) * math.sin(o) * own;
               return _add(c, (

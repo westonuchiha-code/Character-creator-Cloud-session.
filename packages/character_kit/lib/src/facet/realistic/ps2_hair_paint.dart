@@ -25,6 +25,7 @@ class LowHairLook {
     this.picture,
     this.sleek,
     this.stubble = 1,
+    this.razor = const [],
   });
   final LowStrands strands;
 
@@ -61,6 +62,10 @@ class LowHairLook {
 
   /// How much of the hair cut short shows (0: shaved to the skin).
   final double stubble;
+
+  /// Lines shaved into the hair cut short, from (degrees round, height) to
+  /// (degrees, height).
+  final List<(double, double, double, double)> razor;
 
   /// How a plain haircut without a painted picture is drawn.
   final LowSleek? sleek;
@@ -125,7 +130,17 @@ class LowSleek {
   final List<(double, double, int)> sides;
 }
 
-enum LowWeave { strands, braid, twist, coils, ringlet, bun, smooth }
+enum LowWeave {
+  strands,
+  braid,
+  twist,
+  coils,
+  ringlet,
+  curls,
+  bun,
+  chain,
+  smooth,
+}
 
 /// What a piece on a haircut is made of.
 class LowWoven {
@@ -772,6 +787,17 @@ extension _HairPaint on _Ps2Painter {
           math.max(rSmooth(low, top - 0.04, h), rSmooth(62, 48, deg.abs())),
         );
       }
+    }
+    for (final (a0, h0, a1, h1) in look.razor) {
+      // (A degree round is about a 170th of the head's height.)
+      final px = deg / 170 - a0 / 170, py = h - h0;
+      final bx = (a1 - a0) / 170, by = h1 - h0;
+      final q = ((px * bx + py * by) / math.max(1e-6, bx * bx + by * by)).clamp(
+        0.0,
+        1.0,
+      );
+      final dx = px - bx * q, dy = py - by * q;
+      grow *= rSmooth(0.009, 0.02, math.sqrt(dx * dx + dy * dy));
     }
     final roots =
         m.hair.shape!.plain == null ||

@@ -186,7 +186,15 @@ extension Ps2BlockHair on Ps2Model {
           // (Out only: never in through the head. Both edges down the back
           // of the head swing together.)
           final c = j == cols - 1 ? 0 : j;
-          final on = rSmooth(0.25, 0.5, t) * (1 - close);
+          // (Flat under a hat, and swinging again below it.)
+          final h = _heightOf(p);
+          final line = hatLine(
+            math.atan2(p.$1, p.$3 - f.headZ) * 180 / math.pi,
+          );
+          final on =
+              rSmooth(0.25, 0.5, t) *
+              (1 - close) *
+              rSmooth(line - 0.02, line - 0.3, h);
           final turn = 2 * math.pi * s.waves * l / longest + c * 2.1;
           final far = (p.$1, 0.0, p.$3 - f.headZ + 0.04 * f.headH);
           p = _add(

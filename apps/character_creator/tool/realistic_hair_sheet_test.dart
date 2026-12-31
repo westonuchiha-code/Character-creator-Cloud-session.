@@ -129,8 +129,8 @@ void main() {
             );
             hangArms(model.node, 9);
             final f = RealisticBody.build(_design(a)).ps2!.f;
-            final span = 2.05 * f.headH;
-            final target = Vector3(0, f.chinY + 0.42 * f.headH, f.headZ);
+            final span = 2.6 * f.headH;
+            final target = Vector3(0, f.chinY + 0.66 * f.headH, f.headZ);
             for (final (v, (_, yaw)) in views.indexed) {
               const fov = 22.0;
               final cam = Camera(yaw: yaw, pitch: -0.03, fov: fov, near: 0.02);

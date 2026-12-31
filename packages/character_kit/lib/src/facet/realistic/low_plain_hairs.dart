@@ -19,6 +19,7 @@ LowPart _cut(
   bool fade = false,
   LowSleek? sleek,
   double stubble = 1,
+  List<(double, double, double, double)> razor = const [],
   int? roots,
   List<int> more = const [],
   List<int> jewels = const [],
@@ -36,6 +37,7 @@ LowPart _cut(
       picture: id,
       sleek: sleek,
       stubble: stubble,
+      razor: razor,
     ),
   ),
   own: {
@@ -215,6 +217,7 @@ LowPart _tied(
   List<double> short = _drawnBack,
   bool fade = false,
   double stubble = 1,
+  List<(double, double, double, double)> razor = const [],
   int? roots,
   int seed = 1,
 }) => _loose(
@@ -226,6 +229,7 @@ LowPart _tied(
   rootBack: tie,
   fade: fade,
   stubble: stubble,
+  razor: razor,
   roots: roots,
   pieces: pieces,
   sleek: sleek,
@@ -353,6 +357,7 @@ LowPart _loose(
   List<double>? short,
   bool fade = false,
   double stubble = 1,
+  List<(double, double, double, double)> razor = const [],
   int? roots,
   int seed = 1,
 }) => _cut(
@@ -365,6 +370,7 @@ LowPart _loose(
   short: short,
   fade: fade,
   stubble: stubble,
+  razor: razor,
   roots: roots,
   ears: ears,
   sleek: sleek,
@@ -1400,7 +1406,20 @@ final lowPlainHairs = <LowPart>[
     'Loose curls, side parting',
     0xFF6E4A2C,
     const [
-      -180, -0.44, -100, -0.4, -58, -0.42, -48, 0, -40, 0.6, -22, 0.78, //
+      -180,
+      -0.44,
+      -100,
+      -0.4,
+      -58,
+      -0.42,
+      -50,
+      -0.1,
+      -44,
+      0.4,
+      -34,
+      0.7,
+      -22,
+      0.78, //
       8, 0.84, 17, 0.86, 20, 0.86, 44, 0.8, 50, 0.3, 57, -0.38, 100, -0.4, //
       180, -0.44,
     ],
@@ -1412,21 +1431,21 @@ final lowPlainHairs = <LowPart>[
       locks: 34,
       shades: [(0, 0), (0.3, 0), (1, 1)],
     ),
-    full: const [0, 0.014, 50, 0.018, 90, 0.034, 180, 0.03],
-    wave: 0.024,
+    full: const [0, 0.014, 50, 0.018, 90, 0.032, 180, 0.03],
+    wave: 0.016,
     waves: 4,
     ragged: 0.1,
     rows: 13,
-    seed: 8,
+    seed: 10,
   ),
   _loose(
     'low_hair_big_fringe_waves',
     'Long big waves, fringe',
     0xFF5A2E1C,
     const [
-      -180, -1.0, -104, -0.95, -92, -0.45, -82, -0.4, -74, -0.85, -56, -0.85, //
-      -50, -0.4, -44, 0.35, -38, 0.6, 0, 0.64, 38, 0.6, 44, 0.35, 50, -0.4, //
-      56, -0.85, 74, -0.85, 82, -0.4, 92, -0.45, 104, -0.95, 180, -1.0,
+      -180, -1.0, -104, -0.95, -92, -0.45, -82, -0.4, -74, -0.85, -59, -0.85, //
+      -54, -0.4, -44, 0.35, -38, 0.6, 0, 0.64, 38, 0.6, 44, 0.35, 54, -0.4, //
+      59, -0.85, 74, -0.85, 82, -0.4, 92, -0.45, 104, -0.95, 180, -1.0,
     ],
     part: null,
     back: true,
@@ -1477,7 +1496,7 @@ final lowPlainHairs = <LowPart>[
       shades: [(0, 0), (0.08, 0), (0.22, 1), (0.5, 1), (0.72, 2), (1, 3)],
     ),
     full: const [0, 0.014, 50, 0.016, 90, 0.032, 180, 0.026],
-    top: 0.032,
+    top: 0.026,
     wave: 0.014,
     waves: 5,
     rows: 15,
@@ -1535,9 +1554,9 @@ final lowPlainHairs = <LowPart>[
     'Long curls, dark roots',
     0xFF1E1830,
     const [
-      -180, -0.9, -104, -0.85, -92, -0.45, -82, -0.4, -74, -0.7, -56, -0.75, //
-      -50, -0.3, -45, 0.4, -41, 0.79, -10, 0.84, -1, 0.86, 2, 0.86, //
-      10, 0.84, 41, 0.79, 45, 0.4, 50, -0.3, 56, -0.75, 74, -0.7, 82, -0.4, //
+      -180, -0.9, -104, -0.85, -92, -0.45, -82, -0.4, -74, -0.7, -59, -0.75, //
+      -54, -0.3, -45, 0.4, -41, 0.79, -10, 0.84, -1, 0.86, 2, 0.86, //
+      10, 0.84, 41, 0.79, 45, 0.4, 54, -0.3, 59, -0.75, 74, -0.7, 82, -0.4, //
       92, -0.45, 104, -0.85, 180, -0.9,
     ],
     part: 0,
@@ -1614,7 +1633,7 @@ final lowPlainHairs = <LowPart>[
         long: 0.42,
         thick: 0.031,
         tip: 0.65,
-        lumps: 9,
+        lumps: 6,
         lump: 0.16, //
         aim: -20,
         hang: 0.9,
@@ -2347,7 +2366,7 @@ final lowPlainHairs = <LowPart>[
     top: 0.02,
     pieces: [
       for (final (deg, h, aim, long) in const [
-        (0.0, 0.9, 62.0, 0.17), (90.0, 0.9, 60.0, 0.19), //
+        (0.0, 0.92, 66.0, 0.17), (90.0, 0.9, 60.0, 0.19), //
         (180.0, 0.92, 62.0, 0.18),
       ])
         LowStem(
@@ -2364,9 +2383,9 @@ final lowPlainHairs = <LowPart>[
         ),
       for (final (deg, h, aim, long) in const [
         (32.0, 0.9, 48.0, 0.18), (62.0, 0.84, 30.0, 0.17), //
-        (92.0, 0.74, 8.0, 0.16), (122.0, 0.76, 30.0, 0.17), //
+        (94.0, 0.72, 10.0, 0.16), (122.0, 0.76, 30.0, 0.17), //
         (150.0, 0.62, 6.0, 0.16), (150.0, 0.9, 45.0, 0.17), //
-        (120.0, 0.5, -8.0, 0.13),
+        (122.0, 0.48, -10.0, 0.13),
       ])
         LowStem(
           0,
@@ -2461,7 +2480,7 @@ final lowPlainHairs = <LowPart>[
     0xFF7F93A0,
     const [
       -180, 0.2, -120, 0.12, -80, 0.1, -58, 0.12, -46, 0.24, -36, 0.4, //
-      -24, 0.6, -8, 0.76, 14, 0.84, 34, 0.84, 50, 0.84, 90, 0.8, //
+      -24, 0.6, -8, 0.76, 14, 0.84, 34, 0.86, 42, 0.89, 60, 0.87, 90, 0.8, //
       124, 0.6, 140, 0.3, 180, 0.2,
     ],
     part: 38,
@@ -2481,7 +2500,2726 @@ final lowPlainHairs = <LowPart>[
     roots: 0xFF2B2A32,
     stubble: 0.85,
     ragged: 0.1,
+    close: const [-180, 0, 30, 0, 44, 0.85, 112, 0.85, 135, 0, 180, 0],
     seed: 7,
+  ),
+  // ------------------------------------------------ more loose hair
+  _loose(
+    'low_hair_flower_pinned',
+    'Long waves, one side pinned by a flower',
+    0xFF3A2620,
+    const [
+      -180, -0.95, -104, -0.9, -92, -0.45, -82, -0.4, -74, -0.8, -59, -0.8, //
+      -54, -0.4, -44, 0.35, -38, 0.61, 0, 0.64, 30, 0.63, 40, 0.68, //
+      58, 0.72, 72, 0.62, 92, 0.6, 102, 0.3, 108, -0.8, 180, -0.95,
+    ],
+    part: null,
+    back: true,
+    ears: true,
+    jewels: const [0xFFF6F1E6, 0xFFE8B84A],
+    sleek: const LowSleek(
+      waves: 6,
+      pieces: [
+        LowWoven(LowWeave.smooth, colors: [4]),
+        LowWoven(LowWeave.smooth, colors: [5]),
+      ],
+    ),
+    close: const [-180, 0, 30, 0, 46, 0.8, 98, 0.8, 106, 0, 180, 0],
+    wave: 0.014,
+    waves: 5,
+    brow: 0.8,
+    rows: 12,
+    pieces: const [
+      LowBall(
+        0,
+        80,
+        0.72,
+        wide: 0.026,
+        high: 0.026,
+        deep: 0.009,
+        off: 0.018, //
+        face: true,
+        petals: 0.62,
+        rows: 4,
+        sides: 10,
+      ),
+      LowBall(1, 80, 0.72, wide: 0.008, off: 0.026, rows: 3, sides: 6),
+    ],
+    seed: 21,
+  ),
+  _loose(
+    'low_hair_bubble_strands',
+    'Long waves, two thin bubble braids',
+    0xFF5A3C28,
+    const [
+      -180, -1.0, -104, -0.95, -92, -0.45, -82, -0.4, -74, -0.9, -59, -0.9, //
+      -54, -0.4, -45, 0.4, -41, 0.79, -10, 0.84, -1, 0.86, 2, 0.86, //
+      10, 0.84, 41, 0.79, 45, 0.4, 54, -0.4, 59, -0.9, 74, -0.9, 82, -0.4, //
+      92, -0.45, 104, -0.95, 180, -1.0,
+    ],
+    part: 0,
+    back: true,
+    more: const [0xFFC08A4E],
+    sleek: const LowSleek(
+      waves: 6,
+      shades: [(0, 0), (0.25, 0), (0.8, 1)],
+      pieces: [
+        LowWoven(LowWeave.strands, colors: [1]),
+      ],
+    ),
+    wave: 0.016,
+    waves: 6,
+    rows: 12,
+    pieces: const [
+      LowStem(
+        0,
+        22,
+        0.87,
+        long: 0.34,
+        thick: 0.0085,
+        tip: 0.8,
+        aim: 10, //
+        turn: 20,
+        hang: 0.55,
+        lumps: 5,
+        lump: 0.6,
+        sides: 5,
+        both: true,
+      ),
+    ],
+    seed: 23,
+  ),
+  _loose(
+    'low_hair_colour_rings',
+    'Long waves in rings of colour',
+    0xFF1E1418,
+    const [
+      -180, -1.1, -104, -1.05, -92, -0.45, -82, -0.4, -74, -0.8, -59, -0.8, //
+      -54, -0.3, -45, 0.4, -41, 0.79, -10, 0.84, 0, 0.86, 41, 0.79, //
+      45, 0.4, 54, -0.3, 59, -0.8, 74, -0.8, 82, -0.4, 92, -0.45, //
+      104, -1.05, 180, -1.1,
+    ],
+    part: null,
+    back: true,
+    more: const [0xFFB01E22, 0xFFE8901E, 0xFF3E8A3A],
+    ways: const [
+      Colorway('Neon', {
+        ColorChannel.hair: 0xFF15121E,
+        ColorChannel.hairLight: 0xFFE0218A,
+        ColorChannel.hairThird: 0xFF2AD4E8,
+        ColorChannel.hairFourth: 0xFFC6F03C,
+      }),
+    ],
+    sleek: const LowSleek(
+      waves: 6,
+      shades: [
+        (0, 1), (0.05, 2), (0.09, 0), (0.14, 2), (0.19, 1), (0.24, 0), //
+        (0.3, 3), (0.35, 2), (0.42, 0), (0.5, 1), (0.58, 0), (0.68, 1), //
+        (0.78, 0), (1, 0),
+      ],
+    ),
+    wave: 0.014,
+    waves: 5,
+    rows: 12,
+    seed: 25,
+  ),
+  _loose(
+    'low_hair_shaggy_mullet',
+    'Shaggy mullet',
+    0xFF17141A,
+    const [
+      -180, -0.36, -120, -0.32, -106, -0.1, -94, 0.36, -80, 0.4, -62, 0.42, //
+      -50, 0.52, -40, 0.62, 0, 0.67, 40, 0.62, 50, 0.52, 62, 0.42, //
+      80, 0.4, 94, 0.36, 106, -0.1, 120, -0.32, 180, -0.36,
+    ],
+    part: null,
+    ears: true,
+    short: _close,
+    sleek: const LowSleek(waves: 2),
+    full: const [0, 0.016, 60, 0.022, 110, 0.026, 180, 0.026],
+    top: 0.036,
+    ragged: 0.16,
+    lump: 0.004,
+    brow: 0.8,
+    step: 9,
+    wave: 0.008,
+    seed: 27,
+  ),
+  _loose(
+    'low_hair_split_shag',
+    'Shag, split in two colours',
+    0xFF141216,
+    const [
+      -180, -0.14, -100, -0.12, -64, 0.06, -52, 0.2, -42, 0.46, -28, 0.62, //
+      0, 0.7, 28, 0.62, 42, 0.46, 52, 0.2, 64, 0.06, 100, -0.12, 180, -0.14,
+    ],
+    part: null,
+    more: const [0xFFE6E0D2],
+    ways: const [
+      Colorway('Cherry and ink', {
+        ColorChannel.hair: 0xFF15131B,
+        ColorChannel.hairLight: 0xFFC0182E,
+      }),
+      Colorway('Mint and plum', {
+        ColorChannel.hair: 0xFF4A1C52,
+        ColorChannel.hairLight: 0xFF9CE8C8,
+      }),
+    ],
+    sleek: const LowSleek(waves: 1.6, sides: [(0, 180, 1)]),
+    full: const [0, 0.02, 60, 0.032, 110, 0.036, 180, 0.03],
+    top: 0.042,
+    ragged: 0.18,
+    lump: 0.005,
+    brow: 0.8,
+    step: 9,
+    wave: 0.01,
+    seed: 29,
+  ),
+  _loose(
+    'low_hair_soft_mullet',
+    'Soft long mullet, fringe in the eyes',
+    0xFF5A3A24,
+    const [
+      -180, -0.3, -120, -0.24, -104, 0.0, -94, 0.4, -78, 0.42, -60, 0.4, //
+      -46, 0.46, -30, 0.54, 0, 0.62, 30, 0.54, 46, 0.46, 60, 0.4, 78, 0.42, //
+      94, 0.4, 104, 0.0, 120, -0.24, 180, -0.3,
+    ],
+    part: 6,
+    ears: true,
+    short: _close,
+    more: const [0xFF8A5E38],
+    sleek: const LowSleek(waves: 3.4, shades: [(0, 0), (1, 1)]),
+    full: const [0, 0.02, 60, 0.03, 110, 0.026, 180, 0.026],
+    top: 0.04,
+    ragged: 0.12,
+    brow: 0.85,
+    wave: 0.014,
+    seed: 31,
+  ),
+  _loose(
+    'low_hair_rock_layers',
+    'Long layered rock hair',
+    0xFF120F14,
+    const [
+      -180, -0.62, -100, -0.56, -62, -0.46, -52, -0.2, -44, 0.2, -36, 0.5, //
+      -24, 0.68, -4, 0.8, 13, 0.86, 16, 0.86, 34, 0.76, 42, 0.5, 50, -0.1, //
+      62, -0.46, 100, -0.56, 180, -0.62,
+    ],
+    part: 14,
+    sleek: const LowSleek(waves: 2.4),
+    full: const [0, 0.022, 50, 0.036, 90, 0.052, 180, 0.036],
+    top: 0.05,
+    ragged: 0.24,
+    lump: 0.005,
+    brow: 0.8,
+    step: 9,
+    wave: 0.012,
+    rows: 12,
+    seed: 33,
+  ),
+  _loose(
+    'low_hair_blown_out',
+    'Big blown-out waves, off the face',
+    0xFF6A4424,
+    const [
+      -180, -0.6, -100, -0.52, -62, -0.44, -54, -0.1, -48, 0.4, -43, 0.74, //
+      -30, 0.82, 0, 0.86, 17, 0.87, 20, 0.87, 34, 0.84, 44, 0.74, 49, 0.4, //
+      55, -0.1, 62, -0.44, 100, -0.52, 180, -0.6,
+    ],
+    part: 18,
+    more: const [0xFFC8965A],
+    sleek: const LowSleek(
+      waves: 3.6,
+      curl: 0.2,
+      shades: [(0, 0), (0.2, 0), (0.7, 1), (1, 0)],
+    ),
+    full: const [0, 0.04, 40, 0.05, 90, 0.062, 180, 0.044],
+    top: 0.06,
+    brow: 0.95,
+    wave: 0.026,
+    waves: 3,
+    rows: 11,
+    seed: 35,
+  ),
+  _loose(
+    'low_hair_grey_sage',
+    'Long grey waves, swept back',
+    0xFF8E8C88,
+    const [
+      -180, -0.8, -104, -0.75, -92, -0.45, -82, -0.4, -74, -0.7, -58, -0.7, //
+      -52, -0.1, -48, 0.5, -44, 0.79, -24, 0.86, 0, 0.88, 24, 0.86, //
+      44, 0.79, 48, 0.5, 52, -0.1, 58, -0.7, 74, -0.7, 82, -0.4, 92, -0.45, //
+      104, -0.75, 180, -0.8,
+    ],
+    part: null,
+    rootBack: 60,
+    back: true,
+    more: const [0xFFC9C6BE],
+    sleek: const LowSleek(waves: 8, shades: [(0, 0), (1, 1)]),
+    full: const [0, 0.008, 50, 0.016, 90, 0.034, 180, 0.026],
+    top: 0.016,
+    brow: 0.3,
+    wave: 0.016,
+    waves: 7,
+    rows: 13,
+    seed: 37,
+  ),
+  _loose(
+    'low_hair_wrapped_strands',
+    'Long and loose, two wrapped strands',
+    0xFF33231E,
+    const [
+      -180, -0.7, -100, -0.66, -60, -0.6, -52, -0.2, -46, 0.3, -38, 0.6, //
+      -20, 0.76, 0, 0.86, 3, 0.86, 22, 0.76, 38, 0.6, 46, 0.3, 52, -0.2, //
+      60, -0.6, 100, -0.66, 180, -0.7,
+    ],
+    part: 2,
+    jewels: const [0xFFD9DDE2],
+    sleek: const LowSleek(
+      waves: 1.6,
+      pieces: [
+        LowWoven(LowWeave.braid, count: 16, colors: [0, 0, 0, 4]),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    ragged: 0.12,
+    brow: 0.7,
+    rows: 12,
+    pieces: [
+      const LowStem(
+        0,
+        50,
+        0.62,
+        long: 0.3,
+        thick: 0.009,
+        tip: 0.85,
+        aim: 0, //
+        hang: 0.7,
+        rows: 7,
+        sides: 5,
+        both: true,
+      ),
+      LowTrail(
+        1,
+        const [(100, 0.66), (118, 0.78), (138, 0.84)],
+        thick: 0.006, //
+        rows: 4,
+        sides: 4,
+      ),
+    ],
+    seed: 39,
+  ),
+  _loose(
+    'low_hair_curtains_chin',
+    'Chin-length curtains',
+    0xFFB07E42,
+    const [
+      -180, 0.02, -100, 0, -64, 0.02, -52, 0.1, -44, 0.4, -34, 0.64, //
+      -12, 0.8, -1, 0.86, 2, 0.86, 12, 0.8, 34, 0.64, 44, 0.4, 52, 0.1, //
+      64, 0.02, 100, 0, 180, 0.02,
+    ],
+    part: 0,
+    sleek: const LowSleek(waves: 2),
+    ragged: 0.12,
+    brow: 0.85,
+    wave: 0.01,
+    top: 0.028,
+    seed: 41,
+  ),
+  _loose(
+    'low_hair_teased_blond',
+    'Big teased hair, choppy fringe',
+    0xFFD9BE82,
+    const [
+      -180, -0.62, -100, -0.52, -62, -0.4, -52, -0.1, -44, 0.3, -36, 0.58, //
+      0, 0.62, 36, 0.58, 44, 0.3, 52, -0.1, 62, -0.4, 100, -0.52, 180, -0.62,
+    ],
+    part: null,
+    more: const [0xFF7A5630],
+    sleek: const LowSleek(
+      waves: 5,
+      curl: 0.25,
+      shades: [(0, 1), (0.12, 0), (1, 0)],
+    ),
+    full: const [0, 0.036, 50, 0.055, 90, 0.08, 180, 0.055],
+    top: 0.085,
+    ragged: 0.26,
+    lump: 0.012,
+    brow: 0.8,
+    step: 9,
+    wave: 0.016,
+    rows: 12,
+    seed: 43,
+  ),
+  _loose(
+    'low_hair_puffed_sides',
+    'Middle parting, ends puffed out',
+    0xFF2E201C,
+    const [
+      -180, 0.16, -110, 0.12, -76, 0.12, -60, 0.2, -50, 0.4, -40, 0.66, //
+      -12, 0.82, -1, 0.86, 2, 0.86, 12, 0.82, 40, 0.66, 50, 0.4, 60, 0.2, //
+      76, 0.12, 110, 0.12, 180, 0.16,
+    ],
+    part: 0,
+    sleek: const LowSleek(waves: 2, coils: 0.3),
+    full: const [0, 0.004, 40, 0.012, 70, 0.045, 110, 0.05, 180, 0.02],
+    top: 0.006,
+    lump: 0.006,
+    wave: 0.03,
+    waves: 1,
+    ragged: 0.1,
+    tuck: 0,
+    seed: 45,
+  ),
+  _loose(
+    'low_hair_flick_mullet',
+    'Mullet, ends flicked out',
+    0xFF8A4A22,
+    const [
+      -180, -0.22, -120, -0.2, -104, 0.0, -94, 0.42, -76, 0.46, -60, 0.6, //
+      -46, 0.74, -24, 0.82, 0, 0.85, 24, 0.82, 46, 0.74, 60, 0.6, 76, 0.46, //
+      94, 0.42, 104, 0.0, 120, -0.2, 180, -0.22,
+    ],
+    part: null,
+    rootBack: 70,
+    ears: true,
+    short: _close,
+    sleek: const LowSleek(),
+    full: const [0, 0.03, 60, 0.026, 110, 0.026, 180, 0.026],
+    top: 0.05,
+    wave: 0.05,
+    waves: 0.9,
+    brow: 0.9,
+    ragged: 0.08,
+    seed: 47,
+  ),
+  _loose(
+    'low_hair_bowl_long_behind',
+    'Round bowl, shaved sides, long behind',
+    0xFF5A3A26,
+    const [
+      -180, -0.6, -132, -0.56, -116, -0.4, -110, 0.6, -92, 0.7, -70, 0.76, //
+      -46, 0.78, 0, 0.78, 46, 0.78, 70, 0.76, 92, 0.7, 110, 0.6, //
+      116, -0.4, 132, -0.56, 180, -0.6,
+    ],
+    part: null,
+    ears: true,
+    short: _close,
+    fade: true,
+    stubble: 0.55,
+    sleek: const LowSleek(),
+    full: const [0, 0.018, 90, 0.018, 180, 0.018],
+    top: 0.022,
+    brow: 0.9,
+    ragged: 0.02,
+    close: const [-180, 0, -112, 0, -106, 0.5, 106, 0.5, 112, 0, 180, 0],
+    seed: 49,
+  ),
+  _loose(
+    'low_hair_bowl_pointed',
+    'Bowl cut, pointed fringe, shaved sides',
+    0xFF3A2220,
+    const [
+      -180, 0.44, -120, 0.46, -90, 0.6, -66, 0.62, -56, 0.72, -36, 0.72, //
+      -14, 0.66, 0, 0.56, 14, 0.66, 36, 0.72, 56, 0.72, 66, 0.62, 90, 0.6, //
+      120, 0.46, 180, 0.44,
+    ],
+    part: null,
+    ears: true,
+    short: _close,
+    fade: true,
+    stubble: 0.5,
+    sleek: const LowSleek(),
+    full: const [0, 0.018, 90, 0.022, 180, 0.026],
+    top: 0.024,
+    brow: 0.9,
+    ragged: 0,
+    close: const [-180, 0.6, 180, 0.6],
+    seed: 51,
+  ),
+  _loose(
+    'low_hair_choppy_mullet',
+    'Choppy short fringe, long behind',
+    0xFF141116,
+    const [
+      -180, -0.4, -128, -0.36, -112, -0.1, -104, 0.5, -90, 0.68, -66, 0.74, //
+      -46, 0.72, 0, 0.74, 46, 0.72, 66, 0.74, 90, 0.68, 104, 0.5, //
+      112, -0.1, 128, -0.36, 180, -0.4,
+    ],
+    part: null,
+    ears: true,
+    short: _close,
+    fade: true,
+    stubble: 0.8,
+    sleek: const LowSleek(waves: 2.4),
+    full: const [0, 0.02, 90, 0.022, 180, 0.026],
+    top: 0.036,
+    lump: 0.005,
+    brow: 0.9,
+    ragged: 0.14,
+    step: 9,
+    wave: 0.012,
+    close: const [-180, 0, -110, 0, -102, 0.4, 102, 0.4, 110, 0, 180, 0],
+    seed: 53,
+  ),
+  _loose(
+    'low_hair_kid_mullet',
+    'Short mullet, shaved temples',
+    0xFFC09A5E,
+    const [
+      -180, 0.02, -128, 0.06, -112, 0.26, -102, 0.62, -88, 0.72, -66, 0.74, //
+      -46, 0.7, 0, 0.7, 46, 0.7, 66, 0.74, 88, 0.72, 102, 0.62, //
+      112, 0.26, 128, 0.06, 180, 0.02,
+    ],
+    part: null,
+    ears: true,
+    short: _close,
+    fade: true,
+    stubble: 0.7,
+    sleek: const LowSleek(waves: 1),
+    full: const [0, 0.016, 90, 0.018, 180, 0.022],
+    top: 0.03,
+    brow: 0.85,
+    ragged: 0.1,
+    step: 9,
+    close: const [
+      -180,
+      0.2,
+      -110,
+      0.2,
+      -102,
+      0.5,
+      102,
+      0.5,
+      110,
+      0.2,
+      180,
+      0.2,
+    ],
+    seed: 55,
+  ),
+  _loose(
+    'low_hair_shaved_front',
+    'Shaved front, long behind',
+    0xFF2C2220,
+    const [
+      -180, -0.95, -128, -0.9, -112, -0.6, -104, 0.4, -96, 0.86, -60, 0.95, //
+      0, 0.97, 60, 0.95, 96, 0.86, 104, 0.4, 112, -0.6, 128, -0.9, 180, -0.95,
+    ],
+    part: null,
+    rootBack: 100,
+    back: true,
+    ears: true,
+    short: _drawnBack,
+    fade: true,
+    stubble: 0.3,
+    sleek: const LowSleek(waves: 2, pieces: [LowWoven(LowWeave.strands)]),
+    full: const [0, 0.004, 90, 0.018, 180, 0.026],
+    top: 0.02,
+    ragged: 0.16,
+    rows: 12,
+    close: const [-180, 0, -106, 0, -98, 0.9, 98, 0.9, 106, 0, 180, 0],
+    pieces: const [
+      LowStem(
+        0,
+        66,
+        0.62,
+        long: 0.3,
+        thick: 0.014,
+        tip: 0.4,
+        flat: 0.4, //
+        aim: -40,
+        hang: 0.9,
+        rows: 7,
+        sides: 5,
+        both: true,
+      ),
+    ],
+    seed: 57,
+  ),
+  _loose(
+    'low_hair_curled_front',
+    'Long curled front over a fade',
+    0xFFD07A94,
+    const [
+      -180, 0.62, -130, 0.66, -92, 0.74, -66, 0.6, -52, 0.4, -36, 0.36, //
+      -18, 0.54, 4, 0.78, 24, 0.84, 44, 0.83, 66, 0.8, 92, 0.74, //
+      130, 0.66, 180, 0.62,
+    ],
+    part: 30,
+    ears: true,
+    short: _close,
+    fade: true,
+    roots: 0xFF3A2A2C,
+    more: const [0xFFC01E62],
+    sleek: const LowSleek(
+      waves: 2.4,
+      sweep: 50,
+      sides: [(-44, -28, 1), (-4, 6, 1)],
+    ),
+    full: const [
+      -180, 0.02, -92, 0.026, -50, 0.036, 0, 0.034, 40, 0.02, 180, 0.02, //
+    ],
+    top: 0.046,
+    brow: 0.95,
+    wave: 0.018,
+    waves: 2,
+    ragged: 0.04,
+    close: const [-180, 0.5, -80, 0.4, -60, 0, 20, 0, 40, 0.6, 180, 0.5],
+    seed: 59,
+  ),
+  _loose(
+    'low_hair_pompadour_line',
+    'Pompadour, shaved line',
+    0xFF17131A,
+    const [
+      -180, 0.56, -130, 0.6, -90, 0.72, -66, 0.8, -40, 0.85, 0, 0.86, //
+      40, 0.85, 66, 0.8, 90, 0.72, 130, 0.6, 180, 0.56,
+    ],
+    part: null,
+    rootBack: 165,
+    ears: true,
+    short: _close,
+    fade: true,
+    razor: const [(58, 0.69, 104, 0.6), (-58, 0.69, -104, 0.6)],
+    sleek: const LowSleek(strands: 1.6),
+    full: const [0, 0.06, 40, 0.045, 70, 0.018, 180, 0.014],
+    top: 0.055,
+    brow: 0.95,
+    close: const [-180, 0.6, 180, 0.6],
+    seed: 61,
+  ),
+  _loose(
+    'low_hair_slicked_back',
+    'Slicked straight back',
+    0xFF33241C,
+    const [
+      -180, 0.06, -130, 0.14, -108, 0.4, -92, 0.58, -67, 0.72, -45, 0.8, //
+      -24, 0.85, 0, 0.87, 24, 0.85, 45, 0.8, 67, 0.72, 92, 0.58, 108, 0.4, //
+      130, 0.14, 180, 0.06,
+    ],
+    part: null,
+    rootBack: 160,
+    ears: true,
+    short: _drawnBack,
+    sleek: const LowSleek(strands: 1.5),
+    full: const [0, 0.008, 90, 0.008, 180, 0.014],
+    top: 0.012,
+    brow: 0.3,
+    ragged: 0.03,
+    close: const [-180, 0.3, -110, 0.9, 110, 0.9, 180, 0.3],
+    seed: 63,
+  ),
+  _round(
+    'low_hair_bats_nest',
+    "Bat's nest",
+    0xFF111014,
+    const [
+      -180, -0.16, -104, -0.1, -66, 0.04, -52, 0.2, -42, 0.46, -26, 0.64, //
+      0, 0.7, 26, 0.64, 42, 0.46, 52, 0.2, 66, 0.04, 104, -0.1, 180, -0.16,
+    ],
+    sleek: const LowSleek(coils: 0.35, waves: 3),
+    full: const [0, 0.05, 50, 0.07, 90, 0.085, 180, 0.07],
+    top: 0.13,
+    lump: 0.026,
+    ragged: 0.24,
+    close: 0,
+    step: 9,
+    rows: 11,
+    seed: 65,
+  ),
+  _round(
+    'low_hair_mane',
+    "Lion's mane",
+    0xFFB4702C,
+    const [
+      -180, -0.1, -100, -0.1, -62, -0.04, -50, 0.12, -43, 0.5, -38, 0.76, //
+      -20, 0.84, 0, 0.86, 20, 0.84, 38, 0.76, 43, 0.5, 50, 0.12, //
+      62, -0.04, 100, -0.1, 180, -0.1,
+    ],
+    more: const [0xFF5A2E16],
+    sleek: const LowSleek(waves: 1.5, shades: [(0, 0), (0.5, 0), (1, 1)]),
+    full: const [0, 0.09, 45, 0.11, 90, 0.13, 180, 0.09],
+    top: 0.11,
+    lump: 0.018,
+    ragged: 0.2,
+    brow: 1,
+    step: 9,
+    close: 0.3,
+    rows: 11,
+    seed: 67,
+  ),
+  // ------------------------------------------------ more tied hair
+  _tied(
+    'low_hair_half_up_curls',
+    'Half up, curls to the shoulders',
+    0xFF6A4228,
+    ends: const [
+      -180, -0.4, -112, -0.36, -104, 0.2, -94, 0.6, -67, 0.735, -45, 0.8, //
+      -24, 0.85, 0, 0.868, 24, 0.85, 45, 0.8, 67, 0.735, 94, 0.6, 104, 0.2, //
+      112, -0.36, 180, -0.4,
+    ],
+    close: 0,
+    full: 0.018,
+    top: 0.018,
+    wave: 0.024,
+    waves: 5,
+    ragged: 0.1,
+    rows: 12,
+    step: 10,
+    tie: 110,
+    sleek: const LowSleek(
+      waves: 6,
+      curl: 0.6,
+      locks: 34,
+      pieces: [LowWoven(LowWeave.twist, count: 6)],
+    ),
+    pieces: [
+      LowTrail(
+        0,
+        const [(60, 0.76), (100, 0.76), (150, 0.72), (180, 0.7)],
+        thick: 0.013,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_flower_braids',
+    'High curls, two braids, flowers',
+    0xFF14111A,
+    jewels: const [0xFFF6F0EA, 0xFFE4B050],
+    ends: const [
+      -180, 0.13, -135, 0.24, -112, 0.44, -92, 0.6, -67, 0.62, -52, 0.58, //
+      -36, 0.66, -10, 0.78, 16, 0.86, 30, 0.85, 45, 0.8, 67, 0.735, //
+      92, 0.6, 112, 0.44, 135, 0.24, 180, 0.13,
+    ],
+    close: 0.9,
+    brow: 0.7,
+    full: 0.012,
+    sleek: const LowSleek(
+      sweep: 50,
+      pieces: [
+        LowWoven(LowWeave.curls, count: 5),
+        LowWoven(LowWeave.braid, count: 9),
+        LowWoven(LowWeave.smooth, colors: [4]),
+        LowWoven(LowWeave.smooth, colors: [5]),
+      ],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        180,
+        0.98,
+        wide: 0.068,
+        high: 0.055,
+        deep: 0.06,
+        off: 0.035, //
+        lump: 0.16,
+        rows: 7,
+      ),
+      LowStem(
+        1,
+        124,
+        0.32,
+        long: 0.42,
+        thick: 0.02,
+        tip: 0.6,
+        lumps: 8, //
+        lump: 0.16,
+        aim: -30,
+        hang: 0.9,
+        both: true,
+      ),
+      LowBall(
+        2,
+        88,
+        0.76,
+        wide: 0.026,
+        high: 0.026,
+        deep: 0.009,
+        off: 0.018, //
+        face: true,
+        petals: 0.62,
+        rows: 4,
+        both: true,
+      ),
+      LowBall(
+        3,
+        88,
+        0.76,
+        wide: 0.008,
+        off: 0.027,
+        rows: 3,
+        sides: 6, //
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_back_puff',
+    'Big puff behind, parted rows',
+    0xFF17141A,
+    jewels: const [0xFFC87A2C],
+    sleek: const LowSleek(
+      parts: [
+        (-70, 0.05, 70, 0.05), (28, 1, 28, 0), (-28, 1, -28, 0), //
+        (62, 1, 62, 0), (-62, 1, -62, 0),
+      ],
+      pieces: [
+        LowWoven(LowWeave.coils, count: 1),
+        LowWoven(LowWeave.braid, count: 12),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    tie: 130,
+    pieces: const [
+      LowBall(
+        0,
+        180,
+        0.8,
+        wide: 0.115,
+        high: 0.11,
+        deep: 0.095,
+        off: 0.07, //
+        lump: 0.07,
+        rows: 9,
+        sides: 14,
+      ),
+      LowStem(
+        1,
+        66,
+        0.72,
+        long: 0.2,
+        thick: 0.007,
+        tip: 0.8,
+        aim: -20, //
+        hang: 0.8,
+        rows: 7,
+        sides: 5,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_puff_crossed',
+    'High puff, crossed braids in front',
+    0xFF19161B,
+    jewels: const [0xFF8FC4DC],
+    sleek: const LowSleek(
+      parts: [(0, 1, 0, 0.1), (40, 1, -14, 0.3), (-40, 1, 14, 0.3)],
+      pieces: [
+        LowWoven(LowWeave.coils, count: 1),
+        LowWoven(LowWeave.braid, count: 7),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    tie: 100,
+    pieces: [
+      const LowBall(
+        0,
+        180,
+        0.98,
+        wide: 0.11,
+        high: 0.08,
+        deep: 0.095, //
+        off: 0.045,
+        up: 0.02,
+        lump: 0.1,
+        rows: 9,
+        sides: 14,
+      ),
+      LowTrail(
+        1,
+        const [(-20, 0.96), (0, 0.94), (26, 0.9)],
+        thick: 0.011, //
+        lumps: 4,
+        both: true,
+      ),
+      const LowStem(
+        1,
+        28,
+        0.9,
+        long: 0.17,
+        thick: 0.0125,
+        tip: 0.6, //
+        aim: 0,
+        turn: 20,
+        hang: 0.7,
+        lumps: 6,
+        sides: 5,
+        both: true,
+      ),
+      const LowBall(
+        2,
+        27,
+        0.905,
+        wide: 0.012,
+        high: 0.009,
+        deep: 0.007, //
+        off: 0.012,
+        rows: 3,
+        sides: 6,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_side_twist',
+    'Big twist down one side',
+    0xFF1A171F,
+    sleek: const LowSleek(
+      coils: 0.4,
+      pieces: [LowWoven(LowWeave.twist, count: 6)],
+    ),
+    full: 0.016,
+    top: 0.024,
+    pieces: const [
+      LowStem(
+        0,
+        72,
+        0.8,
+        long: 0.44,
+        thick: 0.052,
+        tip: 0.35,
+        lumps: 7, //
+        lump: 0.16,
+        aim: 10,
+        hang: 0.85,
+        sides: 8,
+      ),
+      LowStem(
+        0,
+        -110,
+        0.6,
+        long: 0.3,
+        thick: 0.045,
+        tip: 0.5,
+        aim: -30, //
+        hang: 0.95,
+        flat: 0.6,
+        rows: 6,
+        sides: 7,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_rows_chains',
+    'Wavy cornrows ending in chains',
+    0xFF15131A,
+    jewels: const [0xFF7C8290],
+    sleek: const LowSleek(
+      rows: 22,
+      waves: 5,
+      deep: 0.02,
+      pieces: [
+        LowWoven(LowWeave.braid, count: 7),
+        LowWoven(LowWeave.chain, count: 14, colors: [4]),
+      ],
+    ),
+    tie: 95,
+    pieces: const [
+      LowStem(
+        0,
+        100,
+        0.42,
+        long: 0.13,
+        thick: 0.011,
+        aim: -20,
+        hang: 0.7, //
+        rows: 4,
+        sides: 5,
+        tip: 0.8,
+        both: true,
+      ),
+      LowStem(
+        0,
+        128,
+        0.3,
+        long: 0.13,
+        thick: 0.011,
+        aim: -20,
+        hang: 0.7, //
+        rows: 4,
+        sides: 5,
+        tip: 0.8,
+        both: true,
+      ),
+      LowStem(
+        0,
+        158,
+        0.24,
+        long: 0.13,
+        thick: 0.011,
+        aim: -20,
+        hang: 0.7, //
+        rows: 4,
+        sides: 5,
+        tip: 0.8,
+        both: true,
+      ),
+      LowStem(
+        1,
+        100,
+        0.36,
+        long: 0.34,
+        thick: 0.0085,
+        aim: -40,
+        hang: 0.9, //
+        lumps: 7,
+        lump: 0.55,
+        sides: 4,
+        tip: 1,
+        both: true,
+      ),
+      LowStem(
+        1,
+        128,
+        0.24,
+        long: 0.34,
+        thick: 0.0085,
+        aim: -40,
+        hang: 0.9, //
+        lumps: 7,
+        lump: 0.55,
+        sides: 4,
+        tip: 1,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_coiled_braids',
+    'Braids coiled flat round the head',
+    0xFFDCCB9C,
+    sleek: const LowSleek(
+      rows: 20,
+      pieces: [LowWoven(LowWeave.twist, count: 5)],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        24,
+        0.92,
+        wide: 0.034,
+        high: 0.03,
+        deep: 0.018,
+        off: 0.006, //
+        face: true,
+        rows: 5,
+        sides: 9,
+        both: true,
+      ),
+      LowBall(
+        0,
+        62,
+        0.8,
+        wide: 0.036,
+        high: 0.036,
+        deep: 0.018,
+        off: 0.006, //
+        face: true,
+        rows: 5,
+        sides: 9,
+        both: true,
+      ),
+      LowBall(
+        0,
+        104,
+        0.72,
+        wide: 0.038,
+        high: 0.04,
+        deep: 0.018,
+        off: 0.006, //
+        face: true,
+        rows: 5,
+        sides: 9,
+        both: true,
+      ),
+      LowBall(
+        0,
+        90,
+        0.96,
+        wide: 0.036,
+        high: 0.024,
+        deep: 0.036,
+        off: 0.004, //
+        face: true,
+        rows: 5,
+        sides: 9,
+        both: true,
+      ),
+      LowBall(
+        0,
+        146,
+        0.62,
+        wide: 0.038,
+        high: 0.042,
+        deep: 0.018,
+        off: 0.006, //
+        face: true,
+        rows: 5,
+        sides: 9,
+        both: true,
+      ),
+      LowBall(
+        0,
+        150,
+        0.36,
+        wide: 0.034,
+        high: 0.036,
+        deep: 0.016,
+        off: 0.006, //
+        face: true,
+        rows: 5,
+        sides: 9,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_spike_crown',
+    'Crown of braided spikes',
+    0xFF131118,
+    jewels: const [0xFFE2C46A],
+    sleek: const LowSleek(
+      pieces: [
+        LowWoven(LowWeave.twist, count: 9),
+        LowWoven(LowWeave.strands),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        180,
+        0.985,
+        long: 0.24,
+        thick: 0.026,
+        tip: 0.2,
+        aim: 84, //
+        rows: 5,
+      ),
+      LowStem(
+        0,
+        92,
+        0.95,
+        long: 0.23,
+        thick: 0.026,
+        tip: 0.2,
+        aim: 62, //
+        rows: 5,
+        both: true,
+      ),
+      LowStem(
+        0,
+        94,
+        0.86,
+        long: 0.21,
+        thick: 0.026,
+        tip: 0.2,
+        aim: 34, //
+        rows: 5,
+        both: true,
+      ),
+      LowStem(
+        0,
+        96,
+        0.72,
+        long: 0.22,
+        thick: 0.026,
+        tip: 0.2,
+        aim: 4, //
+        rows: 5,
+        both: true,
+      ),
+      LowStem(
+        1,
+        60,
+        0.75,
+        long: 0.36,
+        thick: 0.004,
+        aim: 0,
+        hang: 0.6, //
+        lumps: 6,
+        lump: 0.3,
+        sides: 4,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_four_colour_braids',
+    'Thick braids in four colours, a stick through',
+    0xFF4A2E22,
+    more: const [0xFF9E1B3C, 0xFFF2D22E, 0xFF1C5A48],
+    jewels: const [0xFFC8A878],
+    sleek: const LowSleek(
+      parts: [(180, 0, 180, 1), (-180, 0, -180, 1), (0, 1, 0, 0)],
+      pieces: [
+        LowWoven(LowWeave.braid, count: 11, colors: [1, 2, 0, 1, 0]),
+        LowWoven(LowWeave.braid, count: 11, colors: [3, 3, 0, 3, 0]),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    pieces: [
+      LowTrail(
+        0,
+        const [
+          (-14, 0.87),
+          (-50, 0.92),
+          (-100, 0.82),
+          (-126, 0.5),
+          (-136, 0.24),
+        ],
+        thick: 0.03,
+        lumps: 7,
+      ),
+      LowTrail(
+        1,
+        const [(14, 0.87), (50, 0.92), (100, 0.82), (126, 0.5), (136, 0.24)],
+        thick: 0.03,
+        lumps: 7,
+      ),
+      const LowStem(
+        0,
+        -138,
+        0.26,
+        long: 0.4,
+        thick: 0.03,
+        tip: 0.5,
+        lumps: 8, //
+        lump: 0.18,
+        aim: -40,
+        hang: 0.9,
+      ),
+      const LowStem(
+        1,
+        138,
+        0.26,
+        long: 0.4,
+        thick: 0.03,
+        tip: 0.5,
+        lumps: 8, //
+        lump: 0.18,
+        aim: -40,
+        hang: 0.9,
+      ),
+      const LowStem(
+        2,
+        112,
+        0.74,
+        long: 0.09,
+        thick: 0.007,
+        tip: 1,
+        aim: 16,
+        rows: 2,
+        sides: 5,
+      ),
+      const LowStem(
+        2,
+        -112,
+        0.7,
+        long: 0.08,
+        thick: 0.007,
+        tip: 0.6,
+        aim: -14,
+        rows: 2,
+        sides: 5,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_rolled_curls_bow',
+    'Long rolled curls, bow on top',
+    0xFF7A5230,
+    jewels: const [0xFF5A9AD0],
+    ends: const [
+      -180, -0.6, -124, -0.7, -112, -0.9, -80, -0.95, -70, 0.3, -64, 0.72, //
+      -45, 0.8, -24, 0.85, 0, 0.868, 24, 0.85, 45, 0.8, 64, 0.72, 70, 0.3, //
+      80, -0.95, 112, -0.9, 124, -0.7, 180, -0.6,
+    ],
+    close: 0,
+    full: 0.02,
+    top: 0.016,
+    tie: 100,
+    wave: 0.03,
+    waves: 6,
+    rows: 13,
+    ragged: 0.08,
+    step: 12,
+    sleek: const LowSleek(
+      waves: 6,
+      curl: 0.7,
+      locks: 28,
+      pieces: [
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        30,
+        0.985,
+        wide: 0.022,
+        high: 0.014,
+        deep: 0.009,
+        off: 0.018, //
+        rows: 4,
+        sides: 7,
+        both: true,
+      ),
+      LowBall(0, 0, 0.99, wide: 0.008, off: 0.018, rows: 3, sides: 6),
+    ],
+  ),
+  _tied(
+    'low_hair_buns_thin_braids',
+    'Two braided buns, long thin braids',
+    0xFF8A4A26,
+    jewels: const [0xFFB79AE0],
+    sleek: const LowSleek(
+      rows: 26,
+      pieces: [
+        LowWoven(LowWeave.braid, count: 6),
+        LowWoven(LowWeave.braid, count: 16),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        82,
+        0.92,
+        wide: 0.058,
+        high: 0.054,
+        off: 0.036,
+        up: 0.01, //
+        lump: 0.05,
+        rows: 7,
+        both: true,
+      ),
+      LowStem(
+        1,
+        40,
+        0.8,
+        long: 0.56,
+        thick: 0.011,
+        tip: 0.8,
+        aim: 0, //
+        hang: 0.8,
+        rows: 8,
+        sides: 4,
+        both: true,
+      ),
+      LowStem(
+        1,
+        52,
+        0.76,
+        long: 0.6,
+        thick: 0.011,
+        tip: 0.8,
+        aim: 0, //
+        hang: 0.8,
+        rows: 8,
+        sides: 4,
+        both: true,
+      ),
+      LowBall(
+        2,
+        46,
+        0.5,
+        wide: 0.014,
+        high: 0.012,
+        deep: 0.01,
+        off: 0.03, //
+        lump: 0.2,
+        rows: 3,
+        sides: 7,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_man_waves_braid',
+    'Long waves, sides back, thin braid',
+    0xFF4A2F1E,
+    more: const [0xFFA8703A],
+    ends: const [
+      -180, -0.9, -112, -0.85, -104, 0.1, -94, 0.6, -67, 0.735, -45, 0.8, //
+      -24, 0.85, 0, 0.868, 24, 0.85, 45, 0.8, 67, 0.735, 94, 0.6, 104, 0.1, //
+      112, -0.85, 180, -0.9,
+    ],
+    back: true,
+    close: 0,
+    full: 0.016,
+    top: 0.022,
+    wave: 0.02,
+    waves: 6,
+    ragged: 0.1,
+    rows: 12,
+    step: 10,
+    tie: 75,
+    sleek: const LowSleek(
+      waves: 6,
+      curl: 0.35,
+      shades: [(0, 0), (0.3, 0), (1, 1)],
+      pieces: [LowWoven(LowWeave.braid, count: 12)],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        74,
+        0.66,
+        long: 0.34,
+        thick: 0.0085,
+        tip: 0.8,
+        aim: -30, //
+        hang: 0.85,
+        rows: 8,
+        sides: 5,
+        both: true,
+      ),
+    ],
+  ),
+  // The children's parted styles.
+  _tied(
+    'low_hair_bead_braids',
+    'Parted, braids with beads',
+    0xFF1B1719,
+    jewels: const [0xFFD42A2A, 0xFFF4F1EC],
+    sleek: const LowSleek(
+      parts: [
+        (0, 1, 0, 0), (180, 0, 180, 1), (-180, 0, -180, 1), //
+        (90, 0, 90, 1), (-90, 0, -90, 1),
+      ],
+      pieces: [
+        LowWoven(LowWeave.braid, count: 7),
+        LowWoven(LowWeave.smooth, colors: [4]),
+        LowWoven(LowWeave.smooth, colors: [5]),
+      ],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        50,
+        0.86,
+        long: 0.2,
+        thick: 0.013,
+        tip: 0.8,
+        lumps: 5, //
+        aim: 30,
+        hang: 0.75,
+        sides: 5,
+        both: true,
+      ),
+      LowStem(
+        0,
+        128,
+        0.7,
+        long: 0.24,
+        thick: 0.014,
+        tip: 0.8,
+        lumps: 5, //
+        aim: 20,
+        hang: 0.75,
+        sides: 5,
+        both: true,
+      ),
+      LowBall(
+        1,
+        48,
+        0.885,
+        wide: 0.0105,
+        off: 0.008,
+        rows: 4,
+        sides: 6, //
+        both: true,
+      ),
+      LowBall(
+        2,
+        60,
+        0.87,
+        wide: 0.0105,
+        off: 0.008,
+        rows: 4,
+        sides: 6, //
+        both: true,
+      ),
+      LowBall(
+        1,
+        122,
+        0.74,
+        wide: 0.0105,
+        off: 0.01,
+        rows: 4,
+        sides: 6, //
+        both: true,
+      ),
+      LowBall(
+        2,
+        134,
+        0.73,
+        wide: 0.0105,
+        off: 0.01,
+        rows: 4,
+        sides: 6, //
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_puffs_bows',
+    'Two puffs with bows',
+    0xFF1D1819,
+    jewels: const [0xFFD63A3A],
+    sleek: const LowSleek(
+      parts: [
+        (0, 1, 0, 0), (180, 0, 180, 1), (-180, 0, -180, 1), //
+        (60, 1, 100, 0.2), (-60, 1, -100, 0.2),
+      ],
+      pieces: [
+        LowWoven(LowWeave.coils, count: 1),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        82,
+        0.9,
+        wide: 0.06,
+        high: 0.058,
+        off: 0.048,
+        up: 0.016, //
+        lump: 0.08,
+        rows: 8,
+        sides: 12,
+        both: true,
+      ),
+      LowBall(
+        1,
+        82,
+        0.9,
+        wide: 0.036,
+        high: 0.014,
+        deep: 0.036,
+        off: 0.006, //
+        up: 0.004,
+        lump: 0.14,
+        rows: 4,
+        sides: 12,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_small_buns',
+    'Parted, six small buns',
+    0xFF1A1618,
+    jewels: const [0xFFD42A2A, 0xFFF4F1EC],
+    sleek: const LowSleek(
+      parts: [
+        (0, 1, 0, 0), (180, 0, 180, 1), (-180, 0, -180, 1), //
+        (66, 1, 66, 0), (-66, 1, -66, 0), (118, 1, 118, 0), (-118, 1, -118, 0),
+      ],
+      pieces: [
+        LowWoven(LowWeave.bun, count: 4),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        34,
+        0.92,
+        wide: 0.026,
+        high: 0.022,
+        off: 0.018,
+        lump: 0.05, //
+        rows: 5,
+        sides: 8,
+        both: true,
+      ),
+      LowBall(
+        0,
+        92,
+        0.86,
+        wide: 0.026,
+        high: 0.024,
+        off: 0.018,
+        lump: 0.05, //
+        rows: 5,
+        sides: 8,
+        both: true,
+      ),
+      LowBall(
+        0,
+        148,
+        0.7,
+        wide: 0.026,
+        high: 0.026,
+        off: 0.018,
+        lump: 0.05, //
+        rows: 5,
+        sides: 8,
+        both: true,
+      ),
+      LowBall(
+        1,
+        92,
+        0.8,
+        wide: 0.01,
+        off: 0.016,
+        rows: 4,
+        sides: 6, //
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_puff_ribbon',
+    'Puff behind with a ribbon',
+    0xFF1C1819,
+    jewels: const [0xFF2F4F9A],
+    sleek: const LowSleek(
+      rows: 16,
+      pieces: [
+        LowWoven(LowWeave.coils, count: 1),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    tie: 125,
+    pieces: const [
+      LowBall(
+        0,
+        180,
+        0.84,
+        wide: 0.08,
+        high: 0.076,
+        deep: 0.066,
+        off: 0.05, //
+        lump: 0.08,
+        rows: 8,
+        sides: 12,
+      ),
+      LowBall(
+        1,
+        180,
+        0.66,
+        wide: 0.05,
+        high: 0.018,
+        deep: 0.012,
+        off: 0.03, //
+        lump: 0.1,
+        rows: 4,
+        sides: 8,
+      ),
+      LowStem(
+        1,
+        168,
+        0.64,
+        long: 0.13,
+        thick: 0.012,
+        tip: 0.9,
+        flat: 0.3, //
+        aim: -20,
+        hang: 0.9,
+        rows: 4,
+        sides: 4,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_ringlet_frame',
+    'Smooth fringe, big rolled ringlets',
+    0xFF1A171C,
+    more: const [0xFFD9CDB0],
+    ends: const [
+      -180, 0.13, -135, 0.24, -112, 0.44, -92, 0.6, -67, 0.68, -50, 0.62, //
+      -44, 0.6, 0, 0.605, 44, 0.6, 50, 0.62, 67, 0.68, 92, 0.6, 112, 0.44, //
+      135, 0.24, 180, 0.13,
+    ],
+    close: 0.7,
+    brow: 0.8,
+    top: 0.018,
+    sleek: const LowSleek(
+      sides: [(-50, 50, 1)],
+      pieces: [
+        LowWoven(
+          LowWeave.ringlet,
+          count: 5,
+          shades: [(0, 0), (0.35, 0), (0.6, 1)],
+        ),
+        LowWoven(LowWeave.ringlet, count: 1.5),
+      ],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        66,
+        0.7,
+        long: 0.3,
+        thick: 0.026,
+        tip: 0.7,
+        lumps: 6, //
+        lump: 0.3,
+        aim: 10,
+        hang: 0.85,
+        sides: 7,
+        both: true,
+      ),
+      LowBall(1, 180, 0.99, wide: 0.026, off: 0.02, rows: 5, sides: 7),
+      LowBall(
+        1,
+        86,
+        0.965,
+        wide: 0.026,
+        off: 0.02,
+        rows: 5,
+        sides: 7, //
+        both: true,
+      ),
+      LowBall(
+        1,
+        88,
+        0.88,
+        wide: 0.026,
+        off: 0.018,
+        rows: 5,
+        sides: 7, //
+        both: true,
+      ),
+      LowBall(
+        1,
+        90,
+        0.78,
+        wide: 0.026,
+        off: 0.018,
+        rows: 5,
+        sides: 7, //
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_bubbles_all_round',
+    'Bubble braids standing out all round',
+    0xFF3A261E,
+    full: 0.012,
+    top: 0.018,
+    sleek: const LowSleek(pieces: [LowWoven(LowWeave.strands)]),
+    pieces: [
+      for (final (deg, h, aim) in const [
+        (180.0, 0.985, 80.0), (62.0, 0.92, 48.0), (96.0, 0.76, 12.0), //
+        (112.0, 0.5, -16.0),
+      ])
+        LowStem(
+          0,
+          deg,
+          h,
+          long: 0.24,
+          thick: 0.024,
+          tip: 0.6,
+          lumps: 4, //
+          lump: 0.62,
+          aim: aim,
+          sides: 5,
+          both: deg < 180,
+        ),
+    ],
+  ),
+  _tied(
+    'low_hair_two_fans',
+    'Two fans standing up, a roll over one eye',
+    0xFFB98A52,
+    sleek: const LowSleek(
+      pieces: [LowWoven(LowWeave.strands), LowWoven(LowWeave.twist, count: 3)],
+    ),
+    fade: true,
+    pieces: const [
+      LowStem(
+        0,
+        70,
+        0.88,
+        long: 0.17,
+        thick: 0.03,
+        tip: 2.2,
+        flat: 0.3, //
+        aim: 66,
+        rows: 4,
+        sides: 8,
+        both: true,
+      ),
+      LowStem(
+        1,
+        -16,
+        0.9,
+        long: 0.2,
+        thick: 0.03,
+        tip: 0.7,
+        flat: 0.55, //
+        aim: 20,
+        turn: -14,
+        hang: 0.75,
+        rows: 6,
+        sides: 7,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_tall_spikes_braids',
+    'Tall thin spikes, small braids',
+    0xFF3A2620,
+    full: 0.012,
+    top: 0.02,
+    more: const [0xFF9A5A2C],
+    jewels: const [0xFFE8E4DA],
+    sleek: const LowSleek(
+      pieces: [
+        LowWoven(LowWeave.strands),
+        LowWoven(LowWeave.braid, count: 6, shades: [(0, 0), (0.6, 0), (1, 1)]),
+      ],
+    ),
+    pieces: [
+      const LowStem(
+        0,
+        0,
+        0.95,
+        long: 0.24,
+        thick: 0.034,
+        tip: 0.05,
+        aim: 72, //
+        rows: 4,
+        sides: 6,
+      ),
+      const LowStem(
+        0,
+        90,
+        0.95,
+        long: 0.26,
+        thick: 0.032,
+        tip: 0.05,
+        aim: 66, //
+        rows: 4,
+        sides: 6,
+        both: true,
+      ),
+      const LowStem(
+        0,
+        180,
+        0.94,
+        long: 0.25,
+        thick: 0.034,
+        tip: 0.05, //
+        aim: 50,
+        rows: 4,
+        sides: 6,
+      ),
+      const LowStem(
+        0,
+        180,
+        0.7,
+        long: 0.2,
+        thick: 0.03,
+        tip: 0.05,
+        aim: 14, //
+        rows: 4,
+        sides: 6,
+      ),
+      for (final (deg, h) in const [(48.0, 0.78), (72.0, 0.7), (112.0, 0.5)])
+        LowStem(
+          1,
+          deg,
+          h,
+          long: 0.2,
+          thick: 0.011,
+          tip: 1.1,
+          aim: 0, //
+          hang: 0.75,
+          lumps: 4,
+          sides: 5,
+          both: true,
+        ),
+    ],
+  ),
+  _tied(
+    'low_hair_rat_tail_mohawk',
+    "Short mohawk, rat's tail",
+    0xFF2A2022,
+    ends: _crest,
+    fade: true,
+    stubble: 0.55,
+    sleek: const LowSleek(
+      pieces: [LowWoven(LowWeave.strands), LowWoven(LowWeave.braid, count: 9)],
+    ),
+    pieces: const [
+      LowRidge(
+        0,
+        from: 30,
+        to: 215,
+        high: [0.03, 0.045, 0.045, 0.03], //
+        wide: 0.034,
+        spikes: 14,
+        cut: 0.35,
+      ),
+      LowStem(
+        1,
+        180,
+        0.2,
+        long: 0.3,
+        thick: 0.009,
+        tip: 0.8,
+        aim: -40, //
+        hang: 0.9,
+        rows: 8,
+        sides: 5,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_mohawk_fringe',
+    'Spiky mohawk, short fringe, bow',
+    0xFF141116,
+    jewels: const [0xFFE03A6A],
+    ends: const [
+      -180, 0.93, -90, 0.985, -56, 0.93, -48, 0.75, -40, 0.68, 0, 0.7, //
+      40, 0.68, 48, 0.75, 56, 0.93, 90, 0.985, 180, 0.93,
+    ],
+    close: 0.4,
+    brow: 0.8,
+    fade: true,
+    stubble: 0.5,
+    sleek: const LowSleek(
+      pieces: [
+        LowWoven(LowWeave.strands),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    pieces: const [
+      LowRidge(
+        0,
+        from: 58,
+        to: 226,
+        high: [0.16, 0.19, 0.15, 0.1], //
+        wide: 0.03,
+        spikes: 10,
+        cut: 0.42,
+      ),
+      LowBall(
+        1,
+        40,
+        0.94,
+        wide: 0.026,
+        high: 0.017,
+        deep: 0.01,
+        off: 0.022, //
+        rows: 4,
+        sides: 7,
+        both: true,
+      ),
+      LowBall(1, 0, 0.945, wide: 0.009, off: 0.024, rows: 3, sides: 6),
+      LowStem(
+        0,
+        62,
+        0.72,
+        long: 0.16,
+        thick: 0.007,
+        aim: -30,
+        hang: 0.9, //
+        rows: 5,
+        sides: 4,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_short_spiky_mohawk',
+    'Short spiky mohawk, dyed fringe',
+    0xFF7ADC2A,
+    more: const [0xFF1F6FB0, 0xFF14131A],
+    ends: const [
+      -180, 0.93, -90, 0.985, -56, 0.93, -48, 0.78, -38, 0.73, -20, 0.77, //
+      0, 0.72, 20, 0.77, 38, 0.73, 48, 0.78, 56, 0.93, 90, 0.985, 180, 0.93,
+    ],
+    close: 0.5,
+    brow: 0.8,
+    fade: true,
+    stubble: 0.7,
+    roots: 0xFF2A2428,
+    sleek: const LowSleek(
+      shades: [(0, 1), (0.6, 0)],
+      pieces: [
+        LowWoven(LowWeave.strands, shades: [(0, 2), (0.15, 1), (0.45, 0)]),
+      ],
+    ),
+    pieces: const [
+      LowRidge(
+        0,
+        from: 40,
+        to: 210,
+        high: [0.05, 0.085, 0.085, 0.06], //
+        wide: 0.038,
+        spikes: 13,
+        cut: 0.45,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_hooked_spikes',
+    'Hooked spikes over a fade',
+    0xFF15131A,
+    ends: const [
+      -180, 0.8, -130, 0.82, -90, 0.86, -60, 0.84, -40, 0.85, 0, 0.865, //
+      40, 0.85, 60, 0.84, 90, 0.86, 130, 0.82, 180, 0.8,
+    ],
+    fade: true,
+    razor: const [(110, 0.5, 122, 0.66), (-110, 0.5, -122, 0.66)],
+    full: 0.014,
+    top: 0.022,
+    sleek: const LowSleek(pieces: [LowWoven(LowWeave.strands)]),
+    pieces: [
+      for (final (deg, h, aim, long) in const [
+        (0.0, 0.89, 22.0, 0.17), (0.0, 0.93, 50.0, 0.16), //
+        (0.0, 0.965, 74.0, 0.15), (180.0, 0.985, 92.0, 0.14), //
+        (180.0, 0.95, 70.0, 0.13), (180.0, 0.88, 48.0, 0.12), //
+        (180.0, 0.8, 26.0, 0.1),
+      ])
+        LowStem(
+          0,
+          deg,
+          h,
+          long: long,
+          thick: 0.036,
+          tip: 0.12,
+          aim: aim, //
+          curl: deg == 0 ? 70 : -60,
+          rows: 5,
+          sides: 6,
+        ),
+    ],
+  ),
+  _tied(
+    'low_hair_flame',
+    'Flame, one tall curl of hair',
+    0xFFD8501E,
+    more: const [0xFFF6C23C],
+    full: 0.016,
+    top: 0.03,
+    sleek: const LowSleek(
+      shades: [(0, 0), (1, 0)],
+      pieces: [
+        LowWoven(LowWeave.strands, shades: [(0, 0), (0.5, 0), (1, 1)]),
+      ],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        180,
+        0.985,
+        long: 0.32,
+        thick: 0.074,
+        tip: 0.05,
+        swell: 0.4, //
+        aim: 104,
+        curl: -50,
+        rows: 8,
+        sides: 8,
+      ),
+      LowStem(
+        0,
+        100,
+        0.9,
+        long: 0.17,
+        thick: 0.04,
+        tip: 0.05,
+        swell: 0.3, //
+        aim: 80,
+        curl: -20,
+        rows: 5,
+        sides: 6,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_twisted_cone',
+    'Twisted cone',
+    0xFF8A5CB8,
+    more: const [0xFFE0B8F0],
+    sleek: const LowSleek(
+      pieces: [
+        LowWoven(LowWeave.twist, count: 5, colors: [0, 1]),
+      ],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        180,
+        0.98,
+        long: 0.36,
+        thick: 0.095,
+        tip: 0.1,
+        aim: 96, //
+        curl: -26,
+        lumps: 6,
+        lump: 0.12,
+        sides: 10,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_piled_ringlets',
+    'Ringlets piled high',
+    0xFF6A3A22,
+    sleek: const LowSleek(pieces: [LowWoven(LowWeave.curls, count: 3)]),
+    full: 0.014,
+    pieces: [
+      for (final (deg, h, off, wide) in const [
+        (0.0, 0.93, 0.02, 0.036), (52.0, 0.94, 0.022, 0.036), //
+        (100.0, 0.9, 0.022, 0.036), (150.0, 0.92, 0.022, 0.036), //
+        (30.0, 0.97, 0.052, 0.034), (120.0, 0.97, 0.052, 0.034), //
+        (180.0, 0.99, 0.088, 0.036), (180.0, 0.985, 0.03, 0.045),
+      ])
+        LowBall(
+          0,
+          deg,
+          h,
+          wide: wide,
+          off: off,
+          lump: 0.05,
+          rows: 5, //
+          sides: 7,
+          both: deg > 0 && deg < 180,
+        ),
+    ],
+  ),
+  _tied(
+    'low_hair_curly_clouds',
+    'Two big clouds of curls',
+    0xFF5A3424,
+    sleek: const LowSleek(
+      parts: [(0, 1, 0, 0), (180, 0, 180, 1), (-180, 0, -180, 1)],
+      pieces: [LowWoven(LowWeave.curls, count: 7)],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        84,
+        0.88,
+        wide: 0.1,
+        high: 0.095,
+        off: 0.07,
+        up: 0.02, //
+        lump: 0.17,
+        rows: 9,
+        sides: 13,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_frizzy_buns_pins',
+    'Two frizzy buns with safety pins',
+    0xFF15131A,
+    jewels: const [0xFFE4E6EA],
+    full: 0.014,
+    top: 0.02,
+    sleek: const LowSleek(
+      coils: 0.3,
+      pieces: [
+        LowWoven(LowWeave.coils, count: 1),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        76,
+        0.92,
+        wide: 0.066,
+        high: 0.06,
+        off: 0.04,
+        up: 0.012, //
+        lump: 0.09,
+        rows: 8,
+        sides: 12,
+        both: true,
+      ),
+      LowBall(
+        1,
+        50,
+        0.95,
+        wide: 0.0035,
+        high: 0.015,
+        deep: 0.004,
+        off: 0.082,
+        rows: 3,
+        sides: 4,
+        both: true,
+      ),
+      LowBall(
+        1,
+        66,
+        0.93,
+        wide: 0.014,
+        high: 0.0035,
+        deep: 0.004,
+        off: 0.1,
+        rows: 3,
+        sides: 4,
+        both: true,
+      ),
+      LowBall(
+        1,
+        104,
+        0.95,
+        wide: 0.0035,
+        high: 0.015,
+        deep: 0.004,
+        off: 0.088,
+        rows: 3,
+        sides: 4,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_light_bunches',
+    'Light bunches, dark streak, star clip',
+    0xFFD9BD8A,
+    more: const [0xFF17141A],
+    jewels: const [0xFF3E5C64],
+    ends: const [
+      -180, 0.13, -135, 0.24, -112, 0.44, -92, 0.6, -67, 0.6, -52, 0.4, //
+      -42, 0.5, -28, 0.7, 0, 0.86, 28, 0.7, 42, 0.5, 52, 0.4, 67, 0.6, //
+      92, 0.6, 112, 0.44, 135, 0.24, 180, 0.13,
+    ],
+    close: 0.4,
+    brow: 0.8,
+    full: 0.012,
+    top: 0.018,
+    ragged: 0.05,
+    sleek: const LowSleek(
+      sides: [(-60, -46, 1), (46, 60, 1)],
+      pieces: [
+        LowWoven(LowWeave.bun, count: 4),
+        LowWoven(LowWeave.strands, colors: [1, 0]),
+        LowWoven(LowWeave.smooth, colors: [4]),
+      ],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        112,
+        0.84,
+        wide: 0.036,
+        high: 0.034,
+        off: 0.026,
+        lump: 0.1, //
+        both: true,
+      ),
+      LowStem(
+        1,
+        108,
+        0.92,
+        long: 0.09,
+        thick: 0.012,
+        tip: 0.2,
+        aim: 60, //
+        rows: 3,
+        sides: 4,
+        both: true,
+      ),
+      LowBall(
+        2,
+        60,
+        0.8,
+        wide: 0.026,
+        high: 0.026,
+        deep: 0.005,
+        off: 0.02, //
+        face: true,
+        petals: 0.42,
+        rows: 3,
+        sides: 10,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_spiky_bunches',
+    'Short fringe, two spiky bunches',
+    0xFFD0341E,
+    more: const [0xFFF07A32],
+    ends: const [
+      -180, 0.13, -135, 0.24, -112, 0.44, -92, 0.6, -67, 0.68, -50, 0.68, //
+      -42, 0.69, 0, 0.71, 42, 0.69, 50, 0.68, 67, 0.68, 92, 0.6, //
+      112, 0.44, 135, 0.24, 180, 0.13,
+    ],
+    close: 0.7,
+    brow: 0.8,
+    fade: true,
+    sleek: const LowSleek(
+      pieces: [
+        LowWoven(LowWeave.strands, shades: [(0, 0), (1, 1)]),
+      ],
+    ),
+    pieces: [
+      for (final (deg, aim, turn) in const [
+        (86.0, 70.0, 0.0), (84.0, 40.0, 40.0), (88.0, 40.0, -40.0), //
+        (86.0, 14.0, 0.0), (90.0, 20.0, 70.0),
+      ])
+        LowStem(
+          0,
+          deg,
+          0.88,
+          long: 0.17,
+          thick: 0.017,
+          tip: 0.1,
+          aim: aim, //
+          turn: turn,
+          curl: -30,
+          rows: 4,
+          sides: 5,
+          both: true,
+        ),
+      const LowBall(
+        0,
+        86,
+        0.88,
+        wide: 0.024,
+        off: 0.014,
+        rows: 4,
+        sides: 7, //
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_curly_bunches',
+    'Curly bunches, sleek front, thin braids',
+    0xFF131118,
+    sleek: const LowSleek(
+      parts: [(10, 1, 10, 0.2)],
+      pieces: [
+        LowWoven(LowWeave.curls, count: 6),
+        LowWoven(LowWeave.braid, count: 14),
+      ],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        96,
+        0.78,
+        wide: 0.078,
+        high: 0.086,
+        off: 0.05,
+        lump: 0.18, //
+        rows: 8,
+        sides: 11,
+        both: true,
+      ),
+      LowStem(
+        0,
+        84,
+        0.6,
+        long: 0.26,
+        thick: 0.02,
+        tip: 0.4,
+        aim: -20, //
+        hang: 0.85,
+        lumps: 5,
+        lump: 0.3,
+        sides: 6,
+        both: true,
+      ),
+      LowStem(
+        1,
+        26,
+        0.87,
+        long: 0.2,
+        thick: 0.0065,
+        tip: 0.8,
+        aim: 10, //
+        turn: 16,
+        hang: 0.7,
+        rows: 7,
+        sides: 5,
+        both: true,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_split_bunches',
+    'Fringe and teased bunches, split colours',
+    0xFF131017,
+    more: const [0xFF6A3AA8],
+    ends: const [
+      -180, 0.13, -135, 0.24, -112, 0.44, -92, 0.6, -67, 0.55, -54, 0.3, //
+      -46, 0.6, -40, 0.66, 0, 0.67, 40, 0.66, 46, 0.6, 54, 0.3, 67, 0.55, //
+      92, 0.6, 112, 0.44, 135, 0.24, 180, 0.13,
+    ],
+    close: 0.4,
+    brow: 0.8,
+    full: 0.012,
+    sleek: const LowSleek(
+      sides: [(0, 180, 1)],
+      pieces: [
+        LowWoven(LowWeave.strands, colors: [1]),
+        LowWoven(LowWeave.strands),
+      ],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        82,
+        0.86,
+        long: 0.27,
+        thick: 0.036,
+        tip: 0.55,
+        swell: 0.9, //
+        aim: 46,
+        hang: 0.55,
+        rows: 7,
+        sides: 8,
+      ),
+      LowStem(
+        1,
+        -82,
+        0.86,
+        long: 0.27,
+        thick: 0.036,
+        tip: 0.55,
+        swell: 0.9, //
+        aim: 46,
+        hang: 0.55,
+        rows: 7,
+        sides: 8,
+      ),
+    ],
+  ),
+  _loose(
+    'low_hair_deathhawk',
+    'Teased mohawk, shaved sides, long points',
+    0xFF110F15,
+    const [
+      -180, -0.5, -132, -0.44, -118, 0.0, -110, 0.7, -92, 0.86, -60, 0.86, //
+      -50, 0.72, -40, 0.62, 0, 0.7, 40, 0.62, 50, 0.72, 60, 0.86, //
+      92, 0.86, 110, 0.7, 118, 0.0, 132, -0.44, 180, -0.5,
+    ],
+    part: null,
+    ears: true,
+    short: _close,
+    fade: true,
+    stubble: 0.75,
+    sleek: const LowSleek(waves: 2, pieces: [LowWoven(LowWeave.strands)]),
+    full: const [0, 0.04, 90, 0.05, 140, 0.05, 180, 0.05],
+    top: 0.11,
+    lump: 0.02,
+    ragged: 0.2,
+    brow: 0.95,
+    step: 9,
+    rows: 11,
+    close: const [
+      -180, 0, -114, 0, -106, 0.5, -56, 0.5, -48, 0, 48, 0, //
+      56, 0.5, 106, 0.5, 114, 0, 180, 0,
+    ],
+    pieces: const [
+      LowStem(
+        0,
+        66,
+        0.68,
+        long: 0.19,
+        thick: 0.016,
+        tip: 0.1,
+        flat: 0.4, //
+        aim: -60,
+        hang: 0.95,
+        rows: 5,
+        sides: 5,
+        both: true,
+      ),
+    ],
+    seed: 71,
+  ),
+  _tied(
+    'low_hair_loose_locs',
+    'Loose locs',
+    0xFF8A6236,
+    more: const [0xFFC09A5C],
+    full: 0.012,
+    top: 0.018,
+    sleek: const LowSleek(
+      rows: 20,
+      pieces: [
+        LowWoven(LowWeave.twist, count: 13, colors: [0, 0, 1]),
+      ],
+    ),
+    pieces: [
+      for (final (i, deg) in const [
+        42.0, 58.0, 76.0, 96.0, 116.0, 138.0, 160.0, //
+      ].indexed)
+        LowStem(
+          0,
+          deg,
+          i.isEven ? 0.84 : 0.76,
+          long: i.isEven ? 0.33 : 0.29, //
+          thick: 0.0135,
+          tip: 0.75,
+          aim: 20,
+          hang: 0.8,
+          rows: 6,
+          sides: 5, //
+          both: true,
+        ),
+    ],
+  ),
+  _tied(
+    'low_hair_locs_tied_up',
+    'Locs tied up',
+    0xFF5A3E26,
+    more: const [0xFF9A7440],
+    sleek: const LowSleek(
+      rows: 20,
+      pieces: [
+        LowWoven(LowWeave.twist, count: 9, colors: [0, 0, 1]),
+      ],
+    ),
+    tie: 105,
+    pieces: [
+      const LowBall(
+        0,
+        180,
+        0.98,
+        wide: 0.04,
+        high: 0.034,
+        off: 0.02, //
+        lump: 0.08,
+      ),
+      for (final (i, deg) in const [24.0, 60.0, 100.0, 146.0].indexed)
+        LowStem(
+          0,
+          deg,
+          0.975,
+          long: 0.2 + 0.03 * i,
+          thick: 0.012,
+          tip: 0.75, //
+          aim: 60,
+          hang: 0.62,
+          rows: 7,
+          sides: 5,
+          both: true,
+        ),
+    ],
+  ),
+  _tied(
+    'low_hair_bleached_spikes',
+    'Short bleached spikes',
+    0xFFE2CE92,
+    more: const [0xFF5A4028],
+    full: 0.014,
+    top: 0.02,
+    roots: 0xFF5A4028,
+    fade: true,
+    sleek: const LowSleek(
+      shades: [(0, 0), (0.6, 0), (1, 1)],
+      pieces: [
+        LowWoven(LowWeave.strands, shades: [(0, 1), (0.3, 0)]),
+      ],
+    ),
+    pieces: [
+      for (final (deg, h, aim) in const [
+        (0.0, 0.9, 46.0), (0.0, 0.96, 70.0), (34.0, 0.92, 52.0), //
+        (66.0, 0.92, 56.0), (100.0, 0.92, 58.0), (140.0, 0.92, 58.0), //
+        (180.0, 0.96, 74.0), (84.0, 0.8, 34.0), (124.0, 0.76, 32.0), //
+        (160.0, 0.74, 30.0),
+      ])
+        LowStem(
+          0,
+          deg,
+          h,
+          long: 0.075,
+          thick: 0.02,
+          tip: 0.1,
+          aim: aim, //
+          rows: 3,
+          sides: 5,
+          both: deg > 0 && deg < 180,
+        ),
+    ],
+  ),
+  _tied(
+    'low_hair_tall_wave',
+    'Tall wave, combed up',
+    0xFF3E2A6E,
+    more: const [0xFF8A6AD8],
+    full: 0.012,
+    top: 0.02,
+    sleek: const LowSleek(
+      shades: [(0, 0), (1, 0)],
+      pieces: [
+        LowWoven(LowWeave.strands, shades: [(0, 0), (0.4, 0), (1, 1)]),
+      ],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        0,
+        0.94,
+        long: 0.25,
+        thick: 0.078,
+        tip: 0.5,
+        flat: 0.7, //
+        swell: 0.15,
+        aim: 108,
+        curl: -80,
+        rows: 7,
+        sides: 9,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_quiff_curl',
+    'Tall quiff, one curl in front',
+    0xFF17141C,
+    full: 0.012,
+    top: 0.024,
+    sleek: const LowSleek(
+      strands: 1.4,
+      pieces: [
+        LowWoven(LowWeave.strands),
+        LowWoven(LowWeave.ringlet, count: 4),
+      ],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        0,
+        0.9,
+        long: 0.23,
+        thick: 0.074,
+        tip: 0.55,
+        flat: 0.75, //
+        swell: 0.2,
+        aim: 62,
+        curl: 110,
+        rows: 7,
+        sides: 9,
+      ),
+      LowStem(
+        1,
+        12,
+        0.9,
+        long: 0.11,
+        thick: 0.012,
+        tip: 0.5,
+        aim: 30, //
+        curl: -200,
+        rows: 7,
+        sides: 5,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_big_swoop',
+    'Big swoop to one side',
+    0xFF8A2A2A,
+    more: const [0xFFE0702E],
+    full: 0.014,
+    top: 0.026,
+    sleek: const LowSleek(
+      sweep: 40,
+      pieces: [
+        LowWoven(LowWeave.strands, shades: [(0, 0), (0.5, 0), (1, 1)]),
+      ],
+    ),
+    pieces: const [
+      LowStem(
+        0,
+        40,
+        0.95,
+        long: 0.36,
+        thick: 0.07,
+        tip: 0.1,
+        flat: 0.75, //
+        swell: 0.35,
+        aim: 100,
+        turn: -130,
+        curl: -170,
+        rows: 9,
+        sides: 8,
+      ),
+    ],
+  ),
+  _tied(
+    'low_hair_victory_rolls',
+    'Two rolls on top, long behind',
+    0xFF5A2A1E,
+    ends: const [
+      -180, -0.4, -112, -0.36, -104, 0.2, -94, 0.6, -67, 0.735, -45, 0.8, //
+      -24, 0.85, 0, 0.868, 24, 0.85, 45, 0.8, 67, 0.735, 94, 0.6, 104, 0.2, //
+      112, -0.36, 180, -0.4,
+    ],
+    close: 0,
+    full: 0.016,
+    top: 0.016,
+    wave: 0.02,
+    waves: 2,
+    rows: 11,
+    step: 10,
+    tie: 90,
+    sleek: const LowSleek(
+      waves: 2,
+      pieces: [LowWoven(LowWeave.twist, count: 4)],
+    ),
+    pieces: const [
+      LowBall(
+        0,
+        36,
+        0.93,
+        wide: 0.044,
+        high: 0.044,
+        deep: 0.036,
+        off: 0.02, //
+        up: 0.014,
+        face: true,
+        rows: 6,
+        sides: 10,
+        both: true,
+      ),
+      LowBall(
+        0,
+        72,
+        0.88,
+        wide: 0.036,
+        high: 0.036,
+        deep: 0.03,
+        off: 0.014, //
+        up: 0.01,
+        face: true,
+        rows: 5,
+        sides: 9,
+        both: true,
+      ),
+    ],
+  ),
+  _round(
+    'low_hair_flat_top_tower',
+    'Flat top, sky high',
+    0xFF1A1519,
+    const [
+      -180, 0.62, -130, 0.66, -90, 0.76, -60, 0.8, -40, 0.82, 0, 0.84, //
+      40, 0.82, 60, 0.8, 90, 0.76, 130, 0.66, 180, 0.62,
+    ],
+    sleek: const LowSleek(coils: 1),
+    full: const [0, 0.03, 50, 0.026, 90, 0.022, 180, 0.03],
+    top: 0.34,
+    level: 2.0,
+    lump: 0.001,
+    close: 0.5,
+    short: _close,
+    fade: true,
+    ears: true,
+    rows: 10,
   ),
   // BLOCKS-OF-THE-REST: the other four as blocks too, beside the ones kept.
   _cut(

@@ -255,6 +255,27 @@ extension _PlainPaint on _Ps2Painter {
                   0.42 +
                   0.75 * math.sin(math.pi * q) +
                   0.2 * (_noise(q * 7, sv * 9 + i) - 0.5);
+            case LowWeave.curls:
+              // (Curls side by side, each turning at its own time.)
+              final w0 = su * w.count + 0.35 * _noise(sv * 5, i + 60.0);
+              final id = w0.floor(), across = w0 - id;
+              final q = sv * w.count * 1.5 + 0.9 * across + _hash(id, i + 7);
+              t =
+                  (0.5 + 0.55 * math.sin(math.pi * frac(q))) *
+                      (0.62 +
+                          0.38 * rSmooth(0, 0.6, 4 * across * (1 - across))) *
+                      (0.86 + 0.28 * _hash(id * 13 + q.floor(), i + 3)) +
+                  0.2 * (_noise(q * 7, across * 4) - 0.5);
+            case LowWeave.chain:
+              // (Links in turn seen flat, open in the middle, and edge on.)
+              final l = sv * w.count, q = frac(l) - 0.5;
+              final x = 2 * su - 1;
+              if (l.floor().isEven) {
+                final d = math.sqrt(x * x + 4 * q * q);
+                t = 0.25 + 1.0 * rBell(d - 0.72, 0.3);
+              } else {
+                t = 0.25 + 1.1 * rBell(x, 0.36);
+              }
             case LowWeave.bun:
               final s = sv * w.count + 0.8 * su + 0.6 * _noise(su * 3, sv * 3);
               t =
