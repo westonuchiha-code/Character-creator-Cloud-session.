@@ -459,9 +459,7 @@ RoomOpening _window(
   pane: pane,
 );
 
-/// NOT USED IN THE FIRST TOWN ([keptInsides]).
-///
-/// The corner store: the shop's own lit glass at the front and the
+/// The second town's shop, the game's first: the shop's own lit glass at the front and the
 /// sides, the counter by it with room for the clerk behind, one double
 /// run of shelves, the cooler humming at the back, and the way up to the
 /// clerk's rooms shut.
@@ -469,7 +467,7 @@ RoomDesign cornerStore() {
   const glass = InsideWindow(WindowLook.glow);
   final s = _Set(
     RoomDesign(
-      name: 'The corner store',
+      name: 'The shop',
       width: 16,
       depth: 16,
       height: 3,
@@ -517,7 +515,7 @@ RoomDesign cornerStore() {
         ),
         _window('window_right', RoomWall.right, 7, glass, style: null),
         _window('window_left', RoomWall.left, 1, glass, style: null),
-        _window('window_back_1', RoomWall.back, 3, glass),
+        _window('window_back_1', RoomWall.back, 0, glass),
         _window('window_back_2', RoomWall.back, 9, glass),
       ],
     ),
@@ -534,13 +532,15 @@ RoomDesign cornerStore() {
     ..put('shelves_4', 'reShelves', 5, 7, 1)
     ..put('shelves_5', 'reShelves', 0, 5, 1, way: 'maroon')
     ..put('shelves_6', 'reShelves', 0, 8, 1)
-    ..put('cooler', 'twCooler', 7, 0, 0, way: 'whiteSteel')
+    // (The coolers in a row between the back windows.)
+    ..put('cooler_1', 'twCooler', 3, 0, 0, way: 'whiteSteel')
+    ..put('cooler_2', 'twCooler', 6, 0, 0, way: 'whiteSteel')
     ..put('magazines', 'reMagRack', 0, 12, 1)
     ..put('fruit_1', 'reCrate', 1, 14, 2)
     ..put('fruit_2', 'reCrate', 3, 14, 2, way: 'green')
     ..put('barrel', 'vgBarrel', 10, 1, 0, way: 'tar')
-    ..put('crate_1', 'crate', 3, 0, 0)
-    ..put('crate_2', 'crate', 2, 0, 0)
+    ..put('crate_1', 'crate', 0, 0, 0)
+    ..put('crate_2', 'crate', 0, 1, 0)
     ..put('bin', 'twMallBin', 5, 15, 2, way: 'greenGrey')
     ..put('notice_board', 'apNoticeBoard', 8, 15, 2)
     ..put('fan', 'hmFanPedestal', 14, 14, 3)
@@ -551,9 +551,10 @@ RoomDesign cornerStore() {
   return s.d.copyWith(
     marks: const [
       RoomMark(MarkKind.start, -0.5, 3.1, facing: 180),
-      RoomMark(MarkKind.exit, -0.5, 3.7),
-      // (The clerk, behind the counter.)
+      RoomMark(MarkKind.exit, -0.5, 3.7, to: 'Second town'),
+      // (The clerk, behind the counter; a customer at the shelves.)
       RoomMark(MarkKind.npc, 3.0, 1.5, facing: 270),
+      RoomMark(MarkKind.npc, -0.2, 0.2, facing: 270),
     ],
   );
 }
@@ -1145,11 +1146,5 @@ final insides = <String, RoomDesign Function()>{
   'couple_bedroom': coupleBedroom,
   'neighbour_house': neighbourHouse,
   'heal_inside': healInside,
-};
-
-/// Rooms made and kept for later: in no town yet, and not written with
-/// the rest. The corner store waits for the second town, which has the
-/// game's first shop; the first town has none.
-final keptInsides = <String, RoomDesign Function()>{
   'store_inside': cornerStore,
 };

@@ -51,6 +51,10 @@ const _named = <String, List<String>>{
     'stove', 'sink', 'fridge', 'cabinet',
   ],
   'couple_bedroom': ['bed', 'radio', 'wardrobe', 'dresser', 'clock'],
+  'store_inside': [
+    'counter', 'shelves_1', 'shelves_2', 'cooler_1', 'cooler_2', //
+    'magazines', 'notice_board',
+  ],
   'heal_inside': [
     'counter_1', 'counter_2', 'counter_3', 'healing_machine', //
     'healing_tank_1', 'healing_tank_2', 'terminal', 'bench', //
@@ -66,6 +70,7 @@ const _people = {
   'couple_house': 2,
   'neighbour_house': 1,
   'heal_inside': 4,
+  'store_inside': 2,
 };
 
 void main() {
@@ -90,7 +95,7 @@ void main() {
     // (The second town's, as they are made.)
     expect({
       for (final b in town2.buildings) ...b.rooms.values,
-    }, contains(healInside().name));
+    }, containsAll([healInside().name, cornerStore().name]));
     for (final make in insides.values) {
       final outs = make().marks.where((m) => m.kind == MarkKind.exit);
       expect(outs, isNotEmpty);
@@ -102,8 +107,16 @@ void main() {
 
   test('the first town has no shop: its houses are only homes', () {
     const shop = ['reCheckout', 'reShelves', 'reMagRack', 'twCheckout'];
-    for (final make in insides.values) {
-      final d = make();
+    // (Its rooms, and those upstairs from them.)
+    final inward = {for (final b in firstTown().buildings) ...b.rooms.values};
+    final rooms = [for (final make in insides.values) make()];
+    final first = [
+      for (final d in rooms)
+        if (d.marks.any((m) => m.to == 'First town' || inward.contains(m.to)))
+          d,
+    ];
+    expect(first, hasLength(9));
+    for (final d in first) {
       expect(d.objects.where((o) => shop.contains(o.type)), isEmpty);
       expect(
         d.marks.map((m) => m.kind).toSet().difference({
@@ -111,22 +124,6 @@ void main() {
         }),
         isEmpty,
       );
-    }
-  });
-
-  test('a room kept for later is whole, and in no town', () {
-    final inward = {
-      for (final b in firstTown().buildings) ...b.rooms.values,
-      for (final make in insides.values)
-        for (final m in make().marks) m.to,
-    };
-    for (final MapEntry(key: name, value: make) in keptInsides.entries) {
-      final d = make(), r = repairRoom(d);
-      expect(insides, isNot(contains(name)));
-      expect(inward, isNot(contains(d.name)));
-      expect(r.objects.length, d.objects.length);
-      expect(r.openings.length, d.openings.length);
-      expect(exportRoomGlb(d, look: FacetLook.clean), isNotEmpty);
     }
   });
 
