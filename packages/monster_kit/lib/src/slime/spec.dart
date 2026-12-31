@@ -19,6 +19,10 @@ double _se(double t, double n) => math
     .pow(math.max(0.0, 1 - math.pow(t.clamp(0.0, 1.0), n)), 1 / n)
     .toDouble();
 
+/// What rounds off a pointed top (a share of the radius).
+double _blunt(double t, double k) =>
+    k * math.sqrt(1 - t.clamp(0.0, 1.0)) * math.pow(t.clamp(0.0, 1.0), 6);
+
 double _smooth(double a, double b, double x) {
   final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
   return t * t * (3 - 2 * t);
@@ -98,25 +102,20 @@ class SlimeSpec {
   /// Its height and its radius at the foot (metres, at rest).
   late final double height, radius;
 
-  /// Ring heights (shares of [height]) its body is built of, bottom up.
-  static const rings = [
-    0.0,
-    0.035,
-    0.1,
-    0.19,
-    0.3,
-    0.42,
-    0.54,
-    0.66,
-    0.77,
-    0.86,
-    0.93,
-    0.98,
-  ];
-
-  /// Facets round each ring (24: a cube's corners and a jelly's flutes
-  /// fall on them).
+  /// The cells its bumps are laid out on round it (a jelly's flutes fall
+  /// on them).
   static const around = 24;
+
+  /// Its outline, to cut it by: how high (0 its foot .. 1 its top), and how
+  /// far out there (both in radii, no bumps).
+  (double, double) outline(double t) => (radius * _profile(t), t * height);
+
+  /// Its outline seen from above, at angle [a] (its runs of drips in it,
+  /// no finer bumps).
+  (double, double) plan(double a) {
+    final r = _round(a) * (surface == 'drippy' ? 1 + bump(0.08, a) : 1);
+    return (r * math.sin(a), r * math.cos(a));
+  }
 
   /// The core joint's height, the crown's and the inside things'
   /// (shares of the height).
@@ -182,7 +181,7 @@ class SlimeSpec {
       case 'mound':
         _hK = 1.0;
         _rK = 0.78;
-        _profile = (t) => _se(t, 1.25);
+        _profile = (t) => _se(t, 1.25) + _blunt(t, 0.14);
         _round = (a) => 1;
       case 'puddle':
         _hK = 0.34;
@@ -198,7 +197,8 @@ class SlimeSpec {
         _hK = 1.0;
         _rK = 0.62;
         _profile = (t) =>
-            math.pow(1 - t.clamp(0.0, 1.0), 0.9) * (1 + 0.2 * t * (1 - t));
+            math.pow(1 - t.clamp(0.0, 1.0), 0.9) * (1 + 0.2 * t * (1 - t)) +
+            _blunt(t, 0.2);
         _round = (a) => square(a, 6);
       case 'jelly':
         _hK = 0.85;
@@ -625,7 +625,9 @@ class SlimeSpec {
 
   /// The body's radius at [t], angle [a] (0 its front, + to its left).
   double radiusAt(double t, double a) {
-    final base = t <= 0 ? 0.9 : 1.0;
+    // (Its foot rounds in under it.)
+    final in0 = 1 - (t / 0.035).clamp(0.0, 1.0);
+    final base = 0.9 + 0.1 * math.sqrt(1 - in0 * in0);
     return radius * _profile(t) * _round(a) * base * (1 + bump(t, a));
   }
 
@@ -650,6 +652,18 @@ class SlimeSpec {
     final mid = centre(t) + Vector3(0, t.clamp(0.0, 1.0) * height, 0);
     if (n.dot(point(t, a) - mid) < 0) n = -n;
     return n;
+  }
+
+  /// Where the line through [p] along [out] comes out of the body: looked for
+  /// [reach] either side of [p].
+  Vector3 seat(Vector3 p, Vector3 out, double reach) {
+    var a = -reach, b = reach;
+    if (contains(p + out * b) || !contains(p + out * a)) return p;
+    for (var i = 0; i < 24; i++) {
+      final m = (a + b) / 2;
+      contains(p + out * m) ? a = m : b = m;
+    }
+    return p + out * b;
   }
 
   /// An open mouth's half height (a share of its width).

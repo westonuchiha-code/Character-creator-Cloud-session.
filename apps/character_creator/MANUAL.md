@@ -4673,11 +4673,15 @@ wash. Nothing is locked: the exported file marks which move and how far
   (a hop aside), KO (melts), victory (springing). The body squashes and
   stretches as it moves.
 
-25 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
+Every slime is round and smoothly shaded, its spikes, horns and tendrils
+included; one carrying a lot is cut a little coarser, so none goes over 3,200
+triangles.
+
+26 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
 Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
 Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw,
 Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone
-Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob.
+Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Deep Light.
 
 Camera shots: Whole monster, Side, From above, Face, Back, Inside (through
 the jelly), Moving room (the Moves page: room to hop and dodge). The caption

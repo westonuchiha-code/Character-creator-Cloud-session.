@@ -454,6 +454,45 @@ void main() {
     });
   }
 
+  // Round, not cut: the file's own corners share their normals, so no face
+  // shows by its shading in any other engine.
+  test('.glb: smooth shading', () async {
+    for (final d in [t.start, ...t.presets]) {
+      final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
+      final g = await loadGltfModel(exportMonsterGlb(m), name: d.name);
+      var corners = 0, flat = 0;
+      void count(Node n) {
+        if (!n.visible) return;
+        final mesh = n.mesh;
+        if (mesh != null) {
+          Vector3 v(List<double> of, int i) =>
+              Vector3(of[i * 3], of[i * 3 + 1], of[i * 3 + 2]);
+          final idx = mesh.indices;
+          for (var i = 0; i + 2 < idx.length; i += 3) {
+            final a = v(mesh.positions, idx[i]);
+            final b = v(mesh.positions, idx[i + 1]) - a;
+            final c = v(mesh.positions, idx[i + 2]) - a;
+            final f = b.cross(c);
+            if (f.length < 1e-10) continue;
+            f.normalize();
+            for (var q = 0; q < 3; q++) {
+              final nrm = v(mesh.normals, idx[i + q]);
+              expect(nrm.length, closeTo(1, 0.02), reason: d.name);
+              corners++;
+              if (nrm.dot(f) > 0.99999) flat++;
+            }
+          }
+        }
+        n.children.forEach(count);
+      }
+
+      count(g.node);
+      expect(corners, greaterThan(3000), reason: d.name);
+      // (What is flat: its foot, a sword's blade, coins' faces.)
+      expect(flat / corners, lessThan(0.3), reason: d.name);
+    }
+  });
+
   // Each finish as it is on the stage: the look's numbers in the file and
   // read back, and cloudy jelly thicker than clear in any other engine.
   test('.glb: the finishes', () async {

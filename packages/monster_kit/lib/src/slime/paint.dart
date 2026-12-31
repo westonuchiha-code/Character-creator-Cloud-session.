@@ -72,6 +72,12 @@ int _to15(int c) {
 double _ramp(double x, double a, double b) =>
     ((x - a) / (b - a)).clamp(0.0, 1.0);
 
+/// 0 at [a] to 1 at [b], eased both ends ([b] may be the lower).
+double _soft(double x, double a, double b) {
+  final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
+  return t * t * (3 - 2 * t);
+}
+
 /// Paints [s]'s page, [scale] device texels a texel (side 128 x scale).
 Uint32List paintSlimePage(SlimeSpec s, int scale) {
   final size = (slimePageTexels * scale).round();
@@ -126,16 +132,27 @@ Uint32List paintSlimePage(SlimeSpec s, int scale) {
     switch (s.surface) {
       case 'lumpy':
         final n = _noise(u * 10, v * 6, 3, 10);
-        col = n > 0.62
-            ? mixColor(col, deep, 0.35)
-            : n < 0.3
-            ? mixColor(col, _white, 0.12)
-            : col;
+        col = mixColor(col, deep, 0.35 * _soft(n, 0.5, 0.74));
+        col = mixColor(col, _white, 0.12 * _soft(n, 0.4, 0.2));
       case 'drippy':
-        // (Streaks running down, darker at their edges.)
-        final st = math.sin(u * 7 * 2 * math.pi + 1.3);
-        if (st > 0.75 && v > 0.25) col = mixColor(col, deep, 0.25);
-        if (st < -0.85 && v > 0.15) col = mixColor(col, _white, 0.12);
+        // (Runs down it: soft at their edges, each its own length and
+        // wandering a little.)
+        final way = u * 7 + 0.1 * math.sin(v * 5 + 2 * math.pi * u);
+        final run = slimeHash(way.floor() % 7, 4, 12);
+        final st = math.sin(
+          (way + 0.05 * _noise(u * 14, v * 6, 5, 14)) * 2 * math.pi + 1.3,
+        );
+        final from = 0.12 + 0.3 * run;
+        col = mixColor(
+          col,
+          deep,
+          0.25 * _soft(st, 0.2, 1) * _soft(v, from, from + 0.35),
+        );
+        col = mixColor(
+          col,
+          _white,
+          0.12 * _soft(st, -0.3, -1) * _soft(v, 0.05, 0.35),
+        );
       case 'bubbly':
         for (var i = 0; i < 2; i++) {
           final cu = u * 12 + i * 0.5, cv = v * 8 + i * 0.37;

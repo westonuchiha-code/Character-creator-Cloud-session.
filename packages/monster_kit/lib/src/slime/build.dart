@@ -1,5 +1,5 @@
-/// Builds a slime: faceted pieces in the characters' style (each face
-/// flat, the light baked in, detail painted). Its body is one skinned
+/// Builds a slime: round, smoothly shaded pieces (round.dart; the light
+/// baked in, detail painted). Its body is one skinned
 /// piece (see-through unless it is solid) that squashes and spreads with
 /// its rims, sides and crown; its eyes, mouth, bumps and spikes are
 /// skinned to the same places, so they ride the jelly; its tendrils are
@@ -20,6 +20,7 @@ import '../model.dart';
 import 'moves.dart';
 import 'paint.dart';
 import 'rig.dart';
+import 'round.dart';
 import 'spec.dart';
 
 /// A ball (an ellipsoid of radii [rx], [ry], [rz] turned by [turn]) at
@@ -89,7 +90,8 @@ void _ball(
 }
 
 /// A tube along [pts] with [radii], each point's corners following
-/// [weights] (a skinned mesher), closed to a point at its end.
+/// [weights] (a skinned mesher), closed to a point at its end. [seat]: where
+/// a corner of its foot lands on the body.
 void _skinTube(
   Mesher m,
   List<Vector3> pts,
@@ -97,6 +99,7 @@ void _skinTube(
   List<Map<String, double>> weights,
   TexRect t, {
   int k = 6,
+  Vector3 Function(Vector3 p, Vector3 out)? seat,
 }) {
   final n = pts.length;
   // (Each ring's frame carried along from the last, so the tube never
@@ -131,6 +134,7 @@ void _skinTube(
   }
 
   final rings = [for (var i = 0; i < n - 1; i++) ring(i)];
+  if (seat != null) rings[0] = [for (final p in rings[0]) seat(p, dir(0))];
   for (var i = 0; i + 1 < n; i++) {
     final u0 = i / (n - 1), u1 = (i + 1) / (n - 1);
     final last = i + 2 == n;
@@ -165,26 +169,61 @@ void _skinTube(
 MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
   final s = SlimeSpec(d);
   final rig = SlimeRig(s);
+  final seats = _elementSeats(s, rig);
+  final lights = seats.isEmpty ? null : elementFlames(s.design, seats);
+  var lit = 0;
+  for (final p in lights?.pieces ?? const <MonsterPiece>[]) {
+    lit += p.mesh.indices.length ~/ 3;
+  }
+  // (As fine as what it carries leaves room for.)
+  var pieces = <MonsterPiece>[];
+  for (final cut in slimeCuts) {
+    pieces = _pieces(s, rig, cut);
+    var n = lit;
+    for (final p in pieces) {
+      n += p.mesh.indices.length ~/ 3;
+    }
+    if (n <= slimeBudget) break;
+  }
+  return _model(s, rig, look, pieces, seats, lights);
+}
+
+/// Its body and everything on and in it, cut as fine as [cut].
+List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
   final u = s.u, h = s.height, fu = s.faceU;
   final pieces = <MonsterPiece>[];
   final clear = s.finish != 'solid';
   void piece(String name, String joint, Mesher m, {bool see = false}) {
     if (m.triangles == 0) return;
-    pieces.add(
-      MonsterPiece(name, joint, m.build(), skin: m.skin(), clear: see),
-    );
+    // (A blade and a coin keep their edges, inside it.)
+    final (mesh, skin) = roundOff(m, crease: name == 'inside' ? 0.75 : 1.3);
+    pieces.add(MonsterPiece(name, joint, mesh, skin: skin, clear: see));
   }
 
   Mesher skinned() => Mesher(Vector3.zero(), joint: 'body');
   final up = Vector3(0, 1, 0), fwd = Vector3(0, 0, 1);
-  const k = SlimeSpec.around;
-  double ang(int i) => -math.pi + 2 * math.pi * i / k;
+  final k = cut.around;
+  // (Closer together round a corner.)
+  final angles = placesAlong(
+    s.plan,
+    -math.pi,
+    math.pi,
+    k + 1,
+    // (One with a coat or a cap needs its sides cut as fine.)
+    corners:
+        s.top == 'snowcap' ||
+            const {'lumpy', 'mossy', 'honeycomb'}.contains(s.surface)
+        ? 0.2
+        : 0.5,
+  );
+  double ang(int i) => angles[i];
+  double across(int i) => ang(i) / (2 * math.pi) + 0.5;
   Map<String, double> w(Vector3 p) => s.weightsOf(p);
 
   // The body: rings from its foot to its top.
   {
     final m = skinned();
-    final ts = SlimeSpec.rings;
+    final ts = [0.0, 0.01, ...placesAlong(s.outline, 0.035, 0.997, cut.rings)];
     final pts = [
       for (final t in ts) [for (var i = 0; i < k; i++) s.point(t, ang(i))],
     ];
@@ -200,10 +239,10 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
         m.face(
           [pts[j][i], pts[j][i1], pts[j + 1][i1], pts[j + 1][i]],
           [
-            r.at(i / k, 1 - ts[j]),
-            r.at((i + 1) / k, 1 - ts[j]),
-            r.at((i + 1) / k, 1 - ts[j + 1]),
-            r.at(i / k, 1 - ts[j + 1]),
+            r.at(across(i), 1 - ts[j]),
+            r.at(across(i + 1), 1 - ts[j]),
+            r.at(across(i + 1), 1 - ts[j + 1]),
+            r.at(across(i), 1 - ts[j + 1]),
           ],
           inside: axis((ts[j] + ts[j + 1]) / 2),
           weights: [ws[j][i], ws[j][i1], ws[j + 1][i1], ws[j + 1][i]],
@@ -216,7 +255,11 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
       final i1 = (i + 1) % k;
       m.face(
         [pts[0][i], pts[0][i1], foot],
-        [r.at(i / k, 0.99), r.at((i + 1) / k, 0.99), r.at((i + 0.5) / k, 0.99)],
+        [
+          r.at(across(i), 0.99),
+          r.at(across(i + 1), 0.99),
+          r.at((across(i) + across(i + 1)) / 2, 0.99),
+        ],
         inside: foot + Vector3(0, h * 0.2, 0),
         weights: [
           ws[0][i],
@@ -227,9 +270,9 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
       m.face(
         [pts[last][i], pts[last][i1], apex],
         [
-          r.at(i / k, 1 - ts[last]),
-          r.at((i + 1) / k, 1 - ts[last]),
-          r.at((i + 0.5) / k, 0.01),
+          r.at(across(i), 1 - ts[last]),
+          r.at(across(i + 1), 1 - ts[last]),
+          r.at((across(i) + across(i + 1)) / 2, 0.01),
         ],
         inside: axis(0.8),
         weights: [
@@ -242,7 +285,7 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
     // Its foot: a pool spread round it, or drops beside it.
     final r0 = s.radius;
     if (s.base == 'pool') {
-      const pk = 20;
+      const pk = 48;
       final y = 0.0015 * u;
       for (var i = 0; i < pk; i++) {
         double a(int q) => -math.pi + 2 * math.pi * q / pk;
@@ -254,7 +297,7 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
                   ? f
                   : 1.28 +
                         0.16 * math.sin(aa * 3 + 1) +
-                        0.1 * slimeHash(q % pk, 1, 50));
+                        0.05 * (1 + math.sin(aa * 5 + 2.3)));
           return Vector3(rr * math.sin(aa), y, rr * math.cos(aa)) + s.centre(0);
         }
 
@@ -289,8 +332,8 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
           size,
           SlimeTex.pool,
           half: true,
-          rings: 2,
-          k: 6,
+          rings: 3,
+          k: cut.small,
         );
       }
       m.defaultWeights = null;
@@ -321,13 +364,32 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
       switch (s.surface) {
         case 'bubbly':
           final r = fu * (0.05 + 0.05 * slimeHash(q, 3, 60));
-          eyeDome(m, p, nrm, r, SlimeTex.blister, sink: 0.45);
+          roundDome(
+            m,
+            p,
+            nrm,
+            r,
+            SlimeTex.blister,
+            sink: 0.45,
+            round: s.radius,
+            k: cut.small,
+          );
         case 'mossy':
           final len = fu * (0.05 + 0.05 * slimeHash(q, 3, 60));
-          spikeAt(m, p, nrm + up * 0.4, fwd, len, len * 0.4, SlimeTex.moss);
+          thornAt(
+            m,
+            p,
+            nrm + up * 0.4,
+            fwd,
+            len,
+            len * 0.3,
+            SlimeTex.moss,
+            k: 4,
+            seat: (q, o) => s.seat(q, o, len),
+          );
         default:
           final len = fu * (0.14 + 0.12 * slimeHash(q, 3, 60));
-          spikeAt(
+          thornAt(
             m,
             p - nrm * (len * 0.1),
             nrm,
@@ -335,6 +397,8 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
             len,
             len * 0.22,
             SlimeTex.spike,
+            k: cut.thorn,
+            seat: (q, o) => s.seat(q, o, len),
           );
       }
       made++;
@@ -352,7 +416,16 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
       final tex = many
           ? (e.second ? SlimeTex.eyeSmall2 : SlimeTex.eyeSmall)
           : (e.second ? SlimeTex.eye2 : SlimeTex.eye);
-      eyeDome(m, e.at, e.normal, e.radius, tex, sink: 0.3);
+      roundDome(
+        m,
+        e.at,
+        e.normal,
+        e.radius,
+        tex,
+        sink: 0.3,
+        round: math.min(s.radius, h),
+        k: many ? math.min(10, cut.eye) : cut.eye,
+      );
     }
     m.defaultWeights = null;
     piece('eyes', 'body', m);
@@ -370,18 +443,28 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
         [base - dir * (er * 0.5), base + dir * (len * 0.5), tip],
         [er * 0.42, er * 0.32, er * 0.3],
         fwd,
-        6,
+        cut.arm,
         SlimeTex.stalk,
         pointed: false,
       );
-      _ball(m, tip + dir * (er * 0.6), er, er, er, SlimeTex.stalk, k: 8);
-      eyeDome(
+      _ball(
+        m,
+        tip + dir * (er * 0.6),
+        er,
+        er,
+        er,
+        SlimeTex.stalk,
+        rings: 6,
+        k: cut.eye,
+      );
+      roundDome(
         m,
         tip + dir * (er * 0.6) + fwd * (er * 0.7),
         fwd,
         er * 0.85,
         side > 0 ? SlimeTex.eye : SlimeTex.eye2,
         sink: 0.1,
+        k: cut.eye,
       );
       piece('stalk$j', j, m);
     }
@@ -433,9 +516,13 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
           ],
         };
         final th = 0.05 * mw + 0.004 * u;
-        for (var i = 0; i + 1 < line.length; i++) {
-          final (x0, y0) = line[i];
-          final (x1, y1) = line[i + 1];
+        // (Drawn round through its points.)
+        final drawn = curveThrough([
+          for (final (x, y) in line) Vector3(x, y, 0),
+        ], 3);
+        for (var i = 0; i + 1 < drawn.length; i++) {
+          final x0 = drawn[i].x, y0 = drawn[i].y;
+          final x1 = drawn[i + 1].x, y1 = drawn[i + 1].y;
           final a = [
             on(x0 * mw, y0 * mw + th / 2),
             on(x1 * mw, y1 * mw + th / 2),
@@ -452,7 +539,7 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
         }
       default:
         final hh = mw * s.mouthHalfShare;
-        const n = 6;
+        const n = 10;
         final jaw = const {'jaw': 1.0};
         (double, double) uv(double x, double y) =>
             SlimeTex.mouth.at(0.5 + x * 0.48, 0.5 - y * 0.48);
@@ -473,20 +560,31 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
           weights: backW,
         );
         for (final lower in [false, true]) {
-          final pts = <Vector3>[], uvs = <(double, double)>[];
-          for (var q = 0; q <= n; q++) {
+          // (In strips from its corners' line to its lip, lying on the
+          // curve of its front.)
+          (Vector3, (double, double)) at(int q, double f) {
             final th = math.pi * q / n * (lower ? -1 : 1);
-            final x = math.cos(th) * 0.5, y = math.sin(th);
-            pts.add(on(x * mw, y * hh));
-            uvs.add(uv(x * 2, y));
+            final x = math.cos(th) * 0.5, y = math.sin(th) * f;
+            return (on(x * mw, y * hh), uv(x * 2, y));
           }
-          m.face(
-            pts,
-            uvs,
-            inside: s.mouthAt - s.mouthNormal * fu,
-            sort: sort,
-            weights: [for (final p in pts) lower ? jaw : w(p)],
-          );
+
+          for (var q = 0; q < n; q++) {
+            for (final (f0, f1) in const [(0.0, 0.55), (0.55, 1.0)]) {
+              final four = [at(q, f0), at(q + 1, f0), at(q + 1, f1), at(q, f1)];
+              // (Its corners come to a point.)
+              final c = [
+                for (final (i, p) in four.indexed)
+                  if (!((q == 0 && i == 3) || (q == n - 1 && i == 2))) p,
+              ];
+              m.face(
+                [for (final (p, _) in c) p],
+                [for (final (_, t) in c) t],
+                inside: s.mouthAt - s.mouthNormal * fu,
+                sort: sort,
+                weights: [for (final (p, _) in c) lower ? jaw : w(p)],
+              );
+            }
+          }
           if (s.mouth == 'fanged') {
             final count = lower ? 4 : 5;
             for (var q = 0; q < count; q++) {
@@ -500,7 +598,7 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
                   (tip - at).length *
                   (0.9 + 0.35 * slimeHash(q, lower ? 1 : 2, 70));
               m.defaultWeights = lower ? jaw : w(at);
-              spikeAt(
+              thornAt(
                 m,
                 at,
                 tip - at,
@@ -508,6 +606,7 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
                 len,
                 mw * 0.045,
                 SlimeTex.teeth,
+                k: 5,
               );
               m.defaultWeights = null;
             }
@@ -568,13 +667,23 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
           ..add(r[3] * 0.8)
           ..add(0);
       } else {
-        pts.add(p[3] + d * ((p[3] - p[2]).length * 0.35));
-        rad.add(0);
+        // (Tapering to it, with no shoulder.)
+        final on = (p[3] - p[2]).length * 0.35;
+        for (final (f, g) in const [(0.4, 0.68), (0.78, 0.34), (1.0, 0.0)]) {
+          pts.add(p[3] + d * (on * f));
+          rad.add(r[3] * g);
+        }
       }
       while (ws.length < pts.length) {
         ws.add({names[2]: 1.0});
       }
-      _skinTube(m, pts, rad, ws, SlimeTex.stalk);
+      // (Its root is round too, where it shows through the jelly.)
+      final in0 = (pts[1] - pts[0]).normalized() * r[0];
+      final root = pts[0];
+      pts.insertAll(0, [root - in0 * 0.7, root - in0 * 0.45]);
+      rad.insertAll(0, [r[0] * 0.02, r[0] * 0.72]);
+      ws.insertAll(0, [ws[0], ws[0]]);
+      _skinTube(m, pts, rad, ws, SlimeTex.stalk, k: cut.arm);
     }
     piece('tendrils', 'body', m, see: clear);
   }
@@ -587,9 +696,19 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
       final c = th.at, z = th.size, q = th.turn;
       switch (th.kind) {
         case 'bubble':
-          _ball(seeM, c, z, z, z, SlimeTex.bubble, rings: 3, k: 6);
+          _ball(seeM, c, z, z, z, SlimeTex.bubble, rings: 5, k: cut.small);
         case 'nucleus':
-          _ball(solidM, c, z, z * 0.85, z, SlimeTex.nucleus, turn: q, k: 8);
+          _ball(
+            solidM,
+            c,
+            z,
+            z * 0.85,
+            z,
+            SlimeTex.nucleus,
+            turn: q,
+            rings: 7,
+            k: 14,
+          );
         case 'skull':
           _ball(
             solidM,
@@ -599,8 +718,8 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
             z,
             SlimeTex.skull,
             turn: q,
-            rings: 4,
-            k: 10,
+            rings: 8,
+            k: 16,
           );
         case 'bone':
           final a = c + q.rotated(Vector3(z * 0.5, 0, 0));
@@ -626,7 +745,7 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
             }
           }
         case 'coin':
-          const ck = 8;
+          final ck = cut.small;
           final top = q.rotated(Vector3(0, z * 0.08, 0));
           final rim = [
             for (var j = 0; j < ck; j++)
@@ -755,25 +874,46 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
         final l = 0.26 * fu, wd = 0.1 * fu;
         final dir = Vector3(side, 0.45, 0.1).normalized();
         final across = Vector3(0, 0, 1).cross(dir).normalized();
-        final a = stemTop,
-            b = stemTop + dir * (l * 0.5) + across * wd,
-            c = stemTop + dir * l,
-            e = stemTop + dir * (l * 0.5) - across * wd;
-        final uv = [
-          SlimeTex.leaf.at(0.02, 0.5),
-          SlimeTex.leaf.at(0.5, 0.1),
-          SlimeTex.leaf.at(0.98, 0.5),
-          SlimeTex.leaf.at(0.5, 0.9),
-        ];
-        m.face([a, b, c, e], uv, inside: a - Vector3(0, 0.05 * fu, 0));
-        m.face([a, b, c, e], uv, inside: a + Vector3(0, 0.05 * fu, 0));
+        // (A round leaf, its tip drooping a little.)
+        const n = 7;
+        Vector3 at(int q, double x) {
+          final t = q / n;
+          return stemTop +
+              dir * (l * t) -
+              Vector3(0, 0.05 * fu * t * t, 0) +
+              across * (x * wd * math.pow(math.sin(math.pi * t), 0.8));
+        }
+
+        for (final under in [false, true]) {
+          for (var q = 0; q < n; q++) {
+            for (final x in [-1.0, 0.0]) {
+              final c = [
+                (q, x),
+                if (q > 0) (q, x + 1),
+                (q + 1, x + 1),
+                if (q + 1 < n) (q + 1, x),
+              ];
+              m.face(
+                [for (final (r, y) in c) at(r, y)],
+                [
+                  for (final (r, y) in c)
+                    SlimeTex.leaf.at(
+                      0.02 + 0.96 * r / n,
+                      0.5 + 0.4 * y * math.sin(math.pi * r / n),
+                    ),
+                ],
+                inside: at(q, 0) + Vector3(0, (under ? 0.1 : -0.1) * fu, 0),
+              );
+            }
+          }
+        }
       }
       piece('sprout', 'crown', m);
     case 'cherry':
       final m = Mesher(rig.bind['crown']!);
       final r = 0.13 * fu;
       final c = topAt + Vector3(0, r * 0.75, 0);
-      _ball(m, c, r, r * 0.92, r, SlimeTex.cherry, k: 10);
+      _ball(m, c, r, r * 0.92, r, SlimeTex.cherry, rings: 8, k: 14);
       tubeAlong(
         m,
         [
@@ -790,13 +930,13 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
       piece('cherry', 'crown', m);
     case 'snowcap':
       final m = skinned();
-      const ck = SlimeSpec.around;
+      final ck = k;
       final off = 0.012 * fu + 0.004 * u;
       double edge(double a) =>
           0.7 +
           0.06 * math.sin(a * 5 + 0.4) +
-          0.05 * slimeHash(((a + math.pi) * 3).floor(), 1, 80);
-      final rows = [0.0, 0.33, 0.6, 0.82, 1.0];
+          0.025 * (1 + math.sin(a * 8 + 1.7));
+      final rows = [0.0, 0.3, 0.55, 0.75, 0.9, 1.0];
       List<Vector3> ring(int ri) => [
         for (var i = 0; i < ck; i++)
           () {
@@ -814,10 +954,10 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
           m.face(
             pts,
             [
-              SlimeTex.snow.at(i / ck, 1 - rows[ri]),
-              SlimeTex.snow.at((i + 1) / ck, 1 - rows[ri]),
-              SlimeTex.snow.at((i + 1) / ck, 1 - rows[ri + 1]),
-              SlimeTex.snow.at(i / ck, 1 - rows[ri + 1]),
+              SlimeTex.snow.at(across(i), 1 - rows[ri]),
+              SlimeTex.snow.at(across(i + 1), 1 - rows[ri]),
+              SlimeTex.snow.at(across(i + 1), 1 - rows[ri + 1]),
+              SlimeTex.snow.at(across(i), 1 - rows[ri + 1]),
             ],
             inside: s.coreJoint,
             weights: [for (final p in pts) w(p)],
@@ -830,8 +970,8 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
         m.face(
           [lr[i], lr[i1], apex],
           [
-            SlimeTex.snow.at(i / ck, 0.05),
-            SlimeTex.snow.at((i + 1) / ck, 0.05),
+            SlimeTex.snow.at(across(i), 0.05),
+            SlimeTex.snow.at(across(i + 1), 0.05),
             SlimeTex.snow.at(0.5, 0.01),
           ],
           inside: s.coreJoint,
@@ -854,10 +994,10 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
             mid + Vector3(0.2 * side, 1, 0.75).normalized() * (len * 0.45);
         tubeAlong(
           m,
-          [base, mid, tip],
-          [0.025 * fu, 0.02 * fu, 0.016 * fu],
+          curveThrough([base, mid, tip], 4),
+          stepsBetween([0.025 * fu, 0.02 * fu, 0.016 * fu], 4),
           fwd,
-          5,
+          7,
           SlimeTex.horn,
           pointed: false,
         );
@@ -868,13 +1008,13 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
           0.05 * fu,
           0.05 * fu,
           SlimeTex.cherry,
-          k: 6,
-          rings: 3,
+          k: 10,
+          rings: 6,
         );
       }
       piece('feelers', 'crown', m);
     case 'horns':
-      final m = Mesher(rig.bind['crown']!);
+      final m = skinned();
       final len = 0.38 * fu;
       for (final side in [1.0, -1.0]) {
         final a = side * 0.65;
@@ -883,16 +1023,23 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
         final p1 = base + (o * 0.6 + up).normalized() * (len * 0.4);
         final p2 = p1 + (o * 0.3 + up - fwd * 0.6).normalized() * (len * 0.35);
         final p3 = p2 + (up * 0.2 - fwd).normalized() * (len * 0.3);
-        tubeAlong(
+        // (Its foot lies on the jelly and goes with it, the rest with the
+        // crown.)
+        final along = curveThrough([base, p1, p2, p3], 3);
+        _skinTube(
           m,
-          [base, p1, p2, p3],
-          [0.07 * fu, 0.055 * fu, 0.035 * fu, 0.01 * fu],
-          fwd,
-          6,
+          along,
+          stepsBetween([0.07 * fu, 0.055 * fu, 0.035 * fu, 0.01 * fu], 3),
+          [
+            for (var i = 0; i < along.length; i++)
+              i == 0 ? s.weightsAt(0.84, a) : const {'crown': 1.0},
+          ],
           SlimeTex.horn,
+          k: 9,
+          seat: (q, o) => s.seat(q, o, 0.2 * fu),
         );
       }
-      piece('horns', 'crown', m);
+      piece('horns', 'body', m);
     case 'spikes':
       final m = skinned();
       final rows = [
@@ -906,7 +1053,7 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
         final len = fu * (0.3 - 0.04 * i);
         final p = s.point(t, a), n = s.normal(t, a);
         m.defaultWeights = s.weightsAt(t, a);
-        spikeAt(
+        thornAt(
           m,
           p - n * (len * 0.12),
           n + up * 0.3,
@@ -914,11 +1061,29 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
           len,
           len * 0.25,
           SlimeTex.spike,
+          k: cut.thorn + 1,
+          seat: (q, o) => s.seat(q, o, len),
         );
       }
       m.defaultWeights = null;
       piece('spikes', 'body', m);
   }
+
+  return pieces;
+}
+
+/// The whole of [s]: its [body], its element's [lights] at [seats], its
+/// skeleton, moves, paint and facts.
+MonsterModel _model(
+  SlimeSpec s,
+  SlimeRig rig,
+  FacetLook look,
+  List<MonsterPiece> body,
+  List<ElementSeat> seats,
+  ({List<MonsterJoint> joints, List<MonsterPiece> pieces})? lights,
+) {
+  final u = s.u, h = s.height, fu = s.faceU;
+  final pieces = [...body];
 
   // Moves, baked.
   final low = _lowPoints(pieces, rig);
@@ -928,9 +1093,7 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
   final joints = [
     for (final j in rig.joints) MonsterJoint(j, rig.parent[j], rig.bind[j]!),
   ];
-  final seats = _elementSeats(s, rig);
-  if (seats.isNotEmpty) {
-    final lights = elementFlames(s.design, seats);
+  if (lights != null) {
     joints.addAll(lights.joints);
     pieces.addAll(lights.pieces);
     clips = burnClips(clips, joints, seats);
