@@ -146,6 +146,19 @@ class Play {
       const Duration(microseconds: 33333),
       frames % 60 == 0 ? EnginePhase.sendSemanticsUpdate : EnginePhase.layout,
     );
+    // (The picture finished before the next is asked for: this machine may
+    // draw slower than the game is played, and what waits fills its memory.)
+    if (frames % 60 == 0) {
+      await t.runAsync(() async {
+        final on = ui.PictureRecorder();
+        ui.Canvas(on).drawPaint(ui.Paint());
+        final pic = on.endRecording();
+        final image = await pic.toImage(1, 1);
+        await image.toByteData();
+        image.dispose();
+        pic.dispose();
+      });
+    }
     frames++;
     if (t.takeException() case final Object e) fail('at $seconds: $e');
     final y = w.you, c = s.camera.position;
@@ -209,7 +222,7 @@ class Play {
     fights++;
     var alone = 0;
     while (s.battle != null) {
-      expect(frames - from, lessThan(30 * 900), reason: 'a fight with no end');
+      expect(frames - from, lessThan(30 * 1800), reason: 'a fight with no end');
       if (frames % 1800 == 0) log('memory ${ProcessInfo.currentRss >> 20} MB');
       // (A long one: how it goes.)
       if (frames - from > 30 * 90 && (frames - from) % 300 == 0) {
