@@ -864,22 +864,9 @@ class Ps2Model {
     );
   }
 
-  Map<int, double> _armWeight(double t, [double psi = 90, bool hem = false]) {
+  Map<int, double> _armWeight(double t) {
     const up = FJ.upperArmL, low = FJ.lowerArmL;
-    // (Its bend is shared by the rings above and under the elbow, so its
-    // back goes round it: all of it at the elbow's own ring, that came to a
-    // point. Inside it folds closer, a sleeve softer than bare skin; as far
-    // out as behind, it was a hose.)
-    // [hem]: a short sleeve's, which hangs round the upper arm and does not
-    // go over the elbow with the skin.
-    final eb = hem
-        ? 0.16
-        : _lerp(
-            0.44,
-            longSleeves ? 0.38 : 0.3,
-            (1 + math.cos(psi * math.pi / 180)) / 2,
-          );
-    final k = rSmooth(1 - eb, 1 + eb, t);
+    final k = rSmooth(0.84, 1.16, t);
     if (t > _wristFrom) {
       // (Skin runs over the wrist: the arm's end goes with the hand, as
       // much as the hand's own first corners there do.)
@@ -914,15 +901,10 @@ class Ps2Model {
     final grid = <List<int>>[];
     final rowP = <double>[];
     void ring(double t, double ease) {
-      final row = <int>[], hem = marks['sleeve'] == grid.length;
+      final row = <int>[];
       for (var j = 0; j + 1 < armPsi.length; j++) {
         row.add(
-          _c(
-            _armPoint(t, armPsi[j], ease),
-            _armWeight(t, armPsi[j], hem),
-            arm: 1,
-            side: 1,
-          ),
+          _c(_armPoint(t, armPsi[j], ease), _armWeight(t), arm: 1, side: 1),
         );
       }
       row.add(row.first);

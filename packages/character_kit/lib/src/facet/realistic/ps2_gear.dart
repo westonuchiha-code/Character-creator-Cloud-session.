@@ -455,13 +455,13 @@ extension Ps2Gear on Ps2Model {
     if (top.coversWrists) return;
     final psi = Ps2Model.armPsi;
     for (final side in const [1, -1]) {
-      int c(V3 p, double t, double at) => _c(
+      int c(V3 p, double t) => _c(
         (p.$1 * side, p.$2, p.$3),
         {
           for (final e
-              in (t < 1.75 && t > 1.44
+              in (t < 1.75 && t > 1.3
                       ? const {FJ.lowerArmL: 1.0}
-                      : _armWeight(t, at))
+                      : _armWeight(t))
                   .entries)
             side > 0 ? e.key : FJ.mirror(e.key): e.value,
         },
@@ -494,7 +494,7 @@ extension Ps2Gear on Ps2Model {
               () {
                 final row = [
                   for (var j = 0; j + 1 < psi.length; j++)
-                    c(_armPoint(t, psi[j], ease + _overSleeve), t, psi[j]),
+                    c(_armPoint(t, psi[j], ease + _overSleeve), t),
                 ];
                 return row..add(row.first);
               }(),
@@ -513,9 +513,9 @@ extension Ps2Gear on Ps2Model {
                 for (final (dt, dp) in const [
                   (-0.016, -9.0), (0.016, -9.0), (0.016, 9.0), (-0.016, 9.0), //
                 ])
-                  c(_armPoint(t + dt, p + dp, off), t, p),
+                  c(_armPoint(t + dt, p + dp, off), t),
               ];
-              final tip = c(_armPoint(t, p, off + 0.012), t, p);
+              final tip = c(_armPoint(t, p, off + 0.012), t);
               _sheet(
                 'spike',
                 WAtlas.tail,
@@ -557,7 +557,6 @@ extension Ps2Gear on Ps2Model {
                           _mul(across, u * w * 0.016 * _size),
                         ),
                         t,
-                        450,
                       ),
                   ],
               ],

@@ -1,8 +1,7 @@
 // How the realistic bodies stand and bend, in the .glb a game gets: `idle`
 // with the hands loose and the arms close, its loop shut and the breath and
-// the weight in it; the hips' front and the elbow's back bent round over
-// several rings of the skin, not at one; the arm as thick bent as straight;
-// and no cloth folded over like a flap where the thigh meets the hips.
+// the weight in it; the hips' front bent round over several
+// rings of the skin, not at one; and no cloth folded over like a flap where the thigh meets the hips.
 import 'dart:math' as math;
 
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
@@ -132,55 +131,22 @@ void main() {
       expect(side, greaterThan(0.015), reason: 'the weight goes over');
       expect(most, lessThan(0.006), reason: 'a hand hops');
 
-      // The elbow and the hip, each where the run bends it most.
-      double bend(Map<String, Matrix4> w, String a, String b, String c) {
-        final u = at(w, b) - at(w, a), v = at(w, c) - at(w, b);
-        return math.acos((u.dot(v) / u.length / v.length).clamp(-1.0, 1.0));
-      }
-
-      var elbow = 0.0, elbowAt = 0.0, thigh = double.infinity, thighAt = 0.0;
+      // The hip, where the run bends it most.
+      var thigh = double.infinity, thighAt = 0.0;
       for (var t = 0.0; t < run.duration; t += 1 / 30) {
         run.apply(t);
         final w = _posed(file.node).joints;
-        final b = bend(w, 'upperArmL', 'lowerArmL', 'handL');
-        if (b > elbow) (elbow, elbowAt) = (b, t);
         final up = at(w, 'lowerLegL').y - at(w, 'upperLegL').y;
         if (-up < thigh) (thigh, thighAt) = (-up, t);
       }
 
-      run.apply(elbowAt);
-      var s = _posed(file.node);
-      bool ofArm(String j) =>
-          j == 'upperArmL' ||
-          j == 'lowerArmL' ||
-          j.startsWith('bend_lowerArmL');
+      run.apply(thighAt);
+      final s = _posed(file.node);
       final home = <String, Vector3>{
         for (var i = 0; i < s.skin.joints.length; i++)
           s.skin.joints[i].name: Matrix4.inverted(s.skin.inverseBind[i])
               .getTranslation(),
       };
-      final mid = home['lowerArmL']!;
-      final way = (home['handL']! - home['upperArmL']!).normalized();
-      double down(Vector3 p) => (p - mid).dot(way);
-      final arm = [
-        for (var v = 0; v < s.bind.length; v++)
-          if (_on(s.skin, v, ofArm) > 0.95 && down(s.bind[v]).abs() < 0.13) v,
-      ];
-      final back = _line(s, arm, down, -1), inside = _line(s, arm, down, 1);
-      final (all, sharp) = _turns([for (final v in back) s.now[v]]);
-      printOnFailure('elbow $all, sharpest $sharp');
-      print('$name elbow bend ${elbow * 57.3} line $all sharp $sharp');
-      double thick(List<Vector3> p) {
-        int near(List<int> l) => l.reduce(
-          (a, b) => down(s.bind[a]).abs() < down(s.bind[b]).abs() ? a : b,
-        );
-        return (p[near(back)] - p[near(inside)]).length;
-      }
-
-      print('  thick ${thick(s.now) / thick(s.bind)}');
-
-      run.apply(thighAt);
-      s = _posed(file.node);
       bool ofLeg(String j) => j == 'hips' || j.contains('LegL');
       final hip = home['upperLegL']!;
       final leg = [

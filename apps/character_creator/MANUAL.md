@@ -6053,9 +6053,9 @@ What a character is:
   anything in any move: a hem over the jeans, a jeans leg stacking on the
   shoe, a flare at the ankle.
 - **Standing at ease**: the arms hang close to the sides with the hands
-  loose, the weight shifts from foot to foot and the chest breathes. Hips
-  and elbows bend round, with a soft fold in front of the hip and inside
-  the elbow, in skin and in every sleeve and trouser leg.
+  loose, the weight shifts from foot to foot and the chest breathes. The
+  hips bend round, with a soft fold in front, in skin and in every trouser
+  leg.
 - **Block hands**: rough, chunky hands as the games of that time had
   them, with the fingers and knuckles painted on. Each hand shape is a
   model of its own, swapped in; no hand is ever bent into another. The
