@@ -35,11 +35,6 @@ class HandsView {
       }
       _shapes[side] = shapes;
     }
-    for (final MapEntry(key: name, value: clip) in _clips.entries) {
-      if ((clip! as Json).containsKey('handChanges')) {
-        throw UnimplementedError('$name changes its hands on the way');
-      }
-    }
     pose('idle');
   }
 
@@ -59,10 +54,45 @@ class HandsView {
     for (final c in of.children) ..._skinned(c),
   ];
 
-  /// The hands [clip] is posed for.
+  /// The hands [clip] is posed for, as it starts.
   void pose(String clip) {
-    final hands = (_clips[clip] as Json?)?['hands'] as Json?;
-    shown = {..._own, if (hands != null) ..._sides(hands)};
+    final c = _clips[clip] as Json?;
+    _starts = {
+      ..._own,
+      if (c?['hands'] case final Json hands) ..._sides(hands),
+    };
+    _changes = [
+      for (final h in (c?['handChanges'] as List? ?? const []).cast<Json>())
+        (
+          at: (h['at']! as num).toDouble(),
+          hand: h['hand']! as String,
+          shape: h['shape']! as String,
+        ),
+    ];
+    _length = c?['loop'] == true ? (c!['duration']! as num).toDouble() : null;
+    _show(_starts);
+    _time = 0;
+  }
+
+  Map<String, String> _starts = const {};
+  List<({double at, String hand, String shape})> _changes = const [];
+  double? _length;
+  double _time = 0;
+
+  /// [dt] on in the move: what a hand opens or closes to on the way.
+  void advance(double dt) {
+    if (_changes.isEmpty) return;
+    _time += dt;
+    final t = _length == null ? _time : _time % _length!;
+    _show({
+      ..._starts,
+      for (final c in _changes)
+        if (c.at <= t) c.hand: c.shape,
+    });
+  }
+
+  void _show(Map<String, String> hands) {
+    shown = hands;
     for (final MapEntry(key: side, value: shapes) in _shapes.entries) {
       final on = shapes[shown[side]]!;
       for (final hand in shapes.values) {

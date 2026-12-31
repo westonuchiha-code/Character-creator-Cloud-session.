@@ -40,13 +40,23 @@ class Area {
 const areas = <String, Area>{
   // (Stand-ins: the three partners, until there are others.)
   'town': Area(
-    name: 'tall grass, first town',
+    name: 'first town',
     often: 25,
     lives: [
       ('poisonMushroom', 3), ('fireCat', 3), ('waterCrab', 3), //
       ('poisonMushroom', 2), ('fireCat', 2), ('waterCrab', 2), //
       ('poisonMushroom', 4), ('fireCat', 4), ('waterCrab', 4), //
       ('fireCat', 5),
+    ],
+  ),
+  'road_1': Area(
+    name: 'first road',
+    often: 25,
+    lives: [
+      ('fireCat', 3), ('poisonMushroom', 3), ('waterCrab', 3), //
+      ('fireCat', 2), ('poisonMushroom', 2), ('waterCrab', 2), //
+      ('fireCat', 4), ('poisonMushroom', 4), ('waterCrab', 4), //
+      ('poisonMushroom', 5),
     ],
   ),
 };

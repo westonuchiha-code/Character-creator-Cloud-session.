@@ -66,6 +66,9 @@ class Walker {
         final (sx, sz) = solids.pushOut(px, pz, radius, y + step, y + tall);
         if ((sx - px).abs() + (sz - pz).abs() > 1e-3) break;
       }
+      // (Squeezed between two things: not out on the far side of one.)
+      final low = y + step + 0.02;
+      if (solids.clear(x, low, z, px, low, pz) < 1) break;
       final floor = solids.floorBelow(px, pz, y + step);
       // (Nothing to stand on there: no further.)
       if (floor == null || floor.y < y - 1) break;

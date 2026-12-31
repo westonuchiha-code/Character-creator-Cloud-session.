@@ -16,6 +16,7 @@ import 'package:character_kit/realistic.dart';
 import 'package:export_assets/insides.dart';
 import 'package:export_assets/people.dart';
 import 'package:export_assets/slim.dart';
+import 'package:export_assets/road.dart';
 import 'package:export_assets/town.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
@@ -87,6 +88,7 @@ void main() {
   }
 
   write('town', 'town', () => exportRoomGlb(firstTown(), look: look));
+  write('road_1', 'road', () => exportRoomGlb(firstRoad(), look: look));
   for (final id in openRooms) {
     final make = insides[id]!;
     write(id, 'insides', () => exportRoomGlb(make(), look: look));

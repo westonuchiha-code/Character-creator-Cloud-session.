@@ -21,6 +21,9 @@ class Story {
   /// What was stored in the bedroom computer has been taken out.
   bool potionFound = false;
 
+  /// The hiker on the first road has given you a potion.
+  bool gifted = false;
+
   /// The professor has given you the journal. (That comes with the parcel from
   /// the second town, which is not there yet.)
   bool journal = false;
@@ -85,6 +88,26 @@ const gameSaved = ['{you} saved the game.'];
 const notSaved = ['The game could not be saved. Your last save is as it was.'];
 const saveBroken = ['Your save could not be read. This will be a new game.'];
 const goodLuck = ['Professor: Take good care of each other.'];
+
+/// The two on the first road.
+const hikerGives = [
+  'Hiker: Hi there! Is this your first time up the road?',
+  "Hiker: It's a long way, and there is nowhere to rest on it. Take this.",
+];
+const hikerGave = [
+  'You got a Potion!',
+  'Hiker: Use it from your bag when your monster is hurt.',
+];
+const hikerWaits = ["Hiker: Oh, your bag is full. I'll keep it for you."];
+const hikerAfter = [
+  'Hiker: Wild monsters live in the tall grass. Go around it if yours is '
+      'tired.',
+];
+const jumperSays = [
+  "Jumper: See those banks? You can't climb them, but you can jump down.",
+  "Jumper: It's the quick way back to town.",
+];
+const roadClosed = ['The road is closed up ahead.'];
 
 /// At the edge of town with no partner.
 const stopThere = [

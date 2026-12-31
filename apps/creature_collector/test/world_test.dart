@@ -8,6 +8,7 @@ import 'package:creature_collector/src/world/clock.dart';
 import 'package:creature_collector/src/world/place.dart';
 import 'package:creature_collector/src/world/story.dart';
 import 'package:creature_collector/src/world/things.dart';
+import 'package:creature_collector/src/world/ways.dart';
 import 'package:creature_collector/src/world/world.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -137,7 +138,11 @@ void main() {
     for (final from in places.values) {
       for (final way in from.spots) {
         final to = places.values.where((p) => p.called == way.to).firstOrNull;
-        if (to == null) continue;
+        // (Where a road ends is no door.)
+        final road = [
+          for (final (a, b) in ways) ...[a, b],
+        ].any((e) => e.place == from.id && e.spot == way.name);
+        if (to == null || road) continue;
         seen.add(to.id);
         // From a step before it, through, and back by the way one came in.
         w.goTo(from.id, from.spots.first.name);
@@ -163,6 +168,10 @@ void main() {
         run(w, [Go(b.x, b.z), Rest(1.5)]);
         expect(w.place.id, from.id, reason: 'back by ${to.id} ${b.name}');
       }
+    }
+    // (Those out of doors are joined by the roads: ways_test.)
+    for (final (a, b) in ways) {
+      seen.addAll([a.place, b.place]);
     }
     expect(seen, places.keys.toSet());
   }, skip: haveExports ? false : noExports);

@@ -22,6 +22,9 @@ class Someone {
   String place;
   double x, y, z, facing, speed = 0;
 
+  /// A move they do now, by its name (null: none).
+  String? doing;
+
   /// From how far you can talk to them, metres.
   double get reach => 1.2;
 
@@ -121,6 +124,13 @@ class Follower {
       return;
     }
     _tried = (you.x, you.z);
+    // (A big one where it has room to go on with you, too, if there is such a
+    // place: else it is behind you at your first step, and hides you.)
+    if (_big && _settles(you, p, 1.5)) return;
+    _settles(you, p, 0);
+  }
+
+  bool _settles(Walker you, Place p, double pace) {
     final fx = math.sin(you.facing), fz = math.cos(you.facing);
     for (var o = 0.0; o <= (_big ? _furthest : 0); o += 0.4) {
       for (var on = 0.0; on <= 2; on += 0.4) {
@@ -128,7 +138,7 @@ class Follower {
           x: you.x + fx * on,
           y: you.y,
           z: you.z + fz * on,
-          speed: 0.0, //
+          speed: pace, //
         );
         for (final s in [side, -side]) {
           _out = _outTo = 0;
@@ -145,10 +155,37 @@ class Follower {
           _free = 1;
           beside = true;
           hidden = false;
-          return;
+          return true;
         }
       }
     }
+    return false;
+  }
+
+  /// Where it comes down beside you, when you come down at [you] facing
+  /// [facing] (null: no room).
+  (double, double, double)? landing(Leader you, double facing, Place p) {
+    _out = _outTo = 0;
+    for (final s in [side, -side]) {
+      if (!_room(you, facing, s, p)) continue;
+      side = s;
+      final (tx, tz) = _spot(you, facing, s, 0);
+      return (tx, p.solids.floorBelow(tx, tz, you.y + 0.6)!.y, tz);
+    }
+    return null;
+  }
+
+  /// Down at ([toX], [toY], [toZ]) beside you.
+  void lands(double toX, double toY, double toZ, double facing) {
+    _way.clear();
+    x = toX;
+    y = toY;
+    z = toZ;
+    speed = 0;
+    this.facing = _toward = _faced = facing;
+    _turning = _across = 0;
+    _free = 1;
+    beside = true;
   }
 
   /// With you through a door.

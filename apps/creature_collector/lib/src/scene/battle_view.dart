@@ -78,10 +78,20 @@ class _Beat {
 
 /// A place for a fight: what is seen, what is solid, the middle of it.
 class Ground {
-  Ground(this.room, this.solids, this.middle, {this.air, this.look});
+  Ground(
+    this.room,
+    this.solids,
+    this.middle, {
+    this.high = 0,
+    this.air,
+    this.look,
+  });
   final Node room;
   final Solids solids;
   final (double, double) middle;
+
+  /// How high the ground is there.
+  final double high;
 
   /// The scene whose sky and mist it has (null: a dark room).
   final Scene? air;
@@ -107,6 +117,7 @@ class BattleView {
     _ground = g;
     _mid = g.middle;
     _solids = g.solids;
+    _high = g.high;
     shots = BattleCamera(_solids);
     final air = g.air;
     _field
@@ -171,6 +182,7 @@ class BattleView {
   /// The middle of the fight in the place, and what is solid there.
   late (double, double) _mid;
   late Solids _solids;
+  double _high = 0;
   late BattleCamera shots;
 
   /// The picture's shape and the boxes that stand on it.
@@ -285,7 +297,7 @@ class BattleView {
     final (ox, oz) = _spots[s.other]!;
     _of[s]!
       ..x = x
-      ..y = _solids.floorBelow(x, z, 1)?.y ?? 0
+      ..y = _solids.floorBelow(x, z, _high + 1)?.y ?? _high
       ..z = z
       ..facing = math.atan2(ox - x, oz - z);
   }

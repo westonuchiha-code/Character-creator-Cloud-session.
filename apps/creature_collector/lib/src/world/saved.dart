@@ -50,6 +50,7 @@ Json keepStory(Story s) => {
   'rivals': s.rivals,
   'potionFound': s.potionFound,
   'won': s.won,
+  'gifted': s.gifted,
   'journal': s.journal,
 };
 
@@ -68,6 +69,7 @@ Story storyOf(Object? v) {
     ..rivals = m['rivals'] as String?
     ..potionFound = m['potionFound']! as bool
     ..won = m['won'] as bool?
+    ..gifted = m['gifted'] == true
     ..journal = m['journal'] == true;
 }
 

@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../exports/glb.dart';
+import 'banks.dart';
 import 'solids.dart';
 
 /// Something in a place: the Room Creator's name for it, where it stands
@@ -65,10 +66,11 @@ class Place {
     this.waters,
     this.tall,
     this.extras,
+    this.banks,
   );
 
   /// The town's land goes on past where one walks (INSIDES.md).
-  static const _walked = {'town': (60.0, 70.0)};
+  static const _walked = {'town': (60.0, 70.0), 'road_1': (52.0, 98.0)};
 
   factory Place.read(String id, Uint8List bytes) {
     final glb = GlbFile.parse(bytes);
@@ -269,7 +271,8 @@ class Place {
     for (final n in glb.roots) {
       walk(n, null);
     }
-    return Place._(id, solids, things, spots, waters, tall, glb.extras);
+    final banks = Bank.of(glb.extras, solids);
+    return Place._(id, solids, things, spots, waters, tall, glb.extras, banks);
   }
 
   static List<(double, double)> _round(List<Object?> l) => [
@@ -286,6 +289,9 @@ class Place {
   final List<List<(double, double)>> waters;
   final Json extras;
 
+  /// The banks one jumps down.
+  final List<Bank> banks;
+
   bool get outdoor => extras['outdoor'] == true;
 
   /// The patches of tall grass: the middle of each, and how far it goes.
@@ -294,14 +300,14 @@ class Place {
   bool inGrass(double x, double z) =>
       tall.any((g) => (x - g.$1).abs() <= g.$3 && (z - g.$2).abs() <= g.$3);
 
-  /// Where near ([x], [z]) there is room for a fight.
-  (double, double) roomBy(double x, double z) {
+  /// Where near ([x], [high], [z]) there is room for a fight.
+  (double, double) roomBy(double x, double high, double z) {
     for (var far = 0.0; far < 7; far += 0.7) {
       for (var i = 0; i < (far == 0 ? 1 : 12); i++) {
         final a = i * math.pi / 6;
         final px = x + math.cos(a) * far, pz = z + math.sin(a) * far;
-        final y = solids.floorBelow(px, pz, 3)?.y;
-        if (y == null || deep(px, y, pz)) continue;
+        final y = solids.floorBelow(px, pz, high + 1.2)?.y;
+        if (y == null || y < high - 0.8 || deep(px, y, pz)) continue;
         if (solids.within(px, pz, 1.7) != (px, pz)) continue;
         final (ox, oz) = solids.pushOut(px, pz, 1.7, y + 0.3, y + 1.6);
         if ((ox - px).abs() + (oz - pz).abs() < 1e-6) return (px, pz);

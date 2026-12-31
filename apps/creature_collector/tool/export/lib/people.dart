@@ -21,7 +21,7 @@ final people = <String, (Map<String, Object?>, Set<String>)>{
       'bottom': 'low_jeans_straight',
       'shoes': 'low_shoe_canvas',
     },
-    {..._walks, 'phonePickUp', 'phoneListen', 'phoneHangUp'},
+    {..._walks, 'phonePickUp', 'phoneListen', 'phoneHangUp', 'jumpBigForward'},
   ),
   // The old professor, in his good jacket.
   'professor': (
@@ -66,7 +66,81 @@ final people = <String, (Map<String, Object?>, Set<String>)>{
   ),
   // (She only ever sits.)
   'rival_sister': (rivalSister().toJson(), {'tableListen', 'tableTalk'}),
+  // The two on the first road.
+  'road_walker': (
+    roadWalker().toJson(),
+    {
+      'idle', 'benchSit', 'benchIdle', 'benchTalk', 'benchListen', //
+      'benchUp', 'talkCalm', 'giveItem',
+    },
+  ),
+  'road_jumper': (
+    roadJumper().toJson(),
+    {'idle', 'talkExplain', 'talkExcited', 'pointWay', 'wave'},
+  ),
 };
+
+/// On the first road: an old walker who rests on the log and gives you the
+/// potion.
+RealisticDesign roadWalker() =>
+    RealisticDesign.dressed(name: 'The old walker').copyWith(
+      face: const RFaceLook(
+        head: 27,
+        age: 0.85,
+        beard: RBeard.circle,
+        moustache: true,
+      ),
+      proportions: const Proportions(height: 0.97, build: 1.03),
+      tweaks: const BodyTweaks(belly: 0.35),
+      clothes: const {
+        'hair': 'low_hair_plain_buzz',
+        'head': 'low_hat_bucket',
+        'top': 'low_flannel_tucked',
+        'bottom': 'low_khakis_loose',
+        'shoes': 'low_shoe_chunky',
+        'waist': 'low_waist_bum_bag',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFFB9B4AC,
+        ColorChannel.hat: 0xFFB9862F,
+        ColorChannel.top: 0xFF47654B,
+        ColorChannel.accent: 0xFF7A3F2C,
+        ColorChannel.trim: 0xFFE0C98C,
+        ColorChannel.bottom: 0xFF6B5A78,
+        ColorChannel.shoe: 0xFF5A4636,
+        ColorChannel.sole: 0xFFD8CDB8,
+      },
+    );
+
+/// Further up it: she jumps down the banks, and tells you that one can.
+RealisticDesign roadJumper() =>
+    RealisticDesign.dressed(
+      name: 'The bank jumper',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 5, age: 0),
+      proportions: const Proportions(height: 0.93, build: 0.97),
+      clothes: const {
+        'hair': 'low_hair_low_bunches',
+        'top': 'low_long_lines',
+        'bottom': 'low_dungarees',
+        'shoes': 'low_shoe_hightop',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFFA5502A,
+        ColorChannel.top: 0xFFE3B53A,
+        ColorChannel.accent: 0xFF2A7F86,
+        ColorChannel.trim: 0xFFF3E3C0,
+        ColorChannel.bottom: 0xFFB5483C,
+        ColorChannel.bottomTrim: 0xFFF0C9A0,
+        ColorChannel.shoe: 0xFF2F8F8A,
+      },
+    );
 
 /// The rival's sister: grown up, at home, up too late, as tall as her chair
 /// and table are made for. She sits at the

@@ -98,7 +98,8 @@ class WalkCamera {
   /// you look at (its middle); [round]: it is to come behind you, whichever
   /// way you go; [lean]: how far beside you it looks; [face]: it is to
   /// see your face, from a little to your right; [beast]: which way from you
-  /// a big one stands that it is not to swing behind; [wide]: the picture's
+  /// a big one stands that it is not to swing behind; [under]: a bank stands
+  /// between you and it, to be looked down over; [wide]: the picture's
   /// width over its height.
   void follow(
     double dt,
@@ -115,6 +116,7 @@ class WalkCamera {
     Vector3? lean,
     bool face = false,
     double? beast,
+    bool under = false,
     double wide = 1.15,
   }) {
     double ease(double rate) => 1 - math.exp(-rate * dt);
@@ -201,6 +203,7 @@ class WalkCamera {
         if (best >= 0.95) break;
       }
     }
+    if (under && lift < 0.35 && pitch - 0.35 > -0.95) lift = 0.35;
     // Round, where it is still close and one side is better.
     if (dt > 0 && best < 0.5 && _sinceLook > leftAlone && speed > 0.3) {
       final was = yaw;

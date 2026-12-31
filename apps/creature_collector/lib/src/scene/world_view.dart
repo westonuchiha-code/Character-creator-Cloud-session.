@@ -9,7 +9,7 @@ import 'package:engine3d/engine3d.dart';
 
 import '../battle/monsters.dart' show kinds, partners;
 import '../world/boxes.dart';
-import '../world/people.dart' show Follower, Sitter, Someone;
+import '../world/people.dart' show Follower, Someone;
 import '../world/place.dart';
 import '../world/things.dart' show isClock, partnerSpot;
 import '../world/walker.dart';
@@ -27,7 +27,7 @@ typedef ReadFile = Future<Uint8List> Function(String path);
 
 /// The places the game has now, by their files.
 const placeFiles = [
-  'home_bedroom', 'home_downstairs', 'town', 'lab_inside', //
+  'home_bedroom', 'home_downstairs', 'town', 'road_1', 'lab_inside', //
   'rival_house', 'rival_bedroom', //
   'gamer_house', 'neighbour_house', 'couple_house', 'couple_bedroom',
 ];
@@ -73,16 +73,22 @@ class WorldView {
       rooms['home_downstairs']!.find('obj_phone')!,
       you,
     );
+    final others = {
+      for (final MapEntry(key: id, value: rest) in _otherFiles.entries)
+        id: await person(id, rest),
+    };
+    final gives = others['road_walker']!.clip('giveItem');
     final v = WorldView._(
       World(places, walks: you.walks, runs: you.runs, ways: joined)
-        ..phoneMoves = phone.moves,
+        ..phoneMoves = phone.moves
+        ..giving = (
+          hands: (gives['handoffAt']! as num).toDouble(),
+          over: (gives['duration']! as num).toDouble(),
+        ),
       rooms,
       you,
       phone,
-      {
-        for (final MapEntry(key: id, value: rest) in _otherFiles.entries)
-          id: await person(id, rest),
-      },
+      others,
       monsters,
       await EffectsView.load(const [
         'emote_exclaim',
@@ -155,6 +161,15 @@ class WorldView {
     'professor': 'idle',
     'rival': 'idle',
     'rival_sister': 'tableListen',
+    'road_walker': 'idle',
+    'road_jumper': 'idle',
+  };
+
+  /// What some do while they speak.
+  static const _speaks = {
+    'rival_sister': 'tableTalk',
+    'road_walker': 'talkCalm',
+    'road_jumper': 'talkExplain',
   };
 
   /// Every gate that can stands open.
@@ -208,8 +223,9 @@ class WorldView {
           Phoning.pickUp => 'phonePickUp',
           Phoning.listen => 'phoneListen',
           Phoning.hangUp => 'phoneHangUp',
-          null => 'idle',
+          null => w.leap == null ? 'idle' : 'jumpBigForward',
         },
+        pace: w.leap?.pace ?? 1,
       );
     _phone.show(up: w.handsetUp);
     _people(dt);
@@ -244,7 +260,10 @@ class WorldView {
         ..advance(
           dt,
           speed: p.speed,
-          move: p is Sitter && identical(p, _speaker) ? 'tableTalk' : v.rest,
+          move:
+              p.doing ??
+              (identical(p, _speaker) ? _speaks[p.id] : null) ??
+              v.rest,
           talking: said.isNotEmpty && said == world.nameOf(p),
         );
     }
@@ -462,12 +481,13 @@ class WorldView {
   /// Where you are, as the ground for a fight.
   Ground ground() {
     final p = world.you, place = _shown!;
-    final (x, z) = place.roomBy(p.x, p.z);
+    final (x, z) = place.roomBy(p.x, p.y, p.z);
     final y = place.solids.floorBelow(x, z, p.y + 1)?.y ?? p.y;
     return Ground(
       _rooms[place.id]!,
       place.solids,
       (x, z),
+      high: y,
       air: scene,
       look: (camera) => _seen(
         camera,
@@ -544,6 +564,16 @@ class WorldView {
     return math.atan2(f.x - world.you.x, f.z - world.you.z);
   }
 
+  /// Whether you are right below a bank and the camera is up behind it.
+  bool get _underBank {
+    final you = world.you, c = walking.camera.position;
+    return _shown!.banks.any((b) {
+      final far = b.before(you.x, you.y, you.z);
+      if (far == null || far > 3) return false;
+      return (c.x - you.x) * b.back.$1 + (c.z - you.z) * b.back.$2 > far;
+    });
+  }
+
   /// How much further off the camera is for the one that follows you.
   double get _big {
     final f = world.follower;
@@ -592,6 +622,7 @@ class WorldView {
       face: world.phoning != null,
       lean: _lean,
       beast: _beast,
+      under: _underBank,
       wide: aspect,
       other: other != null
           ? Vector3(other.x, other.y + WalkCamera.aim, other.z)

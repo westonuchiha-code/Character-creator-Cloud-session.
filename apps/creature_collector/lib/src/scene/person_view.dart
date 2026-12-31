@@ -86,11 +86,12 @@ class PersonView {
     )
     ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), facing);
 
-  /// [speed]: metres a second over the ground.
+  /// [speed]: metres a second over the ground; [pace]: how fast [move] goes.
   void advance(
     double dt, {
     double speed = 0,
     String move = 'idle',
+    double pace = 1,
     bool talking = false,
   }) {
     final goes = speed > (walks + runs) / 2
@@ -107,7 +108,9 @@ class PersonView {
       'walk' => walks,
       _ => 0.0,
     };
-    _moves.update(own == 0 ? dt : dt * speed / own);
+    final on = own == 0 ? dt * pace : dt * speed / own;
+    _moves.update(on);
+    hands.advance(on);
     _face?.advance(dt, talking: talking);
   }
 }

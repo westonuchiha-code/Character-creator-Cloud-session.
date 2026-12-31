@@ -20,9 +20,14 @@ typedef End = ({String place, String spot, Out out});
 /// Both ends of every road there is, each walked both ways. A new area is
 /// its file in `placeFiles` and a row here.
 const ways = <(End, End)>[
-  // (The first town's end is ('town', 'exit_0', north); the road beyond it
-  // is not made yet.)
+  (
+    (place: 'town', spot: 'exit_0', out: Out.north),
+    (place: 'road_1', spot: 'exit_0', out: Out.south),
+  ),
 ];
+
+/// Ends with nothing beyond them yet: you turn back there.
+const closed = <End>[(place: 'road_1', spot: 'exit_1', out: Out.north)];
 
 /// How far to each side of its middle a road's end reaches, metres; and how
 /// far inside the next area you are put down.

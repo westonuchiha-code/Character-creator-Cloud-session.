@@ -10,6 +10,7 @@ import '../battle/monsters.dart';
 import '../battle/team.dart';
 import '../battle/wild.dart';
 import 'bag.dart';
+import 'banks.dart';
 import 'boxes.dart';
 import 'clock.dart';
 import 'people.dart';
@@ -81,6 +82,14 @@ class World with Asks {
     }
     final his = places['rival_house'];
     if (his != null) people.add(Sitter.at('rival_sister', his, 'npc_0'));
+    final road = places['road_1'];
+    if (road != null) {
+      people.addAll([
+        // (He sits, once there is the log to sit on.)
+        Someone.at('road_walker', road, 'npc_0'),
+        Someone.at('road_jumper', road, 'npc_1'),
+      ]);
+    }
   }
 
   /// Everyone else.
@@ -192,7 +201,8 @@ class World with Asks {
 
   /// Whether wild ones live at ([x], [z]): in the tall grass out of town,
   /// not in a tuft between the houses.
-  bool wildAt(double x, double z) => _outside(x, z) && place.inGrass(x, z);
+  bool wildAt(double x, double z) =>
+      (place.id != 'town' || _outside(x, z)) && place.inGrass(x, z);
   static bool _outside(double x, double z) => z < -12 || x < -44;
 
   Leader get _lead => (x: you.x, y: you.y, z: you.z, speed: you.speed);
@@ -609,6 +619,10 @@ class World with Asks {
   })
   phoneMoves = (pickUp: 1, take: 0.5, hangUp: 1, back: 0.5, at: null);
 
+  /// Seconds: a thing is in your hand, and the move over, when somebody gives
+  /// you one. The view sets them, from the move.
+  ({double hands, double over}) giving = (hands: 1, over: 2);
+
   /// How black the picture is, 0 to 1.
   double black = 1;
 
@@ -647,6 +661,7 @@ class World with Asks {
       ..settle(you, place);
     _looked = null;
     _spent = null;
+    leap = _its = null;
     // The first time down, the phone rings.
     if (id == 'home_downstairs' && !story.momCalled) ringing = 0;
   }
@@ -680,6 +695,7 @@ class World with Asks {
       return;
     }
     regarding = null;
+    if (leap != null) return _falls(dt);
     if (_acts.isNotEmpty) {
       you.speed = 0;
       follower?.advance(
@@ -703,6 +719,7 @@ class World with Asks {
       final t = place.before(you.x, you.y, you.z, you.facing, _says);
       if (t != null) return _look(t);
     }
+    if (_overBank(w)) return;
     final (x, z) = (you.x, you.z);
     you.advance(dt, w.x, w.z, run: w.run);
     _apart();
@@ -715,9 +732,83 @@ class World with Asks {
       }
     }
     if (_edge() || _challenge() || _spotted()) return;
-    if (_crosses()) return;
+    if (_crosses() || _shut()) return;
     if (_grass(math.sqrt(dx * dx + dz * dz))) return;
     _doors();
+  }
+
+  /// On your way down over a bank (null: you are not).
+  Leap? leap;
+
+  /// The one that follows comes down with you: from where, to where (null: it
+  /// is put down beside you after).
+  Leap? _its;
+
+  /// Over the edge of a bank: down you go.
+  bool _overBank(Wish w) {
+    final push = math.sqrt(w.x * w.x + w.z * w.z);
+    if (push < 0.2) return false;
+    for (final b in place.banks) {
+      final f = b.under(you.x, you.y, you.z, w.x / push, w.z / push);
+      if (f == null) continue;
+      final (x, z) = place.solids.pushOut(
+        f.x + f.dx * 0.8,
+        f.z + f.dz * 0.8,
+        Walker.radius,
+        f.y + you.step,
+        f.y + Walker.tall,
+      );
+      final y = place.solids.floorBelow(x, z, f.y + 0.6)?.y;
+      if (y == null) continue;
+      final to = leap = Leap(you.x, you.y, you.z, x, y, z);
+      you.speed = 0;
+      _its = null;
+      if (follower case final own? when !own.hidden) {
+        final at = own.landing((x: x, y: y, z: z, speed: 0), to.facing, place);
+        if (at case (final x, final y, final z)) {
+          _its = Leap(own.x, own.y, own.z, x, y, z);
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  void _falls(double dt) {
+    final l = leap!..t += dt;
+    final (x, y, z) = l.at;
+    you
+      ..x = x
+      ..y = y
+      ..z = z
+      ..speed = 0
+      ..facing = Walker.turned(you.facing, l.facing, dt * 14);
+    if (_its case final its?) {
+      its.t = l.t;
+      final (x, y, z) = its.at;
+      final k = its.gone;
+      final far = math.sqrt(
+        math.pow(its.toX - its.x, 2) + math.pow(its.toZ - its.z, 2),
+      );
+      follower!
+        ..x = x
+        ..y = y + 1.2 * k * (1 - k)
+        ..z = z
+        ..speed = k > 0 && k < 1 ? far / Leap.air : 0
+        ..facing = Walker.turned(follower!.facing, its.facing, dt * 14);
+    }
+    if (!l.over) return;
+    you.facing = l.facing;
+    if (follower case final f?) {
+      if (_its case final its?) {
+        f.lands(its.toX, its.toY, its.toZ, l.facing);
+      } else {
+        f
+          ..through(you)
+          ..settle(you, place);
+      }
+    }
+    leap = _its = null;
   }
 
   /// What follows you goes through nobody else either.
@@ -777,6 +868,8 @@ class World with Asks {
     Warden(:final name) => name,
     Someone(id: 'professor') => 'Professor',
     Someone(id: 'rival_sister') => "${story.rival}'s sister",
+    Someone(id: 'road_walker') => 'Hiker',
+    Someone(id: 'road_jumper') => 'Jumper',
     _ => story.rival,
   };
 
@@ -843,7 +936,10 @@ class World with Asks {
       return _say([for (final l in p.after) '${p.name}: $l']);
     }
     if (p is! Sitter) _acts.add((dt) => p.turnTo(you.x, you.z, dt));
+    if (p.id == 'road_walker' && !story.gifted) return _gift();
     _say(switch (p.id) {
+      'road_walker' => hikerAfter,
+      'road_jumper' => jumperSays,
       'rival_sister' => story.partner == null ? sisterBefore : sisterAfter,
       'professor' when story.partner != null => goodLuck,
       'professor' when story.offered => notYet,
@@ -855,6 +951,21 @@ class World with Asks {
       _ => rivalBefore,
     });
     if (p.id == 'professor') _do(() => story.offered = true);
+  }
+
+  /// A potion, once (kept for you while your bag is full).
+  void _gift() {
+    _say(hikerGives);
+    _do(() {
+      if (!team.put('potion')) return say(hikerWaits);
+      story.gifted = true;
+      final p = _who('road_walker')..doing = 'giveItem';
+      _wait(giving.hands);
+      _do(() => say(hikerGave.sublist(0, 1)));
+      _wait(giving.over - giving.hands);
+      _do(() => p.doing = null);
+      _say(hikerGave.sublist(1));
+    });
   }
 
   void _do(void Function() that) => _acts.add((_) {
@@ -1081,8 +1192,41 @@ class World with Asks {
     return false;
   }
 
+  /// At an end of the road with nothing beyond it: no further, and told so
+  /// (again once you have gone away from it).
+  bool _shut() {
+    for (final e in roads.closed) {
+      final s = e.place == place.id ? place.spot(e.spot) : null;
+      if (s == null) continue;
+      final o = e.out;
+      final past = (you.x - s.x) * o.dx + (you.z - s.z) * o.dz;
+      if (past < -2) _told = false;
+      if (past < 0) continue;
+      you
+        ..x -= o.dx * past
+        ..z -= o.dz * past;
+      if (_told) return false;
+      _told = true;
+      you.speed = 0;
+      follower?.speed = 0;
+      say(roadClosed);
+      return true;
+    }
+    return false;
+  }
+
+  bool _told = false;
+
+  /// Where a road leaves the area is no door: [_crosses] and [_shut] see to
+  /// it.
+  bool _roadsEnd(Spot s) => [
+    for (final (a, b) in ways) ...[a, b],
+    ...roads.closed,
+  ].any((e) => e.place == place.id && e.spot == s.name);
+
   Spot? get _doorway => place.spots
-      .where((s) => s.to != null && s.holds(you.x, you.y, you.z))
+      .where((s) => s.to != null && !_roadsEnd(s))
+      .where((s) => s.holds(you.x, you.y, you.z))
       .firstOrNull;
 
   void _doors() {

@@ -14,7 +14,8 @@ void main() {
   test(
     "you and what follows you stay in the town, at every edge",
     () async {
-      final view = await WorldView.load(exported);
+      // (With no road on from it.)
+      final view = await WorldView.load(exported, joined: const []);
       final w = view.world;
       const across = 60.0, along = 70.0;
       // (The land in the file goes well past them.)
