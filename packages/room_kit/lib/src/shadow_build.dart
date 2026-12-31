@@ -39,7 +39,8 @@ class _ShadowMesh {
 
   /// A grid over the four corners [c] (room space x, z, going round),
   /// [uv] the picture's corner at each, [n] cells a side; [y]: the
-  /// height at a spot, [local]: into the mesh's own space.
+  /// height at a spot, [local]: into the mesh's own space. In more cells
+  /// where the ground bulges up through so few.
   void patch(
     List<(double, double)> c,
     List<(double, double)> uv,
@@ -47,10 +48,20 @@ class _ShadowMesh {
     double Function(double x, double z) y,
     Vector3 Function(Vector3 world) local,
   ) {
+    double side(int a, int b) => math.sqrt(
+      math.pow(c[a].$1 - c[b].$1, 2) + math.pow(c[a].$2 - c[b].$2, 2),
+    );
+    final wide = math.max(side(0, 1), side(2, 3));
+    final deep = math.max(side(1, 2), side(3, 0));
+    // (Its longer cells halved, down to about a third of a metre.)
+    var m = n;
+    while (math.max(wide / n, deep / m) > 0.35 && _sunk(c, n, m, y)) {
+      wide / n > deep / m ? n *= 2 : m *= 2;
+    }
     final base = pos.length ~/ 3;
-    for (var j = 0; j <= n; j++) {
+    for (var j = 0; j <= m; j++) {
       for (var i = 0; i <= n; i++) {
-        final s = i / n, t = j / n;
+        final s = i / n, t = j / m;
         double mix(double a, double b, double cc, double d) =>
             (a * (1 - s) + b * s) * (1 - t) + (d * (1 - s) + cc * s) * t;
         final x = mix(c[0].$1, c[1].$1, c[2].$1, c[3].$1),
@@ -63,13 +74,58 @@ class _ShadowMesh {
         ]);
       }
     }
-    for (var j = 0; j < n; j++) {
+    for (var j = 0; j < m; j++) {
       for (var i = 0; i < n; i++) {
         final a = base + j * (n + 1) + i, b = a + 1;
         final cc = a + n + 1, d = cc + 1;
         idx.addAll([a, cc, b, b, cc, d]);
       }
     }
+  }
+
+  /// Whether a grid of [n] by [m] cells over [c] would lie within a
+  /// centimetre of the ground, or under it, anywhere between its points.
+  static bool _sunk(
+    List<(double, double)> c,
+    int n,
+    int m,
+    double Function(double x, double z) y,
+  ) {
+    (double, double) at(double s, double t) => (
+      (c[0].$1 * (1 - s) + c[1].$1 * s) * (1 - t) +
+          (c[3].$1 * (1 - s) + c[2].$1 * s) * t,
+      (c[0].$2 * (1 - s) + c[1].$2 * s) * (1 - t) +
+          (c[3].$2 * (1 - s) + c[2].$2 * s) * t,
+    );
+    double high(double s, double t) {
+      final (x, z) = at(s, t);
+      return y(x, z);
+    }
+
+    const most = shadowLift - 0.01;
+    for (var j = 0; j < m; j++) {
+      for (var i = 0; i < n; i++) {
+        final h00 = high(i / n, j / m), h10 = high((i + 1) / n, j / m);
+        final h01 = high(i / n, (j + 1) / m);
+        final h11 = high((i + 1) / n, (j + 1) / m);
+        // (Each cell's two triangles meet from h10 to h01.)
+        for (final (u, v) in const [
+          (0.5, 0.5),
+          (0.25, 0.25),
+          (0.75, 0.75),
+          (0.5, 0.0),
+          (0.0, 0.5),
+          (0.5, 1.0),
+          (1.0, 0.5),
+        ]) {
+          final flat = u + v <= 1
+              ? h00 + (h10 - h00) * u + (h01 - h00) * v
+              : h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
+          if (high((i + u) / n, (j + v) / m) - flat > most) return true;
+        }
+      }
+    }
+    return false;
   }
 
   /// As [patch], flat and only where one of [on] (room space x and z:

@@ -17,7 +17,18 @@ export 'blocks.dart';
 /// Metres, x to the east and z to the south, (0, 0) the well in the
 /// square. The land is [townWide] by [townDeep], [townNorth] of it north
 /// of the well; the exported file's own middle is the land's: [placed].
-const townWide = 120.0, townDeep = 140.0, townNorth = 82.0;
+/// The town itself is the middle of it, [townWalkWide] by [townWalkDeep]:
+/// where a game stops you. Past that the lane and the track go on round a
+/// bend into the woods, scenery only ([townBeyond]).
+const townWide = 176.0, townDeep = 212.0, townNorth = 118.0;
+const townWalkWide = 120.0, townWalkDeep = 140.0;
+
+/// Whether ([x], [z]) of the plan is on the town's own land.
+bool inTownLand(double x, double z) =>
+    x >= -townWalkWide / 2 &&
+    x < townWalkWide / 2 &&
+    z >= placed(0, 0).$2 * -1 - townWalkDeep / 2 &&
+    z < placed(0, 0).$2 * -1 + townWalkDeep / 2;
 
 /// Point ([x], [z]) of the plan in the exported file.
 (double, double) placed(double x, double z) =>
@@ -52,6 +63,45 @@ final townLayout = [
   const SetDown(woodsWestBlock, -46, 4),
   const SetDown(woodsEastBlock, -46, 4),
 ];
+
+/// Where the lane west and the track north go on from their ends, past
+/// where you can walk: out of sight round a bend.
+const townBeyond = {
+  'lane': [(-67.0, 6.0), (-72.5, 11.0), (-75.0, 20.0)],
+  'track': [(-3.5, -90.0), (-8.0, -98.0), (-16.0, -103.0), (-26.0, -104.0)],
+};
+
+/// The woods round those bends, closed behind them.
+const _woodsBeyond = {
+  // (On from the west woods' north end, round the track, to the east
+  // woods' first tree.)
+  'north': [
+    (-12.0, -74.0),
+    (-12.0, -85.0),
+    (-17.0, -93.0),
+    (-26.0, -97.0),
+    (-30.0, -103.0),
+    (-25.0, -110.0),
+    (-10.0, -110.0),
+    (1.0, -103.0),
+    (7.0, -92.0),
+    (7.0, -73.0),
+  ],
+  // (On from the east woods' last, round the lane, to the west woods'
+  // first.)
+  'west': [
+    (-45.0, 11.0),
+    (-60.0, 12.0),
+    (-67.0, 15.0),
+    (-70.0, 22.0),
+    (-76.0, 24.0),
+    (-80.0, 17.0),
+    (-78.0, 7.0),
+    (-70.0, 0.0),
+    (-60.0, -3.0),
+    (-45.0, -3.0),
+  ],
+};
 
 /// Every way through the town. Nothing stands on one.
 final townWays = [for (final s in townLayout) ...s.ways];
@@ -93,6 +143,20 @@ double _inTown(double x, double z) {
   return inside ? near : -near;
 }
 
+/// How far off the ways past the town ([x], [z]) is.
+double _offBeyond(double x, double z) => [
+  for (final w in townWays)
+    if (_waysBeyond[w.id] case final line?)
+      TownWay('', '', w.wide, line).outside(x, z),
+].reduce(math.min);
+
+/// Each of [townBeyond], from its way's own end in the town.
+final _waysBeyond = {
+  for (final w in townWays)
+    if (townBeyond[w.id] case final on?)
+      w.id: [w.id == 'lane' ? w.line.first : w.line.last, ...on],
+};
+
 /// Where across the plan [way] is at [z].
 double _trackAt(TownWay way, double z) {
   for (var i = 0; i + 1 < way.line.length; i++) {
@@ -107,7 +171,7 @@ double _trackAt(TownWay way, double z) {
 
 /// The first town, its lamps and some of its windows lit.
 RoomDesign firstTown() {
-  final rnd = math.Random(41);
+  var rnd = math.Random(41);
   double jitter(double by) => (rnd.nextDouble() - 0.5) * 2 * by;
   final (lakeX, lakeZ, lakeWide, lakeLong) = lake;
   var d = RoomDesign(
@@ -260,6 +324,27 @@ RoomDesign firstTown() {
       );
     }
   }
+  // Past the town: the same leaves under the trees, and the two ways going
+  // on. (Its own dice: the town's own fall as they always did.)
+  final townRnd = rnd;
+  rnd = math.Random(97);
+  final (north, south) = (-townNorth, townDeep - townNorth);
+  for (var x = -townWide / 2; x <= townWide / 2; x += 9) {
+    for (var z = north; z <= south; z += 9) {
+      if (inTownLand(x, z)) continue;
+      dab(TerrainTool.paint, x, z, 10, 10, ground: 'phLitter');
+    }
+  }
+  for (final w in townWays) {
+    final line = _waysBeyond[w.id];
+    if (line == null) continue;
+    // (Grass along it, thinning out into the leaves.)
+    stroke(TerrainTool.paint, line, w.wide / 2 + 2, 4, ground: 'phGrass');
+    for (var i = 0; i < 2; i++) {
+      stroke(TerrainTool.paint, line, w.wide / 2 + 0.5, 9, ground: w.ground);
+    }
+  }
+  rnd = townRnd;
   d = d.copyWith(terrain: () => t);
 
   // ---- The ways and the lake.
@@ -273,6 +358,16 @@ RoomDesign firstTown() {
             width: (w.wide * 2).round(),
             points: [for (final (x, z) in w.line) _p(x, z)],
           ),
+        // (Paths of their own: a path is levelled along all its length,
+        // and the town's own ground stays as it is.)
+        for (final w in townWays)
+          if (_waysBeyond[w.id] case final line?)
+            RoomPath(
+              id: '${w.id}_beyond',
+              ground: w.ground,
+              width: (w.wide * 2).round(),
+              points: [for (final (x, z) in line) _p(x, z)],
+            ),
       ],
       waters: [
         RoomWater(
@@ -330,6 +425,12 @@ RoomDesign firstTown() {
             kind: LiningKind.pines,
             points: [for (final (x, z) in line) _p(x, z)],
           ),
+        for (final MapEntry(:key, value: line) in _woodsBeyond.entries)
+          RoomLining(
+            id: 'woods_$key',
+            kind: LiningKind.pines,
+            points: [for (final (x, z) in line) _p(x, z)],
+          ),
       ],
     ),
   );
@@ -352,6 +453,7 @@ RoomDesign firstTown() {
     int tries = 1,
     String? colours,
     double off = 0.2,
+    bool beyond = false,
   }) {
     final kind = roomObjectType(type)!;
     for (var i = 0; i < math.max(tries, spread > 0 ? 8 : 1); i++) {
@@ -361,7 +463,9 @@ RoomDesign firstTown() {
       // (Its middle there: a cell is its back left corner.)
       final (w, deep) = way.isEven ? (kind.w, kind.d) : (kind.d, kind.w);
       final cx = _c(ox - w / 4), cz = _cz(oz - deep / 4);
-      if (cx < 0 || cz < 0 || cx >= d.width || cz >= d.depth) continue;
+      // (The town's own things on the town's own land; scenery past it.)
+      final at = ((cx - _c(0)) / 2, (cz - _cz(0)) / 2);
+      if (inTownLand(at.$1, at.$2) == beyond) continue;
       if (clear(ox, oz) < math.min(w, deep) / 4 + off) continue;
       final (px, pz) = placed(ox, oz);
       if (waterEdge(d, px, pz).$1 < dry) continue;
@@ -481,6 +585,53 @@ RoomDesign firstTown() {
         );
       }
     }
+  }
+  // The same past the town, and grass at the sides of the two ways.
+  rnd = math.Random(98);
+  for (final line in _woodsBeyond.values) {
+    for (var k = 0; k + 1 < line.length; k++) {
+      final (ax, az) = line[k];
+      final (bx, bz) = line[k + 1];
+      final len = math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+      final ix = -(bz - az) / len, iz = (bx - ax) / len;
+      for (var s = 4.0; s < len; s += 11) {
+        final out = 1.6 + rnd.nextDouble() * rnd.nextDouble() * 4;
+        final x = ax + (bx - ax) * s / len + ix * out;
+        final z = az + (bz - az) * s / len + iz * out;
+        // (Clear of the way, wherever it goes on.)
+        if (_offBeyond(x, z) < 1.2) continue;
+        put(
+          switch (rnd.nextInt(10)) {
+            0 => 'ntdDeadClaw',
+            1 => 'ntdDeadLean',
+            2 || 3 => 'ntdPineLean',
+            < 8 => 'ntdPineTall',
+            _ => 'ntdPineBroad',
+          },
+          x,
+          z,
+          off: 0.8,
+          beyond: true,
+        );
+      }
+    }
+  }
+  for (final (i, (x, z)) in const [
+    (-8.0, -85.5),
+    (1.5, -86.5),
+    (-9.5, -92.5),
+    (1.0, -94.0),
+    (-65.0, 10.5),
+    (-66.5, 1.5),
+  ].indexed) {
+    if (_offBeyond(x, z) < 1.6) continue;
+    put(
+      i.isEven ? 'ntdGrassDeep' : 'ntdGrassKnee2',
+      x,
+      z,
+      off: -99,
+      beyond: true,
+    );
   }
   // Plain daylight under the fog, the lamps on all the same (which
   // windows are lit is as set above).

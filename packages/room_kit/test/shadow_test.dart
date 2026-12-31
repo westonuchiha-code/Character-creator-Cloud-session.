@@ -379,4 +379,95 @@ void main() {
       view.dispose();
     },
   );
+
+  test('on bumpy land no ground shows through a shadow, and flat land pays '
+      'nothing for it', () {
+    RoomDesign land({required bool bumpy}) {
+      final d = RoomDesign(
+        name: 'Bumps',
+        width: 80,
+        depth: 60,
+        floor: 'phLitter',
+        outdoor: true,
+      );
+      var t = RoomTerrain.flat(d);
+      if (bumpy) {
+        for (final (x, z) in const [(12.0, 12.0), (20.0, 14.0), (27.0, 11.0)]) {
+          for (var k = 0; k < 3; k++) {
+            t = t.brush(TerrainTool.raise, x, z, 4, 4)!;
+          }
+        }
+      }
+      return placeObject(
+        repairRoom(
+          d.copyWith(
+            terrain: () => t,
+            linings: const [
+              RoomLining(
+                id: 'w',
+                kind: LiningKind.pines,
+                points: [(10, 22), (70, 22)],
+              ),
+            ],
+          ),
+        ),
+        'ntdPineBroad',
+        38,
+        32,
+        0,
+      ).$1!;
+    }
+
+    int check(RoomDesign d) {
+      var tris = 0, seen = 0;
+      final model = buildRoomModel(d);
+      void walk(RoomPart p, Matrix4 at) {
+        final here = at.multiplied(
+          Matrix4.compose(p.position, p.rotation, Vector3.all(1)),
+        );
+        if (p.extras['shadow'] == true) {
+          final m = p.mesh!;
+          tris += m.triangleCount;
+          for (var i = 0; i < m.indices.length; i += 3) {
+            final v = [
+              for (var k = 0; k < 3; k++)
+                here.transformed3(
+                  Vector3(
+                    m.positions[m.indices[i + k] * 3],
+                    m.positions[m.indices[i + k] * 3 + 1],
+                    m.positions[m.indices[i + k] * 3 + 2],
+                  ),
+                ),
+            ];
+            for (final (a, b, c) in const [
+              (0.34, 0.33, 0.33),
+              (0.5, 0.5, 0.0),
+              (0.0, 0.5, 0.5),
+              (0.5, 0.0, 0.5),
+            ]) {
+              final q = v[0] * a + v[1] * b + v[2] * c;
+              seen++;
+              expect(
+                q.y - groundHeight(d, q.x, q.z),
+                greaterThan(0),
+                reason: '${p.name} at ${q.x}, ${q.z}',
+              );
+            }
+          }
+        }
+        for (final c in p.children) {
+          walk(c, here);
+        }
+      }
+
+      walk(model.root, Matrix4.identity());
+      expect(seen, greaterThan(100));
+      return tris;
+    }
+
+    // (As many as it always was: 8 to each half metre-long strip side.)
+    final flat = check(land(bumpy: false));
+    expect(flat, lessThan(600));
+    expect(check(land(bumpy: true)), greaterThan(flat));
+  });
 }
