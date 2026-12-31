@@ -214,6 +214,34 @@ Uint8List exportCarGlb(
     d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes),
   );
 
+  // (Parts alike, a left and a right, a lamp and its twin, share their
+  // lists: each is in the file once.)
+  final lists = <String, int>{};
+  int once(
+    TypedData list,
+    int type,
+    int count,
+    String shape, {
+    int target = _arrayBuffer,
+    List<double>? min,
+    List<double>? max,
+    bool normalized = false,
+  }) {
+    final bytes = bytesOf(list);
+    return lists.putIfAbsent(
+      '$type $shape $target $normalized $min $max ${base64.encode(bytes)}',
+      () => accessor(
+        view(bytes, target: target),
+        type,
+        count,
+        shape,
+        min: min,
+        max: max,
+        normalized: normalized,
+      ),
+    );
+  }
+
   // ---- textures and materials: the pages as the creator draws them.
   final nearest = look.nearest && !realistic;
   final images = <Map<String, Object?>>[];
@@ -623,65 +651,38 @@ Uint8List exportCarGlb(
       colours[i * 4 + 3] = 0xFFFF;
     }
     final big = n > 65535;
-    final indices = big
-        ? bytesOf(mesh.indices)
-        : bytesOf(Uint16List.fromList(mesh.indices));
+    final TypedData indices = big
+        ? mesh.indices
+        : Uint16List.fromList(mesh.indices);
     meshes.add({
       'name': p.name,
       'primitives': [
         {
           'attributes': {
-            'POSITION': accessor(
-              view(bytesOf(positions), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC3',
-              min: lo,
-              max: hi,
-            ),
-            'NORMAL': accessor(
-              view(bytesOf(normals), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC3',
-            ),
-            'TEXCOORD_0': accessor(
-              view(bytesOf(mesh.uvs), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC2',
-            ),
-            'COLOR_0': accessor(
-              view(bytesOf(colours), target: _arrayBuffer),
-              _ushort,
-              n,
-              'VEC4',
-              normalized: true,
-            ),
+            'POSITION': once(positions, _float, n, 'VEC3', min: lo, max: hi),
+            'NORMAL': once(normals, _float, n, 'VEC3'),
+            'TEXCOORD_0': once(mesh.uvs, _float, n, 'VEC2'),
+            'COLOR_0': once(colours, _ushort, n, 'VEC4', normalized: true),
             // (Where its corners are in the blood pictures: 16 bits each
             // way, 0..1.)
             if (bloodCoords(p))
-              'TEXCOORD_1': accessor(
-                view(
-                  bytesOf(
-                    Uint16List.fromList([
-                      for (final v in bloodSource.uvs(p))
-                        (v.clamp(0.0, 1.0) * 65535).round(),
-                    ]),
-                  ),
-                  target: _arrayBuffer,
-                ),
+              'TEXCOORD_1': once(
+                Uint16List.fromList([
+                  for (final v in bloodSource.uvs(p))
+                    (v.clamp(0.0, 1.0) * 65535).round(),
+                ]),
                 _ushort,
                 n,
                 'VEC2',
                 normalized: true,
               ),
           },
-          'indices': accessor(
-            view(indices, target: _elementBuffer),
+          'indices': once(
+            indices,
             big ? _uint : _ushort,
             mesh.indices.length,
             'SCALAR',
+            target: _elementBuffer,
           ),
           'material': p.ground ? glowGround() : materialOf(p),
         },
@@ -837,30 +838,6 @@ Uint8List exportCarGlb(
   };
   int? haloMat;
   var haloTriangles = 0;
-  // (Lamps alike have the same colours, normals and triangles about their
-  // own middles: each such list is in the file once.)
-  final haloLists = <String, int>{};
-  int once(
-    TypedData list,
-    int type,
-    int count,
-    String shape, {
-    int target = _arrayBuffer,
-    bool normalized = false,
-  }) {
-    final bytes = bytesOf(list);
-    return haloLists.putIfAbsent(
-      '$type $shape $target ${base64.encode(bytes)}',
-      () => accessor(
-        view(bytes, target: target),
-        type,
-        count,
-        shape,
-        normalized: normalized,
-      ),
-    );
-  }
-
   for (final (p, lit) in litLamps) {
     final colour = colourOf[p.base ?? p.name] ?? colourOf[p.name];
     final halo = colour == null ? null : haloBody.of(p, colour);
@@ -895,14 +872,7 @@ Uint8List exportCarGlb(
       'primitives': [
         {
           'attributes': {
-            'POSITION': accessor(
-              view(bytesOf(positions), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC3',
-              min: lo,
-              max: hi,
-            ),
+            'POSITION': once(positions, _float, n, 'VEC3', min: lo, max: hi),
             'NORMAL': once(
               turnNoseXToZList(halo.mesh.normals),
               _float,
