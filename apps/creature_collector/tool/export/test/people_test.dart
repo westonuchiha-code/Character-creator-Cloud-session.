@@ -3,10 +3,13 @@
 //   flutter test test/people_test.dart --dart-define=GLB=<folder>
 // writes the whole files too (every move: about a minute each).
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:export_assets/insides.dart';
 import 'package:export_assets/people.dart';
+import 'package:export_assets/road.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -49,14 +52,78 @@ void main() {
     }
   });
 
+  test('the old walker fits the log', () {
+    final d = firstRoad();
+    final log = d.objects.singleWhere((o) => o.type == 'ntfLogSeat');
+    final (x, y, z, _) = objectPlacement(d, log);
+    final seat = roomObjectType('ntfLogSeat')!.tags.seats.first;
+    final npc = d.marks.firstWhere((m) => m.kind == MarkKind.npc);
+    expect(npc.x, closeTo(x + seat.x, 0.01));
+    expect(npc.z, closeTo(z + seat.z, 0.01));
+    final file = realisticGlbJob((
+      roadWalker().toJson(),
+      const ['benchIdle', 'benchTalk'],
+      false,
+      256,
+    ));
+    for (final a in (glbJson(file)['animations']! as List).cast<Map>()) {
+      final bench =
+          (((a['extras']! as Map)['everyday']! as Map)['furniture']! as List)
+                  .cast<Map>()
+                  .firstWhere((f) => f['kind'] == 'bench')['at']
+              as List;
+      expect(bench[1] as num, closeTo(seat.y, 0.02));
+      // (Their feet on ground as high as the log's, within a step.)
+      final feet = groundHeight(d, npc.x, npc.z - (bench[2] as num));
+      expect(feet, closeTo(y, 0.05));
+    }
+  });
+
+  test('the two on the road: true size, their own moves, told apart', () {
+    double tall(Uint8List glb) {
+      var top = 0.0;
+      final j = glbJson(glb);
+      for (final m in (j['meshes']! as List).cast<Map>()) {
+        for (final p in (m['primitives'] as List).cast<Map>()) {
+          final a =
+              (j['accessors']! as List)[(p['attributes'] as Map)['POSITION']
+                      as int]
+                  as Map;
+          top = math.max(top, ((a['max'] as List)[1] as num).toDouble());
+        }
+      }
+      return top;
+    }
+
+    for (final (name, low, high) in const [
+      ('road_walker', 1.7, 1.9),
+      ('road_jumper', 1.48, 1.65),
+    ]) {
+      final file = realisticGlbJob((
+        people[name]!().toJson(),
+        peopleMoves[name]!,
+        false,
+        256,
+      ));
+      expect([
+        for (final a in (glbJson(file)['animations']! as List).cast<Map>())
+          (a['extras']! as Map)['moveId'],
+      ], unorderedEquals(peopleMoves[name]!));
+      expect(tall(file), inInclusiveRange(low, high), reason: name);
+    }
+  });
+
   if (_glb.isNotEmpty) {
     for (final MapEntry(key: name, value: make) in people.entries) {
       test('$name.glb', () {
-        final file = realisticExportJob((make().toJson(), false));
+        final few = peopleMoves[name];
+        final file = few == null
+            ? realisticExportJob((make().toJson(), false))
+            : realisticGlbJob((make().toJson(), few, true, 1024));
         Directory(_glb).createSync(recursive: true);
         File('$_glb/$name.glb').writeAsBytesSync(file);
         final n = (glbJson(file)['animations']! as List).length;
-        expect(n, greaterThan(100));
+        expect(n, few?.length ?? greaterThan(100));
         printOnFailure('$n moves');
       }, timeout: const Timeout(Duration(minutes: 20)));
     }

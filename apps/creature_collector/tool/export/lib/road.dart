@@ -242,7 +242,9 @@ double roadLand(double x, double u) {
 }
 
 /// Somebody on the road, or something to find: the plan's own numbers.
-const roadPeople = [(-19.0, 51.2, 135), (13.5, 131.5, 45)];
+/// The first sits on the log ([roadLog]: its middle), on its left seat.
+const roadLog = (-21.0, 49.25);
+const roadPeople = [(-21.45, 49.25, 0), (13.5, 131.5, 45)];
 const roadFinds = [(36.5, 91.5, 270), (-36.0, 132.0, 90)];
 
 /// Stands of pine: the middle of each and how many.
@@ -507,8 +509,8 @@ RoomDesign firstRoad() {
   must('sfLampPost', -3.4, 187.5, colours: 'iron');
   must('sfLampPost', 5.2, 188, colours: 'iron');
   must('sfSignPost', 4.6, 7.5);
-  // The log somebody rests on, along the track.
-  must('ntfLog', -20.5, 52.6);
+  // The log somebody rests on, looking over the track.
+  must('ntfLogSeat', roadLog.$1, roadLog.$2);
   // The dead end behind boulders.
   for (final (type, x, u) in const [
     ('ntRockTall', 30.5, 94.0),
