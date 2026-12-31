@@ -13,6 +13,19 @@ import '../elements.dart';
 import '../registry.dart';
 import 'moves.dart';
 
+const _swallowed = {'oldSkull', 'armour', 'arms', 'meal'};
+
+String? _digestFits(MonsterDesign d, String option) =>
+    option == 'whole' || _swallowed.contains(d.parts['inside'])
+    ? null
+    : 'Only what it has swallowed is digested: the old skull, armour, arms '
+          'or the whole meal';
+
+String? _jawFits(MonsterDesign d, String option) =>
+    option == 'on' || const {'oldSkull', 'meal'}.contains(d.parts['inside'])
+    ? null
+    : 'Only the old skull has a lower jaw';
+
 String? _insideFits(MonsterDesign d, String option) {
   if (option == 'none') return null;
   final finish = d.parts['finish'];
@@ -40,6 +53,8 @@ final slimeType = MonsterType(
       MonsterOption('mound', 'Mound'),
       MonsterOption('puddle', 'Puddle'),
       MonsterOption('cube', 'Cube'),
+      MonsterOption('block', 'Jelly cube'),
+      MonsterOption('squishy', 'Jelly cube, rounded'),
       MonsterOption('pyramid', 'Pyramid'),
       MonsterOption('jelly', 'Moulded jelly'),
       MonsterOption('tower', 'Tower'),
@@ -53,6 +68,7 @@ final slimeType = MonsterType(
       MonsterOption('honeycomb', 'Honeycomb'),
       MonsterOption('mossy', 'Mossy'),
       MonsterOption('spiny', 'Spiny, veined'),
+      MonsterOption('seeded', 'Seeded, like a strawberry'),
     ], area: 'body'),
     MonsterSlot('finish', 'Finish', [
       MonsterOption('clear', 'Clear jelly'),
@@ -97,6 +113,7 @@ final slimeType = MonsterType(
       MonsterOption('none', 'Nothing'),
       MonsterOption('sprout', 'Sprout'),
       MonsterOption('cherry', 'Cherry'),
+      MonsterOption('leafcrown', 'Leaves and a stalk'),
       MonsterOption('snowcap', 'Snow cap'),
       MonsterOption('feelers', 'Feelers'),
       MonsterOption('horns', 'Horns'),
@@ -115,9 +132,32 @@ final slimeType = MonsterType(
         MonsterOption('coins', 'Coins'),
         MonsterOption('sword', 'A sword'),
         MonsterOption('hoard', 'Coins and a sword'),
+        MonsterOption('oldSkull', 'Swallowed: an old skull'),
+        MonsterOption('armour', 'Swallowed: rusty armour'),
+        MonsterOption('arms', 'Swallowed: sword and shield'),
+        MonsterOption('meal', 'Swallowed: skull, armour and arms'),
       ],
       area: 'inside',
       fits: _insideFits,
+    ),
+    MonsterSlot(
+      'digest',
+      'Digested',
+      [
+        MonsterOption('whole', 'Still whole'),
+        MonsterOption('part', 'Part eaten away'),
+        MonsterOption('most', 'Mostly gone'),
+        MonsterOption('mixed', 'Some more than others'),
+      ],
+      area: 'inside',
+      fits: _digestFits,
+    ),
+    MonsterSlot(
+      'skullJaw',
+      'Skull\'s lower jaw',
+      [MonsterOption('on', 'On'), MonsterOption('off', 'Gone')],
+      area: 'inside',
+      fits: _jawFits,
     ),
     ...slimeElementSlots,
   ],
@@ -263,6 +303,9 @@ MonsterColorway _way(
   'gold': gold,
   'steel': steel,
   'top': top,
+  // (Its element's light, the same on every one.)
+  'glow': electricGlow,
+  'glowHot': electricHot,
 });
 
 /// Colourways: one plain green jelly, the rest bolder pairings.
@@ -468,6 +511,8 @@ const slimeStart = MonsterDesign(
     'tendrils': 'none',
     'top': 'none',
     'inside': 'none',
+    'digest': 'whole',
+    'skullJaw': 'on',
     'elementSkin': 'none',
     'elementParts': 'none',
     'elementEffect': 'none',
@@ -741,6 +786,60 @@ final slimePresets = <MonsterDesign>[
     'Midnight Ink',
     {'eyes': 'glow', 'mouth': 'small', 'base': 'droplets', 'inside': 'coins'},
     {'size': 0.5},
+  ),
+  // The jelly cubes.
+  _preset(
+    'Jelly Cube',
+    'Lime Jelly',
+    {'shape': 'block', 'eyes': 'none', 'mouth': 'none'},
+    {'size': 0.5},
+    {'jelly': 0xFF9AE838, 'deep': 0xFF2F9A2C},
+  ),
+  _preset(
+    'Dungeon Cube',
+    'Sea Glass',
+    {
+      'shape': 'block',
+      'eyes': 'none',
+      'mouth': 'none',
+      'inside': 'meal',
+      'digest': 'mixed',
+    },
+    {'size': 2.6},
+    {'jelly': 0xFF8FE0C8, 'deep': 0xFF1E8A64, 'bone': 0xFFE0CC9C},
+  ),
+  _preset(
+    'Black Jelly',
+    'Tar Pit',
+    {'shape': 'block', 'eyes': 'none', 'mouth': 'none', 'finish': 'cloudy'},
+    {'size': 0.7, 'height': 0.85},
+    {'jelly': 0xFF24100C, 'deep': 0xFF040203},
+  ),
+  _preset(
+    'Squishy Cube',
+    'Bubblegum',
+    {'shape': 'squishy', 'eyes': 'dots', 'mouth': 'cat'},
+    {'size': 0.3, 'eyeSize': 1.15},
+    {'jelly': 0xFFFF74BC, 'deep': 0xFFD0307F},
+  ),
+  _preset(
+    'Strawberry Cube',
+    'Bubblegum',
+    {
+      'shape': 'squishy',
+      'eyes': 'none',
+      'mouth': 'none',
+      'surface': 'seeded',
+      'finish': 'solid',
+      'top': 'leafcrown',
+    },
+    {'size': 0.45},
+    {
+      'jelly': 0xFFE02A30,
+      'deep': 0xFF9A0E1E,
+      'top': 0xFF5AA038,
+      'bone': 0xFFF4E0A0,
+    },
   ),
   // Something that came up from where there is no light but its own.
   _preset(

@@ -32,7 +32,15 @@ Map<String, Matrix4> clipWorld(MonsterModel m, MonsterClip c, int i) {
         : moved != null
         ? Vector3(moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2])
         : j.bind - bind[up]!;
-    final local = Matrix4.compose(pos, q, Vector3.all(1));
+    // (What a clip makes smaller, a light or a thing swallowed, is.)
+    final size = c.scales[j.name];
+    final local = Matrix4.compose(
+      pos,
+      q,
+      size == null
+          ? Vector3.all(1)
+          : Vector3(size[i * 3], size[i * 3 + 1], size[i * 3 + 2]),
+    );
     out[j.name] = up == null ? local : out[up]! * local;
   }
   return out;

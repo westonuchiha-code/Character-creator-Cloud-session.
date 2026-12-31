@@ -148,6 +148,7 @@ export 'src/facet/lashes.dart'
 export 'src/facet/necklace.dart';
 export 'src/facet/paint_marks.dart';
 export 'src/facet/weapons.dart';
+export 'src/facet/weapon_tiles.g.dart' show weaponTileData;
 export 'src/facet/wardrobe/materials.dart'
     show
         PhotoTile,

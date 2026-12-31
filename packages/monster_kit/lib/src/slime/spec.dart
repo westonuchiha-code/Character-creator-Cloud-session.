@@ -14,6 +14,7 @@ import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
 import '../registry.dart';
+import 'relics.dart';
 
 double _se(double t, double n) => math
     .pow(math.max(0.0, 1 - math.pow(t.clamp(0.0, 1.0), n)), 1 / n)
@@ -63,11 +64,26 @@ class SlimeTendril {
 /// One thing floating inside: what ('skull', 'bone', 'coin', 'sword',
 /// 'nucleus', 'bubble'), where (body space), its size and its turn.
 class SlimeThing {
-  const SlimeThing(this.kind, this.at, this.size, this.turn);
+  const SlimeThing(
+    this.kind,
+    this.at,
+    this.size,
+    this.turn, {
+    this.stage = relicWhole,
+    this.jaw = true,
+  });
   final String kind;
   final Vector3 at;
   final double size;
   final Quaternion turn;
+
+  /// Something swallowed: how far it is digested, and whether a skull has its
+  /// lower jaw.
+  final int stage;
+  final bool jaw;
+
+  /// Whether it is one of [relicPatches].
+  bool get isRelic => relicPatches.containsKey(kind);
 }
 
 /// One eye: where (body space), the way it looks, its radius and which
@@ -108,7 +124,53 @@ class SlimeSpec {
 
   /// Its outline, to cut it by: how high (0 its foot .. 1 its top), and how
   /// far out there (both in radii, no bumps).
-  (double, double) outline(double t) => (radius * _profile(t), t * height);
+  (double, double) outline(double t) =>
+      (radius * _profile(t), rise(t) * height);
+
+  /// Whether it is a jelly cube: flat sides, a rounded edge, a top that
+  /// dishes in.
+  bool get isBlock => shape == 'block' || _plump;
+
+  /// The rounded one: softer all over.
+  bool get _plump => shape == 'squishy';
+
+  /// Where a jelly cube's sides end and its rounded top edge starts, and
+  /// where that ends and its dished top starts (shares up the body).
+  double get blockEdge => _plump ? 0.7 : 0.86;
+  static const blockTop = 0.94;
+
+  /// How round its edge is (a share of its radius), and how far its top
+  /// dishes in (a share of its height).
+  double get blockRound => _plump ? 0.36 : 0.17;
+  double get blockDish => _plump ? 0.035 : 0.05;
+
+  /// How high the body is at [t], as a share of its height: [t] itself, but
+  /// for a jelly cube, whose [t] runs on over its edge and in across its
+  /// top.
+  double rise(double t) {
+    final x = t.clamp(0.0, 1.0);
+    if (!isBlock || x <= blockEdge) return x;
+    if (x <= blockTop) {
+      final k = (x - blockEdge) / (blockTop - blockEdge);
+      return blockEdge + (1 - blockEdge) * math.sin(k * math.pi / 2);
+    }
+    final k = (x - blockTop) / (1 - blockTop);
+    return 1 - blockDish * _smooth(0, 1, k);
+  }
+
+  double _blockProfile(double t) {
+    // (Its foot spreads; its sides bow out a little.)
+    final foot = _plump ? 0.05 : 0.09, bow = _plump ? 0.07 : 0.035;
+    double side(double x) =>
+        1 + foot * math.exp(-x / 0.09) + bow * math.sin(math.pi * x);
+    if (t <= blockEdge) return side(t);
+    final r = side(blockEdge);
+    if (t <= blockTop) {
+      final k = (t - blockEdge) / (blockTop - blockEdge);
+      return r - blockRound * (1 - math.cos(k * math.pi / 2));
+    }
+    return (r - blockRound) * (1 - (t - blockTop) / (1 - blockTop));
+  }
 
   /// Its outline seen from above, at angle [a] (its runs of drips in it,
   /// no finer bumps).
@@ -141,6 +203,42 @@ class SlimeSpec {
   /// Whether its first tendril is long enough to lash with.
   bool get lashes => tendrils != 'none' && tendrils != 'nubs';
   late final List<SlimeThing> things;
+
+  /// What it has swallowed, each floating by itself (on a joint of its own),
+  /// and the bubbles that rise off them.
+  List<SlimeThing> get relics => [
+    for (final t in things)
+      if (t.isRelic) t,
+  ];
+  static const relicJoints = [
+    'thing1', 'thing2', 'thing3', 'thing4', 'thing5', 'thing6', //
+  ];
+  static const fizzJoints = ['fizz1', 'fizz2', 'fizz3'];
+
+  /// Half how tall [t] stands as it floats (metres).
+  double halfHeight(SlimeThing t) {
+    var up = 0.0;
+    for (final p in thingHull(t)) {
+      up = math.max(up, (p.y - t.at.y).abs());
+    }
+    return up;
+  }
+
+  /// Where the bubbles of fizz [i] start (on something it digests) and how
+  /// high they rise.
+  (Vector3, double) fizz(int i) {
+    final r = relics;
+    final t = r[(i * 2) % r.length];
+    final a = i * 2.4 + 0.6;
+    final from =
+        t.at +
+        Vector3(math.sin(a), 0, math.cos(a)) *
+            (t.size * (r.length > i * 2 ? 0.12 : 0.24));
+    return (from, height * (isBlock ? 0.84 : 0.8));
+  }
+
+  /// How big its bubbles are (metres).
+  double get fizzSize => 0.021 * math.min(height, radius * 2);
 
   /// The ring's shape: its radius share at [t] (of the foot's radius).
   late final double Function(double t) _profile;
@@ -193,6 +291,11 @@ class SlimeSpec {
         _rK = 0.5;
         _profile = (t) => _se(t, 7);
         _round = (a) => square(a, 7);
+      case 'block' || 'squishy':
+        _hK = 0.96;
+        _rK = 0.5;
+        _profile = (t) => _blockProfile(t.clamp(0.0, 1.0));
+        _round = (a) => square(a, _plump ? 4.6 : 8);
       case 'pyramid':
         _hK = 1.0;
         _rK = 0.62;
@@ -236,7 +339,7 @@ class SlimeSpec {
     // (A puddle's face sits up on its top, where there is room for it.)
     faceT = shape == 'puddle'
         ? 0.7 + 0.22 * (z('face') - 0.35) / 0.55
-        : z('face');
+        : (isBlock ? math.min(z('face'), 0.72) : z('face'));
     eyeScale = z('eyeSize');
     eyeGap = z('eyeGap');
     final frontR = radiusAt(faceT, 0);
@@ -249,8 +352,12 @@ class SlimeSpec {
 
     Vector3 normalAt(double t, double a) => normal(t, a);
 
-    double angleOf(double t, double arc) =>
-        arc / math.max(radiusAt(t, 0), 1e-6);
+    // (On a jelly cube's flat front it is straight across, clear of its
+    // edges.)
+    double angleOf(double t, double arc) {
+      final r = math.max(radiusAt(t, 0), 1e-6);
+      return isBlock ? math.atan(math.min(arc / r, 0.58)) : arc / r;
+    }
 
     final eyesOut = <SlimeEye>[];
     void pairAt(double t, double arc, double r) {
@@ -470,6 +577,40 @@ class SlimeSpec {
       ),
     );
 
+    // (Things from the other creators: where they float, as shares of the
+    // room there; each one small enough, as it lies, to fit when it melts.)
+    final eaten = p('digest'), withJaw = p('skullJaw') == 'on';
+    void relic(
+      int i,
+      String kind,
+      double x,
+      double y,
+      double z0,
+      double size,
+      (double, double, double) lie,
+    ) {
+      final r = math.min(radiusAt(y, 0), radiusAt(y, math.pi / 2)) * 0.92;
+      final (yaw, pitch, roll) = lie;
+      things.add(
+        SlimeThing(
+          kind,
+          centre(y) + Vector3(x * r, y * height, z0 * r),
+          size * ts * math.min(height, radius * 2),
+          turn(yaw, pitch, roll),
+          stage: switch (eaten) {
+            'part' => relicPart,
+            'most' => relicMost,
+            'mixed' => const [
+              relicPart, relicWhole, relicPart, relicPart, //
+              relicWhole, relicMost,
+            ][i],
+            _ => relicWhole,
+          },
+          jaw: withJaw,
+        ),
+      );
+    }
+
     switch (inside) {
       case 'bubbles':
         for (var i = 0; i < 9; i++) {
@@ -512,11 +653,28 @@ class SlimeSpec {
       case 'hoard':
         coins(10);
         sword(-0.5);
+      case 'oldSkull':
+        relic(0, 'oldSkull', -0.04, 0.46, 0.1, 0.44, (0.35, -0.1, 0.12));
+      case 'armour':
+        relic(0, 'helmet', 0.38, 0.66, 0.2, 0.42, (0.5, -0.2, 0.25));
+        relic(1, 'breastplate', -0.3, 0.42, -0.05, 0.56, (0.3, 0.7, 0.25));
+        relic(2, 'greave', 0.36, 0.26, -0.25, 0.5, (0.4, 1.3, 0.2));
+      case 'arms':
+        relic(0, 'shield', -0.16, 0.36, 0.0, 0.62, (0.4, 0.6, 0.12));
+        relic(1, 'relicSword', 0.1, 0.62, 0.12, 1.1, (0.5, 0.2, 0.2));
+      case 'meal':
+        relic(0, 'oldSkull', 0.16, 0.6, 0.46, 0.4, (0.3, -0.15, 0.18));
+        relic(1, 'helmet', -0.5, 0.7, -0.05, 0.4, (-0.6, -0.3, -0.35));
+        relic(2, 'breastplate', -0.36, 0.3, 0.26, 0.5, (0.5, 0.75, 0.3));
+        relic(3, 'shield', 0.45, 0.27, 0.0, 0.56, (0.7, 0.7, -0.2));
+        relic(4, 'relicSword', 0.0, 0.47, -0.42, 1.1, (0.3, 0.3, 0.24));
+        relic(5, 'greave', 0.5, 0.74, -0.32, 0.44, (0.9, 1.2, 0.3));
     }
     // (Each one shrunk, if it must be, until it is well inside.)
     final fitted = [
       for (final th in things)
         () {
+          if (th.isRelic) return _seated(th);
           var size = th.size;
           for (var i = 0; i < 16; i++) {
             final t = SlimeThing(th.kind, th.at, size, th.turn);
@@ -529,11 +687,49 @@ class SlimeSpec {
     this.things = fitted;
     var floor = mid.y;
     for (final th in fitted) {
+      if (th.isRelic) continue;
       for (final p in thingHull(th)) {
         floor = math.min(floor, p.y);
       }
     }
     insideDepth = math.max(0.0, floor - 0.03 * height);
+  }
+
+  /// [th] shrunk, and moved in, until it is well inside and low enough, as it
+  /// lies, to stay inside when the body melts flat.
+  SlimeThing _seated(SlimeThing th) {
+    var size = th.size;
+    var at = th.at;
+    final mid = centre(at.y / height);
+    for (var i = 0; i < 40; i++) {
+      final t = SlimeThing(
+        th.kind,
+        at,
+        size,
+        th.turn, //
+        stage: th.stage,
+        jaw: th.jaw,
+      );
+      final low = halfHeight(t) > 0.21 * height;
+      if (!low && thingHull(t).every((p) => contains(p, 0.17))) return t;
+      if (low || i.isOdd) {
+        size *= 0.94;
+      } else {
+        at = Vector3(
+          mid.x + (at.x - mid.x) * 0.92,
+          at.y, //
+          mid.z + (at.z - mid.z) * 0.92,
+        );
+      }
+    }
+    return SlimeThing(
+      th.kind,
+      at,
+      size,
+      th.turn, //
+      stage: th.stage,
+      jaw: th.jaw,
+    );
   }
 
   /// How far what floats inside may sink before it would touch its
@@ -543,6 +739,12 @@ class SlimeSpec {
   /// Points round the outside of [th] (body space), to fit it inside.
   List<Vector3> thingHull(SlimeThing th) {
     final z = th.size;
+    if (th.isRelic) {
+      return [
+        for (final v in Relic.of(th.kind).hull(th.jaw))
+          th.at + th.turn.rotated(v * z),
+      ];
+    }
     final local = switch (th.kind) {
       'bone' => [
         for (final x in [-0.6, 0.6])
@@ -635,7 +837,7 @@ class SlimeSpec {
   Vector3 point(double t, double a) {
     final r = radiusAt(t, a);
     return centre(t) +
-        Vector3(r * math.sin(a), t.clamp(0.0, 1.0) * height, r * math.cos(a));
+        Vector3(r * math.sin(a), rise(t) * height, r * math.cos(a));
   }
 
   /// The way out of the body's surface at [t], angle [a].
@@ -648,10 +850,71 @@ class SlimeSpec {
       return Vector3(math.sin(a), 0.3, math.cos(a))..normalize();
     }
     n.normalize();
+    // (A dished top faces up.)
+    if (isBlock && t > blockTop) return n.y < 0 ? -n : n;
     // (Outward: away from the ring's middle.)
-    final mid = centre(t) + Vector3(0, t.clamp(0.0, 1.0) * height, 0);
+    final mid = centre(t) + Vector3(0, rise(t) * height, 0);
     if (n.dot(point(t, a) - mid) < 0) n = -n;
     return n;
+  }
+
+  /// Where a seeded skin's seeds are (share up it, angle): staggered rows, as
+  /// far apart up its sides as over its edge.
+  late final List<(double, double)> seeds = () {
+    const rows = 7, round = 13, n = 200;
+    const from = 0.09;
+    final to = isBlock ? 0.89 : 0.86;
+    final far = [0.0];
+    double at(int i) => from + (to - from) * i / n;
+    for (var i = 1; i <= n; i++) {
+      final (x0, y0) = outline(at(i - 1));
+      final (x1, y1) = outline(at(i));
+      far.add(
+        far.last + math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)),
+      );
+    }
+    return [
+      for (var r = 0; r < rows; r++)
+        for (var i = 0; i < round; i++)
+          (
+            at(
+              math.max(
+                0,
+                far.indexWhere(
+                  (f) =>
+                      f >=
+                      far.last *
+                          ((r + 0.12 * (slimeHash(i, r, 73) - 0.5)) /
+                                  (rows - 1))
+                              .clamp(0.0, 1.0),
+                ),
+              ),
+            ),
+            -math.pi +
+                2 *
+                    math.pi *
+                    (i +
+                        (r.isOdd ? 0.5 : 0) +
+                        0.16 * (slimeHash(i, r, 74) - 0.5)) /
+                    round,
+          ),
+    ];
+  }();
+
+  /// How high the body's top is over [p] (metres).
+  double topOver(Vector3 p) {
+    // (Up from [p] itself to where the skin comes in over it.)
+    var a = (p.y / height).clamp(0.0, 0.98), b = 1.0;
+    bool under(double t) {
+      final c = centre(t), dx = p.x - c.x, dz = p.z - c.z;
+      return math.sqrt(dx * dx + dz * dz) < radiusAt(t, math.atan2(dx, dz));
+    }
+
+    for (var i = 0; i < 20; i++) {
+      final m = (a + b) / 2;
+      under(m) ? a = m : b = m;
+    }
+    return rise(a) * height;
   }
 
   /// Where the line through [p] along [out] comes out of the body: looked for
@@ -682,7 +945,7 @@ class SlimeSpec {
   Vector3 get insideAt => centre(insideT) + Vector3(0, insideT * height, 0);
 
   /// The top of its body (where a topping sits) and the way up there.
-  Vector3 get topAt => centre(1) + Vector3(0, height, 0);
+  Vector3 get topAt => centre(1) + Vector3(0, rise(1) * height, 0);
 
   /// The four side joints (front, left, back, right) at the core's height
   /// on the surface, and the four rim joints round its foot.
@@ -735,7 +998,7 @@ class SlimeSpec {
   /// within its surface.
   bool contains(Vector3 p, [double margin = 0.0]) {
     final t = p.y / height;
-    if (t <= 0 || t >= 1) return false;
+    if (t <= 0 || t >= (isBlock ? 0.92 : 1)) return false;
     final c = centre(t);
     final dx = p.x - c.x, dz = p.z - c.z;
     final a = math.atan2(dx, dz);

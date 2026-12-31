@@ -19,6 +19,7 @@ import '../mesher.dart';
 import '../model.dart';
 import 'moves.dart';
 import 'paint.dart';
+import 'relics.dart';
 import 'rig.dart';
 import 'round.dart';
 import 'spec.dart';
@@ -196,8 +197,40 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
   void piece(String name, String joint, Mesher m, {bool see = false}) {
     if (m.triangles == 0) return;
     // (A blade and a coin keep their edges, inside it.)
-    final (mesh, skin) = roundOff(m, crease: name == 'inside' ? 0.75 : 1.3);
-    pieces.add(MonsterPiece(name, joint, mesh, skin: skin, clear: see));
+    final (mesh, skin) = roundOff(
+      m,
+      crease: name == 'inside' ? 0.75 : (name.startsWith('relic') ? 0.95 : 1.3),
+    );
+    // (A face on clear jelly goes on after all of its front, not part way
+    // through it: what is drawn of the jelly before and after would show as
+    // patches round it.)
+    final face = clear && (name == 'eyes' || name == 'mouth')
+        ? (s.normal(s.faceT, 0) * 1.3 + Vector3(0, 0.8, 0)) * s.radius
+        : null;
+    pieces.add(
+      MonsterPiece(
+        name,
+        joint,
+        face == null
+            ? mesh
+            : Mesh(
+                positions: mesh.positions,
+                normals: mesh.normals,
+                uvs: mesh.uvs,
+                indices: mesh.indices,
+                colors: mesh.colors,
+                sortOffsets: Float32List.fromList([
+                  for (var i = 0; i < mesh.triangleCount; i++) ...[
+                    face.x,
+                    face.y,
+                    face.z,
+                  ],
+                ]),
+              ),
+        skin: skin,
+        clear: see,
+      ),
+    );
   }
 
   Mesher skinned() => Mesher(Vector3.zero(), joint: 'body');
@@ -231,8 +264,10 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
       for (final t in ts) [for (var i = 0; i < k; i++) s.weightsAt(t, ang(i))],
     ];
     final r = SlimeTex.body;
+    // (Under a top that dishes in.)
     Vector3 axis(double t) =>
-        s.centre(t) + Vector3(0, t.clamp(0.0, 1.0) * h, 0);
+        s.centre(t) +
+        Vector3(0, (s.isBlock ? math.min(t, 0.6) : t.clamp(0.0, 1.0)) * h, 0);
     for (var j = 0; j + 1 < ts.length; j++) {
       for (var i = 0; i < k; i++) {
         final i1 = (i + 1) % k;
@@ -256,9 +291,10 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
       m.face(
         [pts[0][i], pts[0][i1], foot],
         [
-          r.at(across(i), 0.99),
-          r.at(across(i + 1), 0.99),
-          r.at((across(i) + across(i + 1)) / 2, 0.99),
+          // (A jelly cube's is one colour: no rays in from its corners.)
+          r.at(s.isBlock ? 0.5 : across(i), 0.99),
+          r.at(s.isBlock ? 0.5 : across(i + 1), 0.99),
+          r.at(s.isBlock ? 0.5 : (across(i) + across(i + 1)) / 2, 0.99),
         ],
         inside: foot + Vector3(0, h * 0.2, 0),
         weights: [
@@ -406,6 +442,43 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
     m.defaultWeights = null;
     piece('bumps', 'body', m);
   }
+  if (s.surface == 'seeded') {
+    // Seeds in staggered rows, each lying in its dimple (paint.dart), pointed
+    // end up.
+    final m = skinned();
+    for (final (t, a) in s.seeds) {
+      if (onFace(t, a)) continue;
+      final n = s.normal(t, a);
+      final p = s.point(t, a) + n * (0.012 * s.radius);
+      final right = up.cross(n).normalized(), top = n.cross(right);
+      // (Smaller low on a flat one, clear of the ground.)
+      final z = math.min(0.034 * s.radius, (p.y - 0.025 * s.u) / 1.3);
+      if (z < 0.012 * s.radius) continue;
+      final c = [
+        p + top * (z * 1.7),
+        p + right * (z * 0.8) - top * (z * 0.35),
+        p - top * (z * 1.15),
+        p - right * (z * 0.8) - top * (z * 0.35),
+      ];
+      final peak = p + n * (z * 0.62) - top * (z * 0.2);
+      m.defaultWeights = s.weightsAt(t, a);
+      const uv = [(0.5, 0.05), (0.95, 0.6), (0.5, 0.95), (0.05, 0.6)];
+      for (var i = 0; i < 4; i++) {
+        final i1 = (i + 1) % 4;
+        m.face(
+          [c[i], c[i1], peak],
+          [
+            SlimeTex.seed.at(uv[i].$1, uv[i].$2),
+            SlimeTex.seed.at(uv[i1].$1, uv[i1].$2),
+            SlimeTex.seed.at(0.5, 0.55),
+          ],
+          inside: p - n * z,
+        );
+      }
+    }
+    m.defaultWeights = null;
+    piece('seeds', 'body', m);
+  }
 
   // Eyes.
   {
@@ -423,7 +496,8 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
         e.radius,
         tex,
         sink: 0.3,
-        round: math.min(s.radius, h),
+        // (A jelly cube's front is all but flat.)
+        round: math.min(s.radius, h) * (s.isBlock ? 5 : 1),
         k: many ? math.min(10, cut.eye) : cut.eye,
       );
     }
@@ -854,6 +928,75 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
     piece('insideClear', 'inside', seeM, see: true);
   }
 
+  // What it has swallowed: each thing on its own joint, bubbles gathered on
+  // it, more rising off.
+  final relics = s.relics;
+  // (Fewer of them where all it carries leaves no room for more.)
+  for (final (i, th) in relics.take(cut.things).indexed) {
+    final j = SlimeSpec.relicJoints[i], at = rig.bind[j]!;
+    final r = Relic.of(th.kind), patch = relicPatches[th.kind]!;
+    final m = Mesher(at);
+    for (final t in r.kept(th.stage, withJaw: th.jaw)) {
+      final c = [
+        for (var k = 0; k < 3; k++)
+          at + th.turn.rotated(r.corners[t * 3 + k] * th.size),
+      ];
+      final uv = [
+        for (var k = 0; k < 3; k++)
+          patch.at(r.uvs[t * 3 + k].$1, r.uvs[t * 3 + k].$2),
+      ];
+      final n = (c[1] - c[0]).cross(c[2] - c[0]);
+      if (n.length < 1e-14) continue;
+      final mid = (c[0] + c[1] + c[2]) / 3;
+      m.face(c, uv, inside: mid - n);
+      // (Hollow: its inside shows where it is eaten open, or is open.)
+      if (r.shell &&
+          !(r.jaw[t]) &&
+          (th.stage != relicWhole || th.kind != 'oldSkull')) {
+        m.face(c, uv, inside: mid + n);
+      }
+    }
+    piece('relic${i + 1}', j, m);
+    final b = Mesher(at);
+    final hull = r.hull(th.jaw);
+    for (var q = 0; q < (relics.length > 3 ? 2 : 3); q++) {
+      final p = hull[(slimeHash(q, i, 83) * (hull.length - 1)).round()];
+      final z = s.fizzSize * (0.55 + 0.6 * slimeHash(q, i, 84));
+      _ball(
+        b,
+        at + th.turn.rotated(p * (th.size * 0.94)),
+        z,
+        z,
+        z,
+        SlimeTex.bubble,
+        rings: 3,
+        k: math.min(7, cut.small),
+      );
+    }
+    piece('relicBubbles${i + 1}', j, b, see: clear);
+  }
+  if (relics.isNotEmpty) {
+    for (final (i, j) in SlimeSpec.fizzJoints.indexed) {
+      final m = Mesher(rig.bind[j]!);
+      for (var q = 0; q < 3; q++) {
+        final a = q * 2.2 + i, z = s.fizzSize * (1.25 - 0.32 * q);
+        _ball(
+          m,
+          rig.bind[j]! +
+              Vector3(math.sin(a) * 1.6, (q - 1) * 2.4, math.cos(a) * 1.6) *
+                  s.fizzSize,
+          z,
+          z,
+          z,
+          SlimeTex.bubble,
+          rings: 3,
+          k: math.min(8, cut.small),
+        );
+      }
+      piece('fizz${i + 1}', j, m, see: clear);
+    }
+  }
+
   // A topping on its crown.
   final topAt = s.topAt;
   switch (s.top) {
@@ -909,6 +1052,70 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
         }
       }
       piece('sprout', 'crown', m);
+    case 'leafcrown':
+      // Leaves lying out over its top from a short stalk, their tips turned up.
+      final m = Mesher(rig.bind['crown']!);
+      final from = topAt + Vector3(0, 0.012 * fu, 0);
+      const leaves = 7, n = 4;
+      for (var i = 0; i < leaves; i++) {
+        final a = 2 * math.pi * (i + 0.24 * slimeHash(i, 1, 71)) / leaves;
+        final out = Vector3(math.sin(a), 0, math.cos(a));
+        final side = Vector3(out.z, 0, -out.x);
+        final l = s.radius * (0.62 + 0.16 * slimeHash(i, 2, 71));
+        final wd = l * 0.25, tip = 0.05 + 0.13 * slimeHash(i, 3, 71);
+        // (Over the top where it lies on it; free of it past the edge.)
+        Vector3 at(int q, double x) {
+          final t = q / n;
+          final wide = q == n
+              ? 0.0
+              : 0.35 + 0.65 * math.sin(math.pi * math.min(1, t * 1.15));
+          final p = from + out * (l * t) + side * (x * wd * wide);
+          final on = s.contains(Vector3(p.x, s.height * 0.6, p.z))
+              ? s.topOver(Vector3(p.x, s.height * 0.6, p.z))
+              : 0.0;
+          p.y =
+              math.max(from.y, on + 0.014 * fu) +
+              l * (0.10 * math.sin(math.pi * t) + tip * t * t) -
+              x.abs() * wd * 0.22;
+          return p;
+        }
+
+        for (final under in [false, true]) {
+          for (var q = 0; q < n; q++) {
+            for (final x in const [-1.0, 0.0]) {
+              final c = [
+                (q, x),
+                (q, x + 1),
+                (q + 1, x + 1),
+                if (q + 1 < n) (q + 1, x),
+              ];
+              m.face(
+                [for (final (r, y) in c) at(r, y)],
+                [
+                  for (final (r, y) in c)
+                    SlimeTex.leaf.at(0.02 + 0.96 * r / n, 0.5 + 0.45 * y),
+                ],
+                inside:
+                    at(q, 0) + Vector3(0, (under ? 0.2 : -0.2) * s.radius, 0),
+              );
+            }
+          }
+        }
+      }
+      tubeAlong(
+        m,
+        [
+          from - Vector3(0, 0.02 * fu, 0),
+          from + Vector3(0, 0.09 * fu, 0),
+          from + Vector3(0.03 * fu, 0.17 * fu, -0.02 * fu),
+        ],
+        [0.032 * fu, 0.022 * fu, 0.026 * fu],
+        fwd,
+        6,
+        SlimeTex.stem,
+        pointed: false,
+      );
+      piece('leafcrown', 'crown', m);
     case 'cherry':
       final m = Mesher(rig.bind['crown']!);
       final r = 0.13 * fu;
@@ -1142,6 +1349,7 @@ MonsterModel _model(
     glowPage: seats.isEmpty ? null : paintElementPage(s.design, scale),
     glowPageSize: seats.isEmpty ? 0 : elementPageTexels * scale,
     glowMap: glowMap,
+    cutOut: s.relics.any((t) => t.stage != relicWhole),
     effects: elementEffects(s.design, [('core', 2.2 * math.max(s.radius, h))]),
     clips: clips,
     attach: attach,
@@ -1154,6 +1362,16 @@ MonsterModel _model(
     'finish': s.finish,
     'surface': s.surface,
     'inside': s.inside,
+    if (s.relics.isNotEmpty)
+      'swallowed': [
+        for (final (i, t) in s.relics.indexed)
+          if (pieces.any((p) => p.name == 'relic${i + 1}'))
+            {
+              'thing': t.kind,
+              'joint': SlimeSpec.relicJoints[i],
+              'digested': const ['whole', 'part', 'most'][t.stage],
+            },
+      ],
     'tendrils': s.tendrils,
     'height': hi.y,
     'bodyHeight': h,
@@ -1229,7 +1447,11 @@ List<ElementSeat> _elementSeats(SlimeSpec s, SlimeRig rig) {
             'body',
             at,
             s.normal(t, a),
-            r * (1.15 - 0.16 * (n - 1.5).abs()),
+            // (Small enough low down to stay off the ground as it splats.)
+            math.min(
+              r * (1.15 - 0.16 * (n - 1.5).abs()),
+              (s.isBlock ? 0.17 : 0.3) * t * s.height,
+            ),
             wide: 1.35,
             kind: 'light',
             follow: s.weightsAt(t, a),
@@ -1263,21 +1485,36 @@ List<ElementSeat> _elementSeats(SlimeSpec s, SlimeRig rig) {
   return out;
 }
 
-/// Points that can touch the ground: each rigid piece's corners (joint
-/// space), each skinned piece's corners with their weights (the
-/// slime's space).
+/// Points that can touch the ground: every corner of every piece, as each
+/// joint it follows holds it.
 class _Low {
-  final rigid = <String, List<Vector3>>{};
-  final skinned = <(Vector3, List<(String, double)>)>[];
+  _Low(this.joints, this.at, this.follows);
+  final List<String> joints;
+
+  /// For each joint a corner follows: where the corner is to it (x, y, z), and
+  /// how much it follows it.
+  final Float64List at;
+
+  /// The joint (an index into [joints]) each of those is, and after a
+  /// corner's last, [_end].
+  final Int32List follows;
+  static const _end = 1 << 16;
 }
 
 _Low _lowPoints(List<MonsterPiece> pieces, SlimeRig rig) {
-  final out = _Low();
+  final names = rig.joints;
+  final no = {for (final (i, j) in names.indexed) j: i};
+  final at = <double>[], follows = <int>[];
+  void add(Vector3 v, int joint, double weight, bool last) {
+    at.addAll([v.x, v.y, v.z, weight]);
+    follows.add(joint + (last ? _Low._end : 0));
+  }
+
   for (final p in pieces) {
     final pos = p.mesh.positions;
     final seen = <(int, int, int)>{};
     final skin = p.skin;
-    final at = rig.bind[p.joint]!;
+    final bind = rig.bind[p.joint]!;
     for (var i = 0; i + 2 < pos.length; i += 3) {
       final key = (
         (pos[i] * 1e4).round(),
@@ -1287,47 +1524,147 @@ _Low _lowPoints(List<MonsterPiece> pieces, SlimeRig rig) {
       if (!seen.add(key)) continue;
       final v = Vector3(pos[i], pos[i + 1], pos[i + 2]);
       if (skin == null) {
-        out.rigid.putIfAbsent(p.joint, () => []).add(v);
-      } else {
-        final k = i ~/ 3;
-        out.skinned.add((
-          v + at,
-          [
-            for (var q = 0; q < 4; q++)
-              if (skin.weight[k * 4 + q] > 0)
-                (skin.joints[skin.index[k * 4 + q]], skin.weight[k * 4 + q]),
-          ],
-        ));
+        add(v, no[p.joint]!, 1, true);
+        continue;
+      }
+      final k = i ~/ 3;
+      final on = [
+        for (var q = 0; q < 4; q++)
+          if (skin.weight[k * 4 + q] > 0) q,
+      ];
+      for (final q in on) {
+        final j = skin.joints[skin.index[k * 4 + q]];
+        add(
+          v + bind - rig.bind[j]!,
+          no[j]!,
+          skin.weight[k * 4 + q],
+          q == on.last,
+        );
       }
     }
   }
-  return out;
+  return _Low(names, Float64List.fromList(at), Int32List.fromList(follows));
 }
 
 /// The lowest point of the slime in [world] (joint matrices).
 double slimeLowest(SlimeRig rig, Map<String, Matrix4> world, Object low) {
   final l = low as _Low;
-  var lo = double.infinity;
-  l.rigid.forEach((j, points) {
-    final w = world[j]!;
-    for (final v in points) {
-      lo = math.min(lo, w.transformed3(v).y);
+  // (Only how high: one row of each joint's matrix.)
+  final rows = Float64List(l.joints.length * 4);
+  for (final (i, j) in l.joints.indexed) {
+    final m = world[j]!.storage;
+    for (var q = 0; q < 4; q++) {
+      rows[i * 4 + q] = m[q * 4 + 1];
     }
-  });
-  for (final (p, ws) in l.skinned) {
-    var y = 0.0;
-    for (final (j, wt) in ws) {
-      y += world[j]!.transformed3(p - rig.bind[j]!).y * wt;
+  }
+  final at = l.at, follows = l.follows;
+  var lo = double.infinity, y = 0.0;
+  for (var i = 0; i < follows.length; i++) {
+    final f = follows[i], r = (f & (_Low._end - 1)) * 4, k = i * 4;
+    y +=
+        at[k + 3] *
+        (rows[r] * at[k] +
+            rows[r + 1] * at[k + 1] +
+            rows[r + 2] * at[k + 2] +
+            rows[r + 3]);
+    if (f >= _Low._end) {
+      if (y < lo) lo = y;
+      y = 0;
     }
-    lo = math.min(lo, y);
   }
   return lo;
+}
+
+/// Where what it has swallowed is in [pose] (into [places] and [turns]): with
+/// the jelly round it, a little late, and the bubbles on their way up, swelling
+/// as they leave and gone at the top ([scaled]).
+void _float(
+  SlimeRig rig,
+  double at,
+  double duration,
+  SlimePose Function(double t) told,
+  SlimePose pose,
+  Map<String, Vector3> places,
+  Map<String, Quaternion> turns,
+  int key,
+  int last,
+  Map<String, Float32List> scaled,
+) {
+  final s = rig.spec, relics = s.relics;
+  if (relics.isEmpty) return;
+  final world = rig.world(pose);
+  final back = world['body']!.clone()..invert();
+  final k = at / duration;
+  double ease(double x) => x <= 0 ? 0 : (x >= 1 ? 1 : x * x * (3 - 2 * x));
+  // (No lag where a move takes over from another.)
+  final late = slimeLag(s) * ease(k / 0.12) * ease((1 - k) / 0.12);
+  final before = told(math.max(0, at - late))..offset.setZero();
+  final now = told(at)..offset.setZero();
+  final wasAt = rig.world(before), isAt = rig.world(now);
+  for (final (i, t) in relics.indexed) {
+    final j = SlimeSpec.relicJoints[i];
+    final sway =
+        0.1 * math.sin(2 * math.pi * k + i) - 0.1 * math.sin(i.toDouble());
+    final turn = turns[j] =
+        Quaternion.axisAngle(Vector3(0, 1, 0), sway) *
+        Quaternion.axisAngle(Vector3(1, 0, 0), 0.7 * before.pitch) *
+        Quaternion.axisAngle(Vector3(0, 0, 1), -0.7 * before.roll);
+    // (In, where the jelly round it is drawn in.)
+    final rest = [for (final q in s.thingHull(t)) q - t.at];
+    // (Turned as its joint turns it.)
+    final turned = Matrix4.compose(Vector3.zero(), turn, Vector3.all(1));
+    final mid = rig.jellyAt(world, t.at);
+    var pull = 1.0;
+    for (final q in rest) {
+      final far = turned.transformed3(q)..y = 0;
+      if (far.length < 0.25 * t.size) continue;
+      final got = rig.jellyAt(world, t.at + q) - mid
+        ..y = 0;
+      pull = math.min(pull, got.length / far.length);
+    }
+    // (Half how tall it stands, as it lies now.)
+    var half = 0.0;
+    for (final q in rest) {
+      half = math.max(
+        half,
+        turned.transformed3(Vector3(q.x * pull, q.y, q.z * pull)).y.abs(),
+      );
+    }
+    final (p, room) = rig.floats(world, t.at, half, rig.relicColumns[i]);
+    final slip = rig.jellyAt(wasAt, t.at) - rig.jellyAt(isAt, t.at)
+      ..y = 0;
+    final most = 0.05 * s.radius;
+    if (slip.length > most) slip.scale(most / slip.length);
+    places[j] = back.transformed3(p + slip);
+    // (Pressed flat with the jelly where that is thinner than it is.)
+    final press = math.min(1.0, 0.84 * room / (2 * half));
+    final o = scaled.putIfAbsent(j, () => Float32List((last + 1) * 3));
+    o[key * 3] = o[key * 3 + 2] = pull;
+    o[key * 3 + 1] = press;
+  }
+  final rounds = math.max(1, (duration / 2.4).round());
+  for (final (i, j) in SlimeSpec.fizzJoints.indexed) {
+    final (from, to) = s.fizz(i);
+    final f = (k * rounds + i / 3) % 1.0;
+    final p = Vector3(
+      from.x + 0.03 * s.radius * math.sin(f * 9 + i),
+      from.y + (to - from.y) * f,
+      from.z,
+    );
+    places[j] = back.transformed3(
+      rig.floats(world, p, 3.2 * s.fizzSize, rig.columns([p])).$1,
+    );
+    final z = 0.001 + 0.999 * ease(f / 0.16) * ease((1 - f) / 0.07);
+    final o = scaled.putIfAbsent(j, () => Float32List((last + 1) * 3));
+    o[key * 3] = o[key * 3 + 1] = o[key * 3 + 2] = z;
+  }
 }
 
 MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
   final s = rig.spec;
   final duration = mv.duration(s);
   final n = (duration * monsterClipFps).ceil();
+  final told = slimeJelly(rig, mv);
   final times = Float32List(n + 1);
   final rot = <String, Float32List>{
     for (final j in rig.joints) j: Float32List((n + 1) * 4),
@@ -1335,12 +1672,13 @@ MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
   final place = Float32List((n + 1) * 3);
   final moved = <String, Float32List>{};
   final prev = <String, Quaternion>{};
+  final scaled = <String, Float32List>{};
   for (var i = 0; i <= n; i++) {
     final t = math.min(duration, i / monsterClipFps);
     times[i] = t;
     // (A loop's last key is its first.)
     final at = mv.loop && i == n ? 0.0 : t;
-    final pose = mv.pose(rig, at, duration);
+    final pose = told(at);
     // On the ground (its lowest point just on it), or hopping above it.
     final target = 0.002 * s.u + (mv.lift?.call(s, at / duration) ?? 0);
     for (var k = 0; k < 3; k++) {
@@ -1349,6 +1687,7 @@ MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
       pose.offset.y -= lo - target;
     }
     final (places, turns) = rig.local(pose);
+    _float(rig, at, duration, told, pose, places, turns, i, n, scaled);
     final root = places['body']!;
     place[i * 3] = root.x;
     place[i * 3 + 1] = root.y;
@@ -1385,6 +1724,7 @@ MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
     rotations: rot,
     rootPlace: place,
     places: moved,
+    scales: scaled,
     events: [
       for (final (k, what, where) in mv.events) (k * duration, what, where),
     ],

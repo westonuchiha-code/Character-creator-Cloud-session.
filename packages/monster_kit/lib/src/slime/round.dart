@@ -14,7 +14,8 @@ import '../model.dart';
 
 /// How finely a slime is cut: [around] and [rings] its body, [arm] the
 /// sides of a tendril, [eye] those of an eye, [thorn] those of a spike,
-/// [small] those of a small ball.
+/// [small] those of a small ball. [things]: the most it shows of what it has
+/// swallowed.
 typedef SlimeCut = ({
   int around,
   int rings,
@@ -22,16 +23,25 @@ typedef SlimeCut = ({
   int eye,
   int thorn,
   int small,
+  int things,
 });
 
 /// The cuts a slime is tried at, finest first: one carrying a lot takes the
 /// first that leaves it within [slimeBudget] triangles.
 const slimeCuts = <SlimeCut>[
-  (around: 48, rings: 20, arm: 10, eye: 14, thorn: 7, small: 10),
-  (around: 40, rings: 17, arm: 8, eye: 12, thorn: 6, small: 8),
-  (around: 36, rings: 14, arm: 8, eye: 10, thorn: 5, small: 8),
-  (around: 32, rings: 12, arm: 7, eye: 8, thorn: 4, small: 6),
-  (around: 28, rings: 11, arm: 6, eye: 7, thorn: 4, small: 6),
+  (around: 48, rings: 20, arm: 10, eye: 14, thorn: 7, small: 10, things: 6),
+  (around: 40, rings: 17, arm: 8, eye: 12, thorn: 6, small: 8, things: 6),
+  (around: 36, rings: 14, arm: 8, eye: 10, thorn: 5, small: 8, things: 6),
+  (around: 32, rings: 12, arm: 7, eye: 8, thorn: 4, small: 6, things: 6),
+  (around: 28, rings: 11, arm: 6, eye: 7, thorn: 4, small: 6, things: 6),
+  (around: 24, rings: 10, arm: 5, eye: 6, thorn: 4, small: 5, things: 6),
+  (around: 22, rings: 8, arm: 5, eye: 6, thorn: 3, small: 5, things: 6),
+  (around: 22, rings: 8, arm: 5, eye: 6, thorn: 3, small: 5, things: 5),
+  (around: 22, rings: 8, arm: 5, eye: 6, thorn: 3, small: 5, things: 4),
+  (around: 22, rings: 8, arm: 5, eye: 6, thorn: 3, small: 5, things: 3),
+  (around: 22, rings: 8, arm: 5, eye: 6, thorn: 3, small: 5, things: 2),
+  (around: 22, rings: 8, arm: 5, eye: 6, thorn: 3, small: 5, things: 1),
+  (around: 22, rings: 7, arm: 5, eye: 6, thorn: 3, small: 4, things: 1),
 ];
 
 /// The most triangles a slime has, its element's lights and all.

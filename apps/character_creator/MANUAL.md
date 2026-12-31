@@ -4646,9 +4646,10 @@ wash. Nothing is locked: the exported file marks which move and how far
 
 ### Slime
 
-- **Body**: Shape (Monster row; shape: dome, mound, puddle, cube, pyramid,
+- **Body**: Shape (Monster row; shape: dome, mound, puddle, cube, jelly
+  cube, rounded jelly cube, pyramid,
   moulded jelly, tower, wave crest; surface: smooth, lumpy, drippy, bubbly,
-  honeycomb, mossy, spiny and veined), Finish (clear jelly, cloudy, glowing,
+  honeycomb, mossy, spiny and veined, seeded like a strawberry), Finish (clear jelly, cloudy, glowing,
   solid; foot: plain, spreading pool, droplets), Sizes (size 0.1 to 3 m,
   height, width).
 - **Face**: Face (eyes: round, dots, sleepy, angry, glowing, beady, one big
@@ -4656,10 +4657,14 @@ wash. Nothing is locked: the exported file marks which move and how far
   frown, gaping, fanged maw, none), Sizes (face height, eye size, eye
   spacing, mouth size).
 - **Tendrils & top**: Tendrils (none, two nubs, two arms, four tentacles,
-  six tentacles; tendril length) and On top (nothing, sprout, cherry, snow
-  cap, feelers, horns, spike ridge).
+  six tentacles; tendril length) and On top (nothing, sprout, cherry, leaves
+  and a stalk, snow cap, feelers, horns, spike ridge).
 - **Inside**: what floats in the jelly (nothing, bubbles, a nucleus, bones,
-  a skull, skull and bones, coins, a sword, coins and a sword) and its size.
+  a skull, skull and bones, coins, a sword, coins and a sword, or something it
+  swallowed: an old skull, rusty armour, a sword and shield, all of them) and
+  its size. What it swallowed gathers bubbles that rise off it, and has two
+  rows more: Digested (still whole, part eaten away, mostly gone, some more
+  than others) and the skull's lower jaw (on, gone).
   Greyed out on a solid slime (you could not see it).
 - **Colours**: Colourway (20) and Colours (jelly, deep colour, eyes, mouth,
   teeth and fangs, bone, gold, steel, top; the jelly colour tints the clear
@@ -4673,15 +4678,21 @@ wash. Nothing is locked: the exported file marks which move and how far
   (a hop aside), KO (melts), victory (springing). The body squashes and
   stretches as it moves.
 
+The jelly cubes have flat bowed sides, a soft edge the light gathers in and a
+top that dishes in. They wobble like jelly: the foot holds, the top lags,
+swings back and goes on swinging, less each time; a small one shivers fast, a
+big one rolls slowly, and what is inside goes along a little late.
+
 Every slime is round and smoothly shaded, its spikes, horns and tendrils
 included; one carrying a lot is cut a little coarser, so none goes over 3,200
-triangles.
+triangles (with a lot on it, it shows fewer of the things it swallowed).
 
-26 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
+31 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
 Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
 Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw,
 Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone
-Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Deep Light.
+Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Jelly Cube, Dungeon Cube,
+Black Jelly, Squishy Cube, Strawberry Cube, Deep Light.
 
 Camera shots: Whole monster, Side, From above, Face, Back, Inside (through
 the jelly), Moving room (the Moves page: room to hop and dodge). The caption
