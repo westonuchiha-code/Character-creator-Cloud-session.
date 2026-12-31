@@ -48,6 +48,14 @@ const offer = [
 const notYet = ['Professor: Go on, {you}. Which one will it be?'];
 const rivalWaits = ['{rival}: Go ahead and pick. I can wait.'];
 const rivalBefore = ['{rival}: The professor called me in too.'];
+
+/// The rival's sister, at home at the table.
+const sisterBefore = ["{rival}'s sister: {rival} is out at the lab."];
+const sisterAfter = [
+  "{rival}'s sister: Hi, {you}. So that's your partner!",
+  "{rival}'s sister: Rest it at home when it's tired.",
+];
+
 const rivalPicks = ["{rival}: Then I'll take this one."];
 const rivalStops = [
   '{rival}: Hold on, {you}!',

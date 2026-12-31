@@ -27,6 +27,9 @@ const comesOut = {
   ('town', 'home_downstairs'): 'start_1',
   ('home_downstairs', 'town'): 'home_door_out',
   ('lab_inside', 'town'): 'lab_door_out',
+  ('rival_house', 'rival_bedroom'): 'start_1',
+  ('town', 'rival_house'): 'start_1',
+  ('rival_house', 'town'): 'rival_door_out',
 };
 
 /// A fight that is to be: yours, theirs, and whether theirs is a wild one
@@ -65,6 +68,8 @@ class World with Asks {
         Someone.at('rival', lab, 'npc_1'),
       ]);
     }
+    final his = places['rival_house'];
+    if (his != null) people.add(Sitter.at('rival_sister', his, 'npc_0'));
   }
 
   /// Everyone else.
@@ -745,7 +750,7 @@ class World with Asks {
       final dx = p.x - you.x, dz = p.z - you.z;
       final d = math.sqrt(dx * dx + dz * dz);
       final ahead = (dx * math.sin(you.facing) + dz * math.cos(you.facing)) / d;
-      if (d < 1.2 && ahead > 0.6) return p;
+      if (d < p.reach && ahead > 0.6) return p;
     }
     return null;
   }
@@ -753,7 +758,9 @@ class World with Asks {
   /// What someone is called in the text box.
   String nameOf(Someone p) => switch (p) {
     Warden(:final name) => name,
-    _ => p.id == 'professor' ? 'Professor' : story.rival,
+    Someone(id: 'professor') => 'Professor',
+    Someone(id: 'rival_sister') => "${story.rival}'s sister",
+    _ => story.rival,
   };
 
   /// Whoever has just seen you: a mark over them.
@@ -818,8 +825,9 @@ class World with Asks {
       _acts.add((dt) => p.turnTo(you.x, you.z, dt));
       return _say([for (final l in p.after) '${p.name}: $l']);
     }
-    _acts.add((dt) => p.turnTo(you.x, you.z, dt));
+    if (p is! Sitter) _acts.add((dt) => p.turnTo(you.x, you.z, dt));
     _say(switch (p.id) {
+      'rival_sister' => story.partner == null ? sisterBefore : sisterAfter,
       'professor' when story.partner != null => goodLuck,
       'professor' when story.offered => notYet,
       'professor' => offer,
@@ -1038,7 +1046,12 @@ class World with Asks {
     final stay = _stay(d);
     if (stay != null) return say(stay);
     final to = places.values.where((p) => p.called == d.to).firstOrNull;
-    if (to == null) return;
+    if (to == null) {
+      // (A door that is locked.)
+      final shut = things[place.id]?[d.name];
+      if (shut != null) say(shut);
+      return;
+    }
     _going = (to.id, comesOut[(place.id, to.id)] ?? 'start_0');
   }
 
@@ -1054,6 +1067,9 @@ class World with Asks {
       partnerOn(t.name) != null ||
       (things[place.id]?.containsKey(t.name) ?? false);
 
+  /// Your own bedroom: its bed, clock and computer do more than others'.
+  bool get _yours => place.id == 'home_bedroom';
+
   /// What is right before you to look at (null: nothing).
   Thing? get before => box == null && _going == null && !acting
       ? place.before(you.x, you.y, you.z, you.facing, _says)
@@ -1065,10 +1081,13 @@ class World with Asks {
 
   void _look(Thing t) {
     _looked = t;
-    if (t.name == wallClock) return _lookAtClock();
+    if (_yours && t.name == wallClock) return _lookAtClock();
+    if (t.name == wallClock) return say(["It's ${clock.said}."]);
     if (partnerOn(t.name) case final k?) return _lookAtPartner(k);
-    if (t.name == bed && team.mine.isNotEmpty) return _lieDown(t);
-    if (t.name == computer && !story.potionFound) return _findPotion(t);
+    if (_yours && t.name == bed && team.mine.isNotEmpty) return _lieDown(t);
+    if (_yours && t.name == computer && !story.potionFound) {
+      return _findPotion(t);
+    }
     if (t.name == phone && ringing != null) return _answerPhone(t);
     say(things[place.id]![t.name]!);
   }

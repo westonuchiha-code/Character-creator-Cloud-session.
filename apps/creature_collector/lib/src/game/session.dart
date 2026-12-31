@@ -141,9 +141,15 @@ class Session {
   void _keeps(Asked a) {
     final kept = _kept;
     if (kept == null) return;
+    final yaw = view.walking.yaw;
+    // (Round behind you, not only passing the way the stick is held: that may
+    // be to a side, as the room was seen.)
+    final round =
+        wrap(kept - yaw).abs() < 0.03 &&
+        wrap(world.you.facing + math.pi - yaw).abs() < 0.1;
     if (a.x * a.x + a.z * a.z < 0.04 ||
         wrap(math.atan2(a.x, a.z) - _pushed).abs() > 0.5 ||
-        wrap(kept - view.walking.yaw).abs() < 0.03) {
+        round) {
       _kept = null;
     }
   }

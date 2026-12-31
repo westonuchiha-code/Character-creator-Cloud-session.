@@ -22,6 +22,9 @@ class Someone {
   String place;
   double x, y, z, facing, speed = 0;
 
+  /// From how far you can talk to them, metres.
+  double get reach => 1.2;
+
   /// Goes [dt] on towards ([tx], [tz]) at [pace]. True: there.
   bool goTo(double tx, double tz, double dt, double pace, Place p) {
     final dx = tx - x, dz = tz - z, d = math.sqrt(dx * dx + dz * dz);
@@ -45,6 +48,17 @@ class Someone {
     facing = Walker.turned(facing, to, dt * 10);
     return (math.cos(facing - to) - 1).abs() < 1e-3;
   }
+}
+
+/// Someone who sits on a chair, at the mark on its middle, and stays there.
+class Sitter extends Someone {
+  Sitter.at(String id, Place p, String spot) : this._(id, p.id, p.spot(spot)!);
+  Sitter._(String id, String place, Spot s)
+    : super(id, place, s.x, s.y, s.z, s.facing);
+
+  /// (Over the table, too.)
+  @override
+  double get reach => 1.75;
 }
 
 /// Whom a monster walks behind: where they are and how fast they go.

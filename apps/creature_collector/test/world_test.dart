@@ -59,7 +59,9 @@ void main() {
   test('everything with words is there to be looked at', () {
     for (final MapEntry(key: id, value: said) in things.entries) {
       for (final name in said.keys) {
-        expect(places[id]!.thing(name), isNotNull, reason: '$id: $name');
+        final p = places[id]!;
+        // (A locked door is a spot one comes to.)
+        expect(p.thing(name) ?? p.spot(name), isNotNull, reason: '$id: $name');
       }
     }
   }, skip: haveExports ? false : noExports);
@@ -108,8 +110,11 @@ void main() {
     run(w, [Go(-0.5, 3.6), Rest(1)]);
     expect(w.place.id, 'town');
     // A locked door says so.
-    run(w, [Go(-23, 18.9), Go(-23, 14), Go(-30.8, 9), Go(-30.8, 4.6)]);
-    expect(w.before?.name, 'gamer_door');
+    run(w, [Go(-23, 18.9), Go(-23, 14), Go(-30.8, 9), Go(-30.8, 4.3)]);
+    expect(w.place.id, 'town');
+    expect((w.box! as Saying).page, contains('locked'));
+    run(w, [Read(), Go(-30.8, 9)]);
+    expect(w.box, null);
     // Not into the lake.
     run(w, [Go(-8, 13, run: true), Go(18, 13.2, run: true)]);
     for (var i = 0; i < 600; i++) {

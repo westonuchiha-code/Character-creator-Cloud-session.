@@ -9,7 +9,7 @@ import 'package:engine3d/engine3d.dart';
 
 import '../battle/monsters.dart' show kinds, partners;
 import '../world/boxes.dart';
-import '../world/people.dart' show Follower, Someone;
+import '../world/people.dart' show Follower, Sitter, Someone;
 import '../world/place.dart';
 import '../world/things.dart' show partnerSpot;
 import '../world/walker.dart';
@@ -25,7 +25,10 @@ import 'shadow.dart';
 typedef ReadFile = Future<Uint8List> Function(String path);
 
 /// The places the game has now, by their files.
-const placeFiles = ['home_bedroom', 'home_downstairs', 'town', 'lab_inside'];
+const placeFiles = [
+  'home_bedroom', 'home_downstairs', 'town', 'lab_inside', //
+  'rival_house', 'rival_bedroom',
+];
 
 class WorldView {
   WorldView._(
@@ -47,8 +50,8 @@ class WorldView {
       if (places[id]!.outdoor) _open(room);
     }
     final blots = await imageFromBytes(await file(shadowFile));
-    Future<PersonView> person(String id) async {
-      final p = await PersonView.load(await file('$id.glb'));
+    Future<PersonView> person(String id, [String rest = 'idle']) async {
+      final p = await PersonView.load(await file('$id.glb'), rest: rest);
       p.root.add(shadowUnder(blots, 0.95, 0.8));
       return p;
     }
@@ -69,7 +72,10 @@ class WorldView {
       rooms,
       you,
       phone,
-      {for (final id in _otherFiles) id: await person(id)},
+      {
+        for (final MapEntry(key: id, value: rest) in _otherFiles.entries)
+          id: await person(id, rest),
+      },
       monsters,
       await EffectsView.load(const [
         'emote_exclaim',
@@ -109,24 +115,30 @@ class WorldView {
   /// The bedroom clock: stopped where it was made until it is set, then the
   /// game's time.
   void _clockHands() {
-    if (_shown!.id != 'home_bedroom' || !world.story.clockSet) return;
+    if (!world.story.clockSet) return;
     final t = world.clock.time;
     final s = t.hour % 12 * 3600 + t.minute * 60 + t.second;
-    final room = _rooms['home_bedroom']!;
+    // (Every room's clock keeps the same time.)
+    final id = _shown!.id, room = _rooms[id]!;
     for (final (hand, turn) in const [
       ('hourHand', 43200), ('minuteHand', 3600), ('secondHand', 60), //
     ]) {
-      _hands[hand] ??= room.find('clock_$hand');
-      _hands[hand]?.rotation = Quaternion.axisAngle(
+      final h = _hands.putIfAbsent((id, hand), () => room.find('clock_$hand'));
+      h?.rotation = Quaternion.axisAngle(
         Vector3(0, 0, -1),
         2 * math.pi * (s % turn) / turn,
       );
     }
   }
 
-  final _hands = <String, Node?>{};
+  final _hands = <(String, String), Node?>{};
 
-  static const _otherFiles = ['professor', 'rival'];
+  /// Who else there is, and what they do while nothing is asked of them.
+  static const _otherFiles = {
+    'professor': 'idle',
+    'rival': 'idle',
+    'rival_sister': 'tableListen',
+  };
 
   /// Every gate that can stands open.
   static void _open(Node n) {
@@ -215,6 +227,7 @@ class WorldView {
         ..advance(
           dt,
           speed: p.speed,
+          move: p is Sitter && identical(p, _speaker) ? 'tableTalk' : v.rest,
           talking: said.isNotEmpty && said == world.nameOf(p),
         );
     }

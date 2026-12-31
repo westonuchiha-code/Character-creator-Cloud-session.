@@ -54,9 +54,12 @@ void main() {
       ('home_downstairs', 'start_0'),
       ('lab_inside', 'start_0'),
       ('town', 'home_door_out'),
-      ('town', 'store_door_out'),
+      ('town', 'neighbour_door_out'),
       ('town', 'lab_door_out'),
       ('town', 'rival_door_out'),
+      ('rival_house', 'start_1'),
+      ('rival_house', 'start_0'),
+      ('rival_bedroom', 'start_0'),
     ]) {
       clear();
       s.world.goTo(id, at);
@@ -80,7 +83,12 @@ void main() {
   }, skip: haveExports ? false : noExports);
 
   test('out of a door it looks from the street at you and the house', () {
-    for (final door in ['home_door', 'lab_door', 'store_door', 'rival_door']) {
+    for (final door in [
+      'home_door',
+      'lab_door',
+      'neighbour_door',
+      'rival_door',
+    ]) {
       clear();
       s.world.goTo('town', '${door}_out');
       s.advance(1 / 60, const Asked());

@@ -358,6 +358,23 @@ void main() {
     expect(p.w.place.id, 'town');
     await p.still('town');
     await p.act([Go(-23, 18.9), Go(-23, 14.5), Go(-12, 13), Go(0, 14.6)]);
+    // (The rival's house on the way: the sister, and the room upstairs.)
+    await p.act([Go(-3.25, 18), Go(-3.25, 21.7), Rest(1.2)]);
+    expect(p.w.place.id, 'rival_house');
+    await p.still('rival house');
+    await p.act([Go(0.3, 1.8), Go(-1.75, 1.3), TalkTo('rival_sister')]);
+    await p.rest(0.6);
+    await p.still('sister');
+    await p.act([Read(), Go(0.3, 1.8), Go(0.8, -1.6), Go(-0.2, -3)]);
+    await p.act([Go(5, -3), Rest(1.2)]);
+    expect(p.w.place.id, 'rival_bedroom');
+    await p.act([Go(1.5, 1), Rest(0.6)]);
+    await p.still('rival bedroom');
+    await p.act([Go(1.6, 2.4), Go(0.7, 2.5), Rest(1.2)]);
+    await p.act([Go(-0.2, -3), Go(0.8, -1.6), Go(0.5, 2), Go(0.5, 3.6)]);
+    await p.act([Rest(1.2), Go(-3.25, 18), Go(0, 14.6)]);
+    expect(p.w.place.id, 'town');
+    await p.still('town again');
     await p.act([Go(13, 13.4), Go(18.3, 13.2), Go(22.3, 8.2), Go(27, 2.2)]);
     await p.act([Go(28, -5), Go(28, -8), Rest(1)]);
     expect(p.w.place.id, 'lab_inside');

@@ -201,7 +201,7 @@ class Player {
         final p = w.people.firstWhere((p) => p.id == now.id);
         final dx = p.x - you.x, dz = p.z - you.z;
         final d = math.sqrt(dx * dx + dz * dz);
-        if (d < 1) return _press();
+        if (d < p.reach * 0.85) return _press();
         return Asked(x: dx / d * 0.6, z: dz / d * 0.6);
       case Spell():
         final b = w.box;

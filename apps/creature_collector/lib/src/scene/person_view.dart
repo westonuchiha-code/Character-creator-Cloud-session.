@@ -3,6 +3,7 @@
 /// blinks and talks.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -12,17 +13,27 @@ import '../exports/glb.dart';
 import 'hands_view.dart';
 
 class PersonView {
-  PersonView._(this.root, this._moves, this._face, this.hands, this._extras)
-    : height = (_extras['height']! as num).toDouble(),
+  PersonView._(
+    this.root,
+    this._moves,
+    this._face,
+    this.hands,
+    this._extras,
+    this.rest,
+  ) : height = (_extras['height']! as num).toDouble(),
       walks = _speed(_extras, 'walk'),
       runs = _speed(_extras, 'run');
 
   static double _speed(Json extras, String clip) {
-    final c = (extras['clips']! as Json)[clip]! as Json;
-    return (c['rootSpeed']! as num).toDouble();
+    // (0: one who only sits.)
+    final c = (extras['clips']! as Json)[clip] as Json?;
+    return ((c?['rootSpeed'] ?? 0) as num).toDouble();
   }
 
-  static Future<PersonView> load(Uint8List bytes) async {
+  static Future<PersonView> load(
+    Uint8List bytes, {
+    String rest = 'idle',
+  }) async {
     final m = await loadGltfModel(bytes, name: 'person');
     final glb = GlbFile.parse(bytes);
     // (Its file says which go round and round.)
@@ -32,10 +43,11 @@ class PersonView {
     }
     return PersonView._(
       Node(name: 'person', children: [m.node]),
-      Animator(m.animations)..play('idle'),
+      Animator(m.animations)..play(rest),
       await _Face.load(glb, m.node),
-      HandsView(m.node, glb.extras),
+      HandsView(m.node, glb.extras)..pose(rest),
       glb.extras,
+      rest,
     );
   }
 
@@ -51,10 +63,27 @@ class PersonView {
 
   /// Metres, and metres a second of its walk and run.
   final double height, walks, runs;
-  String _doing = 'idle';
+
+  /// What they do while nothing is asked of them.
+  final String rest;
+  late String _doing = rest;
+
+  /// How far before their feet's middle the seat of [rest] is, metres: they
+  /// are set down with that on the chair.
+  late final double _seat = () {
+    final all = (clip(rest)['everyday'] as Json?)?['furniture'] as List?;
+    for (final f in (all ?? const []).cast<Json>()) {
+      if (f['kind'] == 'bench') return ((f['at']! as List)[2] as num) * 1.0;
+    }
+    return 0.0;
+  }();
 
   void stand(double x, double y, double z, double facing) => root
-    ..position = Vector3(x, y, z)
+    ..position = Vector3(
+      x - math.sin(facing) * _seat,
+      y,
+      z - math.cos(facing) * _seat,
+    )
     ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), facing);
 
   /// [speed]: metres a second over the ground.
