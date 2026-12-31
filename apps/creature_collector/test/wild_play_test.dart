@@ -79,7 +79,12 @@ void main() {
         }
         final fight = b!.battle;
         expect(fight.over, true);
-        expect(w.fight, isNull, reason: '$n $how caught ${fight.caught} fled ${fight.fled} won ${fight.won} busy ${b.view.busy} ${b.view.line} turns ${fight.turns}');
+        expect(
+          w.fight,
+          isNull,
+          reason:
+              '$n $how caught ${fight.caught} fled ${fight.fled} won ${fight.won} busy ${b.view.busy} ${b.view.line} turns ${fight.turns}',
+        );
         if (fight.caught) {
           ends.add('caught');
           expect(w.team.mine.length + w.team.storage.length, greaterThan(had));
