@@ -1,7 +1,7 @@
 // Turning on the way (moves_turning.dart), read back from the exported
 // file: carried round at the clip's own speed and turn, a planted foot
 // stays where it stands; the loops close; the turns back start and end in
-// the walk; and the straight walk and run are laid by the same steps.
+// the walk and the run; and the straight walk and run are laid by the same steps.
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -119,13 +119,13 @@ void main() {
         expect(e['next'], {'clip': join.next.$1, 'at': join.next.$2});
         final by = (e['rootOffset'] as List).cast<num>();
         final start = at(id, 0), end = at(id, d);
-        final before = at('walk', join.from.$2);
-        final after = at('walk', join.next.$2);
+        final before = at(join.from.$1, join.from.$2);
+        final after = at(join.next.$1, join.next.$2);
         for (final j in _joints) {
           expect(
             (start[j]! - before[j]!).length,
             lessThan(0.03),
-            reason: '$id $j: out of the walk',
+            reason: '$id $j: out of the ${join.from.$1}',
           );
           final next =
               spun(after[j]!, turn) +
@@ -133,7 +133,7 @@ void main() {
           expect(
             (end[j]! - next).length,
             lessThan(0.03),
-            reason: '$id $j: into the walk',
+            reason: '$id $j: into the ${join.next.$1}',
           );
         }
       }

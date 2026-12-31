@@ -1029,7 +1029,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | swim | `swimIdle`, `swimForward`, `swimUnder` (loops), `swimOut` (onto a bank): Platformer moves |
 | field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
 | field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves) |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight`, `runAboutLeft`, `runAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves) |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land`, `doubleJump`, `secondHop`, `longJump`, `wallSlideLeft`, `wallSlideRight`, `wallKickLeft`, `wallKickRight`, `landHard`, `glideHang`, `groundPoundStart`, `groundPoundFall`, `groundPoundLand` (Platformer moves) |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
@@ -1190,7 +1190,8 @@ file, so that nobody spins on the spot while the legs walk on:
 |---|---|---|
 | `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight` | loops: the walk and the run round a curve, leaning in, the head looking round first, the outer foot taking the longer steps | `rootSpeed` (metres a second along the character's own +Z) and `rootTurnRate` (degrees a second, + to the left: 90 walking, 150 running) |
 | `walkAboutLeft`, `walkAboutRight` | once: back the way they came in three short steps, already walking away at the end | `from` and `next` (`{clip, at}`: the clip each follows and goes on into, and the second of it), `rootTurnDegrees` (180, -180), `rootOffset` |
-| `runTurn` | once: the same in a run (Platformer moves) | the same |
+| `runAboutLeft`, `runAboutRight` | once: the same in a run, in four short steps | the same (from and into `run`) |
+| `runTurn` | once: back in a run with a skid, the arms thrown out wide (Platformer moves) | the same |
 
 The loops are as long as `walk` and `run` and the feet land at the same
 moments. So a game keeps one clock for the straight loop and the turning

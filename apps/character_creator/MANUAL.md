@@ -712,7 +712,7 @@ character: they only change how it is shown.*
   cheering, sharp arms, singing with the mic held out to the crowd...),
   Falls (sixteen ways to go down, off balance, sky diving),
   Turning on the way (walking and running round a curve to the left or the
-  right, and turning back in a walk),
+  right, and turning back in a walk or a run),
   Goofy walks (eight ways to walk: long and loose, head back, big
   lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
   a thumb in the pocket),

@@ -2296,6 +2296,8 @@ const fieldRoot = <String, String>{
   'runTurnRight': 'arc',
   'walkAboutLeft': 'end',
   'walkAboutRight': 'end',
+  'runAboutLeft': 'end',
+  'runAboutRight': 'end',
   'crouchWalk': 'speed',
   'jumpBack': 'end',
   'dramaCartwheel': 'end',

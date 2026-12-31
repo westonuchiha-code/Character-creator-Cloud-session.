@@ -451,14 +451,33 @@ Move gaitAlong(String id, String label, Gait g, GaitPath path) {
     } else {
       // (as [_foot] swings it, from its own spot to its next)
       final off = land + d, on = land + 1, u = (q - d) / (1 - d);
-      final from = stands(land) - path.along(off) + fromBall(g.heelOff);
-      final to = stands(on) - path.along(on) - _ballZ;
       final u2 = u * u, u3 = u2 * u;
-      final ankle =
+      double swung(double from, double to, double paceOff, double paceOn) =>
           (2 * u3 - 3 * u2 + 1) * from +
-          (u3 - 2 * u2 + u) * -pace(off) * (1 - d) * 0.45 +
+          (u3 - 2 * u2 + u) * -paceOff * (1 - d) * 0.45 +
           (3 * u2 - 2 * u3) * to +
-          (u3 - u2) * -pace(on) * (1 - d) * g.pullBack;
+          (u3 - u2) * -paceOn * (1 - d) * g.pullBack;
+      var ankle = swung(
+        stands(land) - path.along(off) + fromBall(g.heelOff),
+        stands(on) - path.along(on) - _ballZ,
+        pace(off),
+        pace(on),
+      );
+      if (!path.onSpot && (off < path.from || on > path.to)) {
+        // (In the air as the clip starts: the straight gait's step still,
+        // and this path's by the time it lands; and so as the clip ends.)
+        final v = g.speed;
+        final own = swung(
+          (land + under - off) * v + fromBall(g.heelOff),
+          g.reach,
+          v,
+          v,
+        );
+        final k = off < path.from
+            ? (on - p) / (on - path.from)
+            : (p - off) / (path.to - off);
+        ankle += (own - ankle) * _ease(k.clamp(0.0, 1.0));
+      }
       final over = spot(path.along(p) + ankle - fromBall(pitch), side * _hipX);
       // (from where it really stood)
       final stood = set(land, side), lane = spot(stands(land), side * _hipX);
