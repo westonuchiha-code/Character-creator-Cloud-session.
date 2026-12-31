@@ -196,6 +196,7 @@ extension _PlainPaint on _Ps2Painter {
     Float32List solid,
     List<_Rgb> tint,
     int n,
+    bool painted,
   ) {
     for (final (i, w) in k.pieces.indexed) {
       final r = PlainAtlas.strip(i);
@@ -305,7 +306,9 @@ extension _PlainPaint on _Ps2Painter {
                   );
           }
           final o = y * n + x;
-          tone[o] = 0.6 * math.max(0.15, t);
+          // (Painted pieces keep their own light and dark: only what the
+          // painting left out is drawn.)
+          if (!painted || solid[o] < 0.5) tone[o] = 0.6 * math.max(0.15, t);
           solid[o] = 1;
           tint[o] = c;
         }
@@ -459,7 +462,7 @@ extension _PlainPaint on _Ps2Painter {
       }
     }
     if (look.sleek case final k? when k.pieces.isNotEmpty) {
-      _stuff(k, tone, solid, tint!, n);
+      _stuff(k, tone, solid, tint!, n, painted != null);
     }
     // The strips' roots run out into the base in strands, never in a line.
     final pieces = look.sleek?.pieces.length ?? 0;

@@ -210,6 +210,7 @@ LowPart _tied(
   double step = 14,
   int rows = 7,
   double close = 1,
+  List<double>? closing,
   double wave = 0,
   double waves = 3,
   double ragged = 0,
@@ -219,6 +220,7 @@ LowPart _tied(
   double stubble = 1,
   List<(double, double, double, double)> razor = const [],
   int? roots,
+  bool deep = false,
   int seed = 1,
 }) => _loose(
   id,
@@ -243,13 +245,14 @@ LowPart _tied(
   brow: brow,
   step: step,
   rows: rows,
-  close: [-180, close, 180, close],
+  close: closing ?? [-180, close, 180, close],
   closeFrom: const [0, 0.55],
   wave: wave,
   waves: waves,
   ragged: ragged,
   back: back,
   tuck: 0.9,
+  deep: deep,
   seed: seed,
 );
 
@@ -359,6 +362,7 @@ LowPart _loose(
   double stubble = 1,
   List<(double, double, double, double)> razor = const [],
   int? roots,
+  bool deep = false,
   int seed = 1,
 }) => _cut(
   id,
@@ -395,6 +399,7 @@ LowPart _loose(
       gap: part,
       groove: 0.3,
       fine: 11,
+      deep: deep,
       close: close,
       closeFrom: closeFrom,
       roots: const [0, 0, 30, 0.12, 60, 0.4, 100, 0.72, 150, 1],
@@ -1425,6 +1430,7 @@ final lowPlainHairs = <LowPart>[
     ],
     part: 18,
     more: const [0xFFA9804E],
+    deep: true,
     sleek: const LowSleek(
       waves: 5,
       curl: 0.55,
@@ -1436,6 +1442,7 @@ final lowPlainHairs = <LowPart>[
     waves: 4,
     ragged: 0.1,
     rows: 13,
+    close: const [-180, 0, -52, 0, -46, 0.6, 46, 0.3, 52, 0, 180, 0],
     seed: 10,
   ),
   _loose(
@@ -2337,7 +2344,10 @@ final lowPlainHairs = <LowPart>[
     roots: 0xFF2A2024,
     sleek: const LowSleek(
       pieces: [
-        LowWoven(LowWeave.strands, shades: [(0, 1), (0.4, 0), (1, 0)]),
+        LowWoven(
+          LowWeave.strands,
+          shades: [(0, 1), (0.4, 0), (0.65, 0), (1, 2)],
+        ),
       ],
     ),
     pieces: const [
@@ -2762,6 +2772,7 @@ final lowPlainHairs = <LowPart>[
     wave: 0.016,
     waves: 7,
     rows: 13,
+    close: const [-180, 0, -54, 0, -48, 0.6, 48, 0.6, 54, 0, 180, 0],
     seed: 37,
   ),
   _loose(
@@ -3043,7 +3054,7 @@ final lowPlainHairs = <LowPart>[
     0xFFD07A94,
     const [
       -180, 0.62, -130, 0.66, -92, 0.74, -66, 0.6, -52, 0.4, -36, 0.36, //
-      -18, 0.54, 4, 0.78, 24, 0.84, 44, 0.83, 66, 0.8, 92, 0.74, //
+      -18, 0.54, 4, 0.78, 24, 0.85, 34, 0.89, 52, 0.87, 66, 0.82, 92, 0.74, //
       130, 0.66, 180, 0.62,
     ],
     part: 30,
@@ -3159,7 +3170,7 @@ final lowPlainHairs = <LowPart>[
       -24, 0.85, 0, 0.868, 24, 0.85, 45, 0.8, 67, 0.735, 94, 0.6, 104, 0.2, //
       112, -0.36, 180, -0.4,
     ],
-    close: 0,
+    closing: const [-180, 0, -112, 0, -102, 0.8, 102, 0.8, 112, 0, 180, 0],
     full: 0.018,
     top: 0.018,
     wave: 0.024,
@@ -3168,6 +3179,7 @@ final lowPlainHairs = <LowPart>[
     rows: 12,
     step: 10,
     tie: 110,
+    deep: true,
     sleek: const LowSleek(
       waves: 6,
       curl: 0.6,
@@ -3505,7 +3517,7 @@ final lowPlainHairs = <LowPart>[
         deep: 0.018,
         off: 0.006, //
         face: true,
-        rows: 5,
+        rows: 4,
         sides: 9,
         both: true,
       ),
@@ -3518,7 +3530,7 @@ final lowPlainHairs = <LowPart>[
         deep: 0.018,
         off: 0.006, //
         face: true,
-        rows: 5,
+        rows: 4,
         sides: 9,
         both: true,
       ),
@@ -3531,7 +3543,7 @@ final lowPlainHairs = <LowPart>[
         deep: 0.018,
         off: 0.006, //
         face: true,
-        rows: 5,
+        rows: 4,
         sides: 9,
         both: true,
       ),
@@ -3544,7 +3556,7 @@ final lowPlainHairs = <LowPart>[
         deep: 0.036,
         off: 0.004, //
         face: true,
-        rows: 5,
+        rows: 4,
         sides: 9,
         both: true,
       ),
@@ -3557,7 +3569,7 @@ final lowPlainHairs = <LowPart>[
         deep: 0.018,
         off: 0.006, //
         face: true,
-        rows: 5,
+        rows: 4,
         sides: 9,
         both: true,
       ),
@@ -3570,7 +3582,7 @@ final lowPlainHairs = <LowPart>[
         deep: 0.016,
         off: 0.006, //
         face: true,
-        rows: 5,
+        rows: 4,
         sides: 9,
         both: true,
       ),
@@ -3665,19 +3677,27 @@ final lowPlainHairs = <LowPart>[
       LowTrail(
         0,
         const [
-          (-14, 0.87),
-          (-50, 0.92),
-          (-100, 0.82),
-          (-126, 0.5),
+          (-14, 0.86),
+          (-40, 0.93),
+          (-75, 0.9),
+          (-104, 0.76),
+          (-124, 0.5),
           (-136, 0.24),
         ],
-        thick: 0.03,
+        thick: 0.026,
         lumps: 7,
       ),
       LowTrail(
         1,
-        const [(14, 0.87), (50, 0.92), (100, 0.82), (126, 0.5), (136, 0.24)],
-        thick: 0.03,
+        const [
+          (14, 0.86),
+          (40, 0.93),
+          (75, 0.9),
+          (104, 0.76),
+          (124, 0.5),
+          (136, 0.24),
+        ],
+        thick: 0.026,
         lumps: 7,
       ),
       const LowStem(
@@ -3849,7 +3869,7 @@ final lowPlainHairs = <LowPart>[
       112, -0.85, 180, -0.9,
     ],
     back: true,
-    close: 0,
+    closing: const [-180, 0, -112, 0, -102, 0.8, 102, 0.8, 112, 0, 180, 0],
     full: 0.016,
     top: 0.022,
     wave: 0.02,
@@ -3858,6 +3878,7 @@ final lowPlainHairs = <LowPart>[
     rows: 12,
     step: 10,
     tie: 75,
+    deep: true,
     sleek: const LowSleek(
       waves: 6,
       curl: 0.35,
@@ -4024,9 +4045,30 @@ final lowPlainHairs = <LowPart>[
       pieces: [
         LowWoven(LowWeave.bun, count: 4),
         LowWoven(LowWeave.smooth, colors: [4]),
+        LowWoven(LowWeave.smooth, colors: [5]),
       ],
     ),
     pieces: const [
+      LowBall(
+        2,
+        34,
+        0.875,
+        wide: 0.009,
+        off: 0.014,
+        rows: 4,
+        sides: 6,
+        both: true,
+      ),
+      LowBall(
+        2,
+        148,
+        0.635,
+        wide: 0.009,
+        off: 0.014,
+        rows: 4,
+        sides: 6,
+        both: true,
+      ),
       LowBall(
         0,
         34,
@@ -4278,9 +4320,32 @@ final lowPlainHairs = <LowPart>[
       pieces: [
         LowWoven(LowWeave.strands),
         LowWoven(LowWeave.braid, count: 6, shades: [(0, 0), (0.6, 0), (1, 1)]),
+        LowWoven(LowWeave.smooth, colors: [4]),
       ],
     ),
     pieces: [
+      const LowBall(
+        2,
+        48,
+        0.77,
+        wide: 0.014,
+        high: 0.01,
+        off: 0.012,
+        rows: 4,
+        sides: 6,
+        both: true,
+      ),
+      const LowBall(
+        2,
+        72,
+        0.69,
+        wide: 0.014,
+        high: 0.01,
+        off: 0.012,
+        rows: 4,
+        sides: 6,
+        both: true,
+      ),
       const LowStem(
         0,
         0,
@@ -5159,7 +5224,7 @@ final lowPlainHairs = <LowPart>[
       -24, 0.85, 0, 0.868, 24, 0.85, 45, 0.8, 67, 0.735, 94, 0.6, 104, 0.2, //
       112, -0.36, 180, -0.4,
     ],
-    close: 0,
+    closing: const [-180, 0, -112, 0, -102, 0.8, 102, 0.8, 112, 0, 180, 0],
     full: 0.016,
     top: 0.016,
     wave: 0.02,

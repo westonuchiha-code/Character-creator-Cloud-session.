@@ -291,6 +291,9 @@ extension Ps2Hair on Ps2Model {
   bool _thick(double deg) {
     final s = hair.shape;
     if (s == null) return false;
+    if (s.plain case LowPlain(block: != null, :final full)) {
+      return hat!.band == 0 || LowHair._tab(full, deg) > 0.045;
+    }
     return s.puff != null || LowHair._tab(s.full, deg) > 0.045;
   }
 

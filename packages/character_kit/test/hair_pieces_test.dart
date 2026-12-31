@@ -2,21 +2,26 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 // The colours a haircut names beside its hair's own (its ends, a second
 // side, its beads) each change its picture, so each is in what is exported.
 
-String _look(LowPart hair, Map<String, int> own) {
+String _look(LowPart part, Map<String, int> own) {
   final body = RealisticBody.build(
     RealisticDesign(
       sex: RealisticSex.female,
       outfit: ROutfit.of(RealisticSex.female),
-      clothes: {'hair': hair.id},
+      clothes: {'hair': part.id},
       colors: own,
     ),
   );
-  final picture = Ps2Picture.of(body.ps2!, body.design.face, size: 256);
-  return Object.hashAll(picture.whole).toString();
+  final m = body.ps2!, face = body.design.face;
+  // (What is shaved, and a shorn head's hair, are painted on the skin.)
+  final skin = Ps2Picture.of(m, face, size: 512).rgba;
+  if (m.hairSheets.isEmpty) return '${Object.hashAll(skin)}';
+  final hair = LowHeadPicture.of(m, RPage.hair, face).at(512);
+  return '${Object.hashAll(skin)} ${Object.hashAll(hair)}';
 }
 
 void main() {
@@ -28,6 +33,32 @@ void main() {
   test('no two haircuts share an id', () {
     final ids = [for (final p in hairs) p.id];
     expect(ids.toSet().length, ids.length);
+  });
+
+  test('a painted picture put in its place shows, pieces and all', () {
+    // (What is painted better elsewhere: a grey picture the same way laid
+    // out, coloured here.)
+    const id = 'low_hair_flower_braids';
+    final p = hairs.firstWhere((p) => p.id == id);
+    final was = _look(p, const {});
+    final seen = <String>{was};
+    for (final slot in const [false, true]) {
+      final paint = img.Image(width: 256, height: 256, numChannels: 4);
+      for (final t in paint) {
+        final piece = t.y > 0.64 * 256 && t.x < 256 / 8;
+        final v = piece == slot
+            ? (t.x ~/ 4).isEven
+                  ? 40
+                  : 230
+            : 128;
+        t.setRgba(v, v, v, 255);
+      }
+      LowHairPictures.put(id, img.encodePng(paint));
+      seen.add(_look(p, const {}));
+    }
+    LowHairPictures.put(id, null);
+    expect(seen.length, 3);
+    expect(_look(p, const {}), was);
   });
 
   test('every colour a haircut names shows', () {

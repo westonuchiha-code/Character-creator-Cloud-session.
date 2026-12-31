@@ -377,7 +377,7 @@ extension Ps2HairPieces on Ps2Model {
         z *
         _lerp(1, t.tip, i / rows) *
         (t.lumps == 0 || i.isOdd ? 1.0 : 1 - t.lump) *
-        (i == 0 || i == rows ? 0.3 : 1);
+        (i == 0 || i == rows ? 0 : 1);
     final path = [
       for (var i = 0; i <= rows; i++)
         _offHead(at(i / rows), radius(i) * t.flat * t.over),
@@ -489,6 +489,13 @@ extension Ps2HairPieces on Ps2Model {
         at(-0.02, 0),
       ]);
     }
+    // (Closed at both its ends.)
+    rings
+      ..insert(
+        0,
+        List.filled(6, _mul(_add(rings.first[0], rings.first[4]), 0.5)),
+      )
+      ..add(List.filled(6, _mul(_add(rings.last[0], rings.last[4]), 0.5)));
     // (Its length is across the picture's height: strands stand up in it.)
     final slot = PlainAtlas.strip(r.slot);
     final ids = <int>[], uv = <(double, double)>[];

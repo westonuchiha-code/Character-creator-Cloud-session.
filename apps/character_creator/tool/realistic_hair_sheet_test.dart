@@ -5,6 +5,9 @@
 //     tool/realistic_hair_sheet_test.dart --dart-define=OUT=/some/dir \
 //     [--dart-define=HAIRS=low_hair_a,low_hair_b] [--dart-define=BACK=true] \
 //     [--dart-define=QUICK=true]  (the face at rest only: far quicker)
+//     [--dart-define=WEAR=head:low_hat_beanie,face:...]  (worn with it)
+//     [--dart-define=HEIGHT=0.7] [--dart-define=HEAD=1.2]  (a child's size)
+//     [--dart-define=PITCH=-0.9]  (looked down on, in radians)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -23,11 +26,23 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/hair');
 const _hairs = String.fromEnvironment('HAIRS');
 const _back = bool.fromEnvironment('BACK');
 const _quick = bool.fromEnvironment('QUICK');
+const _wear = String.fromEnvironment('WEAR');
+const _height = String.fromEnvironment('HEIGHT', defaultValue: '1');
+const _head = String.fromEnvironment('HEAD', defaultValue: '1');
+const _pitch = String.fromEnvironment('PITCH', defaultValue: '-0.03');
 
 RealisticDesign _design((String, RealisticSex) a) => RealisticDesign(
   sex: a.$2,
   outfit: ROutfit.of(a.$2),
-  clothes: {'hair': a.$1},
+  proportions: Proportions(
+    height: double.parse(_height),
+    head: double.parse(_head),
+  ),
+  clothes: {
+    'hair': a.$1,
+    for (final w in _wear.split(','))
+      if (w.contains(':')) w.split(':').first: w.split(':').last,
+  },
 );
 
 Uint8List _export((String, RealisticSex) a) =>
@@ -133,7 +148,12 @@ void main() {
             final target = Vector3(0, f.chinY + 0.66 * f.headH, f.headZ);
             for (final (v, (_, yaw)) in views.indexed) {
               const fov = 22.0;
-              final cam = Camera(yaw: yaw, pitch: -0.03, fov: fov, near: 0.02);
+              final cam = Camera(
+                yaw: yaw,
+                pitch: double.parse(_pitch),
+                fov: fov,
+                near: 0.02,
+              );
               cam.position =
                   target -
                   cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
