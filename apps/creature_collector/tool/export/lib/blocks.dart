@@ -205,6 +205,8 @@ final homeBlock = TownBlock(
           roofColour: 0xFF4C3A38,
           accent: 0xFF6A2E2A,
           lit: true,
+          // (Its inside: insides.dart.)
+          rooms: const {'door': 'Your house'},
           wings: [
             BuildingWing(
               side: WingSide.right,
@@ -331,6 +333,7 @@ final labBlock = TownBlock(
           accent: 0xFF2C423C,
           clutter: true,
           lit: true,
+          rooms: const {'door': 'The laboratory'},
           wings: [
             BuildingWing(
               side: WingSide.left,

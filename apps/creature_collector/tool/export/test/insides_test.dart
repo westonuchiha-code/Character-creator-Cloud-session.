@@ -1,0 +1,137 @@
+// The insides, as a game gets them: every thing it looks at or uses under
+// its own name, the marked spots on floor that can be stood on, and room
+// to walk from each way in to each way out.
+//   flutter test test/insides_test.dart --dart-define=GLB=<folder>
+// writes the files too.
+import 'dart:io';
+
+import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:export_assets/insides.dart';
+import 'package:export_assets/town.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+
+const _glb = String.fromEnvironment('GLB');
+
+/// What each room must have by name.
+const _named = <String, List<String>>{
+  'home_bedroom': [
+    'bed', 'clock', 'tv', 'console', 'gamepad', 'computer', 'poster', //
+    'bookshelf', 'wardrobe', 'dresser_radio',
+  ],
+  'home_downstairs': [
+    'phone', 'tv', 'kitchen', 'fridge', 'kettle', 'table', 'radio', //
+    'cabinet', 'notice_board', 'sofa',
+  ],
+  'lab_inside': [
+    'partner_1', 'partner_2', 'partner_3', 'computer', 'whiteboard', //
+    'tube_1', 'tube_2', 'tube_3', 'tube_4', 'tube_5', 'tube_6', //
+    'cage_1', 'cage_2', 'cage_3', 'control_panel', 'scope',
+  ],
+};
+
+void main() {
+  test('every way out leads to a room or area there is', () {
+    final town = firstTown();
+    final all = {town.name, for (final make in insides.values) make().name};
+    expect(all, hasLength(insides.length + 1));
+    final inward = {for (final b in town.buildings) ...b.rooms.values};
+    expect(inward, {homeDownstairs().name, labInside().name});
+    for (final make in insides.values) {
+      final outs = make().marks.where((m) => m.kind == MarkKind.exit);
+      expect(outs, isNotEmpty);
+      for (final m in outs) {
+        expect(all, contains(m.to));
+      }
+    }
+  });
+
+  for (final MapEntry(key: name, value: make) in insides.entries) {
+    group(name, () {
+      final d = make();
+      final bytes = exportRoomGlb(d, look: FacetLook.clean);
+      final nodes = {
+        for (final n in glbJson(bytes)['nodes']! as List)
+          if ((n as Map)['name'] != null) n['name'] as String: n,
+      };
+      if (_glb.isNotEmpty) {
+        Directory(_glb).createSync(recursive: true);
+        File('$_glb/$name.glb').writeAsBytesSync(bytes);
+      }
+
+      test('nothing is lost when it is loaded', () {
+        final r = repairRoom(d);
+        expect(r.objects.length, d.objects.length);
+        expect(r.openings.length, d.openings.length);
+        expect(r.marks.length, d.marks.length);
+        expect(r.decks.length + r.pits.length, name == 'lab_inside' ? 0 : 1);
+        for (final k in r.decks) {
+          expect(k.stairs, hasLength(1));
+        }
+        for (final p in r.pits) {
+          expect(p.stairs, hasLength(1));
+        }
+      });
+
+      test('its things are in the file by name', () {
+        for (final id in _named[name]!) {
+          expect(nodes, contains('obj_$id'));
+        }
+      });
+
+      test('its marks are in the file, and can be stood on', () {
+        expect(nodes.keys, containsAll(['mark_start_0', 'mark_exit_0']));
+        if (name == 'lab_inside') {
+          expect(nodes.keys, containsAll(['mark_npc_0', 'mark_npc_1']));
+        }
+        final (from, open) = _open(d);
+        for (final m in d.marks) {
+          if (m.kind == MarkKind.bed) continue;
+          final c = _cell(d, m.x, m.z);
+          expect(open, contains(c), reason: '${m.kind.name} at ${m.x} ${m.z}');
+          expect(from(c), isTrue, reason: '${m.kind.name} is cut off');
+        }
+      });
+    });
+  }
+}
+
+(int, int) _cell(RoomDesign d, double x, double z) => (
+  ((x + d.widthM / 2) * 2).floor().clamp(0, d.width - 1),
+  ((z + d.depthM / 2) * 2).floor().clamp(0, d.depth - 1),
+);
+
+/// The cells nothing stands in (rugs, lit panels and what hangs over head
+/// height do not count), and whether one is reached from the first start.
+(bool Function((int, int)), Set<(int, int)>) _open(RoomDesign d) {
+  final open = {
+    for (var x = 0; x < d.width; x++)
+      for (var z = 0; z < d.depth; z++) (x, z),
+  };
+  for (final o in d.objects) {
+    final t = roomObjectType(o.type)!;
+    if (t.mount != RoomMount.floor || t.height < 0.15 || o.on != null) continue;
+    open.removeAll(objectCells(o));
+  }
+  for (final p in d.pits) {
+    open.removeAll(p.cells);
+  }
+  final m = d.marks.firstWhere((m) => m.kind == MarkKind.start);
+  final seen = {_cell(d, m.x, m.z)}, queue = [...seen];
+  while (queue.isNotEmpty) {
+    final (x, z) = queue.removeLast();
+    for (final n in [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)]) {
+      // (A landing is reached by its stairs only.)
+      final a = d.deckAt(x, z), b = d.deckAt(n.$1, n.$2);
+      final flight = a ?? b;
+      if (a?.id != b?.id &&
+          !flight!.stairs.any(
+            (s) => {...s.cells(flight)}.contains(a == null ? (x, z) : n),
+          )) {
+        continue;
+      }
+      if (open.contains(n) && seen.add(n)) queue.add(n);
+    }
+  }
+  return (seen.contains, open);
+}
