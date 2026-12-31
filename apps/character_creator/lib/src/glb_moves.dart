@@ -62,6 +62,7 @@ import 'moves/moves_remix.dart'
 import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
 import 'moves/steady_arms.dart' show armJumpFit;
+import 'moves/moves_ground.dart';
 import 'pose_export.dart';
 
 /// Keys per second in the baked clips.
@@ -186,6 +187,7 @@ final Map<String, ClipUse> gameClips = {
   'elderWalk': _f('locomotion'),
   // ---- round a curve, and back (moves_turning.dart)
   for (final id in turningIds) id: _f('locomotion'),
+  for (final id in groundGaits.keys) id: _f('locomotion'),
   // ---- goofy walks (moves_goofy.dart)
   'walkLoose': _f('locomotion'),
   'walkHeadBack': _f('locomotion'),
@@ -795,6 +797,8 @@ FacetClip bakeGlbClip(
         ),
         'rootTurnRate': turningRates[id]!,
       },
+      // (On a slope or stairs: `rootSpeed` along and `rootClimb` up.)
+      if (rootKind == 'ground') ...groundExtras(id, legSizeOf(rig)),
       if (turningJoins[id] case final join?) ...{
         'from': {'clip': join.from.$1, 'at': join.from.$2},
         'next': {'clip': join.next.$1, 'at': join.next.$2},

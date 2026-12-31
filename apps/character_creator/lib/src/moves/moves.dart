@@ -35,6 +35,8 @@ import 'moves_drama.dart' show drama, dramaIds;
 import 'moves_wheel.dart' show wheelId;
 import 'moves_party.dart' show party, partyIds;
 import 'moves_goofy.dart';
+import 'moves_ground.dart';
+import 'skin_bones.dart';
 import 'moves_turning.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
@@ -1873,6 +1875,7 @@ final moves = <Move>[
   ...elderMoves,
   ...goofyMoves,
   ...turningMoves,
+  ...groundMoves,
   ...shortDances,
   ...cheers,
   ...tumbles,
@@ -1926,8 +1929,55 @@ List<double> _landsAt(String id) => {
       e['t']! as double,
 }.toList();
 
+/// The legs of [c] as it stands at rest, and the sole of its own shoes.
+LegSize legSizeOf(Character c) => _legSizes[c] ??= () {
+  restPose(c);
+  final w = _jointWorlds(c), nodes = <Node, Matrix4>{};
+  for (final child in c.root.children) {
+    child.visit(Matrix4.identity(), (n, m) => nodes[n] = m.clone());
+  }
+  Vector3 at(String n) => w[n]!.getTranslation();
+  final hip = at('upperLegL'), knee = at('lowerLegL'), ankle = at('footL');
+  // (Its shoe near the floor: all the corners that go with the foot.)
+  final low = <(double, double)>[];
+  for (final MapEntry(key: n, value: world) in nodes.entries) {
+    final skin = n.skin, mesh = n.mesh;
+    if (skin == null || mesh == null) continue;
+    skin.update(mesh, world, nodes);
+    final p = mesh.positions;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      if (p[v * 3 + 1] > ankle.y * 0.55) continue;
+      var best = 0;
+      for (var k = 1; k < per; k++) {
+        if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
+      }
+      if (boneAt(skin, v * per + best).name != 'footL') continue;
+      low.add((p[v * 3 + 2] - ankle.z, p[v * 3 + 1] - ankle.y));
+    }
+  }
+  final s = ankle.y / LegSize.base.ankleY;
+  final sole = low.length > 4
+      ? LegSize.soleOf(low)
+      : [for (final (z, y) in LegSize.base.sole) (z * s, y * s)];
+  return LegSize(
+    thigh: (knee - hip).length,
+    shin: (ankle - knee).length,
+    hipY: hip.y,
+    hipX: hip.x.abs(),
+    // (over the lowest of the shoe)
+    ankleY: -sole.map((p) => p.$2).reduce(math.min),
+    size: c.hipsY / c.liftRef,
+    sole: sole,
+  );
+}();
+final _legSizes = Expando<LegSize>();
+
 /// Builds the clip of [m] for [c] (its joints, rest pose and size).
 AnimationClip buildClip(Move m, Character c) {
+  // (On a slope or stairs the legs are worked out on this figure's own.)
+  final onGround = c.rig == 'human' && groundGaits.containsKey(m.id);
+  if (onGround) m = groundKeys(m, legSizeOf(c));
   // 'sit' turns into a body tilt, straight front legs and folded back legs
   // for this animal's proportions.
   final tilt = c.span > 0
@@ -1970,7 +2020,7 @@ AnimationClip buildClip(Move m, Character c) {
   final own = [for (final k in m.keys) level(expand(k.$2))];
   final keys = [
     for (final (i, k) in m.keys.indexed)
-      (k.$1, naturalHands(naturalFeet(own[i]))),
+      (k.$1, naturalHands(onGround ? own[i] : naturalFeet(own[i]))),
   ];
   const special = {'lift', 'rise', 'sit', 'slide', 'fistL', 'fistR'};
   final names = <String>{for (final k in keys) ...k.$2.keys}
@@ -2043,7 +2093,7 @@ AnimationClip buildClip(Move m, Character c) {
     duration: m.duration,
     loop: m.loop,
   );
-  _floorFeet(c, clip, own, keys);
+  if (!onGround) _floorFeet(c, clip, own, keys);
   if (c.rig == 'human') _legsAfterFeet(c, clip);
   // (a dance, or a foot on its toes: on this figure's own shoes)
   if (c.rig == 'human' && footed(m.id)) {

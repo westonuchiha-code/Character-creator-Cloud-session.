@@ -23,6 +23,7 @@ import 'moves/moves_remix.dart' show climbIds, platformHeld, rigSpecs;
 import 'moves/rig.dart';
 import 'moves/skin_bones.dart';
 import 'moves/spacing.dart' show measureClosely;
+import 'moves/moves_ground.dart';
 import 'realistic_arms.dart';
 
 /// Hangs a loaded figure's arms, [degrees] out from its sides, without a
@@ -311,6 +312,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
         firstPersonOf.containsKey(id) ||
             everydayFirstMove(id) != null ||
             climbIds.contains(id) ||
+            groundGaits.containsKey(id) ||
             platformHeld(id) ||
             id.startsWith('ledge') ||
             id.startsWith('ride')
