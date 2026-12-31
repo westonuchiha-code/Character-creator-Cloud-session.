@@ -32,7 +32,7 @@ import 'package:character_kit/facet.dart' show FacetSpec;
 import 'package:ride_kit/ride_kit.dart'
     show RideFoot, RideStance, rideFootOf, rideStances, stanceById;
 
-import 'floor_lift.dart' show liftOffFloor;
+import 'floor_lift.dart' show liftOffFloor, shoePoints;
 import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_dance.dart';

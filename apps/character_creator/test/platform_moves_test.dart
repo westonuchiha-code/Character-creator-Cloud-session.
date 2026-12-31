@@ -18,7 +18,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'equip_fit_common.dart' show equipBases;
+import 'equip_fit_common.dart' show equipBases, onExtremeBody;
 
 Map<String, Object?> _glbJson(Uint8List glb) {
   final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
@@ -58,6 +58,30 @@ Map<String, Matrix4> _pose(Character rig, AnimationClip clip, double t) {
     if (d > far) (far, what) = (d, j);
   }
   return (far, what);
+}
+
+/// How far the braced foot goes into the wall at [wallX] (metres), as
+/// [clip] begins: whatever is drawn below the knees.
+double _footPast(Character rig, AnimationClip clip, double wallX) {
+  restPose(rig);
+  clip.apply(0);
+  final side = wallX.sign;
+  final worlds = <Node, Matrix4>{};
+  rig.root.visit(Matrix4.identity(), (n, w) => worlds[n] = w.clone());
+  var past = double.negativeInfinity;
+  for (final MapEntry(key: n, value: w) in worlds.entries.toList()) {
+    final mesh = n.mesh;
+    if (mesh == null) continue;
+    n.skin?.update(mesh, w, worlds);
+    final p = mesh.positions;
+    for (var v = 0; v + 2 < p.length; v += 3) {
+      final at = w.transformed3(Vector3(p[v], p[v + 1], p[v + 2]));
+      if (at.y > 0.6 * rig.hipsY) continue;
+      past = math.max(past, (at.x - wallX) * side);
+    }
+  }
+  expect(past.isFinite, isTrue);
+  return past;
 }
 
 void main() {
@@ -178,6 +202,27 @@ void main() {
       expect(wrong, isEmpty, reason: wrong.join('\n'));
     });
   }
+
+  test('the foot braced on a wall is on it, not in it', () {
+    final wrong = <String>[];
+    for (final (name, design) in equipBases) {
+      if (onExtremeBody(name)) continue;
+      final rig = facetRig(
+        FacetModel.build(design.toSpec(), FacetLook.ps1),
+        skinned: true,
+      );
+      for (final id in ['wallSlideLeft', 'wallSlideRight']) {
+        final clip = buildClip(moveById(id)!, rig);
+        final wall = platformGripOf(clip)!.wallX;
+        final past = _footPast(rig, clip, wall) * 100;
+        // (the Mini frame's short shin lies along the wall)
+        if (past.abs() > (name.startsWith('Mini') ? 2.5 : 0.5)) {
+          wrong.add('$name, $id: $past cm');
+        }
+      }
+    }
+    expect(wrong, isEmpty, reason: wrong.join('\n'));
+  });
 
   test('listed on the Moves page and in a game export', () {
     final group = moveGroups.firstWhere((g) => g.$1 == 'Platformer');

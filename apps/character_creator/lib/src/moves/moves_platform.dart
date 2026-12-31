@@ -1461,8 +1461,10 @@ Map<String, _Hold> _wallHolds(double side, double on) {
     ),
     'foot$l': (
       at: at(_wallFoot),
-      way: _n(0, 0.75, 0.65),
-      face: _n(side, 0, 0),
+      // (on the front of the foot, the heel a little off the wall: laid
+      // flat on it the ankle folds past a right angle and pinches the shin)
+      way: _n(side * 0.3875, 0.75, 0.65),
+      face: _n(side, -0.3, -0.25),
       on: on,
     ),
   };
@@ -1596,6 +1598,9 @@ void fitPlatform(String id, Character c, AnimationClip clip) {
   // The figure's arms, legs, hands and feet beside the base figure's.
   restPose(c);
   final rest = _climbWorlds(c.root);
+  final shoes = fit.kind == 'sideWall'
+      ? shoePoints(c.root)
+      : const <String, List<Vector3>>{};
   Vector3 p(String n) => rest[n]!.getTranslation();
   double len(String a, String b) => (p(b) - p(a)).length;
   final size = {
@@ -1640,10 +1645,17 @@ void fitPlatform(String id, Character c, AnimationClip clip) {
     final turn = _faceTurn(l, s, (h.way, h.face));
     final off = l.startsWith('hand')
         ? Vector3(-s * 0.018, -0.07, 0) * handSize
-        : Vector3(0, -_ankleUp, 0.08) * footSize;
-    turnOf[l] = turn * restTurn;
-    reach[l] = _turnBy(turn, off);
-    contact[l] = _turnBy(restTurn.conjugated(), off);
+        : Vector3(0, -_ankleUp, fit.kind == 'sideWall' ? 0.22 : 0.08) *
+              footSize;
+    final held = turnOf[l] = turn * restTurn;
+    final to = reach[l] = _turnBy(turn, off);
+    // (a shoe as it is made: what sticks out furthest is what touches)
+    if (fit.kind == 'sideWall' && shoes[l] != null) {
+      to.x =
+          side *
+          shoes[l]!.map((p) => _turnBy(held, p).x * side).reduce(math.max);
+    }
+    contact[l] = _turnBy(held.conjugated(), to);
   }
   Map<String, (Vector3, double)> targets(double t) => {
     for (final e in fit.at(t).entries)
