@@ -102,7 +102,7 @@ that is not certain, ask; don't make it up.
 - A rope out of a cave to the last healing place (550); a spray that keeps
   weaker wild monsters off for about 100 steps (350); items that restore
   move uses (10 or all of them, for one move or for every move), only found
-  lying around; one-fight and permanent boosts, much
+  lying around, and used on a fainted monster too (our own choice); one-fight and permanent boosts, much
   later; items lying about in balls on roads and in dungeons.
 - Teaching items: single-use ones teach a move once; a few permanent ones
   also work in the world (cutting bushes, lighting caves) and need the right

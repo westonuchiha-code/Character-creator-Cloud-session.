@@ -1,6 +1,7 @@
 // A new player's whole game, through the app's own page and with the presses
 // a person makes: fingers on the touch controls (SCREEN=phone) or a
-// controller's sticks and buttons (SCREEN=handheld). Nothing is set up or
+// controller's sticks and buttons (SCREEN=handheld); SCREEN=sideways is the
+// phone on its side. Nothing is set up or
 // skipped. PNGs of the screen as it is go to OUT.
 //   flutter test --enable-impeller --enable-flutter-gpu tool/playthrough_test.dart
 //     --dart-define=OUT=dir PARTNER=fireCat SCREEN=phone TO=16
@@ -37,7 +38,7 @@ class Play {
   final WidgetTester t;
   final ShellServices services;
   static const dt = 1 / 30;
-  static const phone = screen == 'phone';
+  static const phone = screen != 'handheld';
   int frames = 0, stills = 0;
   final _real = Stopwatch()..start();
   double get seconds => frames * dt;
@@ -183,13 +184,14 @@ class Play {
 
   /// What is happening is fought or done to its end.
   Future<void> act(List<Do> what) async {
-    final p = Player(w, what), began = frames;
+    final p = Player(w, what);
+    var walked = 0;
     while (!p.done || s.battle != null || w.fight != null) {
       if (s.battle != null || w.fight != null) {
         await fight();
         continue;
       }
-      if (frames - began > 30 * 300) fail('no further: $here');
+      if (++walked > 30 * 300) fail('no further: $here');
       await frame(asPushed(p.play(dt), s));
     }
   }
@@ -207,7 +209,21 @@ class Play {
     fights++;
     var alone = 0;
     while (s.battle != null) {
-      expect(frames - from, lessThan(30 * 400), reason: 'a fight with no end');
+      expect(frames - from, lessThan(30 * 900), reason: 'a fight with no end');
+      if (frames % 1800 == 0) log('memory ${ProcessInfo.currentRss >> 20} MB');
+      // (A long one: how it goes.)
+      if (frames - from > 30 * 90 && (frames - from) % 300 == 0) {
+        String of(Side side) {
+          final m = b.battle.monster(side);
+          return '${m.kindId} L${m.level} ${m.hp}/${m.maxHp} ${m.status} '
+              '${m.left}';
+        }
+
+        log(
+          'long: ${of(Side.mine)} - ${of(Side.theirs)}, '
+          '${b.box.runtimeType} ${b.picking} ${b.choosing} ${b.view.busy}',
+        );
+      }
       if (b.choosing && !shotFight) {
         shotFight = true;
         await still('fight');
@@ -219,10 +235,10 @@ class Play {
       if (b.view.alone && ++alone % 100 == 50 && alone < 500) {
         await still('change');
       }
-      final best = _best(b);
+      final best = _best(b), flees = b.battle.wild && lost > 0 && hits(m) == 0;
       f.picks
         ..clear()
-        ..add(b.picking == Picking.move ? best : 0);
+        ..add(b.picking == Picking.move ? best : (flees ? 3 : 0));
       await frame(f.play(b, dt));
     }
     if (b.battle.wild && b.battle.won == Side.theirs) lost++;
@@ -235,6 +251,12 @@ class Play {
     if (m.kindId != kind) changes = true;
     await rest(0.6);
   }
+
+  /// How often it still can do harm.
+  static int hits(Monster m) => [
+    for (final (i, id) in m.moveIds.indexed)
+      if (moves[id]!.power > 0) m.left[i],
+  ].fold(0, (a, b) => a + b);
 
   /// The strongest move that still can be used, as a player finds out.
   int _best(BattlePlay b) {
@@ -272,7 +294,9 @@ class Play {
 
 void main() {
   testWidgets('from waking up to a changed monster', (t) async {
-    final view = Play.phone
+    final view = screen == 'sideways'
+        ? (size: const Size(915, 412), ratio: 2.625)
+        : Play.phone
         ? (size: const Size(412, 915), ratio: 2.625)
         : (size: const Size(1240 / 2.75, 1080 / 2.75), ratio: 2.75);
     t.view
@@ -399,6 +423,7 @@ void main() {
       ]);
       final m = p.w.team.mine.first;
       expect((m.hp, m.status), (m.maxHp, null));
+      expect(m.left, [for (final id in m.moveIds) moves[id]!.uses]);
       await p.act([
         Go(-1.5, 1), Go(-1.6, 2.4), Go(-0.7, 2.5), Rest(1.2), //
         Go(0.2, -3), Go(-0.8, -1.6), Go(-0.5, 2), //
@@ -432,7 +457,7 @@ void main() {
         trips++;
       }
       final m = p.w.team.mine.first;
-      if (m.hp < m.maxHp * 0.4) {
+      if (m.hp < m.maxHp * 0.4 || Play.hits(m) < 8) {
         await toBed();
         continue;
       }

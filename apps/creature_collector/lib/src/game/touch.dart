@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../exports/glb.dart' show Json;
+import '../scene/battle_camera.dart' show Part;
 import 'input.dart';
 import 'ui_piece.dart';
 
@@ -75,6 +76,52 @@ class TouchControls {
   static double bandOf(Size size) => size.height > size.width * 1.2
       ? math.min(size.shortestSide, 480) * 0.68
       : 0;
+
+  /// Where words and lists go so that no control is over them, on [picture]
+  /// ([dot]: how large they are written). On a wide screen that is between
+  /// the stick and the buttons; all of it where the controls are under the
+  /// picture, are not shown, or leave too little (a nearly square one).
+  Rect clearOn(Size picture, double dot) {
+    final all = Offset.zero & picture;
+    if (!shown || bandOf(_size) > 0) return all;
+    return _between(picture, dot) ?? all;
+  }
+
+  Rect? _between(Size picture, double dot) {
+    final stick = _spots[TouchControl.stick]!,
+        left = _spots[TouchControl.left]!;
+    final a = stick.centre.dx + stick.radius, b = left.centre.dx - left.radius;
+    // (As much as an upright phone has.)
+    if (b - a < 214 * dot) return null;
+    return Rect.fromLTRB(a, 0, b, picture.height);
+  }
+
+  /// What they cover of [picture]: the stick, and the four buttons.
+  List<Part> over(Size picture) {
+    if (!shown || bandOf(_size) > 0) return const [];
+    Rect round(TouchControl c) =>
+        Rect.fromCircle(center: _spots[c]!.centre, radius: _spots[c]!.radius);
+    final four = [
+      TouchControl.use, TouchControl.back, TouchControl.left, //
+      TouchControl.top,
+    ].map(round).reduce((a, b) => a.expandToInclude(b));
+    return [
+      for (final r in [round(TouchControl.stick), four])
+        (
+          left: r.left / picture.width,
+          top: r.top / picture.height,
+          right: r.right / picture.width,
+          bottom: r.bottom / picture.height,
+        ),
+    ];
+  }
+
+  /// Whether they start out of the way: they would be over the words, and
+  /// screens of that shape have buttons of their own. A touch brings them.
+  void begin(Size size, double ratio, double dot) {
+    lay(size, ratio);
+    shown = bandOf(size) > 0 || _between(size, dot) != null;
+  }
 
   void lay(Size size, double ratio) {
     if (size == _size && ratio == _ratio) return;

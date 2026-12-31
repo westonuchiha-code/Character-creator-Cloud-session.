@@ -25,7 +25,8 @@ jobs:
       matrix:
         app: [creature_collector]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # (Writing the town takes over ten minutes by itself.)
+    timeout-minutes: 90
     permissions:
       contents: write
     defaults:

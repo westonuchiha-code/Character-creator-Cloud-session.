@@ -151,6 +151,17 @@ class Hud {
     );
   }
 
+  /// [parts] of [area] as parts of the whole [picture] it is in.
+  static List<Part> inside(Size picture, Rect area, List<Part> parts) => [
+    for (final p in parts)
+      (
+        left: (area.left + p.left * area.width) / picture.width,
+        top: (area.top + p.top * area.height) / picture.height,
+        right: (area.left + p.right * area.width) / picture.width,
+        bottom: (area.top + p.bottom * area.height) / picture.height,
+      ),
+  ];
+
   /// What a fight's boxes cover of the picture.
   static List<Part> battleBoxes(Hud hud, Size size, double ratio) {
     final dot = dotOn(size, ratio);
@@ -673,6 +684,7 @@ class HudPainter extends CustomPainter {
     this.black,
     this.time,
     this.ratio,
+    this.area,
     Listenable t,
   ) : super(repaint: t);
   final Hud hud;
@@ -681,10 +693,23 @@ class HudPainter extends CustomPainter {
   final double Function() black, time;
   final double ratio;
 
+  /// Where on the picture the boxes go (null: anywhere).
+  final Rect? area;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final fight = battle();
-    if (fight != null) hud.paintBattle(canvas, size, ratio, fight, time());
+    final fight = battle(), at = area ?? Offset.zero & size;
+    void put(void Function() boxes) {
+      canvas
+        ..save()
+        ..translate(at.left, at.top);
+      boxes();
+      canvas.restore();
+    }
+
+    if (fight != null) {
+      put(() => hud.paintBattle(canvas, at.size, ratio, fight, time()));
+    }
     final b = black();
     if (b > 0) {
       canvas.drawRect(
@@ -692,7 +717,9 @@ class HudPainter extends CustomPainter {
         Paint()..color = Color.fromRGBO(0, 0, 0, b),
       );
     }
-    if (fight == null) hud.paint(canvas, size, ratio, box(), time());
+    if (fight == null) {
+      put(() => hud.paint(canvas, at.size, ratio, box(), time()));
+    }
   }
 
   @override

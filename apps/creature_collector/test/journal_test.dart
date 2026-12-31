@@ -7,12 +7,14 @@ import 'package:creature_collector/src/battle/team.dart';
 import 'package:creature_collector/src/game/hud.dart';
 import 'package:creature_collector/src/game/input.dart';
 import 'package:creature_collector/src/game/session.dart';
+import 'package:creature_collector/src/game/touch.dart';
+import 'package:creature_collector/src/scene/battle_camera.dart' show Part;
 import 'package:creature_collector/src/scene/battle_view.dart';
 import 'package:creature_collector/src/scene/world_view.dart';
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/world.dart';
 import 'package:engine3d/engine3d.dart' show Vector3;
-import 'package:flutter/widgets.dart' show Size;
+import 'package:flutter/widgets.dart' show Offset, Size;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/files.dart';
@@ -112,11 +114,21 @@ void main() {
       for (final k in kinds.keys) {
         w.journal.got(k);
       }
-      for (final size in const [Size(412, 612), Size(451, 393)]) {
+      final touch = await TouchControls.load(exported);
+      for (final size in const [
+        Size(412, 612), Size(451, 393), Size(915, 412), //
+      ]) {
+        // (The last: a phone held sideways, between its touch controls.)
+        final sideways = size.width > 900, ratio = sideways ? 2.625 : 1.65;
+        final dot = Hud.dotOn(size, ratio);
+        touch.begin(size, ratio, dot);
+        final area = sideways ? touch.clearOn(size, dot) : Offset.zero & size;
+        List<Part> boxes(Paged p) =>
+            Hud.inside(size, area, Hud.pageBoxes(hud, area.size, ratio, p));
         s.shape(
           size,
-          () => Hud.battleBoxes(hud, size, 1.65),
-          (p) => Hud.pageBoxes(hud, size, 1.65, p),
+          () => Hud.inside(size, area, Hud.battleBoxes(hud, area.size, ratio)),
+          boxes,
         );
         w.box = null;
         press(const Wish(menu: true));
@@ -130,14 +142,9 @@ void main() {
           s.advance(1 / 60, const Asked());
           s.advance(1 / 60, const Asked(use: true));
           expect((w.box! as Reading).kind, k);
-          final [over, under] = Hud.pageBoxes(
-            hud,
-            size,
-            1.65,
-            w.box! as Reading, //
-          );
+          final [over, under] = boxes(w.box! as Reading);
           expect(
-            hud.rowsOver(Hud.pageRows(w.box! as Reading).$1, size, 1.65),
+            hud.rowsOver(Hud.pageRows(w.box! as Reading).$1, area.size, ratio),
             0,
           );
           expect(identical(s.scene, arena.scene), true);

@@ -6,6 +6,7 @@ import 'dart:ui' show Size;
 
 import 'package:creature_collector/src/battle/battle.dart' show Side;
 import 'package:creature_collector/src/game/hud.dart';
+import 'package:creature_collector/src/game/touch.dart';
 import 'package:creature_collector/src/scene/battle_camera.dart';
 import 'package:creature_collector/src/world/place.dart';
 import 'package:creature_collector/src/world/solids.dart';
@@ -29,6 +30,8 @@ const screens = [
   (Size(451, 393), 2.75),
   (Size(412, 612), 2.6),
   (Size(900, 506), 1.0),
+  // A phone held sideways, the controls on its picture.
+  (Size(915, 412), 2.625),
 ];
 
 const shots = [
@@ -47,7 +50,18 @@ void main() {
     final given = <int, int>{};
     var worst = 0, spent = 0, total = 0, bad = 0;
     for (final (screen, ratio) in screens) {
-      final boxes = Hud.battleBoxes(hud, screen, ratio);
+      var boxes = Hud.battleBoxes(hud, screen, ratio);
+      if (screen.height == 412) {
+        final touch = await TouchControls.load(exported);
+        final dot = Hud.dotOn(screen, ratio);
+        touch.begin(screen, ratio, dot);
+        final area = touch.clearOn(screen, dot);
+        expect(area.width, lessThan(screen.width * 0.7));
+        boxes = [
+          ...Hud.inside(screen, area, Hud.battleBoxes(hud, area.size, ratio)),
+          ...touch.over(screen),
+        ];
+      }
       for (final a in who) {
         for (final b in who) {
           final (aw, ah, al) = sizes[a]!;

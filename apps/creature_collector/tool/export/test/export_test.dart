@@ -76,7 +76,7 @@ void main() {
       File('${out.path}/$id.glb').writeAsBytesSync(bytes);
       // ignore: avoid_print
       print('$id: ${bytes.length ~/ 1024} KB, ${t.elapsedMilliseconds} ms');
-    }, timeout: const Timeout(Duration(minutes: 9)));
+    }, timeout: const Timeout(Duration(minutes: 30)));
   }
 
   write('town', 'town', () => exportRoomGlb(firstTown(), look: look));

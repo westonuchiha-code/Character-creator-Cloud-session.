@@ -568,8 +568,10 @@ class BattleView {
     final t = math.tan(fov * math.pi / 360);
     // (What the boxes leave free of the height.)
     var top = 0.0, bottom = 1.0;
+    // (The ones as wide as the words' own: not a plate or a button.)
+    final widest = _boxes.fold(0.0, (w, b) => math.max(w, b.right - b.left));
     for (final b in _boxes) {
-      if (b.right - b.left < 0.6) continue;
+      if (b.right - b.left < widest * 0.9) continue;
       if (b.bottom > 0.9) bottom = math.min(bottom, b.top);
       if (b.top < 0.1) top = math.max(top, b.bottom);
     }

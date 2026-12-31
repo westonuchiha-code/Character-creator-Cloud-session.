@@ -64,6 +64,9 @@ class PlayPageState extends State<PlayPage> {
   int? _tapped;
   bool _next = false;
 
+  /// Whether the controls were shown as the words were last laid out.
+  bool? _laidShown;
+
   /// How far the mouse was dragged over the picture.
   Offset _dragged = Offset.zero;
 
@@ -158,8 +161,10 @@ class PlayPageState extends State<PlayPage> {
     _next = false;
     final before = s.scene;
     s.advance(dt, asked);
-    // (Another scene to draw.)
-    if (!identical(before, s.scene)) setState(() {});
+    // (Another scene to draw, or other room for the words.)
+    if (!identical(before, s.scene) || touch?.shown != _laidShown) {
+      setState(() {});
+    }
     _tick.value++;
   }
 
@@ -205,10 +210,29 @@ class PlayPageState extends State<PlayPage> {
                 ? 0.0
                 : TouchControls.bandOf(box.biggest);
             final picture = Size(box.maxWidth, box.maxHeight - band);
+            final dot = Hud.dotOn(picture, ratio);
+            var area = Offset.zero & picture;
+            if (touch case final t?) {
+              if (_laidShown == null) t.begin(box.biggest, ratio, dot);
+              t.lay(box.biggest, ratio);
+              area = t.clearOn(picture, dot);
+              _laidShown = t.shown;
+            }
             s.shape(
               picture,
-              () => Hud.battleBoxes(_hud, picture, ratio),
-              (p) => Hud.pageBoxes(_hud, picture, ratio, p),
+              () => [
+                ...Hud.inside(
+                  picture,
+                  area,
+                  Hud.battleBoxes(_hud, area.size, ratio),
+                ),
+                ...?touch?.over(picture),
+              ],
+              (p) => Hud.inside(
+                picture,
+                area,
+                Hud.pageBoxes(_hud, area.size, ratio, p),
+              ),
             );
             return Stack(
               fit: StackFit.expand,
@@ -239,7 +263,9 @@ class PlayPageState extends State<PlayPage> {
                       Listener(
                         behavior: HitTestBehavior.opaque,
                         onPointerDown: (e) {
-                          _tapped = _hud.choiceAt(e.localPosition);
+                          _tapped = _hud.choiceAt(
+                            e.localPosition - area.topLeft,
+                          );
                           _next = touch?.at(e.position) == null;
                         },
                         onPointerMove: (e) {
@@ -253,6 +279,7 @@ class PlayPageState extends State<PlayPage> {
                             () => s.black,
                             () => s.time,
                             ratio,
+                            area,
                             _tick,
                           ),
                         ),

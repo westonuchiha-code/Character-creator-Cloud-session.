@@ -564,6 +564,7 @@ void main() {
         () => s.black,
         () => s.time,
         ratio,
+        null,
         ValueNotifier(0),
       ).paint(c, picture);
       touch?.paint(c);
