@@ -904,9 +904,11 @@ class Renderer {
     }
     for (var e = 0; e < from.length; e++) {
       if (!small[e]) continue;
-      first.add(place[from[e]]);
-      then.add(place[to[e]]);
-      thin.add(true);
+      final a = place[from[e]], b = place[to[e]];
+      first.add(a);
+      then.add(b);
+      // (One that is right already stays so too.)
+      thin.add(a > b);
     }
     return [for (final k in _inOrder(n, first, then, thin)) order[k]];
   }
