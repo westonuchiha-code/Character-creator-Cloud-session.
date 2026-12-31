@@ -1146,7 +1146,11 @@ final List<MonsterCategory> slimeCategories = [
       MonsterPage(
         'Colours',
         'full',
-        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+        (c) => [
+          for (final ch in c.type.channels)
+            // (An element's colours are on its own page.)
+            if (!_elementColour(c, ch.id)) _channel(c, ch),
+        ],
       ),
     ],
     const ['colours'],
