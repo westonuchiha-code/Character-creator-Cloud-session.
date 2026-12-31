@@ -434,11 +434,50 @@ extension _StrapPaint on _Ps2Painter {
     return (c, l);
   }
 
+  // A swimsuit from the hips down, its print and its edges running on, and
+  // the bare skin beside it.
+  _Rgb _swimsuit(_At p) {
+    final look = (m.wear.at(PartSlot.top)!.paint as LowTopPaint).look!;
+    const pair = LowUnder(high: 0.3, side: -0.028, curved: true);
+    final ax = p.x.abs(), fore = rSmooth(-0.035, 0.035, p.z);
+    final line = _opening(pair, ax, fore);
+    final slope = (_opening(pair, ax + 0.004, fore) - line) / 0.004;
+    final up = (p.y - line) / math.sqrt(1 + slope * slope);
+    final l = p.sheet.name == 'trunk'
+        ? bareLight(p)
+        : _Ps2Painter.lit(p) + seatLight(p);
+    _Rgb skin(double off) => skinLit(
+      l + skinOver(p) - _skinMarks(p) - 0.13 * rSmooth(0.007, 0.0, off),
+    );
+    if (up < 0) return skin(-up);
+    final u = _TrouserPaint._across(p) * (p.x < 0 ? -1 : 1);
+    var c = _topWeave(look, u, f.neckY - p.y);
+    var k = f.female ? math.max(l, 0.55 + 0.21 * rSmooth(-0.2, -0.7, p.ny)) : l;
+    if (look.trims.contains(LowTopTrim.bodyBands)) {
+      c = _topColour(ColorChannel.accent);
+    }
+    // (None across the bottom, between the legs.)
+    final open = rSmooth(0.024 * s, 0.036 * s, ax);
+    final near = up / s;
+    if (look.trims.contains(LowTopTrim.zigEdge)) {
+      final tooth = 0.0085 * ((u / s / 0.017) % 1.0 - 0.5).abs() * 2;
+      if (near < (0.0095 + tooth) * open) {
+        c = _topColour(near < 0.0045 ? ColorChannel.trim : ColorChannel.accent);
+      }
+    } else if (near < look.bound * open) {
+      c = _topColour(ColorChannel.trim);
+    }
+    k -= 0.13 * rBell(near - math.max(look.bound, 0.007), 0.0025) * open;
+    final cloth = _topCloth(look, c, p.x, p.y, k + 0.03);
+    return _mix(skin(0), cloth, rSmooth(0.0, 0.0045, up));
+  }
+
   /// A leotard over close leggings or bare legs: high at the hip, down to
   /// between the legs. Null outside it.
   _Rgb? suit(_At p) {
     final cut = m.top.shape;
     if (cut == null || !cut.suit || !m.suited) return null;
+    if (cut.swim && m.bottom.bare) return _swimsuit(p);
     final ax = p.x.abs() / s, low = m.crotchTop;
     final top = f.hipsY + 0.012 * s;
     final v = ((p.y - low) / (top - low));

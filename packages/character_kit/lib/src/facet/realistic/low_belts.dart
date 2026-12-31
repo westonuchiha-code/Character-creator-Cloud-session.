@@ -97,6 +97,31 @@ final lowBelts = <LowPart>[
     const {_belt: 'Belt', _belt2: 'Edges', _metal: 'Buckle'},
   ),
   _part(
+    'low_belt_duty',
+    'Duty belt, pouches and a radio',
+    const LowWaistCut(
+      belt: LowBelt(
+        LowBeltKind.leather,
+        high: 0.044,
+        buckle: LowBeltBuckle.square,
+      ),
+      pouches: true,
+    ),
+    const {_belt: 0xFF26262B, _belt2: 0xFF2E2E34, _metal: _silver},
+    const [
+      Colorway('Tan and brass', {
+        _belt: 0xFF8A5A30, _belt2: 0xFFB07A42, _metal: _brass, //
+      }),
+      Colorway('Navy and orange', {
+        _belt: 0xFF1E2A54, _belt2: 0xFFF0782A, _metal: _silver, //
+      }),
+      Colorway('Moss and gold', {
+        _belt: 0xFF3A4426, _belt2: 0xFF5E6E3A, _metal: _gold, //
+      }),
+    ],
+    const {_belt: 'Belt', _belt2: 'Pouches', _metal: 'Buckle and studs'},
+  ),
+  _part(
     'low_belt_eyelets',
     'Two rows of eyelets',
     const LowWaistCut(

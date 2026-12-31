@@ -103,6 +103,14 @@ enum LowHatStuff {
   /// Sewn canvas, its brim turned up all round.
   canvas,
   helmet,
+
+  /// Hard and shiny, ribs over its top; a uniform's: a band, a badge, a
+  /// shiny peak; a cook's pleats; plain cloth, stripes round it; camouflage.
+  hard,
+  uniform,
+  pleated,
+  plain,
+  camo,
 }
 
 class LowHatLook {
@@ -759,6 +767,11 @@ extension _HairPaint on _Ps2Painter {
       LowHatStuff.leopard,
       LowHatStuff.dress,
       LowHatStuff.tweed,
+      LowHatStuff.hard,
+      LowHatStuff.uniform,
+      LowHatStuff.pleated,
+      LowHatStuff.plain,
+      LowHatStuff.camo,
     }.contains(look.stuff)) {
       return _funnyAt(look, p, deg, t, l);
     }

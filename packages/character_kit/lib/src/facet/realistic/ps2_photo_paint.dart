@@ -90,11 +90,39 @@ enum LowTopTrim {
   /// Buttons down one side of the front (a kitchen tunic's).
   sideButtons,
 
-  /// Lace at the neck's edge.
+  /// Lace at the neck's edge; that edge in zigzags, and scalloped; big cloth
+  /// flowers along it.
   laceEdge,
+  zigEdge,
+  scallop,
+  flowerEdge,
+
+  /// A small opening at the throat; a band of net over the ribs; the cloth
+  /// twisted together over the chest.
+  keyhole,
+  netWaist,
+  twist,
+
+  /// Its body in slanting bands of the second and third colours.
+  bodyBands,
 }
 
 extension _PhotoPaint on _Ps2Painter {
+  // How far in from its edge, in metres. (The back of some cuts is drawn
+  // from its middle out, and that middle is no edge.)
+  double _photoEdge(LowTopLook w, _At p) {
+    final whole = p.nz > 0 && w.line != LowTopLine.strapless;
+    if (whole || p.x.abs() >= 0.05 * s) return _topLine(w, p) / s;
+    final q = _At()
+      ..x = 0.05 * s
+      ..y = p.y
+      ..z = p.z
+      ..nz = p.nz
+      ..ny = p.ny
+      ..row = p.row;
+    return _topLine(w, q) / s;
+  }
+
   double _photoLine(double d, [double deep = 0.18]) =>
       _Ps2Painter.crease(d.abs() * s, 0.0026, deep);
 
@@ -247,6 +275,30 @@ extension _PhotoPaint on _Ps2Painter {
         final c = cell(at, at * 0.8);
         final r = math.sqrt(c.x * c.x + c.y * c.y * 0.64);
         return _mix(main, inks[1], rSmooth(0.36, 0.28, r));
+      case LowTopWeave.gingham:
+        final a = (u / at) % 2.0 < 1, b = (v / at) % 2.0 < 1;
+        return a && b ? inks[1] : (a || b ? _mix(main, inks[1], 0.5) : main);
+      case LowTopWeave.pinstripes:
+        final t = ((u / at) % 1.0 - 0.5).abs();
+        return _mix(main, inks[1], rSmooth(0.24, 0.18, t));
+      case LowTopWeave.rainbow:
+        // (Stripes down it, each of the four colours, thin lines between.)
+        final t = (u / at + 0.5) % 4.0, i = t.floor(), f = t - i;
+        return f > 0.86 ? _mix(inks[i], (1, 1, 1), 0.7) : inks[i];
+      case LowTopWeave.brocade:
+        // (Curling leaves in the second colour, shining on the ground.)
+        final c = cell(at, at * 1.15);
+        final x = c.x.abs(), y = c.y;
+        final r = math.sqrt(math.pow(x - 0.36, 2) + math.pow(y - 0.18, 2));
+        final t = math.atan2(y - 0.18, x - 0.36) / (2 * math.pi);
+        final curl = r < 0.44 && ((r / 0.24 - t) % 1.0 - 0.5).abs() < 0.24;
+        final stem = (x - 0.1 * (1 - y)).abs() < 0.07 && y < 0.5;
+        final leaf = _poly(const [0.1, -0.8, 0.5, -0.62, 0.62, -0.2], x, y);
+        final bud = x * x + math.pow(y - 0.72, 2) < 0.04;
+        if (bud) return inks[2];
+        return curl || stem || leaf < 0
+            ? _mix(inks[1], main, 0.25 * _noise(u * 500, v * 90))
+            : main;
       case LowTopWeave.tweed:
         final n = _hash((u / 0.0042).floor(), (v / 0.0042).floor());
         if (n > 0.965) return inks[2];
@@ -749,13 +801,74 @@ extension _PhotoPaint on _Ps2Painter {
       l += line(near - 0.014, 0.12);
     }
     if (has(LowTopTrim.laceEdge)) {
-      final near = _topLine(w, p) / s;
+      final near = _photoEdge(w, p);
       if (near < 0.016) {
         c = second;
         final n = _noise(u * 330, p.y * 330);
         l += n > 0.55 ? 0.05 : -0.1;
       }
       l += line(near - 0.016, 0.16);
+    }
+    if (has(LowTopTrim.bodyBands)) {
+      final d = v + 0.03 + (front ? 0.75 : -0.35) * x;
+      final n = (d / 0.05).floor();
+      if (n == 0 || n == -2) c = n == 0 ? second : third;
+      if (n < -2) c = second;
+      l += line(d - (d / 0.05).round() * 0.05, n > 0 || n < -3 ? 0 : 0.14);
+    }
+    if (has(LowTopTrim.netWaist)) {
+      final d = (v + 0.095).abs() - 0.035;
+      if (d < 0) {
+        final a = ((u + p.y) / 0.0052) % 1.0, b = ((u - p.y) / 0.0052) % 1.0;
+        final hole = a > 0.3 && b > 0.3;
+        c = _mix(_topColour(ColorChannel.top), skinLit(1), hole ? 0.62 : 0.15);
+      }
+      l += line(d, 0.2);
+    }
+    if (has(LowTopTrim.twist) && front) {
+      final y = v + 0.012, r = math.sqrt(x * x + y * y);
+      l +=
+          0.15 *
+          math.sin(math.atan2(y, x + 0.004) * 11) *
+          rSmooth(0.1, 0.015, r);
+      final knot = x * x / 0.000169 + y * y / 0.000484;
+      l += knot < 1 ? 0.08 * (1 - knot) : -0.24 * rSmooth(2.2, 1, knot);
+    }
+    if (has(LowTopTrim.zigEdge) || has(LowTopTrim.scallop)) {
+      final near = _photoEdge(w, p), a = u / 0.017;
+      final tooth = has(LowTopTrim.zigEdge)
+          ? 0.0085 * ((a % 1.0) - 0.5).abs() * 2
+          : 0.006 * math.sin(a * math.pi).abs();
+      if (near < 0.0095 + tooth) {
+        c = near < 0.0045 ? third : second;
+        l += 0.04;
+      }
+      l += line(near - 0.011 - tooth, 0.14);
+    }
+    if (has(LowTopTrim.flowerEdge)) {
+      const step = 0.053;
+      final near = _photoEdge(w, p);
+      final n = (u / s / step).round(), dx = u / s - n * step;
+      final dy = near - 0.022 - 0.006 * (n % 2);
+      final r = math.sqrt(dx * dx + dy * dy), t = math.atan2(dy, dx) + n;
+      final petal = 0.021 * (0.78 + 0.26 * math.cos(t * 5));
+      if (r < 0.0055) return (third, 1.15 - 30 * r);
+      if (r < petal) {
+        final vein = rBell(math.cos(t * 5) + 1, 0.5);
+        return (second, 1 - 0.28 * vein - 0.12 * rBell(r - petal, 0.003));
+      }
+      l -= 0.3 * rSmooth(petal + 0.007, petal, r);
+    }
+    if (has(LowTopTrim.keyhole) && front) {
+      final e =
+          math.sqrt(math.pow(x / 0.019, 2) + math.pow((v - 0.088) / 0.034, 2)) -
+          1;
+      if (e < 0) {
+        return (skinLit(1), skinLight(p) - 0.2 * rSmooth(-0.35, 0, e));
+      }
+      l += line(e * 0.02 - 0.004, 0.2);
+      final r = math.sqrt(sx * sx + math.pow(v - 0.128, 2));
+      if (r < 0.006) return (third, 1.12 - 40 * r);
     }
     if (has(LowTopTrim.tie) || has(LowTopTrim.stripedTie)) {
       if (front && wing > 0) {

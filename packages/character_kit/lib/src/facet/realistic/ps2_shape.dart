@@ -28,6 +28,7 @@ import 'low_skirt.dart' show LowSkirt, LowSkirtBody;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
+part 'ps2_bags.dart';
 part 'ps2_belts.dart';
 part 'ps2_tied.dart';
 part 'ps2_gear.dart';
@@ -37,6 +38,7 @@ part 'ps2_hat_pieces.dart';
 part 'ps2_hands.dart';
 part 'ps2_block_hair.dart';
 part 'ps2_plain_hair.dart';
+part 'ps2_scarf.dart';
 part 'ps2_shoes.dart';
 part 'ps2_tops.dart';
 part 'ps2_trousers.dart';
@@ -1801,6 +1803,7 @@ class Ps2Model {
     PartSlot.ears: 'earrings',
     PartSlot.wrists: 'bracelets',
     PartSlot.waist: 'belt',
+    PartSlot.back: 'bag',
   };
 
   /// The hair, the hat, the glasses and [gear] that are pieces of their own

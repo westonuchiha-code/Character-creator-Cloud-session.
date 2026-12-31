@@ -35,6 +35,9 @@ enum LowSkirtSewn {
   bigBow, // a big satin bow at one side of the waist
   bands, // bands of lace and of the second colour, all the way down
   drape, // folds drawn round to one hip
+  sash, // a belt of the second colour, tied in a bow in front
+  wrap, // one side laid over the other, tied at the hip
+  bigFlowers, // big cloth flowers round the hem, their middles the third
 }
 
 /// The cloths only skirts come in (`LowTrousers.cloth` has the others).
@@ -522,6 +525,55 @@ extension _SkirtPaint on _Ps2Painter {
         rSmooth(petal + 0.001, petal - 0.001, r),
       );
       c = _mix(c, _mul(_third, 0.3), rSmooth(0.0034, 0.0022, r));
+    }
+    if (has(LowSkirtSewn.bigFlowers)) {
+      final n = (round / (0.062 * s)).round();
+      final t = u * n + 0.5, i = t.floor() % n;
+      final dx = (t - t.floor() - 0.5) * round / n;
+      final dy = d - deep + (0.034 + 0.026 * (i % 2)) * s;
+      final r = math.sqrt(dx * dx + dy * dy), a = math.atan2(dy, dx) + i;
+      final petal = 0.027 * s * (0.78 + 0.26 * math.cos(a * 5));
+      c = _mul(c, 1 - 0.35 * rSmooth(petal + 0.008, petal, r));
+      if (r < 0.007 * s) {
+        c = _mul(_third, 1.15 - 30 * r);
+      } else if (r < petal) {
+        final vein = rBell(math.cos(a * 5) + 1, 0.5);
+        c = _mul(_second, 1 - 0.28 * vein - 0.12 * rBell(r - petal, 0.003));
+      }
+    }
+    if (has(LowSkirtSewn.wrap)) {
+      final e = (x + 0.03 * s) / s - 0.2 * (1 - d / deep) + 0.06;
+      c = _mul(
+        c,
+        1 -
+            0.4 * rBell(e, 0.0035) -
+            0.2 * rSmooth(-0.03, 0, e) * (e < 0 ? 1 : 0),
+      );
+      if (e > 0 && e < 0.011) c = _mul(_second, lit.clamp(0.4, 1.1));
+      c = _bow(c, x - 0.105 * s, d - 0.014 * s, 0.026 * s);
+    }
+    if (has(LowSkirtSewn.sash)) {
+      final y = d / s - 0.02, ax = x.abs() / s;
+      final loop = _poly(
+        const [0, -0.004, 0.03, -0.02, 0.048, -0.01, 0.044, 0.014, 0, 0.006],
+        ax,
+        y,
+      );
+      final tail = _poly(
+        const [0, 0, 0.01, 0, 0.034, 0.09, 0.016, 0.096],
+        ax,
+        y - (x > 0 ? 0.0 : 0.015),
+      );
+      final e = math.min(
+        math.min(loop, tail),
+        math.min(y.abs() - 0.017, _box(ax, y, 0, 0, 0.009, 0.011)),
+      );
+      if (e < 0) {
+        final edge = 0.2 * rBell(e + 0.003, 0.002);
+        c = _mul(_second, (lit + 0.06 + edge).clamp(0.4, 1.15));
+      } else {
+        c = _mul(c, 1 - 0.3 * rSmooth(0.01, 0, e));
+      }
     }
     if (has(LowSkirtSewn.cord)) c = _tied(c, x, d, round);
     if (has(LowSkirtSewn.belt)) c = _heartBelt(c, x, d);

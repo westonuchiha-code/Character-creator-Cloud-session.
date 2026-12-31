@@ -37,6 +37,9 @@ extension _GearPaint on _Ps2Painter {
     if (name == 'ear') return _earAt(p);
     if (name.startsWith('swag') || name == 'ring') return _swagAt(p);
     if (name == 'belt') return _beltAt(p);
+    if (name.startsWith('pack')) return _packAt(p, name);
+    if (name.startsWith('scarf')) return _scarfAt(p, name);
+    if (name.startsWith('duty')) return _dutyAt(p, int.parse(name[4]));
     if (name == 'buckle') return _buckleAt(p);
     final waist = m.wear.at(PartSlot.waist)?.cut;
     if (waist is LowTiedCut && _tiedParts.contains(name)) {
@@ -197,6 +200,29 @@ extension _GearPaint on _Ps2Painter {
           _mul(c, 0.72 + 0.3 * r / reach + vein - 0.12 * (1 - petal)),
           r < reach,
         );
+      case LowPendant.orchid:
+        // Two broad petals over three narrow ones, a dark lip.
+        final y = (0.5 - v) * 2, ax = x.abs();
+        double petal(double at, double long, double wide) {
+          final dx = math.sin(at), dy = math.cos(at);
+          final a = ax * dx + y * dy, b = (ax * dy - y * dx).abs();
+          if (a < 0 || a > long) return 2;
+          return b / (wide * math.pow(math.sin(a / long * math.pi), 0.6));
+        }
+
+        final lip = math.pow(ax / 0.22, 2) + math.pow((y + 0.2) / 0.28, 2);
+        if (lip < 1) {
+          final dark = own(PartSlot.neck, ColorChannel.metal);
+          return (_mul(dark, 1.15 - 0.4 * lip), true);
+        }
+        final broad = petal(1.32, 0.99, 0.42);
+        final thin = [
+          petal(0, 0.98, 0.25), petal(2.45, 1.1, 0.24), //
+        ].reduce(math.min);
+        final d = broad < 1 ? broad : thin;
+        final vein = 0.06 * math.sin(math.atan2(y, ax) * 22);
+        final under = broad < 1 ? 1.04 : 0.86;
+        return (_mul(c, under + vein - 0.2 * d * d), d < 1);
       case LowPendant.drop:
         final y = (v - 0.62) / 0.36;
         final wide = y < 0
@@ -644,6 +670,29 @@ extension _GearPaint on _Ps2Painter {
     }
     l -= 0.3 * rSmooth(0.05, 0, v - low) + sewn(0.95 - v) + sewn(0.92 - ax);
     return (_mul(leather, l), true);
+  }
+
+  // Stiff leather with a flap and a press stud; the third is a radio.
+  _Dab _dutyAt(_At p, int i) {
+    final x = p.col, v = p.rowP, ax = x.abs();
+    final c = _waist(ColorChannel.belt2),
+        metal = _waist(ColorChannel.beltMetal);
+    var l = 1.05 - 0.25 * v - (ax > 1.02 ? 0.2 : 0);
+    l += 0.12 * rBell(ax - 0.92, 0.05) + 0.12 * rBell(v - 0.05, 0.04);
+    if (i == 2) {
+      if (ax < 0.7 && v > 0.42 && v < 0.78) {
+        return (_mul(c, (v * 26) % 1.0 < 0.45 ? 0.4 : l), true);
+      }
+      if (ax < 0.55 && v > 0.17 && v < 0.33) {
+        return (_mul(metal, 0.8 + 0.5 * (0.33 - v)), true);
+      }
+      return (_mul(c, l), true);
+    }
+    final low = 0.46 - 0.1 * math.pow(ax.clamp(0.0, 1.0), 3);
+    final r = math.sqrt(x * x + math.pow((v - 0.36) * 1.2, 2));
+    if (r < 0.13) return (_metal(metal, 0.9 - 2 * r, 0.3), true);
+    l -= 0.4 * rBell(v - low, 0.025) - (v < low ? 0.08 : 0);
+    return (_mul(c, l), true);
   }
 
   _Dab _pouchAt(_At p) {

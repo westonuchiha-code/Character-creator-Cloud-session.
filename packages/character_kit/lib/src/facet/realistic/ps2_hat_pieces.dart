@@ -28,6 +28,10 @@ enum LowPieceStuff {
   /// A pompom's fur, its tips in the second colour; a thin cord.
   fluff,
   cord,
+
+  /// Bands of two colours along it; a towel's loops, twisted.
+  bands,
+  towel,
 }
 
 class LowHatPiece {

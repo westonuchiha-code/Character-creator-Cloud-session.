@@ -9,12 +9,17 @@ import '../parts.dart';
 import 'body_spec.dart';
 import 'low_glasses.dart';
 import 'low_hairs.dart';
+import 'low_photo_bottoms.dart';
+import 'low_photo_dress_tops.dart';
+import 'low_photo_skirts.dart';
 import 'low_photo_tops.dart';
 import 'low_plain_hairs.dart';
 import 'low_hats.dart';
+import 'low_bags.dart';
 import 'low_belts.dart';
 import 'low_jackets.dart';
 import 'low_jewellery.dart';
+import 'low_scarves.dart';
 import 'low_shoes.dart';
 import 'low_skirts.dart';
 import 'low_strap_tops.dart';
@@ -121,6 +126,7 @@ class LowWear {
     PartSlot.ears,
     PartSlot.wrists,
     PartSlot.waist,
+    PartSlot.back,
     PartSlot.underpants,
     PartSlot.bra,
   ];
@@ -425,8 +431,11 @@ final lowParts = <LowPart>[
   ...lowStrapTops,
   ...lowJackets,
   ...lowPhotoTops,
+  ...lowPhotoDressTops,
   ...lowTrousers,
+  ...lowPhotoBottoms,
   ...lowSkirts,
+  ...lowPhotoSkirts,
   ...lowUnderwear,
   // ------------------------------------------------------------ shoes
   LowPart(
@@ -560,6 +569,8 @@ final lowParts = <LowPart>[
   ...lowJewellery,
   ...lowBelts,
   ...lowTied,
+  ...lowBags,
+  ...lowScarves,
 ];
 
 const _teeRed = {

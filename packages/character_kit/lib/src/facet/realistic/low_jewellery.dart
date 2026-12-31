@@ -162,6 +162,37 @@ final lowJewellery = <LowPart>[
   ),
   _part(
     PartSlot.neck,
+    'low_neck_orchid_choker',
+    'Ribbon choker, big orchid',
+    const LowNecklaceCut([
+      LowChain.choker(
+        LowLinks.ribbon,
+        up: 0.04,
+        thick: 0.007,
+        pendant: LowPendant.orchid,
+        size: (0.07, 0.066),
+      ),
+    ]),
+    const {
+      _neck: 0xFF1C1B20,
+      _pend: 0xFFF4F0F6,
+      ColorChannel.metal: 0xFFC8307A,
+    },
+    const [
+      Colorway('Violet and lemon', {
+        _neck: 0xFF3A1E6A, _pend: 0xFFA06AE8, ColorChannel.metal: 0xFFFFE04A, //
+      }),
+      Colorway('Coral and wine', {
+        _neck: 0xFF5A1024, _pend: 0xFFFF8A72, ColorChannel.metal: 0xFF8A1434, //
+      }),
+      Colorway('Lime and black', {
+        _neck: 0xFF26262B, _pend: 0xFFC8E86A, ColorChannel.metal: 0xFF7A2A5A, //
+      }),
+    ],
+    names: const {_neck: 'Ribbon', _pend: 'Petals', ColorChannel.metal: 'Lip'},
+  ),
+  _part(
+    PartSlot.neck,
     'low_neck_choker_drop',
     'Choker and a drop',
     const LowNecklaceCut([

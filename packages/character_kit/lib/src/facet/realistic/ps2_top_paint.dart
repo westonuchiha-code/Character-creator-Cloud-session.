@@ -23,6 +23,9 @@ enum LowTopCloth {
   /// Long fur; velvet, its light along the folds' edges.
   fur,
   velvet,
+
+  /// Corduroy, ribbed fine.
+  cord,
 }
 
 /// What is woven in or printed all over ([LowTopLook.at] apart).
@@ -80,6 +83,10 @@ enum LowTopWeave {
   clouds,
   doodles,
   spots,
+  gingham,
+  pinstripes,
+  rainbow,
+  brocade,
   tweed,
   sunburst,
   zigzags,
@@ -528,6 +535,9 @@ extension _TopPaint on _Ps2Painter {
         final lay = _noise(u * 210 + turn, v * 24) - 0.5;
         final tuft = _fbm(u * 46 + turn, v * 17) - 0.5;
         l += 0.36 * lay + 0.34 * tuft;
+      case LowTopCloth.cord:
+        l *= 1 + 0.1 * math.sin(u * 2 * math.pi / 0.0078);
+        l *= 1 + 0.12 * (_fbm(u * 28, v * 12) - 0.5);
       case LowTopCloth.velvet:
         // (Deep where it faces you, bright where it turns away.)
         final t = ((l - 0.55) / 0.5).clamp(0.0, 1.0);

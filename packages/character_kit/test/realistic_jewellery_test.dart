@@ -29,6 +29,7 @@ const _nodes = {
   PartSlot.ears: 'earrings',
   PartSlot.wrists: 'bracelets',
   PartSlot.waist: 'belt',
+  PartSlot.back: 'bag',
 };
 
 RealisticDesign _on(
@@ -43,12 +44,13 @@ RealisticDesign _on(
 );
 
 void main() {
-  test('there is something for the neck, ears, wrists and waist', () {
+  test('there is something for the neck, ears, wrists, waist and back', () {
     int of(PartSlot s) => _gear.where((p) => p.slot == s).length;
-    expect(of(PartSlot.neck), 8);
+    expect(of(PartSlot.neck), 11);
     expect(of(PartSlot.ears), 2);
     expect(of(PartSlot.wrists), 8);
-    expect(of(PartSlot.waist), 15);
+    expect(of(PartSlot.waist), 16);
+    expect(of(PartSlot.back), 11);
     for (final p in _gear) {
       expect(p.colorways.length, greaterThanOrEqualTo(3), reason: p.id);
     }
@@ -91,6 +93,7 @@ void main() {
           'ears': 'low_ear_chunky_hoops',
           'wrists': 'low_wrist_bandana',
           'waist': 'low_belt_hip_chains',
+          'back': 'low_bag_hiking',
         }),
         faces: false,
         picture: 128,

@@ -132,6 +132,13 @@ abstract final class ColorChannel {
   /// Belts and straps: two colours and their metal.
   static const belt = 'belt', belt2 = 'belt2', beltMetal = 'beltMetal';
 
+  /// A backpack or a bag worn with a belt: its cloth, its flap and trims,
+  /// its straps, and its metal (apart from [bag]'s, so that a bum bag worn
+  /// with it keeps its own colours).
+  static const pack = 'pack', pack2 = 'pack2', packStrap = 'packStrap';
+  static const packMetal = 'packMetal';
+  static const packs = [pack, pack2, packStrap, packMetal];
+
   /// Underwear: its cloth, its edges and bands, its print.
   static const underpants = 'underpants', bra = 'bra';
   static const underpantsTrim = 'underpantsTrim', braTrim = 'braTrim';
@@ -157,6 +164,7 @@ abstract final class ColorChannel {
     ...shoeTrim,
     ...bottomGear,
     ...underwear,
+    ...packs,
   ];
 }
 

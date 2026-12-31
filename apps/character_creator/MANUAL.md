@@ -6192,6 +6192,8 @@ A chooses, B closes):
   top hat, a herringbone flat cap, a felt cap with a tall flat crown, a cap
   with a net back, a pompom and a cable-knit beanie, a leopard bucket hat, a
   big shaggy fur hat and a motocross helmet with goggles; and the silly ones:
+  hard hat, chef's hat, officer's peaked cap, side cap, patrol cap, two-cornered hat,
+  striped nightcap, towel round the hair, black western hat, fez with a tassel,
   jester with bells, watermelon, frog, taco, a cap with a fish through it, a
   propeller cap, a toadstool and a tall striped hat. (Shades pushed up on the
   head clash with the motocross helmet.)
@@ -6204,7 +6206,7 @@ A chooses, B closes):
   a colour of their own. They fit both bodies with any hair and any hat;
   pushed up they lie on whatever is on the head, and in tall hair with short
   sides they stick in the hair.
-  **Neck** (9, or None): two painted chains, dog tags with a longer chain, a
+  **Neck** (10, or None): a ribbon with a big orchid, two painted chains, dog tags with a longer chain, a
   flower on a cord, a cross on a ball chain, a big cross with a drop chain,
   two thick chains, a choker with a drop, a long string of beads and fine
   chains in layers. They lie on whatever top is worn, over any chest, and come
@@ -6218,7 +6220,7 @@ A chooses, B closes):
   or any loose long sleeve covers them: they stay on, and are seen again with
   another top. The Wrist page shows them on a bare wrist. Metals, stones,
   beads, leather, cloth and prints are colours of their own.
-  **Belt** (15, or None): a leather belt with a square buckle, a web belt with a
+  **Belt** (16, or None): a duty belt with pouches and a radio, a leather belt with a square buckle, a web belt with a
   flat buckle, a belt with two rows of eyelets, a belt of studded plates slung
   low on the hips, a waist chain of ovals on the skin, a wallet chain, a short
   double chain, the web belt with the wallet chain, and the eyelet belt with
@@ -6263,7 +6265,15 @@ A chooses, B closes):
   vest over a tee and a zipped colour-block track top; a short work jacket, a
   houndstooth one, a dotted dinner jacket, a fitted one buttoned all the way, a
   windbreaker, a zipped knit, a buttoned and an open-knit cardigan, a leather
-  puffer, a blouson with full sleeves and a fleece shrug. The top worn under one
+  puffer, a blouson with full sleeves and a fleece shrug.
+  Then 51 for work, school, bed and rain: a chef's jacket, scrubs, a doctor's
+  coat to the hips, work shirts, a bright work jacket, canvas jackets, a tee
+  with a bib apron, patrol shirts, a parade tunic, a ship's officer's jacket, a
+  field jacket; school shirts and ties, a jumper over a collar; a braided tweed
+  jacket, shaggy fur, a velvet hoodie, batwing jumpers, a jumper round the
+  shoulders; pyjama shirts and a satin robe to the hips; and raincoats, rain
+  shells, rain ponchos and knitted ponchos, all to the hips, one of each in
+  **clear plastic** with its own tint to change. The top worn under one
   is part of it and has a colour of its own.
   **Bottoms** has 46 more pairs beside the first ones: loose floral shorts,
   tight high knit shorts with zigzags, jeans
@@ -6333,7 +6343,25 @@ A chooses, B closes):
   boots have a template of their own with the leg on it. Where the picture
   leaves the pink ground (a court shoe's opening, sandals) the foot or the
   sock shows. Both feet wear the same picture, mirrored.
-  **Shoes** has 45 more beside the first three: mesh runners, plain
+  **Dresses in two pieces**: eight short dresses, a nightdress, a playsuit and a
+  school outfit come as a top on the Tops page and a matching short skirt or
+  shorts on the Bottoms page (striped and corduroy shirt dresses, a black
+  sundress, a shimmering slip dress, one edged with cloth flowers and so on):
+  wear them together, or each with anything else. **Swimwear**: seven swimsuits
+  on the Tops page (wear them with *No bottoms*: they go on down between the
+  legs, in place of the underwear; over leggings like the leotard; tucked into
+  anything else), four swim tops with three swim bottoms (on the underwear page), and eight swimming
+  trunks. The Bottoms page also has kitchen, scrubs, field, uniform and
+  riding trousers, two canvas dungarees, 11 pyjama trousers and sleep shorts,
+  patchwork harem trousers, jeans with huge cut-outs and joggers with bright shapes.
+  **Bag** has a page of its own, 11 bags (or None): seven backpacks (two small
+  ones with a flap, a **clear** one with your things in it, cord, canvas,
+  hiking, school), a fringed bag, a quilted one on a chain, a big holdall on a
+  strap, and a clutch carried in the hand. They lie on whatever is worn, and go
+  with a belt, a bum bag or the satchel. The cloth, its second colour, the straps and the metal are
+  colours of their own.
+  **Shoes** has 49 more beside the first three: flat laced sandals, wrestling boots,
+  riding boots, fluffy mules, mesh runners, plain
   leather, two-tone, puffy, chunky and star trainers, canvas and leather
   high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,
   glitter platforms, T-strap sandals, flip-flops, strappy heels, and boots

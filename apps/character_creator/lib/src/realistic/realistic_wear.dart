@@ -41,6 +41,7 @@ const realisticWearPages = <RealisticWearPage>[
   (label: 'Neck', slot: PartSlot.neck, framing: Framing.neck),
   (label: 'Wrist', slot: PartSlot.wrists, framing: Framing.wrist),
   (label: 'Belt', slot: PartSlot.waist, framing: Framing.hips),
+  (label: 'Bag', slot: PartSlot.back, framing: Framing.torso),
   (label: 'Underwear', slot: PartSlot.underpants, framing: Framing.hips),
   (label: 'Bra', slot: PartSlot.bra, framing: Framing.torso),
 ];

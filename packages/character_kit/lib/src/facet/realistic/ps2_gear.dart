@@ -8,7 +8,7 @@ part of 'ps2_shape.dart';
 enum LowLinks { ball, curb, cable, cord, beads, spaced, ribbon }
 
 /// What hangs on it.
-enum LowPendant { none, tag, cross, bigCross, flower, drop, tail }
+enum LowPendant { none, tag, cross, bigCross, flower, orchid, drop, tail }
 
 /// One chain. Lengths are metres on the figure the clothes were drawn on.
 class LowChain {

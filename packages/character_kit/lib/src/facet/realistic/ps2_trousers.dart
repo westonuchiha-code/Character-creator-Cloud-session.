@@ -291,6 +291,7 @@ abstract final class LowLegCuts {
   );
   static const boxers = LowLegs(_boxers, hem: LowHem.cropped, end: 0.66);
   static const looseShorts = LowLegs(_boxers, hem: LowHem.cropped, end: 0.6);
+  static const boardShorts = LowLegs(_boxers, hem: LowHem.cropped, end: 0.485);
   static const hotShorts = LowLegs(_skinny, hem: LowHem.cropped, end: 0.69);
   static const cutoffs = LowLegs(_shorts, hem: LowHem.cropped, end: 0.655);
 }

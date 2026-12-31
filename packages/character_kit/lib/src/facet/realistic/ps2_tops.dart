@@ -47,6 +47,7 @@ class LowTop {
     this.tail = false,
     this.longUnder = false,
     this.suit = false,
+    this.swim = false,
     this.straight = false,
     this.gap = const [],
     this.hood = false,
@@ -81,6 +82,10 @@ class LowTop {
   /// A leotard: over close leggings or bare legs it goes on down between
   /// them; into anything else it is tucked.
   final bool suit;
+
+  /// A swimsuit ([suit] too): on bare legs it is worn alone, in place of
+  /// whatever underwear is chosen.
+  final bool swim;
 
   /// It falls straight to a hem as wide as the hips are there, not in at
   /// the waist and out again.
