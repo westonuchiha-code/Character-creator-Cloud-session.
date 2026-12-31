@@ -47,11 +47,11 @@ void main() {
           final p = m.root.all.firstWhere((p) => p.name == n).mesh!;
           for (var v = 0; v < p.vertexCount; v++) {
             expect(
-              p.uvs![v * 2] * finish.metres,
+              p.uvs[v * 2] * finish.metres,
               closeTo(p.positions[v * 3], 1e-3),
             );
             expect(
-              p.uvs![v * 2 + 1] * finish.metres,
+              p.uvs[v * 2 + 1] * finish.metres,
               closeTo(p.positions[v * 3 + 2], 1e-3),
             );
           }
