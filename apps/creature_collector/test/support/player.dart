@@ -232,6 +232,9 @@ class Fighter {
       return const Asked(use: true);
     }
     _pause = 0.35;
+    if (b.picking == Picking.monster || b.picking == Picking.item) {
+      return Asked(z: to > b.chosen ? 1 : -1);
+    }
     return to % 2 != b.chosen % 2
         ? Asked(x: to % 2 == 1 ? 1 : -1)
         : Asked(z: to > b.chosen ? 1 : -1);

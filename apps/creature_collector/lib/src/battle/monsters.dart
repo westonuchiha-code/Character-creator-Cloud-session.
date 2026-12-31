@@ -16,6 +16,7 @@ class Kind {
     required this.special,
     required this.learns,
     this.about = '',
+    this.catchable = 45,
   });
 
   /// Working names: the owner names them later.
@@ -30,6 +31,9 @@ class Kind {
   /// with them at five, his would win nearly every time.)
   final List<(int, String)> learns;
   final String about;
+
+  /// How easily it is caught, 3 to 255.
+  final int catchable;
 
   /// The four it knows at [level]: the newest.
   List<String> knows(int level) {

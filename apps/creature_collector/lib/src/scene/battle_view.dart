@@ -74,13 +74,51 @@ class _Beat {
   double _gone = 0;
 }
 
+/// A place for a fight: what is seen, what is solid, the middle of it.
+class Ground {
+  Ground(this.room, this.solids, this.middle, {this.air, this.look});
+  final Node room;
+  final Solids solids;
+  final (double, double) middle;
+
+  /// The scene whose sky and mist it has (null: a dark room).
+  final Scene? air;
+
+  /// Called for each picture: leaves out what the camera cannot see.
+  final void Function(Camera camera)? look;
+}
+
 class BattleView {
-  BattleView._(this._monsters, this._effects, Node room, Place place, this._mid)
-    : _solids = place.solids {
-    scene.root
-      ..add(room)
-      ..add(_effects.root);
+  BattleView._(this._monsters, this._effects, this._own) {
+    scene.root.add(_effects.root);
+    at(_own);
   }
+
+  /// Where the fight is: its own room, unless told otherwise.
+  final Ground _own;
+  Ground? _ground;
+  void at(Ground? ground) {
+    final g = ground ?? _own;
+    if (identical(g, _ground)) return;
+    if (_ground case final was?) scene.root.children.remove(was.room);
+    scene.root.add(g.room);
+    _ground = g;
+    _mid = g.middle;
+    _solids = g.solids;
+    shots = BattleCamera(_solids);
+    final air = g.air;
+    scene
+      ..sky = air?.sky ?? _dark
+      ..skyHorizon = air?.skyHorizon
+      ..fogColor = air?.fogColor ?? _dark
+      ..ambient = air?.ambient ?? _usual.ambient
+      ..sunColor = air?.sunColor ?? _usual.sunColor
+      ..fogNear = air?.fogNear ?? 200
+      ..fogFar = air?.fogFar ?? 400;
+  }
+
+  static const _dark = 0xFF07080A;
+  static final _usual = Scene();
 
   static const _effectNames = [
     'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', //
@@ -99,30 +137,36 @@ class BattleView {
     (double, double) spot = (0, 1.6),
   }) async {
     final blots = await imageFromBytes(await file(shadowFile));
-    final monsters = <String, MonsterView>{};
+    final monsters = <(Side, String), MonsterView>{};
     for (final k in kinds) {
-      final m = monsters[k] = await MonsterView.load(await file('$k.glb'));
-      m.root.add(shadowUnder(blots, m.size[0] * 1.6, m.size[2] * 1.3));
+      // (One for each side: two of a kind can meet.)
+      final bytes = await file('$k.glb');
+      for (final s in Side.values) {
+        final m = monsters[(s, k)] = await MonsterView.load(bytes);
+        m.root.add(shadowUnder(blots, m.size[0] * 1.6, m.size[2] * 1.3));
+      }
     }
     final bytes = await file('$place.glb');
     return BattleView._(
       monsters,
       await EffectsView.load(_effectNames, file),
-      await loadGltf(bytes, name: place),
-      Place.read(place, bytes),
-      spot,
+      Ground(
+        await loadGltf(bytes, name: place),
+        Place.read(place, bytes).solids,
+        spot,
+      ),
     );
   }
 
-  final Map<String, MonsterView> _monsters;
+  final Map<(Side, String), MonsterView> _monsters;
   final EffectsView _effects;
-  final scene = Scene(sky: 0xFF07080A, fogNear: 200, fogFar: 400);
+  final scene = Scene(sky: _dark, fogNear: 200, fogFar: 400);
   final camera = Camera(near: 0.05);
 
   /// The middle of the fight in the place, and what is solid there.
-  final (double, double) _mid;
-  final Solids _solids;
-  late final shots = BattleCamera(_solids);
+  late (double, double) _mid;
+  late Solids _solids;
+  late BattleCamera shots;
 
   /// The picture's shape and the boxes that stand on it.
   void frame(double aspect, List<Part> boxes) => shots.frame(aspect, boxes);
@@ -155,7 +199,7 @@ class BattleView {
     _beats.clear();
     battle = b;
     for (final s in Side.values) {
-      _of[s] = _monsters[b.monster(s).kindId]!;
+      _of[s] = _monsters[(s, b.monster(s).kindId)]!;
     }
     _place();
     for (final s in Side.values) {
@@ -171,6 +215,23 @@ class BattleView {
     }
     shots.begin(_body(Side.mine), _body(Side.theirs));
     _look();
+  }
+
+  /// Whoever is in the fight now for [s] comes in place of the last.
+  void _send(Side s) {
+    final was = _of[s]!..letGo();
+    scene.root.children.remove(was.root);
+    final m = _of[s] = _monsters[(s, battle.monster(s).kindId)]!;
+    _place();
+    scene.root.add(m.root);
+    Side.values.forEach(_home);
+    m
+      ..play('battleIdle', fade: 0)
+      ..advance(0)
+      ..cling(_effects);
+    hp[s] = battle.monster(s).hp.toDouble();
+    _status[s] = battle.monster(s).status;
+    shots.begin(_body(Side.mine), _body(Side.theirs));
   }
 
   void _place() {
@@ -271,7 +332,30 @@ class BattleView {
             },
           );
           told(battle, h).forEach(tell);
-        case Missed() || NoUse() || Held():
+        case Fled():
+          if (h.away) {
+            _wait(0.25, start: () => _of[h.side]!.play('run', fade: 0.08));
+          }
+          told(battle, h).forEach(tell);
+        case Thrown():
+          // (How the throw looks is still to be settled.)
+          _wait(0.4 + 0.45 * h.shakes, start: () => _say('...'));
+          if (h.kept) {
+            _wait(
+              0,
+              start: () {
+                final m = _of[h.side]!..letGo();
+                scene.root.children.remove(m.root);
+              },
+            );
+          }
+          told(battle, h).forEach(tell);
+        case Sent():
+          final lines = told(battle, h);
+          if (lines.length > 1) tell(lines.first);
+          _wait(0, start: () => _send(h.side));
+          tell(lines.last);
+        case Missed() || NoUse() || Held() || Given():
           told(battle, h).forEach(tell);
       }
     }
@@ -452,5 +536,6 @@ class BattleView {
       ..yaw = p.yaw
       ..pitch = p.pitch
       ..fov = p.fov;
+    _ground?.look?.call(camera);
   }
 }

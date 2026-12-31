@@ -29,8 +29,16 @@ speaks.
 6. The rival's fight on your way out of the lab, and the end. **Done.** Win or
    lose the opening goes on; then it starts over from the names.
 
-Later, not now: tall grass and catching, levels and evolving, other Wardens,
-the gym, bag, shop, healing, storage, journal, saving.
+7. Tall grass, wild fights, catching. **Plays**, with the three partners as
+   stand-ins for what lives there (`battle/wild.dart`: one row an area). The
+   fight is where you stand, the grass trodden down round it
+   (`WorldView.ground`). Fight, Team, Bag, Run; potions; six with you, more to
+   storage; all down, you wake at home, rested. Not reached by playing yet: the
+   opening still ends after the rival, and nothing gives you balls. How the
+   throw looks is still to be settled (now three dots in the text box).
+
+Later, not now: levels and evolving, other Wardens,
+the gym, shop, healing, storage, journal, saving.
 
 ## How it is put together
 - `lib/src/battle`: the rules, no pictures. A new type matchup, move or

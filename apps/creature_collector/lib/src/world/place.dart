@@ -63,6 +63,7 @@ class Place {
     this.things,
     this.spots,
     this.waters,
+    this.tall,
     this.extras,
   );
 
@@ -72,6 +73,7 @@ class Place {
     final things = <Thing>[];
     final spots = <Spot>[];
     final waters = <List<(double, double)>>[];
+    final tall = <(double, double, double)>[];
     final outdoor = glb.extras['outdoor'] == true;
     void walk(int node, List<double>? box) {
       final name = glb.nameOf(node), e = glb.extrasOf(node);
@@ -170,6 +172,11 @@ class Place {
           }
           return;
         }
+        if (object is String && object.startsWith('ntdGrass')) {
+          final (x, _, z) = glb.positionOf(node);
+          // (Its footprint is in half metres.)
+          tall.add((x, z, ((e['footprint']! as List)[0]! as num) / 4));
+        }
         final own = e['solids'];
         if (own is List || e['walkThrough'] == true) {
           final m = glb.worldMatrices[node];
@@ -259,7 +266,7 @@ class Place {
     for (final n in glb.roots) {
       walk(n, null);
     }
-    return Place._(id, solids, things, spots, waters, glb.extras);
+    return Place._(id, solids, things, spots, waters, tall, glb.extras);
   }
 
   static List<(double, double)> _round(List<Object?> l) => [
@@ -277,6 +284,27 @@ class Place {
   final Json extras;
 
   bool get outdoor => extras['outdoor'] == true;
+
+  /// The patches of tall grass: the middle of each, and how far it goes.
+  final List<(double, double, double)> tall;
+
+  bool inGrass(double x, double z) =>
+      tall.any((g) => (x - g.$1).abs() <= g.$3 && (z - g.$2).abs() <= g.$3);
+
+  /// Where near ([x], [z]) there is room for a fight.
+  (double, double) roomBy(double x, double z) {
+    for (var far = 0.0; far < 7; far += 0.7) {
+      for (var i = 0; i < (far == 0 ? 1 : 12); i++) {
+        final a = i * math.pi / 6;
+        final px = x + math.cos(a) * far, pz = z + math.sin(a) * far;
+        final y = solids.floorBelow(px, pz, 3)?.y;
+        if (y == null || deep(px, y, pz)) continue;
+        final (ox, oz) = solids.pushOut(px, pz, 1.7, y + 0.3, y + 1.6);
+        if ((ox - px).abs() + (oz - pz).abs() < 1e-6) return (px, pz);
+      }
+    }
+    return (x, z);
+  }
 
   /// Whether ground at ([x], [y], [z]) is under water too deep to wade.
   bool deep(double x, double y, double z) {

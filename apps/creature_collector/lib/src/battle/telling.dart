@@ -7,7 +7,7 @@ import 'moves.dart';
 /// How the text box names [side]'s monster.
 String nameOf(Battle b, Side side) => side == Side.mine
     ? b.monster(side).name
-    : 'The other ${b.monster(side).name}';
+    : '${b.wild ? 'The wild' : 'The other'} ${b.monster(side).name}';
 
 /// What the text box says of [h], line by line (empty: it shows by itself).
 List<String> told(Battle b, Happening h) {
@@ -62,6 +62,27 @@ List<String> told(Battle b, Happening h) {
       return [h.status == Status.frozen ? '$who thawed!' : '$who woke up!'];
     case Fainted():
       return ['$who fainted!'];
+    case Fled():
+      return [h.away ? 'Got away safely!' : "Can't get away!"];
+    case Thrown():
+      return [
+        if (h.kept)
+          'Got it! ${b.monster(h.side).name} was caught!'
+        else
+          switch (h.shakes) {
+            0 => 'The ball missed it!',
+            1 => 'It broke right out!',
+            2 => 'It looked caught, and then it broke out!',
+            _ => 'So close! It broke out!',
+          },
+      ];
+    case Given():
+      return ['Used the ${h.item.name}.'];
+    case Sent():
+      return [
+        if (h.back.up) 'Come back, ${h.back.name}!',
+        'Go, ${h.out.name}!',
+      ];
   }
 }
 

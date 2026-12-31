@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'monsters.dart';
 import 'moves.dart';
+import 'team.dart';
 import 'types.dart';
 
 enum Side {
@@ -88,6 +89,33 @@ class Fainted extends Happening {
   const Fainted(super.side);
 }
 
+/// Tried to get away.
+class Fled extends Happening {
+  const Fled(super.side, {required this.away});
+  final bool away;
+}
+
+/// A ball thrown at [side]'s monster: how often it shook, and whether that
+/// one is yours now.
+class Thrown extends Happening {
+  const Thrown(super.side, this.item, this.shakes, {required this.kept});
+  final Item item;
+  final int shakes;
+  final bool kept;
+}
+
+/// Something out of the bag for [side]'s monster.
+class Given extends Happening {
+  const Given(super.side, this.item);
+  final Item item;
+}
+
+/// Another of [side]'s in its place.
+class Sent extends Happening {
+  const Sent(super.side, this.back, this.out);
+  final Monster back, out;
+}
+
 class _Fighter {
   _Fighter(this.monster);
   final Monster monster;
@@ -114,13 +142,91 @@ class _Fighter {
 }
 
 class Battle {
-  Battle(Monster mine, Monster theirs, {int? seed})
-    : _r = Random(seed),
-      _f = {Side.mine: _Fighter(mine), Side.theirs: _Fighter(theirs)};
+  Battle(
+    Monster mine,
+    Monster theirs, {
+    int? seed,
+    this.wild = false,
+    this.team = const [],
+  }) : _r = Random(seed),
+       _f = {Side.mine: _Fighter(mine), Side.theirs: _Fighter(theirs)};
 
   final Random _r;
   final Map<Side, _Fighter> _f;
   int turns = 0;
+
+  /// No Warden's: it can be caught, and you can run from it.
+  final bool wild;
+
+  /// All you have with you.
+  final List<Monster> team;
+
+  /// Yours is down and you have another: [send] it, before anything else.
+  bool get mustSend => !over && !monster(Side.mine).up;
+
+  /// Got away; caught.
+  bool fled = false, caught = false;
+  int _runs = 0;
+
+  /// Runs for it: sure if yours is the faster, else likelier each time.
+  List<Happening> flee() {
+    assert(wild && !over && !mustSend);
+    final a = _f[Side.mine]!.now(Stat.speed);
+    final b = max(1, _f[Side.theirs]!.now(Stat.speed) ~/ 4);
+    fled = a >= b * 4 || _r.nextInt(256) < a * 32 ~/ b + 30 * _runs++;
+    return _theirGo([Fled(Side.mine, away: fled)]);
+  }
+
+  /// A ball at the wild one.
+  List<Happening> throwBall(Item item) {
+    assert(wild && !over && !mustSend);
+    final ball = item.ball!, m = monster(Side.theirs);
+    final held = m.status == Status.asleep || m.status == Status.frozen;
+    final eases = m.status == null ? 0 : (held ? 25 : 12);
+    final full = min(255, m.maxHp * 255 ~/ ball.hold ~/ max(1, m.hp ~/ 4));
+    final n = _r.nextInt(ball.most + 1) - eases;
+    caught = n < 0 || n <= m.kind.catchable && _r.nextInt(256) <= full;
+    final near =
+        m.kind.catchable * 100 ~/ ball.most * full ~/ 255 +
+        (m.status == null ? 0 : (held ? 10 : 5));
+    return _theirGo([
+      Thrown(
+        Side.theirs,
+        item,
+        caught || near >= 70 ? 3 : (near < 10 ? 0 : (near < 30 ? 1 : 2)),
+        kept: caught,
+      ),
+    ]);
+  }
+
+  /// A potion for [m], in the fight or not.
+  List<Happening> give(Item item, Monster m) {
+    assert(!over && !mustSend && m.up);
+    final by = min(item.heals, m.maxHp - m.hp);
+    m.hp += by;
+    return _theirGo([
+      Given(Side.mine, item),
+      if (identical(m, monster(Side.mine))) Healed(Side.mine, by, m.hp),
+    ]);
+  }
+
+  /// [m] in place of yours. It takes your go, but not if yours is down.
+  List<Happening> send(Monster m) {
+    assert(!over && m.up && !identical(m, monster(Side.mine)));
+    final down = mustSend, back = monster(Side.mine);
+    _f[Side.mine] = _Fighter(m);
+    final out = <Happening>[Sent(Side.mine, back, m)];
+    return down ? out : _theirGo(out);
+  }
+
+  /// You have had yours: theirs acts.
+  List<Happening> _theirGo(List<Happening> out) {
+    turns++;
+    if (over) return out;
+    _act(Side.theirs, theirChoice(), out);
+    if (!over && monster(Side.mine).up) _suffer(Side.theirs, out);
+    return out;
+  }
 
   Monster monster(Side s) => _f[s]!.monster;
   int step(Side s, Stat stat) => _f[s]!.steps[stat]!;
@@ -128,7 +234,7 @@ class Battle {
   /// Who won (null: it goes on). Both down in one go: the one that fell
   /// second.
   Side? won;
-  bool get over => won != null;
+  bool get over => won != null || fled || caught;
 
   bool _out(int chance) => chance >= 100 || _r.nextInt(100) < chance;
 
@@ -143,10 +249,11 @@ class Battle {
 
   /// What the other Warden has its monster do: half the time something
   /// that hurts, half the time one of the rest (as the old game's, whose
-  /// two first moves were one of each).
+  /// two first moves were one of each). A wild one does any of them.
   int? theirChoice() {
     final u = usable(Side.theirs);
     if (u.isEmpty) return null;
+    if (wild) return u[_r.nextInt(u.length)];
     final m = monster(Side.theirs);
     final hurts = [
       for (final i in u)
@@ -167,7 +274,7 @@ class Battle {
 
   /// One turn: [mine] is the move picked (null: none is left to use).
   List<Happening> turn(int? mine, {int? theirs}) {
-    assert(!over);
+    assert(!over && !mustSend);
     turns++;
     final out = <Happening>[];
     final picks = {Side.mine: mine, Side.theirs: theirs ?? theirChoice()};
@@ -181,9 +288,9 @@ class Battle {
         ? (sa > sb ? Side.mine : Side.theirs)
         : (_r.nextBool() ? Side.mine : Side.theirs);
     for (final s in [first, first.other]) {
-      if (over) break;
+      if (over || mustSend) break;
       _act(s, picks[s], out);
-      if (!over) _suffer(s, out);
+      if (!over && !mustSend) _suffer(s, out);
     }
     return out;
   }
@@ -221,7 +328,7 @@ class Battle {
     );
     if (!m.up) {
       out.add(Fainted(s));
-      won ??= s.other;
+      if (s == Side.theirs || !team.any((m) => m.up)) won ??= s.other;
     }
   }
 

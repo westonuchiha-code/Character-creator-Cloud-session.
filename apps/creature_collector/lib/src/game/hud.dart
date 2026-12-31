@@ -13,6 +13,7 @@ import '../exports/glb.dart' show Json;
 import '../battle/battle.dart';
 import '../battle/moves.dart';
 import '../scene/battle_camera.dart' show Part;
+import '../battle/team.dart';
 import '../world/boxes.dart';
 import '../world/clock.dart';
 import 'battle_play.dart';
@@ -175,6 +176,36 @@ class Hud {
       ], wide: frame.width - 20 * dot);
       return;
     }
+    final list = play.picking;
+    if (list == Picking.monster || list == Picking.item) {
+      _write(c, at, dot, [
+        (
+          list == Picking.item
+              ? items[play.bag[play.chosen]]!.about
+              : 'Send out which one?',
+          _ink,
+        ),
+      ], wide: frame.width - 20 * dot);
+      _list(c, size, frame, dot, play, time);
+      return;
+    }
+    if (list == Picking.what) {
+      final name = v.battle.monster(Side.mine).name;
+      _write(c, at, dot, [
+        ('What will $name do?', _ink),
+      ], wide: frame.width / 2 - 16 * dot);
+      final left = whole(frame.left + frame.width / 2);
+      final wide = whole((frame.right - left - 6 * dot) / 2);
+      for (final (i, w) in BattlePlay.whats.indexed) {
+        final p = Offset(left + (i % 2) * wide, at.dy + (i ~/ 2) * _line * dot);
+        _choices.add(Rect.fromLTWH(p.dx, p.dy, wide, _line * dot));
+        _write(c, p + Offset(13 * dot, 0), dot, [(w, _ink)]);
+        if (i == play.chosen) {
+          _hand(c, p + Offset(11 * dot, whole(_line / 2 * dot)), dot, time);
+        }
+      }
+      return;
+    }
     final m = v.battle.monster(Side.mine);
     final col = whole((frame.width - 20 * dot - 76 * dot) / 2);
     for (final (i, id) in m.moveIds.indexed) {
@@ -198,6 +229,66 @@ class Hud {
     _write(c, side + Offset(0, _line * dot), dot, [
       ('${m.left[play.chosen]}/${move.uses}', _ink),
     ]);
+  }
+
+  /// Your monsters, or what is in the bag, above the words.
+  void _list(
+    Canvas c,
+    Size size,
+    Rect frame,
+    double dot,
+    BattlePlay play,
+    double time,
+  ) {
+    const most = 6;
+    final n = play.count, rows = math.min(n, most);
+    final from = math.min(
+      math.max(0, play.chosen - most + 1),
+      math.max(0, n - most),
+    );
+    final high = (_line * rows + 14) * dot, wide = 176.0 * dot;
+    final r = Rect.fromLTWH(
+      frame.right - wide,
+      frame.top - high - 2 * dot,
+      wide,
+      high,
+    );
+    _pieces['window']!.drawOver(c, r, dot);
+    // (A tap picks by its place in the whole list.)
+    for (var i = 0; i < from; i++) {
+      _choices.add(Rect.zero);
+    }
+    for (var i = from; i < from + rows; i++) {
+      final p = Offset(
+        r.left + 7 * dot,
+        r.top + (6 + (i - from) * _line) * dot,
+      );
+      _choices.add(Rect.fromLTWH(p.dx, p.dy, wide - 14 * dot, _line * dot));
+      final String what, much;
+      var ink = _ink;
+      if (play.picking == Picking.item) {
+        final id = play.bag[i];
+        what = items[id]!.name;
+        much = 'x${play.team!.bag[id]}';
+      } else {
+        final m = play.team!.mine[i];
+        what = '${m.name} L${m.level}';
+        much = '${m.hp}/${m.maxHp}';
+        if (!m.up) ink = _dull;
+      }
+      _write(c, p + Offset(13 * dot, 0), dot, [(what, ink)]);
+      _write(c, Offset(r.right - 8 * dot - _wide(much, dot), p.dy), dot, [
+        (much, ink),
+      ]);
+      if (i == play.chosen) {
+        _hand(
+          c,
+          p + Offset(11 * dot, (_line / 2).roundToDouble() * dot),
+          dot,
+          time,
+        );
+      }
+    }
   }
 
   static const _dull = Color(0xFF8890B8);

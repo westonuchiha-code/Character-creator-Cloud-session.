@@ -50,7 +50,11 @@ const rivalSendsOut = [
   '{rival} wants to fight!',
   '{rival} sends out {theirs}!',
 ];
-const youSendOut = 'Go, {mine}!';
+const wildComes = ['A wild {wild} appeared!'];
+const youSendOut = 'Go, {out}!';
+const allDown = ['{you} has no monster left to fight with!'];
+const backHome = ['Home again. Your monsters are well rested.'];
+const toStorage = ['Six are with you already. {wild} went to storage.'];
 const youWon = ['You beat {rival}!'];
 const youLost = ['{rival} won the fight.'];
 const rivalLost = ['{rival}: What? No way! I picked the wrong one!'];

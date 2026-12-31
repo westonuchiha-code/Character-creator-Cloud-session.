@@ -1,6 +1,7 @@
 // Films the stand-in player: raw pictures for ffmpeg, and a PNG at each
 // second named in STILL. --dart-define=SCENE=bedroom FROM=0 FOR=20
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:creature_collector/src/battle/battle.dart';
@@ -67,6 +68,10 @@ final scenes = <String, List<Do> Function()>{
   // On the way out your rival's fight, and the end.
   for (final k in partners)
     'rival-$k': () => [Go(0, 1.6), Go(0, 3), Read(), Rest(1000)],
+  // Into the tall grass until something comes out.
+  'wild': () => [
+    for (var i = 0; i < 8; i++) ...[Go(-6, -24), Go(-10, -30)],
+  ],
   // Picking a partner, and out with it.
   for (final (i, k) in partners.indexed)
     'partner-$k': () => [
@@ -154,7 +159,7 @@ void main() {
     view.world.clock.set(hour, 0);
     final s = Session(
       view,
-      scene.startsWith('rival')
+      scene.startsWith('rival') || scene == 'wild'
           ? await BattleView.load(exported, partners)
           : null,
     );
@@ -205,6 +210,22 @@ void main() {
         ..goTo('lab_inside', 'start_0')
         ..you.z = 0.6
         ..picked(mine);
+    }
+    if (scene == 'wild') {
+      s.seed = seed;
+      view.world
+        ..story.you = 'Nico'
+        ..story.momCalled = true
+        ..goTo('lab_inside', 'start_0')
+        ..picked('waterCrab')
+        ..story.won = true
+        ..luck = math.Random(seed)
+        ..team.put('ball', 5)
+        ..team.put('potion', 2)
+        ..goTo('town', 'lab_door_out')
+        ..you.x = -1
+        ..you.z = -16;
+      view.world.follower!.through(view.world.you);
     }
     if (scene == 'town') {
       view.world

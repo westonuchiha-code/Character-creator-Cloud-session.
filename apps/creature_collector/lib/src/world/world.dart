@@ -4,7 +4,10 @@ library;
 
 import 'dart:math' as math;
 
+import '../battle/battle.dart';
 import '../battle/monsters.dart';
+import '../battle/team.dart';
+import '../battle/wild.dart';
 import 'boxes.dart';
 import 'clock.dart';
 import 'people.dart';
@@ -41,6 +44,9 @@ class Wish {
   final bool run, use, back, up, down, left, right;
 }
 
+/// A fight that is to be: yours, theirs, and whether theirs is a wild one.
+typedef Meeting = ({Monster mine, Monster theirs, bool wild});
+
 class World {
   World(this.places, {GameClock? clock, this.walks = 1.5, this.runs = 3.6})
     : clock = clock ?? GameClock() {
@@ -50,6 +56,7 @@ class World {
   /// Everything as it is at the very start.
   void _arrange() {
     story = Story();
+    team = Team();
     follower = rivalsOwn = null;
     people.clear();
     _stand('home_bedroom', 'start_0');
@@ -72,16 +79,62 @@ class World {
   /// Your rival's behind them.
   Follower? rivalsOwn;
 
-  /// The fight that is on: your monster and theirs (null: none). Whoever
-  /// shows it says how it ended with [fought].
-  (String, String)? fight;
+  /// What you have with you.
+  var team = Team();
 
-  void fought({required bool won}) {
-    story.won = won;
+  /// The luck of what comes out of the grass.
+  var luck = math.Random();
+
+  /// The fight that is on (null: none). Whoever shows it says how it ended
+  /// with [fought].
+  Meeting? fight;
+
+  void fought(Battle b) {
     fight = null;
-    _dark = false;
     black = 1;
+    _dark = false;
+    if (!b.wild) {
+      story.won = b.won == Side.mine;
+      team.rest();
+      return;
+    }
+    if (b.caught) {
+      final m = b.monster(Side.theirs);
+      if (!team.add(m)) {
+        say([for (final l in toStorage) l.replaceAll('{wild}', m.name)]);
+      }
+    } else if (b.won == Side.theirs) {
+      team.rest();
+      _stand('home_downstairs', 'start_1');
+      follower?.through(you);
+      _say(backHome);
+    }
   }
+
+  /// Metres gone through tall grass since the last look for something.
+  double _inGrass = 0;
+
+  /// Every step through tall grass something may come out.
+  bool _grass(double gone) {
+    final area = areas[place.id];
+    if (area == null || team.first == null) return false;
+    if (!wildAt(you.x, you.z)) return false;
+    _inGrass += gone;
+    if (_inGrass < 1) return false;
+    _inGrass -= 1;
+    final m = area.step(luck);
+    if (m == null) return false;
+    you.speed = 0;
+    _darken(0.35);
+    _do(() => fight = (mine: team.first!, theirs: m, wild: true));
+    _acts.add((dt) => fight == null);
+    return true;
+  }
+
+  /// Whether wild ones live at ([x], [z]): in the tall grass out of town,
+  /// not in a tuft between the houses.
+  bool wildAt(double x, double z) => _outside(x, z) && place.inGrass(x, z);
+  static bool _outside(double x, double z) => z < -12 || x < -44;
 
   Leader get _lead => (x: you.x, y: you.y, z: you.z, speed: you.speed);
 
@@ -222,10 +275,13 @@ class World {
       final t = place.before(you.x, you.y, you.z, you.facing, _says);
       if (t != null) return _look(t);
     }
+    final (x, z) = (you.x, you.z);
     you.advance(dt, w.x, w.z, run: w.run);
     _apart();
+    final dx = you.x - x, dz = you.z - z;
     follower?.advance(dt, _lead);
     if (_edge() || _challenge()) return;
+    if (_grass(math.sqrt(dx * dx + dz * dz))) return;
     _doors();
   }
 
@@ -356,7 +412,13 @@ class World {
     _do(() => _watched = null);
     _say([rivalStops.last]);
     _darken(0.5);
-    _do(() => fight = (story.partner!, story.rivals!));
+    _do(
+      () => fight = (
+        mine: team.first!,
+        theirs: Monster(story.rivals!, 5),
+        wild: false,
+      ),
+    );
     _acts.add((dt) => fight == null);
     _do(() => say(story.won! ? rivalLost : rivalWon));
     _say(rivalLeaves);
@@ -387,6 +449,7 @@ class World {
       ..offered = true
       ..partner = mine
       ..rivals = his;
+    team = Team()..add(Monster(mine, 5));
     follower = Follower(mine, you.x, you.y, you.z, you.facing)..hidden = true;
     rivalsOwn = Follower(his, t.x, t.top, t.z, 0);
     r
@@ -444,6 +507,7 @@ class World {
     final at = stand(kind), to = stand(his);
     say(['You got the ${kinds[kind]!.name}!']);
     story.partner = kind;
+    team.add(Monster(kind, 5));
     follower = Follower(kind, at.x, at.y, at.z, 0);
     _acts.add((dt) => r.turnTo(to.x, to.z, dt));
     _say(rivalPicks);

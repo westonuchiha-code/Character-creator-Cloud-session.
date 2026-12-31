@@ -13,6 +13,7 @@ import '../world/place.dart';
 import '../world/things.dart' show partnerSpot;
 import '../world/world.dart';
 import 'effects_view.dart';
+import 'battle_view.dart' show Ground;
 import 'monster_view.dart';
 import 'person_view.dart';
 import 'shadow.dart';
@@ -131,7 +132,12 @@ class WorldView {
     _ring();
     _follow(dt);
     _lights();
-    _seen();
+    _seen(camera, [
+      Vector3(p.x, p.y + 1.6, p.z),
+      Vector3(p.x, p.y + 0.4, p.z),
+      Vector3(p.x - 3, p.y + 1, p.z),
+      Vector3(p.x + 3, p.y + 1, p.z),
+    ]);
     _effects.advance(dt, camera);
   }
 
@@ -302,18 +308,13 @@ class WorldView {
   }
 
   /// Out of doors only what the camera can see is drawn.
-  void _seen() {
+  /// ([round]: what nothing may stand before. [clear]: where no tall grass
+  /// is, nor between there and the camera.)
+  void _seen(Camera camera, List<Vector3> round, {(double, double)? clear}) {
     if (!_shown!.outdoor) return;
     final up = math.tan(camera.fov * math.pi / 360), across = up * aspect;
     final cy = math.cos(camera.yaw), sy = math.sin(camera.yaw);
     final cp = math.cos(camera.pitch), sp = math.sin(camera.pitch);
-    final p = world.you;
-    final round = [
-      Vector3(p.x, p.y + 1.6, p.z),
-      Vector3(p.x, p.y + 0.4, p.z),
-      Vector3(p.x - 3, p.y + 1, p.z),
-      Vector3(p.x + 3, p.y + 1, p.z),
-    ];
     for (final piece in _piecesOf(_shown!.id)) {
       final reach = piece.reach;
       if (reach == 0) continue;
@@ -326,9 +327,34 @@ class WorldView {
           x.abs() < far * across + reach * math.sqrt(1 + across * across) &&
           y.abs() < far * up + reach * math.sqrt(1 + up * up) &&
           // Nor what stands between it and you, or right beside that.
-          !(piece.stands &&
+          !(clear != null && piece.grass && piece.by(clear) < _clearing) &&
+          !((piece.stands || clear != null && piece.grass) &&
               round.any((to) => piece.crosses(camera.position, to)));
     }
+  }
+
+  /// How far round a fight the grass is trodden down.
+  static const _clearing = 4.6;
+
+  /// Where you are, as the ground for a fight.
+  Ground ground() {
+    final p = world.you, place = _shown!;
+    final (x, z) = place.roomBy(p.x, p.z);
+    final y = place.solids.floorBelow(x, z, p.y + 1)?.y ?? p.y;
+    return Ground(
+      _rooms[place.id]!,
+      place.solids,
+      (x, z),
+      air: scene,
+      look: (camera) => _seen(
+        camera,
+        [
+          for (final (dx, dz) in const [(0.0, 0.0), (0.9, 0.7), (-0.9, -0.7)])
+            Vector3(x + dx, y + 0.3, z + dz),
+        ],
+        clear: (x, z),
+      ),
+    );
   }
 
   /// Triangles drawn just now.
@@ -428,9 +454,21 @@ class _Piece {
   _Piece(this.node, this.low, this.high)
     : middle = (low + high) * 0.5,
       reach = (high - low).length / 2,
-      stands = node.name.startsWith(RegExp('building|obj|lining'));
+      // (You wade in the lower grass; only what is over your head goes.)
+      stands = node.name.startsWith(
+        RegExp('building|obj_(?!ntdGrass(Knee|Deep))|lining'),
+      ),
+      grass = node.name.startsWith('obj_ntdGrass');
+
+  /// How far it is from there, on the ground.
+  double by((double, double) at) {
+    final dx = middle.x - at.$1, dz = middle.z - at.$2;
+    return math.sqrt(dx * dx + dz * dz);
+  }
+
   final Node node;
   final Vector3 low, high, middle;
+  final bool grass;
   final double reach;
 
   /// It stands on the ground (and is not the ground).

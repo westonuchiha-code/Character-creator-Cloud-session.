@@ -8,7 +8,6 @@ import 'dart:ui' show Size;
 import 'package:engine3d/engine3d.dart' show Camera, Scene;
 
 import '../battle/battle.dart';
-import '../battle/monsters.dart';
 import '../scene/battle_camera.dart' show Part;
 import '../scene/battle_view.dart';
 import '../scene/world_view.dart';
@@ -47,22 +46,37 @@ class Session {
 
   List<Part> Function() _boxes = () => const [];
 
-  void _fight(String mine, String theirs) {
-    final a = arena!..frame(view.aspect, _boxes());
+  void _fight(Meeting f) {
+    final a = arena!
+      ..at(f.wild ? view.ground() : null)
+      ..frame(view.aspect, _boxes());
     _gone = 0;
     battle = BattlePlay(
       a,
-      Battle(Monster(mine, 5), Monster(theirs, 5)),
+      Battle(
+        f.mine,
+        f.theirs,
+        wild: f.wild,
+        team: f.wild ? world.team.mine : const [],
+        seed: seed,
+      ),
+      team: f.wild ? world.team : null,
       opening: [
-        for (final l in rivalSendsOut) world.named(l),
-        world.named(youSendOut),
+        for (final l in f.wild ? wildComes : rivalSendsOut)
+          world.named(l).replaceAll('{wild}', f.theirs.name),
+        world.named(youSendOut).replaceAll('{out}', f.mine.name),
       ],
-      closing: (won) => [
-        for (final l in won ? youWon : youLost) world.named(l),
+      closing: (b) => [
+        if (!f.wild)
+          for (final l in b.won == Side.mine ? youWon : youLost) world.named(l),
+        if (f.wild && b.won == Side.theirs)
+          for (final l in allDown) world.named(l),
       ],
     );
   }
 
+  /// The same luck in every fight (null: new luck each time).
+  int? seed;
   double time = 0;
   Asked _was = const Asked(use: true, back: true);
 
@@ -103,13 +117,13 @@ class Session {
     if (battle case final b?) {
       b.advance(dt, wish, sideways: right ? 1 : (left ? -1 : 0));
       if (world.fight != null && b.done && (_gone += dt / 0.5) >= 1) {
-        world.fought(won: b.battle.won == Side.mine);
+        world.fought(b.battle);
         battle = null;
       }
       return;
     }
     world.advance(dt, wish);
-    if (world.fight case (final mine, final theirs)?) _fight(mine, theirs);
+    if (world.fight case final f?) _fight(f);
     view.advance(dt);
   }
 }
