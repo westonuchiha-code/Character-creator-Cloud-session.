@@ -1098,7 +1098,7 @@ class Renderer {
       my += (y0 + y1) * c;
     }
     if (area.abs() < 1e-7) return 0; // (Touching along an edge.)
-    if (area.abs() < 0.002) return _tie;
+    if (area.abs() < 1e-5) return _tie;
     final sure = area.abs() < 0.04 ? 1 : 2;
     mx /= 3 * area;
     my /= 3 * area;
@@ -1110,10 +1110,11 @@ class Renderer {
       // (A part's bias puts it on what it lies on; it must not say more
       // than the eye does.)
       if ((da - db) * (da + ba - db - bb) < 0) return _tie;
+      final hair = _slackOf(a, b);
       for (var k = 0; k < count; k++) {
         final x = src[k * 2], y = src[k * 2 + 1];
         final d = _depthAt(a, x, y) - ba - _depthAt(b, x, y) + bb;
-        if (d * (da - db) < 0) return _tie;
+        if (da > db ? d < -hair : d > hair) return _tie;
       }
     }
     if ((da - db).abs() <= _slackOf(a, b)) {
