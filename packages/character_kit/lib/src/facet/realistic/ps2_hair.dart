@@ -1125,188 +1125,411 @@ extension Ps2Hair on Ps2Model {
     wide += 0.031 * z;
     ahead += 0.012 * z;
     behind += 0.03 * z;
+    // (Every piece faces away from the middle of the head.)
+    final mid = c((0, f.chinY + 0.5 * k, f.headZ));
+    double tab(List<double> t, double x) {
+      if (x <= t[0]) return t[1];
+      for (var i = 2; i < t.length; i += 2) {
+        if (x <= t[i]) {
+          return _lerp(t[i - 1], t[i + 1], (x - t[i - 2]) / (t[i] - t[i - 2]));
+        }
+      }
+      return t.last;
+    }
+
+    V3 mix(V3 a, V3 b, double t) =>
+        (_lerp(a.$1, b.$1, t), _lerp(a.$2, b.$2, t), _lerp(a.$3, b.$3, t));
     // A place on it: [d] round, [h] up; its share of the width and of the
-    // depth ahead and behind; how far its front stands out as a snout (a
-    // wedge) or a brow (round).
+    // depth ahead and behind; how far its front stands out: flat across
+    // the middle, straight back from there to the cheeks.
     V3 at(
       double d,
       double h,
       double w,
       double a,
       double b, [
-      double snout = 0,
-      double brow = 0,
+      double out = 0,
+      double shift = 0,
     ]) {
       final r = d * math.pi / 180;
       final x = math.sin(r), y = math.cos(r);
       final q = math
           .pow(math.pow(x.abs(), 2.3) + math.pow(y.abs(), 2.3), 1 / 2.3)
           .toDouble();
-      final wedge = math.pow(math.max(0.0, 1 - d.abs() / 72), 1.2);
+      final wedge = ((75 - d.abs()) / 60).clamp(0.0, 1.0);
       return (
         d.abs() == 180 ? 0 : x / q * wide * w,
         f.chinY + h * k,
         f.headZ +
             y / q * (y > 0 ? ahead * a : behind * b) +
-            (snout * wedge + brow * rSmooth(62, 8, d.abs())) * z,
+            (out * wedge + shift) * z,
       );
     }
 
-    // Round it: close columns over the eyes' port and the snout.
-    const degs = <double>[
-      -180, -158, -135, -110, -85, -62, -48, -24, 0, //
-      24, 48, 62, 85, 110, 135, 158, 180,
-    ];
-    final grid = <List<int>>[], rowP = <double>[];
-    void ring(V3 Function(double d) p) {
-      final row = [for (final d in degs.take(degs.length - 1)) c(p(d))];
-      grid.add(row..add(row.first));
-      rowP.add(grid.length - 1);
+    // A piece of its own: its corners are no other piece's, so the edge
+    // between two pieces is a hard crease.
+    PSheet piece(
+      String name,
+      PRect rect,
+      List<List<V3>> points,
+      List<double> colP,
+      List<double> rowP, {
+      bool ring = false,
+      List<double>? us,
+    }) {
+      final ids = <V3, int>{};
+      final grid = [
+        for (final row in points)
+          [
+            for (final p in row) ids.putIfAbsent(p, () => c(p)),
+            if (ring) ids[row.first]!,
+          ],
+      ];
+      return _sheet(
+        name,
+        rect,
+        grid,
+        colP: colP,
+        rowP: rowP,
+        us: us,
+        into: hatSheets,
+      )..mid = mid;
     }
 
-    // Its lower edge rises behind, clear of the neck; the guard's top
-    // edge rises from the snout to the cheeks.
-    double back(double d) => rSmooth(50, 180, d.abs());
-    double cheek(double d) => rSmooth(0, 62, d.abs());
-    ring((d) => at(d, -0.03 + 0.035 * back(d), 0.74, 0.74, 0.7, 0.03));
-    ring((d) => at(d, -0.085 + 0.035 * back(d), 0.86, 0.86, 0.8, 0.052));
-    ring((d) => at(d, 0.03 + 0.02 * back(d), 0.96, 0.93, 0.93, 0.072));
-    ring((d) => at(d, 0.16, 1, 0.96, 1, 0.082));
-    ring((d) => at(d, 0.29 + 0.09 * cheek(d), 1.01, 0.97, 1, 0.058));
-    // The port: set back to just off the face between the guard and the
-    // brow.
-    for (final (h, up) in const [(0.35, 0.07), (0.665, 0.0)]) {
-      ring((d) {
-        final a = d.abs();
-        if (a > 55) return at(d, h + up * cheek(d), 1.02, 1, 1.02);
-        final r = _lerp(0.97, 0.955, a / 48);
-        return at(d, h + up * cheek(d), r, r, r);
-      });
-    }
-    // (How high; how wide; how far ahead, behind; the brow.)
-    const dome = <(double, double, double, double, double)>[
-      (0.71, 1.04, 1.02, 1.03, 0.02),
-      (0.88, 0.98, 0.95, 0.98, 0.004),
-      (1.03, 0.8, 0.76, 0.8, 0),
-      (1.13, 0.5, 0.48, 0.5, 0),
-    ];
-    for (final (h, w, a, b, brow) in dome) {
-      ring((d) => at(d, h, w, a, b, 0, brow));
-    }
-    final tip = c((0, f.chinY + 1.165 * k, f.headZ - 0.005));
-    grid.add([for (var j = 0; j < degs.length; j++) tip]);
-    rowP.add(grid.length - 1);
-    _sheet(
-      'crown',
-      HAtlas.crown,
-      grid.reversed.toList(),
-      colP: degs,
-      rowP: rowP.reversed.toList(),
-      us: [for (final d in degs) (d + 180) / 360],
-      into: hatSheets,
+    // The shell's rings, from inside its lower edge up. The edge is cut
+    // back under a long chin bar; the bar's blunt end and the cheeks'
+    // widest line are one crease right round; over it the port's rim, the
+    // port set back to just off the face, the brow; then the belt: the
+    // forehead in front, a spoiler's edge kicked out behind.
+    V3 r0(double d) => at(
+      d,
+      tab(const [0, -0.02, 62, 0.0, 180, 0.13], d.abs()),
+      0.72,
+      0.7,
+      0.68,
+      0.03,
     );
+    V3 r1(double d) => at(
+      d,
+      tab(const [0, -0.1, 62, -0.07, 180, 0.09], d.abs()),
+      0.82,
+      0.84,
+      0.76,
+      0.03,
+    );
+    V3 r2(double d) => at(
+      d,
+      tab(const [0, 0.1, 62, 0.17, 180, 0.3], d.abs()),
+      1.03,
+      0.95,
+      0.99,
+      0.098,
+    );
+    V3 r3(double d) => at(
+      d,
+      tab(const [0, 0.215, 62, 0.26, 180, 0.35], d.abs()),
+      1.08,
+      0.97,
+      1.03,
+      0.106,
+    );
+    V3 r4(double d) => at(
+      d,
+      tab(const [0, 0.33, 42, 0.4, 62, 0.46, 180, 0.49], d.abs()),
+      0.99,
+      0.97,
+      0.97,
+      0.062,
+    );
+    V3 r7(double d) => at(
+      d,
+      tab(const [0, 0.705, 20, 0.705, 42, 0.69, 62, 0.61, 180, 0.61], d.abs()),
+      1.02,
+      1.02,
+      0.98,
+      0.03,
+    );
+    V3 r8(double d) => at(
+      d,
+      tab(const [0, 0.86, 62, 0.8, 110, 0.82, 180, 0.87], d.abs()),
+      0.97,
+      0.93,
+      tab(const [0, 1, 110, 1.04, 150, 1.18, 180, 1.24], d.abs()),
+    );
+    // (The port comes to a point at each side, on the rim.)
+    V3 port(double d, List<double> high) {
+      final a = d.abs();
+      if (a > 50) return mix(r4(d), r7(d), 0.5);
+      final r = _lerp(0.97, 0.955, a / 42);
+      return at(d, tab(high, a), r, r, r);
+    }
+
+    V3 r5(double d) => port(d, const [0, 0.365, 20, 0.38, 42, 0.44]);
+
+    V3 r6(double d) => port(d, const [0, 0.665, 20, 0.665, 42, 0.635]);
+    // (Under the spoiler.)
+    V3 r7b(double d) => d.abs() < 63
+        ? mix(r7(d), r8(d), 0.5)
+        : at(
+            d,
+            tab(const [62, 0.7, 110, 0.72, 180, 0.76], d.abs()),
+            1.06,
+            1,
+            0.96,
+          );
+    V3 r9(double d) =>
+        at(d, tab(const [0, 1.02, 180, 1.07], d.abs()), 0.78, 0.66, 0.92);
+    V3 r9b(double d) => at(d, 1.12, 0.48, 0.34, 0.6);
+    final tip = (0.0, f.chinY + 1.155 * k, f.headZ - 0.25 * behind);
+
+    const round = <double>[
+      -180, -158, -135, -110, -85, -62, -42, -20, 0, //
+      20, 42, 62, 85, 110, 135, 158,
+    ];
+    const roundP = <double>[...round, 180];
+    final roundUs = [for (final d in roundP) (d + 180) / 360];
+    List<V3> all(V3 Function(double d) row, List<double> degs) => [
+      for (final d in degs) row(d),
+    ];
+    piece(
+      'crown',
+      const PRect(0, 0, 512, 112),
+      [
+        [for (final _ in round) tip],
+        all(r9b, round),
+        all(r9, round),
+        all(r8, round),
+      ],
+      roundP,
+      const [11, 10, 9, 8],
+      ring: true,
+      us: roundUs,
+    );
+    // The sides and the back, from the cheeks' crease up to the belt.
+    const back = <double>[
+      62, 85, 110, 135, 158, 180, -158, -135, -110, -85, -62, //
+    ];
+    piece(
+      'side',
+      const PRect(0, 112, 512, 88),
+      [
+        for (final row in [r8, r7b, r7, r4, r3]) all(row, back),
+      ],
+      [for (final d in back) d < 0 ? d + 360 : d],
+      const [8, 7.5, 7, 4, 3],
+      us: [for (final d in back) ((d < 0 ? d + 360 : d) - 62) / 236],
+    );
+    // The face of it: the bar's top, the port, the brow.
+    const front = <double>[-62, -42, -20, 0, 20, 42, 62];
+    piece(
+      'face',
+      const PRect(0, 200, 256, 120),
+      [
+        for (final row in [r8, r7, r6, r5, r4, r3]) all(row, front),
+      ],
+      front,
+      const [8, 7, 6, 5, 4, 3],
+      us: [for (final d in front) (d + 62) / 124],
+    );
+    // Under the crease: a band straight down, then cut in to the edge.
+    piece(
+      'jaw',
+      const PRect(0, 320, 512, 24),
+      [all(r3, round), all(r2, round)],
+      roundP,
+      const [3, 2],
+      ring: true,
+      us: roundUs,
+    );
+    piece(
+      'chin',
+      const PRect(0, 344, 512, 40),
+      [
+        for (final row in [r2, r1, r0]) all(row, round),
+      ],
+      roundP,
+      const [2, 1, 0],
+      ring: true,
+      us: roundUs,
+    );
+
+    // The mouth's vent, standing out of the bar's end.
+    final end = mix(r2(0), r3(0), 0.5).$3;
+    List<V3> box(double w, double low, double high, double out) => [
+      for (final (x, h) in [(-w, low), (w, low), (w, high), (-w, high)])
+        (x * z, f.chinY + h * k, end + out * z),
+    ];
+    piece(
+      'vent',
+      const PRect(384, 384, 128, 64),
+      [
+        box(0.04, 0.095, 0.22, -0.006),
+        box(0.027, 0.118, 0.197, 0.022),
+        [
+          for (var i = 0; i < 4; i++)
+            (0.0, f.chinY + 0.157 * k, end + 0.022 * z),
+        ],
+      ],
+      const [0, 1, 2, 3, 4],
+      const [0, 1, 2],
+      ring: true,
+    );
+
+    for (final way in const [1.0, -1.0]) {
+      V3 turned(V3 p) => (p.$1 * way, p.$2, p.$3);
+      // A ridge back over the top on each side of the middle, its tail
+      // out past the spoiler.
+      piece(
+        'fin',
+        const PRect(128, 384, 128, 64),
+        [
+          for (final (far, h, lift) in const [
+            (0.55, 1.03, 0.0),
+            (0.2, 1.165, 1.0),
+            (-0.25, 1.2, 1.0),
+            (-0.65, 1.17, 1.0),
+            (-1.0, 1.075, 1.0),
+            (-1.42, 0.885, 0.0),
+          ])
+            [
+              for (final (x, down) in const [
+                (0.012, 0.055),
+                (0.037, 0.0),
+                (0.066, 0.07),
+              ])
+                turned((
+                  _lerp(0.037, x, lift) * z,
+                  f.chinY + (h - down * lift) * k,
+                  f.headZ + far * (far > 0 ? ahead : behind),
+                )),
+            ],
+        ],
+        const [0, 1, 2],
+        const [0, 1, 2, 3, 4, 5],
+      );
+      // A blade along each cheek, standing off the shell over the crease.
+      V3 cheek(double d, double h, double off) {
+        final r = 1.02 + off * z / wide;
+        return turned(at(d, h, r, r, r));
+      }
+
+      piece(
+        'gill',
+        const PRect(256, 384, 128, 64),
+        [
+          for (final (d, h, lift) in const [
+            (66.0, 0.4, 0.0),
+            (90.0, 0.385, 1.0),
+            (124.0, 0.385, 1.25),
+            (146.0, 0.4, 0.2),
+          ])
+            [
+              for (final (up, off) in const [
+                (0.045, -0.008),
+                (0.0, 0.02),
+                (-0.07, -0.008),
+              ])
+                cheek(d, h + up * lift.clamp(0, 1), off * lift),
+            ],
+        ],
+        const [0, 1, 2],
+        const [0, 1, 2, 3],
+      );
+    }
 
     // The goggles in the port: a frame and its lens round the face, its
-    // ends out on the shell where the strap goes on.
+    // ends out on the rim where the strap goes on.
     const gDegs = <double>[-57, -40, -20, 0, 20, 40, 57];
-    final goggles = <List<int>>[];
-    for (final (out, row) in const [(0.0, 0), (1.0, 1), (1.0, 2), (0.0, 3)]) {
-      goggles.add([
-        for (final d in gDegs)
-          () {
-            final a = d.abs(), end = a > 50;
-            // (Higher over the nose, lower on the cheeks.)
-            final low = 0.4 + 0.045 * rSmooth(26, 4, a) + 0.03 * cheek(d);
-            final h = switch (row) {
-              0 => 0.668,
-              1 => 0.648,
-              2 => low,
-              _ => low - 0.02,
-            };
-            final r = end
-                ? 1.03 + 0.012 * out
-                : _lerp(0.96, 0.955, a / 48) +
-                      out * _lerp(0.024 * z / ahead, 0.09, a / 40);
-            return c(at(d, end ? _lerp(h, 0.53, 0.35) : h, r, r, r));
-          }(),
-      ]);
-    }
-    _sheet(
+    piece(
       'goggles',
       HAtlas.goggles,
-      goggles,
-      colP: gDegs,
-      rowP: const [0, 1, 2, 3],
+      [
+        for (final (out, row) in const [(0.0, 0), (1.0, 1), (1.0, 2), (0.0, 3)])
+          [
+            for (final d in gDegs)
+              () {
+                final a = d.abs(), last = a > 50;
+                final low = tab(const [
+                  0,
+                  0.42,
+                  9,
+                  0.42,
+                  20,
+                  0.395,
+                  40,
+                  0.445,
+                ], a);
+                final high = tab(const [0, 0.652, 20, 0.652, 40, 0.632], a);
+                final h = switch (row) {
+                  0 => high + 0.016,
+                  1 => high,
+                  2 => low,
+                  _ => low - 0.02,
+                };
+                final r = last
+                    ? 1.035 + 0.012 * out
+                    : _lerp(0.96, 0.955, a / 48) +
+                          out * _lerp(0.024 * z / ahead, 0.09, a / 40);
+                return at(d, last ? _lerp(h, 0.535, 0.4) : h, r, r, r);
+              }(),
+          ],
+      ],
+      gDegs,
+      const [0, 1, 2, 3],
       us: [for (final d in gDegs) (d + 57) / 114],
-      into: hatSheets,
     );
 
-    // The peak: moulded, long and wide, rising from the brow, its sides
-    // coming back down onto the shell.
-    V3 onDome(double d, double h) {
-      var i = 0;
-      while (i + 2 < dome.length && dome[i + 1].$1 < h) {
-        i++;
+    // The peak: a long wide wedge, thick where it comes off the shell; a
+    // ridge along its middle, a fin standing up along each side over a
+    // wall down onto the shell, its front edge cut to three points.
+    for (final way in const [1.0, -1.0]) {
+      const across = <(double, double, double, double, double, double)>[
+        (0.0, 0.6, 0.0, 1.09, 0.16, 0.012),
+        (24.0, 0.55, 0.038, 1.07, 0.118, 0.0),
+        (56.0, 0.22, 0.082, 1.04, 0.132, 0.0),
+        (63.0, 0.2, 0.092, 1.04, 0.142, 0.013),
+        (67.0, -0.45, 0.097, 1.04, 0.124, -0.02),
+      ];
+      V3 on(int j, double t, bool under) {
+        final (d, at, x, h, far, lift) = across[j];
+        final root = mix(r8(d), r9(d), under ? at - 0.6 : at);
+        final end = (x * z, f.chinY + h * k, f.headZ + ahead + far * z);
+        final p = mix(root, end, t);
+        final up = under && lift > 0
+            ? 0.0
+            : (lift > 0 ? lift * (1 - t * t) : lift);
+        return (
+          p.$1 * way * (up > 0 && d > 0 ? 1 + 0.05 * (1 - t) : 1),
+          p.$2 +
+              up * z * (up < 0 ? t : 1) +
+              (under ? 0.004 : 0.012) * z * math.sin(math.pi * t),
+          p.$3,
+        );
       }
-      final a = dome[i], b = dome[i + 1];
-      final t = ((h - a.$1) / (b.$1 - a.$1)).clamp(0.0, 1.0);
-      return at(
-        d,
-        h,
-        _lerp(a.$2, b.$2, t),
-        _lerp(a.$3, b.$3, t),
-        _lerp(a.$4, b.$4, t),
-        0,
-        _lerp(a.$5, b.$5, t),
-      );
-    }
 
-    // (Across it: its two outer columns are the foot of a wall down each
-    // side.)
-    const across = <double>[-1, -0.86, -0.45, 0, 0.45, 0.86, 1];
-    final peak = <List<int>>[];
-    for (final t in const [0.0, 0.45, 1.0]) {
-      peak.add([
-        for (final v in across)
-          () {
-            final foot = v.abs() == 1;
-            final u = foot ? 0.9 * v : v;
-            final wall = foot ? _lerp(0.03, 0.013, t) * z : 0.0;
-            final root = onDome(u * 68, 0.935 - 0.17 * u * u - wall / k);
-            final end = (
-              u * 0.09 * z,
-              f.chinY + (1.005 - 0.05 * u * u) * k - wall,
-              f.headZ + ahead + (0.13 - 0.035 * u * u) * z,
-            );
-            return c((
-              _lerp(root.$1 * 0.985, end.$1, t) * (foot ? 1.03 : 1),
-              _lerp(root.$2, end.$2, t) + 0.012 * z * math.sin(math.pi * t),
-              _lerp(root.$3 - 0.003 * z, end.$3, t),
-            ));
-          }(),
-      ]);
-    }
-    final top = _sheet(
-      'brim',
-      HAtlas.brim,
-      peak,
-      colP: across,
-      rowP: const [0, 0.45, 1],
-      into: hatSheets,
-    )..face = 1;
-    hatSheets.add(
-      PSheet(
+      const rows = <double>[0, 0.5, 1];
+      piece(
+        'brim',
+        const PRect(256, 200, 256, 120),
+        [
+          for (final t in rows) [for (var j = 0; j < 5; j++) on(j, t, false)],
+        ],
+        const [0, 1, 2, 3, 4],
+        rows,
+      ).face = 1;
+      piece(
         'under',
-        HAtlas.under,
-        top.rows,
-        top.cols,
-        top.ids,
-        top.us,
-        top.vs,
-        colP: across,
-        rowP: top.rowP,
-      )..face = -1,
-    );
+        const PRect(0, 384, 128, 64),
+        [
+          for (final t in rows)
+            [
+              for (final j in const [0, 1, 2, 4]) on(j, t, j < 4),
+            ],
+        ],
+        const [0, 1, 2, 4],
+        rows,
+      ).face = -1;
+    }
   }
 
   void _brim(LowBrim b, LowHat s) {

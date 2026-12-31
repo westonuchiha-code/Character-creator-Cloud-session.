@@ -488,7 +488,7 @@ final lowHats = <LowPart>[
       rows: [(0, 0.03)],
       helmet: true,
     ),
-    const LowHatLook(LowHatStuff.helmet, brimColor: 0, underColor: 1),
+    const LowHatLook(LowHatStuff.helmet),
     const {_hat: 0xFFF2F3F6, _accent: 0xFFF0409A, _trim: 0xFF38B8F0},
     const {
       _hat: 'Shell',
