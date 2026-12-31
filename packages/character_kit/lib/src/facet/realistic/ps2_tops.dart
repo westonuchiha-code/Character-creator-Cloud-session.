@@ -160,6 +160,7 @@ extension _Ps2Tops on Ps2Model {
     final hem = cut.hem == LowTopHem.tucked
         ? hp - 0.004 + bottom.rise
         : _topHem(cut);
+    if (over) _over = hem - (cut.tail ? 0.026 * s : 0);
 
     // (Her chest is the body's own, `ps2ChestOn`, whatever is over it; how
     // near the cloth keeps to the round of her ribs is by how close it is.)

@@ -769,6 +769,7 @@ extension _Ps2Garments on Ps2Model {
 
     final withLegs = _hipWeight;
     final hem = _teeHem, low = _underHem;
+    _over = low;
     row(hp + 0.01, skirt(hp + 0.01, 0.017), weight: (_) => {FJ.hips: 1});
     row((hp + hem) / 2, skirt((hp + hem) / 2, 0.02), weight: withLegs);
     row(hem, skirt(hem, 0.025), weight: withLegs, mark: 'hem');

@@ -550,12 +550,24 @@ class Ps2Model {
     return {FJ.hips: 1 - k, (p.$1 > 0 ? FJ.upperLegL : FJ.upperLegL + 3): k};
   }
 
+  // How low what hangs over the trousers ends, where it does.
+  double _over = double.infinity;
+
+  // The height a thigh folds at to the side: its joint's, or under a hem
+  // that hangs lower than that, so the hem stays straight and the thigh
+  // comes out from beneath it.
+  double get _foldY {
+    final down = f.legTopY - _over;
+    if (down <= 0) return f.legTopY;
+    return math.max(_crotchY, _over - 0.05 * rSmooth(0, 0.03, down));
+  }
+
   // How far a point is the front's.
   static double _ahead(double z) => rSmooth(-0.02, 0.06, z);
 
   // How far the front goes with the thigh, [ax] from the middle.
   double _groinWeight(double y, double ax) {
-    final fold = _lerp(_crotchY, f.legTopY, rSmooth(0.0, 0.1, ax));
+    final fold = _lerp(_crotchY, _foldY, rSmooth(0.0, 0.1, ax));
     return 0.96 * rSmooth(fold + 0.05, fold - 0.05, y) * rSmooth(0.0, 0.05, ax);
   }
 
@@ -721,12 +733,18 @@ class Ps2Model {
     );
   }
 
-  Map<int, double> _legWeight(double y, [double z = -1]) {
+  Map<int, double> _legWeight(double y, [double z = -1, double ax = 1]) {
     const up = FJ.upperLegL, low = FJ.lowerLegL;
     if (y < f.kneeY - 0.07) return {low: 1};
     final k = rSmooth(f.kneeY - 0.07, f.kneeY + 0.07, y);
-    final h =
-        _lerp(0.3, 0.04, _ahead(z)) * rSmooth(_crotchY - 0.11, _crotchY, y);
+    // (Its inside, close to the middle, comes away from the hips over a
+    // hand's breadth: gone with the thigh at once, it folded in behind the
+    // cloth over it, whose edge then showed as a flap's.)
+    final inside = 0.9 * rSmooth(0.08, 0.01, ax) * rSmooth(-0.06, 0.02, z);
+    final h = math.max(
+      _lerp(0.3, 0.04, _ahead(z)) * rSmooth(_crotchY - 0.11, _crotchY, y),
+      inside * rSmooth(_crotchY - 0.16, _crotchY + 0.01, y),
+    );
     return {
       if (h > 0) FJ.hips: h,
       up: k * (1 - h),
@@ -787,7 +805,7 @@ class Ps2Model {
         row.add(
           _c(
             p,
-            weight ?? _legWeight(y, p.$3),
+            weight ?? _legWeight(y, p.$3, p.$1.abs()),
             // (A bare leg thins or fills out over a longer way: under
             // no cloth, a step there shows.)
             leg: rSmooth(
