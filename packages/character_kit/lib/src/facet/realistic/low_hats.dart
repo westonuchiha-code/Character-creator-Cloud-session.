@@ -295,7 +295,7 @@ final lowHats = <LowPart>[
     'Bandana tied over the head',
     const LowHat(
       line: [0, 0.78, 45, 0.73, 90, 0.58, 135, 0.42, 180, 0.34],
-      rows: [(0, 0.01), (0.5, 0.015), (1, 0.015)],
+      rows: [(0, 0.014), (0.25, 0.021), (0.5, 0.02), (1, 0.015)],
       peak: 1.085,
       tails: [
         LowTail(
@@ -546,7 +546,7 @@ final lowHats = <LowPart>[
     'Jester hat with bells',
     const LowHat(
       line: [0, 0.78, 45, 0.76, 90, 0.64, 135, 0.5, 180, 0.44],
-      rows: [(0, 0.014), (0.3, 0.018), (1, 0.016)],
+      rows: [(0, 0.015), (1, 0.017)],
       peak: 1.12,
       pieces: [
         LowHatPiece(
@@ -580,7 +580,7 @@ final lowHats = <LowPart>[
           stuff: LowPieceStuff.halves,
           color: 0,
           second: 1,
-          sides: 8,
+          sides: 6,
           pair: true,
         ),
         LowHatPiece(
@@ -614,7 +614,7 @@ final lowHats = <LowPart>[
           stuff: LowPieceStuff.halves,
           color: 2,
           second: 0,
-          sides: 8,
+          sides: 6,
         ),
         LowHatPiece(
           [
@@ -651,6 +651,7 @@ final lowHats = <LowPart>[
           ],
           stuff: LowPieceStuff.bell,
           color: 1,
+          sides: 5,
           pair: true,
         ),
         LowHatPiece(
@@ -688,6 +689,7 @@ final lowHats = <LowPart>[
           ],
           stuff: LowPieceStuff.bell,
           color: 1,
+          sides: 5,
         ),
       ],
     ),
@@ -806,7 +808,7 @@ final lowHats = <LowPart>[
     'Frog bucket hat',
     const LowHat(
       line: [0, 0.76, 45, 0.74, 90, 0.68, 135, 0.6, 180, 0.57],
-      rows: [(0, 0.016), (0.55, 0.021), (1, 0.022)],
+      rows: [(0, 0.017), (1, 0.023)],
       peak: 1.12,
       square: 5,
       brim: LowBrim(-180, 180, [0, 0.054], [0, 0.044]),
@@ -930,7 +932,7 @@ final lowHats = <LowPart>[
     'Taco hat',
     const LowHat(
       line: _capLine,
-      rows: [(0, 0.012), (0.6, 0.015), (1, 0.014)],
+      rows: [(0, 0.013), (1, 0.015)],
       peak: 1.09,
       pieces: [
         LowHatPiece(
@@ -1061,7 +1063,7 @@ final lowHats = <LowPart>[
     'Cap with a fish through it',
     const LowHat(
       line: _capLine,
-      rows: [(0, 0.013), (0.6, 0.018), (1, 0.019)],
+      rows: [(0, 0.014), (1, 0.02)],
       peak: 1.12,
       square: 2.4,
       brim: LowBrim(-62, 62, _peak, [0, 0.018], bow: 0.022),
@@ -1107,7 +1109,7 @@ final lowHats = <LowPart>[
           stuff: LowPieceStuff.scales,
           color: 2,
           second: 0,
-          sides: 10,
+          sides: 8,
         ),
         LowHatPiece(
           [

@@ -986,7 +986,7 @@ final lowSkirts = <LowPart>[
     cut: LowBottomCut.skirt(
       const LowSkirt(
         rise: 0.045,
-        length: 0.46,
+        length: 0.44,
         flare: 0.3,
         wave: 0.02,
         hug: 0.05,
@@ -1075,7 +1075,7 @@ final lowSkirts = <LowPart>[
     slot: PartSlot.bottom,
     label: 'Long full skirt',
     cut: LowBottomCut.skirt(
-      const LowSkirt(rise: 0.05, length: 0.53, flare: 0.46, soft: 0.024),
+      const LowSkirt(rise: 0.05, length: 0.64, flare: 0.36, soft: 0.024),
     ),
     paint: const LowSkirtPaint(
       cloth: LowTrousers(cloth: LowCloth.twill, fade: 0.1),

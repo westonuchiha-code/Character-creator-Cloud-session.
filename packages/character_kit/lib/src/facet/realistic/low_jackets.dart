@@ -1050,8 +1050,8 @@ final lowJackets = <LowPart>[
     const LowTop(
       neck: LowNeck.mock,
       end: -0.75,
-      ease: 0.02,
-      box: 0.6,
+      ease: 0.03,
+      box: 0.5,
       sleeve: 2,
       wide: 0.034,
       cuffed: true,

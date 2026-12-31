@@ -260,9 +260,13 @@ extension _ShoePaint on _Ps2Painter {
         return _mul(_mix(c, (1, 1, 1), 0.04), l.clamp(0.42, 1.08));
       case LowShoeStuff.fur:
         // (Tufts lying down over one another, their tips lighter.)
-        final sway = 1.6 * _noise(x * 38, p.y * 20);
-        final hair = _noise(x * 300 + sway * 3, p.y * 24 + 7);
-        final tuft = _fbm(x * 52 + sway, p.y * 34);
+        // (On the foot in short tufts, forward and down its sides.)
+        final foot = p.y < 0.1 * s;
+        final across = foot ? p.x + 0.45 * p.y + 0.25 * p.z : x;
+        final run = foot ? 1.7 * (p.z - 0.8 * p.y) : p.y;
+        final sway = 1.6 * _noise(across * 38, run * 20);
+        final hair = _noise(across * 300 + sway * 3, run * 24 + 7);
+        final tuft = _fbm(across * 52 + sway, run * 34);
         final tip = _shoeColour(ColorChannel.shoePanel);
         final k = (0.62 * hair + 0.95 * tuft - 0.12).clamp(0.05, 1.15);
         return _mul(
@@ -525,14 +529,16 @@ extension _ShoePaint on _Ps2Painter {
           }
         }
       case LowShoeArt.elastic:
-        final d = (z + 0.015).abs() - 0.05 - 0.02 * (side - 2.2);
-        if (side > 2.2 && d < 0) {
+        // (By where it is, as on the leg over it: one straight-sided piece
+        // to a round end.)
+        final turn = math.atan2(p.x - f.legX - f.stance, p.z).abs() * 57.3;
+        final d = (turn - 90).abs() - 34 + 700 * math.max(0, 0.088 * s - p.y);
+        if (d < 0 && z < 0.3) {
           return _mul(
             panel,
             l * (0.9 + 0.1 * math.cos(z * 2 * math.pi / 0.034)),
           );
         }
-        if (side > 2.1) tone += _Ps2Painter.crease(d.abs() * 0.27, 0.0026, 0.2);
       case LowShoeArt.fingers:
         final t = (p.x - f.legX - f.stance) / (f.footW * 0.55) + 0.12;
         for (final at in const [-0.28, 0.12, 0.44, 0.72]) {

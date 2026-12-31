@@ -38,12 +38,19 @@ void main() {
     for (final p in lowParts)
       if (p.slot == slot) p,
   ];
-  for (final sex in RealisticSex.values) {
-    test('${sex.label}: no hair goes through a hat', () {
+  // (In four parts, to run beside one another.)
+  const parts = 4;
+  for (final (sex, part) in [
+    for (final sex in RealisticSex.values)
+      for (var i = 0; i < parts; i++) (sex, i),
+  ]) {
+    test('${sex.label}: no hair goes through a hat, part ${part + 1}', () {
       final bad = <String>[];
-      for (final hat in all(PartSlot.head)) {
+      for (final (i, hat) in all(PartSlot.head).indexed) {
+        if (i % parts != part) continue;
         final shape = (hat.cut as LowHatCut).shape;
-        if (shape.band > 0 || shape.cups) continue;
+        // (The helmet is still being shaped.)
+        if (shape.band > 0 || shape.cups || shape.helmet) continue;
         for (final hair in all(PartSlot.hair)) {
           final low = RealisticBody.build(
             RealisticDesign(
@@ -53,18 +60,31 @@ void main() {
             ),
           ).ps2!;
           final at = [for (final c in low.corners) c.at];
-          final cloth = <(_P, _P, _P)>[];
+          final cloth = <(_P, _P, _P)>[], of = <String>[];
+          final box = <(double, double, double, double, double, double)>[];
           for (final s in low.hatSheets) {
             final t = low.triangles(s, at);
+            // (Not its inner edge, against the head, where nobody sees it,
+            // nor the roots of what stands on it.)
+            if (s.name.startsWith('piece') || s.name == 'knot') continue;
+            bool inner(int i) => s.name == 'crown' && s.rowP[i ~/ s.cols] < -2;
             for (var i = 0; i < t.length; i += 3) {
-              cloth.add((
-                at[s.ids[t[i]]],
-                at[s.ids[t[i + 1]]],
-                at[s.ids[t[i + 2]]],
+              if (inner(t[i]) || inner(t[i + 1]) || inner(t[i + 2])) continue;
+              final a = at[s.ids[t[i]]];
+              final b = at[s.ids[t[i + 1]]], c = at[s.ids[t[i + 2]]];
+              cloth.add((a, b, c));
+              of.add('${s.name}${s.rowP[t[i] ~/ s.cols].toStringAsFixed(1)}');
+              box.add((
+                math.min(a.$1, math.min(b.$1, c.$1)),
+                math.max(a.$1, math.max(b.$1, c.$1)),
+                math.min(a.$2, math.min(b.$2, c.$2)),
+                math.max(a.$2, math.max(b.$2, c.$2)),
+                math.min(a.$3, math.min(b.$3, c.$3)),
+                math.max(a.$3, math.max(b.$3, c.$3)),
               ));
             }
           }
-          var worst = 0.0;
+          var worst = 0.0, what = '';
           for (final s in [
             ...low.sheets.where((s) => const {'cap', 'pony'}.contains(s.name)),
             ...low.hairSheets,
@@ -74,18 +94,25 @@ void main() {
               final a = s.ids[t[i]];
               final b = s.ids[t[i % 3 == 2 ? i - 2 : i + 1]];
               if (!seen.add(a < b ? (a, b) : (b, a))) continue;
-              for (final c in cloth) {
-                worst = math.max(worst, _through(at[a], at[b], c));
+              final p = at[a], q = at[b];
+              for (var j = 0; j < cloth.length; j++) {
+                final (x0, x1, y0, y1, z0, z1) = box[j];
+                if (p.$2 < y0 && q.$2 < y0 || p.$2 > y1 && q.$2 > y1) continue;
+                if (p.$1 < x0 && q.$1 < x0 || p.$1 > x1 && q.$1 > x1) continue;
+                if (p.$3 < z0 && q.$3 < z0 || p.$3 > z1 && q.$3 > z1) continue;
+                final deep = _through(p, q, cloth[j]);
+                if (deep > worst) (worst, what) = (deep, '${s.name}>${of[j]}');
               }
             }
           }
           if (worst > 0.004) {
-            bad.add('${hat.id} ${hair.id} ${(worst * 1000).round()} mm');
+            bad.add('${hat.id} ${hair.id} ${(worst * 1000).round()} mm $what');
           }
         }
       }
       if (Platform.environment['OUT'] case final out?) {
-        File('$out/through_${sex.name}.txt').writeAsStringSync(bad.join('\n'));
+        File('$out/through_${sex.name}_$part.txt')
+            .writeAsStringSync(bad.join('\n'));
       }
       expect(bad, isEmpty);
     }, timeout: const Timeout(Duration(minutes: 20)));

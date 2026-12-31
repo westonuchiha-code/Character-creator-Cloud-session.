@@ -253,8 +253,14 @@ extension Ps2Hair on Ps2Model {
 
   /// How far out hair under the hat may be at [h], [deg] round.
   double _hatRoom(double deg, double h) {
-    final (x, z) = form.headShare(deg, math.min(h, 0.9));
-    final r = math.sqrt(x * x + z * z) * f.headH + 0.006;
+    double wide(double h) {
+      final (x, z) = form.headShare(deg, h);
+      return math.sqrt(x * x + z * z) * f.headH + 0.003;
+    }
+
+    var r = wide(math.min(h, 0.9));
+    // (Not out again where the neck goes over into the shoulders.)
+    if (h < 0.3) r = math.min(r, wide(0.3));
     if (h <= 0.9) return r;
     final t = (h - 0.9) / 0.14;
     return r * math.sqrt(math.max(0, 1 - t * t));
@@ -265,7 +271,7 @@ extension Ps2Hair on Ps2Model {
     final k = f.headH, z = p.$3 - _skullMid;
     var h = (p.$2 - f.chinY) / k;
     final r = math.sqrt(p.$1 * p.$1 + z * z);
-    if (h < 0.05) return p;
+    if (h < -0.6) return p;
     if (hat!.cups) return _underCups(p);
     final deg = math.atan2(p.$1, z) * 180 / math.pi;
     final line = hatLine(deg), band = hat!.band;
@@ -285,8 +291,10 @@ extension Ps2Hair on Ps2Model {
     }
     // (Thick hair is held in a little under the edge, and under a brim
     // down to where the brim hangs: it comes out from below it.)
-    final held = _thick(deg) ? line - 0.13 - _droop(deg) : line - 0.015;
-    final on = rSmooth(held - (_thick(deg) ? 0.2 : 0.185), held, h);
+    final held = _held(deg);
+    // (Under a hat down to the neck it comes out slowly: it hangs.)
+    final slow = 0.35 * rSmooth(0.3, 0.1, line);
+    final on = rSmooth(held - (_thick(deg) ? 0.2 : 0.185) - slow, held, h);
     if (h > 0.9) h = math.min(1.03, 0.9 + (h - 0.9) * _lerp(1, 0.6, on));
     final m = to(_hatRoom(deg, h), on);
     return (p.$1 * m, f.chinY + h * k, _skullMid + z * m);
@@ -304,6 +312,18 @@ extension Ps2Hair on Ps2Model {
     return (LowHair._tab(b.down, d) + b.bow) * _size / f.headH;
   }
 
+  // Down to where the hat holds hair in [deg] round: a little under its edge,
+  // and under its brim. (Where the edge climbs steeply, as low as it is
+  // beside: what lies on either side of there is one piece of hair.)
+  double _held(double deg) {
+    final own = hatLine(deg);
+    final beside = [
+      for (final d in const [-42, -28, -16, 16, 28, 42]) hatLine(deg + d),
+    ].reduce(math.min);
+    final line = math.min(own, beside + 0.05);
+    return line - (_thick(deg) ? 0.13 : 0.035) - math.max(0, _droop(deg));
+  }
+
   /// The highest a tail may be tied [deg] round (shares over the chin): below
   /// the hat that is on it, and below its brim.
   double tieUnder(double deg) {
@@ -314,7 +334,7 @@ extension Ps2Hair on Ps2Model {
   // Whether the hair stands well off the head [deg] round.
   bool _thick(double deg) {
     final s = hair.shape;
-    if (s == null) return false;
+    if (s == null) return hair.ends != null;
     return s.puff != null || LowHair._tab(s.full, deg) > 0.045;
   }
 
@@ -523,9 +543,7 @@ extension Ps2Hair on Ps2Model {
       // it would stand out through the hat.
       double over(int j, double t) {
         final d = deg(j);
-        final held = _thick(d)
-            ? hatLine(d) - 0.13 - _droop(d)
-            : hatLine(d) - 0.015;
+        final held = _held(d);
         return high(j, t) - held;
       }
 
@@ -663,9 +681,7 @@ extension Ps2Hair on Ps2Model {
       // stand out through the hat.
       double over(double t) {
         final d = _lerp(c.deg, c.toDeg, t) + c.bow * math.sin(t * math.pi);
-        final held = _thick(d)
-            ? hatLine(d) - 0.13 - _droop(d)
-            : hatLine(d) - 0.015;
+        final held = _held(d);
         return _lerp(c.h, c.toH, t) - held;
       }
 
@@ -728,15 +744,18 @@ extension Ps2Hair on Ps2Model {
     final k = f.headH;
     double deg(int j) => -180 + 360 * j / cols;
     final mid = (0.0, f.chinY + p.y * k, f.headZ + p.z * k);
+    // (Under a hat in closer rows: it bends where the edge holds it.)
+    final under = hat != null && hat!.band == 0 && !hat!.cups;
     // (With no bulge under its edge it grows out of the head.)
     final steps = [
       (0.0, 0.0),
       (0.0, p.under > 0 ? 0.62 : 0.2),
       (0.08, p.under > 0 ? 0.97 : 0.75),
+      if (under) (0.16, 0.99),
       (0.25, 1.0),
-      if (hat != null && hat!.band == 0) (0.35, 1.0),
+      if (under) ...const [(0.32, 1.0), (0.38, 1.0)],
       (0.45, 1.0),
-      if (hat != null && hat!.band == 0) (0.55, 1.0),
+      if (under) ...const [(0.51, 1.0), (0.58, 1.0)],
       (0.65, 1.0),
       (0.84, 1.0),
     ];
