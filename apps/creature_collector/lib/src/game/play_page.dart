@@ -117,7 +117,10 @@ class PlayPageState extends State<PlayPage> {
       asked = asked.merge(t.ask());
     }
     // A tap on the picture: the choice under it, or the next words.
-    if (s.world.box case final Choosing b when _tapped != null) {
+    if (s.battle case final b? when _tapped != null && b.choosing) {
+      b.chosen = _tapped!;
+      asked = asked.merge(const Asked(use: true));
+    } else if (s.world.box case final Choosing b when _tapped != null) {
       b.chosen = _tapped!;
       asked = asked.merge(const Asked(use: true));
     } else if (_next && s.world.box is Saying) {
@@ -170,7 +173,7 @@ class PlayPageState extends State<PlayPage> {
                 ? 0.0
                 : TouchControls.bandOf(box.biggest);
             final picture = Size(box.maxWidth, box.maxHeight - band);
-            s.view.aspect = picture.width / picture.height;
+            s.shape(picture.width / picture.height);
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -186,8 +189,8 @@ class PlayPageState extends State<PlayPage> {
                           child: child,
                         ),
                         child: Viewport3D(
-                          scene: s.view.scene,
-                          rig: _StillRig(s.view.camera),
+                          scene: s.scene,
+                          rig: _StillRig(s.camera),
                           options: worldOptions.copyWith(
                             drawDistance: 200,
                             fog: false,
@@ -207,7 +210,8 @@ class PlayPageState extends State<PlayPage> {
                           painter: HudPainter(
                             _hud,
                             () => s.world.box,
-                            () => s.world.black,
+                            () => s.battle,
+                            () => s.black,
                             () => s.time,
                             ratio,
                             _tick,

@@ -10,14 +10,19 @@ import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
 
 import '../exports/glb.dart' show Json;
+import '../battle/battle.dart';
+import '../battle/moves.dart';
 import '../world/boxes.dart';
 import '../world/clock.dart';
+import 'battle_play.dart';
 import 'ui_piece.dart';
 
 class Hud {
   Hud._(this._pieces, this._cell, this._line);
 
-  static const pieces = ['window', 'arrow_next', 'hand_theme'];
+  static const pieces = [
+    'window', 'arrow_next', 'hand_theme', 'bar_frame', 'bar_fill', //
+  ];
 
   static Future<Hud> load(ReadFile file) async {
     final font = await file('fonts/dialog.ttf');
@@ -92,23 +97,147 @@ class Hud {
     ),
   )..layout()).width;
 
+  /// The box along the bottom of [size].
+  Rect _frameOn(Size size, double dot, [int rows = _rows]) {
+    double whole(double v) => (v / dot).roundToDouble() * dot;
+    final wide = whole(math.min(300 * dot, size.width - 8 * dot));
+    final high = (_line * rows + 16) * dot;
+    return Rect.fromLTWH(
+      whole((size.width - wide) / 2),
+      whole(size.height - high - 4 * dot),
+      wide,
+      high,
+    );
+  }
+
+  void _hand(Canvas c, Offset tip, double dot, double time) {
+    final hand = _pieces['hand_theme']!;
+    final frames = (hand.about['frameCount'] as int?) ?? 1;
+    hand.drawAt(c, tip, dot, (time * 6).floor() % frames);
+  }
+
+  /// A fight: both monsters' names, levels and health, and at the bottom
+  /// what is happening or your four moves.
+  void paintBattle(
+    Canvas c,
+    Size size,
+    double ratio,
+    BattlePlay play,
+    double time,
+  ) {
+    _choices.clear();
+    final dot = dotOn(size, ratio), v = play.view;
+    double whole(double v) => (v / dot).roundToDouble() * dot;
+    final frame = _frameOn(size, dot, 2), window = _pieces['window']!;
+    // (How much health the other has left is seen, not told.)
+    final plate = Size(126 * dot, (_line * 2 + 16) * dot);
+    final theirs = Size(plate.width, (_line + 18) * dot);
+    _plate(c, Offset(4 * dot, 4 * dot) & theirs, dot, play, Side.theirs);
+    _plate(
+      c,
+      Offset(
+            whole(size.width - plate.width - 4 * dot),
+            whole(frame.top - plate.height - 2 * dot),
+          ) &
+          plate,
+      dot,
+      play,
+      Side.mine,
+    );
+    window.drawOver(c, frame, dot);
+    final at = frame.topLeft + Offset(10 * dot, 8 * dot);
+    if (!play.choosing) {
+      final line = v.line;
+      _write(c, at, dot, [
+        (line.substring(0, v.shown), _ink),
+        (line.substring(v.shown), _unsaid),
+      ], wide: frame.width - 20 * dot);
+      return;
+    }
+    final m = v.battle.monster(Side.mine);
+    final col = whole((frame.width - 20 * dot - 76 * dot) / 2);
+    for (final (i, id) in m.moveIds.indexed) {
+      final p = at + Offset((i % 2) * col, (i ~/ 2) * _line * dot);
+      _choices.add(Rect.fromLTWH(p.dx, p.dy, col, _line * dot));
+      _write(c, p + Offset(13 * dot, 0), dot, [
+        (moves[id]!.name, m.left[i] > 0 ? _ink : _dull),
+      ]);
+      if (i == play.chosen) {
+        _hand(c, p + Offset(11 * dot, whole(_line / 2 * dot)), dot, time);
+      }
+    }
+    // What the one under the hand is, and how often it is left.
+    final id = m.moveIds[play.chosen], move = moves[id]!;
+    final side = Offset(frame.right - 78 * dot, at.dy);
+    c.drawRect(
+      Rect.fromLTWH(side.dx - 6 * dot, at.dy, dot, frame.height - 16 * dot),
+      Paint()..color = const Color(0x80FFFFFF),
+    );
+    _write(c, side, dot, [(move.element.label, _lit)]);
+    _write(c, side + Offset(0, _line * dot), dot, [
+      ('${m.left[play.chosen]}/${move.uses}', _ink),
+    ]);
+  }
+
+  static const _dull = Color(0xFF8890B8);
+
+  void _plate(Canvas c, Rect r, double dot, BattlePlay play, Side side) {
+    final v = play.view, m = v.battle.monster(side);
+    _pieces['window']!.drawOver(c, r, dot);
+    final at = r.topLeft + Offset(8 * dot, 5 * dot);
+    _write(c, at, dot, [(m.name, _ink)]);
+    final level = 'L${m.level}';
+    _write(c, Offset(r.right - 8 * dot - _wide(level, dot), at.dy), dot, [
+      (level, _lit),
+    ]);
+    final share = v.hp[side]! / m.maxHp;
+    final bar = Rect.fromLTWH(
+      at.dx,
+      at.dy + (_line + 1) * dot,
+      r.width - 16 * dot,
+      8 * dot,
+    );
+    _pieces['bar_frame']!.drawOver(c, bar, dot);
+    final full = ((bar.width / dot - 4) * share).ceil();
+    if (full > 0) {
+      _pieces['bar_fill']!.drawOver(
+        c,
+        Rect.fromLTWH(
+          bar.left + 2 * dot,
+          bar.top + 2 * dot,
+          full * dot,
+          4 * dot,
+        ),
+        dot,
+        share > 0.25 ? 0 : 1,
+      );
+    }
+    final y = bar.bottom;
+    if (v.statusOf(side) case final Status s?) {
+      // (Under your plate's bar; on the other's hanging below it.)
+      _write(c, Offset(at.dx, y + (side == Side.theirs ? 5 * dot : 0)), dot, [
+        (s.label, _ill),
+      ]);
+    }
+    if (side == Side.theirs) return;
+    final left = '${v.hp[side]!.ceil()}/${m.maxHp}';
+    _write(c, Offset(r.right - 8 * dot - _wide(left, dot), y), dot, [
+      (left, _ink),
+    ]);
+  }
+
+  static const _ill = Color(0xFFD9A0FF);
+
   /// Paints [box] at the bottom of [size]; [time]: for what blinks and bobs.
   void paint(Canvas c, Size size, double ratio, Box? box, double time) {
     _choices.clear();
     if (box == null) return;
     final dot = dotOn(size, ratio);
     double whole(double v) => (v / dot).roundToDouble() * dot;
-    final wide = whole(math.min(300 * dot, size.width - 8 * dot));
-    final high = (_line * _rows + 16) * dot;
-    final frame = Rect.fromLTWH(
-      whole((size.width - wide) / 2),
-      whole(size.height - high - 4 * dot),
-      wide,
-      high,
-    );
+    final frame = _frameOn(size, dot);
     final window = _pieces['window']!..drawOver(c, frame, dot);
     final at = frame.topLeft + Offset(10 * dot, 8 * dot);
-    final room = wide - 20 * dot;
+    final room = frame.width - 20 * dot;
     switch (box) {
       case Saying():
         _write(c, at, dot, [
@@ -143,13 +272,11 @@ class Hud {
           _choices.add(Rect.fromLTWH(list.left, y, w, _line * dot));
           _write(c, Offset(list.left + 24 * dot, y), dot, [(t, _ink)]);
           if (i == box.chosen) {
-            final hand = _pieces['hand_theme']!;
-            final frames = (hand.about['frameCount'] as int?) ?? 1;
-            hand.drawAt(
+            _hand(
               c,
               Offset(list.left + 22 * dot, whole(y + _line * dot / 2)),
               dot,
-              (time * 6).floor() % frames,
+              time,
             );
           }
         }
@@ -176,6 +303,7 @@ class HudPainter extends CustomPainter {
   HudPainter(
     this.hud,
     this.box,
+    this.battle,
     this.black,
     this.time,
     this.ratio,
@@ -183,11 +311,14 @@ class HudPainter extends CustomPainter {
   ) : super(repaint: t);
   final Hud hud;
   final Box? Function() box;
+  final BattlePlay? Function() battle;
   final double Function() black, time;
   final double ratio;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final fight = battle();
+    if (fight != null) hud.paintBattle(canvas, size, ratio, fight, time());
     final b = black();
     if (b > 0) {
       canvas.drawRect(
@@ -195,7 +326,7 @@ class HudPainter extends CustomPainter {
         Paint()..color = Color.fromRGBO(0, 0, 0, b),
       );
     }
-    hud.paint(canvas, size, ratio, box(), time());
+    if (fight == null) hud.paint(canvas, size, ratio, box(), time());
   }
 
   @override

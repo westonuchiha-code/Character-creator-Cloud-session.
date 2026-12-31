@@ -3,10 +3,14 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:creature_collector/src/battle/battle.dart';
+import 'package:creature_collector/src/battle/monsters.dart';
+import 'package:creature_collector/src/game/battle_play.dart';
 import 'package:creature_collector/src/game/hud.dart';
 import 'package:creature_collector/src/game/play_page.dart';
 import 'package:creature_collector/src/game/session.dart';
 import 'package:creature_collector/src/game/touch.dart';
+import 'package:creature_collector/src/scene/battle_view.dart';
 import 'package:creature_collector/src/scene/world_view.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
@@ -16,6 +20,7 @@ import '../test/support/files.dart';
 import '../test/support/player.dart';
 
 final scenes = <String, List<Do> Function()>{
+  'battle': () => [Rest(1000)],
   'bedroom': () => [
     Rest(1),
     LookAt('skCrt'),
@@ -46,6 +51,8 @@ void main() {
   const ratio = int.fromEnvironment('RATIO100', defaultValue: 165) / 100;
   const withTouch = bool.fromEnvironment('TOUCH');
   const hour = int.fromEnvironment('HOUR', defaultValue: 9);
+  const seed = int.fromEnvironment('SEED', defaultValue: 3);
+  const picks = String.fromEnvironment('PICKS', defaultValue: '0');
   const fps = 20;
 
   test('film', () async {
@@ -54,14 +61,24 @@ void main() {
     final view = await WorldView.load(exported);
     view.world.clock.set(hour, 0);
     final s = Session(view);
-    final player = Player(view.world, scenes[scene]!());
+    final player = Player(view.world, scenes[scene.split('-').first]!());
+    final fighter = Fighter([for (final p in picks.split(',')) int.parse(p)]);
     final hud = await Hud.load(exported);
     const size = ui.Size(w / ratio, h / ratio);
     final touch = withTouch ? await TouchControls.load(exported) : null;
     touch?.lay(size, ratio);
     final band = withTouch ? TouchControls.bandOf(size) : 0.0;
     final tall = size.height - band;
-    view.aspect = size.width / tall;
+    if (scene.startsWith('battle')) {
+      final kinds = scene.split('-').sublist(1);
+      final fight = await BattleView.load(exported, kinds);
+      s.battle = BattlePlay(
+        fight,
+        Battle(Monster(kinds[0], 5), Monster(kinds[1], 5), seed: seed),
+        opening: ['Your rival sends out ${Monster(kinds[1], 5).name}!'],
+      );
+    }
+    s.shape(size.width / tall);
     Directory(out).createSync(recursive: true);
     final raw = File('$out/film.rgba').openSync(mode: FileMode.write);
     final wanted = {
@@ -69,18 +86,22 @@ void main() {
         if (t.isNotEmpty) (double.parse(t) * fps).round(),
     };
     for (var f = 0; f < (from + length) * fps; f++) {
-      if (player.done) {
+      if (player.done || (s.battle?.done ?? false)) {
         // ignore: avoid_print
         print('done at ${(f / fps).toStringAsFixed(1)} s');
         break;
       }
       for (var k = 0; k < 3; k++) {
-        s.advance(1 / 60, player.play(1 / 60));
+        if (s.battle case final b?) {
+          s.advance(1 / 60, fighter.play(b, 1 / 60));
+        } else {
+          s.advance(1 / 60, player.play(1 / 60));
+        }
       }
       if (f < from * fps && !wanted.contains(f)) continue;
       final bare = await renderer.renderImage(
-        view.scene,
-        view.camera,
+        s.scene,
+        s.camera,
         worldOptions.copyWith(drawDistance: 200, fog: false),
         width: w,
         height: (tall * ratio).round(),
@@ -97,7 +118,8 @@ void main() {
       HudPainter(
         hud,
         () => view.world.box,
-        () => view.world.black,
+        () => s.battle,
+        () => s.black,
         () => s.time,
         ratio,
         ValueNotifier(0),

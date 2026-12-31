@@ -10,6 +10,7 @@ import 'package:engine3d/engine3d.dart';
 import '../world/place.dart';
 import '../world/world.dart';
 import 'person_view.dart';
+import 'shadow.dart';
 
 typedef ReadFile = Future<Uint8List> Function(String path);
 
@@ -27,6 +28,9 @@ class WorldView {
       rooms[id] = await loadGltf(bytes, name: id);
     }
     final you = await PersonView.load(await file('you.glb'));
+    you.root.add(
+      shadowUnder(await imageFromBytes(await file(shadowFile)), 0.95, 0.8),
+    );
     final v = WorldView._(
       World(places, walks: you.walks, runs: you.runs),
       rooms,

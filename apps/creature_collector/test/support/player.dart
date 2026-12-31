@@ -4,6 +4,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:creature_collector/src/game/battle_play.dart';
 import 'package:creature_collector/src/game/input.dart';
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/place.dart';
@@ -70,10 +71,11 @@ class Player {
     if (done) return const Asked();
     _in += dt;
     final now = todo.first, w = world, you = w.you;
-    if (_in > patience)
+    if (_in > patience && now is! Rest) {
       throw StateError(
         'stuck at ${now.runtimeType}${now is LookAt ? " ${now.type}" : ""}, ${you.x.toStringAsFixed(2)} ${you.z.toStringAsFixed(2)}, in ${w.place.id}',
       );
+    }
     if (_pressed) {
       _pressed = false;
       return const Asked();
@@ -144,5 +146,34 @@ class Player {
         return Asked(z: by <= size / 2 ? -1 : 1);
     }
     return const Asked();
+  }
+}
+
+/// Plays a fight: the moves in [picks] in turn, over and over, with the
+/// hand taken to each.
+class Fighter {
+  Fighter(this.picks);
+  final List<int> picks;
+  int _at = 0;
+  double _pause = 0;
+  bool _pressed = false;
+
+  Asked play(BattlePlay b, double dt) {
+    if (_pressed || !b.choosing) {
+      _pressed = false;
+      return const Asked();
+    }
+    if ((_pause += dt) < 0.6) return const Asked();
+    _pressed = true;
+    final to = picks[_at % picks.length];
+    if (to == b.chosen) {
+      _at++;
+      _pause = 0;
+      return const Asked(use: true);
+    }
+    _pause = 0.35;
+    return to % 2 != b.chosen % 2
+        ? Asked(x: to % 2 == 1 ? 1 : -1)
+        : Asked(z: to > b.chosen ? 1 : -1);
   }
 }

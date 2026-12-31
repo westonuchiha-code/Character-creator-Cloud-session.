@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:character_creator/src/fonts/font_export.dart';
 import 'package:character_creator/src/game_pack/game_pack.dart';
+import 'package:character_creator/src/game_pack/pack_extras.dart';
 import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_kit/facet.dart';
@@ -36,6 +37,13 @@ const uiPieces = [
   'bar_frame',
   'bar_fill',
 ];
+
+/// What clings to the monsters, what their moves do and what they leave.
+const effects = [
+  'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', //
+  'claw_light', 'blunt_heavy', 'spore_cloud', 'poison_breath', 'dive_dust',
+  'buff_up', 'debuff_down', 'poison_hit',
+];
 const touchStyle = 'retro';
 const touchKinds = [
   'touch_stick', 'touch_stick_knob', 'touch_button_big', 'touch_pause', //
@@ -56,7 +64,10 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 9)));
   }
 
-  for (final MapEntry(key: id, value: make) in {'bedroom': bedroom}.entries) {
+  for (final MapEntry(key: id, value: make) in {
+    'bedroom': bedroom,
+    'lab': lab,
+  }.entries) {
     write(id, 'rooms', () {
       final d = make(), fixed = repairRoom(d);
       expect(fixed.objects.length, d.objects.length);
@@ -106,5 +117,22 @@ void main() {
           '$k.$f': kit['race_${k}_$uiTheme.$f'] ?? kit['race_${k}_candy.$f']!,
     };
   });
+  if (wanted('lighting')) {
+    test('lighting', () {
+      File(
+        '${(Directory('${out.path}/lighting')..createSync()).path}/shadow_blots.png',
+      ).writeAsBytesSync(packLightingFiles()['shadow_blots.png']!);
+    });
+  }
+  if (wanted('effects')) {
+    test('effects', () {
+      final dir = Directory('${out.path}/effects')..createSync();
+      for (final e in effects) {
+        final made = packEffectJob(e);
+        File('${dir.path}/$e.png').writeAsBytesSync(made.png);
+        File('${dir.path}/$e.vfx.json').writeAsBytesSync(made.json);
+      }
+    });
+  }
   files('fonts', () => fontFilesJob('dialog'));
 }

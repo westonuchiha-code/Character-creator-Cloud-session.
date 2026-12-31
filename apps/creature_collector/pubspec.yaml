@@ -67,7 +67,9 @@ flutter:
   # The creators' exports, written by tool/export (not in git).
   assets:
     - assets/exports/
+    - assets/exports/effects/
     - assets/exports/fonts/
+    - assets/exports/lighting/
     - assets/exports/ui/
 
   # To add assets to your application, add an assets section, like this:

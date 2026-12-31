@@ -1,0 +1,114 @@
+/// A monster as the Monster Creator made it: its file, its moves and what
+/// clings to it (embers, drips, spores).
+library;
+
+import 'dart:typed_data';
+
+import 'package:engine3d/engine3d.dart';
+
+import '../exports/glb.dart';
+import 'effects_view.dart';
+
+/// One of its moves: how long, when it lands or goes off, and how far it
+/// reaches (null: it touches nobody).
+class Clip {
+  Clip(Json j)
+    : lasts = (j['duration']! as num).toDouble(),
+      loops = j['loop'] == true,
+      pace = (j['rootSpeed'] as num?)?.toDouble() ?? 0,
+      reach = (j['range'] as num?)?.toDouble() ?? 0,
+      lands = _first(j['events']);
+
+  static double? _first(Object? events) => events is List && events.isNotEmpty
+      ? ((events.first as Json)['time']! as num).toDouble()
+      : null;
+
+  final double lasts, pace, reach;
+  final bool loops;
+  final double? lands;
+}
+
+class MonsterView {
+  MonsterView._(this.root, this._moves, Json extras)
+    : size = (extras['size']! as List).cast<num>(),
+      clips = {
+        for (final e in (extras['clips']! as Json).entries)
+          e.key: Clip(e.value! as Json),
+      },
+      _clings = ((extras['effects'] as List?) ?? const []).cast<Json>();
+
+  static Future<MonsterView> load(Uint8List bytes) async {
+    final m = await loadGltfModel(bytes, name: 'monster');
+    return MonsterView._(
+      Node(name: 'monster', children: [m.node]),
+      Animator(m.animations)..play('idle'),
+      GlbFile.parse(bytes).extras,
+    );
+  }
+
+  final Node root;
+  final Animator _moves;
+  final Map<String, Clip> clips;
+
+  /// Across, up and along, metres.
+  final List<num> size;
+  final List<Json> _clings;
+  final _clinging = <(Json, Effect)>[];
+
+  double x = 0, y = 0, z = 0, facing = 0;
+  String _doing = 'idle';
+  String get doing => _doing;
+
+  /// The first of [names] it can do.
+  String can(List<String> names) =>
+      names.firstWhere(clips.containsKey, orElse: () => 'idle');
+
+  Clip play(String clip, {double fade = 0.12}) {
+    if (clip != _doing || !clips[clip]!.loops) _moves.play(clip, fade: fade);
+    _doing = clip;
+    return clips[clip]!;
+  }
+
+  /// Puts what clings to it into [effects] (its names are the game pack's).
+  void cling(EffectsView effects) {
+    for (final c in _clings) {
+      _clinging.add((
+        c,
+        effects.play(
+          c['effect']! as String,
+          where(c['at']! as String),
+          wide: (c['metres']! as num).toDouble(),
+          from: (c['start']! as num).toDouble(),
+        ),
+      ));
+    }
+  }
+
+  void letGo() {
+    for (final (_, e) in _clinging) {
+      e.stop();
+    }
+    _clinging.clear();
+  }
+
+  /// Where a joint or attach point of its is now.
+  Vector3 where(String point) {
+    Vector3? at;
+    root.visit(Matrix4.identity(), (n, w) {
+      if (n.name == point) at ??= w.transformed3(Vector3.zero());
+    });
+    return at ?? Vector3(x, y + size[1] / 2, z);
+  }
+
+  Vector3 get middle => where('core');
+
+  void advance(double dt, {double pace = 1}) {
+    root
+      ..position = Vector3(x, y, z)
+      ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), facing);
+    _moves.update(dt * pace);
+    for (final (c, e) in _clinging) {
+      e.at = where(c['at']! as String);
+    }
+  }
+}

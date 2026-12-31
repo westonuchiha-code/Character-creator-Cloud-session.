@@ -94,3 +94,48 @@ RoomDesign bedroom() => furnished(
     put('hmDresser', 0, 5, 1),
   ],
 );
+
+/// The lab, as far as the rival's fight needs it: 9 x 8 m, its things round
+/// the walls and the middle left clear.
+RoomDesign lab() => furnished(
+  const RoomDesign(
+    name: 'The lab',
+    width: 18,
+    depth: 16,
+    height: 3,
+    floor: 'phConcrete',
+    walls: 'phBoardPanels',
+    style: RoomStyle.realistic,
+    openings: [
+      RoomOpening(
+        id: 'street',
+        kind: OpeningKind.door,
+        wall: RoomWall.front,
+        at: 8,
+        width: 2,
+        style: 'passage',
+      ),
+      RoomOpening(
+        id: 'window',
+        kind: OpeningKind.window,
+        wall: RoomWall.back,
+        at: 11,
+        width: 3,
+      ),
+    ],
+  ),
+  [
+    put('apFiler', 1, 0),
+    put('apFiler', 2, 0),
+    put('shelf', 4, 0),
+    put('shelf', 6, 0),
+    put('wkMedCabinet', 9, 0),
+    put('desk', 14, 0),
+    put('apComputer', 14, 0),
+    put('ofWhiteboardStand', 0, 5, 1),
+    put('desk', 0, 9, 1),
+    put('vtScope', 0, 9, 1),
+    put('shelf', 17, 4, 3),
+    put('apFiler', 17, 7, 3),
+  ],
+);

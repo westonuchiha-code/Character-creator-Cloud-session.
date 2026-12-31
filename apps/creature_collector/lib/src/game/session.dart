@@ -4,15 +4,32 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:engine3d/engine3d.dart' show Camera, Scene;
+
 import '../scene/world_view.dart';
 import '../world/boxes.dart';
 import '../world/world.dart';
+import 'battle_play.dart';
 import 'input.dart';
 
 class Session {
   Session(this.view);
   final WorldView view;
   World get world => view.world;
+
+  /// The fight going on (null: none).
+  BattlePlay? battle;
+
+  Scene get scene => battle?.view.scene ?? view.scene;
+  Camera get camera => battle?.view.camera ?? view.camera;
+
+  double get black => battle?.black ?? world.black;
+
+  /// The picture's shape, wide over high.
+  void shape(double aspect) {
+    view.aspect = aspect;
+    battle?.view.aspect = aspect;
+  }
 
   double time = 0;
   Asked _was = const Asked(use: true, back: true);
@@ -37,19 +54,23 @@ class Session {
     } else {
       _heldFor = 0;
     }
-    world.advance(
-      dt,
-      Wish(
-        x: a.x,
-        z: a.z,
-        run: a.back,
-        use: a.use && !_was.use,
-        back: a.back && !_was.back,
-        up: up && (first || again),
-        down: down && (first || again),
-      ),
+    final wish = Wish(
+      x: a.x,
+      z: a.z,
+      run: a.back,
+      use: a.use && !_was.use,
+      back: a.back && !_was.back,
+      up: up && (first || again),
+      down: down && (first || again),
     );
+    final right = a.x > 0.5 && _was.x <= 0.5,
+        left = a.x < -0.5 && _was.x >= -0.5;
     _was = a;
+    if (battle case final b?) {
+      b.advance(dt, wish, sideways: right ? 1 : (left ? -1 : 0));
+      return;
+    }
+    world.advance(dt, wish);
     view.advance(dt);
   }
 }
