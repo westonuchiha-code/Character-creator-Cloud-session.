@@ -7,7 +7,6 @@
 // (--dart-define=SAME=true: nobody has changed since the last time.)
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
@@ -31,6 +30,12 @@ const _meet = {
   'rival_sister': "The rival's house, first town",
   'road_walker': 'The first road, on the log',
   'road_jumper': 'The first road, past the tall grass',
+  'town2_sleeper': "Second town, asleep across the road",
+  'town2_kin': "Second town, beside the old man",
+  'town2_hall': "Second town, at the big hall's door",
+  'town2_pond': "Second town, at the edge of the pond",
+  'town2_far_side': "Second town, far side of the pond",
+  'town2_healer': "Second town, outside the healing house",
 };
 
 /// Pixels: a body's picture (2.1 m high) and a face's.
@@ -55,7 +60,8 @@ void main() => test(
     };
     final renderer = GpuRenderer();
     const options = RenderOptions.clean;
-    final across = who.length > 8 ? 3 : 2;
+    // (Two: the words stay big enough for a phone.)
+    const across = 2;
     const cardWide = _wide * 2 + _faceWide + _gap * 2;
     const cardHigh = _high + _words;
     final wide = across * (cardWide + _gap) + _gap;
