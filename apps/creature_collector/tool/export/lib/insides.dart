@@ -646,28 +646,34 @@ RoomDesign gamerHouse() {
   );
 }
 
-/// The old couple's cottage, one round-cornered room: an armchair where
-/// one of them sleeps in front of a television showing nothing, a table
-/// scrubbed over and over by the other, a clock on every wall.
-RoomDesign coupleHouse() {
-  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFCFC4A6);
-  const glow = InsideWindow(WindowLook.glow);
+/// A cottage's round-cornered room downstairs: the kitchen at the back on
+/// the left, a table, two armchairs at the television, and the stairs up
+/// to the bedroom along the back. [panes] are its windows' looks, from the
+/// front round to the right; [ways] its things' colours.
+_Set _cottageRoom({
+  required String name,
+  required String floor,
+  required String walls,
+  required List<InsideWindow> panes,
+  required Map<String, String> ways,
+  String? tv,
+}) {
   final s = _Set(
     repairRoom(
       RoomDesign(
-        name: "The old couple's house",
+        name: name,
         width: 20,
         depth: 13,
-        height: 2.8,
-        floor: 'terracotta',
-        walls: 'cream',
+        height: 4.4,
+        floor: floor,
+        walls: walls,
         ceiling: 'beams',
         style: RoomStyle.realistic,
-        // (The house is round outside: its corners are taken off.)
+        // (The house is round outside: its corners are taken off, but for
+        // the one the stairs fill.)
         cut: {
           for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
             (x, z),
-            (19 - x, z),
             (x, 12 - z),
             (19 - x, 12 - z),
           },
@@ -680,63 +686,234 @@ RoomDesign coupleHouse() {
             at: 9,
             style: 'plank',
           ),
-          for (final (id, wall, at, pane) in const [
-            ('window_front_1', RoomWall.front, 4, curtains),
-            ('window_front_2', RoomWall.front, 13, glow),
-            ('window_back_1', RoomWall.back, 6, curtains),
-            ('window_back_2', RoomWall.back, 13, glow),
-            ('window_left', RoomWall.left, 5, curtains),
-            ('window_right_1', RoomWall.right, 3, curtains),
-            ('window_right_2', RoomWall.right, 7, glow),
-          ])
-            _window(id, wall, at, pane),
+          for (final (i, (id, wall, at)) in const [
+            ('window_front_1', RoomWall.front, 4),
+            ('window_front_2', RoomWall.front, 13),
+            ('window_back_1', RoomWall.back, 6),
+            ('window_left', RoomWall.left, 5),
+            ('window_right_1', RoomWall.right, 3),
+            ('window_right_2', RoomWall.right, 7),
+          ].indexed)
+            _window(id, wall, at, panes[i]),
+        ],
+        decks: const [
+          RoomDeck(
+            id: 'landing',
+            x: 16,
+            z: 0,
+            width: 4,
+            depth: 3,
+            height: 2.4,
+            solid: true,
+            stairs: [RoomStair(id: 'stairs_up', side: RoomWall.left, width: 3)],
+          ),
         ],
       ),
     ),
   );
   s
     // The kitchen, at the back on the left.
-    ..put('stove', 'reStove', 2, 0, 0, way: 'paleMint')
-    ..put('kettle', 'ktKettle', 2, 0, 0)
-    ..put('sink', 'reSink', 4, 0, 0, way: 'blue')
-    ..put('radiator', 'hmRadiator', 6, 0, 0)
-    ..put('fridge', 'reFridge', 0, 2, 1, way: 'harvestGold')
-    ..put('cabinet', 'inGlassCabinet', 0, 8, 1, way: 'mint')
-    // The table that is never clean enough.
-    ..put('table', 'reTable', 4, 5, 0, way: 'pine')
-    ..put('table_chair_1', 'reChair', 3, 5, 1, way: 'pine')
-    ..put('table_chair_2', 'reChair', 7, 6, 3, way: 'pine')
+    ..put('stove', 'reStove', 2, 0, 0, way: ways['stove'])
+    ..put('kettle', 'ktKettle', 2, 0, 0, way: ways['kettle'])
+    ..put('sink', 'reSink', 4, 0, 0, way: ways['sink'])
+    ..put('fridge', 'reFridge', 0, 2, 1, way: ways['fridge'])
+    ..put('cabinet', 'inGlassCabinet', 0, 8, 1, way: ways['cabinet'])
+    // The table.
+    ..put('table', 'reTable', 4, 5, 0, way: ways['table'])
+    ..put('table_chair_1', 'reChair', 3, 5, 1, way: ways['table_chair_1'])
+    ..put('table_chair_2', 'reChair', 7, 6, 3, way: ways['table_chair_2'])
     // The armchairs and the television.
-    ..put('tv_stand', 'tvStand', 13, 0, 0)
-    ..put('tv', 'reTubeTv', 13, 0, 0, way: 'paleOak', value: 'static')
-    ..put('living_rug', 'rug', 12, 3, 0, way: 'rustSky')
-    ..put('armchair_1', 'reArmchair', 12, 5, 2, way: 'moss')
-    ..put('armchair_2', 'reArmchair', 15, 5, 2, way: 'moss')
-    ..put('floor_lamp', 'reFloorLamp', 14, 6, 0)
-    // The bed, and what stands by it.
-    ..put('bed', 'reBed', 16, 8, 3, way: 'whiteIron')
-    ..put('nightstand', 'hmNightstand', 19, 7, 3)
-    ..put('bed_lamp', 'reTableLamp', 19, 7, 3, way: 'cream')
-    ..put('wardrobe', 'reWardrobe', 16, 12, 2, way: 'pine')
-    ..put('dresser', 'hmDresser', 13, 12, 2, way: 'pineWhite')
-    ..put('radio', 'vtValveRadio', 13, 12, 2, way: 'blondeOak')
-    ..put('plant_1', 'rePlant', 7, 12, 0, way: 'whitePot')
-    ..put('plant_2', 'rePlant', 2, 12, 0)
-    // The clocks.
-    ..put('clock_1', 'hmWallClock', 11, 0, 0)
-    ..put('clock_2', 'hmWallClock', 0, 4, 1)
-    ..put('clock_3', 'hmWallClock', 8, 12, 2)
-    ..put('clock_4', 'hmWallClock', 19, 6, 3);
+    ..put('tv_stand', 'tvStand', 19, 5, 3, way: ways['tv_stand'])
+    ..put('tv', 'reTubeTv', 19, 5, 3, way: ways['tv'], value: tv)
+    ..put('living_rug', 'rug', 15, 4, 1, way: ways['living_rug'])
+    ..put('armchair_1', 'reArmchair', 13, 4, 1, way: ways['armchair_1'])
+    ..put('armchair_2', 'reArmchair', 13, 7, 1, way: ways['armchair_2'])
+    ..put('floor_lamp', 'reFloorLamp', 13, 6, 0, way: ways['floor_lamp'])
+    ..put('plant_1', 'rePlant', 2, 12, 0, way: ways['plant_1'])
+    ..put('clock_1', 'hmWallClock', 0, 4, 1);
+  return s;
+}
+
+/// A cottage's bedroom, up under the thatch (no windows: there are none in
+/// the roof outside), and the stairs down to the room called [down].
+RoomDesign _cottageBedroom({
+  required String name,
+  required String down,
+  required String floor,
+  required String walls,
+  required Map<String, String> ways,
+}) {
+  final s = _Set(
+    repairRoom(
+      RoomDesign(
+        name: name,
+        width: 14,
+        depth: 11,
+        height: 2.6,
+        floor: floor,
+        walls: walls,
+        ceiling: 'beams',
+        style: RoomStyle.realistic,
+        cut: const {(0, 0), (13, 0), (0, 10)},
+        pits: [
+          RoomPit(
+            id: 'stairwell',
+            x: 6,
+            z: 8,
+            width: 8,
+            depth: 3,
+            deep: 2.4,
+            walls: walls,
+            floor: floor,
+            edge: PitEdge.border,
+            edgeColour: 0xFF5A4030,
+            stairs: const [
+              RoomStair(
+                id: 'stairs_down',
+                side: RoomWall.left,
+                at: 8,
+                width: 3,
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+  s
+    ..put('bed', 'reBed', 5, 0, 0, way: ways['bed'])
+    ..put('nightstand', 'hmNightstand', 8, 0, 0, way: ways['nightstand'])
+    ..put('bed_lamp', 'reTableLamp', 8, 0, 0, way: ways['bed_lamp'])
+    ..put('wardrobe', 'reWardrobe', 0, 3, 1, way: ways['wardrobe'])
+    ..put('dresser', 'hmDresser', 13, 3, 3, way: ways['dresser'])
+    ..put('radio', 'vtValveRadio', 13, 3, 3, way: ways['radio'])
+    ..put('clock', 'hmWallClock', 10, 0, 0)
+    ..put('railing_1', 'tsRailing', 6, 7, 0)
+    ..put('railing_2', 'tsRailing', 10, 7, 0);
   return s.d.copyWith(
-    marks: const [
-      RoomMark(MarkKind.start, 0, 2.2, facing: 180),
-      RoomMark(MarkKind.exit, 0, 2.9, to: 'First town'),
-      // (Asleep in the armchair; then the one who cleans, at the table.)
-      RoomMark(MarkKind.npc, 1.5, -0.25, facing: 180),
-      RoomMark(MarkKind.npc, -2.25, 0.5, facing: 180),
+    marks: [
+      const RoomMark(MarkKind.start, -1.25, 2, facing: 270),
+      RoomMark(MarkKind.exit, -0.75, 2, facing: 90, to: down),
     ],
   );
 }
+
+/// In at the front door, and down from the bedroom called [up]; out at
+/// the door, and up to it.
+List<RoomMark> _cottageWays(String up) => [
+  const RoomMark(MarkKind.start, 0, 2.2, facing: 180),
+  const RoomMark(MarkKind.start, 3.25, -2.5, facing: 270),
+  const RoomMark(MarkKind.exit, 0, 2.9, to: 'First town'),
+  RoomMark(MarkKind.exit, 4.25, -2.5, facing: 90, to: up),
+];
+
+/// The old couple's cottage: an armchair where one of them sleeps in front
+/// of a television showing nothing, a table scrubbed over and over by the
+/// other, the clocks ticking.
+RoomDesign coupleHouse() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFCFC4A6);
+  const glow = InsideWindow(WindowLook.glow);
+  final s = _cottageRoom(
+    name: "The old couple's house",
+    floor: 'terracotta',
+    walls: 'cream',
+    panes: const [
+      curtains, glow, curtains, curtains, curtains, glow, //
+    ],
+    tv: 'static',
+    ways: const {
+      'stove': 'paleMint',
+      'sink': 'blue',
+      'fridge': 'harvestGold',
+      'cabinet': 'mint',
+      'table': 'pine',
+      'table_chair_1': 'pine',
+      'table_chair_2': 'pine',
+      'tv': 'paleOak',
+      'living_rug': 'rustSky',
+      'armchair_1': 'moss',
+      'armchair_2': 'moss',
+      'plant_1': 'whitePot',
+    },
+  )..put('clock_2', 'hmWallClock', 8, 12, 2);
+  return s.d.copyWith(
+    marks: [
+      ..._cottageWays("The old couple's bedroom"),
+      // (Asleep in the armchair; then the one who cleans, at the table.)
+      const RoomMark(MarkKind.npc, 2, -0.75, facing: 90),
+      const RoomMark(MarkKind.npc, -2.25, 0.5, facing: 180),
+    ],
+  );
+}
+
+/// Upstairs there: the bed, and nothing much else.
+RoomDesign coupleBedroom() => _cottageBedroom(
+  name: "The old couple's bedroom",
+  down: "The old couple's house",
+  floor: 'oak',
+  walls: 'cream',
+  ways: const {
+    'bed': 'whiteIron',
+    'bed_lamp': 'cream',
+    'wardrobe': 'pine',
+    'dresser': 'pineWhite',
+    'radio': 'blondeOak',
+  },
+);
+
+/// The neighbour's: the same cottage inside as the old couple's, in its
+/// own colours.
+RoomDesign neighbourHouse() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFA8764E);
+  const glow = InsideWindow(WindowLook.glow);
+  const glass = InsideWindow(WindowLook.glass);
+  final s = _cottageRoom(
+    name: "The neighbour's house",
+    floor: 'phBoardFloor',
+    walls: 'skaterPlaster',
+    // (As in the town, where each stands on the round wall outside.)
+    panes: const [curtains, glow, glow, glass, curtains, glass],
+    ways: const {
+      'stove': 'harvestGold',
+      'kettle': 'cherryCola',
+      'sink': 'brown',
+      'fridge': 'powderBlue',
+      'cabinet': 'mustard',
+      'table': 'dark',
+      'table_chair_1': 'darkOak',
+      'table_chair_2': 'darkOak',
+      'tv': 'fadedRed',
+      'living_rug': 'mallTeal',
+      'armchair_1': 'mustard',
+      'armchair_2': 'oxblood',
+      'floor_lamp': 'redShade',
+      'plant_1': 'greenPot',
+    },
+  );
+  return s.d.copyWith(
+    marks: [
+      ..._cottageWays("The neighbour's bedroom"),
+      // (By the stove, with the room to see.)
+      const RoomMark(MarkKind.npc, -2.75, -1.75, facing: 0),
+    ],
+  );
+}
+
+/// Upstairs there: the bed, and nothing much else.
+RoomDesign neighbourBedroom() => _cottageBedroom(
+  name: "The neighbour's bedroom",
+  down: "The neighbour's house",
+  floor: 'phBoardFloor',
+  walls: 'skaterPlaster',
+  ways: const {
+    'bed': 'oxblood',
+    'nightstand': 'tealMustard',
+    'bed_lamp': 'blackRed',
+    'wardrobe': 'darkOak',
+    'dresser': 'cherryBrass',
+    'radio': 'redLacquer',
+  },
+);
 
 /// Every inside, by its file's name (assets/exports/<name>.glb).
 final insides = <String, RoomDesign Function()>{
@@ -746,6 +923,9 @@ final insides = <String, RoomDesign Function()>{
   'rival_house': rivalHouse,
   'gamer_house': gamerHouse,
   'couple_house': coupleHouse,
+  'couple_bedroom': coupleBedroom,
+  'neighbour_house': neighbourHouse,
+  'neighbour_bedroom': neighbourBedroom,
 };
 
 /// Rooms made and kept for later: in no town yet, and not written with

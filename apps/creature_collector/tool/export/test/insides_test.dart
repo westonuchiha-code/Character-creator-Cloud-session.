@@ -37,6 +37,10 @@ const _named = <String, List<String>>{
     'tv', 'console', 'gamepad', 'beanbag', 'rat_cage', 'fridge', //
     'bed', 'computer', 'monitor', 'rubbish', 'tapes', 'lamp',
   ],
+  'neighbour_house': [
+    'armchair_1', 'armchair_2', 'tv', 'table', 'clock_1', 'bed', //
+    'radio', 'stove', 'sink', 'fridge', 'cabinet', 'wardrobe', 'dresser',
+  ],
   'couple_house': [
     'armchair_1', 'armchair_2', 'tv', 'table', 'clock_1', 'clock_2', //
     'clock_3', 'clock_4', 'bed', 'radio', 'stove', 'sink', 'fridge',
@@ -49,6 +53,7 @@ const _people = {
   'rival_house': 1,
   'gamer_house': 1,
   'couple_house': 2,
+  'neighbour_house': 1,
 };
 
 void main() {
@@ -63,6 +68,7 @@ void main() {
       rivalHouse().name,
       gamerHouse().name,
       coupleHouse().name,
+      neighbourHouse().name,
     });
     for (final make in insides.values) {
       final outs = make().marks.where((m) => m.kind == MarkKind.exit);

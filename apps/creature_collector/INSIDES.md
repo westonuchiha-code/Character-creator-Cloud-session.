@@ -13,6 +13,7 @@
 | `rival_house.glb` | Your rival's house | the town's `building_rival`, door `door` |
 | `gamer_house.glb` | The gamer's house | the town's `building_gamer`, door `door` |
 | `couple_house.glb` | The old couple's house | the town's `building_couple`, door `door` |
+| `neighbour_house.glb` | The neighbour's house | the town's `building_neighbour`, door `door` |
 
 A door's `room` (town) and an exit mark's `to` (insides) hold the room's
 name. Each thing is a node `obj_<name>` with its own `solids`.
@@ -25,6 +26,7 @@ name. Each thing is a node `obj_<name>` with its own `solids`.
 | Your rival's house | `sewing_machine` `sewing_chair` `sewing_lamp` `wardrobe` `mirror` `screen` `empty_cage` `dresser` `plant` `fridge` `sink` `stove` `cabinet` `table` `bookshelf` `clock` `sofa` |
 | The gamer's house | `tv` (states off, on, static) `console` `gamepad` `beanbag` `rat_cage` (the rat goes in it) `fridge` `bed` `desk` `computer` `monitor` `noodles_1` `noodles_2` `rubbish` `tapes` `lamp` (off) |
 | The old couple's house | `armchair_1` `armchair_2` `tv` (on `static`) `table` `clock_1`-`clock_4` `bed` `bed_lamp` `floor_lamp` `radio` `stove` `kettle` `sink` `fridge` `cabinet` `wardrobe` `dresser` `plant_1` `plant_2` |
+| The neighbour's house | the old couple's things in other colours, with one clock (`clock_1`) and a film on `tv` |
 
 | Room | Marked spots (`mark_...`) |
 |------|------|
@@ -34,6 +36,7 @@ name. Each thing is a node `obj_<name>` with its own `solids`.
 | Your rival's house | `start_0` in at the door; `exit_0` the door; `npc_0` the rival's sister, sitting on `sewing_chair` at the machine |
 | The gamer's house | `start_0` in at the door; `exit_0` the door; `npc_0` the gamer, sitting in `beanbag`, facing the television |
 | The old couple's house | `start_0` in at the door; `exit_0` the door; `npc_0` asleep in `armchair_1`; `npc_1` standing at the table's front, cleaning it |
+| The neighbour's house | `start_0` in at the door; `exit_0` the door; `npc_0` the neighbour, standing by the stove |
 
 A `npc` mark on a chair is someone sitting: the seat's own spot is in the
 chair's `logic`. `tower_door` in the rival's house is locked and leads nowhere:
@@ -47,7 +50,7 @@ A partner stands on the middle of its lit panel (0.07 m high).
 ## Clocks
 
 The bedroom's `clock`, the rival's, and the old couple's four
-(`clock_1_hourHand` ...) all work alike.
+and the neighbour's (`clock_1_hourHand` ...) all work alike.
 
 `clock_hourHand`, `clock_minuteHand` and `clock_secondHand` are nodes under
 its `obj_`, on the clock's middle. To set the time, set each node's turn
@@ -63,9 +66,3 @@ Past that the track north and the lane west go on round a bend into the
 woods, scenery only (`path_track_beyond`, `path_lane_beyond`,
 `lining_woods_north_*`, `lining_woods_west_*`). So a game stops you at
 those numbers, not at the file's own size.
-
-## Kept for later
-
-`cornerStore()` in `insides.dart` (`keptInsides`) is a shop's inside, made
-but NOT used in the first town, which has no shop: the second town's shop can
-start from it. It is not written with the other files.

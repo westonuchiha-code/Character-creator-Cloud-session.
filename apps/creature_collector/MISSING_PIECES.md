@@ -11,9 +11,8 @@ heights, water plants and boarded windows are all in the Room Creator.
 Everything once listed here is in the Room Creator now, in its realistic
 style (`re...`: tube TV, stove, sink, fridge, sofa, armchair, bed, wardrobe,
 plant, lamps, table, chair, sewing machine, rat cage, small cage, specimen
-tank, instrument desk, generator, store shelves, magazine rack, old counter
-and till, fruit crate). The rival's, the gamer's and the old couple's houses
-use them; your bedroom, your house and the lab still have their first pieces.
+tank, instrument desk, generator). The rival's, the gamer's, the old couple's and the
+neighbour's houses use them; your bedroom, your house and the lab still have their first pieces.
 
 | Piece | What is needed | Whose room |
 |---|---|---|

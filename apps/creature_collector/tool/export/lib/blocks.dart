@@ -118,9 +118,17 @@ class TownBlock {
 
 /// [block] with its anchor at ([x], [z]) of a town's plan.
 class SetDown {
-  const SetDown(this.block, this.x, this.z);
+  const SetDown(this.block, this.x, this.z, {this.dice, this.throws = (0, 0)});
   final TownBlock block;
   final double x, z;
+
+  /// A block that takes another's place in a town already laid out has
+  /// its own dice (this seed), and the town's are moved on by the steps the
+  /// old one took ([throws]: laying its ways, then growing its things; a
+  /// whole number is one step, a fraction two):
+  /// everything else in the town stays exactly where it was.
+  final int? dice;
+  final (int, int) throws;
 
   Iterable<TownWay> get ways => block.ways.map((w) => w.moved(x, z));
   List<(double, double)> get woods => [
@@ -395,31 +403,52 @@ final labBlock = TownBlock(
   ],
 );
 
-/// The old couple's: a low thatched cottage, everything on it round.
+/// A low thatched cottage, everything on it round, its front to the way.
+AreaBuilding _cottage({
+  required String room,
+  required int wall,
+  required int roof,
+  required int trim,
+  required int door,
+  required List<WindowLook> looks,
+  required int cloth,
+  required double share,
+}) => _windows(
+  BuildingType.adobe
+      .make('', 0, 0)
+      .copyWith(clutter: false, sign: false)
+      .copyWith(
+        form: BuildingForm.rounded,
+        floors: 1,
+        storey: 3,
+        wall: WallFinish.cob,
+        wallColour: () => wall,
+        roof: BuildingRoof.overhang,
+        roofColour: roof,
+        trim: trim,
+        accent: door,
+        beams: false,
+        arches: true,
+        lit: true,
+        rooms: {'door': room},
+      ),
+  looks,
+  share: share,
+  cloth: cloth,
+);
+
+/// The old couple's cottage.
 final coupleBlock = TownBlock(
   'couple',
-  building: _windows(
-    BuildingType.adobe
-        .make('', 0, 0)
-        .copyWith(clutter: false, sign: false)
-        .copyWith(
-          form: BuildingForm.rounded,
-          floors: 1,
-          storey: 3,
-          wall: WallFinish.cob,
-          wallColour: () => 0xFFB8AC94,
-          roof: BuildingRoof.overhang,
-          roofColour: 0xFF7A6A4A,
-          trim: 0xFFD0C6AE,
-          accent: 0xFF4C5A62,
-          beams: false,
-          arches: true,
-          lit: true,
-          rooms: const {'door': "The old couple's house"},
-        ),
-    const [WindowLook.curtains, WindowLook.glow],
-    share: 0.85,
+  building: _cottage(
+    room: "The old couple's house",
+    wall: 0xFFB8AC94,
+    roof: 0xFF7A6A4A,
+    trim: 0xFFD0C6AE,
+    door: 0xFF4C5A62,
+    looks: const [WindowLook.curtains, WindowLook.glow],
     cloth: 0xFFCFC4A6,
+    share: 0.85,
   ),
   wide: 10,
   deep: 7,
@@ -431,6 +460,36 @@ final coupleBlock = TownBlock(
     BlockThing.about('gvGlowFlowers', 2.8, 1),
     BlockThing.about('gvGlowFlowers', 4, 0.8),
     BlockThing.about('ntFern', 6.4, -1.6),
+  ],
+);
+
+/// A neighbour's: the same cottage in blue-grey plaster under dark thatch,
+/// a rust-red door.
+final neighbourBlock = TownBlock(
+  'neighbour',
+  building: _cottage(
+    room: "The neighbour's house",
+    wall: 0xFF7C8C92,
+    roof: 0xFF4C4046,
+    trim: 0xFFC2AE86,
+    door: 0xFF84452C,
+    looks: const [WindowLook.curtains, WindowLook.glass, WindowLook.glow],
+    cloth: 0xFFA8764E,
+    share: 0.5,
+  ),
+  wide: 10,
+  deep: 7,
+  ways: const [
+    TownWay('neighbourPath', _stone, 1.5, [(0, 8), (0, 0)]),
+  ],
+  things: const [
+    BlockThing.about('ntBushRound', -2.8, 1),
+    BlockThing.about('ntFern', 2.6, 1),
+    BlockThing.about('ntBushWide', 6.2, -2),
+    BlockThing.about('ntdPineTall', -6, -13, 1),
+    BlockThing.about('ntRockMossy', -11, -11, 1),
+    BlockThing.about('ntdGrassKnee', -7.2, -5, 2),
+    BlockThing.about('ntdGrassKnee', 4, -8.4, 2),
   ],
 );
 
@@ -472,6 +531,9 @@ final gamerBlock = TownBlock(
   ],
 );
 
+/// NOT USED IN THE FIRST TOWN: kept for the second, where the game's first
+/// shop is.
+///
 /// The corner store: rounded at its corners, the post box and its bins
 /// beside it.
 final storeBlock = TownBlock(
