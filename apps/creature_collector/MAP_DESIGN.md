@@ -6,9 +6,30 @@ can and can't pass to get progression in the game, there's also specific paths
 you need to take in caves and stuff, I just want to make sure we're paying
 attention."
 
-Read from the strategy guide's maps, in our own words. The guide decides;
-look at its own map of a place before building that place. Its pictures and
+Read from the strategy guide's maps, in our own words. Look at its own map
+of a place before building that place. Its pictures and
 names stay out of the repository.
+
+## The guide is for style and feel, not for exact layouts
+
+The owner, 2026-12-31: "We are making a 3D game there is no top left corner or
+whatever. It's a 3D room. Our room will not be laid out exactly the same way
+because we are making a 3D game. We're using the room guides as style guides
+and aesthetic guides, not as guides for an exact layout, because the layouts
+you're looking at are for a top-down 2D game, we are making a third person 3D
+game."
+
+- From the guide: what kind of place it is, what belongs in it, who is there,
+  how full or empty it feels, and the one thing that makes it itself.
+- Never from the guide: which corner or wall a thing is on.
+- Ours is laid out for somebody walking in with the camera behind them:
+  - coming in at the door, the thing the room is about is in view;
+  - things stand together as people use them (chairs at a table, seats at a
+    television), with real walking space between the groups;
+  - nothing tall where the camera has to be, and room to turn it;
+  - room for a creature to walk beside you.
+- For roads and caves the same: what is shut, what opens it, that there is a
+  right way and dead ends worth walking, all carry over. The shapes are ours.
 
 ## What closes a way, and what opens it
 
@@ -60,7 +81,7 @@ else. A new skill sends you back to places already passed.
 ## Before building any road, town, cave or big building
 
 1. Its map in the guide, enlarged, walked with a finger from way in to way out.
-2. A plan first: the right way, the dead ends and what is in them, every
+2. Our own plan for a 3D place first: the right way, the dead ends and what is in them, every
    ladder's pair, everything that is shut and what opens it.
 3. The plan to the owner before anything is modelled.
 4. A test that walks it: shut things shut, the end cannot be reached; opened
