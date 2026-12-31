@@ -48,7 +48,28 @@ class TouchControls {
   final UiPiece _knob;
 
   /// Off while a controller is played with, on again at a touch.
-  bool shown = true;
+  bool get shown => _on && !_aside;
+  set shown(bool v) => _on = v;
+  bool _on = true;
+
+  /// A nearly square screen, with no room for words beside the controls:
+  /// they step [aside] while there is something to read or to pick, and the
+  /// fingers work that itself (a tap; a drag is the stick).
+  bool _cramped = false, _aside = false;
+  bool get aside => _aside;
+  set aside(bool v) {
+    if ((v && _cramped) == _aside) return;
+    _aside = v && _cramped;
+    letGo();
+  }
+
+  /// The finger on the picture while they are aside, and where it began.
+  int? _free;
+  Offset _from = Offset.zero;
+
+  /// Whether it went far enough to be the stick; and whether the last one
+  /// to let go was put down here too, and only tapped.
+  bool _far = false, tapped = false;
 
   Size _size = Size.zero;
   double _ratio = 1, _dot = 1;
@@ -83,8 +104,10 @@ class TouchControls {
   /// picture, are not shown, or leave too little (a nearly square one).
   Rect clearOn(Size picture, double dot) {
     final all = Offset.zero & picture;
-    if (!shown || bandOf(_size) > 0) return all;
-    return _between(picture, dot) ?? all;
+    if (bandOf(_size) > 0) return all;
+    final free = _between(picture, dot);
+    _cramped = free == null;
+    return shown ? free ?? all : all;
   }
 
   Rect? _between(Size picture, double dot) {
@@ -98,7 +121,7 @@ class TouchControls {
 
   /// What they cover of [picture]: the stick, and the four buttons.
   List<Part> over(Size picture) {
-    if (!shown || bandOf(_size) > 0) return const [];
+    if (!shown || _cramped || bandOf(_size) > 0) return const [];
     Rect round(TouchControl c) =>
         Rect.fromCircle(center: _spots[c]!.centre, radius: _spots[c]!.radius);
     final four = [
@@ -178,6 +201,15 @@ class TouchControls {
   }
 
   void down(int finger, Offset at) {
+    tapped = false;
+    if (_aside) {
+      _on = true;
+      if (_free != null) return;
+      _free = finger;
+      _from = at;
+      _far = false;
+      return;
+    }
     if (!shown) {
       // (The first touch only brings them back.)
       shown = true;
@@ -201,6 +233,13 @@ class TouchControls {
   }
 
   void move(int finger, Offset at) {
+    if (_free != null) {
+      if (finger != _free) return;
+      final d = at - _from;
+      _far |= d.distance > travel;
+      _push = d.distance > travel ? d / d.distance : Offset.zero;
+      return;
+    }
     if (finger == _turns) {
       _dragged += at - _wasAt;
       _wasAt = at;
@@ -212,14 +251,19 @@ class TouchControls {
   }
 
   void up(int finger) {
+    if (finger == _free) {
+      _free = null;
+      _push = Offset.zero;
+      tapped = !_far;
+    }
     if (finger == _turns) _turns = null;
     if (_held.remove(finger) == TouchControl.stick) _push = Offset.zero;
   }
 
   void letGo() {
     [..._held.keys].forEach(up);
-    _turns = null;
-    _dragged = Offset.zero;
+    _turns = _free = null;
+    _push = _dragged = Offset.zero;
     _quick.clear();
   }
 
@@ -303,6 +347,10 @@ class _TouchPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) => touch.paint(canvas);
+
+  // (What is under it is tapped too: a choice, the words.)
+  @override
+  bool hitTest(Offset position) => false;
 
   @override
   bool shouldRepaint(_TouchPainter old) => true;

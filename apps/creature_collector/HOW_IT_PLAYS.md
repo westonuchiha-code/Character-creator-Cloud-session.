@@ -16,6 +16,10 @@ that is not certain, ask; don't make it up.
 - The monster with you walks at your side, a little behind, always in the
   picture; it drops in behind you only where there is no room for two.
 - Nothing past the first town is built yet.
+- The first town has more buildings than the old game's, but not one more
+  thing to do: no shop, nothing sold. The first shop, and the professor's
+  parcel in it, are in the second town. The rival's sister gives the town map
+  after the journal, not before.
 - Our starters have two stages, so they change once.
 
 ## People and talk

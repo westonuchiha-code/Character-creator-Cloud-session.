@@ -59,10 +59,13 @@ class PlayPage extends StatefulWidget {
 class PlayPageState extends State<PlayPage> {
   Session? session;
   late Hud _hud;
+
+  /// (For tests: where the choices are.)
+  Hud get hud => _hud;
   TouchControls? touch;
   String? _error;
   int? _tapped;
-  bool _next = false;
+  bool _next = false, _back = false;
 
   /// Whether the controls were shown as the words were last laid out.
   bool? _laidShown;
@@ -150,22 +153,43 @@ class PlayPageState extends State<PlayPage> {
     } else if (s.asked case final Spelling b when _tapped != null) {
       b.chosen = _tapped!;
       asked = asked.merge(const Asked(use: true));
-    } else if (_next && (s.asked is Saying || s.asked is Paged)) {
+    } else if (_next &&
+        (s.asked is Saying || s.asked is Paged || (touch?.aside ?? false))) {
       asked = asked.merge(const Asked(use: true));
     }
     if (_dragged != Offset.zero) {
       asked = asked.merge(Asked(dragX: _dragged.dx, dragY: _dragged.dy));
       _dragged = Offset.zero;
     }
+    if (_back) asked = asked.merge(const Asked(back: true));
     _tapped = null;
-    _next = false;
+    _next = _back = false;
     final before = s.scene;
     s.advance(dt, asked);
+    touch?.aside = _reads;
     // (Another scene to draw, or other room for the words.)
     if (!identical(before, s.scene) || touch?.shown != _laidShown) {
       setState(() {});
     }
     _tick.value++;
+  }
+
+  /// Whether there is something to read or to pick.
+  bool get _reads => session!.battle != null || session!.world.box != null;
+
+  /// A tap at [at] of the boxes while the controls are aside: the choice
+  /// there; beside a list: out of it; else on.
+  void _tap(Offset at) {
+    final s = session!;
+    _tapped = _hud.choiceAt(at);
+    if (_tapped != null) return;
+    if (s.asked is Spelling) return;
+    if (s.asked is Choosing ||
+        (s.asked == null && (s.battle?.choosing ?? false))) {
+      _back = true;
+    } else {
+      _next = true;
+    }
   }
 
   /// Keeps the game's keys from doing anything else.
@@ -214,7 +238,9 @@ class PlayPageState extends State<PlayPage> {
             var area = Offset.zero & picture;
             if (touch case final t?) {
               if (_laidShown == null) t.begin(box.biggest, ratio, dot);
-              t.lay(box.biggest, ratio);
+              t
+                ..lay(box.biggest, ratio)
+                ..aside = _reads;
               area = t.clearOn(picture, dot);
               _laidShown = t.shown;
             }
@@ -262,7 +288,13 @@ class PlayPageState extends State<PlayPage> {
                       ),
                       Listener(
                         behavior: HitTestBehavior.opaque,
+                        onPointerUp: (e) {
+                          final t = touch;
+                          if (t == null || !t.aside || !t.tapped) return;
+                          _tap(e.localPosition - area.topLeft);
+                        },
                         onPointerDown: (e) {
+                          if (touch?.aside ?? false) return;
                           _tapped = _hud.choiceAt(
                             e.localPosition - area.topLeft,
                           );

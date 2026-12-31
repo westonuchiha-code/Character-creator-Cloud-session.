@@ -30,3 +30,9 @@ with it before the APK is made:
 
 `tool/playthrough_test.dart` plays the whole game as a new player would, through
 the app's own page with fingers or a controller, and pictures it.
+
+The touch controls never lie over words or choices: on a wide screen the boxes
+sit between them; on a nearly square one (the handheld) they step aside while
+there is something to read or to pick, and a finger works that itself: a tap on
+a choice picks it, a tap beside a list goes back, any other tap goes on, and a
+drag is the stick. `test/touch_test.dart` checks both.
