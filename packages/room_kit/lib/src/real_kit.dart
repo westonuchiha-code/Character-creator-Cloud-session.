@@ -348,7 +348,7 @@ class RealKit {
         }
         // (The worn edge to the next way's faces, along [c].)
         for (final up2 in [false, true]) {
-          if (!there(b, up2)) continue;
+          if (r <= 0 || !there(b, up2)) continue;
           for (var j = 0; j + 1 < cuts[c].length; j++) {
             face([
               v(a, p, b, inner(b, up2), c, cuts[c][j]),
@@ -363,7 +363,7 @@ class RealKit {
     for (final x in [false, true]) {
       for (final y in [false, true]) {
         for (final z in [false, true]) {
-          if (!there(0, x) || !there(1, y) || !there(2, z)) continue;
+          if (r <= 0 || !there(0, x) || !there(1, y) || !there(2, z)) continue;
           face([
             Vector3(end(0, x), inner(1, y), inner(2, z)),
             Vector3(inner(0, x), end(1, y), inner(2, z)),
