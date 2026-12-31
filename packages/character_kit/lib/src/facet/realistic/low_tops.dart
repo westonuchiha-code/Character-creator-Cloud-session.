@@ -1032,22 +1032,22 @@ final lowTops = <LowPart>[
   ),
   lowTop(
     'low_crop_kitten',
-    'Cropped tee, kitten',
+    'Cropped tee, alley cat',
     const LowTop(end: -0.85, ease: 0.008, box: 0.12, sleeve: 0.5, wide: 0.007),
     const LowTopLook(print: LowTopPrint.kitten, folds: 0.5),
     const {
       ColorChannel.top: 0xFF5E616A,
-      ColorChannel.accent: 0xFFF6F4F0,
+      ColorChannel.accent: 0xFFF29A3C,
       ColorChannel.trim: 0xFFF0506A,
     },
     const {
-      ColorChannel.accent: 'Kitten',
-      ColorChannel.trim: 'Ears, nose and bow',
+      ColorChannel.accent: 'Cat',
+      ColorChannel.trim: 'Ears, nose and tongue',
     },
     const [
-      Colorway('Sky and ginger', {
+      Colorway('Sky and violet', {
         ColorChannel.top: 0xFF9AD4F0,
-        ColorChannel.accent: 0xFFF09A48,
+        ColorChannel.accent: 0xFF9A74DC,
         ColorChannel.trim: 0xFFD8404A,
       }),
       Colorway('Grape and mint', {

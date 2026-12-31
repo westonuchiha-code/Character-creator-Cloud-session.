@@ -223,36 +223,57 @@ extension _MorePaint on _Ps2Painter {
     return null;
   }
 
-  // A cat's face, [a] its fur and [b] its ears' insides, nose and bow.
+  // A scruffy alley cat's face, [a] its fur and [b] its ears' insides, nose
+  // and tongue: striped, a patch round one eye, a bite out of one ear, a
+  // wide grin with two fangs.
   _Rgb? _kitten(double x, double y, _Rgb a, _Rgb b) {
     final ax = x.abs();
-    double oval(double cx, double cy, double w, double h) =>
-        math.sqrt(math.pow((ax - cx) / w, 2) + math.pow((y - cy) / h, 2)) - 1;
-    final dark = _mul(b, 0.3);
-    final bow = _poly(
-      const [0, 0.03, 0.26, 0.17, 0.29, -0.13, 0, -0.03],
-      (x - 0.42).abs(),
-      y - 0.62,
-    );
-    if (bow < 0) return bow > -0.03 ? _mul(b, 0.65) : b;
-    if (oval(0.3, 0.02, 0.1, 0.14) < 0) {
-      return oval(0.27, 0.07, 0.035, 0.045) < 0 ? (1, 1, 1) : dark;
+    double oval(double px, double cx, double cy, double w, double h) =>
+        math.sqrt(math.pow((px - cx) / w, 2) + math.pow((y - cy) / h, 2)) - 1;
+    const ink = (0.09, 0.07, 0.1), white = (1.0, 0.98, 0.93);
+    // (Its stripes: darker than the fur, or lighter on a black cat.)
+    final black = a.$1 + a.$2 + a.$3 < 0.9;
+    final mark = black ? _mix(a, white, 0.3) : _mul(a, 0.55);
+    // The mouth: an open grin, a fang at each side, the tongue.
+    final lip = -0.23 + 0.3 * x * x, jaw = -0.56 + 0.85 * x * x;
+    if (ax < 0.5 && y < lip && y > jaw) {
+      if (lip - y < 0.035 || y - jaw < 0.03) return ink;
+      if (_poly(const [0.2, -0.2, 0.36, -0.18, 0.27, -0.4], ax, y) < 0) {
+        return white;
+      }
+      return oval(x, 0.05, -0.54, 0.2, 0.15) < 0 ? b : ink;
     }
-    if (oval(0, -0.16, 0.07, 0.045) < 0) return b;
-    final smile =
-        (math.sqrt(math.pow(ax - 0.09, 2) + math.pow(y + 0.24, 2)) - 0.09)
-            .abs();
-    if (smile < 0.018 && y < -0.23) return dark;
-    for (final (y0, y1) in const [(-0.1, -0.04), (-0.2, -0.24)]) {
-      if (_seg(ax, y, 0.5, y0, 0.98, y1) < 0.016) return dark;
+    if (_poly(const [-0.1, -0.08, 0.1, -0.08, 0, -0.19], x, y) < 0) return b;
+    // The eyes: yellow, slit, the lids low; one lower than the other.
+    final eye = oval(ax, 0.33, 0.1, 0.18, 0.15);
+    final lid = 0.17 - 0.16 * (0.33 - ax) + (x > 0 ? 0 : -0.05);
+    if (eye < 0) {
+      if (y > lid - 0.035) return y > lid ? mark : ink;
+      if (eye > -0.2) return ink;
+      return oval(ax, 0.31, 0.08, 0.035, 0.12) < 0 ? ink : (1.0, 0.86, 0.2);
     }
-    final inner = _poly(const [0.34, 0.5, 0.6, 0.76, 0.62, 0.36], ax, y);
-    if (inner < 0) return b;
-    final head = oval(0, -0.02, 0.8, 0.62);
-    final ear = _poly(const [0.18, 0.5, 0.7, 0.92, 0.78, 0.18], ax, y);
+    // The ears, a bite out of the outside of one.
+    final bite = x > 0 && oval(x, 0.86, 0.66, 0.16, 0.13) < 0;
+    final inner = _poly(const [0.4, 0.46, 0.64, 0.78, 0.68, 0.34], ax, y);
+    if (inner < 0 && !bite) return b;
+    final ear = bite
+        ? 1.0
+        : _poly(const [0.2, 0.42, 0.72, 1.0, 0.86, 0.16], ax, y);
+    // (Wide cheeks, their fur in points.)
+    final tuft = 0.07 * ((y * 6.2).abs() % 1.0) * rSmooth(0.55, 0.8, ax);
+    final head = oval(ax, 0, -0.06, 0.84 + tuft, 0.6);
     final d = math.min(head * 0.6, ear);
-    if (d < 0) return d > -0.045 ? _mul(a, 0.55) : a;
-    return null;
+    if (d >= 0) return null;
+    if (d > -0.045) return black ? _mix(a, white, 0.45) : _mul(a, 0.4);
+    if (oval(x, -0.36, 0.12, 0.29, 0.27) < 0) return mark;
+    for (final (cx, low) in const [(0.0, 0.24), (0.15, 0.31), (-0.15, 0.31)]) {
+      if ((x - cx).abs() < 0.1 * (y - low) && y < 0.6) return mark;
+    }
+    for (final y0 in const [-0.05, -0.2]) {
+      final t = ax - 0.5;
+      if (t > 0 && (y - y0 + 0.12 * t).abs() < 0.14 * t) return mark;
+    }
+    return a;
   }
 
   // Soft folds drawn round to one hip ([x] across, [d] down from the waist).

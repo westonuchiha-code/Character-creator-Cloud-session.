@@ -6235,7 +6235,7 @@ A chooses, B closes):
   Seventeen more: a rugby shirt, a cricket jumper, a fold-over rib knit, a blouse
   with a ribbon, a denim blouse with puff sleeves, a cropped sailor top, a loose
   short-sleeved knit, a jumper with balloon sleeves, one over a shirt, cropped
-  tees with a teddy bear or a kitten, a zipped crop top, a flying suit's top
+  tees with a teddy bear or an alley cat, a zipped crop top, a flying suit's top
   (it goes with the flying suit trousers), a sweatshirt with shapes all over, a
   blanket-pattern fleece, a paint-splatter tee and a linen waistcoat.
   After them come 18 strappy and fitted ones: halters (one a round winking face on
