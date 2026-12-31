@@ -1,11 +1,19 @@
-# The road from the first town to the second: the plan
+# The road from the first town to the second
 
-**A plan only. Nothing is modelled until the owner has seen it.** The second
-town itself is the owner's to plan first, so the road stops at its edge.
+Built on 2026-12-31 as planned here (the owner: "go ahead and build the road").
+The second town itself is the owner's to plan first, so the road stops at its
+edge: the track goes on round a bend into the woods.
+
+    cd tool/export
+    flutter test --enable-impeller --enable-flutter-gpu test/road_view_test.dart --dart-define=OUT=<folder>
+    flutter test test/road_test.dart
+
+The first writes `assets/exports/road_1.glb` (62 MB, not in git) and pictures; the
+second walks it.
 
 A track up a wooded hillside, about 200 m from end to end and 80 m between
 the woods. Five earth banks cross it, 1.5 m high each, so it climbs 7.5 m in
-six shelves. Coming out of the first town, with the camera behind you, the
+six shelves (and each shelf rises a little, about 6 m more in all). Coming out of the first town, with the camera behind you, the
 banks stand one over the other into the fog.
 
 **Up:** each bank has one way through, and it is never straight ahead: you
@@ -28,13 +36,32 @@ until you have your first creature (the game's to open).
 **Stuck for good:** impossible. Every shelf has its way up, and every bank
 can be jumped down.
 
-**What the test will walk:** bottom to top without climbing a bank; top to
-bottom by jumping; no way past shelf 4 without its grass; both ways on shelf
-5; from every spot, a way to both towns.
+**What the test walks:** bottom to top by the ways through the banks only;
+top to bottom by jumping; no way past shelf 4 without its grass; both ways on
+shelf 5; from every spot, a way to both towns.
 
-**What the export will name:** the two ends, the two people's spots, the two
-finds, each patch of grass with its height, and each bank with its way down.
-What is found and which creatures live in the grass is the game's.
+**How big:** made round a grown person of 1.8 m (the owner: "the characters
+seems too small for its environment"): the track is a footpath 1.5 m wide,
+the trees about 10 m, a bank as high as somebody's chest.
 
-It uses what the creator already has: the town's woods, three heights of
-grass, boulders, dead trees, sign and track.
+## In the file
+
+| What | How to find it |
+|---|---|
+| where you come in | `start_0` from the first town, `start_1` from the second |
+| the ends | `exit_0` (to `First town`), `exit_1` (to `Second town`) |
+| the two people | `npc_0` resting by the log, `npc_1` past the tall grass |
+| the two finds | `chest_0` behind the boulders, `chest_1` under the dead tree |
+| the grass | objects of type `ntdGrassKnee`, `ntdGrassDeep` (waist), `ntdGrassHead`, each a 4 x 4 m patch with its own place |
+| the banks | the file's `linings`, `bank1_left` to `bank5_right`: `line` along the foot, `back` the way uphill, `top` the land's height over it |
+
+**Jumping down:** somebody walking against `back` over a bank's line comes
+down from `top` to `line`. From below a bank is solid. A lane along the foot
+of every bank is kept clear to land on. How the jump looks is the game's.
+
+From the top you look back down the road; the first town itself is too far
+off behind its own pines to be seen.
+
+It uses the creator's own pieces: the town's woods, three heights of grass,
+boulders, dead trees, sign and track. The banks were missing there, so the
+Earth bank was added to the Room Creator, for every game.

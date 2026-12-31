@@ -35,10 +35,12 @@ typedef LiningPoint = ({
 });
 
 /// How deep a lining of catalogue object [object] is behind its line.
-double liningDepth(String object) => object == 'ntfRockFace' ? 1.9 : 3.7;
+double liningDepth(String object) =>
+    object == 'ntfRockFace' || object == 'ntdEarthBank' ? 1.9 : 3.7;
 
 /// How far its front stands before its line (a cedar's crown).
-double liningFront(String object) => object == 'ntfRockFace' ? 0 : 0.8;
+double liningFront(String object) =>
+    object == 'ntfRockFace' || object == 'ntdEarthBank' ? 0 : 0.8;
 
 double _flHash(int a, [int b = 0]) {
   var h = (a * 374761393 + b * 668265263 + 1274126177) & 0x7fffffff;
@@ -446,7 +448,7 @@ RoomObjectType liningSpanType(
   bool capEnd = true,
   int seed = 0,
 }) {
-  final rock = object == 'ntfRockFace';
+  final rock = object == 'ntfRockFace', bank = object == 'ntdEarthBank';
   var x0 = 0.0, x1 = 0.0, z0 = 0.0, z1 = 0.0;
   for (final q in p) {
     x0 = math.min(x0, q.x);
@@ -459,13 +461,15 @@ RoomObjectType liningSpanType(
     object,
     rock
         ? 'Cut rock face'
+        : bank
+        ? 'Earth bank'
         : object == 'ntdPineWall'
         ? 'Wall of dark pines'
         : 'Cedar wall',
     'Forest',
     ((x1 - x0 + 2 * reach) / RoomDesign.cell).ceil(),
     ((z1 - z0 + 2 * reach) / RoomDesign.cell).ceil(),
-    rock ? height + 0.1 : height * 1.25,
+    rock || bank ? height + 0.1 : height * 1.25,
     rock
         ? (k) => _flRock(
             k,
@@ -475,6 +479,9 @@ RoomObjectType liningSpanType(
             capEnd: capEnd,
             seed: seed,
           )
+        : bank
+        ? (k) =>
+              _dwEarthBank(k, p, capStart: capStart, capEnd: capEnd, seed: seed)
         : (k) => (object == 'ntdPineWall' ? _dwPineWall : _flCedars)(
             k,
             p,

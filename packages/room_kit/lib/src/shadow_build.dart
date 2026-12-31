@@ -573,13 +573,16 @@ RoomPart? _buildingShadow(RoomDesign d, AreaBuilding b) {
 /// from its line, each side (metres).
 const cedarShadowReach = 5.0, rockShadowReach = 1.8;
 
+/// How far a full-height earth bank's shade reaches out before its foot.
+const bankShadowReach = 1.0;
+
 /// The shade along the foot of lining span [s] of [d] (a wall of trees:
 /// wide and lighter, falling over the road beside it; a rock face: a
-/// narrow dark band), in the span's own space (`<id>_shadow`).
+/// narrow dark band; an earth bank: narrower, before it only), in the span's own space (`<id>_shadow`).
 RoomPart? _liningShadow(RoomDesign d, LiningSpan s, LiningKind kind) {
   final line = s.line;
   if (line.length < 2) return null;
-  final trees = kind != LiningKind.rock;
+  final trees = kind != LiningKind.rock && kind != LiningKind.bank;
   final reach = trees ? cedarShadowReach : rockShadowReach;
   const e = 0.5 / shadowSize;
   // (The contact blot from its middle out: a wall of trees' starts part
@@ -589,7 +592,31 @@ RoomPart? _liningShadow(RoomDesign d, LiningSpan s, LiningKind kind) {
   double y(double x, double z) => groundHeight(d, x, z) + shadowLift;
   Vector3 local(Vector3 w) => Vector3(w.x - s.x, w.y, w.z - s.z);
   final out = _ShadowMesh();
-  for (var i = 0; i + 1 < line.length; i++) {
+  if (kind == LiningKind.bank) {
+    // (An earth bank: before its foot only, the ground behind is inside
+    // it; as wide and dark as it is high there, gone where it runs out.)
+    double part(LiningPoint q) => ((q.y1 - q.y0) / 1.2).clamp(0.0, 1.0);
+    (double, double) foot(LiningPoint q) => (s.x + q.x, s.z + q.z);
+    (double, double) far(LiningPoint q) {
+      final w = 0.1 + bankShadowReach * part(q);
+      return (s.x + q.x - q.bx * w, s.z + q.z - q.bz * w);
+    }
+
+    (double, double) dark(LiningPoint q) =>
+        (0.5, rim.$2 + (mid.$2 - rim.$2) * part(q));
+    for (var i = 0; i + 1 < s.points.length; i++) {
+      final a = s.points[i], b = s.points[i + 1];
+      if (part(a) < 0.02 && part(b) < 0.02) continue;
+      out.patch(
+        [foot(a), foot(b), far(b), far(a)],
+        [dark(a), dark(b), rim, rim],
+        1,
+        y,
+        local,
+      );
+    }
+  }
+  for (var i = 0; kind != LiningKind.bank && i + 1 < line.length; i++) {
     final (ax, _, az) = line[i];
     final (bx, _, bz) = line[i + 1];
     final dx = bx - ax, dz = bz - az;

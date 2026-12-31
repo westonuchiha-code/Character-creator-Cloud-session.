@@ -7626,8 +7626,8 @@ follows a street round its bends and up its slopes, or a line of cells.
 | Key | Value |
 |-----|-------|
 | `id` | its name |
-| `kind` | `cedars` (a wall of cedars: 13 m high as made, 8 to 18), `pines` (a wall of dark pines: 15 m, 8 to 20) or `rock` (a cut rock face: 4.6 m, 1.5 to 9) |
-| `colourway` | (when not the original) a colourway of its catalogue object (`ntfCedarWall`, `ntdPineWall`, `ntfRockFace`) |
+| `kind` | `cedars` (a wall of cedars: 13 m high as made, 8 to 18), `pines` (a wall of dark pines: 15 m, 8 to 20), `rock` (a cut rock face: 4.6 m, 1.5 to 9) or `bank` (an earth bank, turf over its lip: as high as the land it holds up behind it, running out where the land does; on level ground 1.5 m, 0.5 to 4) |
+| `colourway` | (when not the original) a colourway of its catalogue object (`ntfCedarWall`, `ntdPineWall`, `ntfRockFace`, `ntdEarthBank`) |
 | `height` | (when set) metres |
 | `street`, `side`, `from`, `to`, `out` | along a street: its id, `left` or `right` of the way the street is laid, the stretch (0 to 1 along it), and how far beyond its pavement or guardrail (metres, up to 12) |
 | `points` | or, without `street`: a line through cells' middles (`[[x, z], …]`, up to 24), its front facing right of the way it is drawn |
@@ -7653,7 +7653,11 @@ collision (a lining is solid: a car does not go through it):
 `line` is the span's front in the room, a point a metre (a rock face's
 foot, a cedar wall's trunks); `back` the way back from the road at each
 of those points (a unit vector, x and z); `depth` how far it stands
-behind its line (3.7 m cedars, 1.9 m rock) and `height` how high. A
+behind its line (3.7 m cedars, 1.9 m rock and earth banks) and `height`
+how high. An earth bank's spans have `top` too: the height (room y) of the
+land it holds at each of those points, so a game that lets you jump down a
+bank knows how far; where `top` is `line`'s own height there is no bank
+(over its last 2 m a bank goes down into the slope beside it). A
 simple collision: a wall along `line`, `depth` thick toward `back`,
 `height` high.
 
@@ -7751,6 +7755,7 @@ another thing: `battle_backdrop`, Battle set-up.)
 | `ntdPineTall`, `ntdPineBroad`, `ntdPineLean` | dark pines, branches down to the ground | 3 x 3, 14, 10 and 12 m |
 | `ntdDeadClaw`, `ntdDeadForked`, `ntdDeadLean` | bare, twisted dead trees | 2 x 2, 6, 7 and 5.3 m |
 | `ntdPineWall` | a wall of dark pines, 8 m (what a `pines` lining is made of) | 16 x 10, 18.8 m |
+| `ntdEarthBank` | an earth bank, 8 m, soil with turf hanging over its lip (what a `bank` lining is made of) | 16 x 4, 1.8 m |
 | `ntdGrassKnee`, `ntdGrassDeep`, `ntdGrassHead` (each also with `2`: another) | 4 m of thick grass, knee, waist and head high (0.5, 0.95 and 1.6 m, plumes to 2 m); any stands beside any other, turned any way, with no gap | 8 x 8 |
 | `ntdCattails`, `ntdCattailBank`, `ntdReedClump` | for the water's edge: a clump of cattails, 4 m of bank that joins end to end along x, a clump of tall reeds | 3 x 3, 8 x 2 and 4 x 4, 2.1 to 2.7 m |
 | `rdTunnelMouth` | a road tunnel's mouth: a concrete portal set into a hill, 2 m of tunnel behind it | 22 x 4, 8.7 m |

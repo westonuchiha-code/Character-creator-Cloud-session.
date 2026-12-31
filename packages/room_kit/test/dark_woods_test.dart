@@ -1,12 +1,15 @@
 // The dark woods (dark_woods.dart): every piece in the exported file, in
 // the realistic look and the drawn one, in its colours and with its weight
 // kept; grass and reeds walked through; the wall of pines along a line.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
 const _most = {
   'ntdPineTall': 1000, 'ntdPineBroad': 1000, 'ntdPineLean': 1000, //
-  'ntdPineWall': 3200,
+  'ntdPineWall': 3200, 'ntdEarthBank': 1000,
   'ntdDeadClaw': 700, 'ntdDeadForked': 700, 'ntdDeadLean': 700,
   'ntdGrassKnee': 700, 'ntdGrassKnee2': 700,
   'ntdGrassDeep': 900, 'ntdGrassDeep2': 900,
@@ -70,11 +73,12 @@ void main() {
         walk(node);
         final all = tris.values.fold(0, (a, b) => a + b);
         expect(all, inInclusiveRange(200, _most[t.id]!), reason: t.id);
-        // (Blades in their own picture, and people walk through them.)
+        // (Blades in their own picture, and people walk through them; an
+        // earth bank has them along its lip, and is solid.)
         final plant = walkThroughObjects.contains(t.id);
         expect(
           tris.keys.any((m) => m.contains('nt_blade')),
-          plant,
+          plant || t.id == 'ntdEarthBank',
           reason: '${t.id}: ${tris.keys}',
         );
         expect(extras['walkThrough'], plant ? true : null, reason: t.id);
@@ -123,6 +127,81 @@ void main() {
         expect(s.area, lessThan(0.8), reason: id);
       }
     }
+  });
+
+  test('an earth bank along a line, in the file: as high as the land it '
+      'holds, gone where there is nothing to hold; on level ground its own '
+      'height', () {
+    Map run(double Function(int i, int j) land, {double? height}) {
+      const flat = RoomDesign(
+        name: 'bank',
+        width: 100,
+        depth: 60,
+        floor: 'phGrass',
+        outdoor: true,
+        style: RoomStyle.realistic,
+      );
+      final (nx, nz) = RoomTerrain.pointsFor(100, 60);
+      final d = flat.copyWith(
+        terrain: () => RoomTerrain(
+          nx: nx,
+          nz: nz,
+          heights: Float32List.fromList([
+            for (var j = 0; j < nz; j++)
+              for (var i = 0; i < nx; i++) land(i, j),
+          ]),
+        ),
+        linings: [
+          RoomLining(
+            id: 'bank',
+            kind: LiningKind.bank,
+            height: height,
+            points: const [(10, 30), (90, 30)],
+          ),
+        ],
+      );
+      final j = glbJson(exportRoomGlb(d));
+      final e = ((j['extras']! as Map)['linings'] as List).cast<Map>().single;
+      expect(e['kind'], 'bank');
+      expect(e['object'], 'ntdEarthBank');
+      final nodes = (j['nodes']! as List).cast<Map>();
+      for (final s in (e['spans'] as List).cast<Map>()) {
+        expect(nodes.any((n) => n['name'] == s['node']), isTrue);
+        // (Its shade with it, where it stands up.)
+        final up = [
+          for (var i = 0; i < (s['top'] as List).length; i++)
+            ((s['top'] as List)[i] as num) -
+                (((s['line'] as List)[i] as List)[1] as num),
+        ].reduce(math.max);
+        final shade = '${(s['node'] as String).substring(7)}_shadow';
+        expect(nodes.any((n) => n['name'] == shade), up > 0.1, reason: shade);
+        expect((s['top'] as List).length, (s['line'] as List).length);
+      }
+      return e;
+    }
+
+    List<double> rises(Map e) => [
+      for (final s in (e['spans'] as List).cast<Map>())
+        for (var i = 0; i < (s['top'] as List).length; i++)
+          ((s['top'] as List)[i] as num).toDouble() -
+              (((s['line'] as List)[i] as List)[1] as num),
+    ];
+
+    // Land 2 m higher behind it, but not at its left end.
+    final held = rises(run((i, j) => j < 15 && i > 20 ? 2 : 0));
+    expect(held.first, closeTo(0, 0.01));
+    expect(held[held.length - 4], closeTo(2, 0.01));
+    // (Its end goes down into the slope: no cut end beside a way up.)
+    expect(held.last, closeTo(0, 0.01));
+    // Level ground: its own height, or the one it is given.
+    expect(
+      rises(run((i, j) => 0)).every((r) => (r - 1.5).abs() < 0.01),
+      isTrue,
+    );
+    expect(
+      rises(run((i, j) => 0, height: 0.8)).every((r) => (r - 0.8).abs() < 0.01),
+      isTrue,
+    );
   });
 
   test('a wall of pines along a line, in the file', () {
