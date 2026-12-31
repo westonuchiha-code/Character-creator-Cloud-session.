@@ -500,6 +500,24 @@ Every move any character can play (both creators), as the Moves page groups them
 - Goofy walk: flinging the arms `walkFling`* (loop)
 - Walk: a thumb in the pocket, no hurry `walkPocket`* (loop)
 
+## Turning on the way
+
+- Walk, turning left (loop) `walkTurnLeft`* (loop)
+- Walk, turning right (loop) `walkTurnRight`* (loop)
+- Run, turning left (loop) `runTurnLeft`* (loop)
+- Run, turning right (loop) `runTurnRight`* (loop)
+- Turn back in a walk, by the left (once) `walkAboutLeft`* (1.2 s)
+- Turn back in a walk, by the right (once) `walkAboutRight`* (1.2 s)
+- Turn back in a run, by the left (once) `runAboutLeft`* (1.1 s)
+- Turn back in a run, by the right (once) `runAboutRight`* (1.1 s)
+
+## Slopes and stairs
+
+- Walk up a slope (loop) `walkUpSlope`* (loop)
+- Walk down a slope (loop) `walkDownSlope`* (loop)
+- Walk up stairs (loop) `walkUpStairs`* (loop)
+- Walk down stairs (loop) `walkDownStairs`* (loop)
+
 ## Walking stick
 
 - Lean on a stick (loop) `stickLean`* (loop)
