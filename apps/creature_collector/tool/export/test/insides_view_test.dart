@@ -99,6 +99,15 @@ final _rooms = <String, (RoomDesign Function(), List<(Vector3, Vector3)>)>{
       (Vector3(0, 9, 0.02), Vector3(0, 0, 0)),
     ],
   ),
+  'heal': (
+    healInside,
+    [
+      (Vector3(-2.3, 2.2, 3.8), Vector3(-2.6, 1.0, -2.0)),
+      (Vector3(1.6, 2.1, 2.8), Vector3(-6.4, 0.9, -1.4)),
+      (Vector3(-3.6, 2.2, 2.6), Vector3(6.6, 0.9, -0.4)),
+      (Vector3(0, 14, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
   'store': (
     cornerStore,
     [

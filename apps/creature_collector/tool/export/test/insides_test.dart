@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:export_assets/insides.dart';
 import 'package:export_assets/town.dart';
+import 'package:export_assets/town_2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -50,6 +51,11 @@ const _named = <String, List<String>>{
     'stove', 'sink', 'fridge', 'cabinet',
   ],
   'couple_bedroom': ['bed', 'radio', 'wardrobe', 'dresser', 'clock'],
+  'heal_inside': [
+    'counter_1', 'counter_2', 'counter_3', 'healing_machine', //
+    'healing_tank_1', 'healing_tank_2', 'terminal', 'bench', //
+    'friends_counter', 'friends_machine', 'clock', 'notice_board',
+  ],
 };
 
 /// How many places for people each room has.
@@ -59,13 +65,19 @@ const _people = {
   'gamer_house': 1,
   'couple_house': 2,
   'neighbour_house': 1,
+  'heal_inside': 4,
 };
 
 void main() {
   test('every way out leads to a room or area there is', () {
     final town = firstTown();
-    final all = {town.name, for (final make in insides.values) make().name};
-    expect(all, hasLength(insides.length + 1));
+    final town2 = secondTown();
+    final all = {
+      town.name,
+      town2.name,
+      for (final make in insides.values) make().name,
+    };
+    expect(all, hasLength(insides.length + 2));
     final inward = {for (final b in town.buildings) ...b.rooms.values};
     expect(inward, {
       homeDownstairs().name,
@@ -75,6 +87,10 @@ void main() {
       coupleHouse().name,
       neighbourHouse().name,
     });
+    // (The second town's, as they are made.)
+    expect({
+      for (final b in town2.buildings) ...b.rooms.values,
+    }, contains(healInside().name));
     for (final make in insides.values) {
       final outs = make().marks.where((m) => m.kind == MarkKind.exit);
       expect(outs, isNotEmpty);

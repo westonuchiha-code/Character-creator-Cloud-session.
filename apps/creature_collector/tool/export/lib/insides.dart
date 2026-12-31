@@ -558,6 +558,134 @@ RoomDesign cornerStore() {
   );
 }
 
+/// The second town's healing house. One tall hall behind the arched door:
+/// the long counter ahead, with the healing machine and the attendant
+/// behind it; the bench on the left; the terminal on the right; and
+/// through the wide arch the foot of the round tower, with the second
+/// counter, for playing with friends.
+RoomDesign healInside() {
+  const glow = InsideWindow(WindowLook.glow);
+  RoomOpening round(String id, RoomWall wall, int at) => RoomOpening(
+    id: id,
+    kind: OpeningKind.window,
+    wall: wall,
+    at: at,
+    width: 2,
+    style: 'tallRound',
+    tall: 1,
+    sillAt: 2.4,
+    pane: glow,
+  );
+  final s = _Set(
+    RoomDesign(
+      name: 'The healing house',
+      width: 32,
+      depth: 16,
+      height: 3.8,
+      floor: 'pkLinoleum',
+      walls: 'phEnamelTiles',
+      ceiling: 'whitePlaster',
+      style: RoomStyle.realistic,
+      // (All but the hall, 11 m by 8, and the tower's 5 m square.)
+      cut: {
+        for (var x = 22; x < 32; x++)
+          for (var z = 0; z < 16; z++)
+            if (z < 4 || z >= 14) (x, z),
+      },
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 10,
+          style: 'porthole',
+        ),
+        _window(
+          'window_front_1',
+          RoomWall.front,
+          4,
+          glow,
+          wide: 2,
+          style: 'arch',
+        ),
+        _window(
+          'window_front_2',
+          RoomWall.front,
+          16,
+          glow,
+          wide: 2,
+          style: 'arch',
+        ),
+        round('window_front_3', RoomWall.front, 1),
+        round('window_front_4', RoomWall.front, 7),
+        round('window_front_5', RoomWall.front, 13),
+        round('window_front_6', RoomWall.front, 19),
+        _window(
+          'window_left_1',
+          RoomWall.left,
+          3,
+          glow,
+          wide: 2,
+          style: 'arch',
+        ),
+        _window(
+          'window_left_2',
+          RoomWall.left,
+          12,
+          glow,
+          wide: 2,
+          style: 'arch',
+        ),
+        _window('window_tower', RoomWall.right, 7, glow, wide: 4),
+      ],
+    ),
+  );
+  s
+    // The healing counter, wall to wall round the attendant.
+    ..put('counter_1', 'ofReception', 2, 5, 0, way: 'whiteTeal')
+    ..put('counter_2', 'ofReception', 6, 5, 0, way: 'whiteTeal')
+    ..put('counter_3', 'ofReception', 10, 5, 0, way: 'whiteTeal')
+    ..put('healing_tank_1', 'reTank', 3, 0, 0, way: 'amber')
+    ..put('healing_machine', 'reLabDesk', 6, 0, 0, way: 'cream')
+    ..put('healing_tank_2', 'reTank', 11, 0, 0, way: 'amber')
+    ..put('medicine_cabinet', 'wkMedCabinet', 14, 0, 0, way: 'cream')
+    ..put('basin', 'apBasin', 1, 0, 0)
+    // The terminal, on the wall by the tower.
+    ..put('terminal_desk', 'desk', 18, 0, 0, way: 'mallTeal')
+    ..put('terminal', 'apComputer', 18, 0, 0)
+    ..put('clock', 'hmWallClock', 10, 0, 0)
+    // The bench, and the mat at the door.
+    ..put('bench', 'sfBench', 0, 8, 1, way: 'teal')
+    ..put('mat', 'rug', 9, 12, 0, way: 'mallTeal')
+    ..put('notice_board', 'apNoticeBoard', 22, 4, 0)
+    // The second counter, in the tower.
+    ..put('friends_counter', 'ofReception', 27, 7, 3, way: 'whiteTeal')
+    ..put('friends_machine', 'dgPanel', 31, 5, 3)
+    // Plants, in pairs.
+    ..put('plant_1', 'rePlant', 0, 15, 0)
+    ..put('plant_2', 'rePlant', 1, 15, 0)
+    ..put('plant_3', 'rePlant', 13, 15, 0)
+    ..put('plant_4', 'rePlant', 14, 15, 0)
+    ..put('plant_5', 'rePlant', 20, 15, 0)
+    ..put('plant_6', 'rePlant', 21, 15, 0)
+    ..put('lamp_1', 'skPendant', 6, 10, 0)
+    ..put('lamp_2', 'skPendant', 15, 10, 0)
+    ..put('lamp_3', 'skPendant', 26, 8, 0);
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, -2.5, 3.0, facing: 180),
+      RoomMark(MarkKind.exit, -2.5, 3.7, to: 'Second town'),
+      // (The attendant, behind the counter.)
+      RoomMark(MarkKind.npc, -4, -2.2),
+      // (The second attendant, behind the friends' counter.)
+      RoomMark(MarkKind.npc, 7.2, 0.5, facing: 270),
+      // (Sitting on the bench, and somebody passing through.)
+      RoomMark(MarkKind.npc, -7.5, 0.5, facing: 90),
+      RoomMark(MarkKind.npc, 1.2, 1.2, facing: 300),
+    ],
+  );
+}
+
 /// The colour of the rival's curtains, the same from outside
 /// (blocks.dart).
 const _rivalCloth = 0xFF5A4A58;
@@ -1016,6 +1144,7 @@ final insides = <String, RoomDesign Function()>{
   'couple_house': coupleHouse,
   'couple_bedroom': coupleBedroom,
   'neighbour_house': neighbourHouse,
+  'heal_inside': healInside,
 };
 
 /// Rooms made and kept for later: in no town yet, and not written with

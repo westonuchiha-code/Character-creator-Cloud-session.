@@ -66,4 +66,15 @@ The six are in `tool/export/lib/people.dart` (`town2Folk`, in the marks'
 order), each with only the moves they need (`peopleMoves`); their files:
 `flutter test test/people_test.dart --dart-define=GLB=../../assets/exports`.
 
-Still to do: the insides, one at a time.
+## The insides
+
+In `tool/export/lib/insides.dart`, one at a time. Pictures:
+`flutter test --enable-impeller --enable-flutter-gpu
+test/insides_view_test.dart --dart-define=ROOM=heal --dart-define=OUT=<folder>`.
+
+- **The healing house** (`heal_inside`, a first look, not settled): one tall
+  hall, and the foot of the round tower off it. `counter_1` to `counter_3`
+  with `healing_machine` and its two tanks behind; `terminal`, the computer;
+  `bench`; `friends_counter` in the tower. `npc_0` the attendant, `npc_1` the
+  one at the friends' counter, `npc_2` on the bench, `npc_3` passing through.
+- Still to do: the shop, then the two homes.
