@@ -701,9 +701,68 @@ List<Solid> joinSolids(
 /// them, a compound's walls round its yard with the gate open or shut, a
 /// dome in rings. Its roof over the walls, awnings and other trim are not
 /// in them.
-List<Solid> buildingSolids(AreaBuilding b, double foot, {String prefix = ''}) {
+///
+/// [drops]: how far under its floor the ground outside each back and side
+/// door is (its step's height).
+List<Solid> buildingSolids(
+  AreaBuilding b,
+  double foot, {
+  String prefix = '',
+  Map<String, double> drops = const {},
+}) {
   final p = BuildingPlan(b);
   final out = <Solid>[];
+  // Back and side doors: a box out from door [o]'s wall ([o0] to [o1]).
+  Solid at(
+    BuildingDoor o,
+    double a0,
+    double o0,
+    double a1,
+    double o1,
+    double y0,
+    double y1, {
+    String? door,
+    bool steps = false,
+  }) {
+    final (x0, z0) = o.side.place(a0, o0);
+    final (x1, z1) = o.side.place(a1, o1);
+    return Solid.box(
+      o.x + math.min(x0, x1),
+      o.z + math.min(z0, z1),
+      o.x + math.max(x0, x1),
+      o.z + math.max(z0, z1),
+      y0,
+      y1,
+      door: door,
+      steps: steps,
+    );
+  }
+
+  for (final o in p.otherDoors) {
+    final drop = drops[o.key] ?? p.lift;
+    final st = doorStep(drop);
+    final half = o.width / 2 + (p.porchOn(o.side) ? 0.35 : 0.3);
+    if (p.porchOn(o.side)) {
+      out.add(at(o, -half, -1.5, half, 0, foot, 2.65));
+    }
+    if (st.rises == 0) continue;
+    final deep = math.min(foot, -drop - 0.15);
+    out.add(at(o, -half, 0, half, st.slab, deep, 0));
+    if (st.rises > 1) {
+      out.add(
+        at(
+          o,
+          -half,
+          st.slab,
+          half,
+          st.reach,
+          deep,
+          -drop / st.rises,
+          steps: true,
+        ),
+      );
+    }
+  }
   List<(double, double)> arc(double cx, double cz, double rx, double rz) => [
     for (var k = 0; k < 12; k++)
       (
@@ -714,7 +773,8 @@ List<Solid> buildingSolids(AreaBuilding b, double foot, {String prefix = ''}) {
   // A round piece's porch, from its front back to [zb].
   void porch(double zb) {
     final door = buildingDoors(b).firstOrNull;
-    if (door == null || b.form == BuildingForm.arch) return;
+    if (door == null || door.side != DoorSide.front) return;
+    if (b.form == BuildingForm.arch) return;
     final a = door.width / 2 + 0.35;
     out.add(Solid.box(-a, zb, a, p.porchFront, foot, 2.65));
   }
@@ -775,16 +835,34 @@ List<Solid> buildingSolids(AreaBuilding b, double foot, {String prefix = ''}) {
       if (b.form == BuildingForm.rounded) {
         final (x0, x1, _, _) = p.body(0);
         final r = p.corner, zb = -p.dz / 2;
-        out.add(
-          Solid(
-            convexOutline([
-              for (final x in [x0, x1])
-                for (final z in [zb + r, p.front - r]) ...arc(x, z, r, r),
-            ]),
-            foot,
-            p.wallTop,
-          ),
+        Solid round(List<double> xs, double y0, double y1) => Solid(
+          convexOutline([
+            for (final x in xs)
+              for (final z in [zb + r, p.front - r]) ...arc(x, z, r, r),
+          ]),
+          y0,
+          y1,
         );
+        if (!p.entrance) {
+          out.add(round([x0, x1], foot, p.wallTop));
+          break;
+        }
+        // (A school's: its entries open between its two round ends.)
+        for (final (x, side) in [(x0, -1.0), (x1, 1.0)]) {
+          out.add(
+            Solid(
+              convexOutline([
+                for (final z in [zb + r, p.front - r])
+                  for (final (ax, az) in arc(x, z, r, r))
+                    (side < 0 ? math.min(ax, x) : math.max(ax, x), az),
+              ]),
+              foot,
+              b.storey,
+            ),
+          );
+        }
+        out.addAll(_entranceSolids(b, p, foot, prefix));
+        if (b.floors > 1) out.add(round([x0, x1], b.storey, p.wallTop));
         break;
       }
       final bays = b.ground == GroundFloor.bays
@@ -951,10 +1029,41 @@ List<Solid> buildingSolids(AreaBuilding b, double foot, {String prefix = ''}) {
       final h = p.wallTop.clamp(2.0, 12.0);
       final hw = p.w / 2, hd = p.dz / 2, g = p.gate / 2;
       final top = h + (b.clutter ? 0.6 : 0.1), over = math.min(h - 0.3, 3.4);
+      final gates = {for (final o in p.otherDoors) o.side: o};
+      // (Its back and sides, each round a gate of its own if it has one.)
+      if (gates[DoorSide.back] case final o?) {
+        final g = o.width / 2;
+        out
+          ..add(Solid.box(-hw, -hd, -g, -hd + t, foot, top))
+          ..add(Solid.box(g, -hd, hw, -hd + t, foot, top));
+      } else {
+        out.add(Solid.box(-hw, -hd, hw, -hd + t, foot, top));
+      }
+      for (final (side, x0, x1) in [
+        (DoorSide.left, -hw, -hw + t),
+        (DoorSide.right, hw - t, hw),
+      ]) {
+        if (gates[side] case final o?) {
+          final g = o.width / 2;
+          out
+            ..add(Solid.box(x0, -hd + t, x1, -g, foot, top))
+            ..add(Solid.box(x0, g, x1, hd, foot, top));
+        } else {
+          out.add(Solid.box(x0, -hd + t, x1, hd, foot, top));
+        }
+      }
+      for (final o in gates.values) {
+        final g = o.width / 2;
+        out.add(at(o, -g, -t, g, 0, over - 0.25, h + 0.1));
+        if (b.shutter == ShutterState.closed) {
+          out.add(at(o, -g, -t, g, 0, 0, over - 0.25));
+        } else if (b.shutter == ShutterState.open) {
+          for (final a in [-g, g]) {
+            out.add(at(o, a - 0.05, -t - g, a + 0.05, -t, 0, over - 0.25));
+          }
+        }
+      }
       out
-        ..add(Solid.box(-hw, -hd, hw, -hd + t, foot, top))
-        ..add(Solid.box(-hw, -hd + t, -hw + t, hd, foot, top))
-        ..add(Solid.box(hw - t, -hd + t, hw, hd, foot, top))
         ..add(Solid.box(-hw + t, hd - t, -g, hd, foot, top))
         ..add(Solid.box(g, hd - t, hw - t, hd, foot, top))
         ..add(Solid.box(-g, hd - t, g, hd, over - 0.25, h + 0.1));
@@ -994,10 +1103,55 @@ List<Solid> _entranceSolids(
   final (pa, pc) = p.porchSide;
   final z1 = z + BuildingPlan.porchDepth;
   final canopy = math.min(BuildingPlan.canopyHeight, b.storey - 0.4);
+  // (Its back and side pairs: their entries cut out of the walls too.)
+  final open = [
+    for (final o in p.otherDoors)
+      if (o.depth > 0) (o, BuildingPlan.otherEntry(o)),
+  ];
+  Iterable<Solid> round(double x0, double z0, double x1, double z1) {
+    var left = [(x0, z0, x1, z1)];
+    for (final (_, (a0, b0, a1, b1)) in open) {
+      left = [
+        for (final (u0, v0, u1, v1) in left)
+          if (a0 >= u1 || a1 <= u0 || b0 >= v1 || b1 <= v0)
+            (u0, v0, u1, v1)
+          else
+            for (final r in [
+              (u0, v0, u1, b0),
+              (u0, b1, u1, v1),
+              (u0, math.max(v0, b0), a0, math.min(v1, b1)),
+              (a1, math.max(v0, b0), u1, math.min(v1, b1)),
+            ])
+              if (r.$3 - r.$1 > 1e-6 && r.$4 - r.$2 > 1e-6) r,
+      ];
+    }
+    return [
+      for (final (u0, v0, u1, v1) in left)
+        Solid.box(u0, v0, u1, v1, foot, b.storey),
+    ];
+  }
+
   return [
-    Solid.box(x0, zb, x1, back, foot, b.storey),
-    Solid.box(x0, back, e0, zf, foot, b.storey),
-    Solid.box(e1, back, x1, zf, foot, b.storey),
+    ...round(x0, zb, x1, back),
+    ...round(x0, back, e0, zf),
+    ...round(e1, back, x1, zf),
+    for (final (o, (a0, b0, a1, b1)) in open) ...[
+      Solid.box(a0, b0, a1, b1, h, b.storey),
+      Solid.box(a0, b0, a1, b1, foot, 0),
+      () {
+        final (u0, v0) = o.side.place(-half, -0.14);
+        final (u1, v1) = o.side.place(half, -0.06);
+        return Solid.box(
+          o.x + math.min(u0, u1),
+          o.z + math.min(v0, v1),
+          o.x + math.max(u0, u1),
+          o.z + math.max(v0, v1),
+          0,
+          h,
+          door: '$prefix${o.key}',
+        );
+      }(),
+    ],
     if (p.clockTower) ...[
       Solid.box(a, zf, e0, z, foot, b.storey),
       Solid.box(e1, zf, c, z, foot, b.storey),

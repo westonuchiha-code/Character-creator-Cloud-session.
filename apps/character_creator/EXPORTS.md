@@ -7515,6 +7515,7 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `awning`, `acUnits`, `fireEscape`, `screen`, `timbered`, `roofStairs`, `crown`, `corners` | a striped awning over the ground floor; AC units under some upper windows; a fire escape down its right side (3 floors or more); a big blank screen over its upper front (a picture slot, glowing at night); timber framing; outside stairs up its right side to a flat roof; a band round its parapet, lit at night; a compound's round corner towers |
 | `clockTower`, `roofFence` | (only when on; boxy, flat roof) a tower in the middle of the front, up over the roof, with a plain round clock (10 m wide or more, 7 m deep or more, no outside walkways); a bar fence round the roof |
 | `doorsAlong` | (when not 0) cells a school entrance and a clock tower are moved along the front from its middle (below 0: to the left, seen from the front), as far as the front has room |
+| `backDoor`, `leftDoor`, `rightDoor` | (only when on) a door in its back, its left or its right side (as seen from its front), besides the front's: a house door, arched with `arches`; in an arched porch on a round wall; a school's, a pair of its glass doors; a compound's, a gate. See "Back and side doors" below |
 | `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
 | `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). Things put on it stand on it at the kerb's height |
 | `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
@@ -7543,7 +7544,8 @@ on the exported terrain meshes stands where the Room Creator puts things
 show through); see `<id>_ground` below for what covers the cut.
 
 Door keys: `door` (a house, lobby, shop or stall door), `garage`, `gate`
-(a compound) and `flat_<floor><nn>` (each walkway flat: `flat_201` is the first on the second floor). A wing's
+(a compound), `back_door`, `left_door`, `right_door` (a compound's:
+`back_gate`, `left_gate`, `right_gate`) and `flat_<floor><nn>` (each walkway flat: `flat_201` is the first on the second floor). A wing's
 or a terraced house's doors carry its prefix: `w1_door`, `u3_door`.
 
 In the .glb each building is a node `building_<id>`. A building in one
@@ -7587,6 +7589,29 @@ cracks along window heads, sills or floor lines, even at a PS1-style low
 resolution. Checked for every type, ground floor and upper floor kind,
 built and in the .glb, by `packages/room_kit/test/building_seams_test.dart`
 (sheet: `apps/character_creator/tool/building_seams_sheet_test.dart`).
+
+**Back and side doors.** They work as the front ones do: each is in the
+building's `doors` and has a `<pid>_door_<key>` point on its threshold,
+`rooms` links it to a room, and `shutter` opens and shuts a school's and a
+compound's (a school's leaves are `<pid>_<key>_leaf_left` / `_right`, each
+inside a node `..._hinge` turned as its wall is, so a leaf itself turns from
+0 to `openAngle` like the front's; its entry is `<pid>_<key>_entry` and
+`_entry_lit`). In `doors`, a back or side door also has:
+
+| Key | Value |
+|-----|-------|
+| `side` | `back`, `left` or `right` (a front door has no `side`) |
+| `facing` | the way out through it, in degrees, as for any door |
+| `step` | `part` (its node, `<pid>_<key>_step`), `drop` (how far under the floor the ground outside is, m), `rises` (steps down; 0: a flat slab, level with the floor) and `reach` (how far out it goes, m). A gate on level ground has none |
+
+The step is in the building's `solids` when it stands up from the ground.
+Nothing may be placed in front of these doors, as for the front's. Where
+there is no wall for one (a wing or outside stairs stand against it, or it
+is too short or low), it is left out and the building's `extras` carry
+`doorMarks`: `{kind: noWallForDoor, door, side, note}`. In a terraced row
+every house gets the back door, the end houses the side ones. Checked by
+`packages/room_kit/test/back_doors_test.dart` (every form and ground floor,
+every way it faces, in the room, the .glb and the collision).
 
 ### The school building
 

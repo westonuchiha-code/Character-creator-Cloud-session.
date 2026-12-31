@@ -3742,6 +3742,14 @@ outdoors first.
   frames** and **Roof colour**.
 - **Shutter** (a compound's **Gate**, a school's **Front doors**): none,
   open or closed.
+- **Back door**, **Left side door**, **Right side door** (a compound's:
+  gates), each on or off: a door in that wall as well as the front's, on
+  every form, in the building's own look, with a step down to the ground (a
+  few steps where the floor stands higher). A dome's, a tower's and other
+  round walls' stand in an arched porch; a school's are a pair of its glass
+  doors that open. Left and right are as seen from the front. Where a wing
+  or outside stairs leave no room, a note says so. Each has its own row
+  under **Doors**, and a wing has its own switches.
 - Extras, each on or off: **Corner towers** (a compound), **Sign board**
   (a blank picture slot for a game's sign), **Rooftop clutter** (a water
   tank, AC units; a turret and antenna on round forms), **Awning**,

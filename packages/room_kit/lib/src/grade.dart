@@ -1043,7 +1043,7 @@ class BuildingPad {
     this.x1,
     this.z1, {
     this.cutOnly = false,
-    this.gate = false,
+    this.gate,
   });
   final AreaBuilding body;
   final double floor, x0, z0, x1, z1;
@@ -1053,22 +1053,24 @@ class BuildingPad {
   final bool cutOnly;
 
   /// A walled compound's gate: its pad is the gateway (through the wall,
-  /// half a metre out past it), cut and filled like a door's.
-  final bool gate;
+  /// half a metre out past it), cut and filled like a door's (null: the
+  /// pad is not a gate's).
+  final BuildingDoor? gate;
 
   /// How far ([x], [z]) in [d]'s room space is outside it (m; below 0:
   /// inside), before its apron.
   double outside(RoomDesign d, double x, double z) {
-    if (!gate) return -buildingInside(d, body, x, z);
+    final g = gate;
+    if (g == null) return -buildingInside(d, body, x, z);
     final (rx0, rz0, rx1, rz1) = buildingRect(d, body);
     final s = math.sin(body.facing.yaw), c = math.cos(body.facing.yaw);
     final dx = x - (rx0 + rx1) / 2, dz = z - (rz0 + rz1) / 2;
     final lx = dx * c - dz * s, lz = dx * s + dz * c;
-    final p = BuildingPlan(body);
-    final hx = p.gate / 2 + 0.3;
-    final z0 = p.dz / 2 - BuildingPlan.wallThick, z1 = p.dz / 2 + 0.5;
-    final ox = lx.abs() - hx;
-    final oz = math.max(z0 - lz, lz - z1);
+    final hx = g.width / 2 + 0.3;
+    // (Along its wall, and out from its face.)
+    final out = g.side.out(lx - g.x, lz - g.z);
+    final ox = g.side.along(lx - g.x, lz - g.z).abs() - hx;
+    final oz = math.max(-BuildingPlan.wallThick - out, out - 0.5);
     if (ox <= 0 && oz <= 0) return math.max(ox, oz);
     return math.sqrt(
       math.pow(math.max(ox, 0.0), 2) + math.pow(math.max(oz, 0.0), 2),
@@ -1115,19 +1117,20 @@ List<BuildingPad> buildingPadsOf(RoomDesign d) => _pads[d.land] ??= [
   for (final b in d.buildings)
     for (final pc in buildingPieces(b))
       if (!pc.onTop && pc.body.form == BuildingForm.walled)
-        () {
-          final (x0, z0, x1, z1) = buildingRect(d, pc.body);
-          const reach = buildingApron + 10.5;
-          return BuildingPad(
-            pc.body,
-            buildingFloorBefore(d, pc.body),
-            x0 - reach,
-            z0 - reach,
-            x1 + reach,
-            z1 + reach,
-            gate: true,
-          );
-        }(),
+        for (final gate in buildingDoors(pc.body))
+          () {
+            final (x0, z0, x1, z1) = buildingRect(d, pc.body);
+            const reach = buildingApron + 10.5;
+            return BuildingPad(
+              pc.body,
+              buildingFloorBefore(d, pc.body),
+              x0 - reach,
+              z0 - reach,
+              x1 + reach,
+              z1 + reach,
+              gate: gate,
+            );
+          }(),
 ];
 
 /// The ground's height at room-space ([x], [z]) before buildings level

@@ -208,6 +208,15 @@ List<PageRow> buildingRows(RoomCtx ctx) {
       onChanged: (v) => setB(b.copyWith(lit: v)),
     ),
   ]);
+  for (final (prefix, side) in missingDoors(b)) {
+    rows.add(
+      NoteRow(
+        '${prefix.isEmpty ? 'No' : 'Wing ${prefix.substring(1, prefix.length - 1)}: no'} '
+        'wall for a ${side.name} door: a wing or stairs are there, or it '
+        'is too short or low (marked in the export).',
+      ),
+    );
+  }
   // Where each door leads.
   final keys = buildingDoorKeys(b);
   if (keys.isNotEmpty) {
@@ -431,7 +440,8 @@ String _doorName(String key) {
     return '$who ${m[2]} ${_doorName(m[3]!).toLowerCase()}';
   }
   if (key.startsWith('flat_')) return 'Flat ${key.substring(5)}';
-  return key[0].toUpperCase() + key.substring(1);
+  final name = key.replaceAll('_', ' ');
+  return name[0].toUpperCase() + name.substring(1);
 }
 
 /// Width, depth, floors and their height.
@@ -618,6 +628,17 @@ List<PageRow> _partRows(
         'corners',
         b.corners,
         (v) => b.copyWith(corners: v),
+      ),
+    for (final (side, label, to) in [
+      (DoorSide.back, 'Back', (bool v) => b.copyWith(backDoor: v)),
+      (DoorSide.left, 'Left side', (bool v) => b.copyWith(leftDoor: v)),
+      (DoorSide.right, 'Right side', (bool v) => b.copyWith(rightDoor: v)),
+    ])
+      flag(
+        '$label ${walled ? 'gate' : 'door'}',
+        '${side.name}Door',
+        b.doorOn(side),
+        to,
       ),
     flag('Sign board', 'sign', b.sign, (v) => b.copyWith(sign: v)),
     flag(

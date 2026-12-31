@@ -303,18 +303,22 @@ class _BMesh {
       for (final f in left) {
         bool out(int axis, double at, int side) =>
             f.every((v) => (v[axis] - at) * side >= -1e-7);
-        if (out(0, g.x0, -1) ||
-            out(0, g.x1, 1) ||
-            out(2, g.back, -1) ||
+        if (out(g.along, g.x0, -1) ||
+            out(g.along, g.x1, 1) ||
+            out(g.outward, g.back, -g.sign) ||
             out(1, _DoorGap.floor, -1)) {
           next.add(f);
           continue;
         }
-        var (keep, rest) = split(f, 0, g.x0);
+        var (keep, rest) = split(f, g.along, g.x0);
         next.add(keep);
-        (rest, keep) = split(rest, 0, g.x1);
+        (rest, keep) = split(rest, g.along, g.x1);
         next.add(keep);
-        (keep, rest) = split(rest, 2, g.back);
+        if (g.sign > 0) {
+          (keep, rest) = split(rest, g.outward, g.back);
+        } else {
+          (rest, keep) = split(rest, g.outward, g.back);
+        }
         next.add(keep);
         (keep, _) = split(rest, 1, _DoorGap.floor);
         next.add(keep);
@@ -516,8 +520,39 @@ void _closeSeams(List<_BMesh> ms) {
 /// A doorway through something that runs along a building's foot
 /// ([_BMesh.addPast]): from [x0] to [x1], from [back] forward.
 class _DoorGap {
-  const _DoorGap(this.x0, this.x1, this.back);
+  const _DoorGap(this.x0, this.x1, this.back)
+    : side = DoorSide.front,
+      wall = null;
+
+  /// The gap at back or side door [o], whose floor is open [deep] in from
+  /// its wall: [x0] to [x1] along that wall's own axis (x or z), [back] and
+  /// [wall] on the other.
+  factory _DoorGap.at(BuildingDoor o, double deep) {
+    final s = o.side;
+    final across = s == DoorSide.back;
+    final mid = across ? o.x : o.z, wall = across ? o.z : o.x;
+    final sign = across ? s.oz : s.ox;
+    return _DoorGap._(
+      mid - o.width / 2 - past,
+      mid + o.width / 2 + past,
+      wall - sign * (deep + past),
+      s,
+      wall,
+    );
+  }
+  const _DoorGap._(this.x0, this.x1, this.back, this.side, this.wall);
+
   final double x0, x1, back;
+  final DoorSide side;
+
+  /// Where the wall it is in stands (null: the front).
+  final double? wall;
+
+  /// Which axis runs along its wall and which out of it (0 x, 2 z), and
+  /// which way out is.
+  int get along => side.oz != 0 ? 0 : 2;
+  int get outward => 2 - along;
+  int get sign => side.oz + side.ox;
 
   /// Just under the floor: what runs along the foot stays below it.
   static const floor = -0.01;
@@ -544,8 +579,19 @@ int _mix(int a, int b, double t) {
 /// [v1] (metres from the wall's start and its foot), what fills it, and
 /// whether its top is a round arch.
 class _Opening {
-  const _Opening(this.u0, this.u1, this.v0, this.v1, this.kind, [this.arch]);
+  const _Opening(
+    this.u0,
+    this.u1,
+    this.v0,
+    this.v1,
+    this.kind, [
+    this.arch,
+    this.pair,
+  ]);
   final double u0, u1, v0, v1;
+
+  /// A school's back or side pair of doors: whose this 'entry' is.
+  final BuildingDoor? pair;
 
   /// 'window', 'shop' (a big window), 'door', 'glassdoor', 'french',
   /// 'band' (a long window), 'round' (a round window).
@@ -678,7 +724,7 @@ RoomPart _building(
 ) {
   final pieces = buildingPieces(b);
   if (pieces.length == 1 && b.wings.isEmpty && b.units <= 1) {
-    return _piece(d, b, finishes, rooms: b.rooms).$1;
+    return _piece(d, b, finishes, rooms: b.rooms, marks: true).$1;
   }
   final first = pieces.first.body;
   final (mainBase, _) = buildingBase(d, first);
@@ -732,6 +778,8 @@ RoomPart _building(
       if (signs.isNotEmpty) 'sign': signs.first,
       'states': {'lit': b.lit},
       'pieces': [for (final pc in pieces) pc.body.id],
+      if (missingDoors(b) case final m when m.isNotEmpty)
+        'doorMarks': _doorMarks(m),
     },
   );
 }
@@ -988,6 +1036,7 @@ int _seedOf(String s) {
   bool onTop = false,
   String prefix = '',
   Map<String, String> rooms = const {},
+  bool marks = false,
 }) {
   final p = BuildingPlan(b);
   final (ground, groundLow) = buildingBase(d, b);
@@ -1044,7 +1093,7 @@ int _seedOf(String s) {
   // wants; in the order of the bays along the front.)
   final bayDoors = <(_BMesh, _BMesh, _BMesh)>[];
   // (A school entrance's entry, by day and lit; its doors' leaves.)
-  (_BMesh, _BMesh)? entry;
+  final entries = <(String, _BMesh, _BMesh)>[];
   final leaves = <_Leaf>[];
   // (Panes left dark at night: about one in four, the same each time.)
   final darkGlass = _BMesh(glass.metres);
@@ -1401,7 +1450,8 @@ int _seedOf(String s) {
     }
     // The room behind an opening a car or a person goes in by: a service
     // bay's, or a school entrance's ([entry]).
-    (_BMesh, _BMesh) bayRoom(_Opening q, double dd, {bool entry = false}) {
+    (_BMesh, _BMesh) bayRoom(_Opening q, double dd, {double? entryDeep}) {
+      final entry = entryDeep != null;
       // (Open: the bay itself, a room a car drives into: its back
       // wall, sides, ceiling and floor. By day dark; at night in its
       // lamps' light: a concrete floor with its joints, walls painted
@@ -1414,7 +1464,7 @@ int _seedOf(String s) {
       );
       final dark = _BMesh(inF.metres);
       final glowIn = _BMesh(1, tint: true);
-      final deep = entry ? p.entryDepth : math.min(6.5, dz - 2.0);
+      final deep = entryDeep ?? math.min(6.5, dz - 2.0);
       final uc = (q.u0 + q.u1) / 2, vTop = q.v1;
       // (How lit a spot (bay space: across, up, in) is.)
       double light(double a, double v, double dep) {
@@ -1714,10 +1764,29 @@ int _seedOf(String s) {
           }
           final (dark, glowIn) = bayRoom(q, dd);
           bayDoors.add((shut, dark, glowIn));
+        case 'entry' when q.pair != null:
+          // (A school's back or side doors: one pair, its own entry.)
+          final o2 = q.pair!;
+          final (day, night) = bayRoom(q, dd, entryDeep: o2.depth);
+          entries.add(('${o2.key}_entry', day, night));
+          for (final left in [true, false]) {
+            const half = BuildingPlan.pairWidth / 2;
+            leaves.add(
+              _Leaf(
+                o2.key,
+                left: left,
+                hinge: at(left ? q.u0 : q.u1, 0, 0.1),
+                width: half - 0.012,
+                height: q.v1 - q.v0 - 0.02,
+                yaw: o2.side.yaw,
+              ),
+            );
+          }
         case 'entry':
           // (A school entrance: the entry behind it, a post between each
           // two pairs of doors, each pair's leaves hung just inside.)
-          entry = bayRoom(q, dd, entry: true);
+          final (day, night) = bayRoom(q, dd, entryDeep: p.entryDepth);
+          entries.add(('entry', day, night));
           final pairs = p.entryPairs;
           final h = q.v1 - q.v0;
           const half = BuildingPlan.pairWidth / 2;
@@ -1893,7 +1962,26 @@ int _seedOf(String s) {
   // An arched porch round a door at x 0 whose front is at [zf], running
   // back to [zb] (into the building), the door [doorW] wide ([glassy]:
   // a glass door).
-  void porch(double zf, double zb, double doorW, bool glassy) {
+  // ([side]: turned to face out of that side, round ([cx], [cz]).)
+  void porch(
+    double zf,
+    double zb,
+    double doorW,
+    bool glassy, {
+    DoorSide side = DoorSide.front,
+    double cx = 0,
+    double cz = 0,
+  }) {
+    Vector3 dir(double a, double y, double o) {
+      final (x, z) = side.place(a, o);
+      return Vector3(x, y, z);
+    }
+
+    Vector3 V(double a, double y, double o) {
+      final (x, z) = side.place(a, o);
+      return Vector3(cx + x, y, cz + z);
+    }
+
     final a = doorW / 2 + 0.35, di = doorW / 2;
     const doorH = 2.3;
     final hs = doorH - di;
@@ -1915,10 +2003,10 @@ int _seedOf(String s) {
         V(ox1, oy1, zf),
         V(ix1, iy1, zf),
         V(ix0, iy0, zf),
-      ], V(0, 0, 1));
+      ], dir(0, 0, 1));
       // (Its outside, back into the building.)
-      final out = V(oy1 - oy0, -(ox1 - ox0), 0);
-      if (out.dot(V((ox0 + ox1) / 2, (oy0 + oy1) / 2 - hs, 0)) < 0) {
+      final out = dir(oy1 - oy0, -(ox1 - ox0), 0);
+      if (out.dot(dir((ox0 + ox1) / 2, (oy0 + oy1) / 2 - hs, 0)) < 0) {
         out.negate();
       }
       out.normalize();
@@ -1938,23 +2026,24 @@ int _seedOf(String s) {
     }
     final door = [for (final (x, y) in inner) V(x, y, zf - 0.25)];
     if (glassy) {
-      pane(door, V(0, 0, 1), row: litRowShop);
+      pane(door, dir(0, 0, 1), row: litRowShop);
       accent.face([
         V(-0.03, 0, zf - 0.23),
         V(0.03, 0, zf - 0.23),
         V(0.03, doorH, zf - 0.23),
         V(-0.03, doorH, zf - 0.23),
-      ], V(0, 0, 1));
+      ], dir(0, 0, 1));
     } else {
-      accent.face(door, V(0, 0, 1));
+      accent.face(door, dir(0, 0, 1));
       trim.face([
         V(di - 0.18, 1.0, zf - 0.2),
         V(di - 0.12, 1.0, zf - 0.2),
         V(di - 0.12, 1.12, zf - 0.2),
         V(di - 0.18, 1.12, zf - 0.2),
-      ], V(0, 0, 1));
+      ], dir(0, 0, 1));
     }
-    // (A step at the door.)
+    // (A step at the door; a back or side one's is its own part.)
+    if (side != DoorSide.front) return;
     concrete.box(-a, foot, zf - 0.1, a, 0.0, zf + 0.35);
   }
 
@@ -2013,28 +2102,111 @@ int _seedOf(String s) {
   }) {
     final m = (to ?? concrete)..addPast(band, gaps);
     const y = _DoorGap.floor;
-    final z = zf + proud;
     for (final g in gaps) {
-      if (g.back > z) continue;
+      final w = g.wall ?? zf, z = w + g.sign * proud;
+      if ((g.back - z) * g.sign > 0) continue;
+      // (Along its wall, up, and on the axis out of it.)
+      Vector3 at(double a, double y, double o) =>
+          g.along == 0 ? V(a, y, o) : V(o, y, a);
       for (final (x, side) in [(g.x0, 1.0), (g.x1, -1.0)]) {
         m.face([
-          V(x, y, zf),
-          V(x, y, z),
-          V(x, up, z),
-          V(x, up, zf),
-        ], V(side, 0, 0));
+          at(x, y, w),
+          at(x, y, z),
+          at(x, up, z),
+          at(x, up, w),
+        ], at(side, 0, 0));
       }
       if (!sill) continue;
       m.face([
-        V(g.x0, y, zf),
-        V(g.x1, y, zf),
-        V(g.x1, y, z),
-        V(g.x0, y, z),
+        at(g.x0, y, w),
+        at(g.x1, y, w),
+        at(g.x1, y, z),
+        at(g.x0, y, z),
       ], V(0, 1, 0));
     }
   }
 
-  final doors = buildingDoors(b);
+  final others = p.otherDoors;
+  final doors = [
+    for (final o in buildingDoors(b))
+      if (o.side == DoorSide.front) o,
+  ];
+  // (Behind a back or side door's porch: no pane there.)
+  bool behindPorch(double x, double z) => others.any(
+    (o) =>
+        p.porchOn(o.side) &&
+        o.side.out(x, z) > 0 &&
+        o.side.along(x - o.x, z - o.z).abs() < o.width / 2 + 0.6,
+  );
+  // The porches of the back and side doors, [wallAt] giving how far out
+  // from the middle the wall still is at the porch's top.
+  void otherPorches(double Function(BuildingDoor o) wallAt) {
+    for (final o in others) {
+      if (!p.porchOn(o.side)) continue;
+      final out = o.side.out(o.x, o.z);
+      final (px, pz) = o.side.place(o.side.along(o.x, o.z), 0);
+      porch(out, wallAt(o), o.width, false, side: o.side, cx: px, cz: pz);
+    }
+  }
+
+  // The opening of the door in [side] in a wall laid out from [from]
+  // along it (null: no door there), and [ops] with it in, clear of it.
+  final otherTop = b.arches ? 2.45 : 2.1;
+  List<_Opening> withDoor(DoorSide side, Vector3 from, List<_Opening> ops) {
+    final o = others.where((o) => o.side == side).firstOrNull;
+    if (o == null || p.porchOn(side)) return ops;
+    final m = side.along(o.x - from.x, o.z - from.z), h = o.width / 2;
+    return [
+      o.depth > 0
+          ? _Opening(m - h, m + h, 0, p.entryHeight, 'entry', null, o)
+          : _Opening(m - h, m + h, 0, otherTop, 'door', b.arches),
+      for (final q in ops)
+        if (q.u1 < m - h - 0.3 || q.u0 > m + h + 0.3) q,
+    ];
+  }
+
+  // Each back and side door's step: a slab at the door, level with the
+  // floor, and steps down to the ground outside it.
+  final steps = <String, _BMesh>{};
+  final drops = <String, double>{};
+  for (final o in others) {
+    final (ox, oz) = o.side.place(0, 1.2);
+    final (gx, _, gz) = buildingToRoom(d, b, base, o.x + ox, 0, o.z + oz);
+    final drop = onTop
+        ? 0.0
+        : (base - groundHeight(d, gx, gz)).clamp(0.0, 3.0).toDouble();
+    drops[o.key] = drop;
+    final gate = b.form == BuildingForm.walled;
+    final st = doorStep(drop);
+    // (A gate's ground is level with it: a step only where it drops.)
+    if (gate && st.rises == 0) continue;
+    final m = steps[o.key] = _BMesh(concrete.metres);
+    final deep = math.min(foot, -drop - 0.15);
+    void box(double a, double from, double to, double y) {
+      final (x0, z0) = o.side.place(-a, from);
+      final (x1, z1) = o.side.place(a, to);
+      m.box(
+        o.x + math.min(x0, x1),
+        deep,
+        o.z + math.min(z0, z1),
+        o.x + math.max(x0, x1),
+        y,
+        o.z + math.max(z0, z1),
+      );
+    }
+
+    final half = o.width / 2 + (p.porchOn(o.side) ? 0.35 : 0.3);
+    if (p.porchOn(o.side)) box(o.width / 2 - 0.005, -0.25, 0, doorStepTop);
+    box(half, 0, st.slab, doorStepTop);
+    for (var k = 1; k < st.rises; k++) {
+      box(
+        half,
+        st.slab + (k - 1) * 0.3,
+        st.slab + k * 0.3,
+        -drop * k / st.rises,
+      );
+    }
+  }
   var height = top;
   Vector3? clockAt;
   Map<String, Object?>? signInfo, screenInfo;
@@ -2586,21 +2758,27 @@ int _seedOf(String s) {
         );
       }
       // The back and the sides.
-      final backOps = b.upper == UpperFloors.glass && f > 0
-          ? curtain(len)
-          : b.upper == UpperFloors.portholes && f > 0
-          ? [
-              for (var k = 0; k < (len / 2.6).floor(); k++)
-                () {
-                  final c = len / (len / 2.6).floor() * (k + 0.5);
-                  return _Opening(c - 0.45, c + 0.45, 1.15, 2.05, 'round');
-                }(),
-            ]
-          : (f == 0
-                ? b.ground == GroundFloor.entrance
-                : b.upper == UpperFloors.classrooms)
-          ? classrooms(0.3, len - 0.3)
-          : windows(len, 0);
+      List<_Opening> ground(DoorSide side, Vector3 from, List<_Opening> ops) =>
+          f == 0 ? withDoor(side, from, ops) : ops;
+      final backOps = ground(
+        DoorSide.back,
+        V(x1, yf, zb),
+        b.upper == UpperFloors.glass && f > 0
+            ? curtain(len)
+            : b.upper == UpperFloors.portholes && f > 0
+            ? [
+                for (var k = 0; k < (len / 2.6).floor(); k++)
+                  () {
+                    final c = len / (len / 2.6).floor() * (k + 0.5);
+                    return _Opening(c - 0.45, c + 0.45, 1.15, 2.05, 'round');
+                  }(),
+              ]
+            : (f == 0
+                  ? b.ground == GroundFloor.entrance
+                  : b.upper == UpperFloors.classrooms)
+            ? classrooms(0.3, len - 0.3)
+            : windows(len, 0),
+      );
       facade(
         V(x1, yf, zb),
         V(-1, 0, 0),
@@ -2648,30 +2826,49 @@ int _seedOf(String s) {
         final every = shopEnds || (f > 0 && b.upper == UpperFloors.bands)
             ? 6
             : 3;
-        ringWall(
-          ring,
-          ys,
-          (i, j) => flatEdge(j)
-              ? _gap
-              : lit0 && i == 1 && j % every != every - 1
-              ? null
-              : wall,
-          cz: mz,
-        );
+        ringWall(ring, ys, (i, j) {
+          if (flatEdge(j)) return _gap;
+          if (!lit0 || i != 1 || j % every == every - 1) return wall;
+          final (ax, az) = ring[j];
+          final (bx, bz) = ring[(j + 1) % ring.length];
+          return f == 0 && behindPorch((ax + bx) / 2, (az + bz) / 2)
+              ? wall
+              : null;
+        }, cz: mz);
+        // (Back to where the round end meets the porch's far side.)
+        if (f == 0) {
+          otherPorches(
+            (o) =>
+                w / 2 -
+                r +
+                math.sqrt(
+                  math.max(0, r * r - math.pow(o.width / 2 + 0.35, 2)),
+                ) -
+                0.1,
+          );
+        }
       } else {
         final glassy = b.upper == UpperFloors.glass && f > 0;
-        final leftOps = glassy
-            ? curtain(side)
-            : side > 5
-            ? windows(side, 0, every: 4)
-            : const <_Opening>[];
-        final rightOps = p.stairs
-            ? const <_Opening>[]
-            : glassy
-            ? curtain(side)
-            : side > 5
-            ? windows(side, 0, every: 4)
-            : const <_Opening>[];
+        final leftOps = ground(
+          DoorSide.left,
+          V(x0, yf, zb),
+          glassy
+              ? curtain(side)
+              : side > 5
+              ? windows(side, 0, every: 4)
+              : const <_Opening>[],
+        );
+        final rightOps = ground(
+          DoorSide.right,
+          V(x1, yf, zf),
+          p.stairs
+              ? const <_Opening>[]
+              : glassy
+              ? curtain(side)
+              : side > 5
+              ? windows(side, 0, every: 4)
+              : const <_Opening>[],
+        );
         facade(
           V(x0, yf, zb),
           V(0, 0, 1),
@@ -2749,6 +2946,9 @@ int _seedOf(String s) {
               p.entrySpan.$2 + _DoorGap.past,
               p.entryFront - p.entryDepth - _DoorGap.past,
             ),
+          for (final o in others)
+            if (!p.porchOn(o.side))
+              _DoorGap.at(o, o.depth > 0 ? o.depth : 0.14),
         ]);
         footBand(band, doorGaps, zf, 0.04, 0.25);
       }
@@ -2774,6 +2974,9 @@ int _seedOf(String s) {
                 for (final o in front)
                   if (o.kind == 'entry' || o.kind == 'bay')
                     _DoorGap(x0 + o.u0, x0 + o.u1, zf - 1),
+              if (f == 0 && za < zb)
+                for (final o in others)
+                  if (o.side == DoorSide.back && o.depth > 0) _DoorGap.at(o, 1),
             ],
             zf,
             0.06,
@@ -2942,6 +3145,24 @@ int _seedOf(String s) {
         door.z + 0.7,
         under: true,
       );
+    }
+
+    // (And over a house's back and side doors.)
+    if (b.ground == GroundFloor.house && !b.awning) {
+      for (final o in others) {
+        if (p.porchOn(o.side)) continue;
+        final (ax, az) = o.side.place(-0.8, 0);
+        final (cx, cz) = o.side.place(0.8, 0.7);
+        trim.box(
+          o.x + math.min(ax, cx),
+          otherTop + 0.15,
+          o.z + math.min(az, cz),
+          o.x + math.max(ax, cx),
+          otherTop + 0.27,
+          o.z + math.max(az, cz),
+          under: true,
+        );
+      }
     }
 
     // An auto shop's front: a roll-up door's housing over each bay, a
@@ -3680,9 +3901,26 @@ int _seedOf(String s) {
       }
     }
 
-    run(-hw, -hd, hw, -hd + t);
-    run(-hw, -hd + t, -hw + t, hd);
-    run(hw - t, -hd + t, hw, hd);
+    // (A wall with a gate of its own is left open for it.)
+    BuildingDoor? gateIn(DoorSide side) =>
+        others.where((o) => o.side == side).firstOrNull;
+    if (gateIn(DoorSide.back) case final o?) {
+      run(-hw, -hd, -o.width / 2 - 0.25, -hd + t);
+      run(o.width / 2 + 0.25, -hd, hw, -hd + t);
+    } else {
+      run(-hw, -hd, hw, -hd + t);
+    }
+    for (final (side, x0, x1) in [
+      (DoorSide.left, -hw, -hw + t),
+      (DoorSide.right, hw - t, hw),
+    ]) {
+      if (gateIn(side) case final o?) {
+        run(x0, -hd + t, x1, -o.width / 2 - 0.25);
+        run(x0, o.width / 2 + 0.25, x1, hd);
+      } else {
+        run(x0, -hd + t, x1, hd);
+      }
+    }
     run(-hw + t, hd - t, -g - 0.25, hd);
     run(g + 0.25, hd - t, hw - t, hd);
     // (Over the gate: the wall above its lintel.)
@@ -3726,6 +3964,67 @@ int _seedOf(String s) {
           gateTop - 0.25,
           hd - t,
         );
+      }
+    }
+    // (Its other gates: as the front's, their posts, lintel and leaves.)
+    for (final o in others) {
+      final g = o.width / 2;
+      void box(
+        _BMesh m,
+        double a0,
+        double y0,
+        double o0,
+        double a1,
+        double y1,
+        double o1, {
+        bool under = false,
+      }) {
+        final (x0, z0) = o.side.place(a0, o0);
+        final (x1, z1) = o.side.place(a1, o1);
+        m.box(
+          o.x + math.min(x0, x1),
+          y0,
+          o.z + math.min(z0, z1),
+          o.x + math.max(x0, x1),
+          y1,
+          o.z + math.max(z0, z1),
+          under: under,
+        );
+      }
+
+      if (h - gateTop > 0.2) {
+        box(wall, -g - 0.25, gateTop, -t, g + 0.25, h, 0);
+        box(trim, -g - 0.29, h, -t - 0.04, g + 0.29, h + 0.1, 0.04);
+      }
+      box(
+        accent,
+        -g - 0.3,
+        gateTop - 0.25,
+        -t - 0.05,
+        g + 0.3,
+        gateTop,
+        0.05,
+        under: true,
+      );
+      for (final a in [-g - 0.25, g + 0.25]) {
+        box(accent, a - 0.28, foot, -t - 0.12, a + 0.28, h + 0.35, 0.12);
+        box(trim, a - 0.33, h + 0.35, -t - 0.17, a + 0.33, h + 0.45, 0.17);
+      }
+      if (b.shutter == ShutterState.closed) {
+        box(leaf, -g, 0, -t / 2 - 0.05, g, gateTop - 0.25, -t / 2 + 0.05);
+      } else if (b.shutter == ShutterState.open) {
+        for (final sg in [-1.0, 1.0]) {
+          final a = sg * (g + 0.05), c = a - sg * 0.1;
+          box(
+            leaf,
+            math.min(a, c),
+            0,
+            -t - g,
+            math.max(a, c),
+            gateTop - 0.25,
+            -t,
+          );
+        }
       }
     }
     // (Its corner towers.)
@@ -3803,8 +4102,13 @@ int _seedOf(String s) {
         [for (final y in ys) (y, 1.0)],
         segs,
         centre: V(0, (ys.first + ys.last) / 2, 0),
-        pick: (i, j) =>
-            i == 1 && j % 4 != 3 && !(f == 0 && doorSeg(j)) ? null : wall,
+        pick: (i, j) {
+          if (i != 1 || j % 4 == 3 || (f == 0 && doorSeg(j))) return wall;
+          final a = (j + 0.5) / segs * math.pi * 2;
+          return f == 0 && behindPorch(math.cos(a) * rad, math.sin(a) * rad)
+              ? wall
+              : null;
+        },
       );
       if (f > 0) {
         lathe(
@@ -3834,6 +4138,7 @@ int _seedOf(String s) {
     if (door != null) {
       porch(p.porchFront, rad - 0.8, door.width, b.ground != GroundFloor.house);
     }
+    otherPorches((o) => rad - 0.8);
     if (b.roof != BuildingRoof.flat) {
       // (A dome cap the tower's width, in the roof colour.)
       lathe(
@@ -3929,6 +4234,8 @@ int _seedOf(String s) {
             o.x + o.width / 2 + _DoorGap.past,
             dz / 2 - 0.14 - _DoorGap.past,
           ),
+        for (final o in others)
+          if (!p.porchOn(o.side)) _DoorGap.at(o, 0.14),
       ],
       dz / 2,
       0.06,
@@ -3950,10 +4257,28 @@ int _seedOf(String s) {
       }
     }
     List<Vector3> inArch(List<Vector3> pts) => _clipConvex(pts, section);
-    // (The back: plain.)
-    wall.face([
-      for (final (x, y) in section.reversed) V(x, y, -dz / 2),
-    ], V(0, 0, -1));
+    // (The back: plain, or with a door in it.)
+    if (others.any((o) => o.side == DoorSide.back)) {
+      final from = V(rx, 0, -dz / 2);
+      facade(
+        from,
+        V(-1, 0, 0),
+        V(0, 0, -1),
+        rx * 2,
+        foot,
+        ry,
+        withDoor(DoorSide.back, from, const []),
+        clip: inArch,
+      );
+    } else {
+      wall.face([
+        for (final (x, y) in section.reversed) V(x, y, -dz / 2),
+      ], V(0, 0, -1));
+    }
+    // (In to where the roof is over the porch's top.)
+    otherPorches(
+      (o) => rx * math.sqrt(math.max(0, 1 - math.pow(2.7 / ry, 2))) - 0.15,
+    );
     final door = doors.firstOrNull;
     final glassy =
         b.ground == GroundFloor.shop || b.ground == GroundFloor.lobby;
@@ -4114,6 +4439,9 @@ int _seedOf(String s) {
         if (band < 0) return wall;
         final a = (j + 0.5) / segs * (half ? math.pi : math.pi * 2);
         if (band == 0 && (a - math.pi / 2).abs() < doorZone) return wall;
+        if (band == 0 && behindPorch(math.cos(a) * rx, mz + math.sin(a) * rz)) {
+          return wall;
+        }
         return cone ? (j % 3 == 1 ? null : wall) : (j % 4 != 3 ? null : wall);
       },
     );
@@ -4152,8 +4480,37 @@ int _seedOf(String s) {
           door.width / 2 + _DoorGap.past,
           p.porchFront - 0.25 - _DoorGap.past,
         ),
+      for (final o in others)
+        if (p.porchOn(o.side)) _DoorGap.at(o, 0.25),
     ]);
-    if (half) {
+    // (In to where the dome is over the porch's top.)
+    otherPorches((o) {
+      final back = o.side == DoorSide.back;
+      final (own, across) = back ? (rz, rx) : (rx, rz);
+      final off = o.width / 2 + 0.35 + (back ? 0 : (o.z - mz).abs());
+      final kk = k(2.7);
+      return own * math.sqrt(math.max(0, kk * kk - math.pow(off / across, 2))) -
+          0.15 -
+          (back ? mz : 0);
+    });
+    if (half && others.any((o) => o.side == DoorSide.back)) {
+      // (Its flat back with a door in it.)
+      final shape = [
+        for (final y in ys) (rx * k(y), y),
+        for (final y in ys.reversed) (-rx * k(y), y),
+      ];
+      final from = V(rx, 0, mz);
+      facade(
+        from,
+        V(-1, 0, 0),
+        V(0, 0, -1),
+        rx * 2,
+        foot,
+        ys.last,
+        withDoor(DoorSide.back, from, const []),
+        clip: (pts) => _clipConvex(pts, shape),
+      );
+    } else if (half) {
       wall.face([
         for (final y in ys) V(rx * k(y), y, mz),
         for (final y in ys.reversed) V(-rx * k(y), y, mz),
@@ -4215,7 +4572,8 @@ int _seedOf(String s) {
     ...meshes.values,
     darkGlass,
     for (final (shut, dark, glowIn) in bayDoors) ...[shut, dark, glowIn],
-    if (entry case final e?) ...[e.$1, e.$2],
+    for (final (_, day, night) in entries) ...[day, night],
+    ...steps.values,
     for (final (_, bb) in breachBuilds) ...bb.all,
   ]);
   // The parts: each finish one mesh, the glass and its lit twin (one
@@ -4255,6 +4613,16 @@ int _seedOf(String s) {
         ),
       );
     }
+  }
+  for (final e in steps.entries) {
+    kids.add(
+      RoomPart(
+        '${b.id}_${e.key}_step',
+        mesh: e.value.build(),
+        material: buildingMaterial('cast', 0xFF9C9890),
+        extras: {'step': '$prefix${e.key}'},
+      ),
+    );
   }
   if (!darkGlass.isEmpty) {
     kids.add(
@@ -4311,10 +4679,10 @@ int _seedOf(String s) {
   }
   // (A school entrance: the entry by day and lit, and its doors' leaves,
   // each a node at its hinge.)
-  if (entry case (final day, final night)) {
+  for (final (part, day, night) in entries) {
     for (final (name, mesh, glow) in [
-      ('entry', day, false),
-      ('entry_lit', night, true),
+      (part, day, false),
+      ('${part}_lit', night, true),
     ]) {
       kids.add(
         RoomPart(
@@ -4331,13 +4699,28 @@ int _seedOf(String s) {
     }
   }
   for (final l in leaves) {
-    kids.add(_leafPart(b, l, prefix, finishes));
+    final leaf = _leafPart(b, l, prefix, finishes);
+    if (l.yaw == 0) {
+      kids.add(leaf);
+      continue;
+    }
+    // (In a node turned as its wall is, so the leaf itself turns from 0
+    // as the front's do.)
+    kids.add(
+      RoomPart(
+        '${leaf.name}_hinge',
+        position: l.hinge.clone(),
+        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), l.yaw),
+        children: [leaf],
+      ),
+    );
   }
   if (clockAt case final at?) kids.addAll(_clockHands(b, at, finishes));
   for (final (name, bb) in breachBuilds) {
     kids.add(_breachPart(name, bb, b.lit));
   }
   // (What does not work well, for a game's AI to read.)
+  final missing = marks ? missingDoors(b) : const <(String, DoorSide)>[];
   final breakMarks = <Map<String, Object?>>[
     if (b.breakWalls != BreakWalls.none && !b.form.fronted)
       {
@@ -4380,7 +4763,7 @@ int _seedOf(String s) {
   kids.addAll(screenParts);
   final (bx0, bz0, bx1, bz1) = buildingRect(d, b);
   final doorInfo = <Map<String, Object?>>[];
-  for (final o in doors) {
+  for (final o in [...doors, ...others]) {
     final room = rooms['$prefix${o.key}'];
     final (rx, ry, rz) = buildingToRoom(d, b, base, o.x, o.y, o.z);
     final info = {
@@ -4402,26 +4785,47 @@ int _seedOf(String s) {
         'open': b.shutter != ShutterState.closed,
       },
       // (A school entrance's pair of doors: its doorway, its leaves.)
-      if (p.entrance && o.floor == 0) ...{
+      if (p.entrance &&
+          o.floor == 0 &&
+          (o.side == DoorSide.front || o.depth > 0)) ...{
         'kind': 'doubleDoor',
         'height': round4(p.entryHeight),
-        'depth': round4(p.entryDepth),
+        'depth': round4(o.depth > 0 ? o.depth : p.entryDepth),
         'leaves': [
           for (final side in ['left', 'right'])
             '${b.id}_$prefix${o.key}_leaf_$side',
         ],
         'open': b.shutter == ShutterState.open,
       },
+      // (A back or side door: its wall, and its step down to the ground.)
+      if (o.side != DoorSide.front) ...{
+        'side': o.side.name,
+        if (steps.containsKey(o.key))
+          'step': {
+            'part': '${b.id}_${o.key}_step',
+            'drop': round4(drops[o.key]!),
+            'rises': doorStep(drops[o.key]!).rises,
+            'reach': round4(doorStep(drops[o.key]!).reach),
+          },
+      },
     };
+    var facing = (b.facing.yaw + o.side.yaw) * 180 / math.pi;
+    if (o.side != DoorSide.front) {
+      if (facing > 180.01) facing -= 360;
+      if (facing < -179.99) facing += 360;
+    }
     doorInfo.add({
       ...info,
       'position': [round4(rx), round4(ry), round4(rz)],
-      'facing': round4(b.facing.yaw * 180 / math.pi),
+      'facing': round4(facing),
     });
     kids.add(
       RoomPart(
         '${b.id}_door_${o.key}',
         position: Vector3(o.x, o.y, o.z),
+        rotation: o.side == DoorSide.front
+            ? null
+            : Quaternion.axisAngle(Vector3(0, 1, 0), o.side.yaw),
         extras: info,
       ),
     );
@@ -4443,7 +4847,8 @@ int _seedOf(String s) {
       },
     // (In its own space: solids.dart.)
     'solids': [
-      for (final x in buildingSolids(b, foot, prefix: prefix)) x.toJson(),
+      for (final x in buildingSolids(b, foot, prefix: prefix, drops: drops))
+        x.toJson(),
     ],
     'states': {'lit': b.lit},
     if (breachBuilds.isNotEmpty)
@@ -4451,6 +4856,7 @@ int _seedOf(String s) {
         for (final (name, bb) in breachBuilds) {'node': name, ...bb.info},
       ],
     if (breakMarks.isNotEmpty) 'breakMarks': breakMarks,
+    if (missing.isNotEmpty) 'doorMarks': _doorMarks(missing),
   };
   return (
     RoomPart(
@@ -4464,6 +4870,20 @@ int _seedOf(String s) {
   );
 }
 
+/// The back and side doors asked for that there is no wall for, for a
+/// game's AI to read.
+List<Map<String, Object?>> _doorMarks(List<(String, DoorSide)> missing) => [
+  for (final (prefix, side) in missing)
+    {
+      'kind': 'noWallForDoor',
+      'door': '$prefix${side.name}_door',
+      'side': side.name,
+      'note':
+          'no wall for a door there: a wing or outside stairs stand against '
+          'it, or it is too short or too low. It has none on that side',
+    },
+];
+
 /// A school entrance's entry's colour by day.
 const _entryColour = 0xFFA49E92;
 
@@ -4476,11 +4896,15 @@ class _Leaf {
     required this.hinge,
     required this.width,
     required this.height,
+    this.yaw = 0,
   });
   final String key;
   final bool left;
   final Vector3 hinge;
   final double width, height;
+
+  /// How far its doorway is turned from the front (radians).
+  final double yaw;
 }
 
 /// How far an entrance's leaves turn, in from the porch (radians: just
@@ -4552,7 +4976,7 @@ RoomPart _leafPart(
   final open = _leafAngle * d;
   return RoomPart(
     name,
-    position: l.hinge.clone(),
+    position: l.yaw == 0 ? l.hinge.clone() : Vector3.zero(),
     rotation: Quaternion.axisAngle(
       Vector3(0, 1, 0),
       b.shutter == ShutterState.open ? open : 0,
