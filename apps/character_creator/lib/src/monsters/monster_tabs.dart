@@ -1128,6 +1128,8 @@ final List<MonsterCategory> slimeCategories = [
         'inside',
         (c) => [
           ?_slot(c, 'inside', 'inside'),
+          if (_has(c, 'inside')) ?_slot(c, 'digest', 'inside'),
+          if (_has(c, 'inside')) ?_slot(c, 'skullJaw', 'inside'),
           if (_has(c, 'inside')) ?_slider(c, 'insideSize'),
         ],
       ),
