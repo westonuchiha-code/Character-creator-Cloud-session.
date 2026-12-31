@@ -853,8 +853,8 @@ class Renderer {
           }
           final w = _pairOrder(ti, tj);
           final tiny = w.abs() == 1;
-          if (w == 0 || (tiny && !(_gapped(ti) && _gapped(tj)))) continue;
-          if (w == _tie) {
+          if (w == 0) continue;
+          if (w == _tie || (tiny && !(_gapped(ti) && _gapped(tj)))) {
             ties.add((i, j));
             continue;
           }
@@ -1011,7 +1011,23 @@ class Renderer {
     return out;
   }
 
-  /// [_pairOrder]'s answer where two lie on each other with the same bias.
+  /// Whether one side of the triangle [p] (turned [sgn]) has all of [q]
+  /// outside it: they do not overlap. Most pairs end here.
+  static bool _apart(Float32List p, Float32List q, double sgn) {
+    final x0 = p[0], y0 = p[1], x1 = p[2], y1 = p[3], x2 = p[4], y2 = p[5];
+    final u0 = q[0], v0 = q[1], u1 = q[2], v1 = q[3], u2 = q[4], v2 = q[5];
+    bool out(double px, double py, double qx, double qy) {
+      final ex = (qx - px) * sgn, ey = (qy - py) * sgn;
+      return ex * (v0 - py) - ey * (u0 - px) <= 0 &&
+          ex * (v1 - py) - ey * (u1 - px) <= 0 &&
+          ex * (v2 - py) - ey * (u2 - px) <= 0;
+    }
+
+    return out(x0, y0, x1, y1) || out(x1, y1, x2, y2) || out(x2, y2, x0, y0);
+  }
+
+  /// [_pairOrder]'s answer where neither is clearly nearer: on each other
+  /// with the same bias, or overlapping by too little to tell.
   static const _tie = 3;
 
   static bool _gapped(_Tri t) => t.node!.sortSlack != null;
@@ -1032,6 +1048,10 @@ class Renderer {
     final bArea =
         (bx[2] - bx[0]) * (bx[5] - bx[1]) - (bx[4] - bx[0]) * (bx[3] - bx[1]);
     final sgn = bArea < 0 ? -1.0 : 1.0;
+    if (_apart(bx, ax, sgn)) return 0;
+    final aArea =
+        (ax[2] - ax[0]) * (ax[5] - ax[1]) - (ax[4] - ax[0]) * (ax[3] - ax[1]);
+    if (_apart(ax, bx, aArea < 0 ? -1.0 : 1.0)) return 0;
     var src = _poly, dst = _poly2;
     var count = 3;
     for (var k = 0; k < 6; k++) {
@@ -1077,7 +1097,8 @@ class Renderer {
       mx += (x0 + x1) * c;
       my += (y0 + y1) * c;
     }
-    if (area.abs() < 0.002) return 0; // (Touching along an edge.)
+    if (area.abs() < 1e-7) return 0; // (Touching along an edge.)
+    if (area.abs() < 0.002) return _tie;
     final sure = area.abs() < 0.04 ? 1 : 2;
     mx /= 3 * area;
     my /= 3 * area;
@@ -1088,15 +1109,15 @@ class Renderer {
     if (sure == 1) {
       // (A part's bias puts it on what it lies on; it must not say more
       // than the eye does.)
-      if ((da - db) * (da + ba - db - bb) < 0) return 0;
+      if ((da - db) * (da + ba - db - bb) < 0) return _tie;
       for (var k = 0; k < count; k++) {
         final x = src[k * 2], y = src[k * 2 + 1];
         final d = _depthAt(a, x, y) - ba - _depthAt(b, x, y) + bb;
-        if (d * (da - db) < 0) return 0;
+        if (d * (da - db) < 0) return _tie;
       }
     }
     if ((da - db).abs() <= _slackOf(a, b)) {
-      if (ba == bb) return sure == 1 ? 0 : _tie;
+      if (ba == bb) return _tie;
       return ba < bb ? -sure : sure;
     }
     return da > db ? -sure : sure;
