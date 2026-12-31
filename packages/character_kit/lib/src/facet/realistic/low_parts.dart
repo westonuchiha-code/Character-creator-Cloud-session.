@@ -9,6 +9,7 @@ import '../parts.dart';
 import 'body_spec.dart';
 import 'low_glasses.dart';
 import 'low_hairs.dart';
+import 'low_photo_tops.dart';
 import 'low_plain_hairs.dart';
 import 'low_hats.dart';
 import 'low_belts.dart';
@@ -423,6 +424,7 @@ final lowParts = <LowPart>[
   ...lowTops,
   ...lowStrapTops,
   ...lowJackets,
+  ...lowPhotoTops,
   ...lowTrousers,
   ...lowSkirts,
   ...lowUnderwear,

@@ -49,8 +49,17 @@ class LowTop {
     this.suit = false,
     this.straight = false,
     this.gap = const [],
+    this.hood = false,
+    this.point = 0,
   });
+
+  /// How much lower its hem is in the middle, front and back, than at the
+  /// sides (a poncho's; metres on her figure).
+  final double point;
   final LowNeck neck;
+
+  /// A hood lying down its back.
+  final bool hood;
   final LowTopHem hem;
 
   /// Where it ends: 1 the crotch, 0 the hips' joint, -1 the waist, -2 the
@@ -132,13 +141,28 @@ extension _Ps2Tops on Ps2Model {
     );
     final zfBox = _body(ch).zf, zbBox = _body(ch).zb;
     double front(double deg) => math.cos(deg * math.pi / 180);
+    // (A hood: the same lump under the collar as the hoodie's.)
+    final lump = [
+      ch - 0.03, 0.0, ch, 0.02, sh - 0.082, 0.056, sh - 0.026, 0.074, //
+      sh + 0.02, 0.066, nk - 0.012, 0.05, nk + 0.03, 0.012,
+    ];
     // (Worn open, what is between its two sides lies deeper than they do.)
     void row(
       double y,
-      V3 Function(double) at, {
+      V3 Function(double) flat, {
       Map<int, double> Function(V3 p)? weight,
       String? mark,
     }) {
+      final deep = cut.hood && y > ch - 0.03 && mark != 'under'
+          ? rTab(lump, y) * s
+          : 0.0;
+      final at = deep == 0
+          ? flat
+          : (double deg) {
+              final p = flat(deg);
+              final d = deg < 0 ? deg + 360 : deg;
+              return (p.$1, p.$2, p.$3 - deep * rBell(d - 180, 48));
+            };
       final v = (y - ch) / (sh - ch) * 0.149;
       final gap = y > sh ? 0.0 : cut.open(v) * s;
       whole(
@@ -334,7 +358,21 @@ extension _Ps2Tops on Ps2Model {
     switch (cut.hem) {
       case LowTopHem.open:
         // (A string's lies on the skin.)
-        at(hem, e < 0.0035 ? 0.0005 : e * 1.35 + 0.002, mark: 'hem');
+        final out = e < 0.0035 ? 0.0005 : e * 1.35 + 0.002;
+        if (cut.point == 0) {
+          at(hem, out, mark: 'hem');
+        } else {
+          final flat = hung(hem, out);
+          row(
+            hem,
+            (deg) {
+              final p = flat(deg), k = front(deg).abs();
+              return (p.$1, p.$2 - cut.point * s * k * k, p.$3);
+            },
+            weight: withLegs,
+            mark: 'hem',
+          );
+        }
       case LowTopHem.gathered:
         at(hem + 0.068 * s, e * 1.4 + 0.004);
         at(hem + 0.034 * s, e * 0.75 + 0.003, mark: 'band');
@@ -437,6 +475,8 @@ extension _Ps2Tops on Ps2Model {
     if (end < 1.9) {
       ring(0.34, w * 0.8);
       if (end > 0.66) ring(0.52, w * 0.95);
+      // (A poncho's, on over the elbow.)
+      if (end > 1.05) ring(0.98, w * 1.05);
       hem();
       ring(end, w * 1.15);
       if (cut.longUnder) {

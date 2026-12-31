@@ -26,6 +26,7 @@ import 'skin_mark_places.dart';
 part 'ps2_bib_paint.dart';
 part 'ps2_coat_paint.dart';
 part 'ps2_more_paint.dart';
+part 'ps2_photo_paint.dart';
 part 'ps2_denim_paint.dart';
 part 'ps2_shoe_paint.dart';
 part 'ps2_gear_paint.dart';
