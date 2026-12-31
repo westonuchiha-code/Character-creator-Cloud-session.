@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Wobble by hand",
+  "about": "The wobble speeds up and slows down where it was drawn to",
+  "kind": "Bass",
+  "voice": {"volume": -6.7, "notes": 1},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.5, "semis": -12},
+  "tempo": {"bpm": 140},
+  "draw1": {"bars": 2, "play": "round", "line": "smooth", "points": 16, "point": [-1, 1, -1, 1, -1, 0.6, -1, 0.8, -1, 1, -1, 1, -1, 1, -0.5, 1], "wide": [1, 1, 1, 1, 0.5, 0.5, 0.5, 0.5, 0.33, 0.33, 0.33, 0.33, 1, 1, 0.5]},
+  "filter": {"type": "ladder_low24", "cutoff": 520, "resonance": 0.45, "drive": 0.4, "envelope": 0},
+  "amp": {"attack": 0.004, "decay": 0.3, "sustain": 1, "release": 0.08},
+  "dirt": {"drive": 10},
+  "links": [
+    {"from": "draw1", "to": "filter.cutoff", "by": 0.33},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "F1", "at": 0, "for": 3.4, "velocity": 0.9},
+    {"note": "Ab1", "at": 3.5, "for": 1.6, "velocity": 0.9},
+    {"note": "C2", "at": 5.2, "for": 1.6, "velocity": 1}
+  ]
+}

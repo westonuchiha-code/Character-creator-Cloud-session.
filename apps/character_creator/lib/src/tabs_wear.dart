@@ -245,6 +245,8 @@ bool _takesClear(TabCtx ctx, AccessoryPart part) {
   if (!CharacterDesign.clearSlots.contains(part.slot.name)) return false;
   // (A hat only if it is made in glass: the sallet.)
   if (part.slot == PartSlot.head) return glassHats.contains(part.id);
+  // (Gloves are painted on the hands: nothing to see through.)
+  if (gloveParts.contains(part)) return false;
   // (Glasses only if they have lenses to make see-through.)
   return part.slot != PartSlot.face || takesClear(part, ctx.d.toSpec());
 }

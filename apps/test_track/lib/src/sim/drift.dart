@@ -125,6 +125,15 @@ class Drift {
     return tuning.pushStrength * pushLevel * ease;
   }
 
+  /// How thick it smokes (0..1): with what it has built.
+  double get strength => built;
+
+  /// Whether it ends in a push (and shows how much of one it holds).
+  bool get pushes => tuning.driftStyle == DriftStyle.kart;
+
+  /// What holds the car back on top of the sliding, m/s² (the handbrake).
+  double get drag => 0;
+
   /// The rear wheels lock now (the pull that throws the tail out, or
   /// the button held going straight on, or slow).
   bool rearLocked = false;

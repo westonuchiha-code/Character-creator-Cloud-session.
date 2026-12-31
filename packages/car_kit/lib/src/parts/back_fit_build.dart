@@ -2397,15 +2397,29 @@ class _Back {
     const g = 'back.computers';
     const out = -math.pi / 2;
     near(g, 'skCrt', 1, -1, yaw: out);
-    near(g, 'sgMonitor', 1, 1, yaw: out - 0.3);
+    // (Square to the back, the way they take the least floor: the model
+    // itself stands turned a little.)
+    final first = near(g, 'sgMonitor', 1, 1, yaw: out + 0.1);
     stack(g, 'sgTapeBox', 'sgFloppyBox', 0, -1, yaw: out);
     stack(g, 'skBox', 'sgComputer', 0, 1, yaw: out);
-    near(g, 'sgMonitor', 0.5, 0, yaw: out + 0.4);
+    final second = near(g, 'sgMonitor', 0.5, 0, yaw: out + 0.1);
     near(g, 'sgDrive525', 0.3, 0.2, yaw: out + 0.6);
     near(g, 'sgHardDrive', 0.7, -0.3, yaw: 1.2);
     near(g, 'sgHardDrive', 0.2, 0, yaw: -0.5);
     near(g, 'skConsole', 0.7, 0.5, yaw: out + 0.2);
     near(g, 'ctMouse', 0.4, -0.5, yaw: 2.2);
+    // No floor left for the second monitor: on top of the first.
+    if (second == null && first != null) {
+      final (a, b) = first;
+      prop(
+        g,
+        'sgMonitor',
+        (a.x + b.x) / 2,
+        (a.z + b.z) / 2,
+        yaw: out + 0.1,
+        y: b.y,
+      );
+    }
   }
 
   /// The world's smallest room: carpet and side panels, a poster on each

@@ -18,6 +18,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'moves/moves.dart' show moveById;
 import 'moves/potion_prop.dart';
+import 'stack_export.dart';
 
 /// A held prop the stage draws for some moves.
 class HeldPropDef {
@@ -104,6 +105,7 @@ List<Map<String, Object?>>? clipProps(String moveId) {
           'hand': p.hand,
           'show': [_r(tIn), _r(tOut)],
         },
+    ...stackClipProps(moveId, moveById(moveId)?.duration ?? 0),
   ];
   return out.isEmpty ? null : out;
 }
@@ -122,8 +124,8 @@ String propFileStem(HeldPropDef p) => 'prop - ${p.id}';
 
 /// The file extras that list the props the clips use ([moveIds]).
 Map<String, Object?> glbPropSet(Iterable<String> moveIds) {
-  final ps = propsFor(moveIds);
-  if (ps.isEmpty) return const {};
+  final ps = propsFor(moveIds), stack = stackPropSet(moveIds);
+  if (ps.isEmpty && stack.isEmpty) return const {};
   return {
     'props': {
       for (final p in ps)
@@ -137,6 +139,7 @@ Map<String, Object?> glbPropSet(Iterable<String> moveIds) {
               if (moveIds.contains(id)) id,
           ],
         },
+      ...stack,
     },
   };
 }
@@ -364,4 +367,7 @@ List<(String, Uint8List)> propFiles(
 }) => [
   for (final p in propsFor(moveIds))
     (' - ${propFileStem(p)}.glb', exportPropGlb(p, s, character: name)),
+  // (The monitor the stack moves carry two of.)
+  if (moveIds.any(stackMoves.contains))
+    (stackFileSuffix, exportStackMonitorGlb(s.hipsY, character: name)),
 ];

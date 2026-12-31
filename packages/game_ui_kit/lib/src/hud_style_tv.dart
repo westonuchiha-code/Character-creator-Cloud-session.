@@ -243,10 +243,10 @@ class TvStyle extends SmoothStyle {
   }
 
   int _touchBand(TouchBox b) => switch (b.kind) {
-    'touch_gas' || 'touch_jump' => good,
-    'touch_brake' || 'touch_attack' => red,
-    'touch_drift' || 'touch_talk' => violet,
-    'touch_boost' || 'touch_use' => gold,
+    'touch_gas' || 'touch_jump' || 'touch_dodge' => good,
+    'touch_brake' || 'touch_attack' || 'touch_shoot' => red,
+    'touch_drift' || 'touch_talk' || 'touch_cast' => violet,
+    'touch_boost' || 'touch_use' || 'touch_item' || 'touch_throw' => gold,
     _ => 0xFFFFFFFF,
   };
   @override

@@ -10,9 +10,11 @@ import 'package:vfx_kit/vfx_kit.dart';
 
 /// Meant to run out of their frame: weather and ground laid side by side,
 /// the speed lines and the splash over a whole screen, a length of tyre
-/// mark.
+/// mark, a row blast's fire going on in the next square (its shut sides are
+/// held by more_test.dart).
 bool _fills(VfxEffect fx) =>
     fx.tile ||
+    rowBlastSides(fx.name) != null ||
     fx.name.startsWith('speed_lines') ||
     fx.name.startsWith('blood_screen') ||
     fx.name.startsWith('skid_mark');

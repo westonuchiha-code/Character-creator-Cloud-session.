@@ -199,9 +199,11 @@ class BlockEntry {
 /// One time of day as the map's `timeOfDay.looks` gives it (EXPORTS.md,
 /// timeOfDay).
 class DayLook {
-  DayLook._(this.raw, String where)
+  DayLook._(Json raw, String where)
+    : this._at(raw, where, _need<num>(raw, 'hour', where).toDouble());
+
+  DayLook._at(this.raw, String where, this.hour, {this.standsIn = false})
     : name = _need<String>(raw, 'name', where),
-      hour = _need<num>(raw, 'hour', where).toDouble(),
       lightsOn = raw['lightsOn'] == true,
       lightsEitherWay = raw['lightsEitherWay'] == true,
       night = (raw['night'] as num?)?.toDouble() ?? 0;
@@ -213,6 +215,10 @@ class DayLook {
 
   /// The hour it is at (0..24).
   final double hour;
+
+  /// It is shown again at another hour, for a time the world's files leave
+  /// out ([WorldMap.hours]).
+  final bool standsIn;
 
   /// Lamps, lights and lit windows are on in its file.
   final bool lightsOn;
@@ -402,6 +408,25 @@ class WorldMap {
 
   /// Every time of day, in order of its hour.
   final List<DayLook> looks;
+
+  /// The times the clock goes through: those of [looks] the world has
+  /// files for. A world exported without a dawn has its dusk again at
+  /// the dawn's hour: the night goes into the day through the same half
+  /// light it came out of the last one by.
+  late final List<DayLook> hours = () {
+    bool has(String name) =>
+        name == time ||
+        (sky?.times.containsKey(name) ?? false) ||
+        tiles.any((t) => t.times.containsKey(name));
+    final dusk = looks.where((l) => l.name == 'dusk' && has('dusk'));
+    return [
+      for (final l in looks)
+        if (has(l.name))
+          l
+        else if (l.name == 'dawn' && dusk.isNotEmpty)
+          DayLook._at(dusk.first.raw, name, l.hour, standsIn: true),
+    ];
+  }();
 
   /// Every picture's file name in `pictures/`, and its size in bytes.
   final Map<String, int> pictures;

@@ -141,12 +141,17 @@ class RoomController extends ChangeNotifier with SaveSlots {
     ids((d) => d.paths, (p) => p.id, (_) => 'path');
     ids((d) => d.streets, (s) => s.id, (_) => 'street');
     ids((d) => d.tracks, (t) => t.id, (_) => 'race track');
+    ids((d) => d.arenas, (a) => a.id, (_) => 'arena');
     ids((d) => d.buildings, (b) => b.id, (_) => 'building');
     ids((d) => d.fenceRuns, (f) => f.id, (_) => 'fence');
     ids((d) => d.closures, (c) => c.id, (_) => 'road closure');
     ids((d) => d.linings, (l) => l.id, (l) => l.kind.label.toLowerCase());
     ids((d) => d.landforms, (f) => f.id, (_) => 'level or ramp');
-    ids((d) => d.waters, (w) => w.id, (_) => 'lake or river');
+    ids(
+      (d) => d.waters,
+      (w) => w.id,
+      (w) => w.kind == WaterKind.sea ? 'sea' : 'lake or river',
+    );
     for (var i = now.marks.length; i < next.marks.length; i++) {
       if (i < had.marks.length) lost('marked spot');
     }
@@ -349,7 +354,10 @@ class RoomController extends ChangeNotifier with SaveSlots {
   PlaceCheck? get check {
     final h = held;
     if (h == null) return null;
-    return checkPlace(_design, h.type, cursorX, cursorZ, h.turn, level: level);
+    final type = h.platform == null
+        ? h.type
+        : platformTypeAt(_design, h, cursorX, cursorZ, level: level);
+    return checkPlace(_design, type, cursorX, cursorZ, h.turn, level: level);
   }
 
   /// The object the cursor is on (the top one on its level), if any.
@@ -540,6 +548,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
     final (x, z) = openingCells(_design, o).first;
     cursorX = x;
     cursorZ = z;
+    cursorLevel = o.level;
     final incoming = _design.linksTo(id);
     set(
       _design.copyWith(
@@ -556,14 +565,16 @@ class RoomController extends ChangeNotifier with SaveSlots {
 
   /// The door or window on the wall beside the cursor (with nothing in
   /// hand).
-  RoomOpening? get openingHere =>
-      heldOpening != null ? null : openingAt(_design, cursorX, cursorZ);
+  RoomOpening? get openingHere => heldOpening != null
+      ? null
+      : openingAt(_design, cursorX, cursorZ, level: level) ??
+            openingAt(_design, cursorX, cursorZ);
 
   /// Where the door or window in hand would go (its id given if new).
   RoomOpening? get openingSpot {
     final w = heldOpening;
     if (w == null) return null;
-    final o = openingAtCursor(_design, w, cursorX, cursorZ);
+    final o = openingAtCursor(_design, w, cursorX, cursorZ, level);
     return o.id.isEmpty ? o.copyWith(id: _design.freeId(o.kind.name)) : o;
   }
 
@@ -887,6 +898,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
       final (x, z) = openingCells(_design, w).first;
       cursorX = x;
       cursorZ = z;
+      cursorLevel = w.level;
     }
     notifyListeners();
   }
@@ -988,7 +1000,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// Weathers the whole terrain (erosion): false if something standing
   /// on it would no longer fit.
   bool erodeTerrain() {
-    final t = _design.terrain;
+    final t = _design.sculpted;
     if (t == null) return false;
     _erosions++;
     return setKeeping(
@@ -1008,7 +1020,8 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// whole stroke. True if the ground changed.
   bool sculptAt(double x, double z, {bool stroke = false}) {
     final d = _design;
-    final t = d.terrain;
+    // (The brush works the land under an arena: the arena stays.)
+    final t = d.sculpted;
     if (t == null) return false;
     if (!stroke) endStroke();
     final (fx, fz) = terrainPoint(d, t, x, z);

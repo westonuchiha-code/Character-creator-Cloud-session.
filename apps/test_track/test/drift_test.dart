@@ -1,4 +1,4 @@
-// The drift, on all nine cars: how it starts, how the stick shapes it,
+// The kart drift (KartTuning), on all nine cars: how it starts, how the stick shapes it,
 // what it gives back, how the cars differ, and how it goes on the real
 // roads. The sticks here move as a thumb moves one.
 import 'dart:math' as math;
@@ -15,7 +15,7 @@ import 'package:test_track/src/sim/vec.dart';
 import 'support/driver.dart';
 import 'support/exports.dart';
 
-const tuning = DrivingTuning();
+const tuning = KartTuning();
 final dt = tuning.step;
 const deg = 180 / math.pi;
 
@@ -23,7 +23,7 @@ const deg = 180 / math.pi;
 class Drive {
   Drive(CarSpec spec, double kmh, {DriveGround? on})
     : ground = on ?? FlatGround(),
-      car = CarBody(spec) {
+      car = CarBody(spec, tuning: tuning) {
     car.placeOn(ground, 0, 0, 0);
     for (var i = 0; i < 120; i++) {
       car.step(dt, ground);
@@ -559,7 +559,7 @@ void main() {
                 .firstWhere((l) => road != 'main' || !l.forward)
                 .points;
       for (final spec in cars) {
-        final c = CarBody(spec);
+        final c = CarBody(spec, tuning: tuning);
         final p = line[piece[0]], q = line[piece[0] + 1];
         c.placeOn(
           w,

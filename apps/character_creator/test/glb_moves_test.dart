@@ -131,6 +131,8 @@ void main() {
         ...facetJoints,
         'shield_L',
         if (e['energy'] != null) 'energy_origin',
+        // (the two monitors of a stack, in the clips that carry them)
+        if (e['stack'] case {'nodes': final List two}) ...two,
       }, reason: name);
       expect(targets, containsAll(extraJoints), reason: name);
     }

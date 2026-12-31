@@ -26,6 +26,7 @@ import 'lab_props.dart';
 import 'rail_props.dart';
 import 'road_signs.dart';
 import 'shore_props.dart';
+import 'school_props.dart' show schoolObjects;
 import 'inn_props.dart';
 import 'tavern_props.dart';
 import 'town_square_props.dart';
@@ -50,7 +51,7 @@ import 'office_objects.dart';
 import 'town_objects.dart';
 import 'street_objects.dart';
 import 'decal_objects.dart';
-import 'design.dart' show PlacedObject;
+import 'design.dart' show PlacedObject, RoomLamps;
 import 'garage_objects.dart';
 import 'handheld_objects.dart';
 import 'kitchen_objects.dart';
@@ -336,6 +337,19 @@ class LightTag {
   final double x, y, z, range, power, beam;
   final int colour;
 
+  /// It in a room whose lamps are [lamps].
+  LightTag inRoom(RoomLamps lamps) => lamps.brightness == 1 && lamps.reach == 1
+      ? this
+      : LightTag(
+          x,
+          y,
+          z,
+          colour: colour,
+          range: range * lamps.reach,
+          power: power * lamps.brightness,
+          beam: beam,
+        );
+
   /// How much stronger a beamed light is inside its beam than the same
   /// light shining all round.
   static const beamGain = 2.3;
@@ -401,7 +415,15 @@ class RoomTags {
     this.afloat,
     this.breaks,
     this.sign,
+    this.ladder,
+    this.effects = const [],
   });
+
+  /// How it is climbed (a ladder: [LadderTag]).
+  final LadderTag? ladder;
+
+  /// The effects that play on it while it is on ([EffectTag]).
+  final List<EffectTag> effects;
 
   /// The road signs it can show, one a look ([RoadSignTag]).
   final RoadSignTag? sign;
@@ -521,6 +543,8 @@ class RoomTags {
     if (afloat != null) 'afloat',
     if (breaks != null) 'breaks',
     if (sign != null) 'sign',
+    if (ladder != null) 'ladder',
+    if (effects.isNotEmpty) 'effects',
   ];
 
   /// The flags it is drawn by and what a new one starts with: `on`
@@ -554,6 +578,8 @@ class RoomTags {
     if (afloat != null) 'afloat': {'draft': afloat},
     if (breaks != null) 'breaks': breaks!.toJson(),
     if (sign != null) 'sign': sign!.toJson(),
+    if (ladder != null) 'ladder': ladder!.toJson(),
+    if (effects.isNotEmpty) 'effects': [for (final e in effects) e.toJson()],
   };
 }
 
@@ -570,6 +596,91 @@ class RoadSignTag {
     'region': region,
     'kind': kind,
     'signs': signs,
+  };
+}
+
+/// A ladder to climb (object space, metres): where its rails stand
+/// ([foot]) and end ([top]), the [first] rung's height, the [step] from
+/// one to the next and how many [rungs]; [rolls]: the axis it rolls along
+/// on its wheels (null: it stands still). Who climbs it, how fast and how
+/// far it rolls are the game's.
+class LadderTag {
+  const LadderTag({
+    required this.foot,
+    required this.top,
+    required this.first,
+    required this.step,
+    required this.rungs,
+    this.rolls,
+  });
+  final (double, double, double) foot, top;
+  final double first, step;
+  final int rungs;
+  final String? rolls;
+
+  Map<String, Object?> toJson() => {
+    'foot': [foot.$1, foot.$2, foot.$3],
+    'top': [top.$1, top.$2, top.$3],
+    'first': first,
+    'step': step,
+    'rungs': rungs,
+    'rolls': ?rolls,
+  };
+}
+
+/// An effect of the Effects screen's ([effect]) that plays on a thing
+/// while it is on, for a game to start when it is turned on and stop when
+/// it is turned off: it loops at each of [spots] (object space, metres),
+/// each from its own frame, [scale] times its own size, in [tint] if one
+/// is given; in the looks [inLooks] only (null: in all).
+class EffectTag {
+  const EffectTag(
+    this.effect,
+    this.spots, {
+    this.scale = 1,
+    this.tint,
+    this.inLooks,
+  });
+
+  /// The sparks round a ring [across] metres wide: `cast_circle_rise`, a
+  /// few rising over half a metre of it, all the way round.
+  factory EffectTag.ring(double across) {
+    final r = across / 2 - 0.05;
+    final n = math.max(6, (2 * math.pi * r / 0.55).round());
+    return EffectTag('cast_circle_rise', [
+      for (var i = 0; i < n; i++)
+        (
+          (
+            _r4(r * math.sin(i / n * 2 * math.pi)),
+            0.01,
+            _r4(r * math.cos(i / n * 2 * math.pi)),
+          ),
+          i * 5 % 12,
+        ),
+    ]);
+  }
+
+  final String effect;
+  final List<((double, double, double), int)> spots;
+  final double scale;
+  final int? tint;
+  final Set<int>? inLooks;
+
+  Map<String, Object?> toJson() => {
+    'effect': effect,
+    'while': 'on',
+    'loop': true,
+    if (scale != 1) 'scale': scale,
+    if (tint case final t?)
+      'tint': '#${t.toRadixString(16).padLeft(8, '0').toUpperCase()}',
+    if (inLooks case final l?) 'looks': [...l],
+    'spots': [
+      for (final ((x, y, z), frame) in spots)
+        {
+          'at': [x, y, z],
+          'frame': frame,
+        },
+    ],
   };
 }
 
@@ -647,6 +758,7 @@ class BreakPiece {
     this.part,
     this.centre,
     this.node,
+    this.what,
   });
   final String object;
 
@@ -654,6 +766,10 @@ class BreakPiece {
   /// (a building wall's chunk: `<wall>_chunk_<n>`, placed where it sits);
   /// null: the hidden model of [object] (a fence's pieces).
   final String? node;
+
+  /// What it is (`board`, `stave`, `lid`, `shard`...), for a thing cut up
+  /// into pieces of its own (break_pieces.dart).
+  final String? what;
 
   /// Where the piece sits on its panel (its own origin), and where its
   /// middle is (its centre of mass; null: not worked out).
@@ -670,6 +786,7 @@ class BreakPiece {
     part: part,
     centre: c,
     node: node,
+    what: what,
   );
   final double mass, yaw;
   final List<String> goneIn;
@@ -679,6 +796,7 @@ class BreakPiece {
     double r(double v) => (v * 1000).round() / 1000;
     return {
       'object': object,
+      'what': ?what,
       'at': [r(at.$1), r(at.$2), r(at.$3)],
       if (centre case final c?) 'centre': [r(c.$1), r(c.$2), r(c.$3)],
       'yaw': r(yaw),
@@ -1260,17 +1378,30 @@ final roomObjects = <RoomObjectType>[
       stateList: ['off', 'on', 'static'],
     ),
   ),
-  RoomObjectType('crate', 'Crate', 'Storage', 1, 1, 0.48, (k) {
-    k.box(0.46, 0.42, 0.46, 0xFFC8A070, 0, 0.21, 0);
-    for (final x in [-0.21, 0.21]) {
-      k.box(0.05, 0.43, 0.47, 0xFF8A6A40, x, 0.21, 0);
-    }
-    k.movable(
-      'lid',
-      Movable(Vector3(0, 0.42, -0.23), axis: Vector3(1, 0, 0), angle: -1.9),
-    );
-    k.box(0.48, 0.06, 0.48, 0xFFB08A5A, 0, 0.45, 0, group: 'lid');
-  }, tags: const RoomTags(surfaceTop: 0.48, container: 'lid')),
+  RoomObjectType(
+    'crate',
+    'Crate',
+    'Storage',
+    1,
+    1,
+    0.48,
+    (k) {
+      k.box(0.46, 0.42, 0.46, 0xFFC8A070, 0, 0.21, 0);
+      for (final x in [-0.21, 0.21]) {
+        k.box(0.05, 0.43, 0.47, 0xFF8A6A40, x, 0.21, 0);
+      }
+      k.movable(
+        'lid',
+        Movable(Vector3(0, 0.42, -0.23), axis: Vector3(1, 0, 0), angle: -1.9),
+      );
+      k.box(0.48, 0.06, 0.48, 0xFFB08A5A, 0, 0.45, 0, group: 'lid');
+    },
+    tags: const RoomTags(
+      surfaceTop: 0.48,
+      container: 'lid',
+      breaks: BreakTag('smashes', speed: 2),
+    ),
+  ),
   RoomObjectType('wardrobe', 'Wardrobe', 'Storage', 2, 1, 1.9, (k) {
     k.box(0.96, 1.9, 0.44, _woodMid, 0, 0.95, -0.02);
     k.box(1.0, 0.05, 0.5, _woodDark, 0, 1.925, 0);
@@ -1368,6 +1499,8 @@ final roomObjects = <RoomObjectType>[
   ...railObjects,
   ...labObjects,
   ...innObjects,
+  // A school's and a library's (blackboards, desks, bookcases, spell rings).
+  ...schoolObjects,
   ...workshopObjects,
   // A shooting range's.
   ...rangeObjects,
@@ -1380,6 +1513,8 @@ final roomObjects = <RoomObjectType>[
   // North America's, Europe's and Japan's road signs (road_signs.dart).
   ...roadSignObjects,
   ...trackObjects,
+  // An arena's: ring walls, a gate's arch, a floodlight tower, a ramp.
+  ...arenaObjects,
   // Fences that break (picket, farm, steel bars and a gate) and the
   // pieces that fly off them.
   ...fenceObjects,

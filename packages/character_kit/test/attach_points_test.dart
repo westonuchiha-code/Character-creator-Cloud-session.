@@ -88,6 +88,7 @@ void main() {
         'forearm_R': 'lowerArmR',
         'hand_L': 'handL',
         'hand_R': 'handR',
+        'mouth': 'head',
         'waist': 'hips',
       };
       expect(parents, facetAttachJoint);

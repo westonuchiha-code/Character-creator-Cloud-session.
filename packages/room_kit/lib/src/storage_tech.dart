@@ -665,7 +665,9 @@ void _monitor(ShapeKit k) {
       ),
     );
   }
-  _add(k, ps, Matrix4.rotationY(-0.1));
+  // (All of it bigger: about 35 cm high, as such a monitor is beside a
+  // grown-up.)
+  _add(k, ps, Matrix4.rotationY(-0.1)..scaleByDouble(1.3, 1.3, 1.3, 1));
 }
 
 /// The computer's data recorder: a cream box, a cassette behind the

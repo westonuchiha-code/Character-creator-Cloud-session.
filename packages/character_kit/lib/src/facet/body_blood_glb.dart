@@ -593,6 +593,7 @@ Uint8List withBodyBlood(
     'filter': 'nearest',
     'blend': 'alpha',
     'fade': {'by': 'baseColorFactor alpha', 'steps': bloodFadeSteps},
+    'light': 'scene',
     if (looks.isNotEmpty) 'looks': looks,
     'worn': ?worn?.toJson(),
     // (Each part's place in the pictures: x, y, width, height, and how

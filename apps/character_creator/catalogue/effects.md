@@ -1,21 +1,21 @@
 # Effects, blood, paint, mud, energy and emotes
 
-Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (loop): it goes round; (tints): its colour can be picked when it is saved; (voxel): it also comes as a model of cubes.
+Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json` (its `light` says whether it glows by itself or takes the light of the place). (loop): it goes round; (tints): its colour can be picked when it is saved; (sizes): a hit that also comes as `<name>_small` (0.6 m across), `_medium` (1.1 m) and `_large` (1.75 m, about a person tall); (voxel): it also comes as a model of cubes.
 
 ## Effects page: Effects
 
 - heal_sparkles: loop, voxel
-- hit_spark: voxel
+- hit_spark: sizes, voxel
 - smoke_puff
 - magic_ring: loop, voxel
-- sword_slash: voxel
-- heavy_slash: voxel
-- pierce: voxel
-- blunt_hit: voxel
-- shield_block: voxel
-- parry_clang: voxel
-- punch_impact: voxel
-- kick_impact: voxel
+- sword_slash: sizes, voxel
+- heavy_slash: sizes, voxel
+- pierce: sizes, voxel
+- blunt_hit: sizes, voxel
+- shield_block: sizes, voxel
+- parry_clang: sizes, voxel
+- punch_impact: sizes, voxel
+- kick_impact: sizes, voxel
 - footstep_dust
 - landing_dust
 - splash_small
@@ -30,9 +30,9 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (
 - bomb_throw_explosion: voxel
 - miss_whiff: voxel
 - guard_up: voxel
-- counter_flash: voxel
-- block_spark_big: voxel
-- crit_star_burst: voxel
+- counter_flash: sizes, voxel
+- block_spark_big: sizes, voxel
+- crit_star_burst: sizes, voxel
 - ko_spiral: voxel
 - revive_beam
 - level_up_column
@@ -130,6 +130,7 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (
 - debris_glass
 - debris_plastic
 - debris_metal
+- debris_wood
 - debris_sparks
 - wreck_flash
 - wreck_fireball
@@ -228,12 +229,12 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (
 - confuse_swirl: loop, voxel
 - burn_embers: loop, voxel
 - freeze_frost: loop, voxel
-- poison_hit: voxel
-- sleep_hit: voxel
-- stun_hit: voxel
-- confuse_hit: voxel
-- burn_hit: voxel
-- freeze_hit: voxel
+- poison_hit: sizes, voxel
+- sleep_hit: sizes, voxel
+- stun_hit: sizes, voxel
+- confuse_hit: sizes, voxel
+- burn_hit: sizes, voxel
+- freeze_hit: sizes, voxel
 
 ## Effects page: Magic
 
@@ -245,10 +246,10 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (
 - cast_circle_flat: loop, tints, voxel
 - cast_circle_rise: loop, tints, voxel
 - fire_ring: loop, voxel
-- ice_slash: voxel
+- ice_slash: sizes, voxel
 - energy_slash: tints, voxel
 - energy_pillar: tints, voxel
-- spike_burst: voxel
+- spike_burst: sizes, voxel
 - spiral_beam: tints, voxel
 
 ## Effects page: Field
@@ -653,6 +654,12 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (
 - gun_poison_shot: tints
 - gun_poison_fly: loop, tints
 - gun_poison_hit: tints
+
+## Effects page: Row blast
+
+- blast_row_centre: tints
+- blast_row_arm: tints
+- blast_row_end: tints
 
 ## Energy attacks
 

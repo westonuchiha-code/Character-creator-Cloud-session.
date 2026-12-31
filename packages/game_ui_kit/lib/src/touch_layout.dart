@@ -37,6 +37,17 @@ const touchPlaces = <String, (String, num, num)>{
   'touch_talk': ('bottomRight', -108, -120),
   'touch_button_big': ('bottomRight', -224, -20),
   'touch_button_small': ('bottomRight', -184, -120),
+  'touch_shoot': ('bottomRight', -320, -20),
+  'touch_guard': ('bottomRight', -260, -120),
+  'touch_aim': ('bottomRight', -336, -120),
+  'touch_cast': ('bottomRight', -108, -192),
+  'touch_throw': ('bottomRight', -204, -196),
+  'touch_dodge': ('bottomRight', -280, -196),
+  'touch_reload': ('bottomRight', -352, -196),
+  'touch_swap': ('bottomLeft', 24, -172),
+  'touch_item': ('bottomLeft', 96, -172),
+  'touch_crouch': ('bottomLeft', 172, -28),
+  'touch_map': ('topLeft', 16, 16),
 };
 
 /// The same on a narrow screen, and the size of each there.
@@ -55,6 +66,17 @@ const touchNarrowPlaces = <String, (String, num, num)>{
   'touch_talk': ('bottomRight', -76, -84),
   'touch_button_big': ('bottomRight', -10, -148),
   'touch_button_small': ('bottomRight', -88, -144),
+  'touch_guard': ('bottomRight', -165, -8),
+  'touch_aim': ('bottomRight', -165, -64),
+  'touch_dodge': ('bottomRight', -165, -120),
+  'touch_throw': ('bottomRight', -165, -176),
+  'touch_reload': ('bottomRight', -165, -232),
+  'touch_shoot': ('bottomRight', -10, -222),
+  'touch_cast': ('bottomRight', -86, -222),
+  'touch_swap': ('bottomLeft', 12, -126),
+  'touch_item': ('bottomLeft', 68, -126),
+  'touch_crouch': ('bottomLeft', 124, -14),
+  'touch_map': ('topLeft', 10, 10),
 };
 const touchNarrowScale = 0.8;
 
@@ -112,9 +134,14 @@ Map<String, Object?> _line(HudStyle s, TouchSpec spec) {
   };
 }
 
-/// Whether [spec] waits until a game has a use for it.
-bool touchSpare(TouchSpec spec) =>
-    spec.kind.startsWith('touch_button') || spec.kind == 'touch_change_car';
+/// Whether [spec] waits until a game has a use for it: all but what
+/// nearly every race, or every game on foot, has.
+bool touchSpare(TouchSpec spec) => !const {
+  'touch_steer', 'touch_steer_knob', 'touch_gas', 'touch_brake', //
+  'touch_drift', 'touch_boost', 'touch_reset', 'touch_pause',
+  'touch_stick', 'touch_stick_knob', 'touch_jump', 'touch_attack',
+  'touch_use', 'touch_talk',
+}.contains(spec.kind);
 
 /// [s]'s whole layout as racing_hud.json has it: its own lines, each with
 /// its place `withTouch` when a thumb or the controls would cover it and

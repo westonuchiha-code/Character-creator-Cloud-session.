@@ -2,7 +2,7 @@
 // packages/vfx_kit (effects, smoke, vape spells, status loops, magic,
 // field effects, emotes, shooting, wasteland) and its paint and mud splatters.
 // Opens from the Start menu. A controller: LB/RB flip the groups, the
-// d-pad picks (up/down) and tints (left/right), Select flips 2D / Voxel
+// d-pad picks (up/down) and tints or sizes (left/right), Select flips 2D / Voxel
 // (effects with a voxel version), A exports this one, X the group, Y all,
 // B closes. Exports go to Documents/Character Creator/Effects as
 // `<name>.png` + `<name>.vfx.json`, or in Voxel `<name>.voxel.glb` +
@@ -80,6 +80,9 @@ class FxItem {
 
   /// The tread whose tracks in paint and mud it is, if it is one.
   final TreadPattern? tread;
+
+  /// Whether it is a hit that comes in sizes (vfx_kit's [HitSize]).
+  bool get sized => hitMetres.containsKey(name);
 
   bool get tintable =>
       splat != null ||
@@ -232,6 +235,7 @@ class _Sheet {
     this.size, {
     this.stays = false,
     this.ending = 0,
+    this.share = 1,
   }) : pictures = null;
 
   /// The voxel version: one picture a frame.
@@ -240,6 +244,7 @@ class _Sheet {
     this.fps,
     this.loop, {
     this.ending = 0,
+    this.share = 1,
   }) : image = null,
        frames = pictures.length,
        stays = false,
@@ -261,6 +266,10 @@ class _Sheet {
   final int ending;
   double get next => (frames - ending) / fps;
 
+  /// How much of the stage's side it takes: a hit in one of its sizes
+  /// beside the large one; any other effect all of it.
+  final double share;
+
   void dispose() {
     // (Late: the last frame drawn may still be with the driver.)
     releaseImage(image);
@@ -280,6 +289,9 @@ class EffectsPageState extends State<EffectsPage>
     with SingleTickerProviderStateMixin {
   final items = effectItems();
   int group = 0, at = 0, tintAt = 0;
+
+  /// The size a hit is shown and exported in (null: as made).
+  HitSize? hitSize;
 
   /// Showing (and exporting) the voxel versions, where there are some.
   bool voxel = false;
@@ -335,9 +347,12 @@ class EffectsPageState extends State<EffectsPage>
       ? selected.tints.values.elementAt(tintAt % selected.tints.length)
       : null;
 
-  /// The effect as it will play and export (tinted).
-  VfxEffect? _tinted(FxItem i, int? tint) {
-    final fx = i.fx;
+  /// The effect as it will play and export (in its size, tinted).
+  VfxEffect? _tinted(FxItem i, int? tint, HitSize? size) {
+    final own = i.fx;
+    final fx = own != null && size != null && i.sized
+        ? sizedHit(own, size)
+        : own;
     if (fx == null || !i.tintable || tint == null) return fx;
     final name = [
       for (final e in i.tints.entries)
@@ -379,14 +394,14 @@ class EffectsPageState extends State<EffectsPage>
   }
 
   String _key(FxItem i) =>
-      '${i.name}/${i.tintable ? tint : null}${inVoxels(i) ? '/voxel' : ''}';
+      '${i.name}/${i.tintable ? tint : null}/${i.sized ? hitSize?.name : null}${inVoxels(i) ? '/voxel' : ''}';
 
   /// Starts making the pictures of what is on show.
   void _want() {
     for (final i in _panels) {
       final key = _key(i);
       if (_sheets.containsKey(key) || !_loading.add(key)) continue;
-      final fx = _tinted(i, i.tintable ? tint : null);
+      final fx = _tinted(i, i.tintable ? tint : null, hitSize);
       if (fx != null && inVoxels(i)) {
         voxelPreviewFrames(fx).then(
           (pics) {
@@ -403,6 +418,10 @@ class EffectsPageState extends State<EffectsPage>
                 fx.fps,
                 fx.loop,
                 ending: fx.ending,
+                share: i.sized
+                    ? fx.frameMetres /
+                          sizedHit(i.fx!, HitSize.large).frameMetres
+                    : 1,
               ),
             );
           },
@@ -457,6 +476,9 @@ class EffectsPageState extends State<EffectsPage>
               size,
               stays: fx == null || frames == 1,
               ending: fx?.ending ?? 0,
+              share: i.sized && fx != null
+                  ? fx.frameMetres / sizedHit(i.fx!, HitSize.large).frameMetres
+                  : 1,
             ),
           );
         },
@@ -495,6 +517,17 @@ class EffectsPageState extends State<EffectsPage>
     _want();
   }
 
+  /// Shows and exports the hits in [size] (null: as made).
+  void setHitSize(HitSize? size) {
+    setState(() => hitSize = size);
+    _want();
+  }
+
+  void _stepSize(int step) {
+    const all = [null, ...HitSize.values];
+    setHitSize(all[(all.indexOf(hitSize) + step) % all.length]);
+  }
+
   bool _onPad(PadButton b) {
     switch (b) {
       case PadButton.l1:
@@ -506,9 +539,9 @@ class EffectsPageState extends State<EffectsPage>
       case PadButton.down:
         _select(group, at + 1);
       case PadButton.left:
-        setTint(-1);
+        selected.sized ? _stepSize(-1) : setTint(-1);
       case PadButton.right:
-        setTint(1);
+        selected.sized ? _stepSize(1) : setTint(1);
       case PadButton.select:
         setVoxel(!voxel);
       case PadButton.south:
@@ -529,12 +562,13 @@ class EffectsPageState extends State<EffectsPage>
   static Future<Directory> folder() async =>
       Directory(p.join((await Exports.folder()).path, 'Effects'));
 
-  /// Writes [list] (tinted by [tint] where they can be) into [folder];
+  /// Writes [list] (tinted by [tint] and in [hitSize] where they can
+  /// be) into [folder];
   /// how many effects were written.
   Future<int> exportList(List<FxItem> list, {Directory? into}) async {
     // (As picked now: the screen can be used, or left, meanwhile.)
     final locker = into == null ? Shell.of(context).locker : null;
-    final tint = this.tint, voxel = this.voxel;
+    final tint = this.tint, voxel = this.voxel, size = hitSize;
     final dir = into ?? await folder();
     await dir.create(recursive: true);
     final kept = locker != null && locker.ready
@@ -556,7 +590,7 @@ class EffectsPageState extends State<EffectsPage>
       // (Paint and mud splatters and tyre tracks go all together:
       // [exportPaintTextures], [exportMudTextures], [exportTyreTracks].)
       if (i.splat != null || i.tread != null) continue;
-      final fx = _tinted(i, i.tintable ? tint : null);
+      final fx = _tinted(i, i.tintable ? tint : null, size);
       if (fx != null && voxel && hasVoxels(i)) {
         // The voxel version: built in the background, then written.
         final (frames, meshes) = await runInBackground(bakeVoxels, fx);
@@ -632,7 +666,14 @@ class EffectsPageState extends State<EffectsPage>
           bytes: png,
           extension: 'png',
           tags: ['effect', 'vfx', i.group.toLowerCase(), 'character creator'],
-          extra: {'vfx': side},
+          extra: {
+            'vfx': side,
+            // (Where it glows by itself: its `glowImage`.)
+            if (side['glowImage'] case final String glow)
+              'glowPng': base64Encode(
+                File(p.join(dir.path, glow)).readAsBytesSync(),
+              ),
+          },
         );
         lockerSaved++;
       }
@@ -849,6 +890,7 @@ class EffectsPageState extends State<EffectsPage>
     final panels = _panels;
     final tinted = s.tintable;
     final fx = s.fx;
+    final across = !s.sized ? null : hitSize?.metres ?? hitMetres[s.name]!;
     final cubes = inVoxels(s);
     final splat = s.splat;
     final info = splat != null
@@ -862,6 +904,7 @@ class EffectsPageState extends State<EffectsPage>
         : '${fx.frames} frames at ${fx.fps.round()} fps, '
               '${fx.loop ? 'loops' : 'plays once'}, '
               '${cubes ? 'voxels (self-lit cubes)' : fx.blend.name}'
+              '${across == null ? '' : ', about $across m across'}'
               '${panels.length > 1 ? '. Cast, then impact.' : ''}';
     final backdrop = savedBackdrop(Shell.of(context).settings);
     return LayoutBuilder(
@@ -913,6 +956,27 @@ class EffectsPageState extends State<EffectsPage>
                             selected: voxel,
                             onSelected: (_) => setVoxel(true),
                           ),
+                        ],
+                      ),
+                    ),
+                  if (s.sized)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final z in [null, ...HitSize.values])
+                            ChoiceChip(
+                              key: ValueKey('hitSize ${z?.name ?? 'as made'}'),
+                              label: Text(switch (z) {
+                                null => 'As made',
+                                HitSize.small => 'Small',
+                                HitSize.medium => 'Medium',
+                                HitSize.large => 'Large',
+                              }),
+                              selected: hitSize == z,
+                              onSelected: (_) => setHitSize(z),
+                            ),
                         ],
                       ),
                     ),
@@ -1084,11 +1148,14 @@ class _StagePainter extends CustomPainter {
         if (k < 0 || (k >= s.frames && !(s.stays && i == n - 1))) continue;
         f = math.min(s.frames - 1, k);
       }
-      final rect = Rect.fromLTWH(
-        (size.width - cell * n) / 2 + i * cell,
-        (size.height - cell) / 2,
-        cell,
-        cell,
+      final side = cell * math.min(1.0, s.share);
+      final rect = Rect.fromCenter(
+        center: Offset(
+          (size.width - cell * n) / 2 + (i + 0.5) * cell,
+          size.height / 2,
+        ),
+        width: side,
+        height: side,
       );
       final pics = s.pictures;
       if (pics != null) {

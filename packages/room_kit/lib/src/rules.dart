@@ -18,10 +18,11 @@ import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
 import 'object_index.dart';
 import 'room_cars.dart' show isCarType;
-import 'platform_fit.dart' show platformIn;
-import 'platforms.dart' show isPlatformType, platformOverPit;
+import 'platform_fit.dart' show platformIn, platformTypeAt;
+import 'platforms.dart' show isPlatformType, platformFramePit, platformOverPit;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
+import 'windows.dart' show windowGlass, windowTints;
 import 'read.dart';
 
 /// The cells [o] covers.
@@ -141,7 +142,8 @@ RoomDesign withStartStates(RoomDesign d) {
       final (ground, drop) = fenceFit(d, t, cx, cz, turn) ?? (0.0, 0.0);
       cy = ground - drop;
     } else {
-      cy = 0;
+      // (The floor of its level: a deck's top, for a thing over one.)
+      cy = y;
     }
   } else if (t.mount == RoomMount.ceiling) {
     cy = d.height;
@@ -457,11 +459,12 @@ List<RoomPit> _pits(RoomDesign d, List<RoomPit> pits, Set<String> ids) {
 }
 
 /// The cells inside the room that each door needs clear: a cell deep in
-/// front of it, or as deep as it is wide when it swings in.
-Set<(int, int)> doorCells(RoomDesign d) {
+/// front of it, or as deep as it is wide when it swings in; those of
+/// the doors on [level] (0 the floor, 1 the decks).
+Set<(int, int)> doorCells(RoomDesign d, [int level = 0]) {
   final out = <(int, int)>{};
   for (final o in d.openings) {
-    if (o.kind != OpeningKind.door) continue;
+    if (o.kind != OpeningKind.door || o.level != level) continue;
     // (A roll-up shutter needs a cell in front; a leaf its swing.)
     final deep = o.swingIn && o.hinged && !d.outdoor ? o.width : 1;
     final l = d.lineOf(o);
@@ -523,7 +526,7 @@ PlaceCheck checkPlace(
   if (count >= d.objectCap) {
     return const PlaceCheck.no('The room is full');
   }
-  if (t.mount == RoomMount.wall && level != 1) {
+  if (t.mount == RoomMount.wall) {
     return _checkWall(
       d,
       t,
@@ -534,6 +537,7 @@ PlaceCheck checkPlace(
       x,
       z,
       turn,
+      level,
     );
   }
   final cells = footprintCells(t, x, z, turn);
@@ -565,7 +569,9 @@ PlaceCheck checkPlace(
     // (A platform may hang in the air over one.)
     if (!platformOverPit(type) &&
         cells.any((c) => d.pitAt(c.$1, c.$2) != null)) {
-      return const PlaceCheck.no('There is a pit there');
+      return PlaceCheck.no(
+        isPlatformType(type) ? platformFramePit : 'There is a pit there',
+      );
     }
     if (d.pits.any(
       (p) => p.stairs.any((s) => p.stairTop(s).any(cells.contains)),
@@ -713,7 +719,7 @@ PlaceCheck _onFloorOrSurface(
       return const PlaceCheck.no('Something is in the way');
     }
   }
-  if (level == 0 && !t.cover && doorCells(d).intersection(cells).isNotEmpty) {
+  if (!t.cover && doorCells(d, level).intersection(cells).isNotEmpty) {
     return const PlaceCheck.no('A door needs that space');
   }
   // (Outdoors: the way into a building kept clear.)
@@ -758,8 +764,8 @@ bool inDoorway(RoomDesign d, double x, double z, {double margin = 0}) {
   return false;
 }
 
-/// A thing on a deck: floor things only, its footprint on one deck, off
-/// the stairs' landings.
+/// A thing standing on a deck: its footprint on one deck, off the
+/// stairs' landings (one on the wall over a deck: [_checkWall]).
 PlaceCheck _checkDeck(
   RoomDesign d,
   RoomObjectType t,
@@ -769,7 +775,7 @@ PlaceCheck _checkDeck(
   int turn,
 ) {
   if (t.mount != RoomMount.floor) {
-    return const PlaceCheck.no('Only floor things go on a deck');
+    return const PlaceCheck.no('Nothing hangs over a deck');
   }
   final cells = footprintCells(t, x, z, turn);
   final k = d.deckAt(x, z);
@@ -819,8 +825,9 @@ PlaceCheck _checkWall(
   List<PlacedObject> others,
   int x,
   int z,
-  int turn,
-) {
+  int turn, [
+  int level = 0,
+]) {
   String? problem;
   for (final at in [turn % 4, (turn + 1) % 4, (turn + 3) % 4, (turn + 2) % 4]) {
     final cells = footprintCells(t, x, z, at);
@@ -833,7 +840,25 @@ PlaceCheck _checkWall(
         continue;
       }
     }
-    if (cells.any((c) => d.deckAt(c.$1, c.$2) != null)) {
+    var foot = 0.0;
+    if (level == 1) {
+      // (On the wall over a deck: all along one, under the ceiling.)
+      final k = d.deckAt(cells.first.$1, cells.first.$2);
+      if (k == null || !cells.every((c) => k.covers(c.$1, c.$2))) {
+        problem ??= 'There is no deck along the wall there';
+        continue;
+      }
+      foot = k.height;
+      if (!d.outdoor && foot + t.height > d.wallHeight - 0.02) {
+        problem ??= 'The ceiling is too low up there';
+        continue;
+      }
+    } else if (cells.any((c) {
+      // (Under a gallery: what is low enough to go under it.)
+      final k = d.deckAt(c.$1, c.$2);
+      return k != null &&
+          (k.solid || t.height > k.height - RoomDeck.slab - 0.05);
+    })) {
       problem ??= 'The deck is in the way';
       continue;
     }
@@ -842,12 +867,12 @@ PlaceCheck _checkWall(
     final (alongX, rise) = vaultRise(d);
     if (rise > 0 &&
         wallOfTurn(at).alongX == alongX &&
-        t.height > d.height - rise + 1e-6) {
+        foot + t.height > d.height - rise + 1e-6) {
       problem ??= 'The arched ceiling is in the way';
       continue;
     }
-    final why = _wallClash(d, t, others, x, z, at);
-    if (why == null) return PlaceCheck.ok(turn: at);
+    final why = _wallClash(d, t, others, x, z, at, level);
+    if (why == null) return PlaceCheck.ok(turn: at, y: foot);
     problem ??= why;
   }
   return PlaceCheck.no(problem ?? 'It goes on a wall');
@@ -861,6 +886,7 @@ String? _wallClash(
   int x,
   int z,
   int at,
+  int level,
 ) {
   final wall = wallOfTurn(at);
   final line = wallLineOf(t, x, z, at);
@@ -869,6 +895,7 @@ String? _wallClash(
     // (Wall cells count along the grid: x for the back and front, z for
     // the sides; the openings count the same way.)
     if (o.wall == wall &&
+        o.level == level &&
         d.lineOf(o) == line &&
         o.at < a + n &&
         a < o.at + o.width) {
@@ -878,6 +905,7 @@ String? _wallClash(
   for (final o in others) {
     final ot = roomObjectType(o.type);
     if (ot?.mount != RoomMount.wall || wallOfTurn(o.turn) != wall) continue;
+    if (o.level != level) continue;
     if (wallLineOf(ot!, o.x, o.z, o.turn) != line) continue;
     final (b, m) = _alongWall(ot, o.x, o.z, o.turn);
     if (b < a + n && a < b + m) return 'Something hangs there';
@@ -902,6 +930,9 @@ String? _wallClash(
 }) {
   if (isPlatformType(type) && from?.platform == null) {
     return (null, 'A platform needs its numbers');
+  }
+  if (isPlatformType(type)) {
+    type = platformTypeAt(d, from!, x, z, turn: turn, level: level);
   }
   final c = checkPlace(d, type, x, z, turn, moving: id, level: level);
   if (!c.fits) return (null, c.problem);
@@ -943,7 +974,7 @@ String? _wallClash(
     if (level == 0 &&
         !platformOverPit(q.typeId) &&
         objectCells(o).any((c) => d.pitAt(c.$1, c.$2) != null)) {
-      return (null, 'There is a pit there');
+      return (null, platformFramePit);
     }
   }
   if (states.isNotEmpty) {
@@ -1085,8 +1116,16 @@ RoomDesign repairRoom(RoomDesign d) {
     pits: const [],
     areas: const [],
     paths: const [],
+    // (Arenas are worked into a terrain; each id once.)
+    arenas: d.outdoor && d.sculpted != null
+        ? [
+            for (final (i, a) in d.arenas.take(limits.arenas).indexed)
+              if (d.arenas.indexWhere((b) => b.id == a.id) == i)
+                a.fittedTo(d.copyWith(width: w, depth: dp)),
+          ]
+        : const [],
     // (A terrain is outdoors only, fitted to the area's size.)
-    terrain: () => d.outdoor ? d.terrain?.fittedTo(w, dp) : null,
+    terrain: () => d.outdoor ? d.sculpted?.fittedTo(w, dp) : null,
   );
   // (The battle's spots kept inside the area.)
   final battle = d.battle?.fittedTo(out);
@@ -1098,6 +1137,14 @@ RoomDesign repairRoom(RoomDesign d) {
   if (out.outdoor && out.rough) out = out.copyWith(rough: false);
   if (out.outdoor && out.crumbled) out = out.copyWith(crumbled: false);
   if (out.hasSky && out.vaulted) out = out.copyWith(vaulted: false);
+  if (out.outdoor && !out.trim.plain) out = out.copyWith(trim: WallTrim.none);
+  if (out.outdoor && out.lamps != RoomLamps.standard) {
+    out = out.copyWith(lamps: RoomLamps.standard);
+  }
+  // (A yard's own light is its sky's; its lamps are as any room's.)
+  if (out.openSky && out.lamps.daylight != 1) {
+    out = out.copyWith(lamps: out.lamps.copyWith(daylight: 1));
+  }
   // (Lakes and rivers: on an outdoor terrain only, inside the area.)
   final waters = _waters(out, d.waters);
   if (!_sameWaters(waters, out.waters)) out = out.copyWith(waters: waters);
@@ -1127,8 +1174,14 @@ RoomDesign repairRoom(RoomDesign d) {
     final len = run.length;
     final style = o.styleInfo;
     // (A styled one keeps its size, or it does not fit.)
-    if (style != null && style.cells > len - 2) continue;
-    final width = style?.cells ?? o.width.clamp(1, len - 2);
+    // (A tall window is as wide as it is made, as its style allows.)
+    final tall = style?.tall != null;
+    if (style != null && (tall ? style.minCells : style.cells) > len - 2) {
+      continue;
+    }
+    final int width = tall
+        ? o.width.clamp(style!.minCells, math.min(style.maxCells, len - 2))
+        : style?.cells ?? o.width.clamp(1, len - 2);
     final at = o.at.clamp(run.from + 1, run.to - 1 - width);
     final r = o.copyWith(
       width: width,
@@ -1136,10 +1189,27 @@ RoomDesign repairRoom(RoomDesign d) {
       kind: style?.kind,
       lift: o.roll ? (o.lift * 2).round() / 2 : 0,
       line: () => line == out.outerLine(o.wall) ? null : line,
+      tall: () => !tall || o.tall == null
+          ? null
+          : _step(o.tall!, RoomOpening.minTall, RoomOpening.maxTall),
+      sillAt: () => !tall || o.sillAt == null
+          ? null
+          : _step(o.sillAt!, RoomOpening.minSill, RoomOpening.maxSill),
+      glass: () =>
+          tall && windowGlass.any((g) => g.$1 == o.glass) ? o.glass : null,
+      tint: () =>
+          tall && windowTints.any((t) => t.$1 == o.tint) ? o.tint : null,
+      light: () => (style?.kind ?? o.kind) == OpeningKind.window && !out.outdoor
+          ? o.light
+          : null,
+      power: o.light == null
+          ? 1
+          : o.power.clamp(RoomOpening.minPower, RoomOpening.maxPower),
     );
     final clash = openings.any(
       (x) =>
           x.wall == r.wall &&
+          x.level == r.level &&
           out.lineOf(x) == line &&
           x.at < r.at + r.width &&
           r.at < x.at + x.width,
@@ -1148,6 +1218,16 @@ RoomDesign repairRoom(RoomDesign d) {
   }
   out = out.copyWith(openings: openings);
   out = out.copyWith(decks: _decks(out, d.decks, ids));
+  // (A door or window over a deck: with its deck along it, and room
+  // under the ceiling.)
+  if (openings.any((o) => o.level == 1 && raisedProblem(out, o) != null)) {
+    out = out.copyWith(
+      openings: [
+        for (final o in openings)
+          if (o.level == 0 || raisedProblem(out, o) == null) o,
+      ],
+    );
+  }
   if (d.pits.isNotEmpty && !out.outdoor) {
     out = out.copyWith(pits: _pits(out, d.pits, ids));
     // (No marked spot in the air over a bottomless one.)
@@ -1235,6 +1315,10 @@ RoomDesign repairRoom(RoomDesign d) {
     ],
   );
 }
+
+/// [v] metres in whole steps of 0.2, in [lo]..[hi].
+double _step(double v, double lo, double hi) =>
+    (v.clamp(lo, hi) * 5).round() / 5;
 
 /// How far (cells) past an area's edge a street's points may lie.
 const streetOverrun = 200;
@@ -1350,6 +1434,8 @@ List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
       lip: () => k.solid && k.lip != null
           ? ((k.lip!.clamp(0.0, RoomDeck.parapet)) * 20).round() / 20
           : null,
+      columns: () => k.solid ? null : k.columns,
+      arches: () => k.solid ? null : k.arches,
     );
     final cells = {
       for (var i = r.x; i < r.x + w; i++)
@@ -1362,6 +1448,7 @@ List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
     final under = h - RoomDeck.slab;
     if (d.openings.any(
       (o) =>
+          o.level == 0 &&
           o.top > under - 0.05 &&
           openingCells(d, o).any((c) => cells.contains(c)),
     )) {
@@ -1452,6 +1539,8 @@ RoomStair? deckFlight(RoomDesign d, RoomDeck k, RoomStair s) {
   }
   if (low != null && !foot.every((c) => low.covers(c.$1, c.$2))) return null;
   final all = {...cells, if (low != null) ...foot};
+  // (A door on that deck needs its way clear.)
+  if (low != null && doorCells(d, 1).any(all.contains)) return null;
   for (final o in d.decks) {
     for (final x in o.stairs) {
       if (x.id == s.id) continue;
@@ -1528,10 +1617,41 @@ WallRun? nearestRun(RoomDesign d, int x, int z, RoomOpening o) {
   return best;
 }
 
+/// The least height over a deck a door or window there needs (metres).
+const raisedHeadroom = 2.2;
+
+/// Why [o] cannot be over a deck ([RoomOpening.level] 1; null: it can).
+String? raisedProblem(RoomDesign d, RoomOpening o) {
+  if (d.outdoor) return 'Outdoors the walls are a fence';
+  final cells = openingCells(d, o);
+  final k = d.deckAt(cells.first.$1, cells.first.$2);
+  if (k == null || !cells.every((c) => k.covers(c.$1, c.$2))) {
+    return 'There is no deck along the wall there';
+  }
+  if (k.height + raisedHeadroom > d.wallHeight + 1e-6) {
+    return 'The ceiling is too low up there';
+  }
+  // (A higher deck's flight comes down on this one there.)
+  return o.kind == OpeningKind.door &&
+          doorCells(
+            d.copyWith(openings: [o]),
+            1,
+          ).any(deckStairCells(d).contains)
+      ? 'Stairs come down there'
+      : null;
+}
+
 /// [o] moved to where a cursor on cell ([x], [z]) puts it: on the
 /// nearest run of wall, its first cell at the cursor's place along that
-/// wall (kept off the corners).
-RoomOpening openingAtCursor(RoomDesign d, RoomOpening o, int x, int z) {
+/// wall (kept off the corners); over the deck there with [level] 1.
+RoomOpening openingAtCursor(
+  RoomDesign d,
+  RoomOpening o,
+  int x,
+  int z, [
+  int level = 0,
+]) {
+  o = o.copyWith(level: level);
   final r = nearestRun(d, x, z, o);
   if (r == null) return o;
   final along = r.side.alongX ? x : z;
@@ -1561,8 +1681,10 @@ List<(int, int)> openingCells(RoomDesign d, RoomOpening o) {
 }
 
 /// The opening whose wall row covers cell ([x], [z]), if any.
-RoomOpening? openingAt(RoomDesign d, int x, int z) {
+/// ([level]: only one over that floor).
+RoomOpening? openingAt(RoomDesign d, int x, int z, {int? level}) {
   for (final o in d.openings) {
+    if (level != null && o.level != level) continue;
     if (openingCells(d, o).contains((x, z))) return o;
   }
   return null;
@@ -1587,8 +1709,13 @@ RoomOpening? openingAt(RoomDesign d, int x, int z) {
   if (run == null || o.at < run.from + 1 || o.at + o.width > run.to - 1) {
     return (null, 'It does not fit on that wall');
   }
+  if (o.level == 1) {
+    final why = raisedProblem(d, o);
+    if (why != null) return (null, why);
+  }
   for (final x in others) {
     if (x.wall == o.wall &&
+        x.level == o.level &&
         d.lineOf(x) == d.lineOf(o) &&
         x.at < o.at + o.width &&
         o.at < x.at + x.width) {
@@ -1603,6 +1730,9 @@ RoomOpening? openingAt(RoomDesign d, int x, int z) {
   final r = repairRoom(next);
   if (r.openings.length != next.openings.length) {
     return (null, 'It does not fit there');
+  }
+  if (r.decks.length != d.decks.length) {
+    return (null, 'The deck is in the way');
   }
   if (r.objects.length != d.objects.length) {
     return (null, 'Something is in the way');
@@ -1677,12 +1807,26 @@ List<RoomWater> _waters(RoomDesign d, List<RoomWater> waters) {
   final out = <RoomWater>[];
   for (final w in waters) {
     if (out.length >= limits.waters || !ids.add(w.id)) continue;
+    // (One sea.)
+    if (w.kind == WaterKind.sea && out.any((o) => o.kind == WaterKind.sea)) {
+      continue;
+    }
     final f = w
         .copyWith(
           points: [
             for (final (x, z) in w.points)
               (x.clamp(0, d.width - 1), z.clamp(0, d.depth - 1)),
           ],
+          // (A sea comes in no farther than the area goes.)
+          sides: {
+            for (final MapEntry(:key, :value) in w.sides.entries)
+              key: math.min(
+                value,
+                key == RoomWall.left || key == RoomWall.right
+                    ? d.widthM
+                    : d.depthM,
+              ),
+          },
           // (A shore in a ground there is: pebbles otherwise.)
           shore:
               w.shore.isEmpty ||

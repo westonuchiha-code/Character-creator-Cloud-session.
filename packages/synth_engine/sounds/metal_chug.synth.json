@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Drop chug",
+  "about": "Muted low fifths through a hot amp",
+  "kind": "Pluck",
+  "voice": {"volume": -1.8, "notes": 16},
+  "string": {"level": 1, "ring": 0.35, "bright": 0.7, "hard": 0.8, "place": 0.08, "scratch": 0.3, "semis": -12},
+  "osc1": {"level": 0},
+  "chord": {"kind": "fifth_octave"},
+  "dirt": {"drive": 30, "tone": 3600},
+  "eq": {"low": 4, "mid": -3, "midFreq": 700},
+  "squeeze": {"much": 0.5},
+  "filter": {"type": "smooth_low", "cutoff": 5200, "envelope": 0},
+  "amp": {"attack": 0.001, "decay": 0.3, "sustain": 0.3, "release": 0.04},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E3", "at": 0, "for": 0.14, "velocity": 1},
+    {"note": "E3", "at": 0.2, "for": 0.1, "velocity": 0.7},
+    {"note": "E3", "at": 0.4, "for": 0.14, "velocity": 1},
+    {"note": "G3", "at": 0.6, "for": 0.3, "velocity": 1},
+    {"note": "E3", "at": 1, "for": 0.14, "velocity": 1},
+    {"note": "E3", "at": 1.2, "for": 0.1, "velocity": 0.7},
+    {"note": "Bb3", "at": 1.4, "for": 0.25, "velocity": 1},
+    {"note": "A3", "at": 1.7, "for": 0.6, "velocity": 1}
+  ]
+}

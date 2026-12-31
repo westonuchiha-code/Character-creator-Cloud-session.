@@ -21,7 +21,12 @@ import 'design.dart';
   }
   var open = 0.0;
   for (final o in d.openings) {
-    if (o.wall.alongX == alongX) open = math.max(open, o.top);
+    // (One over a deck, in an end wall too: its corners under the arch;
+    // a tall window there keeps its own shape clear of it.)
+    if (o.wall.alongX == alongX ||
+        (o.level == 1 && o.styleInfo?.tall == null)) {
+      open = math.max(open, d.floorOf(o) + o.top);
+    }
   }
   final rise = [
     span / 2,

@@ -35,6 +35,17 @@ const wanted = <String, (int, int, List<String>)>{
   'touch_attack': (88, 88, ['normal', 'pressed']),
   'touch_use': (64, 64, ['normal', 'pressed']),
   'touch_talk': (64, 64, ['normal', 'pressed']),
+  'touch_cast': (88, 88, ['normal', 'pressed']),
+  'touch_shoot': (88, 88, ['normal', 'pressed']),
+  'touch_aim': (64, 64, ['normal', 'pressed']),
+  'touch_reload': (64, 64, ['normal', 'pressed']),
+  'touch_throw': (64, 64, ['normal', 'pressed']),
+  'touch_guard': (64, 64, ['normal', 'pressed']),
+  'touch_dodge': (64, 64, ['normal', 'pressed']),
+  'touch_item': (64, 64, ['normal', 'pressed']),
+  'touch_swap': (64, 64, ['normal', 'pressed']),
+  'touch_crouch': (64, 64, ['normal', 'pressed']),
+  'touch_map': (48, 48, ['normal', 'pressed']),
 };
 
 /// Where a layout's line puts its piece on a screen 390 points high and

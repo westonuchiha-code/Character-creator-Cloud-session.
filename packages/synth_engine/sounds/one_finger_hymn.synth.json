@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "One-finger hymn",
+  "about": "Press one key at a time and a whole congregation follows",
+  "kind": "Organ",
+  "voice": {"volume": -9.0, "notes": 16},
+  "osc1": {"wave": "sine", "level": 0.6},
+  "osc2": {"wave": "sine", "level": 0.45, "semis": 12},
+  "osc3": {"wave": "sine", "level": 0.3, "semis": 19},
+  "chord": {"kind": "in_key", "bass": "on", "open": "on"},
+  "scale": {"root": "C", "keep": "major", "tuning": "old_organ"},
+  "amp": {"attack": 0.04, "decay": 0.1, "sustain": 1, "release": 0.25},
+  "filter": {"type": "smooth_low", "cutoff": 6000, "envelope": 0},
+  "room": {"mix": 0.35, "time": 3.6, "size": 0.9},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.95, "velocity": 0.8},
+    {"note": "F4", "at": 1, "for": 0.95, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.95, "velocity": 0.8},
+    {"note": "A4", "at": 3, "for": 0.95, "velocity": 0.8},
+    {"note": "F4", "at": 4, "for": 0.95, "velocity": 0.8},
+    {"note": "C4", "at": 5, "for": 1.8, "velocity": 0.8}
+  ]
+}

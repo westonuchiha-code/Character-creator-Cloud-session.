@@ -220,6 +220,8 @@ Map<String, Object?> skidMarksInfo() => {
   'filter': 'nearest',
   // (Turn its opacity down to fade a mark away.)
   'fade': 'opacity',
+  // (Marks on a thing are lit as it is: EXPORTS.md, Effects: Light.)
+  'light': 'scene',
   'types': {for (final m in SkidMark.values) m.name: m.note},
   'treads': [for (final t in treadPatterns) t.toJson()],
 };

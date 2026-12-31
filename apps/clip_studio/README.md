@@ -97,6 +97,10 @@ from the ground up with a glowing edge, then rears, walks and bites.
 No music. `lib/src/fx_stage.dart` stands vfx_kit effects in 3D as
 camera-facing cards (`FxBook`, `FxCue`, `FxStage`) and fades a model in
 by an effect's `reveal` (`Materialiser`, engine3d's `Dissolve`).
+In an area at dusk or night, load an effect with the area's light
+(`FxBook.load(fx, light: fxLightIn(area))`): its smoke, dust and water go
+dark with the place, its fire and sparks do not
+(`tool/fx_night_test.dart` draws one by day, at dusk and at night).
 
     flutter test tool/summon_movie_test.dart --enable-impeller --enable-flutter-gpu \
       --dart-define=OUT=<dir> [--dart-define=SHEET=true] [--dart-define=AT=5.1,12.9]

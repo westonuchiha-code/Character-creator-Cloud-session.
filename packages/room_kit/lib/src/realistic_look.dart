@@ -28,6 +28,7 @@ import 'realistic_pictures.dart'
         printedSize,
         vinylPicture;
 import 'skater_art.dart' show RoomTexture, roomTextures;
+import 'windows.dart' show windowGlassTexture;
 
 /// What a surface is made of in the realistic look: its photo [tile],
 /// the metres one repeat covers, how strong the photo's grain is, and
@@ -602,6 +603,8 @@ RoomTexture? realisticTexture(String id) {
     );
   }
   if (!id.startsWith('rp_')) return null;
+  // (A tall window's glass: painted glass in both looks.)
+  if (windowGlassTexture(id.substring(3)) case final glass?) return glass;
   final from = roomTextures[id.substring(3)];
   if (from == null) return null;
   final own = id.substring(3).split('@').first;

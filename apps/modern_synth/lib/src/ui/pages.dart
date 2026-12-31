@@ -8,6 +8,7 @@ import '../controller.dart';
 import 'controls.dart';
 import 'effect_strip.dart';
 import 'curves.dart';
+import 'drawn_panel.dart';
 import 'look.dart';
 import 'only_this.dart';
 import 'watch.dart';
@@ -30,6 +31,8 @@ const synthPages = [
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
   SynthPage('steps', 'Patterns', Look.mint),
+  SynthPage('scale', 'Scale & chords', Look.mint),
+  SynthPage('draw', 'Drawn curves', Look.violet),
   SynthPage('links', 'Connections', Look.violet),
   SynthPage('layers', 'Layers', Look.sky),
   SynthPage('blend', 'Two sounds', Look.coral),
@@ -82,6 +85,8 @@ final _pageOfSection = {
   'menv': 'env',
   'lfo1': 'motion',
   'lfo2': 'motion',
+  'draw1': 'draw',
+  'draw2': 'draw',
   'rec': 'rec',
   'dirt': 'fx',
   'crush': 'fx',
@@ -97,6 +102,8 @@ final _pageOfSection = {
   'echo': 'fx',
   'room': 'fx',
   'voice': 'voice',
+  'scale': 'scale',
+  'chord': 'scale',
   'tempo': 'steps',
   'arp': 'steps',
   'seq': 'steps',
@@ -116,11 +123,15 @@ final _titles = {
   'filter': 'Filter',
   'filter2': 'Second filter',
   'pad': 'Touch pad',
+  'scale': 'Scale and tuning',
+  'chord': 'A chord on every key',
   'amp': 'Loudness envelope',
   'fenv': 'Filter envelope',
   'menv': 'Third envelope',
   'lfo1': 'Wobble 1 (LFO 1)',
   'lfo2': 'Wobble 2 (LFO 2)',
+  'draw1': 'Drawn curve 1',
+  'draw2': 'Drawn curve 2',
   'dirt': 'Overdrive',
   'eq': 'Tone',
   'ensemble': 'Ensemble',
@@ -187,7 +198,7 @@ const _recGroups = {
 
 List<String> _idsOf(String section) => [
   for (final p in params)
-    if (p.section == section) p.id,
+    if (p.section == section && rowOf(p) == null) p.id,
 ];
 
 /// The modules of a page, in order.
@@ -268,6 +279,15 @@ List<Module> modulesOf(String page) {
             for (final s in const ['rec', 'grain'])
               ..._idsOf(s).where((id) => !grouped.contains(id)),
         ]),
+    ];
+  }
+  if (page == 'scale') {
+    // The knobs for one's own tuning are many and seldom wanted: last.
+    bool own(String id) => id.startsWith('scale.own');
+    return [
+      for (final s in const ['scale', 'chord'])
+        Module(_titles[s]!, color, [..._idsOf(s).where((id) => !own(id))]),
+      Module('Your own tuning', color, [..._idsOf('scale').where(own)]),
     ];
   }
   return [
@@ -409,13 +429,17 @@ class ModuleCard extends StatelessWidget {
               what: 'the string',
             ),
             'blow' => OnlyThis(c: c, level: 'blow.level', what: 'this player'),
+            'draw1' ||
+            'draw2' => DrawnCurve(c: c, id: section, color: module.color),
             _ => null,
           };
     final controls = only == null
         ? knobs
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [knobs, only],
+            children: only is DrawnCurve
+                ? [only, const SizedBox(height: 14), knobs]
+                : [knobs, only],
           );
     return Panel(
       title: module.title,

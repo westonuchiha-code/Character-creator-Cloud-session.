@@ -1,5 +1,5 @@
 // Effects + emote bubbles export: flipbook PNG sheets + JSON sidecars (see
-// EXPORTS.md, "Effects"), plus preview sheets fx.png, smoke.png and
+// EXPORTS.md, "Effects"), the hits in every size, plus preview sheets fx.png, smoke.png and
 // emotes.png. Smoke is also exported tinted (`<name>_cyan`, `_violet`).
 //   flutter test tool/fx_export_test.dart --dart-define=OUT=/dir
 import 'dart:io';
@@ -16,6 +16,9 @@ void main() {
     for (final fx in vfxLibrary) {
       final png = exportEffect(fx, out, drawnSize: given ? frame : null);
       expect(png.lengthSync(), greaterThan(0));
+    }
+    for (final fx in sizedHits) {
+      expect(exportEffect(fx, out).lengthSync(), greaterThan(0));
     }
     for (final fx in smokeVariants().where((f) => f.tint != 0xFFFFFFFF)) {
       expect(

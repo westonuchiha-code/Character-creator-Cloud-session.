@@ -6,12 +6,18 @@ import 'dart:typed_data';
 
 import 'effect.dart';
 import 'endings.dart';
+import 'light.dart';
 
 /// A straight-alpha RGBA8 image.
 class FxImage {
   final int width, height;
   final Uint8List rgba;
   FxImage(this.width, this.height) : rgba = Uint8List(width * height * 4);
+
+  /// How much each pixel glows by itself (255) instead of taking the
+  /// scene's light (0), of an effect with both in it
+  /// ([PictureLight.mixed]); null for any other.
+  Uint8List? glow;
 
   /// Number of pixels with any alpha.
   int get litPixels {
@@ -303,10 +309,16 @@ FxImage _render(
   }
 
   final ta = ((fx.tint >> 24) & 0xFF) / 255;
+  // What of each pixel glows (as its colours: times its opacity).
+  final lights = pictureLight(fx) == PictureLight.mixed
+      ? {for (final e in fx.emitters) e: layerLight(fx, e)}
+      : null;
+  final pl = lights == null ? null : Float64List(n * n);
 
   for (final (s, shows) in live) {
     final em = s.em;
     final life = shows.life, age = shows.at;
+    final glows = lights?[em]!.at(life) ?? 0;
     final c = em.colourAt(life);
     var alpha = ((c >> 24) & 0xFF) / 255 * ta * shows.alpha;
     if (em.twinkle > 0) {
@@ -367,7 +379,7 @@ FxImage _render(
                   : facet
                   ? 1.5
                   : 1) +
-          2;
+          2 * fx.line;
       // A tile effect also draws across the edges it wraps over.
       for (final (sx, sy)
           in fx.tileVolume
@@ -391,7 +403,7 @@ FxImage _render(
             final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
             return (facet
                     ? _facet(em.sprite, dx, dy, u, v, rad, s.lump, ang).$1
-                    : _coverage(em.sprite, u, v, rad, s.lump)) >
+                    : _coverage(em.sprite, u, v, rad, s.lump, fx.line)) >
                 0.25;
           }
 
@@ -415,6 +427,7 @@ FxImage _render(
               pg[i] = eg * a + pg[i] * (1 - a);
               pb[i] = eb * a + pb[i] * (1 - a);
               pa[i] = a + pa[i] * (1 - a);
+              pl?[i] = glows * a + pl[i] * (1 - a);
             }
           }
         }
@@ -437,7 +450,7 @@ FxImage _render(
             } else {
               // Local axes: u along the sprite's angle, v across it.
               final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
-              cov = _coverage(em.sprite, u, v, rad, s.lump);
+              cov = _coverage(em.sprite, u, v, rad, s.lump, fx.line);
             }
             if (cov <= 0) continue;
             var r = tintR, g = tintG, b = tintB;
@@ -469,6 +482,7 @@ FxImage _render(
               pg[i] = g * a + pg[i] * (1 - a);
               pb[i] = b * a + pb[i] * (1 - a);
               pa[i] = a + pa[i] * (1 - a);
+              pl?[i] = glows * a + pl[i] * (1 - a);
             }
           }
         }
@@ -476,11 +490,14 @@ FxImage _render(
     }
   }
 
+  // (The line round it all is dark: it neither glows nor needs light.)
+  final inside = pl == null ? null : Float64List.fromList(pa);
   if (edge > 0) _outline(pr, pg, pb, pa, n, edge, wrap: fx.tile);
 
   // Resolve to straight alpha, 15-bit colour (5 bits per channel, like the
   // PS1), then scale up with hard pixels.
   final img = FxImage(size, size);
+  final glow = pl == null ? null : img.glow = Uint8List(size * size);
   for (var y = 0; y < size; y++) {
     for (var x = 0; x < size; x++) {
       final i = (y ~/ ps) * n + (x ~/ ps);
@@ -510,6 +527,9 @@ FxImage _render(
       img.rgba[o + 1] = _q5(g / a);
       img.rgba[o + 2] = _q5(b / a);
       img.rgba[o + 3] = (a * 255).round().clamp(0, 255);
+      if (glow != null && inside![i] > 0) {
+        glow[y * size + x] = (pl![i] / inside[i] * 255).round().clamp(0, 255);
+      }
     }
   }
   return img;
@@ -586,7 +606,15 @@ int _q5(double c) {
 
 /// How much of a pixel at local offset (u, v) a sprite of radius [r]
 /// covers, 0..1. Units are low-res pixels.
-double _coverage(SpriteShape s, double u, double v, double r, double lump) {
+/// [line]: [VfxEffect.line].
+double _coverage(
+  SpriteShape s,
+  double u,
+  double v,
+  double r,
+  double lump, [
+  double line = 1,
+]) {
   final d = math.sqrt(u * u + v * v);
   switch (s) {
     case SpriteShape.dot:
@@ -594,12 +622,30 @@ double _coverage(SpriteShape s, double u, double v, double r, double lump) {
     case SpriteShape.star:
       if (d <= math.max(0.6, r * 0.15)) return 1;
       final au = u.abs(), av = v.abs();
+      if (line > 1) {
+        // (Room for more than one pixel: each arm runs out to a point.)
+        double arm(double along, double across) =>
+            across < math.max(0.6, line * (1 - along / (r + 0.5)))
+            ? 1 - along / (r + 0.5)
+            : 0;
+        return math.max(0, math.max(arm(au, av), arm(av, au)));
+      }
       final arm1 = av < 0.6 ? 1 - au / (r + 0.5) : 0.0;
       final arm2 = au < 0.6 ? 1 - av / (r + 0.5) : 0.0;
       return math.max(0, math.max(arm1, arm2));
     case SpriteShape.streak:
-      if (v.abs() > 0.6) return 0;
-      if (u > 0.6 || u < -r) return 0;
+      if (line > 1) {
+        // (Room for more than one pixel: a round head, the tail running
+        // out to a point.)
+        final head = 0.6 * line;
+        if (u < -r || u > head) return 0;
+        final wide = u >= 0
+            ? math.sqrt(head * head - u * u)
+            : head * (1 + u / (r + 0.5));
+        if (v.abs() > math.max(0.6, wide)) return 0;
+      } else if (v.abs() > 0.6 || u > 0.6 || u < -r) {
+        return 0;
+      }
       return u >= 0 ? 1 : 1 - (-u) / (r + 0.5);
     case SpriteShape.puff:
       final edge = r * (1 + 0.18 * math.sin(3 * math.atan2(v, u) + lump));
@@ -919,7 +965,11 @@ class FxParticle {
     required this.alpha,
     required this.angle,
     required this.lump,
+    this.life = 0,
   });
+
+  /// How far through its life it is, 0..1.
+  final double life;
 
   /// Its emitter (by position in [VfxEffect.emitters]) and its own number.
   final int emitter, index;
@@ -998,6 +1048,7 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
             alpha: alpha * fade,
             angle: ang,
             lump: s.lump,
+            life: life,
           ),
         );
       }

@@ -14,6 +14,7 @@ final moreEffectGroups = <String, List<VfxEffect>>{
   'Magic sizes': smallSpells,
   'Weather': weatherEffects,
   'Guns': gunEffects,
+  'Row blast': rowBlasts,
 };
 
 /// The group of the [moreEffectGroups] effect called [name], or null.
@@ -41,6 +42,7 @@ final moreTintable = {
     ...monsterEffects,
     ...smallSpells,
     ...weatherEffects,
+    ...rowBlasts,
   ])
     fx.name,
   ...gunTintable,
@@ -54,6 +56,7 @@ final morePackTinted = [
   spitBlob,
   spitSplat,
   drainLife,
+  ...rowBlasts,
 ];
 
 /// Colour versions that go into a game pack beside the library, each

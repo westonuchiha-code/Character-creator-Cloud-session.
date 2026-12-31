@@ -33,6 +33,7 @@ import 'hall_props.dart';
 import 'lab_props.dart';
 import 'rail_props.dart';
 import 'shore_props.dart';
+import 'school_props.dart' show schoolColourways, schoolSlots;
 import 'inn_props.dart';
 import 'tavern_props.dart';
 import 'town_square_props.dart';
@@ -1576,6 +1577,7 @@ final natureSlots = <String, List<ColourSlot>>{
   ...railSlots,
   ...labSlots,
   ...innSlots,
+  ...schoolSlots,
   ...workshopSlots,
   ...rangeSlots,
   ...townSquareSlots,
@@ -1798,6 +1800,7 @@ final natureColourways = <String, List<RoomColourway>>{
   ...railColourways,
   ...labColourways,
   ...innColourways,
+  ...schoolColourways,
   ...workshopColourways,
   ...rangeColourways,
   ...townSquareColourways,

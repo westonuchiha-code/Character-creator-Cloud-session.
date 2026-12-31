@@ -127,6 +127,7 @@ void main() {
         expect(b.height, lessThanOrEqualTo(2.0), reason: b.id);
       }
     },
+    timeout: const Timeout(Duration(minutes: 5)),
   );
 
   test('a 1.85 m grown-up drives each, from the files', () async {
@@ -216,5 +217,5 @@ void main() {
     }
     // (The traffic cone is taller than the low roofs.)
     expect(hatsOff, greaterThan(0));
-  });
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

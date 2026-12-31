@@ -289,7 +289,7 @@ class KitPicture extends StatelessWidget {
     final p = scope.kit.piece(id);
     return CustomPaint(
       size: p.size * scope.dot,
-      painter: _FramePainter(
+      painter: FramePainter(
         p,
         frameName == null ? frame : p.file.frame(frameName!)!,
       ),
@@ -297,15 +297,15 @@ class KitPicture extends StatelessWidget {
   }
 }
 
-class _FramePainter extends CustomPainter {
-  _FramePainter(this.p, this.i);
+class FramePainter extends CustomPainter {
+  FramePainter(this.p, this.i);
   final KitPiece p;
   final int i;
   @override
   void paint(Canvas canvas, Size size) =>
       paintFrame(canvas, p, i, Offset.zero & size);
   @override
-  bool shouldRepaint(_FramePainter o) => o.p != p || o.i != i;
+  bool shouldRepaint(FramePainter o) => o.p != p || o.i != i;
 }
 
 /// An animation of the kit, played in its own times.
@@ -633,9 +633,17 @@ class KitTouchPicture extends StatefulWidget {
     required this.size,
     this.tip,
     this.onTap,
+    this.around = 0,
+    this.pictureKey,
   });
   final String kind;
   final double size;
+
+  /// How far outside its picture a touch still counts.
+  final double around;
+
+  /// The key of the picture alone, without what is [around] it.
+  final Key? pictureKey;
   final String? tip;
   final VoidCallback? onTap;
 
@@ -656,6 +664,7 @@ class _KitTouchPictureState extends State<KitTouchPicture> {
         (_on ? f.frame('hover') : null) ??
         0;
     final picture = CustomPaint(
+      key: widget.pictureKey,
       size: Size(widget.size, widget.size * h / w),
       painter: TouchPainter(p, frame),
     );
@@ -675,7 +684,12 @@ class _KitTouchPictureState extends State<KitTouchPicture> {
             onTapUp: (_) => setState(() => _down = false),
             onTapCancel: () => setState(() => _down = false),
             onTap: tap,
-            child: picture,
+            child: widget.around == 0
+                ? picture
+                : Padding(
+                    padding: EdgeInsets.all(widget.around),
+                    child: picture,
+                  ),
           ),
         ),
       ),
@@ -699,6 +713,39 @@ class TouchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(TouchPainter old) => old.p != p || old.i != i;
+}
+
+/// The same, drawn as wide as the space asks: the round piece's two halves
+/// at the ends and its middle stretched between them.
+class TouchPillPainter extends CustomPainter {
+  TouchPillPainter(this.p, this.i);
+  final KitPiece p;
+  final int i;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (x, y, w, h) = p.file.touch!.rect;
+    final dot = size.height / h, middle = (x + w / 2).floorToDouble();
+    final s = p.source(i), wide = p.size.width, high = p.size.height;
+    final paint = Paint()
+      ..isAntiAlias = false
+      ..filterQuality = p.file.nearest ? FilterQuality.none : FilterQuality.low;
+    final top = -y * dot, a = (middle - x) * dot;
+    final b = size.width - (x + w - middle - 1) * dot;
+    void part(double from, double width, double left, double right) =>
+        canvas.drawImageRect(
+          p.image,
+          Rect.fromLTWH(s.left + from, s.top, width, high),
+          Rect.fromLTRB(left, top, right, top + high * dot),
+          paint,
+        );
+    part(0, middle, a - middle * dot, a);
+    part(middle, 1, a, b);
+    part(middle + 1, wide - middle - 1, b, b + (wide - middle - 1) * dot);
+  }
+
+  @override
+  bool shouldRepaint(TouchPillPainter old) => old.p != p || old.i != i;
 }
 
 /// What a button prompt stands for: press what has the focus, go back,

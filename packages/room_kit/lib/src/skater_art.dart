@@ -31,7 +31,9 @@ import 'vape_pack_art.dart' show vapePackTextures;
 import 'vape_wands.dart' show vapeWandTextures;
 import 'bakery_art.dart' show bakeryTextures;
 import 'nature_art.dart' show natureTextures;
+import 'school_art.dart' show schoolTextures;
 import 'night_art.dart' show nightTextures;
+import 'shop_signs.dart' show shopSignTextures;
 import 'shadow_art.dart' show shadowTextures;
 import 'tobacco_art.dart' show tobaccoTextures;
 import 'soda_art.dart' show sodaTextures;
@@ -53,6 +55,7 @@ import 'snow_ground.dart' show icePixels, snowCapPixels;
 import 'skater_graphics.dart';
 import 'street_objects.dart' show scrapTextures;
 import 'surface_art.dart';
+import 'windows.dart' show windowGlassTexture;
 
 part 'kg_art.dart';
 part 'ride_art.dart';
@@ -413,10 +416,13 @@ final Map<String, RoomTexture> roomTextures = {
   ...officeTextures,
   // The outdoor plants' and rocks' (nature_art.dart).
   ...natureTextures,
+  ...schoolTextures,
   // (The scrapyard's heaps: street_objects.dart.)
   ...scrapTextures,
   // The lit windows' rooms (night_art.dart).
   ...nightTextures,
+  // The shops' ready sign pictures (shop_signs.dart).
+  ...shopSignTextures,
   ...shadowTextures,
   // The kitchen's and the garage's (kg_art.dart).
   ..._kgTextures,
@@ -456,7 +462,8 @@ const stickerSizes = [
 ];
 
 /// The texture with [id] (null: none).
-RoomTexture? roomTexture(String id) => roomTextures[id] ?? realisticTexture(id);
+RoomTexture? roomTexture(String id) =>
+    roomTextures[id] ?? windowGlassTexture(id) ?? realisticTexture(id);
 
 final _images = <String, ui.Image>{};
 

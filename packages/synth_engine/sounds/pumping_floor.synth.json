@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Pumping floor",
+  "about": "Ducks under a kick drum that is not there",
+  "kind": "Bass",
+  "voice": {"volume": -13.5, "notes": 1},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "mix": {"sub": 0.6},
+  "tempo": {"bpm": 126},
+  "draw1": {"bars": 1, "play": "round", "line": "straight", "points": 12, "point": [-1, 0.4, 1, -1, 0.4, 1, -1, 0.4, 1, -1, 0.4, 1], "wide": [0.4, 0.55, 0.05, 0.4, 0.55, 0.05, 0.4, 0.55, 0.05, 0.4, 0.6]},
+  "filter": {"type": "ladder_low24", "cutoff": 700, "resonance": 0.2, "envelope": 0, "drive": 0.3},
+  "amp": {"attack": 0.003, "decay": 0.3, "sustain": 1, "release": 0.08},
+  "links": [
+    {"from": "draw1", "to": "voice.volume", "by": 0.3},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A1", "at": 0, "for": 1.9, "velocity": 0.9},
+    {"note": "C2", "at": 1.905, "for": 1.9, "velocity": 0.9},
+    {"note": "F1", "at": 3.81, "for": 1.9, "velocity": 0.9}
+  ]
+}

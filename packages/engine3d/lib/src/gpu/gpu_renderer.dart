@@ -1130,7 +1130,11 @@ class _FrameState {
     final more = math.min(scene.moreSuns.length, Scene.maxMoreSuns);
     put('lights', [
       perPixel ? 0 : lights.length.toDouble(),
-      o.lighting ? 1 : 0,
+      !o.lighting
+          ? 0
+          : o.keepHue
+          ? 2
+          : 1,
       perPixel ? 1 : 0,
       more.toDouble(),
     ]);
@@ -1186,7 +1190,11 @@ class _FrameState {
     lput('fog', fi.sublist(fogAt, fogAt + 4));
     lput('lights', [
       perPixel ? lights.length.toDouble() : 0,
-      o.lighting ? 1 : 0,
+      !o.lighting
+          ? 0
+          : o.keepHue
+          ? 2
+          : 1,
       perPixel ? 1 : 0,
       more.toDouble(),
     ]);

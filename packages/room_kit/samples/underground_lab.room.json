@@ -270,7 +270,9 @@
       "z": 18,
       "turn": 0,
       "on": "wcDrum2",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "gold"
     },
@@ -308,7 +310,8 @@
       "on": null,
       "tags": [
         "surface",
-        "container"
+        "container",
+        "breaks"
       ],
       "state": "closed",
       "flags": {

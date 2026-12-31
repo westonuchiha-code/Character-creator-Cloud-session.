@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Row of kettles",
+  "about": "Little kettle gongs in seven uneven steps",
+  "kind": "Bells",
+  "voice": {"volume": 6.1, "notes": 16},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs"},
+  "op1": {"decay": 1.2, "sustain": 0},
+  "op2": {"ratio": 3, "fine": 0.31, "level": 0.4, "decay": 0.25, "sustain": 0},
+  "op3": {"ratio": 2, "fine": 0.02, "level": 0.35, "decay": 0.8, "sustain": 0},
+  "op4": {"ratio": 7, "fine": 0.2, "level": 0.2, "decay": 0.08, "sustain": 0},
+  "op5": {"level": 0},
+  "scale": {"tuning": "gamelan_seven"},
+  "filter": {"type": "smooth_low", "cutoff": 8000, "envelope": 0},
+  "amp": {"attack": 0.001, "decay": 2, "sustain": 0.4, "release": 0.4},
+  "room": {"mix": 0.2, "time": 1.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.15, "velocity": 0.8},
+    {"note": "C#5", "at": 0.18, "for": 0.15, "velocity": 0.6},
+    {"note": "D#5", "at": 0.36, "for": 0.15, "velocity": 0.7},
+    {"note": "G5", "at": 0.54, "for": 0.15, "velocity": 0.9},
+    {"note": "G#5", "at": 0.72, "for": 0.15, "velocity": 0.6},
+    {"note": "G5", "at": 0.9, "for": 0.15, "velocity": 0.7},
+    {"note": "D#5", "at": 1.08, "for": 0.15, "velocity": 0.8},
+    {"note": "C#5", "at": 1.26, "for": 0.15, "velocity": 0.6},
+    {"note": "C5", "at": 1.44, "for": 0.8, "velocity": 0.95}
+  ]
+}

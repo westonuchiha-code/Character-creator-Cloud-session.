@@ -114,6 +114,10 @@ Map<String, Matrix4> _worlds(Node root) {
   return out;
 }
 
+/// The outermost points of each shoe of the figure under [root], standing at
+/// rest, in its foot joint's own space (empty: a figure without skin).
+Map<String, List<Vector3>> shoePoints(Node root) => _soles(root);
+
 /// The outermost points of each shoe of the figure under [root] as it is made, in its foot
 /// joint's own space (empty: a figure without skin). The figure stands at
 /// rest; a shoe's own depth below the floor there is not counted.

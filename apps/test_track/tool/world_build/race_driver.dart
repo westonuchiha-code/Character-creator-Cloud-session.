@@ -12,6 +12,7 @@ import 'package:room_kit/room_kit.dart'
 import 'package:test_track/src/sim/car_body.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
+import 'package:test_track/src/sim/street_drift.dart';
 import 'package:test_track/src/sim/vec.dart';
 
 import 'land.dart';
@@ -84,10 +85,12 @@ class RaceDriver {
     this.line,
     CarBody car, {
     this.pace = 0.86,
-    this.driftFrom = 1 / 70,
+    double driftFrom = 1 / 70,
     this.drifts = true,
     this.jumps = const [],
-  }) : bends = line.bends() {
+  }) : bends = line.bends(),
+       // (The street drift is for real corners; the rest is steered.)
+       driftFrom = car.drift.pushes ? driftFrom : math.max(driftFrom, 1 / 42) {
     final t = car.tuning, n = line.points.length;
     // (A car that slides on a wide line takes its bends slower.)
     final hold =
@@ -130,6 +133,9 @@ class RaceDriver {
   int index = 0, passed = 0;
   bool button = false;
   double _since = 1, _stick = 0;
+
+  /// How fast the slide opens on its side (radians a second).
+  double _opens = 0, _angle = 0, _pull = 0;
   bool get done => !line.loop && index >= line.points.length - 6;
 
   int _w(int i) =>
@@ -181,7 +187,20 @@ class RaceDriver {
     final flat = math.sqrt(to.x * to.x + to.z * to.z);
     final pull = 2 * math.sin(off) / math.max(4.0, flat) * v * v / g;
     double want;
-    if (car.drifting) {
+    final a = car.slideAngle * car.drift.side;
+    _opens += ((a - _angle) / dt - _opens) * math.min(1, dt * 15);
+    _angle = a;
+    final street = car.drift;
+    if (car.drifting && street is StreetDrift) {
+      // Deep enough to be a slide and to turn it there, held on the
+      // stick; the stick aims it as well.
+      final side = street.side;
+      final asked = -pull * side;
+      final deep = math.max(asked > 0.45 ? 0.36 : 0.0, street.angleFor(asked));
+      final short = asked / street.car.line - street.lineAt(a, 0);
+      // (Eased as it opens or closes, or a heavy tail swings past.)
+      want = side * ((deep - a) * 2.4 - _opens * 0.5 + short * 1.2);
+    } else if (car.drifting) {
       final side = car.drift.side, t = car.tuning;
       final into = -pull * side / car.setup.drift.line;
       want =
@@ -203,6 +222,23 @@ class RaceDriver {
     _stick += (want - _stick).clamp(-8 * dt, 8 * dt);
     final most = speed[_w(index + (v * 0.12).round())];
     final over = v - most;
+    if (street is StreetDrift && button) {
+      // Thrown in with a pull of the handbrake, then on the gas.
+      _pull = car.drifting ? _pull : (_pull + dt) % 0.5;
+      return CarControls(
+        steer: _stick,
+        throttle: over > 2
+            ? 0.3
+            : over > 0
+            ? 0.6
+            : 1,
+        brake: over > 2.5 ? 0.35 : 0,
+        handbrake: car.drifting
+            ? (street.time < 0.2 ? 1 : 0)
+            : (_stick * want > 0 && _pull < 0.35 ? 1 : 0),
+      );
+    }
+    _pull = 0;
     return CarControls(
       steer: _stick,
       throttle: over > 0.5
@@ -291,6 +327,12 @@ class DraftGround implements DriveGround {
       skidSet: 'snow',
       kind: SurfaceKind.snow,
     ),
+    final g when g.startsWith('phSand') => const SurfaceInfo(
+      material: 'floor',
+      finish: 'phSand',
+      skidSet: 'sand',
+      kind: SurfaceKind.sand,
+    ),
     final g when g.startsWith('wl') || g == 'phDirt' || g == 'phEarth' => _dirt,
     _ => _grass,
   };
@@ -299,6 +341,13 @@ class DraftGround implements DriveGround {
     finish: 'phDirt',
     skidSet: 'mud',
     kind: SurfaceKind.mud,
+  );
+  static const _dirtRoad = SurfaceInfo(
+    material: 'ground:phDirt',
+    finish: 'phDirt',
+    skidSet: 'mud',
+    kind: SurfaceKind.mud,
+    road: true,
   );
   static const _grass = SurfaceInfo(
     material: 'floor',
@@ -375,7 +424,7 @@ class DraftGround implements DriveGround {
       ..ny = 1 / l
       ..nz = -gz / l
       ..surface = p != null && p.$1.abs() <= half
-          ? (b.way.dirt ? _dirt : SurfaceInfo.plain)
+          ? (b.way.dirt ? _dirtRoad : SurfaceInfo.plain)
           : _land;
     return true;
   }

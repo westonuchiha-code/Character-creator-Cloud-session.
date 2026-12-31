@@ -21,7 +21,11 @@ class DayBlend {
   /// behind, so they switch at the hour the data gives a time whose
   /// lights differ.
   bool get lightsOn =>
-      !fromKey.endsWith(lightsOffSuffix) && (from?.lightsOn ?? false);
+      !fromKey.endsWith(lightsOffSuffix) &&
+      (from?.lightsOn ?? false) &&
+      // (A dusk standing in for the dawn: off as the day comes, as the
+      // dawn's go.)
+      !(from!.standsIn && !(to?.lightsOn ?? false));
 
   /// Mixes a colour of the two times (ARGB).
   int colour(int Function(DayLook) of, int otherwise) {
@@ -42,7 +46,7 @@ class DayBlend {
 }
 
 class DayClock {
-  /// [looks]: the world's times ([WorldMap.looks]); [base]: the time
+  /// [looks]: the world's times ([WorldMap.hours]); [base]: the time
   /// the tiles' own files are at.
   DayClock(
     List<DayLook> looks, {

@@ -186,6 +186,7 @@ void _buildTraffic(FacetBuilder b, FacetSpec s) {
       c,
     );
   }
+  h.lining(innerLow, _trafficLine, v: hatVUnder);
 }
 
 /// The picture row of a height (head heights over the chin) up the cone.
@@ -280,7 +281,26 @@ void _buildBurger(FacetBuilder b, FacetSpec s) {
     Tex.extra,
     _burgerRows,
     capEnd: true,
+    skip: (band, _) => band == 1 || band == 4,
   );
+  // The under sides of the lettuce and the cheese: down, also where
+  // their edges hang lower than what they lie on.
+  for (final (lo, up, row) in [(bun1, leaf, 1), (patty1, cheese, 4)]) {
+    for (var k = 0; k < 8; k++) {
+      final k1 = (k + 1) % 8;
+      b.polyFacing(
+        [lo[k1], lo[k], up[k], up[k1]],
+        [
+          Tex.extra.at((k + 1) / 8, _burgerRows[row]),
+          Tex.extra.at(k / 8, _burgerRows[row]),
+          Tex.extra.at(k / 8, _burgerRows[row + 1]),
+          Tex.extra.at((k + 1) / 8, _burgerRows[row + 1]),
+        ],
+        ringMid(b, up) + Vector3(0, h.hh, 0),
+      );
+    }
+  }
+  h.lining(bun0, _burgerLine, v: _burgerRows.first);
 }
 
 void _paintBurger(Painter p, FacetSpec s) {
@@ -395,6 +415,7 @@ void _buildStove(FacetBuilder b, FacetSpec s) {
     capEnd: true,
   );
   h.brim(band, edge);
+  h.lining(band, _stoveLine);
 }
 
 void _paintStove(Painter p, FacetSpec s) {
@@ -474,6 +495,7 @@ void _buildCaptain(FacetBuilder b, FacetSpec s) {
     capEnd: true,
   );
   _peak(b, h, band, reach: 0.32, drop: 0.12);
+  h.lining(band, _captainLine);
 }
 
 void _paintCaptain(Painter p, FacetSpec s) {
@@ -587,6 +609,7 @@ void _buildMushroom(FacetBuilder b, FacetSpec s) {
       Tex.extra.at(k / 8, hatVBrim1),
     ], h.centre + Vector3(0, 0.6 * h.hh, 0));
   }
+  h.lining(inner, _mushLine, v: hatVUnder);
 }
 
 void _paintMushroom(Painter p, FacetSpec s) {
@@ -723,6 +746,7 @@ void _buildFrog(FacetBuilder b, FacetSpec s) {
       );
     }
   }
+  h.lining(band, _frogLine);
 }
 
 void _paintFrog(Painter p, FacetSpec s) {
@@ -821,6 +845,7 @@ void _buildSun(FacetBuilder b, FacetSpec s) {
   _brimTop(b, h, mid, edge, half, hatVBrim1);
   _under(b, h, band, mid);
   _under(b, h, mid, edge);
+  h.lining(band, _sunLine);
 }
 
 void _paintSun(Painter p, FacetSpec s) {
@@ -893,6 +918,7 @@ void _buildBrainVisor(FacetBuilder b, FacetSpec s) {
   // (The band is plain plastic: one row of the peak's colour.)
   b.tube([band, bandTop, lip], Tex.extra, [0.76, 0.76, 0.76]);
   _peak(b, h, band, reach: 0.36, drop: 0.12);
+  h.lining(band, _visorLine, v: 0.76);
 }
 
 void _paintBrainVisor(Painter p, FacetSpec s) {
@@ -967,6 +993,7 @@ void _buildBowler(FacetBuilder b, FacetSpec s) {
     b.pos(edge[k]).y -= 0.01 * s.head.height;
   }
   h.brim(band, edge);
+  h.lining(band, _bowlerLine);
 }
 
 void _paintBowler(Painter p, FacetSpec s) {
@@ -1083,6 +1110,7 @@ void _buildSlouch(FacetBuilder b, FacetSpec s) {
     b.pos(edge[k]).y += waves[k] * hh;
   }
   h.brim(band, edge);
+  h.lining(band, _slouchLine);
 }
 
 void _paintSlouch(Painter p, FacetSpec s) {

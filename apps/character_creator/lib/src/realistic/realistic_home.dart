@@ -52,6 +52,7 @@ import '../theme.dart';
 import '../weapons/weapon_controller.dart' show WeaponLibrary, weaponFromBytes;
 import '../weapons/weapon_render.dart' show WeaponThumbs;
 import '../widgets.dart' show compactUi;
+import '../stack_export.dart' show stackFileSuffix;
 import 'realistic_jobs.dart';
 import 'realistic_marks.dart';
 import 'realistic_stage.dart';
@@ -815,6 +816,13 @@ class RealisticHomeState extends State<RealisticHome> {
               w.toJson(),
               savedLook(services.settings).index,
             )),
+        // (The monitor its stack moves carry two of: only the file of every
+        // move has them.)
+        if (all)
+          stackFileSuffix: await runInBackground(realisticMonitorJob, (
+            design.toJson(),
+            design.name,
+          )),
         // (Its own arms and the camera, for a game seen through its eyes.)
         if (design.rightHand case final w? when gunInfo(w) != null)
           firstPersonSuffix: ?await runInBackground(realisticFirstPersonJob, (

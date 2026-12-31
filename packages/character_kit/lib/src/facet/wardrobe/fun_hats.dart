@@ -56,6 +56,7 @@ void _buildPropeller(FacetBuilder b, FacetSpec s) {
     hi.add(b.vert(tip + d, hatWt));
   }
   b.tube([lo, hi], Tex.extra, [hatVUnder, hatVUnder]);
+  h.lining(edge, _propLine);
 }
 
 List<FacetMover> _propellerMovers(FacetSpec s) {
@@ -398,6 +399,7 @@ void _buildTop(FacetBuilder b, FacetSpec s) {
   }
   b.tube([band, waist, top], Tex.extra, [hatVBand, 0.36, 0.04], capEnd: true);
   h.brim(band, edge);
+  h.lining(band, _topLine);
 }
 
 void _paintTop(Painter p, FacetSpec s) {
@@ -494,6 +496,7 @@ void _buildCone(FacetBuilder b, FacetSpec s) {
       c,
     );
   }
+  h.lining(base, _coneLine);
 }
 
 void _paintCone(Painter p, FacetSpec s) {
@@ -603,6 +606,7 @@ void _buildHatter(FacetBuilder b, FacetSpec s) {
   ];
   b.poly(q, tx);
   b.poly(q.reversed.toList(), tx.reversed.toList());
+  h.lining(band, _hatterLine);
 }
 
 void _paintHatter(Painter p, FacetSpec s) {
@@ -719,6 +723,7 @@ void _buildFedora(FacetBuilder b, FacetSpec s) {
     );
   }
   h.brim(band, edge);
+  h.lining(band, _fedoraLine);
 }
 
 void _paintFedora(Painter p, FacetSpec s) {
@@ -834,6 +839,7 @@ void _buildWizard(FacetBuilder b, FacetSpec s) {
   }
   b.tube([band, mid, neck], Tex.extra, [hatVBand, 0.34, 0.14]);
   h.brim(band, edge);
+  h.lining(band, _wizardLine);
 }
 
 List<FacetMover> _wizardMovers(FacetSpec s) {
@@ -1122,6 +1128,7 @@ void _buildSkullCap(FacetBuilder b, FacetSpec s) {
   final mid = h.ring(0.98, 0.9, 0.035, tilt: t * 0.9);
   final top = h.ring(1.09, 0.5, 0.035, tilt: t * 0.6);
   b.tube([edge, mid, top], Tex.extra, [0.98, 0.42, 0.04], capEnd: true);
+  h.lining(edge, _skullLine, v: 0.98);
 }
 
 void _paintSkullCap(Painter p, FacetSpec s) {
@@ -1244,6 +1251,7 @@ void _buildDurag(FacetBuilder b, FacetSpec s) {
       Tex.extra.at(0.38, hatVBrim1),
     ],
   );
+  h.lining(edge, _duragLine);
 }
 
 List<FacetMover> _duragMovers(FacetSpec s) {
@@ -1409,6 +1417,7 @@ void _buildBandana(FacetBuilder b, FacetSpec s) {
       k + Vector3(0, 0, r),
     );
   }
+  h.lining(fold0, _bandanaLine);
 }
 
 List<FacetMover> _bandanaMovers(FacetSpec s) {
@@ -1755,6 +1764,7 @@ void _buildCrown(FacetBuilder b, FacetSpec s) {
       h.centre,
     );
   }
+  h.lining(foot, _crownLine);
 }
 
 void _paintCrown(Painter p, FacetSpec s) {

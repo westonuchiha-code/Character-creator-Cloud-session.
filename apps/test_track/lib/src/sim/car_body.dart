@@ -23,6 +23,7 @@ import 'car_setup.dart';
 import 'car_spec.dart';
 import 'controls.dart';
 import 'drift.dart';
+import 'street_drift.dart';
 import 'ground.dart';
 import 'tuning.dart';
 import 'vec.dart';
@@ -162,7 +163,10 @@ class CarBody {
 
   /// The drift: its side, its angle, how much it has built, the push at
   /// its end. For effects and, later, drift scoring.
-  late final Drift drift = Drift(setup.drift, tuning);
+  late final Drift drift = switch (tuning.driftStyle) {
+    DriftStyle.street => StreetDrift(setup.drift, tuning),
+    DriftStyle.kart => Drift(setup.drift, tuning),
+  };
 
   /// In a drift: held on the button, or the tail stepped out by itself.
   bool get drifting => drift.sliding;
@@ -288,8 +292,8 @@ class CarBody {
   }
 
   void _rememberWallCircles() {
-    for (final (i, z) in setup.wallCircles.indexed) {
-      final c = toWorld(Vec3(0, 0, z));
+    for (final (i, at) in setup.wallCircles.indexed) {
+      final c = toWorld(Vec3(at.x, 0, at.z));
       _wallFrom[i * 2] = c.x;
       _wallFrom[i * 2 + 1] = c.z;
     }
@@ -449,10 +453,11 @@ class CarBody {
           t.driftGas;
       driftAlong =
           math.min(
-            t.driftGain,
+            t.driftStyle == DriftStyle.street ? t.streetGain : t.driftGain,
             gas - t.driftScrub * g * math.sin(slide.abs()),
           ) -
           t.driftBrake * brake -
+          d.drag -
           (throttle < 0.02 ? t.engineBraking : 0);
     }
 
@@ -527,6 +532,14 @@ class CarBody {
           s.gripFactor[i] *
           (1 - t.loadSensitivity * (loadRatio - 1)).clamp(0.6, 1.25);
       final most = mu * load;
+      // (Along the car, off the road, it may pull harder than it holds
+      // sideways.)
+      final ground = w.surface!;
+      final soft =
+          !ground.road &&
+          ground.kind != SurfaceKind.hard &&
+          ground.kind != SurfaceKind.slick;
+      final pull = soft ? most * math.max(1.0, t.offRoadPull / st.grip) : most;
 
       double fLong, fLat;
       var slip = WheelSlip.none;
@@ -571,12 +584,12 @@ class CarBody {
         );
         fLong = driven + back - st.drag * share * vLong;
         var spinning = false;
-        if (fLong.abs() > most) {
-          if (driven.abs() > most) {
+        if (fLong.abs() > pull) {
+          if (driven.abs() > pull) {
             spinning = true;
-            fLong = fLong.sign * most * t.wheelspinGrip;
+            fLong = fLong.sign * pull * t.wheelspinGrip;
           } else {
-            fLong = fLong.sign * most;
+            fLong = fLong.sign * pull;
           }
         }
         // Across: what stops its sideways slip, up to the grip left.
@@ -588,7 +601,7 @@ class CarBody {
           shape = 1 - (1 - t.slideGrip) * f;
           sliding = f;
         }
-        final used = most > 0 ? t.tractionCircle * fLong / most : 0.0;
+        final used = pull > 0 ? t.tractionCircle * fLong / pull : 0.0;
         var cap = most * shape * math.sqrt(math.max(0.04, 1 - used * used));
         if (spinning) cap *= t.wheelspinSideGrip;
         final need = share * (-vLat * t.lateralResponse / dt + g * side.y);
@@ -873,7 +886,8 @@ class CarBody {
     return true;
   }
 
-  /// Three circles along the car stop on walls and slide along them. A
+  /// Three circles along the car, and one in each of its corners, stop on
+  /// walls and slide along them. A
   /// guardrail (or anything that breaks) hit hard enough is gone instead.
   void _bodyOnWalls(DriveGround ground) {
     final t = tuning, s = setup;
@@ -883,17 +897,21 @@ class CarBody {
     final u = up;
     final uy = math.max(u.y, 0.5);
     final leanX = -u.x / uy, leanZ = -u.z / uy;
-    for (final (i, z) in s.wallCircles.indexed) {
+    for (final (i, at) in s.wallCircles.indexed) {
+      // (The corners are for a car on its wheels turned to a wall; nose
+      // down over a bank they would only hook onto it.)
+      if (at.x != 0 && u.y < t.wallCornerUpright) break;
+      final radius = at.r;
       var broken = 0;
       for (var pass = 0; pass < 3; pass++) {
-        final c = toWorld(Vec3(0, 0, z));
+        final c = toWorld(Vec3(at.x, 0, at.z));
         _wall.depth = 0;
         final met = ground.deepestWall(
           _wallFrom[i * 2],
           _wallFrom[i * 2 + 1],
           c.x,
           c.z,
-          s.wallRadius,
+          radius,
           c.y + t.stepHeight,
           // (A hand over the roof: what hangs at the height of a leaning
           // or bouncing car's roof edge is met, not slipped under.)
@@ -915,16 +933,26 @@ class CarBody {
         }
         if (!met) break;
         final nx = _wall.nx, nz = _wall.nz;
+        // (Bare land is met by the round ends, and by the body's corners
+        // from above: a corner here would hook onto every step in it.)
+        if (at.x != 0 && _wall.kind == WallKind.ground) break;
+        if (at.x != 0) {
+          // (A corner that came round a wall's end or over it is behind
+          // it: it would push the car through. Out is only ever the side
+          // the car's middle is on.)
+          final o = toWorld(Vec3(0, 0, s.wallCircles[1].z));
+          if ((o.x - c.x) * nx + (o.z - c.z) * nz + radius <= 0) break;
+        }
         final pushed = position + Vec3(nx * _wall.depth, 0, nz * _wall.depth);
         // Where the circle touches, from the car's weight (level).
-        final rx = c.x - nx * s.wallRadius - pushed.x + nx * _wall.depth;
-        final rz = c.z - nz * s.wallRadius - pushed.z + nz * _wall.depth;
+        final rx = c.x - nx * radius - pushed.x + nx * _wall.depth;
+        final rz = c.z - nz * radius - pushed.z + nz * _wall.depth;
         final wy = angularVelocity.y;
         final vx = velocity.x + wy * rz, vz = velocity.z - wy * rx;
         final vn = vx * nx + vz * nz;
         final point =
-            Vec3(0, spec.height / 2, z) -
-            orientation.unrotate(Vec3(nx, 0, nz)) * s.wallRadius;
+            Vec3(at.x, spec.height / 2, at.z) -
+            orientation.unrotate(Vec3(nx, 0, nz)) * radius;
         if (_wall.breakable case final wall? when vn < -0.5 && broken < 8) {
           if (_breaks(wall, -vn, Vec3(-nx, 0, -nz))) {
             impacts.add(

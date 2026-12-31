@@ -231,9 +231,11 @@ control add up; a sound can have 24.
 | `finger` | -1 to 1 | Slid up or down the key after pressing it; each note has its own. |
 | `padx` | -1 to 1 | The touch pad beside the keys, left to right (`pad.x`). |
 | `pady` | -1 to 1 | The touch pad beside the keys, bottom to top (`pad.y`). |
+| `draw1` | -1 to 1 | Along the first curve you drew. |
+| `draw2` | -1 to 1 | Along the second curve you drew. |
 
 Any control in the list below can be `to`, except switches and choices,
-`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`, `arp.octaves`, `arp.steps`, `pad.x`, `pad.y`, the rows of `seq`. The effects and the volume belong to all notes together, so they
+`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `scale.a4`, `scale.own1`, `scale.own2`, `scale.own3`, `scale.own4`, `scale.own5`, `scale.own6`, `scale.own7`, `scale.own8`, `scale.own9`, `scale.own10`, `scale.own11`, `scale.own12`, `chord.turn`, `chord.strum`, `chord.own1`, `chord.own2`, `chord.own3`, `chord.own4`, `draw1.time`, `draw1.bars`, `draw1.points`, `draw1.stay`, `draw2.time`, `draw2.bars`, `draw2.points`, `draw2.stay`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`, `arp.octaves`, `arp.steps`, `pad.x`, `pad.y`, the rows of `seq`, `draw1` and `draw2`. The effects and the volume belong to all notes together, so they
 follow the last note played. Links can move envelope times and the
 wobbles' own controls too. To use the wheel for something else than
 vibrato, set `voice.wheel` to 0; to bend the whole sound use
@@ -362,6 +364,17 @@ it is heard.
 - **Something that answers**: a layer with `voice.delay` is heard whole that much
   later, however short the key press: a thunder after the flash, a second clang.
   `{"from": "chance", "to": "voice.delay", "by": 0.01}` puts each note a little off.
+- **A curve of your own**: `"draw1": {"time": 2, "points": 4, "point": [-1, 1, 0.2, 0],
+  "wide": [0.2, 1, 1]}` with a link from `draw1`. `point` is how high each point is,
+  `wide` how long the way from each to the next is beside the others. With `play`
+  `hold` it waits at point `stay` until the key is let go.
+- **One key, one chord**: `"chord": {"kind": "in_key", "strum": 0.03}` with
+  `"scale": {"keep": "minor", "root": "A"}`: each key plays the chord that belongs
+  there. It needs `voice.notes` 12 or more when chords overlap, and `voice.volume` a few
+  dB lower. With `arp.mode` on, the pattern plays the chord's notes.
+- **Another part of the world, another time**: `scale.tuning`, with `scale.root`
+  on the note the tune ends on. `pure` for slow chords in one key, `rast` or
+  `bayati` for a melody over a drone.
 - **For the touch pad**: links from `padx` and `pady`. Pick two things that are
   worth moving by hand; `pad.x` and `pad.y` say where it was left.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
@@ -411,6 +424,42 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `wheel` | 0 to 2 semitones | 0.35 | How much the modulation wheel shakes the pitch. 0 leaves the wheel free to move other things. |
 | `tune` | -24 to 24 semitones | 0 | Everything up or down together, recording and all. |
 | `velocity` | 0 to 1 | 0.5 | How much softer a soft key press is. |
+
+### `scale`: Which note each key is: tuning and scale
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `tuning` | `"equal"` `"pure"` `"fifths"` `"meantone"` `"old_organ"` `"rast"` `"bayati"` `"gamelan_five"` `"gamelan_seven"` `"nineteen"` `"quarter_tones"` `"own"` | `"equal"` | How the keys are tuned: `equal` as pianos are, `pure` with chords that do not beat, `fifths`, `meantone` and `old_organ` as before pianos, `rast` and `bayati` with notes between the keys, two gamelan tunings, nineteen notes or 24 `quarter_tones` to the octave, or your `own`. |
+| `root` | `"C"` `"C#"` `"D"` `"D#"` `"E"` `"F"` `"F#"` `"G"` `"G#"` `"A"` `"A#"` `"B"` | `"C"` | The note the tuning, the scale and the chords start from. |
+| `keep` | `"off"` `"major"` `"minor"` `"harmonic_minor"` `"dorian"` `"phrygian"` `"lydian"` `"mixolydian"` `"five_major"` `"five_minor"` `"blues"` `"whole_tones"` `"half_whole"` `"hirajoshi"` `"double_harmonic"` | `"off"` | Keys outside this scale play the nearest note in it, so no key is wrong. |
+| `a4` | 400 to 480 Hz | 440 | What the A above middle C is. |
+| `own1` | -100 to 100 cents | 0 | For the tuning `own`: how far key 1, counted from the root, is out. |
+| `own2` | -100 to 100 cents | 0 | For the tuning `own`: how far key 2, counted from the root, is out. |
+| `own3` | -100 to 100 cents | 0 | For the tuning `own`: how far key 3, counted from the root, is out. |
+| `own4` | -100 to 100 cents | 0 | For the tuning `own`: how far key 4, counted from the root, is out. |
+| `own5` | -100 to 100 cents | 0 | For the tuning `own`: how far key 5, counted from the root, is out. |
+| `own6` | -100 to 100 cents | 0 | For the tuning `own`: how far key 6, counted from the root, is out. |
+| `own7` | -100 to 100 cents | 0 | For the tuning `own`: how far key 7, counted from the root, is out. |
+| `own8` | -100 to 100 cents | 0 | For the tuning `own`: how far key 8, counted from the root, is out. |
+| `own9` | -100 to 100 cents | 0 | For the tuning `own`: how far key 9, counted from the root, is out. |
+| `own10` | -100 to 100 cents | 0 | For the tuning `own`: how far key 10, counted from the root, is out. |
+| `own11` | -100 to 100 cents | 0 | For the tuning `own`: how far key 11, counted from the root, is out. |
+| `own12` | -100 to 100 cents | 0 | For the tuning `own`: how far key 12, counted from the root, is out. |
+
+### `chord`: What one key plays: a chord, struck or strummed
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `kind` | `"off"` `"octave"` `"fifth"` `"fifth_octave"` `"major"` `"minor"` `"sus2"` `"sus4"` `"diminished"` `"augmented"` `"six"` `"seven"` `"major_seven"` `"minor_seven"` `"nine"` `"minor_nine"` `"fourths"` `"in_key"` `"in_key_seven"` `"own"` | `"off"` | One key plays a whole chord. `in_key` gives each key the chord that belongs to it in the scale it is kept to (major if none). |
+| `turn` | 0 to 3, whole | 0 | How many of its lowest notes go up an octave. |
+| `open` | `"off"` `"on"` | `"off"` | Every second note an octave higher, for a wide chord. |
+| `bass` | `"off"` `"on"` | `"off"` | The key itself an octave lower, too. |
+| `strum` | 0 to 0.5 seconds | 0 | How long after one note of it the next one comes, as on a guitar. |
+| `way` | `"up"` `"down"` `"by_turns"` | `"up"` | From the lowest note up, from the highest down, or each in turn. |
+| `own1` | -24 to 24 semitones, whole | 0 | For the chord `own`: another note, so far from the key. 0 is none. |
+| `own2` | -24 to 24 semitones, whole | 0 | For the chord `own`: another note, so far from the key. 0 is none. |
+| `own3` | -24 to 24 semitones, whole | 0 | For the chord `own`: another note, so far from the key. 0 is none. |
+| `own4` | -24 to 24 semitones, whole | 0 | For the chord `own`: another note, so far from the key. 0 is none. |
 
 ### `osc1`: Oscillator 1
 
@@ -727,6 +776,32 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `wide` | 0 to 1 | 0.4 | How far to the sides each may be. |
 | `semis` | -48 to 48 semitones | 0 | Played higher or lower, in semitones, without changing how fast it travels. |
 | `keys` | 0 to 1 | 1 | 1: every key plays its own note. 0: every key plays it the same. |
+
+### `draw1`: A curve drawn by hand, for links from `draw1`
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `time` | 0.02 to 60 seconds | 1 | How long it takes from the first point to the last. |
+| `bars` | 0 to 16, whole | 0 | Or its length in bars at the sound's tempo; 0 goes by the seconds. |
+| `points` | 2 to 16, whole | 4 | How many points it has. |
+| `line` | `"straight"` `"smooth"` `"steps"` | `"straight"` | How it goes from point to point. |
+| `play` | `"once"` `"hold"` `"round"` `"there_and_back"` | `"once"` | `once` stays at the last point, `hold` waits at one point until the key is let go, the others go on for as long as the note is heard. |
+| `stay` | 1 to 16, whole | 2 | With `hold`: the point it waits at. |
+| `point` | -1 to 1 | 0 | How high each point is. 0 leaves what is connected where its knob is. |
+| `wide` | 0.01 to 1 | 1 | How long the way from each point to the next one is, beside the others. |
+
+### `draw2`: Another drawn curve, for links from `draw2`
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `time` | 0.02 to 60 seconds | 1 | How long it takes from the first point to the last. |
+| `bars` | 0 to 16, whole | 0 | Or its length in bars at the sound's tempo; 0 goes by the seconds. |
+| `points` | 2 to 16, whole | 4 | How many points it has. |
+| `line` | `"straight"` `"smooth"` `"steps"` | `"straight"` | How it goes from point to point. |
+| `play` | `"once"` `"hold"` `"round"` `"there_and_back"` | `"once"` | `once` stays at the last point, `hold` waits at one point until the key is let go, the others go on for as long as the note is heard. |
+| `stay` | 1 to 16, whole | 2 | With `hold`: the point it waits at. |
+| `point` | -1 to 1 | 0 | How high each point is. 0 leaves what is connected where its knob is. |
+| `wide` | 0.01 to 1 | 1 | How long the way from each point to the next one is, beside the others. |
 
 ### `rec`: A recording as a sound source
 

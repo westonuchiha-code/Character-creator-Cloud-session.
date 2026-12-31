@@ -94,7 +94,8 @@ void main() {
         final model = FacetModel.build(design.toSpec());
         final info = exportFacetGlbInfo(model, faces: false);
         final json = info.json;
-        final materials = (json['materials']! as List).cast<Map>();
+        final materials = (glbJsonWithoutShadow(json)['materials']! as List)
+            .cast<Map>();
         final textures = (json['textures']! as List).cast<Map>();
         final c = await instantiateFacet(model);
         try {

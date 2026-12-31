@@ -513,6 +513,8 @@ void main() {
     expect(g.animations.keys.toSet(), {for (final c in model.clips) c.id});
     var tris = 0;
     void count(Node n) {
+      // (Its shadow is hidden, and no part of it.)
+      if (!n.visible) return;
       tris += n.mesh?.triangleCount ?? 0;
       n.children.forEach(count);
     }

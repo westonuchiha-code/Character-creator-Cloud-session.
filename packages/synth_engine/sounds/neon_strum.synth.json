@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Neon strum",
+  "about": "A chord that runs up in sparks and into the echo",
+  "kind": "Pluck",
+  "voice": {"volume": 6.1, "notes": 16},
+  "osc1": {"wave": "triangle", "level": 0.8},
+  "osc2": {"wave": "pulse", "level": 0.25, "semis": 12},
+  "chord": {"kind": "sus2", "open": "on", "strum": 0.06},
+  "filter": {"type": "ladder_low24", "cutoff": 1800, "resonance": 0.4, "envelope": 2},
+  "fenv": {"attack": 0.001, "decay": 0.18, "sustain": 0},
+  "amp": {"attack": 0.001, "decay": 0.4, "sustain": 0, "release": 0.3},
+  "echo": {"mix": 0.4, "sync": "1/8d", "feedback": 0.5},
+  "tempo": {"bpm": 110},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 0.8, "velocity": 0.8},
+    {"note": "F3", "at": 1.1, "for": 0.8, "velocity": 0.8},
+    {"note": "G3", "at": 2.2, "for": 1, "velocity": 0.9}
+  ]
+}

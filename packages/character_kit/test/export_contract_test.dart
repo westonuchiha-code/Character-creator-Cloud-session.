@@ -27,8 +27,14 @@ void main() {
     for (final spec in facetBaseSet) {
       for (final look in FacetLook.values) {
         final model = FacetModel.build(spec, look);
-        final json = _json(exportFacetGlb(model));
+        final whole = _json(exportFacetGlb(model));
         final why = '${spec.name} ${look.name}';
+        // Its shadow on the ground is the file's last node, unskinned;
+        // the rest is the character.
+        final shadow = (whole['nodes'] as List).last as Map;
+        expect(shadow['name'], endsWith('_shadow'), reason: why);
+        expect(shadow['skin'], isNull, reason: why);
+        final json = glbJsonWithoutShadow(whole);
         expect((json['asset'] as Map)['version'], '2.0');
         final extras = json['extras'] as Map;
         expect(extras['units'], 'metres', reason: why);

@@ -273,7 +273,8 @@ List<(String, List<Move>)> get moveGroups {
               !emotions.contains(m.id) &&
               !photoPoseIds.contains(m.id) &&
               !everydayIds.contains(m.id) &&
-              !climbIds.contains(m.id))
+              !climbIds.contains(m.id) &&
+              !platformIds.contains(m.id))
             m,
       ],
     ),
@@ -348,6 +349,9 @@ List<(String, List<Move>)> get moveGroups {
     // Hanging, shimmying, letting go; up a rope, a wall or vines
     // (moves_climb.dart).
     ('Climbing and ledges', these(climbIds)),
+    // A 3D platformer's: second jumps, walls, edges, crawling, swimming
+    // (moves_platform.dart).
+    ('Platformer', these(platformIds)),
     ('JRPG field: door and hand over', these(ids(remixFieldWorld))),
     (
       'Grooves',
