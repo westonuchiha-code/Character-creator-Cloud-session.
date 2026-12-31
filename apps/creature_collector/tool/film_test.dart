@@ -101,8 +101,8 @@ final scenes = <String, List<Do> Function()>{
   'town': () => [
     Go(-0.5, 3.6),
     Rest(1),
-    Go(-25, 18.9),
-    Go(-25, 14.5),
+    Go(-23, 18.9),
+    Go(-23, 14.5),
     Go(-12, 13, run: true),
     Go(0, 14.6, run: true),
     Go(13, 13.4, run: true),

@@ -75,5 +75,5 @@ the gym, shop, healing, storage, journal, saving.
 - There is no lab coat for the realistic people: the professor's is a suit
   jacket in white.
 - The rival's fight is fought in the lab, in the clear floor by the door.
-- The wall clock's hands are painted on its face, so it cannot show the time
-  that was set.
+- Something to catch with: it flies, opens, takes the monster in, shakes, holds
+  or breaks open. Nothing in the creators opens round a monster.

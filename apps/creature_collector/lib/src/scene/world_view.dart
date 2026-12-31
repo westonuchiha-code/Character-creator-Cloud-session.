@@ -91,6 +91,26 @@ class WorldView {
     walk(_rooms[_shown!.id]!);
   }
 
+  /// The bedroom clock: stopped where it was made until it is set, then the
+  /// game's time.
+  void _clockHands() {
+    if (_shown!.id != 'home_bedroom' || !world.story.clockSet) return;
+    final t = world.clock.time;
+    final s = t.hour % 12 * 3600 + t.minute * 60 + t.second;
+    final room = _rooms['home_bedroom']!;
+    for (final (hand, turn) in const [
+      ('hourHand', 43200), ('minuteHand', 3600), ('secondHand', 60), //
+    ]) {
+      _hands[hand] ??= room.find('clock_$hand');
+      _hands[hand]?.rotation = Quaternion.axisAngle(
+        Vector3(0, 0, -1),
+        2 * math.pi * (s % turn) / turn,
+      );
+    }
+  }
+
+  final _hands = <String, Node?>{};
+
   static const _otherFiles = ['professor', 'rival'];
 
   /// Every gate that can stands open.
@@ -132,6 +152,7 @@ class WorldView {
     _ring();
     _follow(dt);
     _lights();
+    _clockHands();
     _seen(camera, [
       Vector3(p.x, p.y + 1.6, p.z),
       Vector3(p.x, p.y + 0.4, p.z),
