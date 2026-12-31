@@ -35,6 +35,7 @@ import 'moves_drama.dart' show drama, dramaIds;
 import 'moves_wheel.dart' show wheelId;
 import 'moves_party.dart' show party, partyIds;
 import 'moves_goofy.dart';
+import 'moves_crawl.dart';
 import 'moves_ground.dart';
 import 'skin_bones.dart';
 import 'moves_turning.dart';
@@ -1876,6 +1877,7 @@ final moves = <Move>[
   ...goofyMoves,
   ...turningMoves,
   ...groundMoves,
+  ...crawlMoves,
   ...shortDances,
   ...cheers,
   ...tumbles,
@@ -1978,6 +1980,8 @@ final _legSizes = Expando<LegSize>();
 
 /// Builds the clip of [m] for [c] (its joints, rest pose and size).
 AnimationClip buildClip(Move m, Character c) {
+  // (A crawl is worked out on this figure's own, all of it.)
+  if (c.rig == 'human' && crawlIds.contains(m.id)) return buildCrawl(m, c);
   // (On a slope or stairs the legs are worked out on this figure's own.)
   final onGround = c.rig == 'human' && groundGaits.containsKey(m.id);
   if (onGround) m = groundKeys(m, legSizeOf(c));

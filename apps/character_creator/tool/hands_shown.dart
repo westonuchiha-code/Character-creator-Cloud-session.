@@ -19,13 +19,18 @@ Map<String, String> handsAt(Uint8List glb, String clip, double at) {
   };
 }
 
+final _hand = RegExp(r'^mesh_hand_([LR])_(\w+)$');
+
 /// [glb] with [hands] shown in place of the others.
 Uint8List withHands(Uint8List glb, Map<String, String> hands) {
   final json = _json(glb);
   for (final n in (json['nodes'] as List).cast<Map<String, Object?>>()) {
     final e = n['extras'];
-    if (e is! Map || e['part'] != 'hand' || e['oldNameOf'] != null) continue;
-    final on = hands[e['hand']] == e['handShape'];
+    if (e is Map && e['oldNameOf'] != null) continue;
+    // (by its name: the hand the file comes with carries no `part`)
+    final hand = _hand.firstMatch('${n['name']}');
+    if (hand == null) continue;
+    final on = hands[hand[1]] == hand[2];
     n['skin'] = on ? 0 : 1;
     n['extensions'] = {
       'KHR_node_visibility': {'visible': on},

@@ -14,6 +14,7 @@ import 'gear_can.g.dart';
 import 'gear_moves.dart';
 import 'hand_place.dart' show placedHands;
 import 'moves_boxing.dart' show boxingIds;
+import 'moves_crawl.dart' show crawlIds;
 import 'moves_manners.dart' show fallOnHands;
 import 'moves_remix.dart' show climbIds, fieldHands, platformHeld;
 
@@ -41,6 +42,7 @@ bool handsFree(String id, Loadout l) {
       boxingIds.contains(id) ||
       climbIds.contains(id) ||
       platformHeld(id) ||
+      crawlIds.contains(id) ||
       fallOnHands.containsKey(id)) {
     return false;
   }

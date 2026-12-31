@@ -23,6 +23,7 @@ import 'moves/moves_remix.dart' show climbIds, platformHeld, rigSpecs;
 import 'moves/rig.dart';
 import 'moves/skin_bones.dart';
 import 'moves/spacing.dart' show measureClosely;
+import 'moves/moves_crawl.dart' show crawlHands, crawlIds;
 import 'moves/moves_ground.dart';
 import 'realistic_arms.dart';
 
@@ -259,6 +260,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
     first: {
       if (id == 'idle' && body?.ps2 != null) ...realisticIdleHands,
       ...own.first,
+      ...?crawlHands[id],
       // (the left hand on a gun)
       if (gunHoldOf(id) != null &&
           body?.design.leftArm == null &&
@@ -313,6 +315,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
             everydayFirstMove(id) != null ||
             climbIds.contains(id) ||
             groundGaits.containsKey(id) ||
+            crawlIds.contains(id) ||
             platformHeld(id) ||
             id.startsWith('ledge') ||
             id.startsWith('ride')

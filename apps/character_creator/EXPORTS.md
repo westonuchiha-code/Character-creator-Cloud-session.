@@ -1029,7 +1029,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | swim | `swimIdle`, `swimForward`, `swimUnder` (loops), `swimOut` (onto a bank): Platformer moves |
 | field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
 | field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight`, `runAboutLeft`, `runAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves) |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight`, `runAboutLeft`, `runAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves), `crawlSearch`, `crawlQuick`, `crawlElbows`, `crawlDrag`, `crawlProwl`, `crawlGiggle`, `crawlStage`, `crawlHurt`, `kneeWalk` (Crawling and scooting) |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land`, `doubleJump`, `secondHop`, `longJump`, `wallSlideLeft`, `wallSlideRight`, `wallKickLeft`, `wallKickRight`, `landHard`, `glideHang`, `groundPoundStart`, `groundPoundFall`, `groundPoundLand` (Platformer moves) |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
@@ -1182,6 +1182,29 @@ pocket, put there on each body).
 `walkPunch` and `walkBouncy` are posed for closed fists (the clip's
 `hands`: `L` and `R` `fist`). They are for empty hands: a character with a
 weapon puts it away (`gear`). Test: `test/goofy_walks_test.dart`.
+
+**Crawling and scooting** (`moves/moves_crawl.dart`). Nine loops in every
+character's file, each with its `rootSpeed`:
+
+| Clip | What | `hands` |
+|---|---|---|
+| `crawlSearch` | low and slow, a hand sweeping the floor ahead before it takes any weight (smoke, the dark) | `flat` |
+| `crawlQuick` | quick on hands and knees, the head up, the feet off the floor | `flat` |
+| `crawlElbows` | on the belly, elbow over elbow, a knee drawn up beside each push | `fist` |
+| `crawlDrag` | pulled along by the arms, the legs dragging behind | `flat` |
+| `crawlProwl` | slow and cat-like, long reaches, a foot flicked up | `flat` |
+| `crawlGiggle` | laughing too hard to get up, on a fore arm and a hand | `flat` |
+| `crawlStage` | at a crowd, each arm thrown out wide | `flat` |
+| `crawlHurt` | worn out, on elbows and knees, the head hanging | `fist` |
+| `kneeWalk` | upright on the knees, the fists up at the chest | `fist` |
+
+Move the root along +Z at `rootSpeed` (or slower or faster with the clip's
+own speed changed as much) and the knee, elbow or palm that is down stays on
+its spot. Show the hand shapes the clip names: they are what it lies on. A
+clip is worked out on each figure's own arms, legs and clothes, so its height
+off the floor is right as it is: do not add a lift. They are for empty hands
+(`gear`). Test: `test/crawl_moves_test.dart` (the man, the woman and the low
+poly frames, read back from the file).
 
 **Turning on the way** (`moves/moves_turning.dart`). In every character's
 file, so that nobody spins on the spot while the legs walk on:

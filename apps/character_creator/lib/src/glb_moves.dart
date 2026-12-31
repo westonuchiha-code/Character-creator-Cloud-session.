@@ -62,6 +62,7 @@ import 'moves/moves_remix.dart'
 import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
 import 'moves/steady_arms.dart' show armJumpFit;
+import 'moves/moves_crawl.dart';
 import 'moves/moves_ground.dart';
 import 'pose_export.dart';
 
@@ -188,6 +189,7 @@ final Map<String, ClipUse> gameClips = {
   // ---- round a curve, and back (moves_turning.dart)
   for (final id in turningIds) id: _f('locomotion'),
   for (final id in groundGaits.keys) id: _f('locomotion'),
+  for (final id in crawlIds) id: _f('locomotion'),
   // ---- goofy walks (moves_goofy.dart)
   'walkLoose': _f('locomotion'),
   'walkHeadBack': _f('locomotion'),
@@ -827,6 +829,7 @@ FacetClip bakeGlbClip(
       // Platformer moves: what comes before and after, the wall, the
       // water, the bar, and how the root goes.
       ...?platformExtras(id, clip, rig),
+      ...?crawlExtras(id, rig),
       // Riding a board: the stance class, where the soles stand on the
       // deck (`rideFeet`), a push's speed, an ollie's deck track.
       ...?rideExtras(clip, times),
@@ -1005,6 +1008,23 @@ List<FacetClip> glbClips(
   // the stage measures only a vape wand there, and the game's own wand
   // is not this file's.)
   final bare = allLoadouts ? facetRig(model, skinned: true) : null;
+  // (A crawl leans on its hands: posed with the shapes they lie down in.)
+  final onHands = <String, Character>{};
+  Character of(String id) {
+    if (!crawlIds.contains(id)) return rig;
+    final hands = clipHands(id, own);
+    return onHands['$hands'] ??= facetRig(
+      FacetModel.holding(
+        model.spec,
+        model.look,
+        leftHand: HandShape.named(hands['L']),
+        rightHand: HandShape.named(hands['R']),
+      ),
+      skinned: true,
+      rightHand: rightHand,
+    );
+  }
+
   final bakes = <FacetClip Function()>[
     for (final id in glbMoveIds(
       all: all,
@@ -1015,7 +1035,7 @@ List<FacetClip> glbClips(
     )) ...[
       () => bakeGlbClip(
         id,
-        rig,
+        of(id),
         sword: sword,
         shield: shield,
         loadout: l,

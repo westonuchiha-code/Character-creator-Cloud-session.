@@ -518,6 +518,18 @@ Every move any character can play (both creators), as the Moves page groups them
 - Walk up stairs (loop) `walkUpStairs`* (loop)
 - Walk down stairs (loop) `walkDownStairs`* (loop)
 
+## Crawling and scooting
+
+- Crawl low, feeling the way (loop) `crawlSearch`* (loop)
+- Crawl, quick (loop) `crawlQuick`* (loop)
+- Crawl on the elbows (loop) `crawlElbows`* (loop)
+- Drag along by the arms (loop) `crawlDrag`* (loop)
+- Crawl, prowling (loop) `crawlProwl`* (loop)
+- Crawl, laughing (loop) `crawlGiggle`* (loop)
+- Crawl at the crowd, big arms (loop) `crawlStage`* (loop)
+- Crawl, hurt (loop) `crawlHurt`* (loop)
+- Walk on the knees (loop) `kneeWalk`* (loop)
+
 ## Walking stick
 
 - Lean on a stick (loop) `stickLean`* (loop)

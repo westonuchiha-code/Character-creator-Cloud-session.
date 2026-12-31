@@ -716,6 +716,9 @@ character: they only change how it is shown.*
   Goofy walks (eight ways to walk: long and loose, head back, big
   lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
   a thumb in the pocket),
+  Crawling and scooting (nine: feeling the way, quick, on the elbows,
+  dragging along, prowling, laughing, at a crowd, hurt, and walking on the
+  knees),
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit

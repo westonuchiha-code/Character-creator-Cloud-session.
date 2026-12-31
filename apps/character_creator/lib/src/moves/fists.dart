@@ -1,5 +1,6 @@
 import 'moves_boxing.dart' show boxingHits, boxingIds;
 import 'moves_cheers.dart' show cheerFists;
+import 'moves_crawl.dart' show crawlHands;
 import 'moves_drama.dart' show dramaHands;
 import 'moves_gestures.dart' show gestureHands;
 import 'moves_party.dart' show partyHands;
@@ -20,7 +21,8 @@ String? moveHand(String id, String side) => fistMoves.contains(id)
     : (gestureHands[id] ??
           swaggerHands[id] ??
           dramaHands[id] ??
-          partyHands[id])?[side];
+          partyHands[id] ??
+          crawlHands[id])?[side];
 
 /// The kicks' and punches' cues in the exported files: a `hit` on the foot,
 /// hand or knee that lands it.
