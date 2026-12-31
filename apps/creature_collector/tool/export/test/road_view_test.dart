@@ -16,6 +16,7 @@ import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:character_kit/realistic.dart' show RealisticDesign;
+import 'package:export_assets/people.dart';
 import 'package:export_assets/road.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,7 @@ const _far = String.fromEnvironment('FAR', defaultValue: '85');
 /// (x, u), the camera behind them and higher.
 const views = {
   'gate': ((0.3, 4.5), (-6.0, 24.0)),
+  'sign': ((1.2, 2.0), (3.4, 14.0)),
   'up1': ((-23.0, 20.0), (-26.0, 36.0)),
   'rest': ((-24.0, 43.0), (-10.0, 53.0)),
   'pocket': ((24.0, 82.0), (36.0, 92.0)),
@@ -42,6 +44,8 @@ const views = {
   'short': ((27.0, 148.0), (20.0, 163.0)),
   'top': ((6.0, 184.0), (0.0, 205.0)),
   'back': ((2.0, 172.0), (0.0, 130.0)),
+  'gift': ((-20.6, 46.2), (-21.5, 49.2)),
+  'told': ((15.6, 129.2), (13.5, 131.5)),
 };
 
 void main() {
@@ -172,6 +176,44 @@ void main() {
       name: 'walker',
     )).node;
     hangArms(walker, 9);
+    // The two who are there, each at their own mark.
+    final there = <Node>[];
+    for (final (i, name, move, at) in const [
+      (0, 'road_walker', 'benchTalk', 1.0),
+      (1, 'road_jumper', 'talkExplain', 1.0),
+    ]) {
+      final file = realisticGlbJob((
+        people[name]!().toJson(),
+        [move],
+        false,
+        1024,
+      ));
+      final model = await loadGltfModel(file, name: name);
+      Animator(model.animations)
+        ..play(model.animations.keys.first, fade: 0)
+        ..update(at);
+      final m = d.marks.where((m) => m.kind == MarkKind.npc).elementAt(i);
+      final turn = Quaternion.axisAngle(
+        Vector3(0, 1, 0),
+        m.facing * math.pi / 180,
+      );
+      // (Seated: their seat over the mark, not their feet.)
+      final clip = (glbJson(file)['animations']! as List).first as Map;
+      final seat =
+          (((clip['extras']! as Map)['everyday'] as Map?)?['furniture']
+                      as List?)
+                  ?.cast<Map>()
+                  .where((f) => f['kind'] == 'bench')
+                  .firstOrNull?['at']
+              as List?;
+      final back = turn.rotated(
+        Vector3(0, 0, -((seat?[2] as num?)?.toDouble() ?? 0)),
+      );
+      model.node
+        ..rotation = turn
+        ..position = Vector3(m.x + back.x, ground(m.x, m.z), m.z + back.z);
+      there.add(model.node);
+    }
     final look = lightingLooks.firstWhere((l) => l.id == _look);
     for (final MapEntry(key: name, value: (from, to)) in views.entries) {
       if (!wanted(name)) continue;
@@ -218,6 +260,7 @@ void main() {
         math.atan2(fx, fz),
       );
       s.root.add(walker);
+      there.forEach(s.root.add);
       final v = (aim - eye).normalized();
       final c = Camera(
         yaw: math.atan2(-v.x, -v.z),

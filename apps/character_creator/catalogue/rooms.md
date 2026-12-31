@@ -999,6 +999,7 @@ An object is made in the cartoon style (for the anime characters) unless its lin
 - Great cedar with its rope `ntfCedarGiant`: 3 x 3 x 18 m; colours Blue cedar, red rope / Gold cedar, white rope / Plum dusk, gold rope / Frosted mint, coral rope
 - Slender tree `ntfTreeThin`: 0.5 x 0.5 x 7.3 m; colours Ember fall, Blossom, Ginkgo gold, Jacaranda
 - Fallen log `ntfLog`: 4 x 1 x 0.72 m; breaks; colours Birch, Redwood, Charred
+- Sitting log `ntfLogSeat`: 2 x 0.5 x 0.52 m; colours Birch, Redwood, Charred
 - Mossy stump `ntfStump`: 1.5 x 1.5 x 0.56 m; colours Birch, Redwood, Charred
 - Rope fence `frRopeFence`: 2 x 0.5 x 1.02 m; breaks; colours Red posts, white rope / Teal posts, gold rope / Silvered wood
 - Wayside shrine `frShrine`: 3 x 2 x 1.95 m; colours Teal, gold roof / Indigo, cream roof / Sunflower, plum roof / Weathered
@@ -1025,6 +1026,7 @@ An object is made in the cartoon style (for the anime characters) unless its lin
 - Reeds, a tall clump `ntdReedClump`: 2 x 2 x 2.7 m; (world)
 - Cattails, 4 m of bank `ntdCattailBank`: 4 x 1 x 2.1 m; (world)
 - Wall of dark pines `ntdPineWall`: 8 x 5 x 18.8 m; (world)
+- Earth bank `ntdEarthBank`: 8 x 2 x 1.8 m; (world)
 
 ## Objects: Industrial
 
@@ -1394,11 +1396,11 @@ After each: where it goes.
 
 - **Backdrop** (`backdrop`): None, Far hills `hills`, Wooded hills `woodedHills`, Mountains `mountains`, City skyline `skyline`, Harbour `harbour`, Desert rocks `mesas`
 - **Wires** (`wires`): Off, On
-- **Add a wall** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`
-- **Kind** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`
-- **Colourway**: Original, Blue cedar, Gold cedar, Plum dusk, Frosted mint, Sandstone, Blue slate, Red canyon, Chalk, Rust and sky, Bubblegum chrome, Grape soda
+- **Add a wall** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`, Earth bank `bank`
+- **Kind** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`, Earth bank `bank`
+- **Colourway** (`linings[].colourway`): Original, Blue cedar, Gold cedar, Plum dusk, Frosted mint, Sandstone `sandstone`, Blue slate `slate`, Red canyon `canyon`, Chalk `chalk`, Rust and sky `rustSky`, Bubblegum chrome `bubblegum`, Grape soda `grapeSoda`, Mustard wood-panel `mustardPanel`, Mall teal `mallTeal`
 - **Side** (`linings[].side`): Left `left`, Right `right`
-- **Wall**: 1 · Wall of cedars, street 1, left / 2 · Cut rock face, street 2, left / 2 · Wall of cedars, street 1, right / 2 · Cut rock face, street 1, right / 2 · Wall of dark pines, street 1, right / 2 · Cut rock face, street 1, left
+- **Wall**: 1 · Wall of cedars, street 1, left / 2 · Cut rock face, street 2, left / 2 · Wall of cedars, street 1, right / 2 · Cut rock face, street 1, right / 2 · Wall of dark pines, street 1, right / 2 · Earth bank, street 1, right / 2 · Cut rock face, street 1, left
 - **Along** (`linings[].street`): Street 1 `street1`, Street 2 `street2`
 - **Sliders**: From 0% to 100%, To 0% to 100%, Out from the road 0m to 12m, Height 8m to 18m
 - **Also**: Remove this wall

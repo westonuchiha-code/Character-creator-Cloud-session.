@@ -67,21 +67,39 @@ final people = <String, (Map<String, Object?>, Set<String>)>{
   // (She only ever sits.)
   'rival_sister': (rivalSister().toJson(), {'tableListen', 'tableTalk'}),
   // The two on the first road.
-  'road_walker': (
-    roadWalker().toJson(),
-    {
-      'idle', 'benchSit', 'benchIdle', 'benchTalk', 'benchListen', //
-      'benchUp', 'talkCalm', 'giveItem',
-    },
-  ),
-  'road_jumper': (
-    roadJumper().toJson(),
-    {'idle', 'talkExplain', 'talkExcited', 'pointWay', 'wave'},
-  ),
+  'road_walker': (roadWalker().toJson(), {...peopleMoves['road_walker']!}),
+  'road_jumper': (roadJumper().toJson(), {...peopleMoves['road_jumper']!}),
 };
 
-/// On the first road: an old walker who rests on the log and gives you the
-/// potion.
+/// The rival's sister: grown up, at home, up too late, as tall as her chair
+/// and table are made for. She sits at the
+/// table downstairs in the rival's house and gives you the map.
+RealisticDesign rivalSister() =>
+    RealisticDesign.dressed(
+      name: "The rival's sister",
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: RFaceLook(head: 3, age: 0.35),
+      proportions: const Proportions(height: 0.95),
+      clothes: const {
+        'hair': 'low_hair_cards_layered',
+        'top': 'low_knit_crew',
+        'bottom': 'low_jeans_straight',
+        'shoes': 'low_shoe_moccasin',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF33211D,
+        ColorChannel.top: 0xFF7A3B4C,
+        ColorChannel.bottom: 0xFF4C5866,
+        ColorChannel.shoe: 0xFF7A5638,
+      },
+    );
+
+/// On the first road, resting on the log beside the track: an old
+/// walker with a bag round the waist with what they give you in it.
 RealisticDesign roadWalker() =>
     RealisticDesign.dressed(name: 'The old walker').copyWith(
       face: const RFaceLook(
@@ -114,7 +132,8 @@ RealisticDesign roadWalker() =>
       },
     );
 
-/// Further up it: she jumps down the banks, and tells you that one can.
+/// On the first road, past the tall grass: a young climber of banks, small
+/// and bright, who tells you they can be jumped down.
 RealisticDesign roadJumper() =>
     RealisticDesign.dressed(
       name: 'The bank jumper',
@@ -142,35 +161,22 @@ RealisticDesign roadJumper() =>
       },
     );
 
-/// The rival's sister: grown up, at home, up too late, as tall as her chair
-/// and table are made for. She sits at the
-/// table downstairs in the rival's house and gives you the map.
-RealisticDesign rivalSister() =>
-    RealisticDesign.dressed(
-      name: "The rival's sister",
-      sex: RealisticSex.female,
-    ).copyWith(
-      face: RFaceLook(head: 3, age: 0.35),
-      proportions: const Proportions(height: 0.95),
-      clothes: const {
-        'hair': 'low_hair_cards_layered',
-        'top': 'low_knit_crew',
-        'bottom': 'low_jeans_straight',
-        'shoes': 'low_shoe_moccasin',
-        'neck': LowWear.bare,
-        'wrists': LowWear.bare,
-        'waist': LowWear.bare,
-      },
-      colors: const {
-        ColorChannel.hair: 0xFF33211D,
-        ColorChannel.top: 0xFF7A3B4C,
-        ColorChannel.bottom: 0xFF4C5866,
-        ColorChannel.shoe: 0xFF7A5638,
-      },
-    );
-
 /// The town's people as whole characters, every move and every face, by
 /// their file's name (written by test/people_test.dart).
 final townspeople = <String, RealisticDesign Function()>{
   'rival_sister': rivalSister,
+  'road_walker': roadWalker,
+  'road_jumper': roadJumper,
+};
+
+/// The moves of somebody who needs only a few; anybody not here has every
+/// move there is.
+const peopleMoves = <String, List<String>>{
+  // (Rests, talks where they sit, gets up and hands you something.)
+  'road_walker': [
+    'idle', 'benchSit', 'benchIdle', 'benchTalk', 'benchListen', 'benchUp', //
+    'talkCalm', 'giveItem',
+  ],
+  // (Stands by the bank, tells you, points the way down it.)
+  'road_jumper': ['idle', 'talkExplain', 'talkExcited', 'pointWay', 'wave'],
 };
