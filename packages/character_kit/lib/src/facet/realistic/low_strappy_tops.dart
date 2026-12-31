@@ -30,24 +30,12 @@ final lowStrappyTops = <LowPart>[
       folds: 0.5,
       trims: {LowTopTrim.arch},
     ),
-    const {_top: 0xFFEBCFB8, _accent: 0xFFF0DCC8, _trim: 0xFFD8A848},
+    const {_top: 0xFFEBCFB8, _accent: 0xFFF0DCC8},
     const {_top: 'Shrug', _accent: 'Top'},
     const [
-      Colorway('Cocoa and mint', {
-        _top: 0xFF6A4432,
-        _accent: 0xFFA8E4CC,
-        _trim: 0xFFD8A848,
-      }),
-      Colorway('Cobalt and white', {
-        _top: 0xFF2A4AC8,
-        _accent: 0xFFF4F4F0,
-        _trim: 0xFFE8ECF2,
-      }),
-      Colorway('Tomato and pink', {
-        _top: 0xFFE04A30,
-        _accent: 0xFFFFB0C8,
-        _trim: 0xFFF8F0E0,
-      }),
+      Colorway('Cocoa and mint', {_top: 0xFF6A4432, _accent: 0xFFA8E4CC}),
+      Colorway('Cobalt and white', {_top: 0xFF2A4AC8, _accent: 0xFFF4F4F0}),
+      Colorway('Tomato and pink', {_top: 0xFFE04A30, _accent: 0xFFFFB0C8}),
     ],
   ),
   lowTop(
@@ -608,24 +596,12 @@ final lowStrappyTops = <LowPart>[
       folds: 0.4,
       trims: {LowTopTrim.ribbonFront},
     ),
-    const {_top: 0xFF22202A, _accent: 0xFFF49AB8, _trim: 0xFFF8D8E4},
+    const {_top: 0xFF22202A, _accent: 0xFFF49AB8},
     const {_accent: 'Ribbons and dots'},
     const [
-      Colorway('Red and white', {
-        _top: 0xFFC81E30,
-        _accent: 0xFFFFF6F0,
-        _trim: 0xFFFFFFFF,
-      }),
-      Colorway('Lemon and navy', {
-        _top: 0xFFFFE46A,
-        _accent: 0xFF22305A,
-        _trim: 0xFF22305A,
-      }),
-      Colorway('Mint and brown', {
-        _top: 0xFFA8E4CC,
-        _accent: 0xFF6A4432,
-        _trim: 0xFF6A4432,
-      }),
+      Colorway('Red and white', {_top: 0xFFC81E30, _accent: 0xFFFFF6F0}),
+      Colorway('Lemon and navy', {_top: 0xFFFFE46A, _accent: 0xFF22305A}),
+      Colorway('Mint and brown', {_top: 0xFFA8E4CC, _accent: 0xFF6A4432}),
     ],
   ),
   lowTop(
