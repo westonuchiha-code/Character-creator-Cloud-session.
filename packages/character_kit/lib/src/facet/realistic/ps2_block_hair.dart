@@ -68,6 +68,8 @@ extension Ps2BlockHair on Ps2Model {
 
   void _block(LowHair hair, LowPlain s, LowBlock b) {
     final mid = _c(_plainMid, const {FJ.head: 1}, head: 1);
+    // (Shaved up past where the head stops under other hair.)
+    if (b.round.any((c) => c.$2 > Ps2Model.headRows.last)) _scalp();
     final crown = s.rootFront == null;
     var first = s.rootBack;
     if (!crown) {
@@ -179,6 +181,40 @@ extension Ps2BlockHair on Ps2Model {
           // head grows into it, with no lip.)
           final skin = _skinUnder(p, close >= 1 ? 0.001 : -0.0015);
           p = _add(p, _mul(_sub(skin, p), close * rSmooth(from, 1, t)));
+        }
+        if (s.wave > 0) {
+          // (Out only: never in through the head. Both edges down the back
+          // of the head swing together.)
+          final c = j == cols - 1 ? 0 : j;
+          final on = rSmooth(0.25, 0.5, t) * (1 - close);
+          final turn = 2 * math.pi * s.waves * l / longest + c * 2.1;
+          final far = (p.$1, 0.0, p.$3 - f.headZ + 0.04 * f.headH);
+          p = _add(
+            p,
+            _mul(_unit(far), on * s.wave * _size * (1 + math.sin(turn)) / 2),
+          );
+        }
+        if (s.lump > 0) {
+          final c = j == cols - 1 ? 0 : j;
+          final own = math.Random(c * 31 + i * 7).nextDouble() - 0.5;
+          final on = i == 0 ? 0.0 : (1 - close) * 0.7 + 0.3 * (1 - t);
+          p = _add(
+            p,
+            _mul(_unit(_sub(p, _plainMid)), own * 2 * s.lump * _size * on),
+          );
+        }
+        if (s.level case final level?) {
+          // (Its sides stand straight up.)
+          final z = p.$3 - f.headZ, out = math.sqrt(p.$1 * p.$1 + z * z);
+          final wall = _headAt(math.atan2(p.$1, z) * 180 / math.pi, 0.62);
+          final wz = wall.$3 - f.headZ;
+          final far = math.sqrt(wall.$1 * wall.$1 + wz * wz) + s.lean * _size;
+          final k = out > far ? far / out : 1.0;
+          p = (
+            p.$1 * k,
+            math.min(p.$2, f.chinY + level * f.headH),
+            f.headZ + z * k,
+          );
         }
         at[i * cols + j] = p;
         along[i * cols + j] = l;
@@ -334,5 +370,6 @@ extension Ps2BlockHair on Ps2Model {
           return (i == 1 && onSkin[n] && onSkin[m]) || (buried[n] && buried[m]);
         },
     );
+    _pieces(s);
   }
 }

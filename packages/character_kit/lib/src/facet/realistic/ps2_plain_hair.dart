@@ -42,6 +42,12 @@ class LowPlain {
     this.brow = 0,
     this.strips = const [],
     this.block,
+    this.pieces = const [],
+    this.lump = 0,
+    this.level,
+    this.lean = 0.014,
+    this.wave = 0,
+    this.waves = 3,
   });
 
   /// What it is, for a person.
@@ -74,6 +80,21 @@ class LowPlain {
   /// stands up off the hairline over the brow.
   final double cut, brow;
   final List<LowStrip> strips;
+
+  /// Braids, buns, spikes and beads on it.
+  final List<LowPiece> pieces;
+
+  /// How uneven its outline is (metres), and the height it is cut level at
+  /// (a flat top).
+  final double lump;
+  final double? level;
+
+  /// How far such a top stands out past the head's own sides (metres).
+  final double lean;
+
+  /// How far its waves stand out (metres), and how many there are down the
+  /// longest of it.
+  final double wave, waves;
 
   /// One stiff block in place of the base and its strips.
   final LowBlock? block;

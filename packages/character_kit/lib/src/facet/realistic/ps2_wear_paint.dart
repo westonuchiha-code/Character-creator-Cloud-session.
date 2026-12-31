@@ -129,7 +129,10 @@ class LowHairPaint extends LowPaint {
 
   /// The locks of a style that is a piece of its own, drawn as [look].
   LowHairPaint(LowHairLook this.look)
-    : _cap = ((o, p) => o.hairBrown),
+    : _cap = ((o, p) {
+        final l = _Ps2Painter.lit(p) + 0.06;
+        return o.underHair(p, o.skinLit(l), l);
+      }),
       _onHead = ((o, p, c, l, ear) => o.underHair(p, c, l));
   final LowHairLook? look;
   final _Paint _cap;

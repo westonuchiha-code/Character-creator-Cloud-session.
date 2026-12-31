@@ -46,12 +46,29 @@ extension _PlainPaint on _Ps2Painter {
   ), LowHairPictures._of(hairLook.picture) != null);
 
   // Fine smooth strands from root to tip: dark at the parting, a broad soft
-  // light over the round of the head, darker again at the ends.
-  void _sleek(Float32List tone, int n, double Function(double u) endAt) {
+  // light over the round of the head, darker again at the ends. In [tint],
+  // where given, each texel's own colour.
+  void _sleek(
+    LowSleek k,
+    Float32List tone,
+    List<_Rgb>? tint,
+    int n,
+    double Function(double u) endAt,
+  ) {
     final base = m.hairSheets.firstWhere((s) => s.name == 'plain');
-    final uv = base.uv!, round = base.colP, look = hairLook;
-    for (var x = 0; x < n; x++) {
-      final u = (x + 0.5) / n;
+    final uv = base.uv!, round = base.colP;
+    const high = PlainAtlas.base;
+    final colors = [
+      for (final ch in hairColors)
+        m.wear.hair.own.containsKey(ch) ? own(PartSlot.hair, ch) : hairBrown,
+    ];
+    // (Round past its last edge: there it runs into how it began, so no
+    // line shows down the back of the head.)
+    final meet = n ~/ 12;
+    for (var x = 0; x < n + meet; x++) {
+      final wrap = x >= n ? 1 : 0;
+      final into = wrap == 0 ? 0.0 : rSmooth(0, 1, (x - n + 0.5) / meet);
+      final u = (x + 0.5) / n - wrap * meet / n;
       var j = 0;
       while (j + 2 < base.cols && uv[j + 1].$1 < u) {
         j++;
@@ -63,25 +80,219 @@ extension _PlainPaint on _Ps2Painter {
               ((u - a) / math.max(1e-6, b - a)).clamp(0, 1);
       final e = math.max(0.02, endAt(u));
       // (The front is combed over; the sides and the back fall straight.)
-      final over = look.sweep / 360 * rSmooth(75, 25, az.abs());
-      for (var y = 0; y < PlainAtlas.base.h * n; y++) {
+      final over = k.sweep / 360 * rSmooth(75, 25, az.abs());
+      final at0 = u - wrap;
+      for (var y = 0; y < high.h * n; y++) {
         final v = (y + 0.5) / n, down = (v / e).clamp(0.0, 1.0);
-        final s = u + over * v + 0.012 * (_noise(v * 6, 21) - 0.5);
-        final wave = 0.25 * _noise(v * 9 + u * 7, 22);
-        final broad = _noise(s * 24 + wave, 23) - 0.5;
-        final mid = _noise(s * 70 + wave, 24) - 0.5;
+        final long = v / high.h;
+        // Its waves, a little out of step from lock to lock.
+        final turn =
+            2 * math.pi * (k.waves * long + 0.9 * _noise(at0 * 11, 27)) +
+            0.8 * _noise(long * 5, 28);
+        final loose = rSmooth(0.12, 0.35, down);
+        final s =
+            at0 +
+            over * v +
+            0.012 * (_noise(v * 6, 21) - 0.5) +
+            (k.waves > 0 ? k.deep * math.sin(turn) * loose : 0);
+        final bend = 0.25 * _noise(v * 9 + at0 * 7, 22);
+        final broad = _noise(s * 24 + bend, 23) - 0.5;
+        final mid = _noise(s * 70 + bend, 24) - 0.5;
         final fine = _noise(s * 230, 25) - 0.5;
         final d = (down - 0.36 - 0.12 * broad) / 0.24;
-        final sheen = math.exp(-d * d);
-        final strand = look.sleek * (0.36 * broad + 0.5 * mid + 0.4 * fine);
-        tone[y * n + x] =
-            0.6 *
+        final sheen = math.exp(-d * d) * (1 - 0.5 * k.curl);
+        final strand = k.strands * (0.36 * broad + 0.5 * mid + 0.4 * fine);
+        var t =
             (0.84 + strand * (0.8 + 0.6 * sheen) + 0.26 * sheen) *
             (0.72 + 0.28 * rSmooth(0, 0.1, down)) *
             (1 - 0.14 * rSmooth(0.7, 1, down));
+        // (A wave turns to the light and away from it.)
+        if (k.waves > 0) t *= 1 + 0.13 * math.cos(turn) * loose;
+        if (k.curl > 0) {
+          final l = s * k.locks, at = l.floor(), across = l - at;
+          final own = _hash(at % k.locks.round(), 31);
+          final coil = math.sin(
+            2 * math.pi * (long * k.waves * (1.6 + 0.5 * own) + own) +
+                2.6 * across,
+          );
+          final edge = 4 * across * (1 - across);
+          t *=
+              1 +
+              k.curl *
+                  rSmooth(0.05, 0.3, down) *
+                  (0.3 * coil * edge - 0.4 * (1 - rSmooth(0, 0.45, edge)));
+        }
+        if (k.coils > 0) {
+          final wide = 2.6; // (The base is that much wider than it is high.)
+          final a = _noise(u * 62 * wide, v * 100 + 40) - 0.5;
+          final b = _noise(u * 150 * wide, v * 240 + 80) - 0.5;
+          final c = _noise(u * 14 * wide, v * 22 + 10) - 0.5;
+          final coil = 0.72 + 0.34 * c + 0.42 * a + 0.4 * b;
+          t = t * (1 - k.coils) + coil * k.coils;
+        }
+        // The skin of the head between rows and along partings.
+        var bare = 0.0;
+        if (k.rows > 0) {
+          final l = u * k.rows, across = l - l.floor();
+          final edge = (2 * across - 1).abs();
+          final cross = long * 26 + 0.7 * (across - 0.5).abs() * 2;
+          final weave = (2 * (cross - cross.floor()) - 1).abs();
+          t =
+              (0.62 + 0.36 * weave + 0.2 * fine) *
+              (1 - 0.45 * rSmooth(0.5, 0.95, edge));
+          // (Together where they are tied.)
+          bare = rSmooth(0.74, 0.86, edge) * rSmooth(0.12, 0.3, down);
+        }
+        for (final (a0, d0, a1, d1) in k.parts) {
+          final px = az / 90, py = down * 1.2;
+          final ax = a0 / 90, ay = d0 * 1.2;
+          final bx = a1 / 90 - ax, by = d1 * 1.2 - ay;
+          final q =
+              (((px - ax) * bx + (py - ay) * by) /
+                      math.max(1e-6, bx * bx + by * by))
+                  .clamp(0.0, 1.0);
+          final dx = px - ax - bx * q, dy = py - ay - by * q;
+          final far = math.sqrt(dx * dx + dy * dy);
+          bare = math.max(bare, rSmooth(0.032, 0.018, far));
+          t *= 1 - 0.25 * rSmooth(0.1, 0.03, far);
+        }
+        final o = y * n + x - wrap * meet;
+        final shade = 0.6 * _lerpD(math.max(0.12, t), 0.95, bare);
+        tone[o] = wrap == 0 ? shade : _lerpD(tone[o], shade, into);
+        if (tint == null || wrap > 0) continue;
+        // (No straight line where one colour meets the next.)
+        final way = long + 0.09 * broad + 0.05 * mid;
+        var c = colors[0];
+        for (final (i, (from, color)) in k.shades.indexed) {
+          final to = i + 1 < k.shades.length ? k.shades[i + 1] : null;
+          if (way < from && i > 0) break;
+          c = to == null
+              ? colors[color]
+              : _mix(
+                  colors[color],
+                  colors[to.$2],
+                  ((way - from) / (to.$1 - from)).clamp(0.0, 1.0),
+                );
+        }
+        for (final (from, to, color) in k.sides) {
+          final w = az + 5 * broad;
+          // (Grown out a little at the roots.)
+          final on =
+              rSmooth(from - 1.5, from, w) *
+              rSmooth(to + 1.5, to, w) *
+              rSmooth(0, k.shades.isEmpty ? 0.001 : 0.22, way);
+          c = _mix(c, colors[color], on);
+        }
+        tint[o] = _mix(c, _mul(skin, 0.86), bare);
       }
     }
   }
+
+  // What a braid, a bun or a bead is made of, on its upright piece of the
+  // picture.
+  void _stuff(
+    LowSleek k,
+    Float32List tone,
+    Float32List solid,
+    List<_Rgb> tint,
+    int n,
+  ) {
+    for (final (i, w) in k.pieces.indexed) {
+      final r = PlainAtlas.strip(i);
+      final colors = [
+        for (final ch in hairColors)
+          m.wear.hair.own.containsKey(ch) ? own(PartSlot.hair, ch) : hairBrown,
+      ];
+      for (var y = (r.y * n).floor() - 3; y < n; y++) {
+        for (
+          var x = math.max(0, (r.x * n).floor() - 4);
+          x < math.min(n, (r.x + r.w) * n + 4);
+          x++
+        ) {
+          final su = (((x + 0.5) / n - r.x) / r.w).clamp(0.0, 1.0);
+          final sv = (((y + 0.5) / n - r.y) / r.h).clamp(0.0, 1.0);
+          final edge = (2 * su - 1).abs();
+          var strand = 0;
+          double t;
+          double frac(double v) => v - v.floorToDouble();
+          switch (w.weave) {
+            case LowWeave.strands:
+              final s = su + 0.05 * (_noise(sv * 5, i + 50) - 0.5);
+              t =
+                  0.86 +
+                  0.4 * (_noise(s * 9, i + 51.0) - 0.5) +
+                  0.4 * (_noise(s * 26, i + 52.0) - 0.5);
+              strand = (s * 7).floor();
+            case LowWeave.braid:
+              // (Strands from either side cross over in the middle.)
+              final left = su < 0.5;
+              final s = sv * w.count + (left ? 0.0 : 0.5) + 0.55 * edge;
+              final q = frac(s);
+              t =
+                  (0.55 + 0.6 * math.sin(math.pi * q)) *
+                      (1 - 0.25 * rSmooth(0.12, 0, (su - 0.5).abs())) +
+                  0.22 * (_noise(q * 9 + 13.0 * s.floor(), i + 53.0) - 0.5);
+              strand = s.floor() * 2 + (left ? 0 : 1);
+            case LowWeave.twist:
+              final s = sv * w.count + su;
+              final q = frac(s);
+              t =
+                  0.5 +
+                  0.6 * math.sin(math.pi * q) +
+                  0.22 * (_noise(q * 8, i + 54.0) - 0.5);
+              strand = s.floor();
+            case LowWeave.coils:
+              t =
+                  0.86 +
+                  0.3 * (_noise(su * 7, sv * 7 * w.count + 9.0 * i) - 0.5) +
+                  0.5 * (_noise(su * 20, sv * 20 * w.count + 7.0 * i) - 0.5) +
+                  0.4 * (_noise(su * 42, sv * 42 * w.count + 5.0 * i) - 0.5);
+              // (A round puff is lit from over it.)
+              if (w.count <= 1) t *= 1.3 - 0.7 * sv;
+            case LowWeave.ringlet:
+              final q = frac(sv * w.count + 0.5 * su);
+              t =
+                  0.42 +
+                  0.75 * math.sin(math.pi * q) +
+                  0.2 * (_noise(q * 7, sv * 9 + i) - 0.5);
+            case LowWeave.bun:
+              final s = sv * w.count + 0.8 * su + 0.6 * _noise(su * 3, sv * 3);
+              t =
+                  0.76 +
+                  0.16 * math.sin(2 * math.pi * s) +
+                  0.4 * (_noise(s * 5, su * 2 + i) - 0.5) +
+                  0.3 * (_noise(s * 13, su * 2 + i + 9.0) - 0.5);
+              strand = s.floor();
+            case LowWeave.smooth:
+              t =
+                  0.8 +
+                  0.5 *
+                      rSmooth(0.35, 0.05, (sv - 0.3).abs()) *
+                      rSmooth(0.5, 0, (su - 0.4).abs());
+          }
+          if (w.weave != LowWeave.smooth) t *= 1 - 0.2 * edge * edge;
+          var c = colors[w.colors[strand % w.colors.length]];
+          for (final (j, (from, color)) in w.shades.indexed) {
+            if (j > 0 && sv < from) break;
+            final to = j + 1 < w.shades.length ? w.shades[j + 1] : null;
+            c = to == null
+                ? colors[color]
+                : _mix(
+                    colors[color],
+                    colors[to.$2],
+                    ((sv - from) / (to.$1 - from)).clamp(0.0, 1.0),
+                  );
+          }
+          final o = y * n + x;
+          tone[o] = 0.6 * math.max(0.15, t);
+          solid[o] = 1;
+          tint[o] = c;
+        }
+      }
+    }
+  }
+
+  static double _lerpD(double a, double b, double t) => a + (b - a) * t;
 
   Uint8List plainPicture(int size) {
     final n = size * 2; // (Two by two for each texel.)
@@ -143,7 +354,19 @@ extension _PlainPaint on _Ps2Painter {
         solid[y * n + x] = a;
       }
     }
-    if (painted == null && look.sleek > 0) _sleek(tone, n, endAt);
+    final sleek = painted == null ? look.sleek : null;
+    final tint =
+        look.sleek != null &&
+            (look.sleek!.shades.isNotEmpty ||
+                look.sleek!.sides.isNotEmpty ||
+                look.sleek!.pieces.isNotEmpty ||
+                look.sleek!.rows > 0 ||
+                look.sleek!.parts.isNotEmpty)
+        ? List<_Rgb>.filled(n * n, hairBrown)
+        : null;
+    if (look.sleek case final k? when sleek != null || tint != null) {
+      _sleek(k, tone, tint, n, endAt);
+    }
     if (painted != null) {
       final w = painted.width, h = painted.height;
       for (var y = 0; y < n; y++) {
@@ -214,8 +437,12 @@ extension _PlainPaint on _Ps2Painter {
         }
       }
     }
+    if (look.sleek case final k? when k.pieces.isNotEmpty) {
+      _stuff(k, tone, solid, tint!, n);
+    }
     // The strips' roots run out into the base in strands, never in a line.
-    for (var i = 0; painted != null && i < PlainAtlas.strips; i++) {
+    final pieces = look.sleek?.pieces.length ?? 0;
+    for (var i = pieces; painted != null && i < PlainAtlas.strips; i++) {
       final r = PlainAtlas.strip(i);
       for (var y = (r.y * n).floor(); y < (r.y + 0.2 * r.h) * n; y++) {
         for (var x = (r.x * n).floor(); x < (r.x + r.w) * n; x++) {
@@ -231,6 +458,8 @@ extension _PlainPaint on _Ps2Painter {
     final nor = m.normalsAt(at);
     for (final s in m.hairSheets) {
       if (s.flip) continue;
+      // (Many pieces share one: it is shaded as it is drawn.)
+      if (s.name.startsWith('piece')) continue;
       final t = m.triangles(s, at), uv = s.uv!;
       double lightOf(int c) => _plainLight(nor[s.ids[c]], painted != null);
 
@@ -254,6 +483,18 @@ extension _PlainPaint on _Ps2Painter {
             if (p < -0.03 || q < -0.03 || p + q > 1.03) continue;
             light[y * n + x] = la * p + lb * q + lc * (1 - p - q);
           }
+        }
+      }
+    }
+    for (var i = 0; i < pieces; i++) {
+      final r = PlainAtlas.strip(i);
+      for (var y = (r.y * n).floor() - 3; y < n; y++) {
+        for (
+          var x = math.max(0, (r.x * n).floor() - 4);
+          x < math.min(n, (r.x + r.w) * n + 4);
+          x++
+        ) {
+          light[y * n + x] = 1;
         }
       }
     }
@@ -283,6 +524,7 @@ extension _PlainPaint on _Ps2Painter {
         tone[i] = tone[j];
         solid[i] = solid[j];
         light[i] = shape.block == null ? 0.55 : 0.74;
+        tint?[i] = tint[j];
       }
     }
     final out = Uint8List(size * size * 4);
@@ -293,9 +535,14 @@ extension _PlainPaint on _Ps2Painter {
         for (var k = 0; k < 4; k++) {
           final i = (y * 2 + (k >> 1)) * n + x * 2 + (k & 1);
           final s = solid[i], q = tone[i] / 0.6;
+          final own = tint == null ? hairBrown : tint[i];
           var c = q <= 1
-              ? _mul(hairBrown, q)
-              : _mix(hairBrown, hairLight, math.min(1, (q - 1) * 1.6));
+              ? _mul(own, q)
+              : _mix(
+                  own,
+                  tint == null ? hairLight : _mix(own, (1, 0.93, 0.84), 0.3),
+                  math.min(1, (q - 1) * 1.6),
+                );
           c = _mul(c, light[i] == 0 ? 0.9 : light[i]);
           a += s / 4;
           final e = s + 1e-3;

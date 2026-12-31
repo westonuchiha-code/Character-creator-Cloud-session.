@@ -3,10 +3,10 @@
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/realistic_hair_sheet_test.dart --dart-define=OUT=/some/dir \
-//     [--dart-define=HAIRS=low_hair_a,low_hair_b] [--dart-define=BACK=true]
+//     [--dart-define=HAIRS=low_hair_a,low_hair_b] [--dart-define=BACK=true] \
+//     [--dart-define=QUICK=true]  (the face at rest only: far quicker)
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_creator/src/realistic_moves.dart';
@@ -14,6 +14,7 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,16 @@ import 'package:material_ui/material_ui.dart';
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/hair');
 const _hairs = String.fromEnvironment('HAIRS');
 const _back = bool.fromEnvironment('BACK');
+const _quick = bool.fromEnvironment('QUICK');
+
+RealisticDesign _design((String, RealisticSex) a) => RealisticDesign(
+  sex: a.$2,
+  outfit: ROutfit.of(a.$2),
+  clothes: {'hair': a.$1},
+);
+
+Uint8List _export((String, RealisticSex) a) =>
+    exportRealisticBody(_design(a), picture: 512, faces: !_quick).glb;
 
 /// The haircuts with a painted picture, which the owner approved.
 bool _painted(LowPart p) =>
@@ -91,24 +102,33 @@ void main() {
             ui.Paint()..color = const ui.Color(0xFF1C1F24),
           );
         _text(c, title, 0, 12, width.toDouble(), 28);
+        final files = <(String, RealisticSex), Uint8List>{};
+        final todo = [
+          for (final p in some)
+            for (final sex in sexes) (p.id, sex),
+        ];
+        await Future.wait([
+          for (var worker = 0; worker < 3; worker++)
+            () async {
+              while (todo.isNotEmpty) {
+                final a = todo.removeAt(0);
+                files[a] = await compute(_export, a);
+              }
+            }(),
+        ]);
         for (final (i, p) in some.indexed) {
           final x0 = gap + (i % across) * (cellW + gap).toDouble();
           final y0 = 56 + (i ~/ across) * (cellH + gap).toDouble();
           for (final (s, sex) in sexes.indexed) {
-            final d = RealisticDesign(
-              sex: sex,
-              outfit: ROutfit.of(sex),
-              clothes: {'hair': p.id},
-            );
-            final e = exportRealisticBody(d, picture: 512);
+            final a = (p.id, sex);
             final path = '$_out/one.glb';
-            File(path).writeAsBytesSync(e.glb);
+            File(path).writeAsBytesSync(files[a]!);
             final model = await loadGltfModel(
               File(path).readAsBytesSync(),
               name: p.id,
             );
             hangArms(model.node, 9);
-            final f = e.body.ps2!.f;
+            final f = RealisticBody.build(_design(a)).ps2!.f;
             final span = 2.05 * f.headH;
             final target = Vector3(0, f.chinY + 0.42 * f.headH, f.headZ);
             for (final (v, (_, yaw)) in views.indexed) {
