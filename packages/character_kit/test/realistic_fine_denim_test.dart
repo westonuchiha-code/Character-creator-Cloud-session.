@@ -149,7 +149,7 @@ _Glb _export(
 
 void main() {
   test('all jeans and the dungarees have a finer denim, and nothing else', () {
-    expect(_pairs, hasLength(30));
+    expect(_pairs, hasLength(31));
     expect(_pairs, contains(_fine));
     for (final p in FacetParts.lowIn(PartSlot.bottom)) {
       expect(

@@ -1897,6 +1897,7 @@ final lowTrousers = <LowPart>[
         fade: 1.1,
         folds: 0.6,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF4A6272,
