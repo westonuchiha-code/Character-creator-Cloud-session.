@@ -47,7 +47,9 @@ class Someone {
 /// Whom a monster walks behind: where they are and how fast they go.
 typedef Leader = ({double x, double y, double z, double speed});
 
-/// A monster behind you or your rival, on the very way they went.
+/// A monster walking with you: at your side and a little behind, and behind you
+/// on the very way you went where there is no room for two. (Your rival's
+/// keeps behind.)
 class Follower {
   Follower(this.kind, this.x, this.y, this.z, this.facing);
 
@@ -96,12 +98,149 @@ class Follower {
     hidden = true;
   }
 
-  void advance(double dt, Leader you) {
+  /// How far its nose is before its middle, metres.
+  double ahead = 0.3;
+
+  /// Where you are looked at from: it keeps out of the way of that.
+  (double, double)? eye;
+
+  /// At your side (else behind you), and which: 1 left of the way you face.
+  bool beside = false;
+  double side = 1;
+  double _free = 0, _across = 0;
+  double _toward = 0, _faced = 0, _turning = 0;
+
+  /// How far to the side of you its middle is, and how far back.
+  double get apart => 0.6 + wide / 2;
+  double get back => math.max(0.4, ahead - 0.15);
+
+  (double, double) _spot(Leader you, double facing, double s, double on) {
+    final fx = math.sin(facing), fz = math.cos(facing);
+    return (
+      you.x + fz * s * apart + fx * (on - back),
+      you.z - fx * s * apart + fz * (on - back),
+    );
+  }
+
+  /// Whether there is room for it at your side [s], now and a little on.
+  bool _room(Leader you, double facing, double s, Place p) {
+    final r = math.max(0.15, wide / 2);
+    for (final on in [
+      0.0,
+      if (you.speed > 0.1) 0.5,
+      if (you.speed > 0.1) 1.0,
+    ]) {
+      final (tx, tz) = _spot(you, facing, s, on);
+      final floor = p.solids.floorBelow(tx, tz, you.y + 0.6)?.y;
+      if (floor == null || (floor - you.y).abs() > 0.5) return false;
+      if (p.deep(tx, floor, tz)) return false;
+      final fx = math.sin(facing) * on, fz = math.cos(facing) * on;
+      final low = you.y + 0.45;
+      if (p.solids.clear(you.x + fx, low, you.z + fz, tx, low, tz) < 1) {
+        return false;
+      }
+      // (All its length: at both ends and in the middle.)
+      final half = math.max(0.0, long / 2 - r);
+      for (final e in [0.0, if (half > 0.1) half, if (half > 0.1) -half]) {
+        final ex = tx + math.sin(facing) * e, ez = tz + math.cos(facing) * e;
+        final (ox, oz) = p.solids.pushOut(ex, ez, r, low, low + 0.6);
+        if ((ox - ex).abs() + (oz - ez).abs() > 1e-4) return false;
+      }
+    }
+    return true;
+  }
+
+  /// Which side, if either has room.
+  void _choose(double dt, Leader you, double facing, Place p) {
+    // (While you stand it stays.)
+    if (beside && you.speed < 0.05) return;
+    // (Not between you and whoever looks, once that has lasted.)
+    var over = 0.0;
+    if (eye case (final ex, final ez)) {
+      final dx = ex - you.x, dz = ez - you.z;
+      final d = math.sqrt(dx * dx + dz * dz);
+      if (d > 0.1) {
+        over = (dx * math.cos(facing) - dz * math.sin(facing)) / d * side;
+      }
+    }
+    _across = over > 0.6 ? _across + dt : 0;
+    // (You turned about: it stays where it is, now your other side.)
+    final on = (x - you.x) * math.cos(facing) - (z - you.z) * math.sin(facing);
+    if (on * side < -apart * 0.4 && _room(you, facing, -side, p)) {
+      side = -side;
+      _across = 0;
+    }
+    final here = _room(you, facing, side, p);
+    final there = (!here || _across > 0.6) && _room(you, facing, -side, p);
+    if (there) {
+      side = -side;
+      _across = 0;
+    }
+    _free = here || there ? _free + dt : 0;
+    // (Behind at once, out again when there has been room for a moment.)
+    beside = _free > (beside ? 0 : 0.35);
+  }
+
+  /// Towards its place at your side.
+  void _besides(double dt, Leader you, double facing, Place p) {
+    // (The way behind you stays known, for when it narrows.)
+    while (_way.length > 1 && _long(_way.first) > behind) {
+      _way.removeAt(0);
+    }
+    var (tx, tz) = _spot(you, facing, side, you.speed / 5);
+    var dx = tx - x, dz = tz - z;
+    // Round the back of you, not through you.
+    final ux = you.x - x, uz = you.z - z, l2 = dx * dx + dz * dz;
+    final on = -ux * math.cos(facing) + uz * math.sin(facing);
+    if (l2 > 0.01 && on * side < -0.25 * apart) {
+      final k = ((ux * dx + uz * dz) / l2).clamp(0.0, 1.0);
+      final nx = ux - dx * k, nz = uz - dz * k;
+      if (nx * nx + nz * nz < math.pow(wide / 2 + 0.3, 2)) {
+        dx = you.x - math.sin(facing) * behind - x;
+        dz = you.z - math.cos(facing) * behind - z;
+      }
+    }
+    final d = math.sqrt(dx * dx + dz * dz);
+    // (While you stand it stands where it is, if that is beside you.)
+    if (you.speed < 0.05 ? on * side > apart * 0.6 : d < 0.01) {
+      speed = 0;
+      return;
+    }
+    final pace = math.min(d * 5, math.max(you.speed, 1.2) * 1.5);
+    x += dx / d * pace * dt;
+    z += dz / d * pace * dt;
+    y = p.solids.floorBelow(x, z, y + 0.5)?.y ?? y;
+    speed = pace;
+    if (pace > 0.3) {
+      this.facing = Walker.turned(
+        this.facing,
+        math.atan2(dx, dz),
+        dt * (long < 1.2 ? 9 : 5),
+      );
+    }
+  }
+
+  /// [dt] on, with you facing [facing] in [place] (null: always behind).
+  void advance(double dt, Leader you, {double facing = 0, Place? place}) {
     final last = _way.isEmpty ? (x, y, z) : _way.last;
     if (_far(last, (you.x, you.y, you.z)) > 0.05) {
       _way.add((you.x, you.y, you.z));
     }
-    var left = _long() - behind;
+    if (place != null && !hidden) {
+      // (While you turn about it waits to see which way you go.)
+      final turning = 1 - math.cos(facing - _faced) > 1e-4;
+      _faced = facing;
+      _turning = turning ? _turning + dt : 0;
+      if (!turning || _turning > 0.4) _toward = facing;
+      facing = _toward;
+      _choose(dt, you, facing, place);
+      if (beside) return _besides(dt, you, facing, place);
+    } else {
+      beside = false;
+      _free = 0;
+      _toward = _faced = facing;
+    }
+    var left = _long((x, y, z)) - behind;
     // (Catching up it hurries.)
     final most = dt * math.max(you.speed, 1.2) * (left > 0.6 ? 1.5 : 1);
     left = math.min(left, most);
@@ -120,9 +259,13 @@ class Follower {
       }
       final k = left / d;
       // (A big one goes for you, not round each little bend you took.)
-      facing = long < 1.2
-          ? Walker.turned(facing, math.atan2(tx - x, tz - z), dt * 10)
-          : Walker.turned(facing, math.atan2(you.x - x, you.z - z), dt * 4);
+      this.facing = long < 1.2
+          ? Walker.turned(this.facing, math.atan2(tx - x, tz - z), dt * 10)
+          : Walker.turned(
+              this.facing,
+              math.atan2(you.x - x, you.z - z),
+              dt * 4,
+            );
       x += (tx - x) * k;
       y += (ty - y) * k;
       z += (tz - z) * k;
@@ -132,16 +275,16 @@ class Follower {
     speed = dt <= 0 ? 0 : gone / dt;
     // (Room for all of it: a big one is seen again later than a small one.)
     final dx = you.x - x, dz = you.z - z;
-    final room = math.max(0.7, behind - 0.15);
+    final room = long < 1.2 ? math.max(0.7, behind - 0.15) : behind;
     if (hidden && dx * dx + dz * dz > room * room) {
       hidden = false;
-      facing = math.atan2(dx, dz);
+      this.facing = math.atan2(dx, dz);
     }
   }
 
-  double _long() {
+  /// How long the way you went is, from [from].
+  double _long((double, double, double) from) {
     var sum = 0.0;
-    var from = (x, y, z);
     for (final p in _way) {
       sum += _far(from, p);
       from = p;

@@ -7,11 +7,13 @@ import 'package:creature_collector/src/game/touch.dart';
 import 'package:creature_collector/src/scene/battle_view.dart';
 import 'package:creature_collector/src/scene/walk_camera.dart';
 import 'package:creature_collector/src/scene/world_view.dart';
+import 'package:creature_collector/src/world/people.dart';
 import 'package:creature_collector/src/world/walker.dart';
 import 'package:flutter/widgets.dart' show Offset, Size;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/files.dart';
+import 'support/player.dart';
 
 /// The camera is in the open, in the room, and sees you.
 void seesYou(Session s, String when) {
@@ -177,4 +179,87 @@ void main() {
     },
     skip: haveExports ? false : noExports,
   );
+
+  test('every room is come into with the camera low, not from above', () {
+    for (final p in s.world.places.values) {
+      for (final at in p.spots) {
+        if (at.to != null ||
+            p.solids.floorBelow(at.x, at.z, at.y + 1) == null) {
+          continue;
+        }
+        clear();
+        s.world.goTo(p.id, at.name);
+        s.advance(1 / 60, const Asked());
+        expect(s.camera.pitch, greaterThan(-0.75), reason: '${p.id} $at');
+        seesYou(s, '${p.id} ${at.name}');
+      }
+    }
+  }, skip: haveExports ? false : noExports);
+
+  test('what follows walks at your side, in the picture', () {
+    for (final size in const [Size(412, 612), Size(451, 393)]) {
+      s.shape(size, () => const []);
+      for (final kind in kinds.keys) {
+        clear();
+        final w = s.world..goTo('town', 'start_0');
+        w.you = Walker(w.place.solids, x: -23, z: 14.5, facing: math.pi / 2);
+        w.follower = Follower(kind, -23, 0, 14.5, math.pi / 2)..hidden = true;
+        final p = Player(w, [
+          Go(-12, 13.5, run: true),
+          Go(0, 14.6),
+          Rest(1),
+          Go(13, 13.4, run: true),
+          Go(4, 13.4),
+          Go(-10, 14, run: true),
+          Rest(1),
+        ]);
+        var all = 0, seen = 0, covers = 0, side = 0;
+        for (var i = 0; i < 60 * 60 && !p.done; i++) {
+          s.advance(1 / 60, asPushed(p.play(1 / 60), s));
+          final f = w.follower!, c = s.camera;
+          if (f.hidden || i < 150) continue;
+          all++;
+          if (f.beside) side++;
+          (double, double, double) at(double x, double y, double z) {
+            final dx = x - c.position.x, dy = y - c.position.y;
+            final dz = z - c.position.z;
+            final cy = math.cos(c.yaw), sy = math.sin(c.yaw);
+            final cp = math.cos(c.pitch), sp = math.sin(c.pitch);
+            final back = dx * sy + dz * cy;
+            final far = dy * sp - back * cp;
+            final up = math.tan(c.fov * math.pi / 360);
+            return (
+              (dx * cy - dz * sy) / far / up / (size.width / size.height),
+              (dy * cp + back * sp) / far / up,
+              far,
+            );
+          }
+
+          final (x, y, far) = at(f.x, f.y + 0.1, f.z);
+          if (far > 0 && x.abs() < 1 && y > -1) seen++;
+          final (hx, _, hf) = at(w.you.x, w.you.y + 0.8, w.you.z);
+          final half = (hx - x).abs() * size.width / size.height * hf * 0.52;
+          if (far < hf - 0.2 && half < f.wide / 2) covers++;
+        }
+        // ignore: avoid_print
+        print(
+          '$kind ${size.width}: beside ${side * 100 ~/ all}, in the picture '
+          '${seen * 100 ~/ all}, before you ${covers * 100 ~/ all} of 100; '
+          '${w.follower!.wide.toStringAsFixed(2)} wide, '
+          '${w.follower!.long.toStringAsFixed(2)} long, '
+          '${w.follower!.back.toStringAsFixed(2)} back',
+        );
+        expect(p.done, true);
+        expect(side / all, greaterThan(0.85), reason: kind);
+        expect(seen / all, greaterThan(0.9), reason: kind);
+        // (The giants, three and four metres wide, pass before you for a moment
+        // where the well or a lamp post makes them change sides.)
+        expect(
+          covers / all,
+          lessThan(w.follower!.wide > 3 ? 0.2 : 0.05),
+          reason: kind,
+        );
+      }
+    }
+  }, skip: haveExports ? false : noExports);
 }

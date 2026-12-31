@@ -73,6 +73,16 @@ final scenes = <String, List<Do> Function()>{
   'wild': () => [
     for (var i = 0; i < 8; i++) ...[Go(-6, -24), Go(-10, -30)],
   ],
+  // Out of the lab, through its gate and the town, with one behind you.
+  'wildTown': () => [
+    Go(28, 0),
+    Go(22.3, 8.2, run: true),
+    Go(13, 13.4, run: true),
+    Go(2, 14.6),
+    Rest(1),
+    Go(12, 13.4),
+    Rest(1),
+  ],
   // Up the track to the very end of what there is.
   'wildRoad': () => [
     Go(-2, -26, run: true),
@@ -261,8 +271,8 @@ void main() {
         ..team.put('ball', 5)
         ..team.put('potion', 2)
         ..goTo('town', 'lab_door_out')
-        ..you.x = -1
-        ..you.z = -16;
+        ..you.x = scene.startsWith('wildTown') ? 28 : -1
+        ..you.z = scene.startsWith('wildTown') ? -6 : -16;
       // (With another behind you: wild-fireCat-burningPanther.)
       if (scene.split('-').elementAtOrNull(2) case final k?) {
         final you = view.world.you;

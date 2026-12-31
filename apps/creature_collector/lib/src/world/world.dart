@@ -254,7 +254,7 @@ class World with Asks {
     regarding = null;
     if (_acts.isNotEmpty) {
       you.speed = 0;
-      follower?.advance(dt, _lead);
+      follower?.advance(dt, _lead, facing: you.facing, place: place);
       final r = _who('rival');
       rivalsOwn?.advance(dt, (x: r.x, y: r.y, z: r.z, speed: r.speed));
       if (_acts.first(dt)) _acts.removeAt(0);
@@ -270,9 +270,19 @@ class World with Asks {
     _apart();
     final dx = you.x - x, dz = you.z - z;
     if (follower case final f?) {
-      f.advance(dt, _lead);
+      f.advance(dt, _lead, facing: you.facing, place: place);
       if (!f.hidden && dt > 0) {
         f.aside(you.x, you.z, you.facing, dt);
+        // (Nor through the others.)
+        for (final p in people) {
+          if (p.place != place.id) continue;
+          final dx = f.x - p.x, dz = f.z - p.z, room = f.wide / 2 + 0.25;
+          final d = math.sqrt(dx * dx + dz * dz);
+          if (d > room || d < 1e-6) continue;
+          f
+            ..x = p.x + dx / d * room
+            ..z = p.z + dz / d * room;
+        }
         final r = math.min(0.5, f.wide / 2);
         final (x, z) = place.solids.pushOut(f.x, f.z, r, f.y + 0.3, f.y + 1);
         f
@@ -397,6 +407,7 @@ class World with Asks {
     final x = you.x, z = you.z;
     you.speed = 0;
     _do(() => _watched = r);
+    _acts.add((dt) => r.turnTo(x, z, dt));
     _say([rivalStops.first]);
     _acts
       ..add((dt) => r.goTo(r.x, 1.1, dt, walks, lab))

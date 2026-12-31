@@ -237,7 +237,9 @@ class WorldView {
         continue;
       }
       f
-        ..behind = math.max(Follower.near, 0.6 + m.ahead)
+        ..behind = math.max(Follower.near, 0.5 + 1.25 * m.ahead)
+        ..ahead = m.ahead
+        ..eye = (camera.position.x, camera.position.z)
         ..wide = m.size[0].toDouble()
         ..long = m.size[2].toDouble();
       // At the gait that suits its hurry.
@@ -451,13 +453,23 @@ class WorldView {
   /// The camera is to come round behind you.
   bool comeRound = false;
 
+  /// How much the picture goes over to a big one at your side.
+  Vector3? get _lean {
+    final f = world.follower;
+    if (f == null || f.hidden || !f.beside || !_shown!.outdoor) return null;
+    final by = 0.4 * ((f.wide - 0.4) / 0.8).clamp(0.0, 1.0);
+    return Vector3((f.x - world.you.x) * by, 0, (f.z - world.you.z) * by);
+  }
+
   /// How much further off the camera is for the one that follows you.
   double get _big {
     final f = world.follower;
     if (f == null || _monsters[f.kind] == null) return 0;
     // (So that it is in the picture, whole, behind you.)
     if (!_shown!.outdoor) return f.hidden ? 0 : 0.5;
-    return math.max(1, f.behind + f.long / 2 - 1.5);
+    // (As far as the picture is narrow, but not so far that you are small.)
+    final wide = (f.apart + f.wide / 2) / (0.52 * aspect) + f.back - 3.4;
+    return math.max(f.back + f.long / 2 - 0.6, wide).clamp(0.6, 3.4);
   }
 
   /// Close up on the one you are asked about, above the words.
@@ -492,6 +504,7 @@ class WorldView {
       dragY: _dragY,
       big: _big,
       round: comeRound,
+      lean: _lean,
       other: other != null
           ? Vector3(other.x, other.y + WalkCamera.aim, other.z)
           : thing != null

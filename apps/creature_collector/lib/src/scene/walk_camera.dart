@@ -40,7 +40,7 @@ class WalkCamera {
   double yaw = 0, pitch = tilt;
   double _back = 3.4, _far = 1, _lift = 0, _over = 0, _level = 0;
   double _sinceLook = 99;
-  Vector3 _mid = Vector3.zero();
+  Vector3 _mid = Vector3.zero(), _leans = Vector3.zero();
 
   /// How far it is from you now, metres.
   double get distance => _back * _far;
@@ -63,6 +63,7 @@ class WalkCamera {
     _back = _usual(big);
     _sinceLook = 99;
     _over = _lift = 0;
+    _leans = Vector3.zero();
     _level = at.y;
     _mid = at + Vector3(0, aim, 0);
     var best = -1.0, pick = 0.0;
@@ -94,7 +95,7 @@ class WalkCamera {
   /// a finger was dragged; [big]: how much further off for the one that
   /// follows you, [other]: whom you listen to or what
   /// you look at (its middle); [round]: it is to come behind you, whichever
-  /// way you go.
+  /// way you go; [lean]: how far beside you it looks.
   void follow(
     double dt,
     Vector3 at,
@@ -107,6 +108,7 @@ class WalkCamera {
     double big = 0,
     Vector3? other,
     bool round = false,
+    Vector3? lean,
   }) {
     double ease(double rate) => 1 - math.exp(-rate * dt);
     _sinceLook = lookX != 0 || lookY != 0 || dragX != 0 || dragY != 0
@@ -142,6 +144,9 @@ class WalkCamera {
         yaw + math.sin(off) * comesRound * math.min(1.2, speed / 3) * dt,
       );
     }
+    // (Slowly: it is not to swing with every step beside you.)
+    _leans += ((lean ?? Vector3.zero()) - _leans) * ease(1.5);
+    mid += _leans;
     _back += (back - _back) * ease(3);
     _over += ((big * 0.13).clamp(0.0, 0.25) - _over) * ease(3);
     _mid = dt == 0 ? mid : _mid + (mid - _mid) * ease(other == null ? 16 : 4);

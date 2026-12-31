@@ -48,7 +48,8 @@ speaks.
    you and the house; a stick held through the door keeps you going the same
    way until it is round behind you. The stick all the way runs. A wall in the
    way brings it in; nothing is left out of the picture for it but the grass
-   right before it. Who speaks, or what you look at, is seen over your shoulder.
+   right before it. The one that follows is at your side (`Follower.beside`),
+   and the camera stands further off for a big one. Who speaks, or what you look at, is seen over your shoulder.
 
 Later, not now: other Wardens, the gym, shop, healing, storage, journal,
 saving, a start menu (potions and the team's order outside a fight).
