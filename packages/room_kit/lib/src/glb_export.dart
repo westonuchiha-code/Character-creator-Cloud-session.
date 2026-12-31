@@ -366,7 +366,7 @@ Uint8List exportRoomModelGlb(
     // material darkens it.)
     final baked =
         bake ||
-        (p.material != 'backdrop' &&
+        (!isBackdropMaterial(p.material) &&
             p.material != 'puddle' &&
             p.material != haloMaterial &&
             p.material != wetShineMaterial &&
@@ -704,7 +704,7 @@ Uint8List exportRoomModelGlb(
     if (p.layer != 0) extras = {...extras, 'layer': p.layer};
     // (A far backdrop: its rows drawn far to near where they overlap, as
     // the Creator draws them. engine3d's loader reads it: Node.sortGroup.)
-    if (p.material == 'backdrop') {
+    if (isBackdropMaterial(p.material)) {
       extras = {...extras, 'sortGroup': roomBackdropSortGroup};
     }
     if (extras['materials']
@@ -821,9 +821,11 @@ Uint8List exportRoomModelGlb(
     sizes[key] = [f.size, f.size];
     images.add(image(key, px, f.size, f.size));
   }
+  // (The ground just past an area's edge is the floor's picture.)
+  const pastEdge = 'backdrop:ground';
   final texNames = [
     for (final n in names)
-      if (n.contains(':') && itemMaterialOf(n) == null) n,
+      if (n.contains(':') && itemMaterialOf(n) == null && n != pastEdge) n,
   ];
   // (Each picture once: a texture's 'tex:', 'glow:' and 'dim:' materials
   // share its picture, named 'tex:<id>'; a ground's by its own name.)
@@ -889,6 +891,7 @@ Uint8List exportRoomModelGlb(
       };
     }
     var tex = ['floor', 'walls', 'ceiling'].indexOf(name);
+    if (name == pastEdge) tex = 0;
     if (texNames.contains(name)) tex = 3 + pictures.indexOf(pictureOf(name));
     final dim = name == 'dim' || name.startsWith('dim:');
     return {
@@ -944,7 +947,7 @@ Uint8List exportRoomModelGlb(
       // nothing.)
       // (The sky's clouds: its colours as they are, no fog on them.)
       // (The far backdrop too: its haze is in its colours.)
-      if (name == skyMaterial || name == 'backdrop')
+      if (name == skyMaterial || isBackdropMaterial(name))
         'extras': {'fogged': false},
       if (name == haloMaterial ||
           name == wetShineMaterial ||
