@@ -243,6 +243,8 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
   );
   return [
     row,
+    // (Which moves it does not suit: EXPORTS.md, Fit markers.)
+    ?garmentFitRow(worn, ctx.d.sex.name),
     if (slot == PartSlot.underpants || slot == PartSlot.bra)
       NoteRow('Shown without the clothes over it. They stay on.'),
     if (slot == PartSlot.socks)

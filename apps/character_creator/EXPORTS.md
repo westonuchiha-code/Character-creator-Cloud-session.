@@ -10573,6 +10573,58 @@ type id) and `says`. No block: everything carried suits the body. A game
 that hands guns out itself reads the gun's own file: `extras.gun.bodies`.
 Checked by `apps/character_creator/test/gun_moves_test.dart`.
 
+### Clothes (which moves a garment does not suit): `fitMarkers.clothes`
+
+A character's .glb, non-anime or anime, when something it wears does not
+suit every move. Nothing is refused: every clip is there. **A character in
+a garment with a `notCompatibleWith` list should be one that never does
+those moves.**
+
+```json
+"clothes": {
+  "profile": "clothes", "version": "fit-profile/1", "blocks": false,
+  "marker": "red", "cutoffs": {"yellowClipMm": 25, "redClipMm": 60},
+  "garments": {"bottom": {
+    "id": "low_skirt_full", "name": "Long full skirt",
+    "label": "longSkirt", "marker": "red",
+    "notCompatibleWith": ["kick", "kickFront", "..."],
+    "clips": {"kickFront": {"marker": "red", "conflicts": [
+      {"code": "legThroughCloth", "level": "red", "part": "bottom",
+       "mm": 243, "says": "Long full skirt: a leg shows 243 mm through the cloth"}]}}
+  }}
+}
+```
+
+- `garments`: by slot (`top`, `bottom`, `head`, `face`, `shoes`, `waist`...),
+  only those with something to say.
+- `label`: `longSkirt` or `longCoat`, on every garment that hangs that long
+  (no long coat is made now); left out on any other.
+- `notCompatibleWith`: every move (its clip's name) that clearly looks bad
+  in it (red), **of all the moves there are, also those not in this file**.
+- `clips`: the clips in this file that are not green, with why. Codes:
+  `armInTrunk`, `armInHead`, `armInLeg`, `legInLeg`, `handInHand` (a full
+  sleeve or a wide leg going into what is beside it), `sleeveInHead`,
+  `armInWorn` (an arm in the hat or glasses), `hairInBody` (the hat in the
+  body or an arm), `hemInLeg` (a top's hem and a thigh), `bagInLeg`,
+  `bagInBody`, `wornUnderFloor` and `underFloor` (lying down in it), and for
+  a skirt `legThroughCloth` and `clothOffFloor` as in Cloth markers, with
+  those cut-offs.
+- Each garment is measured by itself on the usual body against the same body
+  without it, so a move that touches anyway is not blamed on the clothes.
+  `clothMarkers` and `moves` say how **this** character with all it wears
+  comes out; `clothes` says which garment it is and what it is not for.
+- Measured so far: the clothes made on 2026-12-31 and every long skirt. An
+  older short garment without a block has not been measured.
+
+In the creators the same words stand under the garment when it is worn. The
+numbers are `packages/character_kit/lib/src/facet/clothes_fit_table.dart`,
+written by `apps/character_creator/tool/garment_fit_test.dart` (its header
+says how): a new garment is measured there. Tests:
+`packages/character_kit/test/long_garment_test.dart` (measures how far down
+the legs every skirt, top and cape hangs, and fails if a long one has no
+label) and `apps/character_creator/test/clothes_fit_export_test.dart` (read
+back from the files).
+
 ### Racing (driving): `fitMarkers.racing`
 
 Which character sizes look right in which cars. Only what a player sees

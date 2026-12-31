@@ -48,9 +48,14 @@ void hangArms(Node figure, num degrees) {
 ///
 /// [hands]: the hand shape it has on each side (`L`, `R`; the straight
 /// one otherwise), so a fist laid on the chest is measured as a fist.
+///
+/// [worn]: with its hat, glasses, bag and bangles too, a mesh each
+/// (`skin:hair ...` on the head, `skin:gear ...` elsewhere), to measure
+/// them (the moves themselves are made round the body alone).
 Character realisticRig(
   RealisticBody body, {
   Map<String, String> hands = const {},
+  bool worn = false,
 }) {
   final at = facetBindJoints(body.spec);
   final root = Node(name: 'actor');
@@ -79,45 +84,46 @@ Character realisticRig(
       Matrix4.translation(realisticBendAt(body.spec, b))
         ..multiply(realisticBendInverse(body.spec, b)),
   ];
-  final bent = realisticBentSkin(skin.joints, skin.weights);
-  final pos = Float32List(skin.pos.length);
-  final nor = Float32List(skin.nor.length);
-  for (var v = 0; v < pos.length ~/ 3; v++) {
-    final p = Vector3(
-      skin.pos[v * 3],
-      skin.pos[v * 3 + 1],
-      skin.pos[v * 3 + 2],
-    );
-    final n = Vector3(
-      skin.nor[v * 3],
-      skin.nor[v * 3 + 1],
-      skin.nor[v * 3 + 2],
-    );
-    final q = Vector3.zero(), m = Vector3.zero();
-    for (var k = v * 4; k < v * 4 + 4; k++) {
-      final w = bent.weights[k];
-      if (w == 0) continue;
-      final turn = down[bent.joints[k]];
-      q.add(turn.transformed3(p.clone()) * w);
-      m.add(turn.rotated3(n.clone()) * w);
+  final bones = [
+    for (final j in facetJoints) joints[j]!,
+    ...addRealisticBends(joints),
+  ];
+  Node bound(String name, RealisticSkin skin) {
+    final bent = realisticBentSkin(skin.joints, skin.weights);
+    final pos = Float32List(skin.pos.length);
+    final nor = Float32List(skin.nor.length);
+    for (var v = 0; v < pos.length ~/ 3; v++) {
+      final p = Vector3(
+        skin.pos[v * 3],
+        skin.pos[v * 3 + 1],
+        skin.pos[v * 3 + 2],
+      );
+      final n = Vector3(
+        skin.nor[v * 3],
+        skin.nor[v * 3 + 1],
+        skin.nor[v * 3 + 2],
+      );
+      final q = Vector3.zero(), m = Vector3.zero();
+      for (var k = v * 4; k < v * 4 + 4; k++) {
+        final w = bent.weights[k];
+        if (w == 0) continue;
+        final turn = down[bent.joints[k]];
+        q.add(turn.transformed3(p.clone()) * w);
+        m.add(turn.rotated3(n.clone()) * w);
+      }
+      m.normalize();
+      pos.setAll(v * 3, [q.x, q.y, q.z]);
+      nor.setAll(v * 3, [m.x, m.y, m.z]);
     }
-    m.normalize();
-    pos.setAll(v * 3, [q.x, q.y, q.z]);
-    nor.setAll(v * 3, [m.x, m.y, m.z]);
-  }
-  final mesh = Mesh(
-    positions: pos,
-    normals: nor,
-    uvs: skin.uv,
-    indices: skin.idx,
-  );
-  root.add(
-    Node(name: 'skin:body', mesh: mesh)
+    final mesh = Mesh(
+      positions: pos,
+      normals: nor,
+      uvs: skin.uv,
+      indices: skin.idx,
+    );
+    return Node(name: name, mesh: mesh)
       ..skin = Skin(
-        joints: [
-          for (final j in facetJoints) joints[j]!,
-          ...addRealisticBends(joints),
-        ],
+        joints: bones,
         inverseBind: [
           for (final j in facetJoints) Matrix4.translation(-at[j]!),
           for (final b in legBends)
@@ -126,8 +132,25 @@ Character realisticRig(
         jointIndices: bent.joints,
         weights: bent.weights,
         mesh: mesh,
-      ),
-  );
+      );
+  }
+
+  root.add(bound('skin:body', skin));
+  if (worn) {
+    for (final p in body.headgear) {
+      final gear = p.page == RPage.gear;
+      root.add(
+        bound('skin:${gear ? 'gear' : 'hair'} ${p.name}', (
+          pos: Float32List.fromList(p.pos),
+          nor: Float32List.fromList(p.nor),
+          uv: Float32List.fromList(p.uv),
+          idx: Uint32List.fromList(p.idx),
+          joints: Uint16List.fromList(p.joints),
+          weights: Float32List.fromList(p.weights),
+        )),
+      );
+    }
+  }
   final rig = Character(
     'human',
     root,

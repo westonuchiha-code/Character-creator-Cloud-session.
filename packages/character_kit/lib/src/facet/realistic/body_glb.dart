@@ -18,6 +18,7 @@ import 'package:image/image.dart' as img;
 import '../attach_points.dart';
 import '../body.dart' show facetBindJoints;
 import '../cloth.dart' show legBends;
+import '../clothes_fit_markers.dart' show clothesFitExtras, clothesFitProfile;
 import '../energy_anchors.dart' show facetCarriedNodes;
 import '../face_sets.dart';
 import '../glb_design.dart' show glbJson;
@@ -1183,9 +1184,18 @@ RealisticBodyExport exportRealisticBody(
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
-      // (What the body is meant for: EXPORTS.md, Fit markers.)
-      if (bodyUseExtras(design.toJson()) case final use?)
-        'fitMarkers': {bodyUseProfile: use},
+      // (What the body is meant for, and which moves its clothes do not
+      // suit: EXPORTS.md, Fit markers.)
+      if ({
+            bodyUseProfile: ?bodyUseExtras(design.toJson()),
+            clothesFitProfile: ?clothesFitExtras(
+              design.wear?.parts.values ?? const [],
+              design.sex.name,
+              [for (final c in clips) c.name],
+            ),
+          }
+          case final Map<String, Object?> fits when fits.isNotEmpty)
+        'fitMarkers': fits,
       'legBends': {
         ...facetBendExtras,
         'keyed': [

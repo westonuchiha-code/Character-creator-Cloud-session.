@@ -534,6 +534,15 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   (something small), red (a leg clearly shows), so a game can pick
   another move for that outfit or use it anyway (EXPORTS.md, Cloth
   markers). The non-anime people's skirts and dresses say it too.
+- **Long skirt and long coat labels, and the moves a garment is not for**:
+  pick a long skirt and the words LONG SKIRT stand under it, with every move
+  it is not compatible with by name. Put it only on a character that never
+  does those moves. Other clothes that don't suit some moves say so in the
+  same place: a satchel when lying down, a tall hat with a hand on the
+  head, a big puffer when swimming. "Clips a little" means something small.
+  Nothing is refused, and the exported .glb says the same (EXPORTS.md, Fit
+  markers: Clothes). Any long skirt or long coat made later has to have the
+  label too. Both the non-anime and the anime characters have it.
 - **Shoe markers**: every shoe can be worn on every body, but the
   thickest legs over the smallest feet can be wider than a shoe's collar
   (the high-tops, for one). A shoe's collar bends with the leg in it, so a
