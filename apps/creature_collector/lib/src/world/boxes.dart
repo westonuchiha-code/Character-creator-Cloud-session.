@@ -72,6 +72,14 @@ class Listing extends Choosing {
   final String Function(int) tells;
 }
 
+/// A page of the journal: one [kind] ([whole]: all that is known of it).
+class Reading extends Box {
+  Reading(this.kind, {required this.whole, required this.then});
+  final String kind;
+  final bool whole;
+  final void Function() then;
+}
+
 /// How many: up and down, 1 to [most] and round again.
 class Counting extends Box {
   Counting(this.question, this.most, this.then, {this.back});
@@ -205,6 +213,8 @@ mixin Asks {
         } else if (w.back && b.back != null) {
           _shut(b, b.back);
         }
+      case Reading():
+        if (w.use || w.back) _shut(b, b.then);
       case Counting():
         if (w.up) b.move(1);
         if (w.down) b.move(-1);

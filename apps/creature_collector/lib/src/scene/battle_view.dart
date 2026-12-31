@@ -495,10 +495,32 @@ class BattleView {
     fogFar: 400,
   );
   MonsterView? _shown;
+  MonsterView? get pictured => _shown;
   double _roundFor = 0;
 
   /// How black the picture is on the way there.
   double shade = 0;
+
+  /// One [kind] by itself, for the journal, in what [boxes] leave free.
+  void portrait(String kind) {
+    final v = _monsters[(Side.mine, kind)]!;
+    _bare(v, v);
+    v.cling(_effects);
+    _lookAt(v);
+  }
+
+  void endPortrait() {
+    _shown?.letGo();
+    _of.clear();
+    _leaveBare();
+  }
+
+  void advancePortrait(double dt) {
+    _roundFor += dt;
+    _shown!.advance(dt);
+    _effects.advance(dt, camera);
+    _lookAt(_shown!);
+  }
 
   void _bare(MonsterView old, MonsterView next) {
     for (final v in _of.values) {
@@ -544,13 +566,14 @@ class BattleView {
     final deep = (long * math.cos(turn) + wide * math.sin(turn)) / 2;
     const fov = 40.0, tilt = 0.14;
     final t = math.tan(fov * math.pi / 360);
-    // (What the box leaves free of the height, from the top.)
-    var free = 1.0;
+    // (What the boxes leave free of the height.)
+    var top = 0.0, bottom = 1.0;
     for (final b in _boxes) {
-      if (b.bottom > 0.9 && b.right - b.left > 0.6) {
-        free = math.min(free, b.top);
-      }
+      if (b.right - b.left < 0.6) continue;
+      if (b.bottom > 0.9) bottom = math.min(bottom, b.top);
+      if (b.top < 0.1) top = math.max(top, b.bottom);
     }
+    final free = bottom - top;
     final far =
         deep * 0.6 +
         math.max(
@@ -570,7 +593,7 @@ class BattleView {
           )
       ..yaw = turn
       // (Its middle in the middle of the free part.)
-      ..pitch = -math.asin(tilt) - math.atan(t * (1 - free))
+      ..pitch = -math.asin(tilt) - math.atan(t * (1 - top - bottom))
       ..fov = fov;
   }
 

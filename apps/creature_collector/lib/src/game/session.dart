@@ -30,8 +30,17 @@ class Session {
   /// The fight going on (null: none).
   BattlePlay? battle;
 
-  Scene get scene => battle?.view.scene ?? view.scene;
-  Camera get camera => battle?.view.camera ?? view.camera;
+  Scene get scene =>
+      battle?.view.scene ?? (_open == null ? view.scene : arena!.scene);
+  Camera get camera =>
+      battle?.view.camera ?? (_open == null ? view.camera : arena!.camera);
+
+  /// The page of the journal that is open (null: none).
+  Reading? _open;
+
+  /// How the hour colors the picture: not what is on a screen of its own.
+  (double, double, double) get tint =>
+      _open != null || (battle?.view.alone ?? false) ? (1, 1, 1) : view.tint;
 
   double get black =>
       battle == null ? world.black : math.max(battle!.black, _gone);
@@ -40,10 +49,32 @@ class Session {
   double _gone = 0;
 
   /// The picture's shape, wide over high.
-  void shape(Size size, List<Part> Function() boxes) {
+  /// ([pages]: what the boxes of the journal cover.)
+  void shape(
+    Size size,
+    List<Part> Function() boxes, [
+    List<Part> Function()? pages,
+  ]) {
     view.aspect = size.width / size.height;
     _boxes = boxes;
     battle?.view.frame(view.aspect, boxes());
+    _pages = pages ?? _pages;
+    if (_open != null) arena!.frame(view.aspect, _pages());
+  }
+
+  List<Part> Function() _pages = () => const [];
+
+  /// Another page, or none.
+  void _turnTo(Reading? page) {
+    final a = arena;
+    if (identical(page, _open) || a == null) return;
+    if (_open != null) a.endPortrait();
+    if (page != null) {
+      a
+        ..frame(view.aspect, _pages())
+        ..portrait(page.kind);
+    }
+    _open = page;
   }
 
   List<Part> Function() _boxes = () => const [];
@@ -166,6 +197,11 @@ class Session {
     final was = world.you;
     world.advance(dt, wish);
     if (world.fight case final f?) _fight(f);
+    _turnTo(switch (world.box) {
+      final Reading r => r,
+      _ => null,
+    });
+    if (_open != null) arena!.advancePortrait(dt);
     view
       ..looks(a.lookX, a.lookY, a.dragX, a.dragY)
       ..comeRound = _kept != null

@@ -164,8 +164,9 @@ const items = <String, Item>{
 };
 
 /// Money as it is written: '$3,000'.
-String dollars(int n) =>
-    '\$${'$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',')}';
+String dollars(int n) => '\$${commas(n)}';
+String commas(int n) =>
+    '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
 
 class Team {
   /// Six with you; more go to storage.

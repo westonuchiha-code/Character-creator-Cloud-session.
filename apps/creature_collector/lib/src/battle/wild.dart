@@ -8,7 +8,10 @@ import 'monsters.dart';
 
 /// One area's list. Another area is another row in [areas].
 class Area {
-  const Area({required this.often, required this.lives});
+  const Area({required this.name, required this.often, required this.lives});
+
+  /// As the journal has it.
+  final String name;
 
   /// Of 256 steps in its tall grass, how many bring something out.
   final int often;
@@ -37,6 +40,7 @@ class Area {
 const areas = <String, Area>{
   // (Stand-ins: the three partners, until there are others.)
   'town': Area(
+    name: 'tall grass, first town',
     often: 25,
     lives: [
       ('poisonMushroom', 3), ('fireCat', 3), ('waterCrab', 3), //

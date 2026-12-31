@@ -147,7 +147,7 @@ class PlayPageState extends State<PlayPage> {
     } else if (s.asked case final Spelling b when _tapped != null) {
       b.chosen = _tapped!;
       asked = asked.merge(const Asked(use: true));
-    } else if (_next && s.asked is Saying) {
+    } else if (_next && (s.asked is Saying || s.asked is Reading)) {
       asked = asked.merge(const Asked(use: true));
     }
     if (_dragged != Offset.zero) {
@@ -156,10 +156,10 @@ class PlayPageState extends State<PlayPage> {
     }
     _tapped = null;
     _next = false;
-    final before = s.battle;
+    final before = s.scene;
     s.advance(dt, asked);
     // (Another scene to draw.)
-    if (!identical(before, s.battle)) setState(() {});
+    if (!identical(before, s.scene)) setState(() {});
     _tick.value++;
   }
 
@@ -205,7 +205,11 @@ class PlayPageState extends State<PlayPage> {
                 ? 0.0
                 : TouchControls.bandOf(box.biggest);
             final picture = Size(box.maxWidth, box.maxHeight - band);
-            s.shape(picture, () => Hud.battleBoxes(_hud, picture, ratio));
+            s.shape(
+              picture,
+              () => Hud.battleBoxes(_hud, picture, ratio),
+              () => Hud.pageBoxes(_hud, picture, ratio),
+            );
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -217,7 +221,7 @@ class PlayPageState extends State<PlayPage> {
                       ValueListenableBuilder(
                         valueListenable: _tick,
                         builder: (_, _, child) => ColorFiltered(
-                          colorFilter: tinted(s.view.tint),
+                          colorFilter: tinted(s.tint),
                           child: child,
                         ),
                         child: Viewport3D(

@@ -11,6 +11,8 @@ class Kind {
   const Kind(
     this.name,
     this.elements, {
+    required this.height,
+    required this.weight,
     required this.hp,
     required this.attack,
     required this.defence,
@@ -26,6 +28,10 @@ class Kind {
   /// Working names: the owner names them later.
   final String name;
   final List<Element> elements;
+
+  /// Inches (as its model stands) and pounds (a working number).
+  final int height, weight;
+  String get tall => '${height ~/ 12}\'${height % 12}"';
 
   /// What its numbers grow from.
   final int hp, attack, defence, speed, special;
@@ -60,6 +66,8 @@ const kinds = <String, Kind>{
   'fireCat': Kind(
     'Fire Cat',
     [.fire],
+    height: 14,
+    weight: 6,
     hp: 40,
     attack: 53,
     defence: 43,
@@ -80,6 +88,8 @@ const kinds = <String, Kind>{
   'waterCrab': Kind(
     'Water Crab',
     [.water],
+    height: 7,
+    weight: 5,
     hp: 45,
     attack: 49,
     defence: 63,
@@ -102,6 +112,8 @@ const kinds = <String, Kind>{
   'poisonMushroom': Kind(
     'Poison Mushroom',
     [.grass, .poison],
+    height: 23,
+    weight: 22,
     hp: 46,
     attack: 62,
     defence: 54,
@@ -125,6 +137,8 @@ const kinds = <String, Kind>{
   'burningPanther': Kind(
     'Burning Panther',
     [.fire],
+    height: 63,
+    weight: 700,
     hp: 60,
     attack: 72,
     defence: 58,
@@ -145,6 +159,8 @@ const kinds = <String, Kind>{
   'giantCrab': Kind(
     'Giant Armored Crab',
     [.water],
+    height: 103,
+    weight: 3900,
     hp: 62,
     attack: 66,
     defence: 82,
@@ -166,6 +182,8 @@ const kinds = <String, Kind>{
   'thornyGiant': Kind(
     'Thorny Giant',
     [.grass, .poison],
+    height: 147,
+    weight: 5200,
     hp: 64,
     attack: 80,
     defence: 70,

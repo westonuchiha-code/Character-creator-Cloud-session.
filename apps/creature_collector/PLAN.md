@@ -67,6 +67,13 @@ speaks.
    one piece (`Hud._list`). Not in: what restores a move's uses (how much is not
    settled).
 
+12. The journal. **Done**, but not in the menu yet: as in the old game it is
+   given to you for bringing back the parcel, and there is no second town.
+   `Story.journal` puts it there; what you have seen and caught is kept from
+   the start (`battle/journal.dart`). A page shows the monster by itself on the
+   screen it changes on (`BattleView.portrait`). Heights are the models' own;
+   weights are working numbers. Where one lives comes from `areas`.
+
 Later, not now: other Wardens, the gym, shop, healing, storage, the team's
 order outside a fight.
 

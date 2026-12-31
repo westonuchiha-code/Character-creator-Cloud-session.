@@ -19,6 +19,7 @@ import 'package:engine3d/gpu.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:creature_collector/src/world/boxes.dart' show Wish;
 import 'package:creature_collector/src/world/saved.dart';
 
 import '../test/support/files.dart';
@@ -87,6 +88,29 @@ final scenes = <String, List<Do> Function()>{
     Pick('Yes'),
     Read(),
     Rest(1),
+    Pick('Close'),
+    Rest(1),
+  ],
+  // The journal: some had, one only seen, one not even that.
+  'journal': () => [
+    Go(-15, 13.7),
+    OpenMenu(),
+    Rest(1),
+    Pick('Journal'),
+    Rest(1),
+    for (final k in const [
+      '1  Fire Cat',
+      '2  Burning Panther',
+      '3  Water Crab',
+      '4  Giant Armored Crab',
+      '5  Poison Mushroom',
+      '6  Thorny Giant',
+    ]) ...[
+      Pick(k),
+      Rest(2.2),
+      Then((w) => w.advance(0.01, const Wish(use: true))),
+    ],
+    Rest(0.5),
     Pick('Close'),
     Rest(1),
   ],
@@ -279,7 +303,10 @@ void main() {
     view.world.clock.set(hour, 0);
     final s = Session(
       view,
-      scene.startsWith('rival') || scene.startsWith('wild') || scene == 'warden'
+      scene.startsWith('rival') ||
+              scene.startsWith('wild') ||
+              scene == 'warden' ||
+              scene == 'journal'
           ? await BattleView.load(exported, partners)
           : null,
     );
@@ -311,7 +338,7 @@ void main() {
     }
     if (scene != 'bedroom') view.world.story.clockSet = true;
     if (scene == 'names') view.world.begin();
-    if (scene == 'save' || scene == 'bag') {
+    if (scene == 'save' || scene == 'bag' || scene == 'journal') {
       view.world
         ..story.you = 'Nico'
         ..story.momCalled = true
@@ -324,6 +351,15 @@ void main() {
         ..you.z = 14
         ..follower!.through(view.world.you)
         ..played = 2540;
+      if (scene == 'journal') {
+        view.world
+          ..story.journal = true
+          ..journal.got('burningPanther')
+          ..journal.got('waterCrab')
+          ..journal.got('thornyGiant')
+          ..journal.got('giantCrab')
+          ..journal.saw('poisonMushroom');
+      }
       if (scene == 'bag') {
         view.world.team
           ..mine.add(Monster('waterCrab', 7)..status = Status.poisoned)
@@ -429,7 +465,11 @@ void main() {
         ..goTo('home_downstairs', 'start_1');
     }
     final seen = ui.Size(size.width, tall);
-    s.shape(seen, () => Hud.battleBoxes(hud, seen, ratio));
+    s.shape(
+      seen,
+      () => Hud.battleBoxes(hud, seen, ratio),
+      () => Hud.pageBoxes(hud, seen, ratio),
+    );
     Directory(out).createSync(recursive: true);
     final raw = File('$out/film.rgba').openSync(mode: FileMode.write);
     final wanted = {
@@ -466,7 +506,7 @@ void main() {
         ..drawImage(
           bare,
           ui.Offset.zero,
-          ui.Paint()..colorFilter = tinted(view.tint),
+          ui.Paint()..colorFilter = tinted(s.tint),
         );
       c.scale(ratio);
       final picture = ui.Size(size.width, tall);

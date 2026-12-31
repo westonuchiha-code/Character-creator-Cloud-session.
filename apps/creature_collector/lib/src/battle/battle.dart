@@ -192,7 +192,11 @@ class Battle {
   }) : _r = Random(seed),
        _f = {Side.mine: _Fighter(mine), Side.theirs: _Fighter(theirs)} {
     _faced.add(mine);
+    met.add(theirs.kindId);
   }
+
+  /// The kinds of theirs that have come out.
+  final met = <String>{};
 
   /// Whoever of yours has faced the one they have out.
   final _faced = <Monster>{};
@@ -234,6 +238,7 @@ class Battle {
     }
     out.add(Sent(Side.theirs, monster(Side.theirs), next!));
     _f[Side.theirs] = _Fighter(next!);
+    met.add(monster(Side.theirs).kindId);
     _faced
       ..clear()
       ..add(monster(Side.mine));

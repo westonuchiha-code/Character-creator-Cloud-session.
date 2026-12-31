@@ -5,6 +5,7 @@ library;
 import 'dart:math' as math;
 
 import '../battle/battle.dart';
+import '../battle/journal.dart';
 import '../battle/monsters.dart';
 import '../battle/team.dart';
 import '../battle/wild.dart';
@@ -53,6 +54,7 @@ class World with Asks {
     played = 0;
     story = Story();
     team = Team();
+    journal = Journal();
     follower = rivalsOwn = null;
     people.clear();
     _stand('home_bedroom', 'start_0');
@@ -78,6 +80,16 @@ class World with Asks {
   /// What you have with you.
   var team = Team();
 
+  /// Which monsters you know.
+  var journal = Journal();
+
+  /// All you have are in it.
+  void _note() {
+    for (final m in [...team.mine, ...team.storage]) {
+      journal.got(m.kindId);
+    }
+  }
+
   /// The one of yours that walks behind you: the first you had.
   Monster? get _own => [...team.mine, ...team.storage].firstOrNull;
 
@@ -89,6 +101,12 @@ class World with Asks {
   Meeting? fight;
 
   void fought(Battle b) {
+    _keepOf(b);
+    b.met.forEach(journal.saw);
+    _note();
+  }
+
+  void _keepOf(Battle b) {
     final warden = fight?.warden;
     fight = null;
     black = 1;
@@ -257,6 +275,7 @@ class World with Asks {
     'clockAhead': clock.ahead.inMicroseconds,
     'story': keepStory(story),
     'team': keepTeam(team),
+    'journal': keepJournal(journal),
     'at': standing(place.id, you.x, you.y, you.z, you.facing),
     'people': {
       for (final p in people)
@@ -278,6 +297,7 @@ class World with Asks {
     clock.ahead = s.ahead;
     story = s.story;
     team = s.team;
+    journal = s.journal;
     ringing = null;
     for (final p in people) {
       final (at, beaten) = s.people[p.id] ?? (null, false);
@@ -305,21 +325,53 @@ class World with Asks {
   }
 
   /// The player's own menu.
-  static const bag = 'Bag', saves = 'Save', closes = 'Close';
+  static const notes = 'Journal', bag = 'Bag', saves = 'Save', closes = 'Close';
   Choosing? _menu;
 
   void _openMenu() {
     you.speed = 0;
     follower?.speed = 0;
-    const rows = [bag, saves, closes];
+    final rows = [if (story.journal) notes, bag, saves, closes];
     box = _menu = Choosing('What do you want to do?', rows, (i) {
       switch (rows[i]) {
+        case notes:
+          _openJournal();
         case bag:
           _openBag();
         case saves:
           _askSave();
       }
     }, back: () {});
+  }
+
+  void _openJournal([int on = 0]) {
+    final all = journal.pages;
+    box = Listing(
+      [
+        for (final k in all)
+          (
+            what:
+                '${Journal.numberOf(k)}  '
+                '${journal.seen.contains(k) ? kinds[k]!.name : '-----'}',
+            much: journal.caught.contains(k) ? 'caught' : '',
+            dull: !journal.seen.contains(k),
+          ),
+        (what: closes, much: '', dull: false),
+      ],
+      (_) => 'Seen: ${journal.seen.length}\nCaught: ${journal.caught.length}',
+      (i) {
+        if (i == all.length) return;
+        final k = all[i];
+        if (!journal.seen.contains(k)) return _openJournal(i);
+        box = Reading(
+          k,
+          whole: journal.caught.contains(k),
+          then: () => _openJournal(i),
+        );
+      },
+      chosen: on,
+      back: () {},
+    );
   }
 
   /// What is in the bag, and your money.
@@ -824,6 +876,7 @@ class World with Asks {
       ..rivals = his
       ..won = null;
     team = Team()..add(Monster(mine, 5));
+    _note();
     follower = Follower(mine, you.x, you.y, you.z, you.facing)..hidden = true;
     rivalsOwn = Follower(his, t.x, t.top, t.z, 0);
     r
@@ -883,6 +936,7 @@ class World with Asks {
     say(['You got the ${kinds[kind]!.name}!']);
     story.partner = kind;
     team.add(Monster(kind, 5));
+    _note();
     follower = Follower(kind, at.x, at.y, at.z, 0);
     _acts.add((dt) => r.turnTo(to.x, to.z, dt));
     _say(rivalPicks);

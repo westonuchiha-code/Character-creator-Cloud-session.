@@ -21,6 +21,10 @@ class Story {
   /// What was stored in the bedroom computer has been taken out.
   bool potionFound = false;
 
+  /// The professor has given you the journal. (That comes with the parcel from
+  /// the second town, which is not there yet.)
+  bool journal = false;
+
   /// Your rival has fought you: whether you won (null: not yet).
   bool? won;
 }

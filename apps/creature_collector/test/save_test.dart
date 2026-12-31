@@ -192,7 +192,9 @@ void main() {
       ..story.potionFound = true
       ..goTo('lab_inside', 'start_0')
       ..picked('waterCrab')
-      ..story.won = false;
+      ..story.won = false
+      ..story.journal = true
+      ..journal.saw('thornyGiant');
     final m = w.team.mine.single;
     // (Fought for: grown, a move learnt for another, worn and ill.)
     for (var i = 0; i < 12; i++) {
@@ -226,6 +228,9 @@ void main() {
     run(w, [Go(-23, 18.9), Go(-23, 14)]);
     w = await reopened(w);
     expect(w.team.storage, hasLength(3));
+    expect(w.story.journal, true);
+    expect(w.journal.seen, {'waterCrab', 'thornyGiant'});
+    expect(w.journal.caught, {'waterCrab'});
     expect((w.people.last as Warden).beaten, true);
     // Each number, not only as it is written.
     final n = w.team.mine.first;

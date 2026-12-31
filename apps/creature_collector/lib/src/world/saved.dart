@@ -2,6 +2,7 @@
 /// a save that cannot be read changes nothing. Pure Dart.
 library;
 
+import '../battle/journal.dart';
 import '../battle/monsters.dart';
 import '../battle/moves.dart';
 import '../battle/team.dart';
@@ -49,6 +50,7 @@ Json keepStory(Story s) => {
   'rivals': s.rivals,
   'potionFound': s.potionFound,
   'won': s.won,
+  'journal': s.journal,
 };
 
 Story storyOf(Object? v) {
@@ -65,7 +67,8 @@ Story storyOf(Object? v) {
     ..partner = m['partner'] as String?
     ..rivals = m['rivals'] as String?
     ..potionFound = m['potionFound']! as bool
-    ..won = m['won'] as bool?;
+    ..won = m['won'] as bool?
+    ..journal = m['journal'] == true;
 }
 
 Json keepMonster(Monster m) => {
@@ -127,6 +130,22 @@ Monster monsterOf(Object? v) {
     ..status = status == null ? null : Status.values.byName(status);
 }
 
+Json keepJournal(Journal j) => {
+  'seen': [...j.seen],
+  'caught': [...j.caught],
+};
+
+Journal journalOf(Object? v) {
+  final m = v! as Map, j = Journal();
+  List<String> all(String k) => (m[k]! as List).cast<String>().toList();
+  j.seen.addAll(all('seen'));
+  j.caught.addAll(all('caught'));
+  if (!j.seen.every(kinds.containsKey) || !j.seen.containsAll(j.caught)) {
+    throw const FormatException('no such monster');
+  }
+  return j;
+}
+
 Json keepTeam(Team t) => {
   'mine': [for (final m in t.mine) keepMonster(m)],
   'storage': [for (final m in t.storage) keepMonster(m)],
@@ -159,6 +178,7 @@ class Saved {
     this.ahead,
     this.story,
     this.team,
+    this.journal,
     this.you,
     this.people,
     this.rivalsOwn,
@@ -184,6 +204,7 @@ class Saved {
       Duration(microseconds: m['clockAhead']! as int),
       story,
       team,
+      journalOf(m['journal']),
       you,
       {
         for (final MapEntry(key: k, value: p) in (m['people']! as Map).entries)
@@ -201,6 +222,7 @@ class Saved {
   final Duration ahead;
   final Story story;
   final Team team;
+  final Journal journal;
   final Stands you;
   final Map<String, (Stands, bool beaten)> people;
   final Stands? rivalsOwn;

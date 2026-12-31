@@ -11,8 +11,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../exports/glb.dart' show Json;
 import '../battle/battle.dart';
-import '../battle/monsters.dart' show Monster;
+import '../battle/journal.dart';
+import '../battle/monsters.dart' show Monster, kinds;
 import '../battle/moves.dart';
+import '../battle/team.dart' show commas;
 import '../scene/battle_camera.dart' show Part;
 import '../world/boxes.dart';
 import '../world/clock.dart';
@@ -154,6 +156,28 @@ class Hud {
     final (his, yours) = hud._plates(size, dot);
     return [
       for (final r in [his, yours, hud._frameOn(size, dot, 2)])
+        (
+          left: r.left / size.width,
+          top: r.top / size.height,
+          right: r.right / size.width,
+          bottom: r.bottom / size.height,
+        ),
+    ];
+  }
+
+  /// Where the journal tells of one: over the picture, and under it.
+  (Rect, Rect) _page(Size size, double dot) {
+    final under = _frameOn(size, dot);
+    return (
+      Rect.fromLTWH(under.left, 4 * dot, under.width, under.height),
+      under,
+    );
+  }
+
+  static List<Part> pageBoxes(Hud hud, Size size, double ratio) {
+    final (over, under) = hud._page(size, dotOn(size, ratio));
+    return [
+      for (final r in [over, under])
         (
           left: r.left / size.width,
           top: r.top / size.height,
@@ -309,6 +333,16 @@ class Hud {
     }
   }
 
+  /// As wide as its longest row needs (13 for the hand, 8 between).
+  double listWide(List<Entry> all, double dot) {
+    var most = 176.0;
+    for (final (:what, :much, dull: _) in all) {
+      final words = _wide(what, dot) + _wide(much, dot);
+      most = math.max(most, (words / dot).ceil() + 36.0);
+    }
+    return most * dot;
+  }
+
   /// Your monsters, or what is in the bag, above the words.
   void _list(
     Canvas c,
@@ -324,7 +358,7 @@ class Hud {
       math.max(0, chosen - most + 1),
       math.max(0, n - most),
     );
-    final high = (_line * rows + 14) * dot, wide = 176.0 * dot;
+    final high = (_line * rows + 14) * dot, wide = listWide(all, dot);
     final r = Rect.fromLTWH(
       frame.right - wide,
       frame.top - high - 2 * dot,
@@ -438,6 +472,32 @@ class Hud {
       case Listing():
         _write(c, at, dot, [(box.tells(box.chosen), _ink)], wide: room);
         _list(c, frame, dot, box.rows, box.chosen, time);
+      case Reading():
+        final k = kinds[box.kind]!, over = _page(size, dot).$1;
+        window.drawOver(c, over, dot);
+        final to = over.topLeft + Offset(10 * dot, 8 * dot);
+        final types = [for (final e in k.elements) e.label].join(', ');
+        _write(c, to, dot, [
+          ('${Journal.numberOf(box.kind)}  ${k.name}', _ink),
+        ]);
+        _write(
+          c,
+          Offset(over.right - 10 * dot - _wide(types, dot), to.dy),
+          dot,
+          [(types, _lit)],
+        );
+        final homes = Journal.homesOf(box.kind);
+        _write(c, to + Offset(0, _line * dot), dot, [
+          (
+            'Height: ${box.whole ? k.tall : '?'}   '
+                'Weight: ${box.whole ? '${commas(k.weight)} lb' : '?'}\n'
+                'Lives in: ${homes.isEmpty ? 'not known' : homes.join(', ')}',
+            _ink,
+          ),
+        ], wide: room);
+        _write(c, at, dot, [
+          (box.whole ? k.about : 'Catch one to learn more about it.', _ink),
+        ], wide: room);
       case Counting():
         _write(c, at, dot, [
           ('${box.question}\n', _ink),
