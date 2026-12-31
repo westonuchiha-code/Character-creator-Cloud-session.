@@ -66,7 +66,9 @@ void main() {
           final t = Stopwatch()..start();
           s.advance(
             1 / 60,
-            s.battle == null ? p.play(1 / 60) : f.play(s.battle!, 1 / 60),
+            s.battle == null
+                ? asPushed(p.play(1 / 60), s)
+                : f.play(s.battle!, 1 / 60),
           );
           if (s.battle != null) {
             longest = math.max(longest, t.elapsedMilliseconds);

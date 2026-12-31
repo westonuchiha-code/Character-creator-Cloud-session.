@@ -41,7 +41,14 @@ speaks.
    one of the four, names for caught ones, and changing at 16 on a screen of
    its own (`BattleView.change`, `_bareScene`). A big one follows further off and
    waits outside (`WorldView._tooTall`).
-9. The walking camera: behind you, turning with you. **Next.**
+9. The walking camera (`scene/walk_camera.dart`): behind you, coming round as
+   you run across, turned with the right stick, a finger or mouse dragged, or
+   Q and E. **Done, waiting for the owner's look.** Up is always where it
+   looks (`Session.heading`). Out of a door it stands in the street and sees
+   you and the house; a stick held through the door keeps you going the same
+   way until it is round behind you. The stick all the way runs. A wall in the
+   way brings it in; nothing is left out of the picture for it but the grass
+   right before it. Who speaks, or what you look at, is seen over your shoulder.
 
 Later, not now: other Wardens, the gym, shop, healing, storage, journal,
 saving, a start menu (potions and the team's order outside a fight).
@@ -74,8 +81,12 @@ saving, a start menu (potions and the team's order outside a fight).
   town's corner, not its middle), so they are not used. The light under the
   glow flowers ends in a straight edge. The lab's fence is over 40% of the
   town's triangles.
-- Out of doors only what the camera sees is drawn, and what stands between it
-  and you is left out (`WorldView._seen`).
+- Out of doors only what the camera sees is drawn (`WorldView._seen`); in a
+  fight what stands between it and the two is left out as well.
+- The track north ends at a bare edge at z = -70, with nothing beyond (film
+  `wildRoad`); now that the camera looks along it, it wants an end: the woods
+  closing over the track, or a gate. Between the near trees of the woods there
+  are flat dark panels.
 - No move holds a telephone to the ear, and no handset can be held: on the
   phone you stand and nod, seen from behind.
 - The professor's coat is a suit jacket in white, for good (the owner's word).

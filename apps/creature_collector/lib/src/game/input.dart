@@ -1,9 +1,10 @@
 /// What the player asks for now, from the keyboard and a controller. (The
 /// touch controls are in touch.dart.)
 ///
-/// Controller: d-pad or left stick walks, the bottom button looks, talks and
-/// picks, the right one goes back and runs. Keyboard: arrows or W A S D,
-/// Space or Enter, Shift or Backspace.
+/// Controller: d-pad or left stick walks (the stick all the way: runs), the
+/// right stick turns the camera, the bottom button looks, talks and picks, the
+/// right one goes back and runs. Keyboard: arrows or W A S D, Q and E turn the
+/// camera, Space or Enter, Shift or Backspace.
 library;
 
 import 'dart:io';
@@ -14,13 +15,30 @@ import 'package:pad_input/pad_input.dart';
 import 'android_pad.dart';
 
 class Asked {
-  const Asked({this.x = 0, this.z = 0, this.use = false, this.back = false});
+  const Asked({
+    this.x = 0,
+    this.z = 0,
+    this.use = false,
+    this.back = false,
+    this.run = false,
+    this.lookX = 0,
+    this.lookY = 0,
+    this.dragX = 0,
+    this.dragY = 0,
+  });
 
   /// Walking: to the right and to the front of the picture.
   final double x, z;
-  final bool use, back;
+  final bool use, back, run;
 
-  bool get any => x != 0 || z != 0 || use || back;
+  /// Turning the camera: the stick (right, up; at most 1), and how far a
+  /// finger or the mouse was dragged since the last time.
+  final double lookX, lookY, dragX, dragY;
+
+  /// How far a stick is pushed to run.
+  static const runsAt = 0.92;
+
+  bool get any => x != 0 || z != 0 || use || back || lookX != 0 || lookY != 0;
 
   Asked merge(Asked o) {
     final mine = x * x + z * z >= o.x * o.x + o.z * o.z;
@@ -29,6 +47,11 @@ class Asked {
       z: mine ? z : o.z,
       use: use || o.use,
       back: back || o.back,
+      run: run || o.run,
+      lookX: lookX.abs() >= o.lookX.abs() ? lookX : o.lookX,
+      lookY: lookY.abs() >= o.lookY.abs() ? lookY : o.lookY,
+      dragX: dragX + o.dragX,
+      dragY: dragY + o.dragY,
     );
   }
 }
@@ -44,6 +67,10 @@ Asked askedByPad(Set<PadButton> held, PadAxes a) {
     z: pad ? dz : -a.ly,
     use: held.contains(PadButton.south),
     back: held.contains(PadButton.east),
+    run: !pad && a.lx * a.lx + a.ly * a.ly > Asked.runsAt * Asked.runsAt,
+    // (Gently near its middle.)
+    lookX: a.rx * a.rx.abs(),
+    lookY: a.ry * a.ry.abs(),
   );
 }
 
@@ -75,6 +102,9 @@ Asked askedByKeys(Set<LogicalKeyboardKey> keys, {required bool android}) {
     back:
         keys.contains(LogicalKeyboardKey.shiftLeft) ||
         keys.contains(LogicalKeyboardKey.backspace),
+    lookX:
+        (keys.contains(LogicalKeyboardKey.keyE) ? 0.7 : 0) -
+        (keys.contains(LogicalKeyboardKey.keyQ) ? 0.7 : 0),
   );
   if (!android) return typed;
   final buttons = {

@@ -9,13 +9,15 @@ import 'package:engine3d/engine3d.dart';
 
 import '../battle/monsters.dart' show kinds, partners;
 import '../world/boxes.dart';
-import '../world/people.dart' show Follower;
+import '../world/people.dart' show Follower, Someone;
 import '../world/place.dart';
 import '../world/things.dart' show partnerSpot;
+import '../world/walker.dart';
 import '../world/world.dart';
 import 'effects_view.dart';
 import 'battle_view.dart' show Ground;
 import 'monster_view.dart';
+import 'walk_camera.dart';
 import 'person_view.dart';
 import 'shadow.dart';
 
@@ -137,18 +139,28 @@ class WorldView {
   final EffectsView _effects;
 
   final scene = Scene(sky: 0xFF07080A, fogNear: 200, fogFar: 400);
-  final camera = Camera(fov: 34, near: 0.1);
+  final camera = Camera(fov: 55, near: 0.08);
+  late final walking = WalkCamera(camera);
   Place? _shown;
 
-  /// Looked at from the front and well above, as the old game does.
-  /// Out of doors from lower and further off, so the town is seen.
-  double get pitch => ((_shown?.outdoor ?? false) ? -27 : -44) * math.pi / 180;
   double aspect = 1.15;
-  Vector3? _at;
+
+  // How the player turns the camera now.
+  double _lookX = 0, _lookY = 0, _dragX = 0, _dragY = 0;
+  void looks(double x, double y, double dragX, double dragY) {
+    _lookX = x;
+    _lookY = y;
+    _dragX += dragX;
+    _dragY += dragY;
+  }
 
   void advance(double dt) {
     final w = world, p = w.you;
-    if (!identical(w.place, _shown)) _show(w.place);
+    if (!identical(w.place, _shown)) {
+      _show(w.place);
+    } else if (!identical(w.you, _seenYou)) {
+      _behindYou();
+    }
     you
       ..stand(p.x, p.y, p.z, p.facing)
       ..advance(dt, speed: p.speed, move: w.calling ? 'listenNod' : 'idle');
@@ -158,12 +170,7 @@ class WorldView {
     _follow(dt);
     _lights();
     _clockHands();
-    _seen(camera, [
-      Vector3(p.x, p.y + 1.6, p.z),
-      Vector3(p.x, p.y + 0.4, p.z),
-      Vector3(p.x - 3, p.y + 1, p.z),
-      Vector3(p.x + 3, p.y + 1, p.z),
-    ]);
+    _seen(camera);
     _effects.advance(dt, camera);
   }
 
@@ -344,9 +351,13 @@ class WorldView {
   }
 
   /// Out of doors only what the camera can see is drawn.
-  /// ([round]: what nothing may stand before. [clear]: where no tall grass
-  /// is, nor between there and the camera.)
-  void _seen(Camera camera, List<Vector3> round, {(double, double)? clear}) {
+  /// (In a fight. [round]: what nothing may stand before. [clear]: where no
+  /// tall grass is, nor between there and the camera.)
+  void _seen(
+    Camera camera, {
+    List<Vector3> round = const [],
+    (double, double)? clear,
+  }) {
     if (!_shown!.outdoor) return;
     final up = math.tan(camera.fov * math.pi / 360), across = up * aspect;
     final cy = math.cos(camera.yaw), sy = math.sin(camera.yaw);
@@ -362,7 +373,9 @@ class WorldView {
           far < scene.fogFar + reach &&
           x.abs() < far * across + reach * math.sqrt(1 + across * across) &&
           y.abs() < far * up + reach * math.sqrt(1 + up * up) &&
-          // Nor what stands between it and you, or right beside that.
+          // Nor grass right before the camera.
+          !(piece.grass && piece.away(camera.position) < 0.5) &&
+          // Nor, in a fight, what stands between it and them.
           !(clear != null && piece.grass && piece.by(clear) < _clearing) &&
           !((piece.stands || clear != null && piece.grass) &&
               round.any((to) => piece.crosses(camera.position, to)));
@@ -384,7 +397,7 @@ class WorldView {
       air: scene,
       look: (camera) => _seen(
         camera,
-        [
+        round: [
           for (final (dx, dz) in const [(0.0, 0.0), (0.9, 0.7), (-0.9, -0.7)])
             Vector3(x + dx, y + 0.3, z + dz),
         ],
@@ -408,13 +421,43 @@ class WorldView {
     scene.root.add(node);
     _shown = p;
     _air(p);
-    _at = null;
-    if (p.extras['outdoor'] == true) return;
-    // What stands between the camera and the room is cut away.
-    for (final n in node.children.expand((n) => [n, ...n.children])) {
-      if (n.name == 'ceiling' || n.name == 'wall_front') n.visible = false;
-      if (n.name == 'stub_front') n.visible = true;
-    }
+    _behindYou();
+  }
+
+  Walker? _seenYou;
+
+  /// The camera to where you were just put.
+  void _behindYou() {
+    final you = _seenYou = world.you, p = _shown!;
+    walking.begin(
+      p.solids,
+      p.outdoor
+          ? null
+          : ((p.extras['width']! as num) / 2, (p.extras['depth']! as num) / 2),
+      Vector3(you.x, you.y, you.z),
+      you.facing,
+      big: _big,
+      // Out of a door: from the street, the house behind you.
+      before:
+          p.outdoor &&
+          p.spots.any(
+            (s) =>
+                s.name.endsWith('_out') &&
+                (s.x - you.x).abs() + (s.z - you.z).abs() < 0.5,
+          ),
+    );
+  }
+
+  /// The camera is to come round behind you.
+  bool comeRound = false;
+
+  /// How much further off the camera is for the one that follows you.
+  double get _big {
+    final f = world.follower;
+    if (f == null || _monsters[f.kind] == null) return 0;
+    // (So that it is in the picture, whole, behind you.)
+    if (!_shown!.outdoor) return f.hidden ? 0 : 0.5;
+    return math.max(1, f.behind + f.long / 2 - 1.5);
   }
 
   /// Close up on the one you are asked about, above the words.
@@ -436,45 +479,48 @@ class WorldView {
   }
 
   void _follow(double dt) {
-    final you = world.you, other = world.watched;
-    final p = (
-      x: other?.x ?? you.x,
-      y: other?.y ?? you.y,
-      z: other?.z ?? you.z,
+    final you = world.you, other = world.watched ?? _speaker;
+    final thing = other == null ? world.lookedAt : null;
+    walking.follow(
+      dt,
+      Vector3(you.x, you.y, you.z),
+      you.facing,
+      speed: you.speed,
+      lookX: _lookX,
+      lookY: _lookY,
+      dragX: _dragX,
+      dragY: _dragY,
+      big: _big,
+      round: comeRound,
+      other: other != null
+          ? Vector3(other.x, other.y + WalkCamera.aim, other.z)
+          : thing != null
+          ? Vector3(
+              thing.x,
+              ((thing.foot + thing.top) / 2).clamp(you.y + 0.7, you.y + 1.9),
+              thing.z,
+            )
+          : null,
     );
-    final about = _shown!.extras;
-    final indoors = about['outdoor'] != true;
-    // As far off as shows most of the room, never so far that you are small.
-    final half = math.tan(camera.fov * math.pi / 360);
-    var far = 12.0;
-    final eye = (indoors && !_shown!.climbs ? 0 : p.y) + (indoors ? 0.9 : 1.5);
-    var to = Vector3(p.x, eye, p.z);
-    if (indoors) {
-      final wide = (about['width']! as num) + 0.3;
-      final deep = (about['depth']! as num).toDouble();
-      far = (wide / 2 / (half * math.min(aspect, 1.6))).clamp(6.0, 9.0);
-      // The picture stays on the room as you near its walls.
-      double kept(double v, double room, double seen) {
-        final most = math.max(0.0, room / 2 - seen);
-        return v.clamp(-most, most);
-      }
-
-      to = Vector3(
-        kept(p.x, wide, far * half * aspect),
-        eye,
-        kept(p.z, deep, far * half / math.sin(-pitch) * 0.8),
-      );
-    }
-    final now = _at;
-    _at = now == null ? to : now + (to - now) * (1 - math.exp(-7 * dt));
-    camera
-      ..yaw = 0
-      ..pitch = pitch
-      ..position =
-          _at! + Vector3(0, -math.sin(pitch) * far, math.cos(pitch) * far);
+    _dragX = _dragY = 0;
     final asked = world.regarding;
-    _shows(this.you.root, asked == null);
+    // (Right at your back there is nothing to see but your back.)
+    _shows(this.you.root, asked == null && walking.distance > 0.6);
     if (asked != null) _regard(_monsters[asked]!);
+  }
+
+  /// Whose words are in the box, if they stand here.
+  Someone? get _speaker {
+    final b = world.box;
+    if (b is! Saying) return null;
+    final name = b.page.split(':').first;
+    for (final p in world.people) {
+      if (p.place != _shown!.id) continue;
+      if (name == (p.id == 'professor' ? 'Professor' : world.story.rival)) {
+        return p;
+      }
+    }
+    return null;
   }
 
   /// How the hour colours the picture: red, green and blue times this.
@@ -506,6 +552,16 @@ class _Piece {
   final Vector3 low, high, middle;
   final bool grass;
   final double reach;
+
+  /// How far [p] is from its box.
+  double away(Vector3 p) {
+    var sum = 0.0;
+    for (var k = 0; k < 3; k++) {
+      final d = math.max(0.0, math.max(low[k] - p[k], p[k] - high[k]));
+      sum += d * d;
+    }
+    return math.sqrt(sum);
+  }
 
   /// It stands on the ground (and is not the ground).
   final bool stands;

@@ -38,7 +38,9 @@ void main() {
           final before = s.battle;
           s.advance(
             1 / 60,
-            before == null ? p.play(1 / 60) : f.play(before, 1 / 60),
+            before == null
+                ? asPushed(p.play(1 / 60), s)
+                : f.play(before, 1 / 60),
           );
           if (before == null && s.battle != null) {
             fought++;

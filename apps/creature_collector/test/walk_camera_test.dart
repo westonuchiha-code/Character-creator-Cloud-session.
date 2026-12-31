@@ -1,0 +1,180 @@
+import 'dart:math' as math;
+
+import 'package:creature_collector/src/battle/monsters.dart';
+import 'package:creature_collector/src/game/input.dart';
+import 'package:creature_collector/src/game/session.dart';
+import 'package:creature_collector/src/game/touch.dart';
+import 'package:creature_collector/src/scene/battle_view.dart';
+import 'package:creature_collector/src/scene/walk_camera.dart';
+import 'package:creature_collector/src/scene/world_view.dart';
+import 'package:creature_collector/src/world/walker.dart';
+import 'package:flutter/widgets.dart' show Offset, Size;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/files.dart';
+
+/// The camera is in the open, in the room, and sees you.
+void seesYou(Session s, String when) {
+  final w = s.world, you = w.you, c = s.camera.position, p = w.place;
+  final open = p.solids.clear(you.x, you.y + 1.4, you.z, c.x, c.y, c.z);
+  expect(open, greaterThan(0.98), reason: 'something between $when');
+  if (!p.outdoor) {
+    expect(c.x.abs(), lessThan((p.extras['width']! as num) / 2), reason: when);
+    expect(c.z.abs(), lessThan((p.extras['depth']! as num) / 2), reason: when);
+    expect(c.y, lessThan(p.extras['height']! as num), reason: when);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Session s;
+  setUpAll(() async {
+    if (!haveExports) return;
+    s = Session(
+      await WorldView.load(exported),
+      await BattleView.load(exported, partners),
+    )..shape(const Size(412, 612), () => const []);
+  });
+  void clear() {
+    s.world
+      ..box = null
+      ..ringing = null
+      ..black = 0
+      ..story.momCalled = true
+      ..story.clockSet = true;
+  }
+
+  test('it never goes through a wall, nor leaves a room', () {
+    final luck = math.Random(3);
+    for (final (id, at) in const [
+      ('home_bedroom', 'start_0'),
+      ('home_downstairs', 'start_1'),
+      ('home_downstairs', 'start_0'),
+      ('lab_inside', 'start_0'),
+      ('town', 'home_door_out'),
+      ('town', 'store_door_out'),
+      ('town', 'lab_door_out'),
+      ('town', 'rival_door_out'),
+    ]) {
+      clear();
+      s.world.goTo(id, at);
+      var a = const Asked();
+      for (var i = 0; i < 60 * 40; i++) {
+        if (i % 45 == 0) {
+          final to = luck.nextDouble() * math.pi * 2;
+          a = Asked(
+            x: math.cos(to),
+            z: math.sin(to),
+            run: luck.nextBool(),
+            lookX: luck.nextInt(4) == 0 ? luck.nextDouble() * 2 - 1 : 0,
+            lookY: luck.nextInt(4) == 0 ? luck.nextDouble() * 2 - 1 : 0,
+          );
+        }
+        if (s.world.box != null) s.world.box = null;
+        s.advance(1 / 60, a);
+        seesYou(s, 'in ${s.world.place.id} from $at, step $i');
+      }
+    }
+  }, skip: haveExports ? false : noExports);
+
+  test('out of a door it looks from the street at you and the house', () {
+    for (final door in ['home_door', 'lab_door', 'store_door', 'rival_door']) {
+      clear();
+      s.world.goTo('town', '${door}_out');
+      s.advance(1 / 60, const Asked());
+      final you = s.world.you, c = s.camera.position;
+      final d = s.world.place.spot(door)!;
+      // (It is on the side away from the door, looking that way.)
+      final out = (c.x - you.x) * -d.dx + (c.z - you.z) * -d.dz;
+      expect(out, greaterThan(1.5), reason: door);
+      expect(s.view.walking.distance, greaterThan(2.5), reason: door);
+    }
+  }, skip: haveExports ? false : noExports);
+
+  test('a stick held through a door keeps you going the same way', () {
+    clear();
+    s.world.goTo('home_downstairs', 'start_1');
+    for (var i = 0; i < 5; i++) {
+      s.advance(1 / 60, const Asked());
+    }
+    // Held toward the door, as the camera sees it, until well outside.
+    final h = s.heading;
+    final a = Asked(x: -math.sin(h), z: math.cos(h));
+    for (var i = 0; i < 60 * 9; i++) {
+      s.advance(1 / 60, a);
+      if (s.world.place.id == 'town') {
+        final d = s.world.place.spot('home_door_out')!;
+        expect(wrap(s.world.you.facing - d.facing).abs(), lessThan(0.2));
+      }
+    }
+    expect(s.world.place.id, 'town');
+    expect(
+      wrap(s.world.you.facing + math.pi - s.view.walking.yaw).abs() < 0.1,
+      true,
+    );
+  }, skip: haveExports ? false : noExports);
+
+  test('up is where the camera looks, and the player turns it', () {
+    clear();
+    s.world.goTo('town', 'start_0');
+    for (final turns in [0.0, 1.0, -1.0]) {
+      for (var i = 0; i < 40; i++) {
+        s.advance(1 / 60, Asked(lookX: turns));
+      }
+      final was = s.view.walking.yaw;
+      for (var i = 0; i < 30; i++) {
+        s.advance(1 / 60, const Asked(z: -1));
+      }
+      expect(wrap(s.world.you.facing - was - math.pi).abs(), lessThan(0.05));
+      // (Left alone just after it was turned, and never by itself when you
+      // run straight on.)
+      expect(wrap(s.view.walking.yaw - was).abs(), lessThan(0.02));
+    }
+    final was = s.view.walking.yaw;
+    s.advance(1 / 60, const Asked(dragX: 100));
+    expect(wrap(was - s.view.walking.yaw), closeTo(0.65, 0.01));
+  }, skip: haveExports ? false : noExports);
+
+  test('it comes round behind you as you run across', () {
+    clear();
+    s.world.goTo('town', 'start_0');
+    s.world.you = Walker(s.world.place.solids, x: 0, y: 0, z: 12, facing: 0);
+    for (var i = 0; i < 100; i++) {
+      s.advance(1 / 60, const Asked());
+    }
+    final was = s.view.walking.yaw;
+    for (var i = 0; i < 60; i++) {
+      s.advance(1 / 60, const Asked(x: 1, run: true));
+    }
+    expect(wrap(was - s.view.walking.yaw), greaterThan(0.8));
+  }, skip: haveExports ? false : noExports);
+
+  test(
+    'a finger beside the buttons turns it, one on a button does not',
+    () async {
+      final t = await TouchControls.load(exported);
+      t.lay(const Size(412, 900), 2.6);
+      t
+        ..down(1, const Offset(300, 200))
+        ..move(1, const Offset(340, 190));
+      var a = t.ask();
+      expect((a.dragX, a.dragY), (40.0, -10.0));
+      expect(t.ask().dragX, 0);
+      t
+        ..up(1)
+        ..move(1, const Offset(100, 100));
+      expect(t.ask().dragX, 0);
+      // (While the stick is held, too.)
+      final stick = t.centreOf(TouchControl.stick);
+      t
+        ..down(2, stick)
+        ..move(2, stick + const Offset(0, -200))
+        ..down(3, const Offset(300, 200))
+        ..move(3, const Offset(310, 200));
+      a = t.ask();
+      expect((a.dragX, a.run), (10.0, true));
+      expect(a.z, lessThan(-0.9));
+    },
+    skip: haveExports ? false : noExports,
+  );
+}

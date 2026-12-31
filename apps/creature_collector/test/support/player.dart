@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:creature_collector/src/game/battle_play.dart';
 import 'package:creature_collector/src/game/input.dart';
+import 'package:creature_collector/src/game/session.dart';
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/place.dart';
 import 'package:creature_collector/src/world/world.dart';
@@ -250,6 +251,19 @@ class Fighter {
         ? Asked(x: to % 2 == 1 ? 1 : -1)
         : Asked(z: to > b.chosen ? 1 : -1);
   }
+}
+
+/// The stand-in goes by the world: how a person holds the stick for that,
+/// as the camera stands now.
+Asked asPushed(Asked a, Session s) {
+  if (s.battle != null || s.asked != null) return a;
+  final c = math.cos(s.heading), n = math.sin(s.heading);
+  return Asked(
+    x: a.x * c - a.z * n,
+    z: a.x * n + a.z * c,
+    use: a.use,
+    back: a.back,
+  );
 }
 
 /// The next press towards [name] on the letters' sheet.

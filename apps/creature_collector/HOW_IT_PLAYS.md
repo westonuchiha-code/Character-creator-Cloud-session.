@@ -11,7 +11,8 @@ that is not certain, ask; don't make it up.
 - You live alone, and Mom phones.
 - The rival fights you in the lab; win or lose, you play on after it.
 - Changing form has a screen of its own, not out in the field.
-- The walking camera is a 3D game's: behind you, and it turns with you.
+- The walking camera is a 3D game's: behind you, and it turns with you. The
+  player can turn it too. You run any way you like, by what the camera sees.
 - Nothing past the first town is built yet.
 - Our starters have two stages, so they change once.
 

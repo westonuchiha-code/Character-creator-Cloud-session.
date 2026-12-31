@@ -13,6 +13,7 @@ import 'package:creature_collector/src/game/session.dart';
 import 'package:creature_collector/src/game/touch.dart';
 import 'package:creature_collector/src/scene/battle_view.dart';
 import 'package:creature_collector/src/scene/world_view.dart';
+import 'package:creature_collector/src/world/people.dart' show Follower;
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
@@ -72,6 +73,14 @@ final scenes = <String, List<Do> Function()>{
   'wild': () => [
     for (var i = 0; i < 8; i++) ...[Go(-6, -24), Go(-10, -30)],
   ],
+  // Up the track to the very end of what there is.
+  'wildRoad': () => [
+    Go(-2, -26, run: true),
+    Go(-3, -46, run: true),
+    Go(-3, -69, run: true),
+    Go(-3, -80, run: true),
+    Rest(1),
+  ],
   // Picking a partner, and out with it.
   for (final (i, k) in partners.indexed)
     'partner-$k': () => [
@@ -112,6 +121,31 @@ final scenes = <String, List<Do> Function()>{
     Go(28, -5),
     Go(28, -8),
     Rest(1),
+  ],
+  // Out of both doors, stopping there, and round the houses.
+  'doors': () => [
+    Go(-0.5, 3.6),
+    Rest(2),
+    Go(-23, 15, run: true),
+    Go(-12, 14, run: true),
+    Go(-12, 24, run: true),
+    Go(-16, 28, run: true),
+    Go(-16, 14, run: true),
+    Go(-3.3, 14, run: true),
+    Go(-8, 9, run: true),
+    Go(6, 13.4, run: true),
+    Go(18.3, 13.2, run: true),
+    Go(22.3, 8.2, run: true),
+    Go(27, 2.2, run: true),
+    Go(28, -5),
+    Go(28, -8),
+    Rest(0.6),
+    Go(0, 1),
+    Go(-2.5, 0.5),
+    Go(0, 1.5),
+    Go(0, 4),
+    Rest(2),
+    Go(28, 0),
   ],
   // Round the downstairs.
   'downstairs': () => [
@@ -229,6 +263,13 @@ void main() {
         ..goTo('town', 'lab_door_out')
         ..you.x = -1
         ..you.z = -16;
+      // (With another behind you: wild-fireCat-burningPanther.)
+      if (scene.split('-').elementAtOrNull(2) case final k?) {
+        final you = view.world.you;
+        view.world
+          ..team.mine[0] = Monster(k, 16)
+          ..follower = Follower(k, you.x, you.y, you.z, you.facing);
+      }
       view.world.follower!.through(view.world.you);
       // (A little short of [level].)
       if (level > 0) {
@@ -237,7 +278,7 @@ void main() {
           ..learnt = Monster.learntAt(level) - 1;
       }
     }
-    if (scene == 'town') {
+    if (scene == 'town' || scene == 'doors') {
       view.world
         ..story.momCalled = true
         ..goTo('home_downstairs', 'start_1');
@@ -263,7 +304,7 @@ void main() {
         if (s.battle case final b?) {
           s.advance(1 / 60, fighter.play(b, 1 / 60));
         } else {
-          s.advance(1 / 60, player.play(1 / 60));
+          s.advance(1 / 60, asPushed(player.play(1 / 60), s));
         }
       }
       if (f < from * fps && !wanted.contains(f)) continue;

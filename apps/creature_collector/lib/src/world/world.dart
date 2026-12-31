@@ -222,6 +222,7 @@ class World with Asks {
       runs: runs,
     );
     follower?.through(you);
+    _looked = null;
     _spent = null;
     // The first time down, the phone rings.
     if (id == 'home_downstairs' && !story.momCalled) ringing = 0;
@@ -317,6 +318,7 @@ class World with Asks {
   }
 
   void _talk(Someone p) {
+    _looked = null;
     _acts.add((dt) => p.turnTo(you.x, you.z, dt));
     _say(switch (p.id) {
       'professor' when story.partner != null => goodLuck,
@@ -551,7 +553,12 @@ class World with Asks {
       ? place.before(you.x, you.y, you.z, you.facing, _says)
       : null;
 
+  /// What you are reading or being told about (null: nothing).
+  Thing? get lookedAt => box == null ? null : _looked;
+  Thing? _looked;
+
   void _look(Thing t) {
+    _looked = t;
     if (t.name == wallClock) return _lookAtClock();
     if (partnerOn(t.name) case final k?) return _lookAtPartner(k);
     if (t.name == bed && team.mine.isNotEmpty) return _lieDown(t);

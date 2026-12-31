@@ -34,9 +34,9 @@ const people = <String, (Map<String, Object?>, Set<String>)>{
       'shoes': 'low_shoe_moccasin',
       'colors': {
         'hair': 0xFFB9B8B2, 'hairLight': 0xFFD6D5CF, //
-        // The jacket near enough to a white coat, its stripes hardly there.
-        'top': 0xFFE6E4DC, 'accent': 0xFFDCD9CF, 'trim': 0xFF8A8478, //
-        'outer': 0xFF2C6A70, 'under': 0xFF2A4650, //
+        // The jacket as a short white coat: no stripes, no pocket square.
+        'top': 0xFFE6E4DC, 'accent': 0xFFF3F4F2, 'trim': 0xFF8A8478, //
+        'outer': 0xFFF3F4F2, 'under': 0xFF2A4650, //
         'bottom': 0xFF5A4C40, 'bottomMetal': 0xFF3A3028, //
         'shoe': 0xFF6A4830, 'shoePanel': 0xFF4C3220, 'sole': 0xFF3A2C22, //
       },

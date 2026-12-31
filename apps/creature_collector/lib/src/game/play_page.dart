@@ -62,6 +62,9 @@ class PlayPageState extends State<PlayPage> {
   int? _tapped;
   bool _next = false;
 
+  /// How far the mouse was dragged over the picture.
+  Offset _dragged = Offset.zero;
+
   final _tick = ValueNotifier(0);
   final _gpu = GpuRenderer();
   final _focus = FocusNode(debugLabel: 'play');
@@ -132,6 +135,10 @@ class PlayPageState extends State<PlayPage> {
       asked = asked.merge(const Asked(use: true));
     } else if (_next && s.asked is Saying) {
       asked = asked.merge(const Asked(use: true));
+    }
+    if (_dragged != Offset.zero) {
+      asked = asked.merge(Asked(dragX: _dragged.dx, dragY: _dragged.dy));
+      _dragged = Offset.zero;
     }
     _tapped = null;
     _next = false;
@@ -215,6 +222,9 @@ class PlayPageState extends State<PlayPage> {
                         onPointerDown: (e) {
                           _tapped = _hud.choiceAt(e.localPosition);
                           _next = touch?.at(e.position) == null;
+                        },
+                        onPointerMove: (e) {
+                          if (touch == null) _dragged += e.localDelta;
                         },
                         child: CustomPaint(
                           painter: HudPainter(

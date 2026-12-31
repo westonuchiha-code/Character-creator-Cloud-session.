@@ -1,0 +1,232 @@
+/// The camera while you walk: behind you, turning with you, turned by the
+/// player whenever they like. It comes in where a wall is in the way, looks
+/// over low things and goes round where that shows more. It never goes
+/// through anything, and never leaves a room.
+library;
+
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart';
+
+import '../world/solids.dart';
+
+/// [a] as the same angle between -pi and pi.
+double wrap(double a) {
+  final d = a % (2 * math.pi);
+  return d > math.pi ? d - 2 * math.pi : d;
+}
+
+class WalkCamera {
+  WalkCamera(this.camera);
+  final Camera camera;
+
+  /// How high on you it looks, and how far down it tilts to begin with.
+  static const aim = 1.4, tilt = -0.27;
+
+  /// The player's own turning: how fast with the stick all the way, how
+  /// much for each point a finger is dragged, and how long it is then left
+  /// alone.
+  static const lookSpeed = 2.7, dragged = 0.0065, leftAlone = 1.4;
+
+  /// How fast it comes round behind you, at a run right across the picture.
+  static const comesRound = 1.5;
+
+  late Solids _solids;
+
+  /// Half the room's width and depth (null: out of doors).
+  (double, double)? _room;
+
+  /// Which way it looks (0: along -Z), and how far up.
+  double yaw = 0, pitch = tilt;
+  double _back = 3.4, _far = 1, _lift = 0, _over = 0, _level = 0;
+  double _sinceLook = 99;
+  Vector3 _mid = Vector3.zero();
+
+  /// How far it is from you now, metres.
+  double get distance => _back * _far;
+
+  double _usual(double big) => (_room == null ? 3.4 : 2.9) + big;
+
+  /// At once: behind someone at [at] turned [facing] ([before]: before them,
+  /// seeing their face), or to the side of there if that shows more.
+  void begin(
+    Solids solids,
+    (double, double)? room,
+    Vector3 at,
+    double facing, {
+    double big = 0,
+    bool before = false,
+  }) {
+    _solids = solids;
+    _room = room;
+    pitch = tilt;
+    _back = _usual(big);
+    _sinceLook = 99;
+    _over = _lift = 0;
+    _level = at.y;
+    _mid = at + Vector3(0, aim, 0);
+    var best = -1.0, pick = 0.0;
+    final behind = before ? facing : facing + math.pi;
+    for (final off in const [
+      0.0,
+      0.35,
+      -0.35,
+      0.7,
+      -0.7,
+      1.0,
+      -1.0,
+      1.3,
+      -1.3,
+    ]) {
+      yaw = wrap(behind + off);
+      final worth = _open(_mid, 0) - off.abs() * 0.2;
+      if (worth > best + 1e-6) {
+        best = worth;
+        pick = behind + off;
+      }
+    }
+    yaw = wrap(pick);
+    follow(0, at, facing, big: big);
+  }
+
+  /// [dt] on. [speed]: how fast you go; [lookX], [lookY]: how far the
+  /// player pushes the camera stick (right, up); [dragX], [dragY]: how far
+  /// a finger was dragged; [big]: how much further off for the one that
+  /// follows you, [other]: whom you listen to or what
+  /// you look at (its middle); [round]: it is to come behind you, whichever
+  /// way you go.
+  void follow(
+    double dt,
+    Vector3 at,
+    double facing, {
+    double speed = 0,
+    double lookX = 0,
+    double lookY = 0,
+    double dragX = 0,
+    double dragY = 0,
+    double big = 0,
+    Vector3? other,
+    bool round = false,
+  }) {
+    double ease(double rate) => 1 - math.exp(-rate * dt);
+    _sinceLook = lookX != 0 || lookY != 0 || dragX != 0 || dragY != 0
+        ? 0
+        : _sinceLook + dt;
+    yaw = wrap(yaw - lookX * lookSpeed * dt - dragX * dragged);
+    pitch = (pitch + lookY * lookSpeed * 0.6 * dt - dragY * dragged * 0.8)
+        .clamp(-1.1, 0.35);
+
+    _level += (at.y - _level) * ease(8);
+    var mid = Vector3(at.x, _level + aim, at.z);
+    var back = _usual(big);
+    if (other != null) {
+      // Over your shoulder at whoever speaks, both in the picture.
+      final dx = other.x - at.x, dz = other.z - at.z;
+      final apart = math.sqrt(dx * dx + dz * dz);
+      if (apart > 0.3) {
+        final to = math.atan2(dx, dz) + math.pi;
+        // (To the side it is on already.)
+        final side = wrap(yaw - to) < 0 ? -0.55 : 0.55;
+        yaw = wrap(yaw + wrap(to + side - yaw) * ease(3.5));
+      }
+      mid = (mid + other) * 0.5;
+      back = math.max(_room == null ? 2.8 : 2.4, apart * 0.8 + 1.7);
+    } else if (round && _sinceLook > leftAlone) {
+      final off = wrap(facing + math.pi - yaw);
+      yaw = wrap(yaw + off.sign * math.min(off.abs(), 2.0 * dt));
+    } else if (_sinceLook > leftAlone && speed > 0.3) {
+      // Round behind you, the more the further you go across the picture;
+      // not at all when you come towards it.
+      final off = wrap(facing + math.pi - yaw);
+      yaw = wrap(
+        yaw + math.sin(off) * comesRound * math.min(1.2, speed / 3) * dt,
+      );
+    }
+    _back += (back - _back) * ease(3);
+    _over += ((big * 0.13).clamp(0.0, 0.25) - _over) * ease(3);
+    _mid = dt == 0 ? mid : _mid + (mid - _mid) * ease(other == null ? 16 : 4);
+
+    // Something low in the way: over it, if that helps.
+    var lift = 0.0, best = _open(_mid, 0);
+    if (best < 0.8) {
+      for (final more in const [0.2, 0.4]) {
+        if (pitch - more < -0.95) break;
+        final open = _open(_mid, more);
+        if (open > best + 0.12) {
+          best = open;
+          lift = more;
+        }
+        if (best >= 0.95) break;
+      }
+    }
+    // Round, where it is still close and one side is better.
+    if (dt > 0 && best < 0.5 && _sinceLook > leftAlone && speed > 0.3) {
+      final was = yaw;
+      double side(double by) {
+        yaw = was + by;
+        final open = _open(_mid, lift);
+        yaw = was;
+        return open;
+      }
+
+      final left = side(-0.5), right = side(0.5);
+      if (math.max(left, right) > best + 0.15) {
+        yaw = wrap(yaw + (right > left ? 1 : -1) * 0.9 * dt);
+      }
+    }
+    _lift = dt == 0 ? lift : _lift + (lift - _lift) * ease(5);
+    final open = _open(_mid, _lift);
+    _far = open < _far || dt == 0 ? open : _far + (open - _far) * ease(2.5);
+    // (It eases after you: where you are this moment it must see you too.)
+    final you = at + Vector3(0, aim, 0);
+    var to = _mid + _away(_lift) * (_back * _far);
+    final seen = _solids.clear(you.x, you.y, you.z, to.x, to.y, to.z);
+    if (seen < 1) {
+      final way = to - you, length = way.length;
+      to = you + way * (math.max(0.02, seen * length - 0.2) / length);
+    }
+    camera
+      ..position = to
+      ..yaw = yaw
+      ..pitch = pitch - _lift - _over;
+  }
+
+  /// The way from you to the camera, tilted [lift] further down.
+  Vector3 _away(double lift) {
+    final p = pitch - lift - _over;
+    return Vector3(
+      math.sin(yaw) * math.cos(p),
+      -math.sin(p),
+      math.cos(yaw) * math.cos(p),
+    );
+  }
+
+  /// How much of the way from [from] to the camera's place is clear for all
+  /// of it, not only its middle (0 to 1).
+  double _open(Vector3 from, double lift) {
+    const room = 0.2;
+    final on = _away(lift);
+    final right = Vector3(math.cos(yaw), 0, -math.sin(yaw));
+    final up = on.cross(right);
+    var far = _back + room;
+    if (_room case (final w, final d)) {
+      // (Not out through an open door.)
+      if (on.x.abs() > 1e-6) {
+        far = math.min(far, (w - from.x * on.x.sign) / on.x.abs());
+      }
+      if (on.z.abs() > 1e-6) {
+        far = math.min(far, (d - from.z * on.z.sign) / on.z.abs());
+      }
+      far = math.max(far, 0.05);
+    }
+    var open = 1.0;
+    for (final (a, b) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final to = from + on * far + right * (a * room) + up * (b * room);
+      open = math.min(
+        open,
+        _solids.clear(from.x, from.y, from.z, to.x, to.y, to.z),
+      );
+    }
+    return ((open * far - room) / _back).clamp(0.03, 1.0);
+  }
+}

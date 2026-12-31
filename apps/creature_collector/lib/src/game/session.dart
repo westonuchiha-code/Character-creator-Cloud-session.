@@ -10,6 +10,7 @@ import 'package:engine3d/engine3d.dart' show Camera, Scene;
 import '../battle/battle.dart';
 import '../scene/battle_camera.dart' show Part;
 import '../scene/battle_view.dart';
+import '../scene/walk_camera.dart' show wrap;
 import '../scene/world_view.dart';
 import '../world/boxes.dart';
 import '../world/story.dart';
@@ -80,6 +81,23 @@ class Session {
   /// What is said or asked now, in a fight or out of it (null: nothing).
   Box? get asked => battle == null ? world.box : battle!.box;
 
+  /// Which way up is: as the camera looks. After a door, for as long as the
+  /// stick is held, the way you were going, until the camera is round behind
+  /// you: a held stick never turns you about.
+  double get heading => _kept ?? view.walking.yaw;
+  double? _kept;
+  double _pushed = 0;
+
+  void _keeps(Asked a) {
+    final kept = _kept;
+    if (kept == null) return;
+    if (a.x * a.x + a.z * a.z < 0.04 ||
+        wrap(math.atan2(a.x, a.z) - _pushed).abs() > 0.5 ||
+        wrap(kept - view.walking.yaw).abs() < 0.03) {
+      _kept = null;
+    }
+  }
+
   void advance(double dt, Asked a) {
     dt = math.min(dt, 0.1);
     time += dt;
@@ -99,10 +117,15 @@ class Session {
     }
     final right = a.x > 0.5 && _was.x <= 0.5,
         left = a.x < -0.5 && _was.x >= -0.5;
+    // (Pushed as the camera sees it; the lists and letters know no camera.)
+    final walks = battle == null && asked == null;
+    _keeps(a);
+    final turned = walks ? heading : 0.0;
+    final c = math.cos(turned), s = math.sin(turned);
     final wish = Wish(
-      x: a.x,
-      z: a.z,
-      run: a.back,
+      x: a.x * c + a.z * s,
+      z: a.z * c - a.x * s,
+      run: a.back || a.run,
       use: a.use && !_was.use,
       back: a.back && !_was.back,
       up: up && (first || again),
@@ -119,8 +142,17 @@ class Session {
       }
       return;
     }
+    final was = world.you;
     world.advance(dt, wish);
     if (world.fight case final f?) _fight(f);
-    view.advance(dt);
+    view
+      ..looks(a.lookX, a.lookY, a.dragX, a.dragY)
+      ..comeRound = _kept != null
+      ..advance(dt);
+    if (!identical(was, world.you) && a.x * a.x + a.z * a.z > 0.04) {
+      _pushed = math.atan2(a.x, a.z);
+      // (Up is a stick pushed to -z, and the camera looks along -z.)
+      _kept = wrap(world.you.facing - _pushed);
+    }
   }
 }

@@ -1,6 +1,7 @@
 /// The touch controls, laid out like a real controller with the Game UI's
 /// own pieces: a thumb stick on the left, four round buttons in a diamond
-/// on the right. Buttons with nothing to do keep their place, dimmed.
+/// on the right. Buttons with nothing to do keep their place, dimmed. A
+/// finger dragged beside them, on the right, turns the camera.
 library;
 
 import 'dart:math' as math;
@@ -55,6 +56,10 @@ class TouchControls {
   /// Let go again before it was asked for.
   final _quick = <TouchControl>{};
   Offset _push = Offset.zero;
+
+  /// The finger that turns the camera, where it was, and how far it went.
+  int? _turns;
+  Offset _wasAt = Offset.zero, _dragged = Offset.zero;
 
   bool holds(TouchControl c) => _held.containsValue(c) || _quick.contains(c);
   static bool works(TouchControl c) =>
@@ -130,7 +135,14 @@ class TouchControls {
       return;
     }
     final c = this.at(at);
-    if (c == null) return;
+    if (c == null) {
+      // (On the right, on none of the buttons: the camera.)
+      if (_turns == null && at.dx > _size.width * 0.4) {
+        _turns = finger;
+        _wasAt = at;
+      }
+      return;
+    }
     _held[finger] = c;
     if (c == TouchControl.stick) {
       move(finger, at);
@@ -140,17 +152,25 @@ class TouchControls {
   }
 
   void move(int finger, Offset at) {
+    if (finger == _turns) {
+      _dragged += at - _wasAt;
+      _wasAt = at;
+      return;
+    }
     if (_held[finger] != TouchControl.stick) return;
     final d = (at - centreOf(TouchControl.stick)) / _travel;
     _push = d.distance > 1 ? d / d.distance : d;
   }
 
   void up(int finger) {
+    if (finger == _turns) _turns = null;
     if (_held.remove(finger) == TouchControl.stick) _push = Offset.zero;
   }
 
   void letGo() {
     [..._held.keys].forEach(up);
+    _turns = null;
+    _dragged = Offset.zero;
     _quick.clear();
   }
 
@@ -168,7 +188,11 @@ class TouchControls {
       z: walks ? _push.dy : 0,
       use: holds(TouchControl.use),
       back: holds(TouchControl.back),
+      run: _push.distance > Asked.runsAt,
+      dragX: _dragged.dx,
+      dragY: _dragged.dy,
     );
+    _dragged = Offset.zero;
     _quick.clear();
     return a;
   }
