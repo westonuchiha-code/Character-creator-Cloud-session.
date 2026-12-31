@@ -83,6 +83,7 @@ class PlayPageState extends State<PlayPage> {
       final view = await WorldView.load(widget.file);
       if (!mounted) return;
       _pad.start();
+      view.world.begin();
       setState(() => session = Session(view));
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -121,6 +122,9 @@ class PlayPageState extends State<PlayPage> {
       b.chosen = _tapped!;
       asked = asked.merge(const Asked(use: true));
     } else if (s.world.box case final Choosing b when _tapped != null) {
+      b.chosen = _tapped!;
+      asked = asked.merge(const Asked(use: true));
+    } else if (s.world.box case final Spelling b when _tapped != null) {
       b.chosen = _tapped!;
       asked = asked.merge(const Asked(use: true));
     } else if (_next && s.world.box is Saying) {

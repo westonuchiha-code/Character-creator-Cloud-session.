@@ -53,6 +53,42 @@ final scenes = <String, List<Do> Function()>{
     Read(),
     Rest(0.5),
   ],
+  // The names, before you wake.
+  'names': () => [
+    Rest(1.2),
+    Pick('My own'),
+    Spell('Nico'),
+    Rest(0.8),
+    Pick('Dex'),
+    Rest(4),
+  ],
+  // With no partner yet, up the track out of town.
+  'edge': () => [Go(-2, -10), Go(-1, -20, run: true), Read(), Rest(1)],
+  // Picking a partner, and out with it.
+  for (final (i, k) in partners.indexed)
+    'partner-$k': () => [
+      Go(1, 1.6),
+      Go(1, -1.9),
+      TalkTo('professor'),
+      Read(),
+      Go(1, 1.4),
+      Go((i - 1) * 2.0, 1.2),
+      LookAt('partner_${i + 1}'),
+      Read(),
+      Rest(0.6),
+      Pick('Yes'),
+      Read(),
+      Go(-3, 1.6),
+      Go(3, 2),
+      Go(0, 1.8),
+      Go(0, 4),
+      Rest(1),
+      Go(28, -3),
+      Go(22.3, 8.2, run: true),
+      Go(16, 13.2, run: true),
+      Go(6, 14.4),
+      Rest(3),
+    ],
   // Out of the house and through the town to the lab.
   'town': () => [
     Go(-0.5, 3.6),
@@ -114,7 +150,10 @@ void main() {
     final view = await WorldView.load(exported);
     view.world.clock.set(hour, 0);
     final s = Session(view);
-    final player = Player(view.world, scenes[scene.split('-').first]!());
+    final player = Player(
+      view.world,
+      (scenes[scene] ?? scenes[scene.split('-').first]!)(),
+    );
     final fighter = Fighter([for (final p in picks.split(',')) int.parse(p)]);
     final hud = await Hud.load(exported);
     const size = ui.Size(w / ratio, h / ratio);
@@ -132,6 +171,23 @@ void main() {
       );
     }
     if (scene != 'bedroom') view.world.story.clockSet = true;
+    if (scene == 'names') view.world.begin();
+    if (scene == 'edge') {
+      view.world
+        ..story.you = 'Nico'
+        ..story.rival = 'Dex'
+        ..story.momCalled = true
+        ..goTo('town', 'lab_door_out')
+        ..you.x = -1
+        ..you.z = -5;
+    }
+    if (scene.startsWith('partner-')) {
+      view.world
+        ..story.you = 'Nico'
+        ..story.rival = 'Dex'
+        ..story.momCalled = true
+        ..goTo('lab_inside', 'start_0');
+    }
     if (scene == 'town') {
       view.world
         ..story.momCalled = true

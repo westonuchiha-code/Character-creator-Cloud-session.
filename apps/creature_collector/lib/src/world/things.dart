@@ -49,6 +49,26 @@ const things = <String, Map<String, List<String>>>{
     'armchair': ['A good chair. It was the first thing you bought.'],
     'floor_lamp': ['A lamp.'],
   },
+  'lab_inside': {
+    'tube_1': ['Something is asleep in the tube.'],
+    'tube_2': ['Something is asleep in the tube.'],
+    'tube_3': ['The tube is full of bubbles.'],
+    'tube_4': ['Something is asleep in the tube.'],
+    'tube_5': ['The tube is empty.'],
+    'tube_6': ['Something is asleep in the tube.'],
+    'computer': ['A list of monsters. Most of the pages are blank.'],
+    'whiteboard': ['Fire beats grass. Grass beats water. Water beats fire.'],
+    'control_panel': ['Rows of switches. A note says DO NOT TOUCH.'],
+    'scope': ['A microscope.'],
+    'medicine_cabinet': ['Medicine for monsters.'],
+    'notice_board': ['Photographs of tracks in the mud.'],
+    'filing_1': ['It is locked.'],
+    'filing_2': ['Field notes, going back thirty years.'],
+    'filing_3': ['It is locked.'],
+    'bookshelf_1': ['Books about monsters.'],
+    'bookshelf_2': ['Books about monsters, all by the professor.'],
+    'basin': ['A sink. It is spotless.'],
+  },
   'town': {
     'rival_door': ['The door is locked. Nobody is home.'],
     'couple_door': ['The door is locked.'],
@@ -67,4 +87,4 @@ const things = <String, Map<String, List<String>>>{
 };
 
 /// These are more than looked at.
-const wallClock = 'clock', phone = 'phone';
+const wallClock = 'clock', phone = 'phone', partnerSpot = 'partner_';

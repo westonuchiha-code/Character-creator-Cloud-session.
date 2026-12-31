@@ -7,9 +7,13 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import '../battle/monsters.dart' show partners;
+import '../world/boxes.dart';
 import '../world/place.dart';
+import '../world/things.dart' show partnerSpot;
 import '../world/world.dart';
 import 'effects_view.dart';
+import 'monster_view.dart';
 import 'person_view.dart';
 import 'shadow.dart';
 
@@ -19,7 +23,14 @@ typedef ReadFile = Future<Uint8List> Function(String path);
 const placeFiles = ['home_bedroom', 'home_downstairs', 'town', 'lab_inside'];
 
 class WorldView {
-  WorldView._(this.world, this._rooms, this.you, this._effects);
+  WorldView._(
+    this.world,
+    this._rooms,
+    this.you,
+    this._others,
+    this._monsters,
+    this._effects,
+  );
 
   static Future<WorldView> load(ReadFile file) async {
     final places = <String, Place>{}, rooms = <String, Node>{};
@@ -29,15 +40,29 @@ class WorldView {
       final room = rooms[id] = await loadGltf(bytes, name: id);
       if (places[id]!.outdoor) _open(room);
     }
-    final you = await PersonView.load(await file('you.glb'));
-    you.root.add(
-      shadowUnder(await imageFromBytes(await file(shadowFile)), 0.95, 0.8),
-    );
+    final blots = await imageFromBytes(await file(shadowFile));
+    Future<PersonView> person(String id) async {
+      final p = await PersonView.load(await file('$id.glb'));
+      p.root.add(shadowUnder(blots, 0.95, 0.8));
+      return p;
+    }
+
+    final you = await person('you');
+    final monsters = <String, MonsterView>{};
+    for (final k in partners) {
+      final m = monsters[k] = await MonsterView.load(await file('$k.glb'));
+      m.root.add(shadowUnder(blots, m.size[0] * 1.5, m.size[2] * 1.2));
+    }
     final v = WorldView._(
       World(places, walks: you.walks, runs: you.runs),
       rooms,
       you,
-      await EffectsView.load(const ['emote_exclaim'], file),
+      {for (final id in _otherFiles) id: await person(id)},
+      monsters,
+      await EffectsView.load(const [
+        'emote_exclaim',
+        'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', //
+      ], file),
     );
     v.scene.root
       ..add(you.root)
@@ -65,6 +90,8 @@ class WorldView {
     walk(_rooms[_shown!.id]!);
   }
 
+  static const _otherFiles = ['professor', 'rival'];
+
   /// Every gate that can stands open.
   static void _open(Node n) {
     final open = n.children.where((c) => c.name.endsWith('_state_open'));
@@ -79,6 +106,8 @@ class WorldView {
   final World world;
   final Map<String, Node> _rooms;
   final PersonView you;
+  final Map<String, PersonView> _others;
+  final Map<String, MonsterView> _monsters;
   final EffectsView _effects;
 
   final scene = Scene(sky: 0xFF07080A, fogNear: 200, fogFar: 400);
@@ -97,11 +126,86 @@ class WorldView {
     you
       ..stand(p.x, p.y, p.z, p.facing)
       ..advance(dt, speed: p.speed, move: w.calling ? 'listenNod' : 'idle');
+    _people(dt);
+    _partners(dt);
     _ring();
     _follow(dt);
     _lights();
     _seen();
     _effects.advance(dt, camera);
+  }
+
+  void _shows(Node n, bool shown) {
+    final all = scene.root.children;
+    if (shown == all.contains(n)) return;
+    shown ? all.add(n) : all.remove(n);
+  }
+
+  void _people(double dt) {
+    // (Whose words are in the box: their mouth goes.)
+    final said = switch (world.box) {
+      final Saying b when !b.whole => b.page.split(':').first,
+      _ => '',
+    };
+    for (final p in world.people) {
+      final v = _others[p.id]!, here = p.place == _shown!.id;
+      _shows(v.root, here);
+      if (!here) continue;
+      final old = p.id == 'professor';
+      v
+        ..stand(p.x, p.y, p.z, p.facing)
+        ..advance(
+          dt,
+          speed: p.speed,
+          talking:
+              said.isNotEmpty &&
+              said == (old ? 'Professor' : world.story.rival),
+        );
+    }
+  }
+
+  void _partners(double dt) {
+    for (final (i, k) in partners.indexed) {
+      final m = _monsters[k]!, f = world.follower;
+      final yours = f?.kind == k;
+      final here = yours ? !f!.hidden : _shown!.id == 'lab_inside';
+      if (here != scene.root.children.contains(m.root)) {
+        _shows(m.root, here);
+        here ? m.cling(_effects) : m.letGo();
+      }
+      if (!here) continue;
+      if (!yours) {
+        final t = _shown!.thing('$partnerSpot${i + 1}')!;
+        m
+          ..x = t.x
+          ..y = t.top
+          ..z = t.z
+          ..facing = 0
+          ..play('idle')
+          ..advance(dt);
+        continue;
+      }
+      // At the gait that suits its hurry.
+      var gait = 'idle';
+      if (f!.speed > 0.05) {
+        for (final g in const ['walk', 'trot', 'run']) {
+          final c = m.clips[g];
+          if (c == null || c.pace <= 0) continue;
+          gait = g;
+          if (c.pace * 1.6 >= f.speed) break;
+        }
+      }
+      final pace = gait == 'idle'
+          ? 1.0
+          : (f.speed / m.clips[gait]!.pace).clamp(0.6, 2.4);
+      m
+        ..x = f.x
+        ..y = f.y
+        ..z = f.z
+        ..facing = f.facing
+        ..play(gait, fade: 0.16)
+        ..advance(dt, pace: pace);
+    }
   }
 
   /// One ring and the quiet after it, seconds.
@@ -245,8 +349,31 @@ class WorldView {
     }
   }
 
+  /// Close up on the one you are asked about, above the words.
+  void _regard(MonsterView m) {
+    const yaw = 0.42, down = -0.2;
+    final half = math.tan(camera.fov * math.pi / 360);
+    final [w, h, long] = [for (final v in m.size) v.toDouble()];
+    final wide = math.max(w, long * 0.8);
+    final high = math.max(h / 0.44, wide / (aspect * 0.6));
+    final far = high / 2 / half + long / 2;
+    camera
+      ..yaw = yaw
+      ..pitch = down
+      ..position = Vector3(
+        m.x + math.sin(yaw) * math.cos(down) * far,
+        m.y + h / 2 - high * 0.14 - math.sin(down) * far,
+        m.z + math.cos(yaw) * math.cos(down) * far,
+      );
+  }
+
   void _follow(double dt) {
-    final p = world.you;
+    final you = world.you, other = world.watched;
+    final p = (
+      x: other?.x ?? you.x,
+      y: other?.y ?? you.y,
+      z: other?.z ?? you.z,
+    );
     final about = _shown!.extras;
     final indoors = about['outdoor'] != true;
     // As far off as shows most of the room, never so far that you are small.
@@ -277,6 +404,9 @@ class WorldView {
       ..pitch = pitch
       ..position =
           _at! + Vector3(0, -math.sin(pitch) * far, math.cos(pitch) * far);
+    final asked = world.regarding;
+    _shows(this.you.root, asked == null);
+    if (asked != null) _regard(_monsters[asked]!);
   }
 
   /// How the hour colours the picture: red, green and blue times this.

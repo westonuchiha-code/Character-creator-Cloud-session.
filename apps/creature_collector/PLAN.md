@@ -23,9 +23,9 @@ speaks.
 3. Downstairs, the phone, Mom's call. **Done.**
 4. Through the town to the lab. **Walks from door to door**; by the hour the
    light goes and the lamps and windows come on. Still to do: the two houses
-   south of the lane face away from the camera, and what keeps you from
-   leaving town.
-5. Picking a partner, who then follows you.
+   south of the lane face away from the camera.
+5. Names at the very start, then picking a partner, who follows you. **Done.**
+   Leaving town without one brings the professor, who takes you to the lab.
 6. The rival's fight. The end.
 
 Later, not now: tall grass and catching, levels and evolving, other Wardens,
@@ -38,6 +38,8 @@ the gym, bag, shop, healing, storage, journal, saving.
   look at is a row in `things.dart`, by the room's own name for it. Ways out
   and where you stand are the rooms' marked spots (INSIDES.md). How far the
   story is and what is said: `story.dart`.
+- `world/people.dart`: the others, and the follower on the very way you went.
+  What happens by itself is a row of acts (`World._acts`), one after the other.
 - `lib/src/scene`: draws it. `lib/src/game`: buttons, text box, screen.
 - `tool/export`: everything seen, written by the creators' own exporters into
   `assets/exports` (not in git). `cd tool/export && flutter test
@@ -61,6 +63,9 @@ the gym, bag, shop, healing, storage, journal, saving.
   and you is left out (`WorldView._seen`).
 - No move holds a telephone to the ear, and no handset can be held: on the
   phone you stand and nod, seen from behind.
+- There is no lab coat for the realistic people: the professor's is a suit
+  jacket in white.
+- The one your rival took stays by them on its panel until the fight is built.
 - The rival's fight is fought in the lab, in the clear floor by the door.
 - The wall clock's hands are painted on its face, so it cannot show the time
   that was set.

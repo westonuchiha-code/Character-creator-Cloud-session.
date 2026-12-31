@@ -38,6 +38,18 @@ class Pick extends Do {
   final String word;
 }
 
+/// Puts a name together.
+class Spell extends Do {
+  Spell(this.name);
+  final String name;
+}
+
+/// Goes up to someone and talks to them.
+class TalkTo extends Do {
+  TalkTo(this.id);
+  final String id;
+}
+
 class SetTo extends Do {
   SetTo(this.hour, this.minute);
   final int hour, minute;
@@ -72,6 +84,7 @@ class Player {
     if (done) return const Asked();
     _in += dt;
     final now = todo.first, w = world, you = w.you;
+    if (w.acting && now is! Read) _in = math.min(_in, 1);
     if (_in > patience && now is! Rest) {
       throw StateError(
         'stuck at ${now.runtimeType}${now is LookAt ? " ${now.name}" : ""}, ${you.x.toStringAsFixed(2)} ${you.z.toStringAsFixed(2)}, in ${w.place.id}',
@@ -85,6 +98,7 @@ class Player {
       case Rest():
         if (_in >= now.seconds) _next();
       case Go():
+        if (w.acting && w.box == null) break;
         // (Something said, or a door gone through, ends the walk.)
         if (_in == dt) _from = w.place;
         if (w.box != null || !identical(_from, w.place)) {
@@ -114,6 +128,7 @@ class Player {
         return Asked(x: dx / d * 0.5, z: dz / d * 0.5);
       case Read():
         final b = w.box;
+        if (b == null && w.acting) break;
         if (b is! Saying) {
           _next();
           break;
@@ -121,7 +136,7 @@ class Player {
         if (!b.whole) {
           _pause = 0;
         } else if ((_pause += dt) > 1.1) {
-          _pause = 0;
+          _pause = _in = 0;
           return _press();
         }
       case Pick():
@@ -137,6 +152,40 @@ class Player {
         _pause = 0.3;
         _pressed = true;
         return Asked(z: to > b.chosen ? 1 : -1);
+      case TalkTo():
+        if (w.box != null || w.acting) {
+          _next();
+          break;
+        }
+        final p = w.people.firstWhere((p) => p.id == now.id);
+        final dx = p.x - you.x, dz = p.z - you.z;
+        final d = math.sqrt(dx * dx + dz * dz);
+        if (d < 1) return _press();
+        return Asked(x: dx / d * 0.6, z: dz / d * 0.6);
+      case Spell():
+        final b = w.box;
+        if (b is! Spelling) {
+          _next();
+          break;
+        }
+        if ((_pause += dt) < 0.15) break;
+        _pause = 0;
+        var to = Spelling.finish;
+        if (b.name != now.name) {
+          to = [
+            for (var i = 0; i < Spelling.shift; i++)
+              if (b.letter(i).toUpperCase() ==
+                  now.name[b.name.length].toUpperCase())
+                i,
+          ].first;
+          if (b.letter(to) != now.name[b.name.length]) to = Spelling.shift;
+        }
+        if (b.chosen == to) return _press();
+        _pressed = true;
+        final row = to >= Spelling.shift ? 3 : to ~/ Spelling.across;
+        final at = b.chosen >= Spelling.shift ? 3 : b.chosen ~/ Spelling.across;
+        if (row != at) return Asked(z: row > at ? 1 : -1);
+        return Asked(x: to > b.chosen ? 1 : -1);
       case SetTo():
         final b = w.box;
         if (b is! SettingClock) {

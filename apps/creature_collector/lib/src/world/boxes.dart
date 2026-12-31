@@ -47,6 +47,70 @@ class Choosing extends Box {
   void move(int by) => chosen = (chosen + by) % choices.length;
 }
 
+/// A name put together letter by letter.
+class Spelling extends Box {
+  Spelling(this.question, this.then);
+  final String question;
+  final void Function(String) then;
+
+  static const across = 10, longest = 7;
+  static const _letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-'. ";
+
+  /// Under the letters: small or capital ones, one back, done.
+  static const shift = 30, erase = 31, finish = 32, count = 33;
+
+  String name = '';
+  bool small = false;
+  int chosen = 0;
+
+  String letter(int i) => small ? _letters[i].toLowerCase() : _letters[i];
+
+  void move(int right, int down) {
+    if (chosen >= shift) {
+      if (down < 0) {
+        chosen = 20 + const [1, 5, 9][chosen - shift];
+      } else if (down > 0) {
+        chosen = const [1, 5, 9][chosen - shift];
+      } else {
+        chosen = shift + (chosen - shift + right) % 3;
+      }
+      return;
+    }
+    final col = (chosen % across + right) % across;
+    final row = chosen ~/ across + down;
+    chosen = row == 3 || row < 0
+        ? shift + (col < 3 ? 0 : (col < 7 ? 1 : 2))
+        : row * across + col;
+  }
+
+  void back() {
+    if (name.isNotEmpty) name = name.substring(0, name.length - 1);
+    if (name.isEmpty) small = false;
+  }
+
+  /// The button. True: the name is done.
+  bool press() {
+    switch (chosen) {
+      case shift:
+        small = !small;
+      case erase:
+        back();
+      case finish:
+        return name.trim().isNotEmpty;
+      default:
+        if (name.length == longest) {
+          chosen = finish;
+          return false;
+        }
+        name += letter(chosen);
+        // (After the first letter small ones, as names are written.)
+        if (name.length == 1) small = true;
+        if (name.length == longest) chosen = finish;
+    }
+    return false;
+  }
+}
+
 /// The hour, then the minutes, up and down.
 class SettingClock extends Box {
   SettingClock(this.hour, this.minute, this.then);

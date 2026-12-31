@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:creature_collector/src/battle/monsters.dart';
 import 'package:creature_collector/src/game/input.dart';
 import 'package:creature_collector/src/scene/world_view.dart' show placeFiles;
 import 'package:creature_collector/src/world/boxes.dart';
@@ -13,6 +16,8 @@ import 'support/player.dart';
 
 /// From where you wake to the clock on the wall.
 final toClock = [Go(-0.4, -2.3), Go(0.7, -2.5)];
+
+final _others = RegExp(r'^(Mom|Professor|\{rival\}):');
 
 void main() {
   late Map<String, Place> places;
@@ -42,6 +47,9 @@ void main() {
           use: a.use && !was.use,
           up: a.z < -0.5 && was.z >= -0.5,
           down: a.z > 0.5 && was.z <= 0.5,
+          left: a.x < -0.5 && was.x >= -0.5,
+          right: a.x > 0.5 && was.x <= 0.5,
+          back: a.back && !was.back,
         ),
       );
       was = a;
@@ -126,13 +134,15 @@ void main() {
       ...momsCall,
       ...clockStopped,
       ...phoneFirst,
+      ...offer, ...notYet, ...goodLuck, ...stopThere, //
+      ...rivalBefore, ...rivalWaits, ...rivalPicks, //
       for (final place in things.values)
         for (final pages in place.values) ...pages,
     ];
     final yours = RegExp(r"^You:|(^|[^\w'])(I|I'm|I'll|I've|my|me)([^\w']|$)");
-    // (Mom may say what she likes, and the computer's message is in quotes.)
+    // (The others may say what they like, and the computer's message is in quotes.)
     expect(
-      all.where((t) => !t.startsWith('Mom:') && yours.hasMatch(t)),
+      all.where((t) => !_others.hasMatch(t) && yours.hasMatch(t)),
       isEmpty,
     );
   });
@@ -160,5 +170,101 @@ void main() {
     // Down once more, and it is quiet.
     run(w, [Go(-0.7, 2.5), Rest(1)]);
     expect((w.place.id, w.ringing), ('home_downstairs', null));
+  }, skip: haveExports ? false : noExports);
+
+  test('you are named, and your rival, before you wake up', () {
+    final w = World(places)..begin();
+    expect(w.black, 1);
+    run(w, [Pick('My own'), Spell("Nico-B")]);
+    expect(w.story.you, 'Nico-B');
+    expect(w.black, 1);
+    run(w, [Pick('Dex')]);
+    expect((w.story.rival, w.box), ('Dex', null));
+    run(w, [Rest(1)]);
+    expect(w.black, 0);
+  }, skip: haveExports ? false : noExports);
+
+  test('a name is never empty nor too long', () {
+    final s = Spelling('?', (_) {})..chosen = Spelling.finish;
+    expect(s.press(), false);
+    s.chosen = 29; // (a space)
+    s.press();
+    s.chosen = Spelling.finish;
+    expect(s.press(), false);
+    s.back();
+    s.chosen = 0;
+    for (var i = 0; i < 12; i++) {
+      s
+        ..chosen = 0
+        ..press();
+    }
+    expect(s.name, 'Aaaaaaa');
+    expect(s.press(), true);
+    // Wherever the hand goes it is on something.
+    for (var i = 0; i < Spelling.count; i++) {
+      for (final (r, d) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        s
+          ..chosen = i
+          ..move(r, d);
+        expect(s.chosen, inInclusiveRange(0, Spelling.count - 1));
+        expect(s.chosen, isNot(i));
+      }
+    }
+  });
+
+  test('each partner is there to be picked, and your rival takes the one '
+      'that beats it', () {
+    for (final (i, mine) in partners.indexed) {
+      final w = World(places)
+        ..story.momCalled = true
+        ..goTo('lab_inside', 'start_0');
+      final spot = '$partnerSpot${i + 1}', x = (i - 1) * 2.0;
+      // Not before the professor has said so.
+      run(w, [Go(x, 1.2), LookAt(spot), Read()]);
+      expect(w.box, isNull);
+      run(w, [Go(1, 1.4), Go(1, -1.9), TalkTo('professor'), Read()]);
+      expect(w.story.offered, true);
+      run(w, [Go(1, 1.4), Go(x, 1.2), LookAt(spot), Read(), Pick('No')]);
+      expect(w.story.partner, isNull);
+      run(w, [LookAt(spot), Read(), Pick('Yes'), Read()]);
+      expect((w.acting, w.box), (false, null));
+      expect((w.story.partner, w.story.rivals), (mine, beats(mine)));
+      expect(w.follower!.kind, mine);
+      // The third stays; the taken ones are gone.
+      expect(
+        [for (var k = 1; k < 4; k++) w.partnerOn('$partnerSpot$k')],
+        [for (final k in partners) k == mine || k == beats(mine) ? null : k],
+      );
+      // It comes along, and out through the door with you.
+      run(w, [Go(0, 1.6), Go(0, 4), Rest(1)]);
+      expect(w.place.id, 'town');
+      expect(w.follower!.hidden, true);
+      run(w, [Go(28, -2), Go(24, 3, run: true)]);
+      final f = w.follower!, dx = f.x - w.you.x, dz = f.z - w.you.z;
+      expect(f.hidden, false);
+      expect(math.sqrt(dx * dx + dz * dz), inInclusiveRange(0.7, 1.6));
+    }
+  }, skip: haveExports ? false : noExports);
+
+  test('with no partner the professor stops you at the edge of town', () {
+    for (final way in [
+      [Go(2, 5), Go(0, -20, run: true)],
+      [Go(-30, 13), Go(-50, 13, run: true)],
+    ]) {
+      final w = World(places)
+        ..story.momCalled = true
+        ..goTo('town', 'home_door_out');
+      run(w, [Go(-25, 18.9), Go(-25, 14)]);
+      for (final d in way) {
+        if (w.box != null || w.acting) break;
+        run(w, [d]);
+      }
+      run(w, [Read()]);
+      expect((w.place.id, w.story.offered), ('lab_inside', true));
+      expect(w.box, isNull);
+      expect(w.acting, false);
+      final p = w.people.first;
+      expect((p.id, p.place), ('professor', 'lab_inside'));
+    }
   }, skip: haveExports ? false : noExports);
 }

@@ -50,12 +50,14 @@ class Session {
       _heldFor += dt;
       // After a moment, over and over.
       again =
-          world.box is SettingClock &&
+          (world.box is SettingClock || world.box is Spelling) &&
           _heldFor > 0.4 &&
           (before / 0.07).floor() != (_heldFor / 0.07).floor();
     } else {
       _heldFor = 0;
     }
+    final right = a.x > 0.5 && _was.x <= 0.5,
+        left = a.x < -0.5 && _was.x >= -0.5;
     final wish = Wish(
       x: a.x,
       z: a.z,
@@ -64,9 +66,9 @@ class Session {
       back: a.back && !_was.back,
       up: up && (first || again),
       down: down && (first || again),
+      left: left,
+      right: right,
     );
-    final right = a.x > 0.5 && _was.x <= 0.5,
-        left = a.x < -0.5 && _was.x >= -0.5;
     _was = a;
     if (battle case final b?) {
       b.advance(dt, wish, sideways: right ? 1 : (left ? -1 : 0));

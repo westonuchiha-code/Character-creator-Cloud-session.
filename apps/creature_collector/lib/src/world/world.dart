@@ -4,8 +4,10 @@ library;
 
 import 'dart:math' as math;
 
+import '../battle/monsters.dart';
 import 'boxes.dart';
 import 'clock.dart';
+import 'people.dart';
 import 'place.dart';
 import 'story.dart';
 import 'things.dart';
@@ -32,15 +34,74 @@ class Wish {
     this.back = false,
     this.up = false,
     this.down = false,
+    this.left = false,
+    this.right = false,
   });
   final double x, z;
-  final bool run, use, back, up, down;
+  final bool run, use, back, up, down, left, right;
 }
 
 class World {
   World(this.places, {GameClock? clock, this.walks = 1.5, this.runs = 3.6})
     : clock = clock ?? GameClock() {
     _stand('home_bedroom', 'start_0');
+    final lab = places['lab_inside'];
+    if (lab != null) {
+      people.addAll([
+        Someone.at('professor', lab, 'npc_0'),
+        Someone.at('rival', lab, 'npc_1'),
+      ]);
+    }
+  }
+
+  /// Everyone else.
+  final people = <Someone>[];
+  Someone _who(String id) => people.firstWhere((p) => p.id == id);
+
+  /// Your partner behind you (null: you have none yet).
+  Follower? follower;
+
+  /// What happens by itself, one after the other: each until it says so.
+  final _acts = <bool Function(double dt)>[];
+
+  /// Things are happening: you stand and watch.
+  bool get acting => _acts.isNotEmpty;
+
+  /// Whom the camera keeps to in place of you (null: you).
+  Someone? get watched {
+    if (_watched != null) return _watched;
+    final b = box;
+    if (b is! Saying || !b.page.startsWith('${story.rival}:')) return null;
+    for (final p in people) {
+      if (p.id == 'rival' && p.place == place.id) return p;
+    }
+    return null;
+  }
+
+  Someone? _watched;
+
+  /// Not yet awake: all is dark.
+  bool _dark = false;
+
+  /// From the very start: what you and your rival are called, then you
+  /// wake up.
+  void begin() {
+    _dark = true;
+    black = 1;
+    _name('What is your name?', readyNames, (n) {
+      story.you = n;
+      _name("What is your rival's name?", readyRivals, (n) {
+        story.rival = n;
+        _dark = false;
+      });
+    });
+  }
+
+  void _name(String question, List<String> ready, void Function(String) then) {
+    box = Choosing(question, ['My own', ...ready], chosen: 1, (i) {
+      if (i > 0) return then(ready[i - 1]);
+      box = Spelling(question, then);
+    });
   }
 
   /// The places there are, by name.
@@ -87,6 +148,7 @@ class World {
       walks: walks,
       runs: runs,
     );
+    follower?.through(you);
     _spent = null;
     // The first time down, the phone rings.
     if (id == 'home_downstairs' && !story.momCalled) ringing = 0;
@@ -95,8 +157,10 @@ class World {
   /// Puts you in place [id] at its spot [at], as it is.
   void goTo(String id, String at) => _stand(id, at);
 
-  void say(List<String> pages, {void Function()? then}) =>
-      box = Saying(pages, then: then);
+  void say(List<String> pages, {void Function()? then}) => box = Saying([
+    for (final p in pages)
+      p.replaceAll('{you}', story.you).replaceAll('{rival}', story.rival),
+  ], then: then);
 
   void advance(double dt, Wish w) {
     if (_going case final (String, String) to?) {
@@ -108,19 +172,190 @@ class World {
       }
       return;
     }
-    black = math.max(0, black - dt / fadeTime);
+    if (!_dark) black = math.max(0, black - dt / fadeTime);
     if (ringing case final r?) ringing = r + dt;
     if (box case final b?) {
       you.speed = 0;
       _answer(b, dt, w);
       return;
     }
+    regarding = null;
+    if (_acts.isNotEmpty) {
+      you.speed = 0;
+      if (_acts.first(dt)) _acts.removeAt(0);
+      return;
+    }
     if (w.use) {
+      if (_someone case final p?) return _talk(p);
       final t = place.before(you.x, you.y, you.z, you.facing, _says);
       if (t != null) return _look(t);
     }
     you.advance(dt, w.x, w.z, run: w.run);
+    _apart();
+    follower?.advance(dt, you);
+    if (_edge()) return;
     _doors();
+  }
+
+  /// Nobody walks through anybody.
+  void _apart() {
+    for (final p in people) {
+      if (p.place != place.id) continue;
+      final dx = you.x - p.x, dz = you.z - p.z;
+      final d = math.sqrt(dx * dx + dz * dz);
+      if (d > 0.55 || d < 1e-6) continue;
+      final (x, z) = place.solids.pushOut(
+        p.x + dx / d * 0.55,
+        p.z + dz / d * 0.55,
+        Walker.radius,
+        you.y + you.step,
+        you.y + Walker.tall,
+      );
+      you
+        ..x = x
+        ..z = z;
+    }
+  }
+
+  /// Who is right before you (null: nobody).
+  Someone? get _someone {
+    for (final p in people) {
+      if (p.place != place.id) continue;
+      final dx = p.x - you.x, dz = p.z - you.z;
+      final d = math.sqrt(dx * dx + dz * dz);
+      final ahead = (dx * math.sin(you.facing) + dz * math.cos(you.facing)) / d;
+      if (d < 1.2 && ahead > 0.6) return p;
+    }
+    return null;
+  }
+
+  void _talk(Someone p) {
+    _acts.add((dt) => p.turnTo(you.x, you.z, dt));
+    _say(switch (p.id) {
+      'professor' when story.partner != null => goodLuck,
+      'professor' when story.offered => notYet,
+      'professor' => offer,
+      'rival' when story.partner != null => const [
+        '{rival}: Mine looks tougher than yours.',
+      ],
+      'rival' when story.offered => rivalWaits,
+      _ => rivalBefore,
+    });
+    if (p.id == 'professor') _do(() => story.offered = true);
+  }
+
+  void _do(void Function() that) => _acts.add((_) {
+    that();
+    return true;
+  });
+  void _say(List<String> pages) => _do(() => say(pages));
+
+  /// Out of town with no partner: the professor comes running.
+  bool _edge() {
+    if (place.id != 'town' || story.partner != null) return false;
+    if (you.z > -14 && you.x > -44) return false;
+    final p = _who('professor');
+    final back = you.z <= -14 ? (0.0, 1.0) : (1.0, 0.0);
+    double x(double far) => you.x + back.$1 * far;
+    double z(double far) => you.z + back.$2 * far;
+    p
+      ..place = 'town'
+      ..x = x(13)
+      ..z = z(13)
+      ..y = place.solids.floorBelow(x(13), z(13), you.y + 2)?.y ?? you.y;
+    you.speed = 0;
+    follower?.speed = 0;
+    // (A step to the side: he is not to stand in front of you.)
+    final side = 0.75 * back.$2;
+    _acts
+      ..add((dt) => p.goTo(x(1.1) + side, z(1.1), dt, runs, place))
+      ..add((dt) {
+        you.facing = Walker.turned(
+          you.facing,
+          math.atan2(p.x - you.x, p.z - you.z),
+          dt * 10,
+        );
+        return p.turnTo(you.x, you.z, dt) &&
+            math.cos(you.facing - math.atan2(p.x - you.x, p.z - you.z)) > 0.99;
+      });
+    _say(stopThere);
+    _do(() {
+      final s = places['lab_inside']!.spot('npc_0')!;
+      p
+        ..place = 'lab_inside'
+        ..x = s.x
+        ..y = s.y
+        ..z = s.z
+        ..facing = s.facing;
+      _going = ('lab_inside', 'start_0');
+    });
+    // Brought in, he speaks at once.
+    _acts.add((dt) {
+      final near = 0.9;
+      return you.z <= near || !_walkYou(0, near, dt);
+    });
+    _do(() => you.speed = 0);
+    if (!story.offered) _say(offer);
+    _do(() => story.offered = true);
+    return true;
+  }
+
+  /// Walks you towards ([x], [z]). False: there, or no further.
+  bool _walkYou(double x, double z, double dt) {
+    final dx = x - you.x, dz = z - you.z;
+    final d = math.sqrt(dx * dx + dz * dz);
+    if (d < 0.05) return false;
+    you.advance(dt, dx / d, dz / d);
+    return you.speed > 0.05;
+  }
+
+  /// Which of the three (left to right from the lab's door) stands on [spot] (null: it is taken, or no such).
+  String? partnerOn(String spot) {
+    if (!spot.startsWith(partnerSpot)) return null;
+    final k = partners[int.parse(spot.substring(partnerSpot.length)) - 1];
+    return k == story.partner || k == story.rivals ? null : k;
+  }
+
+  /// The one of the three you are being asked about (null: none).
+  String? regarding;
+
+  void _lookAtPartner(String kind) {
+    final name = kinds[kind]!.name;
+    if (story.partner != null) {
+      return say(['The $name. It stays with the professor.']);
+    }
+    if (!story.offered) return say(['A $name. It looks back at you.']);
+    regarding = kind;
+    say(
+      ['The $name. ${kinds[kind]!.about}'],
+      then: () => box = Choosing('Take the $name?', const ['Yes', 'No'], (i) {
+        if (i == 0) _take(kind);
+      }),
+    );
+  }
+
+  void _take(String kind) {
+    final lab = place, r = _who('rival'), his = beats(kind);
+    ({double x, double y, double z}) stand(String k) {
+      final t = lab.thing('$partnerSpot${partners.indexOf(k) + 1}')!;
+      return (x: t.x, y: t.top, z: t.z);
+    }
+
+    final at = stand(kind), to = stand(his);
+    say(['You got the ${kinds[kind]!.name}!']);
+    story.partner = kind;
+    follower = Follower(kind, at.x, at.y, at.z, 0);
+    _acts.add((dt) => r.turnTo(to.x, to.z, dt));
+    _say(rivalPicks);
+    _do(() => _watched = r);
+    _acts
+      ..add((dt) => r.goTo(r.x, 1.5, dt, walks, lab))
+      ..add((dt) => r.goTo(to.x, 1.5, dt, walks, lab))
+      ..add((dt) => r.goTo(to.x, to.z + 0.85, dt, walks, lab));
+    _do(() => story.rivals = his);
+    _say(['{rival} got the ${kinds[his]!.name}!']);
+    _do(() => _watched = null);
+    _say(goodLuck);
   }
 
   void _doors() {
@@ -148,15 +383,18 @@ class World {
   };
 
   bool _says(Thing t) =>
-      t.name == wallClock || (things[place.id]?.containsKey(t.name) ?? false);
+      t.name == wallClock ||
+      partnerOn(t.name) != null ||
+      (things[place.id]?.containsKey(t.name) ?? false);
 
   /// What is right before you to look at (null: nothing).
-  Thing? get before => box == null && _going == null
+  Thing? get before => box == null && _going == null && !acting
       ? place.before(you.x, you.y, you.z, you.facing, _says)
       : null;
 
   void _look(Thing t) {
     if (t.name == wallClock) return _lookAtClock();
+    if (partnerOn(t.name) case final k?) return _lookAtPartner(k);
     if (t.name == phone && ringing != null) return _answerPhone(t);
     say(things[place.id]![t.name]!);
   }
@@ -215,6 +453,11 @@ class World {
         if (w.up) b.move(-1);
         if (w.down) b.move(1);
         if (w.use) _shut(b, () => b.then(b.chosen));
+      case Spelling():
+        if (w.up || w.down) b.move(0, w.down ? 1 : -1);
+        if (w.left || w.right) b.move(w.right ? 1 : -1, 0);
+        if (w.back) b.back();
+        if (w.use && b.press()) _shut(b, () => b.then(b.name.trim()));
       case SettingClock():
         if (w.up) b.move(1);
         if (w.down) b.move(-1);

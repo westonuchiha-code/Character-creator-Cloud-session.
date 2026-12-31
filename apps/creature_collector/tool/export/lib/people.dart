@@ -20,4 +20,45 @@ const people = <String, (Map<String, Object?>, Set<String>)>{
     },
     {..._walks, 'listenNod'},
   ),
+  // The old professor, in his good jacket.
+  'professor': (
+    {
+      'kind': 'character',
+      'model': 'realistic',
+      'name': 'The professor',
+      'body': 'male',
+      'outfit': 'hoodie',
+      'hair': 'low_hair_plain_medium',
+      'top': 'low_jacket_suit',
+      'bottom': 'low_trousers_pleated',
+      'shoes': 'low_shoe_moccasin',
+      'colors': {
+        'hair': 0xFFB9B8B2, 'hairLight': 0xFFD6D5CF, //
+        // The jacket near enough to a white coat, its stripes hardly there.
+        'top': 0xFFE6E4DC, 'accent': 0xFFDCD9CF, 'trim': 0xFF8A8478, //
+        'outer': 0xFF2C6A70, 'under': 0xFF2A4650, //
+        'bottom': 0xFF5A4C40, 'bottomMetal': 0xFF3A3028, //
+        'shoe': 0xFF6A4830, 'shoePanel': 0xFF4C3220, 'sole': 0xFF3A2C22, //
+      },
+      'face': {'head': 34, 'age': 0.95, 'glasses': true},
+    },
+    {..._walks, 'elderIdle', 'elderWalk'},
+  ),
+  // Your rival.
+  'rival': (
+    {
+      'kind': 'character',
+      'model': 'realistic',
+      'name': 'Your rival',
+      'body': 'male',
+      'outfit': 'hoodie',
+      'hair': 'low_hair_shag',
+      'top': 'low_jacket_leather',
+      'bottom': 'low_jeans_black',
+      'shoes': 'low_shoe_hightop',
+      'colors': {'top': 0xFF6A1722, 'under': 0xFF23242A},
+      'face': {'head': 24},
+    },
+    _walks,
+  ),
 };

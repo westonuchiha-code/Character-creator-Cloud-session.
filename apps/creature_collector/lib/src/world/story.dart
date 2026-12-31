@@ -8,12 +8,46 @@ class Story {
 
   /// Mom has rung, and has been answered.
   bool momCalled = false;
+
+  /// What you and your rival are called.
+  String you = 'You', rival = 'Your rival';
+
+  /// The professor has shown you the three.
+  bool offered = false;
+
+  /// The monsters you and your rival took (null: none yet).
+  String? partner, rivals;
 }
+
+const readyNames = ['Max', 'Cole', 'Ray'];
+const readyRivals = ['Vince', 'Dex', 'Troy'];
 
 const clockStopped = [
   'The clock on the wall has stopped. It has to be set first.',
 ];
 const phoneFirst = ['The phone is ringing.'];
+
+// (`{you}` and `{rival}` are the names picked.)
+const offer = [
+  'Professor: Ah, {you}! Right on time.',
+  'Professor: Today you start as a Warden, and every Warden needs a partner.',
+  'Professor: Here are three. Take a good look and pick one.',
+  "{rival}: Hey! What about me?",
+  'Professor: You can have one too, {rival}. Be patient.',
+];
+const notYet = ['Professor: Go on, {you}. Which one will it be?'];
+const rivalWaits = ['{rival}: Go ahead and pick. I can wait.'];
+const rivalBefore = ['{rival}: The professor called me in too.'];
+const rivalPicks = ["{rival}: Then I'll take this one."];
+const goodLuck = ['Professor: Take good care of each other.'];
+
+/// At the edge of town with no partner.
+const stopThere = [
+  "Professor: Wait! Don't go out there!",
+  'Professor: Wild monsters live in the tall grass. You need a partner of '
+      'your own.',
+  'Professor: Come with me.',
+];
 
 const momsCall = [
   "Mom: Hi, honey! It's Mom.",

@@ -23,6 +23,7 @@ class Hud {
 
   static const pieces = [
     'window', 'arrow_next', 'hand_theme', 'bar_frame', 'bar_fill', //
+    'select_bar',
   ];
 
   static Future<Hud> load(ReadFile file) async {
@@ -299,6 +300,62 @@ class Hud {
               time,
             );
           }
+        }
+      case Spelling():
+        _write(c, at, dot, [
+          ('${box.question}\n', _ink),
+          (box.name, _lit),
+          (
+            time % 0.8 < 0.55 && box.name.length < Spelling.longest ? '_' : '',
+            _lit,
+          ),
+        ], wide: room);
+        final h = (_line * 4 + 14) * dot;
+        final sheet = Rect.fromLTWH(
+          frame.left,
+          whole(frame.top - h - 2 * dot),
+          frame.width,
+          h,
+        );
+        window.drawOver(c, sheet, dot);
+        final left = sheet.left + 14 * dot;
+        final cell = whole((sheet.width - 20 * dot) / Spelling.across);
+        for (var i = 0; i < Spelling.count; i++) {
+          final below = i >= Spelling.shift;
+          final row = below ? 3 : i ~/ Spelling.across;
+          final col = below
+              ? const [0, 4, 7][i - Spelling.shift]
+              : i % Spelling.across;
+          final p = Offset(
+            left + col * cell,
+            sheet.top + (6 + row * _line + (below ? 2 : 0)) * dot,
+          );
+          _choices.add(
+            Rect.fromLTWH(
+              p.dx - 4 * dot,
+              p.dy,
+              cell * (below ? 3 : 1),
+              _line * dot,
+            ),
+          );
+          final what = switch (i) {
+            Spelling.shift => box.small ? 'ABC' : 'abc',
+            Spelling.erase => 'Back',
+            Spelling.finish => 'Done',
+            _ => box.letter(i),
+          };
+          if (i == box.chosen) {
+            final r = Rect.fromLTWH(
+              p.dx - 4 * dot,
+              p.dy - dot,
+              _wide(what, dot) + 8 * dot,
+              _line * dot,
+            );
+            _pieces['select_bar']!.drawOver(c, r, dot);
+          }
+          _write(c, p, dot, [
+            (what == ' ' ? '_' : what, i == box.chosen ? _lit : _ink),
+          ]);
         }
       case SettingClock():
         final said = GameClock.say(box.hour, box.minute);
