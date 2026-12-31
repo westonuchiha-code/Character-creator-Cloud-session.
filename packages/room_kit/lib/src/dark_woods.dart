@@ -1721,6 +1721,7 @@ final _darkWoodsWays = <String, List<RoomColourway>>{
   'ntdPineYoung': [
     _way('rust', 'Dying, rust', body: 0xFFA2582C, trim: 0xFF4A3A34),
     _way('ashen', 'Ashen green', body: 0xFF93A08A, trim: 0xFF5C5450),
+    _way('wine', 'Wine red', body: 0xFF7C2C34, trim: 0xFF3A3032),
   ],
 };
 const _darkWoodsSlots = <String, List<ColourSlot>>{

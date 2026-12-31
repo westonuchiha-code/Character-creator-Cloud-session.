@@ -186,12 +186,12 @@ void main() {
           ],
         ),
       );
-      const ways = [null, 'rust', 'ashen'];
+      const ways = [null, 'rust', 'ashen', 'wine'];
       for (final (i, w) in ways.indexed) {
         final (next, why) = placeObject(
           d,
           'ntdPineYoung',
-          34 + i * 4,
+          32 + i * 4,
           42,
           0,
           id: 'young_$i',
@@ -206,7 +206,7 @@ void main() {
       }
       await sheet('young', [
         (
-          'original, rust, ashen; post 1.7 m',
+          'original, rust, ashen, wine; post 1.7 m',
           await shot(
             d,
             8,

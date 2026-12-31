@@ -1047,7 +1047,7 @@ An object is made in the cartoon style (for the anime characters) unless its lin
 - Dark pine, tall `ntdPineTall`: 1.5 x 1.5 x 14 m; more looks Photo; (world)
 - Dark pine, broad `ntdPineBroad`: 1.5 x 1.5 x 10 m; more looks Photo; (world)
 - Dark pine, leaning `ntdPineLean`: 1.5 x 1.5 x 12 m; more looks Photo; (world)
-- Dark pine, young `ntdPineYoung`: 1 x 1 x 3 m; more looks Photo; colours Dying, rust / Ashen green
+- Dark pine, young `ntdPineYoung`: 1 x 1 x 3 m; more looks Photo; colours Dying, rust / Ashen green / Wine red
 - Dead tree, claw `ntdDeadClaw`: 1 x 1 x 6 m; more looks Photo; (world)
 - Dead tree, forked `ntdDeadForked`: 1 x 1 x 7 m; more looks Photo; (world)
 - Dead tree, leaning `ntdDeadLean`: 1 x 1 x 5.3 m; more looks Photo; (world)
