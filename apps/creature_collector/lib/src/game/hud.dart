@@ -164,8 +164,12 @@ class Hud {
     double whole(double v) => (v / dot).roundToDouble() * dot;
     final frame = _frameOn(size, dot, 2), window = _pieces['window']!;
     final (his, yours) = _plates(size, dot);
-    _plate(c, his, dot, play, Side.theirs);
-    _plate(c, yours, dot, play, Side.mine);
+    if (play.box case final box?) return paint(c, size, ratio, box, time);
+    if (!v.alone) {
+      _plate(c, his, dot, play, Side.theirs);
+      _plate(c, yours, dot, play, Side.mine);
+    }
+    if (v.grown case final g?) _numbers(c, frame, dot, g);
     window.drawOver(c, frame, dot);
     final at = frame.topLeft + Offset(10 * dot, 8 * dot);
     if (!play.choosing) {
@@ -229,6 +233,29 @@ class Hud {
     _write(c, side + Offset(0, _line * dot), dot, [
       ('${m.left[play.chosen]}/${move.uses}', _ink),
     ]);
+  }
+
+  /// What it has come to with its new level, over your plate.
+  void _numbers(Canvas c, Rect frame, double dot, Rose g) {
+    final wide = 126 * dot, high = (_line * g.numbers.length + 14) * dot;
+    final r = Rect.fromLTWH(
+      frame.right - wide,
+      frame.top - high - 2 * dot,
+      wide,
+      high,
+    );
+    _pieces['window']!.drawOver(c, r, dot);
+    for (final (i, (what, now, by)) in g.numbers.indexed) {
+      final y = r.top + (6 + i * _line) * dot;
+      _write(c, Offset(r.left + 9 * dot, y), dot, [(what, _ink)]);
+      final n = '$now', more = '+$by';
+      _write(c, Offset(r.right - 40 * dot - _wide(n, dot), y), dot, [
+        (n, _ink),
+      ]);
+      _write(c, Offset(r.right - 9 * dot - _wide(more, dot), y), dot, [
+        (more, _lit),
+      ]);
+    }
   }
 
   /// Your monsters, or what is in the bag, above the words.
@@ -298,11 +325,11 @@ class Hud {
     _pieces['window']!.drawOver(c, r, dot);
     final at = r.topLeft + Offset(8 * dot, 5 * dot);
     _write(c, at, dot, [(m.name, _ink)]);
-    final level = 'L${m.level}';
+    final level = 'L${v.level[side]}';
     _write(c, Offset(r.right - 8 * dot - _wide(level, dot), at.dy), dot, [
       (level, _lit),
     ]);
-    final share = v.hp[side]! / m.maxHp;
+    final share = v.hp[side]! / v.whole[side]!;
     final bar = Rect.fromLTWH(
       at.dx,
       at.dy + (_line + 1) * dot,
@@ -332,7 +359,7 @@ class Hud {
       ]);
     }
     if (side == Side.theirs) return;
-    final left = '${v.hp[side]!.ceil()}/${m.maxHp}';
+    final left = '${v.hp[side]!.ceil()}/${v.whole[side]}';
     _write(c, Offset(r.right - 8 * dot - _wide(left, dot), y), dot, [
       (left, _ink),
     ]);

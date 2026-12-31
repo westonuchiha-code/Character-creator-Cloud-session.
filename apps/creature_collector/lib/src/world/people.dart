@@ -52,11 +52,34 @@ class Follower {
   Follower(this.kind, this.x, this.y, this.z, this.facing);
 
   /// A monster's id.
-  final String kind;
+  String kind;
   double x, y, z, facing, speed = 0;
 
-  /// Metres behind you.
-  static const behind = 1.15;
+  /// Metres behind you: a long one further.
+  static const near = 1.15;
+  double behind = near;
+
+  /// How big it is, metres.
+  double wide = 0.3, long = 0.6;
+
+  /// Out of your way: it slips past you where you walk into it.
+  void aside(double youX, double youZ, double youFace, double dt) {
+    final fx = math.sin(facing), fz = math.cos(facing);
+    final half = math.max(0.0, (long - wide) / 2);
+    // (The part of its back nearest to you.)
+    final along = ((youX - x) * fx + (youZ - z) * fz).clamp(-half, half);
+    final dx = x + fx * along - youX, dz = z + fz * along - youZ;
+    final d = math.sqrt(dx * dx + dz * dz);
+    final over = wide / 2 + 0.25 - d;
+    if (over <= 0) return;
+    // To the side of the way you go it is on already.
+    final sx = math.cos(youFace), sz = -math.sin(youFace);
+    final s = (x - youX) * sx + (z - youZ) * sz < 0 ? -1.0 : 1.0;
+    final by = math.min(over, 4 * dt);
+    x += sx * s * by;
+    z += sz * s * by;
+    speed = math.max(speed, by / dt);
+  }
 
   /// Not to be seen: in a new place until there is room for it behind you.
   bool hidden = false;
@@ -96,7 +119,10 @@ class Follower {
         continue;
       }
       final k = left / d;
-      facing = Walker.turned(facing, math.atan2(tx - x, tz - z), dt * 10);
+      // (A big one goes for you, not round each little bend you took.)
+      facing = long < 1.2
+          ? Walker.turned(facing, math.atan2(tx - x, tz - z), dt * 10)
+          : Walker.turned(facing, math.atan2(you.x - x, you.z - z), dt * 4);
       x += (tx - x) * k;
       y += (ty - y) * k;
       z += (tz - z) * k;
@@ -104,8 +130,13 @@ class Follower {
       left = 0;
     }
     speed = dt <= 0 ? 0 : gone / dt;
+    // (Room for all of it: a big one is seen again later than a small one.)
     final dx = you.x - x, dz = you.z - z;
-    if (hidden && dx * dx + dz * dz > 0.7 * 0.7) hidden = false;
+    final room = math.max(0.7, behind - 0.15);
+    if (hidden && dx * dx + dz * dz > room * room) {
+      hidden = false;
+      facing = math.atan2(dx, dz);
+    }
   }
 
   double _long() {

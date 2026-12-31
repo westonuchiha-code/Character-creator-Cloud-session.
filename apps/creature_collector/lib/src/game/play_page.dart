@@ -124,13 +124,13 @@ class PlayPageState extends State<PlayPage> {
     if (s.battle case final b? when _tapped != null && b.choosing) {
       b.chosen = _tapped!;
       asked = asked.merge(const Asked(use: true));
-    } else if (s.world.box case final Choosing b when _tapped != null) {
+    } else if (s.asked case final Choosing b when _tapped != null) {
       b.chosen = _tapped!;
       asked = asked.merge(const Asked(use: true));
-    } else if (s.world.box case final Spelling b when _tapped != null) {
+    } else if (s.asked case final Spelling b when _tapped != null) {
       b.chosen = _tapped!;
       asked = asked.merge(const Asked(use: true));
-    } else if (_next && s.world.box is Saying) {
+    } else if (_next && s.asked is Saying) {
       asked = asked.merge(const Asked(use: true));
     }
     _tapped = null;

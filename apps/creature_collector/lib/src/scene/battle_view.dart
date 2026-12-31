@@ -7,6 +7,8 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import '../battle/battle.dart';
+import '../battle/monsters.dart' as monster;
+import '../battle/monsters.dart' show Monster;
 import '../battle/moves.dart';
 import '../battle/telling.dart';
 import '../battle/types.dart' show Element;
@@ -90,7 +92,7 @@ class Ground {
 
 class BattleView {
   BattleView._(this._monsters, this._effects, this._own) {
-    scene.root.add(_effects.root);
+    _field.root.add(_effects.root);
     at(_own);
   }
 
@@ -100,14 +102,14 @@ class BattleView {
   void at(Ground? ground) {
     final g = ground ?? _own;
     if (identical(g, _ground)) return;
-    if (_ground case final was?) scene.root.children.remove(was.room);
-    scene.root.add(g.room);
+    if (_ground case final was?) _field.root.children.remove(was.room);
+    _field.root.add(g.room);
     _ground = g;
     _mid = g.middle;
     _solids = g.solids;
     shots = BattleCamera(_solids);
     final air = g.air;
-    scene
+    _field
       ..sky = air?.sky ?? _dark
       ..skyHorizon = air?.skyHorizon
       ..fogColor = air?.fogColor ?? _dark
@@ -121,13 +123,13 @@ class BattleView {
   static final _usual = Scene();
 
   static const _effectNames = [
-    'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', //
+    'coat_embers', 'coat_drips', 'mouth_froth', 'mouth_drool', 'coat_spores', //
     'claw_light',
     'blunt_heavy',
     'spore_cloud_green',
     'poison_breath',
     'dive_dust',
-    'buff_up', 'debuff_down', 'poison_hit',
+    'buff_up', 'debuff_down', 'poison_hit', 'level_up', 'level_up_column',
   ];
 
   static Future<BattleView> load(
@@ -138,10 +140,12 @@ class BattleView {
   }) async {
     final blots = await imageFromBytes(await file(shadowFile));
     final monsters = <(Side, String), MonsterView>{};
-    for (final k in kinds) {
+    // (What they become: only yours change.)
+    final later = {for (final k in kinds) ?monster.kinds[k]!.becomes?.$2};
+    for (final k in {...kinds, ...later}) {
       // (One for each side: two of a kind can meet.)
       final bytes = await file('$k.glb');
-      for (final s in Side.values) {
+      for (final s in kinds.contains(k) ? Side.values : [Side.mine]) {
         final m = monsters[(s, k)] = await MonsterView.load(bytes);
         m.root.add(shadowUnder(blots, m.size[0] * 1.6, m.size[2] * 1.3));
       }
@@ -160,7 +164,8 @@ class BattleView {
 
   final Map<(Side, String), MonsterView> _monsters;
   final EffectsView _effects;
-  final scene = Scene(sky: _dark, fogNear: 200, fogFar: 400);
+  final _field = Scene(sky: _dark, fogNear: 200, fogFar: 400);
+  Scene get scene => alone ? _bareScene : _field;
   final camera = Camera(near: 0.05);
 
   /// The middle of the fight in the place, and what is solid there.
@@ -169,7 +174,14 @@ class BattleView {
   late BattleCamera shots;
 
   /// The picture's shape and the boxes that stand on it.
-  void frame(double aspect, List<Part> boxes) => shots.frame(aspect, boxes);
+  void frame(double aspect, List<Part> boxes) {
+    _aspect = aspect;
+    _boxes = boxes;
+    shots.frame(aspect, boxes);
+  }
+
+  double _aspect = 1;
+  List<Part> _boxes = const [];
 
   late Battle battle;
   final _of = <Side, MonsterView>{};
@@ -178,6 +190,20 @@ class BattleView {
   final hp = <Side, double>{Side.mine: 0, Side.theirs: 0};
   final _status = <Side, Status?>{};
   Status? statusOf(Side s) => _status[s];
+
+  /// The level and the whole health as they are shown (they are known
+  /// before they are told).
+  final level = <Side, int>{}, whole = <Side, int>{};
+  void _numbers(Side s) {
+    final m = battle.monster(s);
+    hp[s] = m.hp.toDouble();
+    whole[s] = m.maxHp;
+    level[s] = m.level;
+    _status[s] = m.status;
+  }
+
+  /// The numbers of the one that came up a level, while that is told.
+  Rose? grown;
 
   /// What the text box says now.
   String line = '';
@@ -194,9 +220,11 @@ class BattleView {
   void begin(Battle b) {
     for (final m in _of.values) {
       m.letGo();
-      scene.root.children.remove(m.root);
+      _field.root.children.remove(m.root);
     }
     _beats.clear();
+    grown = null;
+    _leaveBare();
     battle = b;
     for (final s in Side.values) {
       _of[s] = _monsters[(s, b.monster(s).kindId)]!;
@@ -204,14 +232,13 @@ class BattleView {
     _place();
     for (final s in Side.values) {
       final m = _of[s]!;
-      scene.root.add(m.root);
+      _field.root.add(m.root);
       _home(s);
       m
         ..play('battleIdle', fade: 0)
         ..advance(0)
         ..cling(_effects);
-      hp[s] = b.monster(s).hp.toDouble();
-      _status[s] = b.monster(s).status;
+      _numbers(s);
     }
     shots.begin(_body(Side.mine), _body(Side.theirs));
     _look();
@@ -220,17 +247,16 @@ class BattleView {
   /// Whoever is in the fight now for [s] comes in place of the last.
   void _send(Side s) {
     final was = _of[s]!..letGo();
-    scene.root.children.remove(was.root);
+    _field.root.children.remove(was.root);
     final m = _of[s] = _monsters[(s, battle.monster(s).kindId)]!;
     _place();
-    scene.root.add(m.root);
+    _field.root.add(m.root);
     Side.values.forEach(_home);
     m
       ..play('battleIdle', fade: 0)
       ..advance(0)
       ..cling(_effects);
-    hp[s] = battle.monster(s).hp.toDouble();
-    _status[s] = battle.monster(s).status;
+    _numbers(s);
     shots.begin(_body(Side.mine), _body(Side.theirs));
   }
 
@@ -272,8 +298,11 @@ class BattleView {
     _saidFor = 0;
   }
 
-  void _wait(double t, {void Function()? start}) =>
-      _beats.add(_Beat(t, start: start));
+  void _wait(
+    double t, {
+    void Function()? start,
+    void Function(double)? during,
+  }) => _beats.add(_Beat(t, start: start, during: during));
 
   /// Says it and leaves it to be read.
   void tell(String l, [double t = 1.15]) => _wait(t, start: () => _say(l));
@@ -345,7 +374,7 @@ class BattleView {
               0,
               start: () {
                 final m = _of[h.side]!..letGo();
-                scene.root.children.remove(m.root);
+                _field.root.children.remove(m.root);
               },
             );
           }
@@ -355,12 +384,195 @@ class BattleView {
           if (lines.length > 1) tell(lines.first);
           _wait(0, start: () => _send(h.side));
           tell(lines.last);
-        case Missed() || NoUse() || Held() || Given():
+        case Rose():
+          // (Those that are not out are only told of.)
+          final out = identical(h.monster, battle.monster(h.side));
+          tell(told(battle, h).single, 0.9);
+          _wait(
+            2.2,
+            start: () {
+              grown = h;
+              if (!out) return;
+              level[h.side] = h.level;
+              whole[h.side] = h.numbers.first.$2;
+              hp[h.side] = hp[h.side]! + h.numbers.first.$3;
+              final m = _of[h.side]!..play('victory');
+              shots.take(Shot.happens, about: h.side);
+              _on(
+                h.side,
+                'level_up',
+                math.max(1.6, m.size[1] * 2),
+                at: Vector3(m.x, m.y + 0.02, m.z),
+              );
+            },
+          );
+          _wait(0, start: () => grown = null);
+        case Missed() || NoUse() || Held() || Given() || Learnt() || Knows():
           told(battle, h).forEach(tell);
       }
     }
     if (!battle.over) _wait(0, start: shots.wait);
   }
+
+  /// [m] becomes what it is to become, before your eyes: now the one, now
+  /// the other, faster and faster. [keepAsItIs] stops it; [kept] says
+  /// whether it was.
+  void change(Monster m) {
+    _kept = false;
+    final old = _monsters[(Side.mine, m.kindId)]!;
+    final next = _monsters[(Side.mine, m.next)]!;
+    _beats.add(_Beat(0.35, during: (k) => shade = k));
+    _wait(0, start: () => _bare(old, next));
+    _beats.add(_Beat(0.4, during: (k) => shade = 1 - k));
+    tell('What? ${m.name} is changing!', 1.6);
+    void shows(MonsterView v) {
+      if (_shown == v) return;
+      _bareScene.root.children.remove(_shown?.root);
+      _bareScene.root.add(v.root);
+      _shown = v;
+    }
+
+    var turns = 0.0;
+    _beats.add(
+      _Beat(
+        4,
+        start: () => _changing = true,
+        during: (k) {
+          if (_kept) return shows(old);
+          // (From twice a second to ten times.)
+          turns = 4 * (2 * k + 4 * k * k);
+          shows(turns.floor().isOdd ? next : old);
+        },
+      ),
+    );
+    var lit = 0;
+    _wait(
+      1.4,
+      start: () {
+        _changing = false;
+        final v = _of[Side.mine] = _kept ? old : next;
+        shows(v);
+        v.cling(_effects);
+        if (!_kept) v.play('victory', fade: 0);
+      },
+      during: (k) {
+        if (_kept) return;
+        // Light rises all over it, one place after the other.
+        final v = next, on = v.size.reduce(math.max).toDouble();
+        final m = v.middle;
+        // (From side to side of it, as it is seen.)
+        final side = Vector3(math.cos(camera.yaw), 0, -math.sin(camera.yaw));
+        const spots = [0.0, 0.8, -0.8, 0.4, -0.4];
+        while (lit < spots.length && k >= lit * 0.13) {
+          final k = spots[lit++];
+          _on(
+            Side.mine,
+            'level_up_column',
+            on * 0.9,
+            // (Its light starts a little under its spot.)
+            at: m + side * (on * 0.4 * k),
+          );
+        }
+      },
+    );
+  }
+
+  /// The screen for changing: nothing there but the one that does.
+  final _bareScene = Scene(
+    sky: 0xFF141B4A,
+    skyHorizon: 0xFF5870B4,
+    ambient: 0xFF8088A0,
+    fogNear: 200,
+    fogFar: 400,
+  );
+  MonsterView? _shown;
+  double _roundFor = 0;
+
+  /// How black the picture is on the way there.
+  double shade = 0;
+
+  void _bare(MonsterView old, MonsterView next) {
+    for (final v in _of.values) {
+      v.letGo();
+      _field.root.children.remove(v.root);
+    }
+    _field.root.children.remove(_effects.root);
+    _bareScene.root.children.clear();
+    _bareScene.root.add(_effects.root);
+    for (final v in [old, next]) {
+      v
+        ..x = 0
+        ..y = 0
+        ..z = 0
+        ..facing = 0
+        ..play('battleIdle', fade: 0)
+        ..advance(0);
+    }
+    _of[Side.mine] = _shown = old;
+    _bareScene.root.add(old.root);
+    _say('');
+    _roundFor = 0;
+    alone = true;
+  }
+
+  /// Back to where the fight is.
+  void _leaveBare() {
+    _bareScene.root.children.clear();
+    if (!_field.root.children.contains(_effects.root)) {
+      _field.root.add(_effects.root);
+    }
+    _shown = null;
+    shade = 0;
+    alone = _changing = _kept = false;
+  }
+
+  /// The one that is shown fills what the text box leaves of the picture,
+  /// big or small.
+  void _lookAt(MonsterView v) {
+    final [wide, high, long] = [for (final n in v.size) n * 1.2];
+    final turn = 0.75 + math.min(0.6, _roundFor * 0.05);
+    final across = (long * math.sin(turn) + wide * math.cos(turn)) / 2;
+    final deep = (long * math.cos(turn) + wide * math.sin(turn)) / 2;
+    const fov = 40.0, tilt = 0.14;
+    final t = math.tan(fov * math.pi / 360);
+    // (What the box leaves free of the height, from the top.)
+    var free = 1.0;
+    for (final b in _boxes) {
+      if (b.bottom > 0.9 && b.right - b.left > 0.6) {
+        free = math.min(free, b.top);
+      }
+    }
+    final far =
+        deep * 0.6 +
+        math.max(
+          across / (t * _aspect * 0.98),
+          (high / 2 + deep * tilt) / (t * free * 0.95),
+        );
+    final m = v.middle;
+    final at = Vector3(m.x, v.y + high / 2 / 1.2, m.z);
+    final level = math.sqrt(1 - tilt * tilt);
+    camera
+      ..position =
+          at +
+          Vector3(
+            math.sin(turn) * far * level,
+            far * tilt,
+            math.cos(turn) * far * level,
+          )
+      ..yaw = turn
+      // (Its middle in the middle of the free part.)
+      ..pitch = -math.asin(tilt) - math.atan(t * (1 - free))
+      ..fov = fov;
+  }
+
+  bool _changing = false, _kept = false;
+  bool get kept => _kept;
+  void keepAsItIs() {
+    if (_changing) _kept = true;
+  }
+
+  /// One of them changing, and nobody else there: no names over it.
+  bool alone = false;
 
   /// Arrows up from its feet, or down from its head.
   void _arrows(Side s, bool up) {
@@ -380,6 +592,8 @@ class BattleView {
     bool low = false,
     Vector3? at,
   }) {
+    // (The shot may just have been changed.)
+    _look();
     final m = _of[s]!;
     at ??= low ? Vector3(m.x, m.y + 0.01, m.z) : m.middle;
     // (Towards the camera, out of its body, and as big as it would be in
@@ -496,6 +710,7 @@ class BattleView {
   void advance(double dt) {
     _time += dt;
     _saidFor += dt;
+    _roundFor += dt;
     var left = dt;
     while (_beats.isNotEmpty) {
       final b = _beats.first;
@@ -529,6 +744,7 @@ class BattleView {
   final _over = <Side, double>{};
 
   void _look() {
+    if (alone) return _lookAt(_shown!);
     final p = shots.pose;
     final j = math.sin(_time * 70) * _shake * 0.06;
     camera

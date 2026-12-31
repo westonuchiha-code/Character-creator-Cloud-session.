@@ -7,8 +7,9 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
-import '../battle/monsters.dart' show partners;
+import '../battle/monsters.dart' show kinds, partners;
 import '../world/boxes.dart';
+import '../world/people.dart' show Follower;
 import '../world/place.dart';
 import '../world/things.dart' show partnerSpot;
 import '../world/world.dart';
@@ -50,7 +51,7 @@ class WorldView {
 
     final you = await person('you');
     final monsters = <String, MonsterView>{};
-    for (final k in partners) {
+    for (final k in kinds.keys) {
       final m = monsters[k] = await MonsterView.load(await file('$k.glb'));
       m.root.add(shadowUnder(blots, m.size[0] * 1.5, m.size[2] * 1.2));
     }
@@ -62,7 +63,11 @@ class WorldView {
       monsters,
       await EffectsView.load(const [
         'emote_exclaim',
-        'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', //
+        'coat_embers',
+        'coat_drips',
+        'mouth_froth',
+        'mouth_drool',
+        'coat_spores', //
       ], file),
     );
     v.scene.root
@@ -191,8 +196,12 @@ class WorldView {
     }
   }
 
+  /// Taller than this it waits outside, metres.
+  static const _tooTall = 1.5;
+
   void _partners(double dt) {
-    for (final (i, k) in partners.indexed) {
+    for (final k in kinds.keys) {
+      final i = partners.indexOf(k);
       final m = _monsters[k]!, his = world.rivalsOwn;
       final f = world.follower?.kind == k
           ? world.follower
@@ -200,8 +209,10 @@ class WorldView {
       final inLab = _shown!.id == 'lab_inside';
       // (The one your rival left with is gone.)
       final here = f == null
-          ? inLab && world.story.rivals != k
-          : (f == his ? inLab : !f.hidden);
+          ? inLab && i >= 0 && world.partnerOn('$partnerSpot${i + 1}') == k
+          : (f == his
+                ? inLab
+                : !f.hidden && (_shown!.outdoor || m.size[1] < _tooTall));
       if (here != scene.root.children.contains(m.root)) {
         _shows(m.root, here);
         here ? m.cling(_effects) : m.letGo();
@@ -218,6 +229,10 @@ class WorldView {
           ..advance(dt);
         continue;
       }
+      f
+        ..behind = math.max(Follower.near, 0.6 + m.ahead)
+        ..wide = m.size[0].toDouble()
+        ..long = m.size[2].toDouble();
       // At the gait that suits its hurry.
       var gait = 'idle';
       if (f.speed > 0.05) {

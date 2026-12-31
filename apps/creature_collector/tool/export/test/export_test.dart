@@ -27,6 +27,10 @@ const monsters = {
   'fireCat': 'Fire Cat',
   'waterCrab': 'Water Crab',
   'poisonMushroom': 'Poison Mushroom',
+  // What they grow into.
+  'burningPanther': 'Burning Panther',
+  'giantCrab': 'Giant Armoured Crab',
+  'thornyGiant': 'Thorny Giant',
 };
 
 /// The Game UI's pieces on the screen, in one theme, and the touch controls
@@ -43,13 +47,14 @@ const uiPieces = [
 
 /// What clings to the monsters, what their moves do and what they leave.
 const effects = [
-  'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', //
+  'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', 'mouth_drool', //
   'claw_light',
   'blunt_heavy',
   'spore_cloud',
   'poison_breath',
   'dive_dust',
   'emote_exclaim', 'buff_up', 'debuff_down', 'poison_hit',
+  'level_up', 'level_up_column', 'heal_sparkles',
 ];
 const touchStyle = 'retro';
 const touchKinds = [

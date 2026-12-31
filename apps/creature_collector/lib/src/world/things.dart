@@ -88,3 +88,6 @@ const things = <String, Map<String, List<String>>>{
 
 /// These are more than looked at.
 const wallClock = 'clock', phone = 'phone', partnerSpot = 'partner_';
+
+/// In the bedroom: where everyone rests, and where things are stored.
+const bed = 'bed', computer = 'computer';

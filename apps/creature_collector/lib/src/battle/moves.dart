@@ -193,6 +193,50 @@ const moves = <String, Move>{
     leaves: Leaves(.poisoned),
     about: 'A cloud of spores. Poisons.',
   ),
+  'pounce': Move(
+    'Pounce',
+    .normal,
+    20,
+    power: 60,
+    about: 'Comes down with everything it has.',
+  ),
+  'flareUp': Move(
+    'Flare Up',
+    .fire,
+    15,
+    power: 70,
+    leaves: Leaves(.burned, 10),
+    about: 'All of its fur at once. May burn.',
+  ),
+  'vise': Move(
+    'Vise',
+    .normal,
+    20,
+    power: 60,
+    about: 'Closes, and does not open again soon.',
+  ),
+  'undertow': Move(
+    'Undertow',
+    .water,
+    15,
+    power: 70,
+    about: 'Drags the other off its feet.',
+  ),
+  'drowse': Move(
+    'Drowse',
+    .grass,
+    15,
+    accuracy: 75,
+    leaves: Leaves(.asleep),
+    about: 'Heavy, sweet dust. Puts the other to sleep.',
+  ),
+  'thornLash': Move(
+    'Thorn Lash',
+    .grass,
+    15,
+    power: 70,
+    about: 'A whole hedge of thorns, swung.',
+  ),
 };
 
 /// What is left when every move is used up.

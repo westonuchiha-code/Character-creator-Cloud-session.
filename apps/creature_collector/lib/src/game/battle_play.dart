@@ -8,12 +8,13 @@ import '../battle/battle.dart';
 import '../battle/monsters.dart';
 import '../battle/team.dart';
 import '../scene/battle_view.dart';
-import '../world/world.dart' show Wish;
+import '../battle/moves.dart';
+import '../world/boxes.dart';
 
 /// What is being picked from.
 enum Picking { what, move, monster, item }
 
-class BattlePlay {
+class BattlePlay with Asks {
   BattlePlay(
     this.view,
     Battle battle, {
@@ -40,7 +41,8 @@ class BattlePlay {
   Battle get battle => view.battle;
 
   /// How black the picture still is: it comes up out of the dark.
-  double black = 1;
+  double get black => math.max(_dark, view.shade);
+  double _dark = 1;
 
   static const whats = ['Fight', 'Team', 'Bag', 'Run'];
   Picking get _first => team == null ? Picking.move : Picking.what;
@@ -51,10 +53,34 @@ class BattlePlay {
   set chosen(int i) => _on[picking] = i;
   final _on = <Picking, int>{};
 
-  bool get choosing => !view.busy && !battle.over;
+  bool get choosing =>
+      !view.busy &&
+      box == null &&
+      _then == null &&
+      battle.wants.isEmpty &&
+      !battle.over;
 
   /// All of it seen, to the last word.
-  bool get done => !view.busy && battle.over && _closed;
+  bool get done =>
+      !view.busy &&
+      box == null &&
+      _then == null &&
+      battle.wants.isEmpty &&
+      battle.over &&
+      _closed &&
+      _due == null;
+
+  /// What follows once what is shown now has been seen.
+  void Function()? _then;
+
+  /// The caught one has its name, or none.
+  bool _named = false;
+
+  /// Those that were to change, and did or were kept from it.
+  final _changed = <Monster>{};
+  Monster? get _due => battle.rose
+      .where((m) => m.up && m.next != null && !_changed.contains(m))
+      .firstOrNull;
 
   /// The things in your bag.
   List<String> get bag => [...?team?.bag.keys];
@@ -68,8 +94,11 @@ class BattlePlay {
   };
 
   void advance(double dt, Wish w, {int sideways = 0}) {
-    black = math.max(0, black - dt / 0.4);
-    if (choosing) {
+    _dark = math.max(0, _dark - dt / 0.4);
+    if (w.back) view.keepAsItIs();
+    if (box case final b?) {
+      answer(b, dt, w);
+    } else if (choosing) {
       if (battle.mustSend) picking = Picking.monster;
       final n = count;
       if (picking == Picking.monster || picking == Picking.item) {
@@ -85,13 +114,89 @@ class BattlePlay {
       }
     }
     view.advance(dt);
-    if (battle.over && !view.busy && !_closed) {
+    if (!view.busy && box == null) _follows();
+  }
+
+  /// Whatever comes next by itself.
+  void _follows() {
+    if (_then case final t?) {
+      _then = null;
+      return t();
+    }
+    if (battle.wants.isNotEmpty) {
+      final (m, id) = battle.wants.removeAt(0);
+      view
+        ..tell('${m.name} wants to learn ${moves[id]!.name}.', 1.8)
+        ..tell('But it knows four moves already.', 1.6);
+      _then = () => _askToForget(m, id);
+      return;
+    }
+    if (!battle.over) return;
+    if (battle.caught && !_named) {
+      _named = true;
+      return _askName(battle.monster(Side.theirs));
+    }
+    if (!_closed) {
       _closed = true;
       for (final l in closing?.call(battle) ?? const <String>[]) {
         view.tell(l, 2);
       }
+      return;
     }
+    if (_due case final m?) _change(m);
   }
+
+  void _askName(Monster m) =>
+      box = Choosing('Give the ${m.name} a name?', const ['Yes', 'No'], (i) {
+        if (i == 1) return;
+        box = Spelling('What is its name?', (n) => m.called = n);
+      }, back: () {});
+
+  /// A fifth move: which of the four goes for it, or none.
+  void _askToForget(Monster m, String id) {
+    final name = moves[id]!.name;
+    void giveUp() =>
+        box = Choosing('Stop learning $name?', const ['Yes', 'No'], (i) {
+          if (i == 1) return _askToForget(m, id);
+          view.tell('${m.name} did not learn $name.', 1.6);
+        }, back: () => _askToForget(m, id));
+    box = Choosing(
+      'Forget a move to make room for $name?',
+      const [
+        'Yes', 'No', //
+      ],
+      (i) {
+        if (i == 1) return giveUp();
+        box = Choosing(
+          'Which one should it forget?',
+          [for (final k in m.moveIds) moves[k]!.name],
+          (i) {
+            final old = moves[m.moveIds[i]]!;
+            m.take(id, i);
+            view.show([Knows(Side.mine, m, moves[id]!, old)]);
+          },
+          back: giveUp,
+        );
+      },
+      back: giveUp,
+    );
+  }
+
+  void _change(Monster m) {
+    _changed.add(m);
+    final was = m.kind.name, name = m.name;
+    view.change(m);
+    _then = () {
+      if (view.kept) return view.tell('$name stopped changing.', 1.8);
+      m.change();
+      view.tell('$name changed into ${_a(m.kind.name)}!', 2.6);
+      assert(m.kind.name != was);
+      view.show(battle.comesToKnow(m));
+    };
+  }
+
+  static String _a(String what) =>
+      '${'AEIOU'.contains(what[0]) ? 'an' : 'a'} $what';
 
   int _to(int i, int n) => i < n ? i : chosen;
 

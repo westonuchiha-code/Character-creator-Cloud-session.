@@ -136,7 +136,12 @@ void main() {
       ...phoneFirst,
       ...offer, ...notYet, ...goodLuck, ...stopThere, //
       ...rivalStops, ...rivalSendsOut, youSendOut, ...youWon, ...youLost, //
-      ...rivalLost, ...rivalWon, ...rivalLeaves, ...theEnd, //
+      ...rivalLost,
+      ...rivalWon,
+      ...rivalLeaves,
+      ...wellRested,
+      ...potionStored,
+      ...backHome, //
       ...rivalBefore, ...rivalWaits, ...rivalPicks, //
       for (final place in things.values)
         for (final pages in place.values) ...pages,

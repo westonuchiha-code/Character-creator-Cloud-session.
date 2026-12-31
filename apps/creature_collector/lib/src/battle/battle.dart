@@ -116,6 +116,29 @@ class Sent extends Happening {
   final Monster back, out;
 }
 
+/// [monster] learnt from the fight.
+class Learnt extends Happening {
+  const Learnt(super.side, this.monster, this.by);
+  final Monster monster;
+  final int by;
+}
+
+/// [monster] came to [level]: its numbers and how much more they are.
+class Rose extends Happening {
+  const Rose(super.side, this.monster, this.level, this.numbers);
+  final Monster monster;
+  final int level;
+  final List<(String, int, int)> numbers;
+}
+
+/// [monster] knows [move] now, in place of [instead] (null: it had room).
+class Knows extends Happening {
+  const Knows(super.side, this.monster, this.move, [this.instead]);
+  final Monster monster;
+  final Move move;
+  final Move? instead;
+}
+
 class _Fighter {
   _Fighter(this.monster);
   final Monster monster;
@@ -149,7 +172,19 @@ class Battle {
     this.wild = false,
     this.team = const [],
   }) : _r = Random(seed),
-       _f = {Side.mine: _Fighter(mine), Side.theirs: _Fighter(theirs)};
+       _f = {Side.mine: _Fighter(mine), Side.theirs: _Fighter(theirs)} {
+    _faced.add(mine);
+  }
+
+  /// Whoever of yours has faced the one they have out.
+  final _faced = <Monster>{};
+
+  /// Moves that would be a fifth: which to forget is yours to say. Whoever
+  /// asks takes them off.
+  final wants = <(Monster, String)>[];
+
+  /// Those of yours that came up a level.
+  final rose = <Monster>{};
 
   final Random _r;
   final Map<Side, _Fighter> _f;
@@ -215,6 +250,7 @@ class Battle {
     assert(!over && m.up && !identical(m, monster(Side.mine)));
     final down = mustSend, back = monster(Side.mine);
     _f[Side.mine] = _Fighter(m);
+    _faced.add(m);
     final out = <Happening>[Sent(Side.mine, back, m)];
     return down ? out : _theirGo(out);
   }
@@ -329,8 +365,54 @@ class Battle {
     if (!m.up) {
       out.add(Fainted(s));
       if (s == Side.theirs || !team.any((m) => m.up)) won ??= s.other;
+      if (s == Side.theirs) _learn(out);
     }
   }
+
+  /// Theirs is down: whoever of yours faced it and still stands shares what
+  /// there is to learn. (Half as much again from a Warden's.)
+  void _learn(List<Happening> out) {
+    final t = monster(Side.theirs);
+    final who = _faced.where((m) => m.up).toList();
+    for (final m in who) {
+      if (m.level == Monster.levelMost) continue;
+      final share = t.kind.worth ~/ who.length * t.level ~/ 7;
+      final by = max(1, wild ? share : share * 3 ~/ 2);
+      m.learn(by, t.kind, among: who.length);
+      out.add(Learnt(Side.mine, m, by));
+      List<int> numbers() => [m.maxHp, m.attack, m.defence, m.speed, m.special];
+      for (var was = numbers(); m.rise(); was = numbers()) {
+        rose.add(m);
+        out.add(
+          Rose(Side.mine, m, m.level, [
+            for (final (i, n) in numbers().indexed)
+              (
+                const ['Health', 'Attack', 'Defense', 'Speed', 'Special'][i],
+                n,
+                n - was[i],
+              ),
+          ]),
+        );
+        out.addAll(comesToKnow(m));
+      }
+    }
+  }
+
+  /// What [m] learns at its level: at once if it has room, else it is one
+  /// of the [wants].
+  List<Happening> comesToKnow(Monster m) => [
+    for (final id in m.news)
+      if (m.moveIds.length < Monster.movesMost)
+        () {
+          m.take(id);
+          return Knows(Side.mine, m, moves[id]!);
+        }()
+      else
+        ...() {
+          wants.add((m, id));
+          return const <Happening>[];
+        }(),
+  ];
 
   void _act(Side s, int? pick, List<Happening> out) {
     final me = _f[s]!, m = me.monster;

@@ -53,14 +53,8 @@ class Session {
     _gone = 0;
     battle = BattlePlay(
       a,
-      Battle(
-        f.mine,
-        f.theirs,
-        wild: f.wild,
-        team: f.wild ? world.team.mine : const [],
-        seed: seed,
-      ),
-      team: f.wild ? world.team : null,
+      Battle(f.mine, f.theirs, wild: f.wild, team: world.team.mine, seed: seed),
+      team: world.team,
       opening: [
         for (final l in f.wild ? wildComes : rivalSendsOut)
           world.named(l).replaceAll('{wild}', f.theirs.name),
@@ -83,6 +77,9 @@ class Session {
   /// For how long up or down has been held (a clock is set by holding it).
   double _heldFor = 0;
 
+  /// What is said or asked now, in a fight or out of it (null: nothing).
+  Box? get asked => battle == null ? world.box : battle!.box;
+
   void advance(double dt, Asked a) {
     dt = math.min(dt, 0.1);
     time += dt;
@@ -94,7 +91,7 @@ class Session {
       _heldFor += dt;
       // After a moment, over and over.
       again =
-          (world.box is SettingClock || world.box is Spelling) &&
+          (asked is SettingClock || asked is Spelling) &&
           _heldFor > 0.4 &&
           (before / 0.07).floor() != (_heldFor / 0.07).floor();
     } else {

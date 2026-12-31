@@ -18,6 +18,9 @@ class Story {
   /// The monsters you and your rival took (null: none yet).
   String? partner, rivals;
 
+  /// What was stored in the bedroom computer has been taken out.
+  bool potionFound = false;
+
   /// Your rival has fought you: whether you won (null: not yet).
   bool? won;
 }
@@ -54,6 +57,11 @@ const wildComes = ['A wild {wild} appeared!'];
 const youSendOut = 'Go, {out}!';
 const allDown = ['{you} has no monster left to fight with!'];
 const backHome = ['Home again. Your monsters are well rested.'];
+const wellRested = ['Your monsters are well rested.'];
+const potionStored = [
+  'One thing is in storage: a Potion.',
+  'You took the Potion.',
+];
 const toStorage = ['Six are with you already. {wild} went to storage.'];
 const youWon = ['You beat {rival}!'];
 const youLost = ['{rival} won the fight.'];
@@ -62,7 +70,6 @@ const rivalWon = ['{rival}: Yes! I knew I picked the right one!'];
 const rivalLeaves = [
   "{rival}: I'm going to make mine even stronger. See you around, {you}!",
 ];
-const theEnd = ['This is the end of the demo.', 'Thank you for playing!'];
 const goodLuck = ['Professor: Take good care of each other.'];
 
 /// At the edge of town with no partner.

@@ -38,10 +38,19 @@ class Saying extends Box {
 }
 
 class Choosing extends Box {
-  Choosing(this.question, this.choices, this.then, {this.chosen = 0});
+  Choosing(
+    this.question,
+    this.choices,
+    this.then, {
+    this.chosen = 0,
+    this.back,
+  });
   final String question;
   final List<String> choices;
   final void Function(int) then;
+
+  /// The button back (null: it has to be answered).
+  final void Function()? back;
   int chosen;
 
   void move(int by) => chosen = (chosen + by) % choices.length;
@@ -126,5 +135,70 @@ class SettingClock extends Box {
     } else {
       hour = (hour + by) % 24;
     }
+  }
+}
+
+/// What the player asks for in one step: pushed to the right and to the
+/// front of the picture; [use], [up], [down] and [back] only as they are
+/// pressed, [run] while held.
+class Wish {
+  const Wish({
+    this.x = 0,
+    this.z = 0,
+    this.run = false,
+    this.use = false,
+    this.back = false,
+    this.up = false,
+    this.down = false,
+    this.left = false,
+    this.right = false,
+  });
+  final double x, z;
+  final bool run, use, back, up, down, left, right;
+}
+
+/// Whoever asks the player things.
+mixin Asks {
+  /// What is said or asked now (null: nothing).
+  Box? box;
+
+  /// What the player's buttons do to what is asked, [b].
+  void answer(Box b, double dt, Wish w) {
+    switch (b) {
+      case Saying():
+        b.advance(dt);
+        if ((w.use || w.back) && b.press()) _shut(b, b.then);
+      case Choosing():
+        if (w.up) b.move(-1);
+        if (w.down) b.move(1);
+        if (w.use) {
+          _shut(b, () => b.then(b.chosen));
+        } else if (w.back && b.back != null) {
+          _shut(b, b.back);
+        }
+      case Spelling():
+        if (w.up || w.down) b.move(0, w.down ? 1 : -1);
+        if (w.left || w.right) b.move(w.right ? 1 : -1, 0);
+        if (w.back) b.back();
+        if (w.use && b.press()) _shut(b, () => b.then(b.name.trim()));
+      case SettingClock():
+        if (w.up) b.move(1);
+        if (w.down) b.move(-1);
+        if (w.back) {
+          b.minutes = false;
+        } else if (w.use) {
+          if (b.minutes) {
+            _shut(b, () => b.then(b.hour, b.minute));
+          } else {
+            b.minutes = true;
+          }
+        }
+    }
+  }
+
+  /// [b] is over: gone, unless what follows puts up another.
+  void _shut(Box b, void Function()? then) {
+    box = null;
+    then?.call();
   }
 }

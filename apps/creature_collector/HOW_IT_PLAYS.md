@@ -3,11 +3,15 @@
 The rules everyone who works on this game goes by: how the old handheld
 games play, from the start to the first gym. Mechanics only: names, maps,
 creatures, words and pictures are our own. The numbers are a starting point.
-Where something is not covered here, ask; don't make up how it works.
+Where something is not covered here, it works as it did in the old games
+(what has its own screen, what comes in what order, what you are asked); if
+that is not certain, ask; don't make it up.
 
 ## What the owner has decided (this wins over everything below)
 - You live alone, and Mom phones.
-- The rival fights you in the lab, and the opening ends after that fight.
+- The rival fights you in the lab; win or lose, you play on after it.
+- Changing form has a screen of its own, not out in the field.
+- The walking camera is a 3D game's: behind you, and it turns with you.
 - Nothing past the first town is built yet.
 - Our starters have two stages, so they change once.
 
@@ -24,7 +28,7 @@ Where something is not covered here, ask; don't make up how it works.
 - A healing potion is tucked away in the bedroom computer.
 - Trying to leave town without a partner brings the professor running to
   stop you.
-- At home you can be healed for free.
+- At home you can be healed for free (you live alone: by a rest on your bed).
 
 ## The first errand (teaches the road before catching)
 - The first trip up the road is with one monster, no catching balls and
@@ -46,6 +50,9 @@ Where something is not covered here, ask; don't make up how it works.
 - One status problem at a time. Moves have limited uses. Changing form can
   be canceled. Strong monsters don't obey a Warden without enough badges.
 - Losing sends you back to the last healing place with half your money.
+- A new one goes with you while there is room among the six, then to storage.
+- For later: someone who changes a monster's name, someone who raises one for
+  a fee, people who trade (a traded one learns half as fast again), fishing.
 
 ## Moves
 - A monster knows up to four. To learn a fifth it must forget one, and the
@@ -69,10 +76,22 @@ Where something is not covered here, ask; don't make up how it works.
 - Starters change at 16, and again at 32 to 36 in the old game. Early bugs
   change at 7 and 10, early birds and rats at 18 to 20. Changed monsters
   learn later moves a few levels later.
-- Some change only with a stone, some never do.
+- Some change only with a stone, some by trading, some never do.
+- Holding a change back (the back button) is allowed; it tries again at its
+  next level. A small form learns its later moves sooner than a changed one.
+- Experience is shared evenly among all that took part and still stand.
+
+### From memory, not from any book: to be tuned by playing
+- Experience for a win: the beaten one's worth x its level / 7, shared; half as
+  much again from a Warden's. None for catching or running.
+- What a level takes (all kinds alike for now): 6/5 n^3 - 15 n^2 + 100 n - 140.
+- The odds of catching, of getting away, and of meeting something in the grass,
+  and waking at home when all are down, are in `battle.dart`, `team.dart` and
+  `wild.dart`.
+- How strong the changed forms are, and the moves after level 12.
 
 ## Items
-- Healing: 20 health for 300, 50 for 700, 200 for 1,200, all for 2,500.
+- Healing: 20 health for 300 (200 in some lists), 50 for 700, 200 for 1,200, all for 2,500.
   Bringing a fainted one back at half health: 1,500. Poison cure 100,
   paralysis 200, sleep 250 (200 in the second town), burn and freeze 250,
   any status 600.
@@ -97,6 +116,11 @@ Where something is not covered here, ask; don't make up how it works.
 ## On the way to the first gym
 - An optional second rival fight (levels 9 and 8), then a maze-like wood with
   three Wardens (levels 6 to 9) and three items lying around.
+- Wardens on a road mostly stand still and challenge you when they see you;
+  some can be walked around. Beaten, they pay. Each kind of Warden favors
+  certain types, its monsters within a few levels of each other.
+- The rival turns up again and again, the team growing, always built on the
+  one picked at the start.
 - The gym: a weaker Warden first as a warm-up, then the leader with two
   monsters, levels 12 and 14. Winning gives a badge (raises attack) and a
   move to teach. The road beyond is closed until you win.

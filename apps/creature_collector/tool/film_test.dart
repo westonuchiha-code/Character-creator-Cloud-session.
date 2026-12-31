@@ -150,6 +150,8 @@ void main() {
   const hour = int.fromEnvironment('HOUR', defaultValue: 9);
   const seed = int.fromEnvironment('SEED', defaultValue: 3);
   const picks = String.fromEnvironment('PICKS', defaultValue: '0');
+  const level = int.fromEnvironment('LEVEL');
+  const says = String.fromEnvironment('SAYS');
   const fps = 20;
 
   test('film', () async {
@@ -159,7 +161,7 @@ void main() {
     view.world.clock.set(hour, 0);
     final s = Session(
       view,
-      scene.startsWith('rival') || scene == 'wild'
+      scene.startsWith('rival') || scene.startsWith('wild')
           ? await BattleView.load(exported, partners)
           : null,
     );
@@ -167,7 +169,9 @@ void main() {
       view.world,
       (scenes[scene] ?? scenes[scene.split('-').first]!)(),
     );
-    final fighter = Fighter([for (final p in picks.split(',')) int.parse(p)]);
+    final fighter = Fighter([
+      for (final p in picks.split(',')) int.parse(p),
+    ], says: says.split(','));
     final hud = await Hud.load(exported);
     const size = ui.Size(w / ratio, h / ratio);
     final touch = withTouch ? await TouchControls.load(exported) : null;
@@ -211,13 +215,13 @@ void main() {
         ..you.z = 0.6
         ..picked(mine);
     }
-    if (scene == 'wild') {
+    if (scene.startsWith('wild')) {
       s.seed = seed;
       view.world
         ..story.you = 'Nico'
         ..story.momCalled = true
         ..goTo('lab_inside', 'start_0')
-        ..picked('waterCrab')
+        ..picked(scene.split('-').elementAtOrNull(1) ?? 'waterCrab')
         ..story.won = true
         ..luck = math.Random(seed)
         ..team.put('ball', 5)
@@ -226,6 +230,12 @@ void main() {
         ..you.x = -1
         ..you.z = -16;
       view.world.follower!.through(view.world.you);
+      // (A little short of [level].)
+      if (level > 0) {
+        final t = view.world.team, kind = t.mine.first.kindId;
+        t.mine[0] = Monster(kind, level - 1)
+          ..learnt = Monster.learntAt(level) - 1;
+      }
     }
     if (scene == 'town') {
       view.world

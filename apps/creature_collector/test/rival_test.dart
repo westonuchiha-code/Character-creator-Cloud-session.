@@ -15,8 +15,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-    "your rival's fight on the way out, whichever you have, and the end, "
-    'and all over again',
+    "your rival's fight on the way out, whichever you have, and on you go",
     () async {
       final view = await WorldView.load(exported);
       final arena = await BattleView.load(exported, partners);
@@ -30,13 +29,7 @@ void main() {
           ..goTo('lab_inside', 'start_0')
           ..you.z = 0.6
           ..picked(mine);
-        final p = Player(w, [
-          Go(0, 1.6),
-          Go(0, 3),
-          Read(),
-          Pick('Max'),
-          Pick('Dex'),
-        ]);
+        final p = Player(w, [Go(0, 1.6), Go(0, 3), Read(), Go(0, 4), Rest(1)]);
         final f = Fighter([0, 1, 0, 0]);
         final said = <String>{};
         var fought = 0;
@@ -74,15 +67,11 @@ void main() {
                 .replaceAll('Your rival', 'Dex'),
           ),
         );
-        expect(said, containsAll(theEnd));
-        // From the very start again.
-        expect(w.place.id, 'home_bedroom');
-        expect(
-          (w.story.you, w.story.partner, w.story.won),
-          ('Max', null, null),
-        );
-        expect(w.follower, isNull);
-        expect(w.people.length, 2);
+        // And on you go: out of the door, your own behind you.
+        expect((w.place.id, w.story.won, w.fight), ('town', won, null));
+        expect(w.people.where((p) => p.id == 'rival').single.place, '');
+        final m = w.team.mine.single;
+        expect((m.hp, m.level), (m.maxHp, won ? 6 : 5));
         w.box = null;
         // ignore: avoid_print
         print('$mine: ${won ? 'won' : 'lost'}');

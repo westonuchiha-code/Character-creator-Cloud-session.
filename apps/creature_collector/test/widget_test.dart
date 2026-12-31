@@ -21,13 +21,14 @@ void main() {
       ),
     );
     final page = tester.state<PlayPageState>(find.byType(PlayPage));
-    for (var i = 0; i < 300 && page.session == null; i++) {
+    for (var i = 0; i < 900 && page.session == null; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await tester.pump();
     }
     expect(tester.takeException(), isNull);
+    expect(find.textContaining('rror'), findsNothing);
     expect(page.session, isNotNull);
     await tester.pump(const Duration(milliseconds: 100));
     expect(tester.takeException(), isNull);

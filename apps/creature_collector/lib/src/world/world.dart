@@ -25,29 +25,10 @@ const comesOut = {
   ('lab_inside', 'town'): 'lab_door_out',
 };
 
-/// What the player asks for in one step: pushed to the right and to the
-/// front of the picture; [use], [up], [down] and [back] only as they are
-/// pressed, [run] while held.
-class Wish {
-  const Wish({
-    this.x = 0,
-    this.z = 0,
-    this.run = false,
-    this.use = false,
-    this.back = false,
-    this.up = false,
-    this.down = false,
-    this.left = false,
-    this.right = false,
-  });
-  final double x, z;
-  final bool run, use, back, up, down, left, right;
-}
-
 /// A fight that is to be: yours, theirs, and whether theirs is a wild one.
 typedef Meeting = ({Monster mine, Monster theirs, bool wild});
 
-class World {
+class World with Asks {
   World(this.places, {GameClock? clock, this.walks = 1.5, this.runs = 3.6})
     : clock = clock ?? GameClock() {
     _arrange();
@@ -82,6 +63,9 @@ class World {
   /// What you have with you.
   var team = Team();
 
+  /// The one of yours that walks behind you: the first you had.
+  Monster? get _own => [...team.mine, ...team.storage].firstOrNull;
+
   /// The luck of what comes out of the grass.
   var luck = math.Random();
 
@@ -93,6 +77,12 @@ class World {
     fight = null;
     black = 1;
     _dark = false;
+    if (follower case final f?) {
+      final now = _own?.kindId ?? f.kind;
+      // (Another size: it comes back once there is room behind you.)
+      if (now != f.kind) f.through(you);
+      f.kind = now;
+    }
     if (!b.wild) {
       story.won = b.won == Side.mine;
       team.rest();
@@ -195,7 +185,6 @@ class World {
 
   late Place place;
   late Walker you;
-  Box? box;
 
   var story = Story();
 
@@ -258,7 +247,7 @@ class World {
     if (ringing case final r?) ringing = r + dt;
     if (box case final b?) {
       you.speed = 0;
-      _answer(b, dt, w);
+      answer(b, dt, w);
       return;
     }
     regarding = null;
@@ -279,7 +268,17 @@ class World {
     you.advance(dt, w.x, w.z, run: w.run);
     _apart();
     final dx = you.x - x, dz = you.z - z;
-    follower?.advance(dt, _lead);
+    if (follower case final f?) {
+      f.advance(dt, _lead);
+      if (!f.hidden && dt > 0) {
+        f.aside(you.x, you.z, you.facing, dt);
+        final r = math.min(0.5, f.wide / 2);
+        final (x, z) = place.solids.pushOut(f.x, f.z, r, f.y + 0.3, f.y + 1);
+        f
+          ..x = x
+          ..z = z;
+      }
+    }
     if (_edge() || _challenge()) return;
     if (_grass(math.sqrt(dx * dx + dz * dz))) return;
     _doors();
@@ -388,8 +387,7 @@ class World {
     return true;
   }
 
-  /// On your way out of the lab with your partner: your rival's fight, and
-  /// the end.
+  /// On your way out of the lab with your partner: your rival's fight.
   bool _challenge() {
     if (place.id != 'lab_inside' || story.rivals == null) return false;
     if (story.won != null || you.z < 2.1 || you.x.abs() > 1.6) return false;
@@ -415,7 +413,7 @@ class World {
     _do(
       () => fight = (
         mine: team.first!,
-        theirs: Monster(story.rivals!, 5),
+        theirs: Monster(story.rivals!, 5, spark: 8),
         wild: false,
       ),
     );
@@ -430,14 +428,6 @@ class World {
       r.place = '';
       rivalsOwn = null;
     });
-    var waited = 0.0;
-    _acts.add((dt) => (waited += dt) > 0.8);
-    _darken(1.2);
-    _say(theEnd);
-    _do(() {
-      _arrange();
-      begin();
-    });
     return true;
   }
 
@@ -448,11 +438,13 @@ class World {
     story
       ..offered = true
       ..partner = mine
-      ..rivals = his;
+      ..rivals = his
+      ..won = null;
     team = Team()..add(Monster(mine, 5));
     follower = Follower(mine, you.x, you.y, you.z, you.facing)..hidden = true;
     rivalsOwn = Follower(his, t.x, t.top, t.z, 0);
     r
+      ..place = 'lab_inside'
       ..x = t.x
       ..z = t.z + 0.85
       ..facing = math.pi;
@@ -562,6 +554,8 @@ class World {
   void _look(Thing t) {
     if (t.name == wallClock) return _lookAtClock();
     if (partnerOn(t.name) case final k?) return _lookAtPartner(k);
+    if (t.name == bed && team.mine.isNotEmpty) return _lieDown(t);
+    if (t.name == computer && !story.potionFound) return _findPotion(t);
     if (t.name == phone && ringing != null) return _answerPhone(t);
     say(things[place.id]![t.name]!);
   }
@@ -578,6 +572,28 @@ class World {
       },
     );
   }
+
+  /// At home everyone rests for free.
+  void _lieDown(Thing t) => say(
+    things[place.id]![t.name]!,
+    then: () => box = Choosing('Rest for a while?', const ['Yes', 'No'], (i) {
+      if (i == 1) return;
+      _darken(0.8);
+      var slept = 0.0;
+      _acts.add((dt) => (slept += dt) > 0.8);
+      _do(() {
+        team.rest();
+        _dark = false;
+      });
+      _acts.add((dt) => black == 0);
+      _say(wellRested);
+    }),
+  );
+
+  void _findPotion(Thing t) => say([
+    ...things[place.id]![t.name]!,
+    ...potionStored,
+  ], then: () => story.potionFound = team.put('potion'));
 
   void _lookAtClock() {
     if (!story.clockSet) {
@@ -610,39 +626,4 @@ class World {
       },
     );
   });
-
-  void _answer(Box b, double dt, Wish w) {
-    switch (b) {
-      case Saying():
-        b.advance(dt);
-        if ((w.use || w.back) && b.press()) _shut(b, b.then);
-      case Choosing():
-        if (w.up) b.move(-1);
-        if (w.down) b.move(1);
-        if (w.use) _shut(b, () => b.then(b.chosen));
-      case Spelling():
-        if (w.up || w.down) b.move(0, w.down ? 1 : -1);
-        if (w.left || w.right) b.move(w.right ? 1 : -1, 0);
-        if (w.back) b.back();
-        if (w.use && b.press()) _shut(b, () => b.then(b.name.trim()));
-      case SettingClock():
-        if (w.up) b.move(1);
-        if (w.down) b.move(-1);
-        if (w.back) {
-          b.minutes = false;
-        } else if (w.use) {
-          if (b.minutes) {
-            _shut(b, () => b.then(b.hour, b.minute));
-          } else {
-            b.minutes = true;
-          }
-        }
-    }
-  }
-
-  /// [b] is over: gone, unless what follows puts up another.
-  void _shut(Box b, void Function()? then) {
-    box = null;
-    then?.call();
-  }
 }

@@ -83,6 +83,16 @@ List<String> told(Battle b, Happening h) {
         if (h.back.up) 'Come back, ${h.back.name}!',
         'Go, ${h.out.name}!',
       ];
+    case Learnt():
+      return ['${h.monster.name} gained ${h.by} experience!'];
+    case Rose():
+      return ['${h.monster.name} grew to level ${h.level}!'];
+    case Knows():
+      return [
+        if (h.instead case final Move old?)
+          '${h.monster.name} forgot ${old.name}...',
+        '${h.monster.name} learned ${h.move.name}!',
+      ];
   }
 }
 

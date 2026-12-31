@@ -2,6 +2,7 @@
 /// clings to it (embers, drips, spores).
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
@@ -39,11 +40,16 @@ class MonsterView {
 
   static Future<MonsterView> load(Uint8List bytes) async {
     final m = await loadGltfModel(bytes, name: 'monster');
-    return MonsterView._(
+    final v = MonsterView._(
       Node(name: 'monster', children: [m.node]),
       Animator(m.animations)..play('idle'),
       GlbFile.parse(bytes).extras,
     );
+    // (Its file says which go round and round: falling down does not.)
+    for (final a in m.animations.values) {
+      a.loop = v.clips[a.name]?.loops ?? a.loop;
+    }
+    return v;
   }
 
   final Node root;
@@ -52,6 +58,18 @@ class MonsterView {
 
   /// Across, up and along, metres.
   final List<num> size;
+
+  /// How far it reaches in front of where it stands.
+  late final double ahead = math.max(
+    size[2] / 2,
+    // (Its head may be further forward than half of it.)
+    _local('head_top').z + size[2] * 0.1,
+  );
+  Vector3 _local(String point) {
+    final at = where(point) - Vector3(x, y, z);
+    return Quaternion.axisAngle(Vector3(0, 1, 0), -facing).rotated(at);
+  }
+
   final List<Json> _clings;
   final _clinging = <(Json, Effect)>[];
 

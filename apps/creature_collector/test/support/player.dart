@@ -174,22 +174,8 @@ class Player {
         }
         if ((_pause += dt) < 0.15) break;
         _pause = 0;
-        var to = Spelling.finish;
-        if (b.name != now.name) {
-          to = [
-            for (var i = 0; i < Spelling.shift; i++)
-              if (b.letter(i).toUpperCase() ==
-                  now.name[b.name.length].toUpperCase())
-                i,
-          ].first;
-          if (b.letter(to) != now.name[b.name.length]) to = Spelling.shift;
-        }
-        if (b.chosen == to) return _press();
         _pressed = true;
-        final row = to >= Spelling.shift ? 3 : to ~/ Spelling.across;
-        final at = b.chosen >= Spelling.shift ? 3 : b.chosen ~/ Spelling.across;
-        if (row != at) return Asked(z: row > at ? 1 : -1);
-        return Asked(x: to > b.chosen ? 1 : -1);
+        return spell(b, now.name);
       case SetTo():
         final b = w.box;
         if (b is! SettingClock) {
@@ -212,13 +198,38 @@ class Player {
 /// Plays a fight: the moves in [picks] in turn, over and over, with the
 /// hand taken to each.
 class Fighter {
-  Fighter(this.picks);
+  Fighter(this.picks, {this.says = const [], this.names = 'Soot'});
   final List<int> picks;
   int _at = 0;
+
+  /// What it answers when one of these is offered (else the first), and
+  /// the name it gives.
+  final List<String> says;
+  final String names;
+  Box? _of;
+  double _read = 0;
   double _pause = 0;
   bool _pressed = false;
 
   Asked play(BattlePlay b, double dt) {
+    if (b.box case final box? when !_pressed) {
+      if (!identical(box, _of)) _read = 0;
+      _of = box;
+      if ((_read += dt) < (box is Spelling ? 0.15 : 1.2)) return const Asked();
+      _pressed = true;
+      switch (box) {
+        case Spelling():
+          _read = 0;
+          return spell(box, names);
+        case Choosing():
+          final to = math.max(0, box.choices.indexWhere(says.contains));
+          if (to == box.chosen) return const Asked(use: true);
+          _read = 0.8;
+          return Asked(z: to > box.chosen ? 1 : -1);
+        default:
+          return const Asked(use: true);
+      }
+    }
     if (_pressed || !b.choosing) {
       _pressed = false;
       return const Asked();
@@ -239,4 +250,21 @@ class Fighter {
         ? Asked(x: to % 2 == 1 ? 1 : -1)
         : Asked(z: to > b.chosen ? 1 : -1);
   }
+}
+
+/// The next press towards [name] on the letters' sheet.
+Asked spell(Spelling b, String name) {
+  var to = Spelling.finish;
+  if (b.name != name) {
+    to = [
+      for (var i = 0; i < Spelling.shift; i++)
+        if (b.letter(i).toUpperCase() == name[b.name.length].toUpperCase()) i,
+    ].first;
+    if (b.letter(to) != name[b.name.length]) to = Spelling.shift;
+  }
+  if (b.chosen == to) return const Asked(use: true);
+  final row = to >= Spelling.shift ? 3 : to ~/ Spelling.across;
+  final at = b.chosen >= Spelling.shift ? 3 : b.chosen ~/ Spelling.across;
+  if (row != at) return Asked(z: row > at ? 1 : -1);
+  return Asked(x: to > b.chosen ? 1 : -1);
 }

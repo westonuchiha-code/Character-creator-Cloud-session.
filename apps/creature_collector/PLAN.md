@@ -33,12 +33,18 @@ speaks.
    stand-ins for what lives there (`battle/wild.dart`: one row an area). The
    fight is where you stand, the grass trodden down round it
    (`WorldView.ground`). Fight, Team, Bag, Run; potions; six with you, more to
-   storage; all down, you wake at home, rested. Not reached by playing yet: the
-   opening still ends after the rival, and nothing gives you balls. How the
-   throw looks is still to be settled (now three dots in the text box).
+   storage; all down, you wake at home, rested. After the rival you walk on and
+   meet them; nothing gives you balls yet (that needs the second town), so
+   catching is only in the tests and films. How the throw looks is still to be
+   settled (now three dots in the text box).
+8. Growing. **Done.** Experience, levels, the numbers window, a fifth move for
+   one of the four, names for caught ones, and changing at 16 on a screen of
+   its own (`BattleView.change`, `_bareScene`). A big one follows further off and
+   waits outside (`WorldView._tooTall`).
+9. The walking camera: behind you, turning with you. **Next.**
 
-Later, not now: levels and evolving, other Wardens,
-the gym, shop, healing, storage, journal, saving.
+Later, not now: other Wardens, the gym, shop, healing, storage, journal,
+saving, a start menu (potions and the team's order outside a fight).
 
 ## How it is put together
 - `lib/src/battle`: the rules, no pictures. A new type matchup, move or
@@ -72,8 +78,9 @@ the gym, shop, healing, storage, journal, saving.
   and you is left out (`WorldView._seen`).
 - No move holds a telephone to the ear, and no handset can be held: on the
   phone you stand and nod, seen from behind.
-- There is no lab coat for the realistic people: the professor's is a suit
-  jacket in white.
+- The professor's coat is a suit jacket in white, for good (the owner's word).
+- `ko` of the Fire Cat and the Burning Panther ends lying in the air (its
+  middle 18 and 85 cm up): to be mended where they are made.
 - The rival's fight is fought in the lab, in the clear floor by the door.
 - Something to catch with: it flies, opens, takes the monster in, shakes, holds
   or breaks open. Nothing in the creators opens round a monster.
