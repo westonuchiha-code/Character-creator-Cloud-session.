@@ -274,7 +274,11 @@ void main() {
       }
       // (The moves are made round the figure's own skin: what is a piece
       // of its own leaves them as they are.)
-      final clips = baked[_shapeOf(body, worn: false)] ??= bake(body);
+      // (A hat presses hair flat: hair is not what a move is made round.)
+      final own = {PartSlot.head, PartSlot.face}.contains(p.slot);
+      final clips = own
+          ? plain
+          : baked[_shapeOf(body, worn: false)] ??= bake(body);
       final half = clock.elapsed;
       final found = _measure(body, clips);
       final size = body.spec.hipsY / FacetCharacter.liftRef;
