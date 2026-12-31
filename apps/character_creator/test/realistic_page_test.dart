@@ -407,7 +407,9 @@ void main() {
     await tester.runAsync(page.exportGlb);
     await tester.pump();
     final files = Exports.folderOverride!.listSync().whereType<File>().toList();
-    final glbFile = files.singleWhere((f) => f.path.endsWith('.glb'));
+    final glbFile = files.singleWhere(
+      (f) => f.path.endsWith('.glb') && !f.path.contains(' - prop - '),
+    );
     final glb = glbFile.readAsBytesSync();
     expect(
       jsonEncode(realisticGlbDesign(glb)!.toJson()),
@@ -444,6 +446,19 @@ void main() {
       files.where((f) => f.path.endsWith(clipsSidecarSuffix)),
       hasLength(1),
     );
+    // (The props its clips show, a file each beside it.)
+    final props = realisticPropsJob((made.toJson(), false));
+    expect({
+      for (final (suffix, _) in props) suffix,
+    }, containsAll([' - prop - potion.glb', ' - prop - phoneHandset.glb']));
+    expect(
+      files.where((f) => f.path.contains(' - prop - ')),
+      hasLength(props.length),
+    );
+    for (final (suffix, bytes) in props) {
+      final f = files.singleWhere((f) => f.path.endsWith(suffix));
+      expect(f.readAsBytesSync(), bytes, reason: suffix);
+    }
     expect(find.textContaining('Something went wrong'), findsNothing);
 
     // Saved to the Asset Locker as a realistic character, with a
