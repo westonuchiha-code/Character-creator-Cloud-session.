@@ -415,6 +415,7 @@ void main() {
       'low_bustier_fringe',
       'low_knit_shoulders',
       'low_crop_frill',
+      'low_knit_foldover',
     };
     for (final sex in RealisticSex.values) {
       for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
@@ -577,8 +578,9 @@ void main() {
 
   test('worn open, a jacket stands off the top under it', () {
     // How much deeper than its two sides the middle of its front lies, in
-    // the figure that is exported, just above the waist.
-    (double, double) deep(RealisticSex sex, String top) {
+    // the figure that is exported, just above the waist. (The side: the
+    // first column out of the opening, or [column].)
+    (double, double, int) deep(RealisticSex sex, String top, [int? column]) {
       final d = RealisticDesign(
         sex: sex,
         outfit: ROutfit.of(sex),
@@ -587,26 +589,34 @@ void main() {
       final body = RealisticBody.build(d), low = body.ps2!;
       final gap = low.top.shape?.open(-0.1) ?? 0.0;
       final t = low.sheets.firstWhere((s) => s.name == 'trunk');
-      final mid = t.colP.indexOf(0), side = t.colP.indexOf(22.5);
+      final mid = t.colP.indexOf(0);
       final want = body.spec.chestY - 0.1;
       var r = low.marks['arm']!;
       while (low.corners[t.at(r, mid)].at.$2 > want) {
         r++;
       }
+      var side = column ?? t.colP.indexOf(22.5);
+      while (column == null &&
+          low.corners[t.at(r, side)].at.$1.abs() < gap + 0.012 &&
+          side + 1 < t.cols &&
+          t.colP[side + 1].abs() < 90) {
+        side++;
+      }
       return (
         gap,
         low.corners[t.at(r, side)].at.$3 - low.corners[t.at(r, mid)].at.$3,
+        side,
       );
     }
 
     for (final sex in RealisticSex.values) {
-      final (none, shut) = deep(sex, 'low_track_top');
-      expect(none, 0);
+      expect(deep(sex, 'low_track_top').$1, 0);
       var open = 0;
       for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
-        final (gap, by) = deep(sex, p.id);
+        final (gap, by, side) = deep(sex, p.id);
         if (gap < 0.03) continue;
         open++;
+        final shut = deep(sex, 'low_track_top', side).$2;
         expect(by, greaterThan(shut + 0.005), reason: '${sex.name} ${p.id}');
       }
       expect(open, greaterThan(9));

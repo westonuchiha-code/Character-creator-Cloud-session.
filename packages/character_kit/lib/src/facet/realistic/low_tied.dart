@@ -74,4 +74,30 @@ final lowTied = <LowPart>[
       }),
     ],
   ),
+  LowPart(
+    id: 'low_waist_satchel',
+    slot: PartSlot.waist,
+    label: 'Leather satchel over the shoulder',
+    cut: const LowSatchelCut(),
+    paint: const LowGearPaint(),
+    own: const {
+      _bag: 0xFF6E3F24, _bag2: 0xFF82502E, _belt: 0xFF52301C, //
+      _zip: 0xFFC9A050,
+    },
+    names: const {_bag: 'Bag', _bag2: 'Flap', _belt: 'Strap', _zip: 'Buckle'},
+    colorways: const [
+      Colorway('Cherry and pink', {
+        _bag: 0xFFA81E3A, _bag2: 0xFFF58AB8, //
+        _belt: 0xFF6A1024, _zip: 0xFFE6B740,
+      }),
+      Colorway('Teal and orange', {
+        _bag: 0xFF157A80, _bag2: 0xFFFF9A3A, //
+        _belt: 0xFF0B4A50, _zip: 0xFFD3D7DD,
+      }),
+      Colorway('Black and lime', {
+        _bag: 0xFF26252B, _bag2: 0xFFB8E23C, //
+        _belt: 0xFF17171B, _zip: 0xFFD3D7DD,
+      }),
+    ],
+  ),
 ];
