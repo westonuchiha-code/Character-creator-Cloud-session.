@@ -1,5 +1,5 @@
 // Writes the demo's assets with the creators' own exporters into
-// ../../assets/exports (the rooms: insides_test.dart and town_test.dart). --dart-define=ONLY=people,effects writes some.
+// ../../assets/exports (the insides: insides_test.dart). --dart-define=ONLY=people,effects writes some.
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -12,8 +12,10 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:export_assets/people.dart';
 import 'package:export_assets/slim.dart';
+import 'package:export_assets/town.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
+import 'package:room_kit/room_kit.dart' show exportRoomGlb;
 
 const look = FacetLook.clean;
 
@@ -62,6 +64,7 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 9)));
   }
 
+  write('town', 'town', () => exportRoomGlb(firstTown(), look: look));
   for (final MapEntry(key: id, value: (design, moves)) in people.entries) {
     write(id, 'people', () {
       // (Read back, a design keeps only what the creator knows.)
