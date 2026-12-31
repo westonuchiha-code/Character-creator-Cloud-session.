@@ -19,6 +19,8 @@ import 'story.dart';
 import 'things.dart';
 import 'walker.dart';
 import 'warden.dart';
+import 'ways.dart' as roads;
+import 'ways.dart' show End;
 
 /// Where you come out, by where you came from and where you go (else at a
 /// place's first start).
@@ -50,8 +52,13 @@ typedef Meeting = ({
 enum Phoning { pickUp, listen, hangUp }
 
 class World with Asks {
-  World(this.places, {GameClock? clock, this.walks = 1.5, this.runs = 3.6})
-    : clock = clock ?? GameClock() {
+  World(
+    this.places, {
+    GameClock? clock,
+    this.walks = 1.5,
+    this.runs = 3.6,
+    this.ways = roads.ways,
+  }) : clock = clock ?? GameClock() {
     _arrange();
   }
 
@@ -564,6 +571,9 @@ class World with Asks {
 
   /// The places there are, by name.
   final Map<String, Place> places;
+
+  /// How those out of doors join.
+  final List<(End, End)> ways;
   final GameClock clock;
   final double walks, runs;
 
@@ -601,7 +611,9 @@ class World with Asks {
 
   /// How black the picture is, 0 to 1.
   double black = 1;
-  (String, String)? _going;
+
+  /// What happens once it is black: you are put down elsewhere.
+  void Function()? _going;
 
   /// A way out that did not let you through: nothing until you are off it.
   String? _spent;
@@ -647,12 +659,12 @@ class World with Asks {
 
   void advance(double dt, Wish w) {
     if (!_dark) played += dt;
-    if (_going case final (String, String) to?) {
+    if (_going case final arrive?) {
       you.speed = 0;
       black = math.min(1, black + dt / fadeTime);
       if (black == 1) {
         _going = null;
-        _stand(to.$1, to.$2);
+        arrive();
       }
       return;
     }
@@ -703,6 +715,7 @@ class World with Asks {
       }
     }
     if (_edge() || _challenge() || _spotted()) return;
+    if (_crosses()) return;
     if (_grass(math.sqrt(dx * dx + dz * dz))) return;
     _doors();
   }
@@ -887,7 +900,7 @@ class World with Asks {
         ..y = s.y
         ..z = s.z
         ..facing = s.facing;
-      _going = ('lab_inside', 'start_0');
+      _going = () => _stand('lab_inside', 'start_0');
     });
     // Brought in, he speaks at once.
     _acts.add((dt) {
@@ -1035,6 +1048,39 @@ class World with Asks {
     _say(goodLuck);
   }
 
+  /// Over the end of the road: on into the next area, as far to that side of
+  /// the road as you were, and going the same way along it. (So back again you
+  /// are where you left.)
+  bool _crosses() {
+    if (!place.outdoor) return false;
+    for (final (a, b) in ways) {
+      for (final (here, there) in [(a, b), (b, a)]) {
+        if (here.place != place.id) continue;
+        final next = places[there.place], s = place.spot(here.spot);
+        final to = next?.spot(there.spot);
+        if (next == null || s == null || to == null) continue;
+        final o = here.out, x = you.x - s.x, z = you.z - s.z;
+        // (To the right of one walking out.)
+        final side = z * o.dx - x * o.dz;
+        if (x * o.dx + z * o.dz < 0 || side.abs() > roads.roadReach) continue;
+        final (ix, iz) = (-there.out.dx, -there.out.dz);
+        final turned = you.facing - math.atan2(o.dx, o.dz);
+        _going = () {
+          final (x, z) = next.solids.pushOut(
+            to.x + ix * roads.roadIn - iz * side,
+            to.z + iz * roads.roadIn + ix * side,
+            Walker.radius,
+            to.y + 0.3,
+            to.y + Walker.tall,
+          );
+          _put(next.id, x, to.y, z, math.atan2(ix, iz) + turned);
+        };
+        return true;
+      }
+    }
+    return false;
+  }
+
   Spot? get _doorway => place.spots
       .where((s) => s.to != null && s.holds(you.x, you.y, you.z))
       .firstOrNull;
@@ -1056,7 +1102,8 @@ class World with Asks {
       if (shut != null) say(shut);
       return;
     }
-    _going = (to.id, comesOut[(place.id, to.id)] ?? 'start_0');
+    final at = comesOut[(place.id, to.id)] ?? 'start_0';
+    _going = () => _stand(to.id, at);
   }
 
   /// What keeps you from going out by [d] (null: nothing).

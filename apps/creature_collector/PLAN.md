@@ -86,6 +86,13 @@ speaks.
    them yet. A new room is a row in `openRooms`
    (`tool/export/test/export_test.dart`), `placeFiles`, `comesOut` and `things`.
 
+15. From one area to the next. **Works**; there is no second area yet. A road's
+   two ends are a row in `world/ways.dart`, and its file goes in `placeFiles`
+   (its `most` in `Place._walked`). You are as far to that side of the road as
+   you were, so back again you are where you left. `test/ways_test.dart` tries
+   it with the town joined to itself. Every place is read at the start: with
+   many areas that has to be done as they are come to.
+
 Later, not now (all need the second town): other Wardens, the gym, shop,
 healing, storage.
 

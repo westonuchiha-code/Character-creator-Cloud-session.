@@ -13,6 +13,7 @@ import '../world/people.dart' show Follower, Sitter, Someone;
 import '../world/place.dart';
 import '../world/things.dart' show isClock, partnerSpot;
 import '../world/walker.dart';
+import '../world/ways.dart';
 import '../world/world.dart';
 import 'effects_view.dart';
 import 'battle_view.dart' show Ground;
@@ -42,9 +43,13 @@ class WorldView {
     this._effects,
   );
 
-  static Future<WorldView> load(ReadFile file) async {
+  static Future<WorldView> load(
+    ReadFile file, {
+    List<String> of = placeFiles,
+    List<(End, End)> joined = ways,
+  }) async {
     final places = <String, Place>{}, rooms = <String, Node>{};
-    for (final id in placeFiles) {
+    for (final id in of) {
       final bytes = await file('$id.glb');
       places[id] = Place.read(id, bytes);
       final room = rooms[id] = await loadGltf(bytes, name: id);
@@ -69,7 +74,8 @@ class WorldView {
       you,
     );
     final v = WorldView._(
-      World(places, walks: you.walks, runs: you.runs)..phoneMoves = phone.moves,
+      World(places, walks: you.walks, runs: you.runs, ways: joined)
+        ..phoneMoves = phone.moves,
       rooms,
       you,
       phone,
@@ -94,13 +100,13 @@ class WorldView {
     return v;
   }
 
-  /// Lamps and windows: whether they are lit, and what shows it.
-  bool? _lit;
+  /// Lamps and windows, in each area: whether they are lit.
+  final _lit = <String, bool>{};
   void _lights() {
     if (!_shown!.outdoor) return;
     final lit = world.clock.daylight < 0.6;
-    if (lit == _lit) return;
-    _lit = lit;
+    if (lit == _lit[_shown!.id]) return;
+    _lit[_shown!.id] = lit;
     void walk(Node n) {
       if (n.name.endsWith('_glow') || n.name.endsWith('_panes_lit')) {
         n.visible = lit;
