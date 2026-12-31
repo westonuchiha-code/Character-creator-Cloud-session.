@@ -341,7 +341,10 @@ extension _Ps2Tops on Ps2Model {
     };
     if (her) {
       _herRows(row, (y) {
-        final k = ((ch + 0.088 * s - y) / (0.12 * s)).clamp(0.0, 1.0);
+        // (The widest come out to it more slowly: they fall from the chest,
+        // and must not stand out under it.)
+        final far = 0.12 + 2.8 * math.max(0, e - 0.036);
+        final k = ((ch + 0.088 * s - y) / (far * s)).clamp(0.0, 1.0);
         final from = open ? 0.004 + e * 0.2 : 0.004 + e * 0.45;
         return cloth(y, _lerp(from, e, k), box: cut.box * _lerp(0.26, 0.75, k));
       }, keep: (y) => y > hem + 0.012);

@@ -27,6 +27,7 @@ import 'low_scarves.dart';
 import 'low_shoes.dart';
 import 'low_skirts.dart';
 import 'low_strap_tops.dart';
+import 'low_strappy_tops.dart';
 import 'low_tops.dart';
 import 'low_tied.dart';
 import 'low_trousers.dart';
@@ -642,6 +643,7 @@ final lowParts = <LowPart>[
   ...lowPunkTops,
   ...lowPunkBottoms,
   ...lowMoreTops,
+  ...lowStrappyTops,
   ...lowClearClothes,
 ];
 

@@ -113,6 +113,13 @@ enum LowTopWeave {
   scraps,
   mail,
   leopard,
+
+  /// Sequins; an open knit of six-sided holes, lined; washed out in clouds;
+  /// rows of eyes.
+  sequins,
+  honeycomb,
+  washed,
+  eyes,
 }
 
 /// The one big picture on its chest (all our own).
@@ -141,6 +148,10 @@ enum LowTopPrint {
   thorns,
   bonfire,
   drips,
+
+  /// A small horned doll; two ribbons.
+  imp,
+  twoBows,
 }
 
 /// What is sewn on.
@@ -285,6 +296,10 @@ enum LowTopLine {
 
   // A butterfly's wings over the chest, on strings.
   butterfly,
+
+  // A bat's wings; tongues of flame.
+  bat,
+  flames,
 
   // A round piece over the chest, on a wide band round the neck.
   disc,
@@ -640,6 +655,10 @@ extension _TopPaint on _Ps2Painter {
         return _bonfire(x, y, a, b, _topColour(ColorChannel.outer));
       case LowTopPrint.drips:
         return _dripping(x, y, a, b);
+      case LowTopPrint.imp:
+        return _imp(x, y, a, b);
+      case LowTopPrint.twoBows:
+        return _twoBows(x, y, a);
       case LowTopPrint.number:
         // (Six, four: square strokes, their corners cut, an edge round.)
         var d = double.infinity;
@@ -844,7 +863,7 @@ extension _TopPaint on _Ps2Painter {
     }
     final edge = own(PartSlot.top, ColorChannel.top);
     if (w.line == LowTopLine.strings ||
-        w.line == LowTopLine.butterfly ||
+        _backless.contains(w.line) ||
         w.line == LowTopLine.disc) {
       return trunkBare(p, null);
     }
@@ -900,8 +919,9 @@ extension _TopPaint on _Ps2Painter {
     final skin = skinLit(
       skinLight(p) - 0.12 * rSmooth(0.012, 0, -down) - _hangShade(w, p),
     );
-    if (down < -soft) return skin;
-    return _mix(skin, _topAt(w, p), rSmooth(-soft, soft, down));
+    final bare = _netSkin(w, p, skin);
+    if (down < -soft) return bare;
+    return _mix(bare, _topAt(w, p), rSmooth(-soft, soft, down));
   }
 
   // ([coat]: what is worn open, even where it is not.)
@@ -1280,6 +1300,17 @@ extension _TopPaint on _Ps2Painter {
     if ((w.line == LowTopLine.shoulders || w.line == LowTopLine.foldover) &&
         _topLine(w, p) < 0) {
       return armBare(p);
+    }
+    if (w.trims.contains(LowTopTrim.netBody)) {
+      // (All of it net, off the shoulders with a strapless one.)
+      final off = w.line == LowTopLine.strapless ? 0.19 : -1.0;
+      final arm = armBare(p);
+      if (t < off) return arm;
+      final band = t < off + 0.028 || t > 1.95 && t <= 2.0;
+      final v = t <= 1 ? t * f.upperArm : f.upperArm + (t - 1) * f.foreArm;
+      return band
+          ? _mul(_topColour(ColorChannel.under), _Ps2Painter.lit(p))
+          : _netOver(arm, (psi - 90) * 0.00085, v, 0.95);
     }
     final turn = (psi - 90) * 0.00085;
     final v = t <= 1 ? t * f.upperArm : f.upperArm + (t - 1) * f.foreArm;

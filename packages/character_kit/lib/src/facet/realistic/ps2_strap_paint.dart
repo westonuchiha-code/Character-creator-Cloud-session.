@@ -102,6 +102,28 @@ const _strapCuts = <LowTopLine, _Cut>{
     straps: [(true, 0.092, 0.08, 0.05, 0.203, 0.0055)],
     tie: 0.0055,
   ),
+  LowTopLine.bat: _Cut(
+    [
+      -0.05, 0.046, 0, 0.046, 0.008, 0.066, 0.016, 0.05, 0.034, 0.062, //
+      0.064, 0.076, 0.092, 0.1, 0.112, 0.074, 0.137, 0.052, 0.137, -0.05, //
+      0.122, -0.064, 0.108, -0.05, 0.088, -0.082, 0.064, -0.058, 0.04, //
+      -0.086, 0.02, -0.062, 0, -0.078, -0.05, -0.078,
+    ],
+    [9, 9, 9.1, 9, 9, 9.1],
+    straps: [(true, 0.09, 0.085, 0.05, 0.203, 0.006)],
+    tie: 0.006,
+  ),
+  LowTopLine.flames: _Cut(
+    [
+      -0.05, 0.02, 0, 0.02, 0.012, 0.03, 0.022, 0.066, 0.03, 0.042, //
+      0.044, 0.1, 0.05, 0.062, 0.066, 0.132, 0.074, 0.076, 0.09, 0.142, //
+      0.098, 0.07, 0.112, 0.1, 0.12, 0.054, 0.137, 0.04, 0.137, -0.066, //
+      -0.05, -0.066,
+    ],
+    [9, 9, 9.1, 9, 9, 9.1],
+    straps: [(true, 0.088, 0.12, 0.05, 0.203, 0.0058)],
+    tie: 0.0058,
+  ),
   LowTopLine.high: _Cut(
     [
       -0.05, 0.128, 0, 0.128, 0.03, 0.135, 0.048, 0.152, 0.056, 0.2, //
@@ -206,11 +228,16 @@ const _strapCuts = <LowTopLine, _Cut>{
   ),
 };
 
+// What is only a piece in front, on a band round behind; what keeps its
+// points.
+const _backless = {LowTopLine.butterfly, LowTopLine.bat, LowTopLine.flames};
+const _sharp = {LowTopLine.bat, LowTopLine.flames};
+
 // The cuts with their corners rounded.
 final _roundCuts = {
   for (final MapEntry(key: line, value: cut) in _strapCuts.entries)
     line: _Cut(
-      _rounded(cut.front),
+      _sharp.contains(line) ? cut.front : _rounded(cut.front),
       _rounded(cut.back),
       straps: cut.straps,
       tie: cut.tie,
@@ -274,7 +301,7 @@ extension _StrapPaint on _Ps2Painter {
         strap = math.max(strap, (0.0055 - (v - 0.012).abs()) * s);
       }
     }
-    if (line == LowTopLine.butterfly && (!front || x > 0.115)) {
+    if (_backless.contains(line) && (!front || x > 0.115)) {
       // (Its band round behind.)
       strap = math.max(strap, (0.008 - (v - 0.03).abs()) * s);
     }
@@ -288,6 +315,7 @@ extension _StrapPaint on _Ps2Painter {
   // What hangs from its front, over it and over what is under it: the
   // colour there, or null.
   _Rgb? _hanging(LowTopLook w, _At p) {
+    if (_harnessOver(w, p) case final on?) return on;
     final has = w.sewn.contains;
     if (p.nz <= 0 || p.x.abs() > 0.09 * s) return null;
     final x = p.x / s, v = (p.y - _upTo(0)) / s;

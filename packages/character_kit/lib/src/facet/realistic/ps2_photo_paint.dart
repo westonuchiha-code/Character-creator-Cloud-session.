@@ -137,6 +137,46 @@ enum LowTopTrim {
   /// Its colour turning into the second and the third with the light.
   pearl,
 
+  // (`ps2_harness_paint.dart`.) A harness over it: straps to rings, two
+  // chains; straps crossed over the chest; straps caging a bare back.
+  harnessRings,
+  harnessCross,
+  cageBack,
+
+  /// Chains hanging across the ribs; buttons in pairs, chains between them.
+  chainSwags,
+  chainFront,
+
+  /// Straps buckled across the front (over net: right round).
+  buckles,
+
+  /// Cones all over the chest, or up from the edge; rivets along its edges.
+  cupStuds,
+  spikeEdge,
+  rivets,
+
+  /// Only a band over the chest is cloth, the rest and the sleeves net.
+  netBody,
+
+  /// Its yoke and sleeves in an arch over a strapless top in the second
+  /// colour; a cord laced across that.
+  arch,
+  archLaced,
+
+  /// A square-necked bodice in the second colour over it, six buttons.
+  pinafore,
+
+  /// Curved plates over the hips; three slits under the neck, rings beside.
+  hipPlates,
+  slashes,
+
+  /// Seams sewn in the second colour; dyed fur along the top, in points;
+  /// two ribbons down the front; a small bow at the neck's middle.
+  contrast,
+  furEdge,
+  ribbonFront,
+  smallBow,
+
   // (On clear plastic: `ps2_film_paint.dart`.) Milky; bubble wrap; its
   // seams welded in the second colour; pockets of instant photos; two big
   // pockets on the hips in the second colour.
@@ -578,6 +618,33 @@ extension _PhotoPaint on _Ps2Painter {
           return dx * dx + dy * dy < 0.07 ? (0.96, 0.93, 0.85) : ink;
         }
         return ink;
+      case LowTopWeave.sequins:
+        final c = cell(at, at * 0.8);
+        final r = math.sqrt(c.x * c.x + math.pow(c.y - 0.2, 2));
+        final turn = 0.62 + 0.7 * c.h;
+        final edge = 1 - 0.4 * rSmooth(0.75, 1.05, r);
+        final glint = c.k > 0.86 ? 0.65 : 0.0;
+        return _mix(_mul(c.k < 0.12 ? inks[1] : main, turn * edge), (
+          1,
+          0.99,
+          0.95,
+        ), glint);
+      case LowTopWeave.honeycomb:
+        final c = cell(at, at * 0.87);
+        final ax = c.x.abs(), ay = c.y.abs();
+        final d = math.max(ax, ax * 0.5 + ay * 0.866);
+        return _mix(inks[1], main, rSmooth(0.56, 0.74, d));
+      case LowTopWeave.washed:
+        final n = _fbm(u / at + 5, v / at) + 0.4 * (_fbm(u * 90, v * 90) - 0.5);
+        return _mix(main, inks[1], rSmooth(0.42, 0.68, n));
+      case LowTopWeave.eyes:
+        final c = cell(at, at * 0.9);
+        final r = math.sqrt(c.x * c.x + c.y * c.y);
+        if (r < 0.2) return const (0.1, 0.08, 0.12);
+        if (r < 0.44) return inks[1];
+        if (r < 0.72) return inks[2];
+        final lash = ((math.atan2(c.y, c.x) * 2.55) % 1.0 - 0.5).abs() < 0.16;
+        return r < 0.8 || lash && r < 0.94 && c.y > 0 ? _mul(main, 0.4) : main;
       default:
         return main;
     }
@@ -672,6 +739,7 @@ extension _PhotoPaint on _Ps2Painter {
     final cut = m.top.shape!;
     double line(double d, [double deep = 0.18]) => _photoLine(d, deep);
     if (_punkSewn(w, p, c, l, u, up) case final on?) (c, l) = on;
+    if (_harnessSewn(w, p, c, l, u, up) case final on?) (c, l) = on;
     // The collar's points (as `_topAt` turns them down).
     final wing = cut.neck == LowNeck.collar && front
         ? _poly(
