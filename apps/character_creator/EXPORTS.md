@@ -7517,7 +7517,7 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `doorsAlong` | (when not 0) cells a school entrance and a clock tower are moved along the front from its middle (below 0: to the left, seen from the front), as far as the front has room |
 | `backDoor`, `leftDoor`, `rightDoor` | (only when on) a door in its back, its left or its right side (as seen from its front), besides the front's: a house door, arched with `arches`; in an arched porch on a round wall; a school's, a pair of its glass doors; a compound's, a gate. See "Back and side doors" below |
 | `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
-| `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). Things put on it stand on it at the kerb's height |
+| `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). It lies flat, level with the building's ground floor and so with its doors, and runs on flat into the street's pavement; its edges are straight, and a gap under 0.6 m between two pavements facing each other is paved over. Things put on it stand on it at the kerb's height |
 | `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
 | `wings` | up to 4 wings joined to it: `side` (`left`, `right`, `back`, `top`: on its roof), `along` and `back` (cells moved along that side; on the roof, back from the middle) and the wing's own `width`, `depth`, `form`, `floors` ... `crown` as above. A wing takes the building's place, facing and lighting. Side and back wings stand on its ground floor; a top wing on its roof |
 | `rooms` | `{door key: room name}`: the room each door leads to |
@@ -7741,6 +7741,22 @@ unlit, double-sided, its haze in its vertex colours, darker under a dark
 sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`,
 `sortGroup: 4`), and the file extras `backdrop`: `{"kind": …, "node":
 "area_backdrop"}`. Looks only: nothing to drive on or hit.
+
+**Past the area's edge** the area's own ground (its base ground, `floor`)
+carries on out to the backdrop, but round a `harbour`, which has water
+there. Three nodes under `area_backdrop`: `area_backdrop_ground` (the
+first 15 m, the floor's own picture, laid so that it runs on from the
+area's with no seam), `area_backdrop_ground_1` (to 36 m) and `_2` (to
+72 m), with small paler pictures of the same ground, so its texels fade
+with distance; past those it is plain colour. Materials
+`backdrop:ground`, `backdrop:ground_1`, `backdrop:ground_2`: unlit and
+not fogged (`extras.fogged: false`), like `backdrop`; the area's light
+and the haze are in `COLOR_0`, so beside the area it is as light as the
+area at every time of day, and the pictures are the same at all of them.
+Each node's `extras`: `area: "backdrop"`, `ground: <finish>`, `layer:
+-3`, `sortGroup: 4`. It is flat, a little under the area's lowest
+ground, with no collision: a game that lets the player out there adds
+its own. (Checked by `packages/room_kit/test/past_edge_test.dart`.)
 
 **Its draw order.** The backdrop is rows standing one behind another
 round the area (a far row, nearer rows, windows and lights a little in

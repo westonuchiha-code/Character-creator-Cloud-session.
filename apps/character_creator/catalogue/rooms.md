@@ -1323,18 +1323,30 @@ After each: where it goes.
 - **Joins** (`buildings[].wings[].side`): Left side `left`, Right side `right`, Back `back`, On the roof `top`
 - **Shutter** (`buildings[].wings[].shutter`): None `none`, Open `open`, Closed `closed`
 - **Garage leads to** [with Add a building: Garage]: No room
-- **Bay_1 leads to** [with Add a building: Auto shop]: No room
-- **Door_left leads to** [with Add a building: Japanese school (anime)]: No room
-- **Door_right leads to** [with Add a building: Japanese school (anime)]: No room
+- **Bay 1 leads to** [with Add a building: Auto shop]: No room
+- **Door left leads to** [with Add a building: Japanese school (anime)]: No room
+- **Door right leads to** [with Add a building: Japanese school (anime)]: No room
 - **House 1 door leads to** [with Add a building: Terraced row]: No room
 - **Flat 201 leads to** [with Add a building: Walk-up flats]: No room
 - **Gate leads to** [with Add a building: Walled fort]: No room
+- **Back door leads to** [with Back door]: No room
+- **Left door leads to** [with Left side door]: No room
+- **Right door leads to** [with Right side door]: No room
 - **Wing 1 gate leads to** [with Form: Walled compound]: No room
 - **Wing 1 garage leads to** [with Ground floor: Garage (roll-up door)]: No room
-- **Wing 1 bay_1 leads to** [with Ground floor: Service bays]: No room
+- **Wing 1 bay 1 leads to** [with Ground floor: Service bays]: No room
+- **Wing 1 back door leads to** [with Back door]: No room
+- **Wing 1 left door leads to** [with Left side door]: No room
+- **Wing 1 right door leads to** [with Right side door]: No room
+- **Back gate leads to** [with Back gate]: No room
+- **Left gate leads to** [with Left side gate]: No room
+- **Right gate leads to** [with Right side gate]: No room
+- **Wing 1 back gate leads to** [with Back gate]: No room
+- **Wing 1 left gate leads to** [with Left side gate]: No room
+- **Wing 1 right gate leads to** [with Right side gate]: No room
 - **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Doors along the front 17m left to 17m right, Back from the front -20m to 20m, Doors along the front 2.5m left to 2.5m right
 - **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour
-- **Also**: Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, Fence round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Clock tower, Corner towers, Remove wing 2, A gate at its front
+- **Also**: Back door, Left side door, Right side door, Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, Fence round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Clock tower, Corner towers, Back gate, Left side gate, Right side gate, Remove wing 2, A gate at its front
 
 ## Page Surroundings
 

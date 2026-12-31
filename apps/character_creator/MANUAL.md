@@ -3796,6 +3796,11 @@ outdoors first.
   a wing, joined wings. **Remove wing** takes it off.
 - **Remove building**.
 
+**Pavement round its lot** lays the street's own paving round a building
+or only across its front: flat, level with the door, straight-edged, and
+joined to the street's pavement wherever they meet, however the street
+bends.
+
 Buildings stand on whatever ground is under them (land, streets, levels
 and ramps), their ground floor at the ground just in front of the door.
 On a hill a building stays level and the land is graded for it, the way
@@ -3828,7 +3833,10 @@ What closes an outdoor area in, so a road never runs out into empty sky.
 Indoors the page only says so.
 
 - **Backdrop**: what stands far off all the way round the area: None, Far
-  hills, Wooded hills, Mountains, City skyline or Harbour.
+  hills, Wooded hills, Mountains, City skyline or Harbour. Between the
+  area's edge and the backdrop the area's own ground carries on (grass
+  runs on as grass, sand as sand, snow as snow) and fades into the
+  distance; round a Harbour it is water.
 - **Wires**: Off or On. On hangs wires from pole to pole between the
   area's utility poles (Objects, Street group). With fewer than two poles
   near each other there is nothing to hang them on.
