@@ -2445,12 +2445,12 @@ RoomPart _object(
           Matrix4.translation(-m.pivot);
     }
     final far = opened(m);
-    if (far == 0) return Matrix4.identity();
+    if (far == 0 && m.rest == 0) return Matrix4.identity();
     if (m.axis != null) {
       return Matrix4.translation(m.pivot) *
           Matrix4.compose(
             Vector3.zero(),
-            Quaternion.axisAngle(m.axis!, m.angle * far),
+            Quaternion.axisAngle(m.axis!, m.rest + m.angle * far),
             Vector3.all(1),
           ) *
           Matrix4.translation(-m.pivot);
@@ -2734,8 +2734,8 @@ RoomPart _object(
       at = pivot - base + Vector3(0, lift, 0);
     } else {
       final far = m == null ? 0.0 : opened(m);
-      rot = m?.axis != null && far != 0
-          ? Quaternion.axisAngle(m!.axis!, m.angle * far)
+      rot = m?.axis != null && (far != 0 || m!.rest != 0)
+          ? Quaternion.axisAngle(m!.axis!, m.rest + m.angle * far)
           : Quaternion.identity();
       at = pivot + (m?.slide ?? Vector3.zero()) * far;
     }
@@ -2809,7 +2809,8 @@ RoomPart _object(
         if (m != null && m.rides)
           ...m.rideJson(g)
         else ...{
-          if (m?.axis != null) 'openAngle': round4(m!.angle),
+          if (m?.axis != null && m!.rest == 0) 'openAngle': round4(m.angle),
+          if (m != null && m.rest != 0) 'rest': round4(m.rest),
           if (m?.axis != null) 'axis': [m!.axis!.x, m.axis!.y, m.axis!.z],
           if (m?.slide != null) 'slide': [m!.slide!.x, m.slide!.y, m.slide!.z],
           // (What a game may want to know about the part: a stocked

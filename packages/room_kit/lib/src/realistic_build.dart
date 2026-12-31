@@ -200,7 +200,13 @@ RoomPart _realisticThing(RoomPart p, String type) {
   final tris = <_ShadeTri>[];
   final bends = <_Side, Vector3>{};
   void gather(RoomPart q, Matrix4 up, {required bool shown}) {
-    final seen = shown && q.visible && q.extras['visible'] != false;
+    // (What a game turns, a clock's hand, leaves no shade behind it:
+    // [Movable.rest].)
+    final seen =
+        shown &&
+        q.visible &&
+        q.extras['visible'] != false &&
+        !q.extras.containsKey('rest');
     final at = identical(q, p)
         ? up
         : up.multiplied(

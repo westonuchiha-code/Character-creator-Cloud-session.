@@ -215,25 +215,79 @@ void _wallClock(ShapeKit k) {
       inside: true,
     );
   }
-  void hand(double turns, double len, double w, double z, int col) {
-    final a = turns * 2 * math.pi;
-    final mid = len / 2 - 0.015;
-    k.box(
-      w,
-      len,
-      0.002,
-      col,
-      mid * math.sin(a),
-      cy + mid * math.cos(a),
-      z,
-      turnZ: -a,
-      inside: true,
+  // The hands: each a part of its own, modelled at twelve o'clock and
+  // turned clockwise about the clock's middle, so a game sets the time;
+  // they stand at ten past ten. ([len], [w]: the solid clock's, [clear]
+  // the clear one's.)
+  void hand(
+    String name,
+    double turns,
+    int seconds,
+    double z,
+    int col, {
+    required (double, double) solid,
+    required (double, double) clear,
+  }) {
+    k.movable(
+      '${name}Hand',
+      Movable(
+        _v(0, cy, 0),
+        axis: _v(0, 0, -1),
+        rest: turns * 2 * math.pi,
+        info: {'hand': name, 'secondsPerTurn': seconds},
+      ),
     );
+    for (final ((len, w), inside) in [(solid, false), (clear, true)]) {
+      k.box(
+        w,
+        len,
+        0.002,
+        inside || col != _ink ? col : 0xFF26242C,
+        0,
+        cy + len / 2 - (inside ? 0.015 : 0.013),
+        z,
+        group: '${name}Hand',
+        inside: inside,
+        solid: !inside,
+      );
+    }
   }
 
-  hand((10 + 10 / 60) / 12, 0.075, 0.008, 0.052, _ink);
-  hand(10 / 60, 0.11, 0.006, 0.055, _ink);
-  hand(38 / 60, 0.12, 0.0025, 0.058, _cellRed);
+  hand(
+    'hour',
+    (10 + 10 / 60) / 12,
+    12 * 3600,
+    0.052,
+    _ink,
+    solid: (0.0815, 0.0085),
+    clear: (0.075, 0.008),
+  );
+  hand(
+    'minute',
+    10 / 60,
+    3600,
+    0.055,
+    _ink,
+    solid: (0.12, 0.0085),
+    clear: (0.11, 0.006),
+  );
+  hand(
+    'second',
+    38 / 60,
+    60,
+    0.058,
+    _cellRed,
+    solid: (0.128, 0.0032),
+    clear: (0.12, 0.0025),
+  );
+  // (Its red middle, on the second hand.)
+  _geo(
+    k,
+    _lathe([(0.0592, 0.0095), (0.0615, 0.0095), (0.0615, 0)], m, seg: 12),
+    0xFFD8302A,
+    group: 'secondHand',
+    solid: true,
+  );
   _geo(
     k,
     _lathe([(0.047, 0.007), (0.0605, 0.007), (0.0605, 0)], m),

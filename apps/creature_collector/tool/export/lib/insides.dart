@@ -336,6 +336,9 @@ RoomDesign labInside() {
       // (The professor behind the partners, the rival at their side.)
       RoomMark(MarkKind.npc, 0, -2.3),
       RoomMark(MarkKind.npc, 4.4, -0.2, facing: 270),
+      // (Two helpers: at the bench, and at the tubes.)
+      RoomMark(MarkKind.npc, 4.4, 2.2, facing: 90),
+      RoomMark(MarkKind.npc, -2.2, -2.2, facing: 180),
     ],
   );
 }

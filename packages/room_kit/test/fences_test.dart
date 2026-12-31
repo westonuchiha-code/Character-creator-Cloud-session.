@@ -376,6 +376,78 @@ void main() {
     expect(bad.take(10), isEmpty);
   });
 
+  test('a lot fence\'s way in is in front of the door, wings or none, '
+      'whichever way the building faces', () {
+    for (final facing in BuildingFacing.values) {
+      for (final ground in [GroundFloor.house, GroundFloor.shop]) {
+        for (final side in [null, WingSide.left, WingSide.right]) {
+          for (final kind in FenceKind.values) {
+            final d =
+                _area(
+                  fences: [
+                    RoomFence(id: 'a', kind: kind, building: 'b', yard: 2),
+                  ],
+                ).copyWith(
+                  buildings: [
+                    AreaBuilding(
+                      id: 'b',
+                      x: 30,
+                      z: 22,
+                      width: 18,
+                      depth: 14,
+                      ground: ground,
+                      facing: facing,
+                      wings: [
+                        if (side != null)
+                          BuildingWing(
+                            side: side,
+                            part: const AreaBuilding(
+                              id: 'w',
+                              x: 0,
+                              z: 0,
+                              width: 8,
+                              depth: 6,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+            final b = d.buildings.single;
+            final o = buildingDoors(b).first;
+            final (dx, _, dz) = buildingToRoom(d, b, 0, o.x, 0, o.z);
+            // Along the front, how far the door is from the opening's
+            // middle: the two posts the panels leave nearest the door.
+            final alongX =
+                facing == BuildingFacing.front || facing == BuildingFacing.back;
+            double al((double, double, double) p) => alongX ? p.$1 : p.$3;
+            double off((double, double, double) p) => alongX ? p.$3 : p.$1;
+            final at = alongX ? dx : dz, out = alongX ? dz : dx;
+            final sign =
+                facing == BuildingFacing.front || facing == BuildingFacing.right
+                ? 1
+                : -1;
+            final front = [
+              for (final p in fenceLayout(d).single.panels)
+                if (!p.gate &&
+                    (off(p.a) - off(p.b)).abs() < 0.01 &&
+                    (off(p.a) - out) * sign > 0)
+                  p,
+            ];
+            final ends = [
+              for (final p in front) ...[al(p.a), al(p.b)],
+            ];
+            final lo = ends.where((e) => e < at).reduce(math.max);
+            final hi = ends.where((e) => e > at).reduce(math.min);
+            final why = '$facing $ground wing $side $kind';
+            expect(hi - lo, closeTo(gateLength, 0.01), reason: why);
+            expect((lo + hi) / 2, closeTo(at, 0.01), reason: why);
+          }
+        }
+      }
+    }
+  });
+
   test('fences round-trip through the design JSON and stay outdoors', () {
     final d = _area(
       fences: const [

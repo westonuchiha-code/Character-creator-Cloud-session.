@@ -489,13 +489,14 @@ RoomDesign firstTown() {
   return d.copyWith(
     buildings: [for (final b in d.buildings) b.copyWith(lit: lit[b.id])],
     marks: [
-      RoomMark(MarkKind.start, -23 + townWide / 2, 5 + townNorth),
-      RoomMark(
-        MarkKind.exit,
-        -3 + townWide / 2,
-        -80.5 + townNorth,
-        to: 'north',
-      ),
+      // (On the path outside your own gate, and where the way north
+      // leaves the town: from the town's middle, like everything a file
+      // holds.)
+      for (final (kind, x, z, to) in [
+        (MarkKind.start, -23.0, 5.0, ''),
+        (MarkKind.exit, -3.0, -80.5, 'north'),
+      ])
+        RoomMark(kind, placed(x, z).$1, placed(x, z).$2, to: to),
     ],
   );
 }

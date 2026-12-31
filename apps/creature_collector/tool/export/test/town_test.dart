@@ -56,4 +56,48 @@ void main() {
       expect(at(o).$2, lessThan(lake.$2 - lake.$4 / 2 + 1));
     }
   });
+
+  test('you start on your own path and the way out is on the way north', () {
+    expect(d.marks.map((m) => m.kind), [MarkKind.start, MarkKind.exit]);
+    for (final m in d.marks) {
+      expect(m.x.abs(), lessThan(townWide / 2), reason: m.kind.name);
+      expect(m.z.abs(), lessThan(townDeep / 2), reason: m.kind.name);
+      final x = m.x, z = m.z - placed(0, 0).$2;
+      expect(
+        townWays.any((w) => w.outside(x, z) < 0),
+        isTrue,
+        reason: '${m.kind.name} on no way: $x, $z',
+      );
+    }
+  });
+
+  test('a fence leaves its way in where the door is, and the path goes '
+      'through it', () {
+    final runs = {for (final r in fenceLayout(d)) r.fence.building: r};
+    expect(runs, isNotEmpty);
+    for (final b in d.buildings) {
+      final run = runs[b.id];
+      if (run == null) continue;
+      final o = buildingDoors(b).first;
+      final (dx, _, _) = buildingToRoom(d, b, 0, o.x, 0, o.z);
+      // (Every fenced house here faces the front or the back.)
+      for (final p in run.panels) {
+        if (p.gate) {
+          expect(p.middle.$1, closeTo(dx, 0.01), reason: '${b.id} gate');
+          continue;
+        }
+        for (final w in townWays) {
+          for (var t = 0.0; t <= 1; t += 0.1) {
+            final x = p.a.$1 + (p.b.$1 - p.a.$1) * t;
+            final z = p.a.$3 + (p.b.$3 - p.a.$3) * t;
+            expect(
+              w.outside(x, z - placed(0, 0).$2),
+              greaterThan(0),
+              reason: '${p.id} across ${w.id}',
+            );
+          }
+        }
+      }
+    }
+  });
 }
