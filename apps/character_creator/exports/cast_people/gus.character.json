@@ -1,0 +1,49 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Gus",
+  "body": "male",
+  "proportions": {
+    "height": 1.02,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.12
+  },
+  "tweaks": {
+    "torsoWidth": 0.4,
+    "belly": 0.6,
+    "legWidth": 0.4
+  },
+  "stubble": 0.3,
+  "hair": "low_hair_block_part",
+  "top": "low_polo_long",
+  "bottom": "none",
+  "underpants": "low_under_boxers_plaid",
+  "socks": "low_sock_crew",
+  "shoes": "low_shoe_moccasin",
+  "accessories": {
+    "face": "low_glasses_wire_round",
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4281213984,
+    "top": 4281307034,
+    "accent": 4281307034,
+    "under": 4294108872,
+    "frameMetal": 4280032290,
+    "lens": 4292864234,
+    "sock": 4294101066,
+    "shoe": 4287253036,
+    "shoePanel": 4284100124
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 28,
+    "age": 0.4,
+    "moustache": true
+  }
+}

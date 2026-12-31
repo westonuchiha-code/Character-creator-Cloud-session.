@@ -1,0 +1,38 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Marcus",
+  "body": "male",
+  "proportions": {
+    "height": 1.04,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.07
+  },
+  "stubble": 0.6,
+  "hair": "low_hair_plain_short_top",
+  "top": "low_long_wide_stripe",
+  "bottom": "low_jeans_straight",
+  "shoes": "low_shoe_chunky",
+  "accessories": {
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4279702031,
+    "top": 4293954138,
+    "accent": 4284097640,
+    "bottom": 4287146184,
+    "shoe": 4294242536,
+    "shoePanel": 4293970088,
+    "shoeHeel": 4284097640
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 22,
+    "age": 0.0
+  }
+}

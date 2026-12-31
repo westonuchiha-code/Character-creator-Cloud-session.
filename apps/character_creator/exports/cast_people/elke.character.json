@@ -1,0 +1,43 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Elke",
+  "body": "female",
+  "proportions": {
+    "height": 1.03,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.93
+  },
+  "hair": "low_hair_shag",
+  "head": "low_hat_newsboy",
+  "top": "low_long_roll",
+  "bottom": "low_skirt_box_pleat",
+  "shoes": "low_boot_knee",
+  "accessories": {
+    "waist": "low_belt_web",
+    "wrists": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4293447616,
+    "hat": 4284096044,
+    "top": 4284096044,
+    "bottom": 4281088564,
+    "bottomMetal": 4291340392,
+    "shoe": 4280556576,
+    "shoePanel": 4282002480,
+    "belt": 4280032288,
+    "belt2": 4280032288,
+    "beltMetal": 4291340392
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 14,
+    "age": 0.0,
+    "tone": 6,
+    "eyes": 3
+  }
+}

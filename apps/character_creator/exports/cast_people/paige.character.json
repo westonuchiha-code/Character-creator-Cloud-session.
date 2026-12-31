@@ -1,0 +1,47 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Paige",
+  "body": "female",
+  "proportions": {
+    "height": 1.04,
+    "head": 1.0,
+    "legs": 1.03,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_solid_long_middle",
+  "top": "low_long_bands",
+  "bottom": "low_skirt_belt_plaid",
+  "shoes": "low_shoe_strappy",
+  "accessories": {
+    "face": "low_glasses_pushed_up",
+    "ears": "low_ear_chunky_hoops",
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4283051036,
+    "top": 4280236612,
+    "accent": 4293977810,
+    "trim": 4280236612,
+    "under": 4293977810,
+    "bottom": 4280985740,
+    "bottomTrim": 4280232500,
+    "bottomMetal": 4292393034,
+    "frame": 4293977810,
+    "frameMetal": 4292393034,
+    "lens": 4282010192,
+    "earMetal": 4292393034,
+    "shoe": 4286200356,
+    "sole": 4284099098,
+    "shoeShade": 4292393034
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 19,
+    "age": 0.15
+  }
+}

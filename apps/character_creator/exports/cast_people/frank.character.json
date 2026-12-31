@@ -1,0 +1,46 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Frank",
+  "body": "male",
+  "proportions": {
+    "height": 1.05,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.1
+  },
+  "tweaks": {
+    "torsoWidth": 0.2,
+    "belly": 0.35
+  },
+  "stubble": 1.0,
+  "hair": "low_hair_fall_short",
+  "top": "low_polo_long",
+  "bottom": "low_jeans_straight",
+  "shoes": "low_boot_work",
+  "accessories": {
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4280556054,
+    "top": 4282026586,
+    "accent": 4282026586,
+    "under": 4293978320,
+    "bottom": 4283066508,
+    "shoe": 4280689706,
+    "shoePanel": 4282005568,
+    "shoeHeel": 4280031776,
+    "lace": 4282005568
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 34,
+    "age": 0.25,
+    "beard": "circle",
+    "moustache": true
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Nia",
+  "body": "female",
+  "proportions": {
+    "height": 0.99,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "tweaks": {
+    "hips": 0.15
+  },
+  "hair": "low_hair_box_braids",
+  "top": "low_jacket_varsity",
+  "bottom": "low_cargos_tied",
+  "shoes": "low_shoe_basket",
+  "accessories": {
+    "neck": "low_neck_dog_tags",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4279899672,
+    "hairLight": 4293435440,
+    "top": 4293417530,
+    "accent": 4282002026,
+    "trim": 4282002026,
+    "under": 4294240984,
+    "bottom": 4293417530,
+    "bottomMetal": 4293310272,
+    "shoe": 4294242536,
+    "shoePanel": 4282002026,
+    "shoeHeel": 4293417530,
+    "lace": 4294242536,
+    "necklace": 4293310272,
+    "pendant": 4293310272
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 10,
+    "age": 0.0
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Toby",
+  "body": "male",
+  "proportions": {
+    "height": 0.98,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 0.94,
+    "build": 0.88
+  },
+  "hair": "low_hair_shaggy_chunks",
+  "top": "low_tee_ball",
+  "bottom": "low_jeans_ripped_wide",
+  "shoes": "low_shoe_star",
+  "accessories": {
+    "wrists": "low_wrist_band",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4282132508,
+    "top": 4284123708,
+    "accent": 4284123708,
+    "trim": 4284123708,
+    "bottom": 4287410384,
+    "shoe": 4281082952,
+    "shoePanel": 4293961786,
+    "shoeHeel": 4281082952,
+    "wrist": 4293961786
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 37,
+    "age": 0.0,
+    "tone": 20,
+    "brows": 20
+  }
+}

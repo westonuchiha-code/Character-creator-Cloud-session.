@@ -1,0 +1,41 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Vince",
+  "body": "male",
+  "proportions": {
+    "height": 1.01,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_plain_short_top",
+  "top": "low_shirt_open",
+  "bottom": "low_jeans_pinroll",
+  "shoes": "low_shoe_court",
+  "accessories": {
+    "face": "low_glasses_wrap",
+    "waist": "low_belt_eyelets",
+    "wrists": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4280556056,
+    "top": 4283049048,
+    "trim": 4292397288,
+    "under": 4289257672,
+    "bottom": 4286093496,
+    "bottomTrim": 4290301144,
+    "belt": 4280097567,
+    "beltMetal": 4292073437,
+    "frameMetal": 4290297032,
+    "lens": 4283047984
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 38,
+    "age": 0.1
+  }
+}

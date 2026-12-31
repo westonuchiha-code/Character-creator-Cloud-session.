@@ -1,0 +1,45 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Zadie",
+  "body": "female",
+  "proportions": {
+    "height": 1.02,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_crimped",
+  "top": "low_crop_net",
+  "bottom": "low_jeans_flared",
+  "shoes": "low_boot_heeled",
+  "accessories": {
+    "face": "low_glasses_big_round",
+    "neck": "low_neck_curb_chains",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4284133560,
+    "hairLight": 4290308320,
+    "hairRoots": 4280950832,
+    "top": 4284097584,
+    "accent": 4292393080,
+    "trim": 4293976256,
+    "bottom": 4292386890,
+    "frame": 4284097584,
+    "frame2": 4291328064,
+    "lens": 4281999400,
+    "necklace": 4292073437,
+    "pendant": 4292073437,
+    "shoe": 4284099612,
+    "shoePanel": 4281997840
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 2,
+    "age": 0.1
+  }
+}

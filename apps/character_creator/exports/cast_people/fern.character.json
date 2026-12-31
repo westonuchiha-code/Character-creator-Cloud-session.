@@ -1,0 +1,41 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Fern",
+  "body": "female",
+  "proportions": {
+    "height": 0.97,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_ringlets",
+  "top": "low_crop_long_stripe",
+  "bottom": "low_jeans_seventies",
+  "shoes": "low_shoe_hightop",
+  "accessories": {
+    "face": "low_glasses_wire_round",
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4289744938,
+    "top": 4294503632,
+    "accent": 4280979552,
+    "bottom": 4291324554,
+    "bottomMetal": 4293445728,
+    "frameMetal": 4280032290,
+    "lens": 4292930284,
+    "shoe": 4293967936,
+    "shoePanel": 4280979552
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 15,
+    "age": 0.0,
+    "tone": 20
+  }
+}

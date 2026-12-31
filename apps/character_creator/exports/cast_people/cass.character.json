@@ -1,0 +1,44 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Cass",
+  "body": "female",
+  "proportions": {
+    "height": 1.02,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_ponytail",
+  "top": "low_jacket_suit",
+  "bottom": "low_skirt_box_pleat",
+  "socks": "low_sock_tube",
+  "shoes": "low_shoe_pump",
+  "accessories": {
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4283050522,
+    "top": 4280965712,
+    "accent": 4280965712,
+    "trim": 4292915280,
+    "outer": 4293951584,
+    "under": 4294503640,
+    "bottom": 4293435450,
+    "bottomMetal": 4286204442,
+    "sock": 4294503640,
+    "sockShade": 4280965712,
+    "shoe": 4280950820,
+    "sole": 4279899158
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 18,
+    "age": 0.35,
+    "tone": 23
+  }
+}

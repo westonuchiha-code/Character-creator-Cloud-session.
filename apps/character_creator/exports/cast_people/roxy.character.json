@@ -1,0 +1,42 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Roxy",
+  "body": "female",
+  "proportions": {
+    "height": 1.0,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.96
+  },
+  "hair": "low_hair_ponytail",
+  "top": "low_vest_knit",
+  "bottom": "low_jeans_shredded",
+  "shoes": "low_boot_buckled",
+  "accessories": {
+    "neck": "low_neck_choker_drop",
+    "wrists": "low_wrist_spiked_cuff",
+    "waist": "low_belt_eyelets"
+  },
+  "colors": {
+    "hair": 4292373020,
+    "top": 4280558636,
+    "under": 4287241802,
+    "bottom": 4282006084,
+    "shoe": 4280558636,
+    "shoePanel": 4287241802,
+    "necklace": 4280032032,
+    "pendant": 4292073437,
+    "wrist": 4280097567,
+    "wristMetal": 4292073437,
+    "belt": 4287241802,
+    "beltMetal": 4292073437
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 0,
+    "age": 0.0
+  }
+}

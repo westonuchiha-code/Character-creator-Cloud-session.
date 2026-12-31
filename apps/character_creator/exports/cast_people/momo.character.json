@@ -1,0 +1,46 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Momo",
+  "body": "female",
+  "proportions": {
+    "height": 0.95,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.95
+  },
+  "hair": "low_hair_low_bunches",
+  "head": "low_hat_cap_curved",
+  "top": "low_tee_star",
+  "bottom": "low_skirt_ruffle_soft",
+  "socks": "low_sock_slouch",
+  "shoes": "low_shoe_chunky",
+  "accessories": {
+    "neck": "low_neck_two_chains",
+    "wrists": "low_wrist_checked_warmers",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4280162850,
+    "hat": 4289255616,
+    "hatAccent": 4294240984,
+    "top": 4289255616,
+    "accent": 4293950058,
+    "trim": 4294963416,
+    "under": 4294240984,
+    "bottom": 4294504676,
+    "wrist": 4293950058,
+    "wrist2": 4294240984,
+    "sock": 4294240984,
+    "shoe": 4294505708,
+    "shoePanel": 4289255616,
+    "shoeHeel": 4293950058
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 4,
+    "age": 0.1
+  }
+}

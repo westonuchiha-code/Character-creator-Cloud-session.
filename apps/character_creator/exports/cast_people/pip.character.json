@@ -1,0 +1,47 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Pip",
+  "body": "female",
+  "proportions": {
+    "height": 0.96,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.08
+  },
+  "tweaks": {
+    "belly": 0.15,
+    "hips": 0.2
+  },
+  "hair": "low_hair_long_waves",
+  "top": "low_cardigan_sleeveless",
+  "bottom": "low_flares_check",
+  "shoes": "low_shoe_clog",
+  "accessories": {
+    "face": "low_glasses_half_rim",
+    "neck": "low_neck_long_beads",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4291312234,
+    "top": 4282006170,
+    "under": 4294240984,
+    "bottom": 4293972064,
+    "bottomTrim": 4292364858,
+    "bottomMetal": 4280978058,
+    "frame": 4284139744,
+    "frameMetal": 4284139744,
+    "lens": 4293457144,
+    "shoe": 4287253036,
+    "shoePanel": 4284099610,
+    "necklace": 4280987808
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 11,
+    "age": 0.1
+  }
+}

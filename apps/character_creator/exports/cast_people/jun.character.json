@@ -1,0 +1,40 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Jun",
+  "body": "male",
+  "proportions": {
+    "height": 1.01,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.95
+  },
+  "hair": "low_hair_plain_short_top",
+  "top": "low_cardigan_diamond",
+  "bottom": "low_jeans_skinny",
+  "shoes": "low_shoe_moccasin",
+  "accessories": {
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4279637018,
+    "top": 4281088614,
+    "accent": 4292913208,
+    "trim": 4292913208,
+    "outer": 4292370492,
+    "under": 4294242274,
+    "bottom": 4284096052,
+    "bottomMetal": 4292395152,
+    "shoe": 4290808400,
+    "shoePanel": 4287257136
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 24,
+    "age": 0.1
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Dot",
+  "body": "female",
+  "proportions": {
+    "height": 0.98,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_low_bunches",
+  "top": "low_tee_bib",
+  "bottom": "low_shorts_long",
+  "socks": "low_sock_argyle",
+  "shoes": "low_shoe_maryjane",
+  "accessories": {
+    "face": "low_glasses_half_rim",
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4291338328,
+    "top": 4283062976,
+    "under": 4294503632,
+    "bottom": 4286196804,
+    "bottomMetal": 4292391008,
+    "frame": 4280949796,
+    "frameMetal": 4280949796,
+    "lens": 4293981428,
+    "sock": 4293977288,
+    "sockShade": 4283062976,
+    "shoe": 4280949796
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 0,
+    "age": 0.25,
+    "tone": 26
+  }
+}

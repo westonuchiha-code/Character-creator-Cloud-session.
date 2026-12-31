@@ -1,0 +1,39 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Greta",
+  "body": "female",
+  "hair": "low_hair_ponytail",
+  "top": "low_jacket_suit",
+  "bottom": "low_shorts_cutoff",
+  "socks": "low_sock_tube",
+  "shoes": "low_shoe_strappy",
+  "accessories": {
+    "ears": "low_ear_chunky_hoops",
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4287259204,
+    "top": 4284115530,
+    "accent": 4291350672,
+    "trim": 4292391008,
+    "outer": 4293947552,
+    "under": 4287285488,
+    "bottom": 4287253192,
+    "bottomMetal": 4293972064,
+    "sock": 4293952572,
+    "sockShade": 4294504672,
+    "shoe": 4280987808,
+    "sole": 4279925360,
+    "shoeShade": 4292391008,
+    "earMetal": 4292391008
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 12,
+    "age": 0.45
+  }
+}

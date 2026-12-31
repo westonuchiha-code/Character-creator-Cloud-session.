@@ -17,6 +17,10 @@ const _json = JsonEncoder.withIndent('  ');
 
 File _file(String id) => File('${_dir.path}/$id.character.json');
 
+/// [d] as its file holds it, to compare value by value (the order its
+/// clothes are listed in means nothing).
+Object? _plain(RealisticDesign d) => jsonDecode(jsonEncode(d.toJson()));
+
 void main() {
   final write = Platform.environment['WRITE'] == 'true';
 
@@ -47,7 +51,7 @@ void main() {
           jsonDecode(_file(e.key).readAsStringSync()) as Map<String, Object?>;
       expect(j, jsonDecode(jsonEncode(d.toJson())));
       final back = RealisticDesign.fromJson(j);
-      expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
+      expect(_plain(back), _plain(d));
       for (final c in d.clothes.entries) {
         final slot = PartSlot.values.byName(c.key);
         if (c.value == LowWear.bare) {
@@ -66,10 +70,7 @@ void main() {
       expect({
         for (final a in json['animations'] as List) (a as Map)['name'],
       }, containsAll(moves));
-      expect(
-        jsonEncode(realisticGlbDesign(glb)!.toJson()),
-        jsonEncode(d.toJson()),
-      );
+      expect(_plain(realisticGlbDesign(glb)!), _plain(d));
     }, timeout: const Timeout(Duration(minutes: 5)));
   }
 }

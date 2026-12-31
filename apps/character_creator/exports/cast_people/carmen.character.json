@@ -1,0 +1,47 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Carmen",
+  "body": "female",
+  "proportions": {
+    "height": 1.02,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_chin_flick",
+  "head": "low_hat_bucket",
+  "top": "low_jacket_denim",
+  "bottom": "low_jeans_barrel",
+  "shoes": "low_shoe_hightop",
+  "accessories": {
+    "face": "low_glasses_shades",
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4287247392,
+    "hat": 4293976256,
+    "hatAccent": 4293417004,
+    "top": 4281093296,
+    "accent": 4293961786,
+    "trim": 4293970016,
+    "under": 4294224056,
+    "bottom": 4293417004,
+    "bottomTrim": 4293954138,
+    "bottomMetal": 4293970016,
+    "frame": 4280032292,
+    "frameMetal": 4293970016,
+    "lens": 4281084984,
+    "shoe": 4281093296,
+    "shoePanel": 4293970016
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 17,
+    "age": 0.2
+  }
+}

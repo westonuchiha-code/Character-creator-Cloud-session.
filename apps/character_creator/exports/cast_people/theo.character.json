@@ -1,0 +1,43 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Theo",
+  "body": "male",
+  "proportions": {
+    "height": 1.03,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "stubble": 0.9,
+  "hair": "low_hair_pieces_messy",
+  "top": "low_tee_layered",
+  "bottom": "low_trousers_pleated",
+  "shoes": "low_boot_work",
+  "accessories": {
+    "wrists": "none",
+    "waist": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4286204460,
+    "top": 4294109394,
+    "accent": 4292905530,
+    "under": 4281100906,
+    "trim": 4294109394,
+    "bottom": 4282141296,
+    "bottomMetal": 4292395152,
+    "shoe": 4285153328,
+    "shoePanel": 4282262554,
+    "shoeHeel": 4284101670
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 23,
+    "age": 0.3,
+    "beard": "circle",
+    "moustache": true
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Wren",
+  "body": "female",
+  "proportions": {
+    "height": 0.99,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.95
+  },
+  "hair": "low_hair_pieces_long",
+  "top": "low_crop_long_stripe",
+  "bottom": "low_shorts_cutoff",
+  "socks": "low_sock_knee",
+  "shoes": "low_boot_buckled",
+  "accessories": {
+    "waist": "low_chain_waist_ovals",
+    "wrists": "none",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4289235554,
+    "top": 4293978328,
+    "accent": 4285144634,
+    "bottom": 4282143348,
+    "bottomMetal": 4291340392,
+    "sock": 4281082932,
+    "beltMetal": 4292073437,
+    "belt2": 4293978344,
+    "shoe": 4282000432,
+    "shoePanel": 4284101700
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 18,
+    "age": 0.1
+  }
+}
