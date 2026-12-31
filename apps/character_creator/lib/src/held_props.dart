@@ -140,7 +140,7 @@ HeldPropDef _handset(String side) => HeldPropDef(
   type: 'handset',
   attach: 'grip_$side',
   moves: side == 'L' ? handsetLeftMoves : handsetMoves,
-  build: phoneHandset,
+  build: () => phoneHandset(pictures: false),
   inHand: (_, grip) => handsetInHand(grip),
   shown: handsetShown,
   picture: handsetPicture,

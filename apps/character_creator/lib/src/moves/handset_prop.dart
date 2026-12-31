@@ -29,8 +29,10 @@ Set<String> _held(String hand) => {
   return null;
 }
 
-/// The handset: its pieces, named after the pictures on them.
-Node phoneHandset() => Node(name: 'handset')
+/// The handset: its pieces, numbered as [handsetPicture] knows them.
+/// Without [pictures] nothing is drawn, so a file can be written in the
+/// background (it takes each piece's picture from [handsetPicture]).
+Node phoneHandset({bool pictures = true}) => Node(name: 'handset')
   ..children.addAll([
     for (final (i, p) in slimHandsetPieces().indexed)
       Node(
@@ -38,7 +40,7 @@ Node phoneHandset() => Node(name: 'handset')
         mesh: p.mesh,
         material: Surface(
           color: p.colour,
-          texture: p.tex == null ? null : roomTextureImage(p.tex!),
+          texture: pictures && p.tex != null ? roomTextureImage(p.tex!) : null,
           name: 'handset $i',
         ),
         sortGroup: facetSortGroup,

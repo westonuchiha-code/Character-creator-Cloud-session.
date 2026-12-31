@@ -3,6 +3,7 @@
 // character's grip_R where the stage draws it, and the clip that holds
 // it says when.
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:character_creator/src/glb_moves.dart';
@@ -10,9 +11,11 @@ import 'package:character_creator/src/held_props.dart';
 import 'package:character_creator/src/moves/moves.dart' show moveById;
 import 'package:character_creator/src/moves/potion_prop.dart';
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_creator/src/render.dart' show facetPropsJob;
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 
 (Map<String, Object?>, Uint8List) _split(Uint8List glb) {
@@ -228,4 +231,28 @@ void main() {
       }
     }
   });
+
+  test(
+    'every prop is written in the background, as the creator does',
+    () async {
+      final facet = (junoDesign.toJson(), true);
+      final real = (
+        RealisticDesign.dressed(sex: RealisticSex.male).toJson(),
+        true,
+      );
+      for (final (here, away) in [
+        (facetPropsJob(facet), await Isolate.run(() => facetPropsJob(facet))),
+        (
+          realisticPropsJob(real),
+          await Isolate.run(() => realisticPropsJob(real)),
+        ),
+      ]) {
+        expect(here.length, greaterThanOrEqualTo(heldProps.length));
+        expect([for (final (n, _) in away) n], [for (final (n, _) in here) n]);
+        for (final (i, (name, bytes)) in here.indexed) {
+          expect(listEquals(away[i].$2, bytes), isTrue, reason: name);
+        }
+      }
+    },
+  );
 }
