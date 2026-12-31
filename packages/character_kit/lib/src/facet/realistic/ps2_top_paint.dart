@@ -134,6 +134,11 @@ enum LowTopSewn {
   /// the wrists, a slit up the back.
   tailored,
 
+  /// A lab coat's: a notched collar over one row of buttons, one front over
+  /// the other, a pen pocket on the chest, two patch pockets on its tails,
+  /// a half belt behind.
+  labCoat,
+
   /// A denim jacket's: a yoke, two pointed pocket flaps, two seams from each
   /// slanting in to a waistband, all sewn in the second colour.
   trucker,
@@ -777,6 +782,7 @@ extension _TopPaint on _Ps2Painter {
     if (cut.neck == LowNeck.collar &&
         front &&
         !has(LowTopSewn.lapels) &&
+        !has(LowTopSewn.labCoat) &&
         !has(LowTopSewn.tailored)) {
       // The collar's points, turned down over the chest.
       final wing = _poly(
@@ -944,7 +950,9 @@ extension _TopPaint on _Ps2Painter {
         }
       }
       l += _Ps2Painter.crease((p.row - band).abs() * 0.05, 0.004, 0.2);
-    } else if (cut.hem == LowTopHem.open && !has(LowTopSewn.frills)) {
+    } else if (cut.hem == LowTopHem.open &&
+        cut.tails == null &&
+        !has(LowTopSewn.frills)) {
       l += _Ps2Painter.crease((up - 0.16).abs() * 0.07, 0.003, 0.14);
     }
     l += (shoulderLight(p) + 0.03 - l) * _Ps2Painter.atShoulder(p);
@@ -1031,6 +1039,14 @@ extension _TopPaint on _Ps2Painter {
         rBell((t - 1.905) * f.foreArm, 0.0016),
       );
       c = _mix(c, _topColour(ColorChannel.accent), 0.8 * row);
+    }
+    if (has(LowTopSewn.labCoat) && t > 1.7) {
+      // (A deep hem, sewn, one button on a tab behind the wrist.)
+      l += _Ps2Painter.crease((t - 1.8).abs() * f.foreArm, 0.0024, 0.16);
+      final dx = (psi - 135) * 0.0009, dy = (t - 1.88) * f.foreArm;
+      final r = math.sqrt(dx * dx + dy * dy);
+      if (r < 0.0062) return _mul(_topColour(ColorChannel.trim), 1.1 - 36 * r);
+      if (r < 0.009) l -= 0.14;
     }
     if (has(LowTopSewn.tailored) && t > 1.6) {
       // (Its buttons, behind the wrist.)

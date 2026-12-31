@@ -1695,18 +1695,28 @@ class RealisticBody {
   int get triangles => [
     ...parts,
     ...headgear,
-  ].fold(skirt?.mesh.triangles ?? 0, (a, p) => a + p.triangles);
+    ...[for (final h in hung) h.mesh],
+  ].fold(0, (a, p) => a + p.triangles);
 
   /// The hair and the hat that are pieces of their own (`ps2_hair.dart`).
   late final List<RPart> headgear =
       ps2?.headParts(spec, shape: design.shape, tweaks: design.tweaks) ??
       const [];
 
+  /// Whether its skirt ends in under a coat buttoned over it: not built,
+  /// as nothing of it is seen.
+  bool get skirtCovered =>
+      ps2?.top.shape?.tails != null &&
+      switch (ps2!.wear.skirt?.cut) {
+        final LowBottomCut c => !c.skirt!.long,
+        _ => false,
+      };
+
   /// The skirt it wears, if any, cut to this very body: a piece of its own
   /// on cloth bones of its own (`low_skirt.dart`), not one of [parts].
   late final LowSkirtBody? skirt = () {
     final low = ps2, part = low?.wear.skirt;
-    if (low == null || part == null) return null;
+    if (low == null || part == null || skirtCovered) return null;
     // (A top that hangs over trousers hangs over a skirt too.)
     double? under;
     if (low.overHips) {
@@ -1743,6 +1753,36 @@ class RealisticBody {
           low.triangleCount + LowSkirtBody.most > Ps2Model.most,
     );
   }();
+
+  /// The tails of the coat it wears, if any ([LowTop.tails]): the same, over
+  /// all that is on the hips and the legs, a skirt too.
+  late final LowSkirtBody? tails = () {
+    final low = ps2, cut = low?.top.shape?.tails;
+    if (low == null || cut == null) return null;
+    final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
+    final (at, _) = low.place(spec, shape: design.shape, tweaks: design.tweaks);
+    final row = low.marks['hem']!;
+    return LowSkirtBody.build(
+      low.wear.top,
+      cut,
+      low.part(
+        spec,
+        face: false,
+        whole: true,
+        shape: design.shape,
+        tweaks: design.tweaks,
+      ),
+      spec,
+      facetBindJoints(spec),
+      size: spec.height / (sex == RealisticSex.female ? 1.66 : 1.78),
+      under: [for (var j = 0; j < trunk.cols; j++) at[trunk.at(row, j)].$2]
+          .reduce(math.max),
+      over: skirt?.mesh,
+    );
+  }();
+
+  /// What hangs on cloth bones of its own: the skirt, the coat's tails.
+  late final List<LowSkirtBody> hung = [?skirt, ?tails];
 
   /// The painted picture on its skirt (`LowSkirtStrip`): the design's, or
   /// the one it is made of; null: the skirt's own paint.

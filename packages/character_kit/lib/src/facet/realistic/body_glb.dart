@@ -34,6 +34,7 @@ import 'clip_keys.dart';
 import 'low_panels.dart';
 import 'low_shoe_panels.dart';
 import 'low_top_panels.dart';
+import 'low_fit_markers.dart';
 import 'low_skirt.dart';
 import 'body_spec.dart';
 import 'face_glb.dart';
@@ -446,12 +447,17 @@ RealisticBodyExport exportRealisticBody(
     });
   }
 
-  // The skirt: a picture and a material of its own.
-  final skirt = body.skirt;
-  final skirtMaterial = materials.length;
-  if (skirt != null) {
-    final picture = body.skirtPicture;
-    final open = picture == null && (skirt.part.paint as LowSkirtPaint).open;
+  // The skirt, a coat's tails: a picture and a material of its own each.
+  final hung = body.hung;
+  final hungMaterial = <RPart, int>{};
+  for (final skirt in hung) {
+    final tails = identical(skirt, body.tails);
+    final name = tails ? 'coat' : 'skirt';
+    final picture = tails ? null : body.skirtPicture;
+    final open = switch (skirt.part.paint) {
+      final LowSkirtPaint p => picture == null && p.open,
+      _ => false,
+    };
     final p = picture == null
         ? LowSkirtPicture.of(low!, skirt, design.face, size: lowPicture!.size)
         : LowPanelPicture.skirt(
@@ -463,7 +469,7 @@ RealisticBodyExport exportRealisticBody(
                 skirt.part.own[ColorChannel.bottom],
           );
     images.add({
-      'name': 'skirt',
+      'name': name,
       'mimeType': 'image/png',
       'bufferView': bin.image(
         open
@@ -471,7 +477,8 @@ RealisticBodyExport exportRealisticBody(
             : _pngRgb(p.rgba, p.width, p.height),
       ),
     });
-    materials.add(material('skirt', images.length - 1, cut: open));
+    hungMaterial[skirt.mesh] = materials.length;
+    materials.add(material(name, images.length - 1, cut: open));
   }
 
   // Trousers in a picture of the design's own: a picture and a material.
@@ -632,13 +639,13 @@ RealisticBodyExport exportRealisticBody(
       bendNodes.last,
     );
   }
-  // The skirt's cloth bones, after the bends (`cloth.dart`).
+  // The hanging cloth's bones, after the bends (`cloth.dart`).
   final clothNodes = <int>[];
-  if (skirt != null) {
-    final names = skirt.rig.extraNames, rest = skirt.rig.extraBind;
+  for (final h in hung) {
+    final names = h.rig.extraNames, rest = h.rig.extraBind;
     final here = {...nodeOf};
     for (var i = legBends.length; i < names.length; i++) {
-      final up = skirt.rig.extraParents[i];
+      final up = h.rig.extraParents[i];
       final k = names.indexOf(up);
       here[names[i]] = nodes.length;
       clothNodes.add(nodes.length);
@@ -656,8 +663,8 @@ RealisticBodyExport exportRealisticBody(
     [
       for (final j in facetJoints) ...bind[j]!.inverse,
       for (final b in legBends) ...realisticBendInverse(s, b).storage,
-      if (skirt != null)
-        for (final v in skirt.rig.extraBind.skip(legBends.length))
+      for (final h in hung)
+        for (final v in h.rig.extraBind.skip(legBends.length))
           ...Matrix4.translation(-v).storage,
     ],
     'MAT4',
@@ -665,6 +672,17 @@ RealisticBodyExport exportRealisticBody(
   );
 
   // ---- the pieces
+  LowSkirtBody hungOf(RPart p) => hung.firstWhere((h) => h.mesh == p);
+  // (Each piece's cloth bones come after those of the one before it.)
+  List<int> hungJoints(RPart p) {
+    var by = 0;
+    for (final h in hung.takeWhile((h) => h.mesh != p)) {
+      by += h.rig.extraCount - legBends.length;
+    }
+    final first = facetJoints.length + legBends.length;
+    return [for (final j in p.joints) j >= first ? j + by : j];
+  }
+
   final meshes = <Map<String, Object?>>[];
   final triangles = <String, int>{};
   var vertices = 0;
@@ -693,7 +711,7 @@ RealisticBodyExport exportRealisticBody(
       low.facePart(s, shape: design.shape, tweaks: design.tweaks),
     ] else
       ...body.parts,
-    ?skirt?.mesh,
+    for (final h in hung) h.mesh,
     ?panel,
     ?topPiece,
     ?shoePiece,
@@ -720,7 +738,7 @@ RealisticBodyExport exportRealisticBody(
     final worn = p.page == RPage.under;
     final skin = p.page == RPage.skirt
         ? (
-            joints: Uint16List.fromList(p.joints),
+            joints: Uint16List.fromList(hungJoints(p)),
             weights: Float32List.fromList(p.weights),
           )
         : realisticBentSkin(p.joints, p.weights);
@@ -742,7 +760,7 @@ RealisticBodyExport exportRealisticBody(
             RPage.glasses => gearMaterial[p.page]!,
             RPage.accessory => accessoryMaterial[p]!,
             RPage.under => 1,
-            RPage.skirt => skirtMaterial,
+            RPage.skirt => hungMaterial[p]!,
             RPage.panel => panelMaterial,
             RPage.top => topMaterial,
             RPage.shoe => shoeMaterial,
@@ -786,11 +804,15 @@ RealisticBodyExport exportRealisticBody(
         if (gear) ...{'gear': p.page.name, 'slot': p.slot, 'depthBias': 0.03},
         // (A skirt: a piece of its own, to hide or swap.)
         if (p.page == RPage.skirt) ...{
-          'wear': skirt!.part.id,
+          'wear': hungOf(p).part.id,
           'slot': p.slot,
-          'label': skirt.part.label,
+          'label': hungOf(p).part.label,
           'hangs': true,
-          if (body.skirtPicture != null) 'template': 'skirt',
+          if (hungOf(p).cut.open)
+            // (The rest of it is on the figure's own mesh.)
+            'tails': true
+          else if (body.skirtPicture != null)
+            'template': 'skirt',
         },
         // (Trousers in a picture of their own: put another picture laid out
         // as `template` on them to change them.)
@@ -984,11 +1006,12 @@ RealisticBodyExport exportRealisticBody(
       }
       channel(bendNodes[i], 'rotation', v, 'VEC4');
     }
-    if (skirt != null) {
-      final (turns, places) = skirtClothKeys(skirt, c);
-      for (final (i, node) in clothNodes.indexed) {
-        channel(node, 'rotation', turns[i], 'VEC4');
-        channel(node, 'translation', places[i], 'VEC3');
+    var bone = 0;
+    for (final h in hung) {
+      final (turns, places) = skirtClothKeys(h, c);
+      for (var i = 0; i < turns.length; i++) {
+        channel(clothNodes[bone], 'rotation', turns[i], 'VEC4');
+        channel(clothNodes[bone++], 'translation', places[i], 'VEC3');
       }
     }
     for (final e in c.scales.entries) {
@@ -1082,7 +1105,8 @@ RealisticBodyExport exportRealisticBody(
               if (p.slot == PartSlot.wrists &&
                       p.cut is! LowGloveCut &&
                       low.top.coversWrists ||
-                  p.slot == PartSlot.waist && !low.gear.containsKey(p.slot))
+                  p.slot == PartSlot.waist && !low.gear.containsKey(p.slot) ||
+                  p.slot == PartSlot.bottom && body.skirtCovered)
                 'covered': true,
               'colors': {
                 for (final ch in p.channels)
@@ -1144,8 +1168,12 @@ RealisticBodyExport exportRealisticBody(
       'pieces': triangles,
       'joints': facetJoints,
       // (What the body is meant for: EXPORTS.md, Fit markers.)
-      if (bodyUseExtras(design.toJson()) case final use?)
-        'fitMarkers': {bodyUseProfile: use},
+      if ({
+            bodyUseProfile: ?bodyUseExtras(design.toJson()),
+            clothesFitProfile: ?clothesFitExtras(low?.wear),
+          }
+          case final fits when fits.isNotEmpty)
+        'fitMarkers': fits,
       'legBends': {
         ...facetBendExtras,
         'keyed': [
@@ -1158,8 +1186,9 @@ RealisticBodyExport exportRealisticBody(
             'Those in keyed have keys in every clip; no skin in this file '
             'follows the others, so they have none.',
       },
-      // The skirt's chains, what they keep out of, how a turn lifts them.
-      if (skirt != null) 'cloth': skirt.extras,
+      // The hanging cloth's chains, what they keep out of, how a turn lifts
+      // them.
+      if (hung.isNotEmpty) 'cloth': LowSkirtBody.allExtras(hung),
       // How the skin is bound: the arms held out from straight down by
       // this many degrees (the joints rest so; a move's rotations are
       // from straight down, as on every character).

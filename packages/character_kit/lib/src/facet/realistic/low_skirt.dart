@@ -17,7 +17,6 @@ import '../character.dart' show FacetModel;
 import '../cloth.dart';
 import '../gltf_export.dart' show FacetClip, clothExtras;
 import '../mesh.dart';
-import '../parts.dart' show PartSlot;
 import '../spec.dart';
 import 'body_bends.dart' show realisticBentSkin;
 import 'body_shape.dart' show RPage, RPart;
@@ -38,6 +37,8 @@ class LowSkirt {
     this.ruffle = 0.02,
     this.dip = 0,
     this.fan = 1,
+    this.knee,
+    this.open = false,
   });
 
   /// How high its waist is over low jeans', and how far down from there
@@ -63,6 +64,14 @@ class LowSkirt {
 
   /// How far a turn carries it out: 1 loose cloth, 0 a tight one.
   final double fan;
+
+  /// Where its hem is instead of [length]: this far from the hips (0) to
+  /// the knees (1), however long the legs are.
+  final double? knee;
+
+  /// A coat's tails: open down the middle of the front, its two edges
+  /// meeting there, over all else that is worn.
+  final bool open;
 
   /// Whether it goes on down over the knees.
   bool get long => length > 0.55;
@@ -142,7 +151,9 @@ class LowSkirtBody {
   /// the way), [hipsY] and [size] the figure's; [under]: the top's hem it
   /// goes up under, if there is one; [painted]: it is in a picture painted
   /// elsewhere, where a tier ends on the line the next begins on; [thin]:
-  /// its lining, only seen from below, has a row less.
+  /// its lining, only seen from below, has a row less; [over]: a skirt it
+  /// goes over too. (A coat's tails start on the hem they hang from, not
+  /// in under it.)
   static LowSkirtBody build(
     LowPart part,
     LowSkirt k,
@@ -153,12 +164,20 @@ class LowSkirtBody {
     double? under,
     bool painted = false,
     bool thin = false,
+    RPart? over,
   }) {
-    final slices = _Slices(body);
+    // (Open, its columns start in front: an edge at each end.)
+    final from = k.open ? cols ~/ 2 : 0;
+    final slices = _Slices(body, over);
     final waist = spec.hipsY - 0.004 + k.rise * size;
     var top = waist;
-    if (under != null) top = math.min(top, under + 0.008);
-    final hemY = spec.hipsY - 0.004 + (k.rise - k.length) * size;
+    if (under != null) {
+      top = math.min(top, under + (k.open ? 0.016 * size : 0.008));
+    }
+    final hemY = switch (k.knee) {
+      final far? => spec.hipsY + (spec.kneeY - spec.hipsY) * far,
+      _ => spec.hipsY - 0.004 + (k.rise - k.length) * size,
+    };
     // (A long one falls straight from in under the hem, not out from it.)
     final cut = under == null
         ? double.infinity
@@ -171,6 +190,8 @@ class LowSkirtBody {
     // body, and out from there as it is cut.
     const n = 48;
     final step = (top - hemY) / n;
+    // (A coat's: all the way round the hem it hangs from, a little over it.)
+    final lap = k.open ? slices.outline(top - 0.003, zMid, cols) : null;
     final out = <List<double>>[];
     for (var i = 0; i <= n; i++) {
       final y = top - step * i;
@@ -212,7 +233,7 @@ class LowSkirtBody {
           math.max(
             hull[c] + off * size,
             i == 0
-                ? 0.0
+                ? (lap == null ? 0.0 : lap[c] + 0.004 * size)
                 : out[i - 1][c] + (f > 0 || far > k.hug ? f : -9.0) * step,
           ),
       ]);
@@ -290,13 +311,14 @@ class LowSkirtBody {
               out[i][c] - out[a][c] * (1 - f) - out[b][c] * f,
             );
           }
+          // (A coat's first row stays on its hem: the next goes out for both.)
           if (r > 0) out[a][c] += more;
-          out[b][c] += more;
+          out[b][c] += r == 0 && k.open ? 2 * more : more;
         }
       }
     }
     // (Its waist is out of sight in under the top's hem.)
-    if (under != null) {
+    if (under != null && !k.open) {
       final hem = slices.reach(under + 0.004, zMid, cols);
       for (var c = 0; c < cols; c++) {
         out[0][c] = math.min(
@@ -375,11 +397,7 @@ class LowSkirtBody {
     }
 
     // The mesh: the outside, then the lining a little inside it, facing in.
-    final mesh = RPart(
-      'wear_${part.id}',
-      RPage.skirt,
-      slot: PartSlot.bottom.name,
-    );
+    final mesh = RPart('wear_${part.id}', RPage.skirt, slot: part.slot.name);
     final tags = <int>[];
     // (The waist goes with the skin it lies on, part of the way with a
     // bending back.)
@@ -405,9 +423,17 @@ class LowSkirtBody {
       }
 
       for (final row in strip) {
-        for (var c = 0; c <= cols; c++) {
-          final p = row.at[c % cols];
-          final a = way(c);
+        for (var i = 0; i <= cols; i++) {
+          final c = (i + from) % cols;
+          var p = row.at[c];
+          var a = way(c);
+          if (k.open && i % cols == 0) {
+            // (Each front goes on past the middle, her left one on top.)
+            final by = i == 0 ? -lowCoatLapped : lowCoatLapped;
+            final r = p.z - zMid + (i == 0 ? 0.005 * size : 0);
+            a += by;
+            p = Vector3(math.sin(by) * r, p.y, zMid + math.cos(by) * r);
+          }
           final q = p - Vector3(math.sin(a), 0, math.cos(a)) * inside;
           final w = row.row > 0
               ? _follow(row.row / rows, math.sin(a))
@@ -417,15 +443,15 @@ class LowSkirtBody {
           mesh.add(
             (q.x, q.y, q.z),
             (0, 0, 0),
-            c / cols * (pictureW - 4) / pictureW + 2 / pictureW,
+            i / cols * (pictureW - 4) / pictureW + 2 / pictureW,
             _v(along(row), box),
             w,
           );
           tags.addAll([
-            ClothPanel.skirt.index,
-            c % cols,
+            (k.open ? ClothPanel.coat : ClothPanel.skirt).index,
+            k.open ? i : i % cols,
             row.row,
-            row.own && !lining && c < cols ? 1 : 0,
+            row.own && !lining && (k.open || i < cols) ? 1 : 0,
           ]);
         }
       }
@@ -525,6 +551,8 @@ class LowSkirtBody {
       waist - top,
       _Seat.of(body, spec, zMid, top, hemY)
         ..long = k.long
+        ..from = from
+        ..room = k.open ? 0.02 : 0.009
         .._lay(rig, mesh, slices, zMid, size),
     );
   }
@@ -562,6 +590,22 @@ class LowSkirtBody {
       final n = (sum[key(i)] ?? Vector3(0, 1, 0)).normalized();
       m.nor.setAll(i * 3, [n.x, n.y, n.z]);
     }
+  }
+
+  /// What the file says of [all] that hangs on a figure: of one, its own
+  /// [extras]; of more, the panels of each, `fan` the first's, each panel
+  /// with how far a turn carries it (`fan`).
+  static Map<String, Object?> allExtras(List<LowSkirtBody> all) {
+    final first = all.first.extras;
+    if (all.length == 1) return first;
+    return {
+      ...first,
+      'panels': [
+        for (final h in all)
+          for (final p in h.extras['panels']! as List)
+            {...p as Map<String, Object?>, 'fan': h.cut.fan},
+      ],
+    };
   }
 
   /// What the file says of it: its chains and what they keep out of
@@ -609,7 +653,7 @@ class _P {
 // How far the body reaches each way, height by height: all of it in one
 // ring, as cloth round it lies (across from thigh to thigh).
 class _Slices {
-  _Slices(this.body) {
+  _Slices(this.body, [RPart? over]) : pos = body.pos {
     const arms = {5, 6, 7, 8, 9, 10};
     bool arm(int v) {
       for (var k = v * 4; k < v * 4 + 4; k++) {
@@ -622,13 +666,22 @@ class _Slices {
       final i = body.idx.sublist(t, t + 3);
       if (!i.any(arm)) _tris.add(i);
     }
+    if (over == null) return;
+    final first = body.count;
+    pos = [...body.pos, ...over.pos];
+    for (var t = 0; t < over.idx.length; t += 3) {
+      _tris.add([for (var k = t; k < t + 3; k++) over.idx[k] + first]);
+    }
   }
   final RPart body;
+
+  /// The corners' places: the body's, then what is over it.
+  List<double> pos;
   final _tris = <List<int>>[];
 
   List<_P> _cut(double y) {
     final out = <_P>[];
-    final p = body.pos;
+    final p = pos;
     for (final t in _tris) {
       for (var e = 0; e < 3; e++) {
         final a = t[e] * 3, b = t[(e + 1) % 3] * 3;
@@ -686,7 +739,7 @@ class _Slices {
   /// round as [reach] (0 where nothing is).
   List<double> outline(double y, double z, int n) {
     final far = List.filled(n, 0.0);
-    final p = body.pos;
+    final p = pos;
     for (final t in _tris) {
       final cut = <_P>[
         for (var e = 0; e < 3; e++)
@@ -850,6 +903,10 @@ class _Seat {
   // Whether it goes on down over the knees (`LowSkirt.long`).
   bool long = false;
 
+  // The column its lining starts in, and how far it keeps off the skin.
+  int from = 0;
+  double room = 0.009;
+
   // How far in front each chain is (0 to 1).
   late final List<double> _front;
 
@@ -894,26 +951,41 @@ class _Seat {
       final all = reach[(q.y * 200).round()] ??= slices.reach(q.y, zMid, n);
       final way = (math.atan2(q.x, q.z - zMid) + math.pi) / (2 * math.pi);
       final far = math.sqrt(q.x * q.x + (q.z - zMid) * (q.z - zMid));
-      if (far < all[(way * n).round() % n] - 0.03 * size) continue;
-      final c = math.min((way * cols).floor(), cols - 1), u = way * cols - c;
-      double row(int r) =>
-          _lining[r * (cols + 1) + c].$1.y * (1 - u) +
-          _lining[r * (cols + 1) + c + 1].$1.y * u;
-      for (var r = 0; r < rows; r++) {
-        if (q.y > row(r) || q.y <= row(r + 1)) continue;
-        final v = (row(r) - q.y) / (row(r) - row(r + 1));
-        final o = r * (cols + 1) + c;
-        _under.add((
-          a,
-          b,
-          [
-            (o, (1 - u) * (1 - v)),
-            (o + 1, u * (1 - v)),
-            (o + cols + 1, (1 - u) * v),
-            (o + cols + 2, u * v),
-          ],
-          Vector3(q.x / far, 0, (q.z - zMid) / far),
-        ));
+      if (far < all[(way * n).round() % n] - (from > 0 ? 0.07 : 0.03) * size) {
+        continue;
+      }
+      final c = math.min((way * cols).floor(), cols - 1);
+      // (Which panel it is under, and how far across that: where a coat's
+      // two fronts lie over each other, both.)
+      final panels = <(int, double)>[];
+      const wide = 2 * math.pi / cols, past = lowCoatLapped;
+      final a0 = (way * 2 - 1) * math.pi;
+      if (from > 0 && a0 > -math.max(wide, past) && a0 < wide) {
+        if (a0 > -past) panels.add((0, (a0 + past) / (wide + past)));
+        if (a0 < past) panels.add((cols - 1, (a0 + wide) / (wide + past)));
+      } else {
+        panels.add(((c - from + cols) % cols, way * cols - c));
+      }
+      for (final (i, u) in panels) {
+        double row(int r) =>
+            _lining[r * (cols + 1) + i].$1.y * (1 - u) +
+            _lining[r * (cols + 1) + i + 1].$1.y * u;
+        for (var r = 0; r < rows; r++) {
+          if (q.y > row(r) || q.y <= row(r + 1)) continue;
+          final v = (row(r) - q.y) / (row(r) - row(r + 1));
+          final o = r * (cols + 1) + i;
+          _under.add((
+            a,
+            b,
+            [
+              (o, (1 - u) * (1 - v)),
+              (o + 1, u * (1 - v)),
+              (o + cols + 1, (1 - u) * v),
+              (o + cols + 2, u * v),
+            ],
+            Vector3(q.x / far, 0, (q.z - zMid) / far),
+          ));
+        }
       }
     }
     _laid = [
@@ -1107,6 +1179,26 @@ class _Seat {
     _clear(rig, g, p, pose, worlds, skin, sat, along);
   }
 
+  /// A coat's tails, over whatever is on the legs: out till they are clear
+  /// of it, however they hang. (The cloth's rig keeps them out of the bare
+  /// legs only.)
+  void over(
+    ClothRig rig,
+    ClothGrid g,
+    List<Matrix4> pose,
+    List<Matrix4> worlds,
+  ) => _clear(
+    rig,
+    g,
+    rig.lastPoints[rig.grids.indexOf(g)],
+    pose,
+    worlds,
+    _skin(rig, pose, worlds, Matrix4.identity()),
+    1,
+    const {},
+    deep: 0.2,
+  );
+
   // Moves the cloth's bones out till each panel of the lining is clear of
   // the skin under it.
   void _clear(
@@ -1117,9 +1209,11 @@ class _Seat {
     List<Matrix4> worlds,
     List<Matrix4> skin,
     double sat,
-    Map<int, Vector3> along,
-  ) {
-    const room = 0.009, most = 0.13, slip = 0.05;
+    Map<int, Vector3> along, {
+    double deep = 0.1,
+  }) {
+    final most = deep + 0.03;
+    const slip = 0.05;
     final body = [
       for (var v = 0; v < at.length; v++)
         () {
@@ -1189,7 +1283,7 @@ class _Seat {
         // the skin's own does.)
         if (n.dot(ways[i]) < 0.3) n.setFrom(ways[i]);
         final need = ((body[a] + body[b]) * 0.5 - on).dot(n) + room;
-        if (need <= 0 || need > 0.1) continue;
+        if (need <= 0 || need > deep) continue;
         final share = <int, double>{};
         for (final (i, x) in corners) {
           for (final (j, y) in _lining[i].$2) {
@@ -1293,6 +1387,9 @@ class _Seat {
   }
 }
 
+// How far past the middle each front of a coat goes (radians round it).
+const lowCoatLapped = 0.14;
+
 // How long (seconds) a skirt takes to go out with a turn, and to fall.
 const _rise = 0.08, _settle = 0.17;
 
@@ -1327,6 +1424,7 @@ const _rise = 0.08, _settle = 0.17;
     final worlds = rig.solve(joints, floorY: c.clothFloor);
     skirt._seat.push(rig, g, joints, worlds);
     skirt._seat.sit(rig, g, joints, worlds, c.clothFloor);
+    if (skirt.cut.open) skirt._seat.over(rig, g, joints, worlds);
     final w = turn[k];
     if (skirt.cut.fan > 0 && w.abs() > 0.5) {
       _carry(rig, g, joints[FJ.hips], worlds, w, skirt.cut.fan);

@@ -124,6 +124,7 @@ extension _CoatPaint on _Ps2Painter {
     }
     if (has(LowTopSewn.tailored)) return _tailored(w, p, c, l);
     if (has(LowTopSewn.trucker)) return _trucker(p, c, l);
+    if (has(LowTopSewn.labCoat)) return _labCoat(w, p, c, l);
     if (!front) {
       if (w.cloth == LowTopCloth.cotton || w.cloth == LowTopCloth.leather) {
         l += line((v - 0.085) * s, 0.14);
@@ -315,6 +316,149 @@ extension _CoatPaint on _Ps2Painter {
     }
     if (v < 0.0 && y > 0.016) l += line(x - 0.098, 0.12);
     return (c, l);
+  }
+
+  // A lab coat's front and back, down to where its tails hang on.
+  // (Its buttons are at the same heights on both: [_labButtons].)
+  static const _labLow = -0.02, _labEdge = 0.02, _labStep = 0.098;
+
+  (_Rgb, double) _labCoat(LowTopLook w, _At p, _Rgb c, double l) {
+    final v = (p.y - _upTo(0)) / s, ax = p.x.abs(), x = ax / s;
+    double line(double d, [double deep = 0.18]) =>
+        _Ps2Painter.crease(d.abs() * s, 0.0026, deep);
+    if (p.nz <= 0) {
+      // (The seam down its back; the half belt, a button at each end.)
+      final belt = (f.spineY - 0.035 * s - _upTo(0)) / s;
+      final d = _box(x, v, 0, belt, 0.088, 0.019);
+      if (d < 0) {
+        final r = math.sqrt(math.pow(x - 0.074, 2) + math.pow(v - belt, 2));
+        if (r < 0.0085) return (_topColour(ColorChannel.trim), 1.12 - 32 * r);
+        if (r < 0.012) l -= 0.16;
+        return (c, l + 0.05 + line(d + 0.005, 0.12));
+      }
+      l -= 0.24 * rSmooth(0.013, 0, d) * (v < belt ? 1 : 0.4);
+      return (c, l + line(x, 0.16));
+    }
+    final gap = _coatGap(p) / s, d = x - gap;
+    // One front laid over the other, from where it closes down.
+    if (v < _labLow) {
+      final at = _labEdge * rSmooth(_labLow, _labLow - 0.03, v);
+      l += _labFront(-p.x / s - at);
+      if (_labButton(p.x / s, v) case final r?) {
+        if (r < 0.0085) return (_topColour(ColorChannel.trim), 1.12 - 32 * r);
+        l -= 0.16;
+      }
+    }
+    // The collar and the lapels, notched.
+    final lapel = _poly(
+      const [
+        0, _labLow, 0.05, 0.035, 0.1, 0.098, 0.082, 0.108, 0.082, 0.19, //
+        0, 0.19,
+      ],
+      x,
+      v,
+    );
+    final collar = _poly(
+      const [0.076, 0.112, 0.112, 0.118, 0.104, 0.19, 0, 0.19, 0, 0.14],
+      x,
+      v,
+    );
+    if (lapel < 0 || collar < 0) {
+      final near = math.min(lapel, collar);
+      l += 0.1 + 0.16 * rBell(near + 0.0035, 0.0022);
+      l += line(math.min(collar.abs(), 1), 0.26) * (lapel < 0 ? 1 : 0);
+      l += 0.07 * rBell(d - 0.012, 0.01) - 0.1 * rSmooth(0.006, 0, d);
+      return (_topColour(w.ring ?? ColorChannel.top), l);
+    }
+    l -= 0.3 * rSmooth(0.016, 0, math.min(lapel, collar));
+    // The pocket on her left chest: a band along its top, square corners.
+    if (p.x > 0) {
+      final box = _box(x, v, 0.094, -0.012, 0.034, 0.04);
+      if (box < 0) {
+        l += 0.03 + line(v - 0.014, 0.16);
+        l += line(box + 0.005, 0.08);
+      } else {
+        l -= 0.24 * rSmooth(0.009, 0, box);
+      }
+    }
+    return (c, l);
+  }
+
+  // The light by the edge of the front laid over, [e] out from it.
+  double _labFront(double e) =>
+      _Ps2Painter.crease(e.abs() * s, 0.0026, 0.3) -
+      0.15 * rSmooth(0.016, 0, e) * (e > 0 ? 1 : 0) +
+      _Ps2Painter.crease((e + 0.036).abs() * s, 0.0022, 0.08);
+
+  // How far a place is from the button nearest it, if by one (a size [s]).
+  double? _labButton(double x, double v) {
+    final t = (_labLow - 0.012 - v) / _labStep;
+    if (t < -0.2) return null;
+    final by = _labLow - 0.012 - t.roundToDouble() * _labStep;
+    final r = math.sqrt(x * x + (v - by) * (v - by));
+    return r < 0.012 ? r : null;
+  }
+
+  /// A coat's tails, laid out flat: one edge of the front at each end, the
+  /// middle of the back in the middle; the lining under it.
+  _Rgb tailsAt(LowSkirtBody tails, double tx, double ty) {
+    final w = (m.wear.top.paint as LowTopPaint).look!;
+    final (:u, :v, :d, x: _, :round, :lining) = _place(tails, tx, ty);
+    final a = u * 2 * math.pi; // (0 the front, half way round the back)
+    final from = u < 0.5 ? u : u - 1;
+    // Metres round it from the middle of the front, her left more than 0.
+    final x = from * round, ax = x.abs();
+    final top = tails.strips.first.first.at.first.y, y = top - d;
+    final up = (y - f.chestY) / s;
+    // (As the figure's own light on its trunk: [_Ps2Painter.lit].)
+    var l = 0.85 + 0.12 * math.cos(a).abs() - 0.08 * math.sin(a).abs();
+    var c = _topColour(ColorChannel.top);
+    if (lining) return _mul(c, 0.5 + 0.16 * v);
+    double line(double d, [double deep = 0.18]) =>
+        _Ps2Painter.crease(d.abs(), 0.0026, deep);
+    // Long soft folds, from nothing at the hips.
+    final soft =
+        math.sin(a * 5 + 0.6) +
+        0.6 * math.sin(a * 9 + 2 + 2 * _noise(u * 9, 1));
+    l += 0.05 * w.folds * soft * (0.15 + 0.85 * v);
+    l += 0.08 * (_fbm(x * 10 + 9, y * 2.6) - 0.5);
+    final low = tails.deep - d;
+    l += line(low - 0.022 * s, 0.14);
+    l -= 0.12 * rSmooth(0.004, 0, low);
+    // The edge laid over, its buttons to half way down the tails.
+    final back = 0.5 * round - ax;
+    if (ax < 0.06 * s) {
+      // (The edge of the one on top is where the tails part.)
+      if (x > 0) {
+        l += line(ax - 0.036 * s, 0.09);
+        if (v < 0.5) {
+          // (On the middle line: the edge goes that far past it.)
+          final mid = lowCoatLapped / (2 * math.pi) * round;
+          final r = _labButton((x - mid) / s, up);
+          if (r != null && r < 0.0085) {
+            return _mul(_topColour(ColorChannel.trim), 1.12 - 32 * r);
+          }
+          if (r != null) l -= 0.16;
+        }
+      }
+      l -= 0.14 * rSmooth(0.004, 0, ax);
+    }
+    // The patch pockets, a deep band along their tops.
+    final px = ax / s - 0.128, py = (d / s) - 0.115;
+    final box = _box(px, py, 0, 0, 0.062, 0.078);
+    if (box < 0) {
+      l += 0.03 + line((py + 0.05) * s, 0.16);
+      l += line((box + 0.006) * s, 0.09);
+      l -= 0.1 * rSmooth(0.004, 0, py + 0.078);
+    } else {
+      l -= 0.26 * rSmooth(0.01, 0, box) * (py > 0 ? 1 : 0.55);
+    }
+    // The seams at the sides; the back's, the slit it ends in.
+    l += line((u - 0.5).abs() * round - 0.25 * round, 0.12);
+    l += line(back, v > 0.45 ? 0.4 : 0.16);
+    if (v > 0.45 && x > 0) l += 0.05 * rSmooth(0.014, 0.004, back);
+    // (Its picture is finer than the figure's: the weave half as strong.)
+    return _mix(_topCloth(w, c, x, y, l), _mul(c, l.clamp(0.3, 1.12)), 0.5);
   }
 
   // A denim jacket's sewing.

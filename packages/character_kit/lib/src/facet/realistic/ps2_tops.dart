@@ -49,6 +49,7 @@ class LowTop {
     this.suit = false,
     this.straight = false,
     this.gap = const [],
+    this.tails,
   });
   final LowNeck neck;
   final LowTopHem hem;
@@ -80,6 +81,10 @@ class LowTop {
   /// Worn open over another top: how high over the chest (metres on her
   /// figure, upwards) and half as wide as it is open there (0: shut).
   final List<double> gap;
+
+  /// A coat's: the rest of it, hanging from its hem over whatever is on the
+  /// legs, open down the front (`LowSkirtBody`, on cloth bones).
+  final LowSkirt? tails;
 
   /// Half as wide as it is open at a height [v] over the chest.
   double open(double v) => gap.isEmpty ? 0 : math.max(0, rTab(gap, v));

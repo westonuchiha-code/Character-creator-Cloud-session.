@@ -101,13 +101,17 @@ class LowSkirtPicture {
     final k = size / LowSkirtBody.pictureW;
     final w = size, h = (LowSkirtBody.pictureH * k).round();
     final out = Uint8List(w * h * 4);
-    final open = (skirt.part.paint as LowSkirtPaint).open;
+    final open = switch (skirt.part.paint) {
+      final LowSkirtPaint p => p.open,
+      _ => false,
+    };
+    final at = skirt.cut.open ? o.tailsAt : o.skirtAt;
     const sub = 2;
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         var c = (0.0, 0.0, 0.0);
         for (var i = 0; i < sub * sub; i++) {
-          final s = o.skirtAt(
+          final s = at(
             skirt,
             (x + (i % sub + 0.5) / sub) / k,
             (y + (i ~/ sub + 0.5) / sub) / k,

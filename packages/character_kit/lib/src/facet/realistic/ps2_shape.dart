@@ -1337,6 +1337,8 @@ class Ps2Model {
     if (glasses case final g?) _glasses(g);
     for (final e in wear.parts.entries) {
       if (e.value.cut case final LowGearCut c) {
+        // (What is round the waist is in under a coat.)
+        if (e.key == PartSlot.waist && top.shape?.tails != null) continue;
         c.build(this);
         if (gearSheets.isEmpty) continue;
         gear[e.key] = [...gearSheets];

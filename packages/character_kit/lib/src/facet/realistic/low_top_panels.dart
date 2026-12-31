@@ -28,6 +28,8 @@ bool lowTopTakesPicture(LowPart? part) =>
     part != null &&
     part.slot == PartSlot.top &&
     part.cut is LowTopCut &&
+    // (A coat's tails are not on the template.)
+    (part.cut as LowTopCut).shape?.tails == null &&
     ((part.cut as LowTopCut).shape != null ||
         identical(part.cut, LowTopCut.hoodie));
 

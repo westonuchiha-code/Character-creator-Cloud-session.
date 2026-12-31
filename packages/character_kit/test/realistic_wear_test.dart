@@ -311,7 +311,10 @@ void main() {
         // (The rows of her left out are under the skirt's waist, and the
         // shape is the same without them.)
         final hips = low.sheets.firstWhere((s) => s.name == 'trunk');
-        final waist = body.skirt!.strips.first.first.at.first.y;
+        // (A coat covers a short skirt: its own tails hang there.)
+        final hung = body.skirt ?? body.tails!;
+        expect(body.skirt == null, low.top.shape?.tails != null, reason: id);
+        final waist = hung.strips.first.first.at.first.y;
         for (final r in hips.joined) {
           var up = r - 1, down = r + 1;
           while (hips.joined.contains(up)) {
@@ -343,7 +346,7 @@ void main() {
         // (The first outfit's top is as the owner approved it.)
         if (low.top.shape == null || !low.overHips) continue;
         final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
-        final rows = body.skirt!.strips.first, z0 = rows.first.at[6].z;
+        final rows = hung.strips.first, z0 = rows.first.at[6].z;
         final under = low.marks['under']!;
         for (var r = under; r < trunk.rows; r++) {
           for (var j = 0; j < trunk.cols; j++) {

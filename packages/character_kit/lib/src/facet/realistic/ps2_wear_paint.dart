@@ -14,15 +14,22 @@ sealed class LowPaint {
 typedef _Paint = _Rgb Function(_Ps2Painter o, _At p);
 
 class LowTopPaint extends LowPaint {
-  const LowTopPaint._(this._trunk, this._arm, {this.hoodShade = 0});
+  const LowTopPaint._(this._trunk, this._arm, {this.hoodShade = 0, this.look});
   final _Paint _trunk, _arm;
 
   /// How dark its hem's shade lies on the trousers' legs.
   final double hoodShade;
 
+  /// What one of `ps2_top_paint.dart`'s is made of and has on it.
+  final LowTopLook? look;
+
   /// One of `ps2_top_paint.dart`'s.
   LowTopPaint(LowTopLook look)
-    : this._((o, p) => o.topTrunk(look, p), (o, p) => o.topArm(look, p));
+    : this._(
+        (o, p) => o.topTrunk(look, p),
+        (o, p) => o.topArm(look, p),
+        look: look,
+      );
 
   /// No top on: a [bra], or the bare chest.
   LowTopPaint.bare([LowBra? bra])

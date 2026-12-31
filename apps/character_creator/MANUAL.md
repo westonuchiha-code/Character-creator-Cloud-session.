@@ -5972,7 +5972,7 @@ A chooses, B closes):
   strings, a gym leotard (over leggings it goes on down between the legs;
   into trousers or a skirt it is tucked), a fringed bustier and two corsets.
   Their edges, laces, fringe and studs are colours of their own.
-  Last come 15 **jackets and open shirts**: a short denim jacket (stitching,
+  Last come 16 **jackets, coats and open shirts**: a short denim jacket (stitching,
   buttons and the tee under it in colours of their own), a loose double-breasted suit
   jacket (pinstripes, buttons, the silk square in its pocket and the tee
   under it each a colour of its own), a varsity jacket, a big diamond
@@ -6023,6 +6023,15 @@ A chooses, B closes):
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
+  A **lab coat** is with the jackets on the Tops page: white, to the knees,
+  worn buttoned, with a chest pocket, two big pockets on the hips and sleeves
+  to the wrist. The coat, its buttons and the tee under it are colours of
+  their own; it also comes in mint, lemon and midnight. From the hips down
+  it is hanging cloth, cut to the body's sliders, that swings with the legs
+  and opens at the front over a raised knee. It goes over any trousers or
+  shorts; a short skirt or a belt under it is out of sight, and the long
+  denim dress comes through it when walking (the file says so). It takes no
+  picture of your own.
   Beside them is a **long denim dress**, buttoned all down the front: its bodice
   goes on over whatever top is worn (a tee under it, or bare skin), a jacket or
   a hoodie goes on over it. Denim, stitching and buttons are colours of their
@@ -6030,7 +6039,7 @@ A chooses, B closes):
   Your own picture goes on a skirt too, the same way: its template is one
   strip that goes all the way round, the front in the middle and the back at
   both ends. **Tops and jackets** take one as well, on the Tops page: every
-  one but *No top*. Their template has the front on the left and the back on
+  one but *No top* and the lab coat. Their template has the front on the left and the back on
   the right with the sleeves hanging beside them. Leave the pink ground round
   the cloth as it is; where a neckline or an arm hole is cut deeper, the skin
   shows. For an open jacket paint the gap pure green (0, 255, 0): the top it

@@ -3,6 +3,7 @@
 // in the opening `LowTop.gap` cuts and `ps2_coat_paint.dart` paints.
 import '../parts.dart';
 import 'low_parts.dart';
+import 'low_skirt.dart';
 import 'low_tops.dart';
 import 'ps2_paint.dart';
 import 'ps2_shape.dart';
@@ -29,6 +30,7 @@ const _vee = <double>[-0.02, 0, 0, 0, 0.12, 0.046, 0.2, 0.052];
 const _tent = <double>[-0.45, 0.13, -0.2, 0.072, 0.03, 0, 0.05, 0];
 const _low = <double>[0.03, 0, 0.05, 0, 0.15, 0.048, 0.2, 0.054];
 
+const _lab = <double>[-0.025, 0, -0.02, 0, 0.12, 0.05, 0.2, 0.056];
 const _suit = <double>[-0.055, 0, -0.05, 0, 0.12, 0.05, 0.2, 0.056];
 
 final lowJackets = <LowPart>[
@@ -94,6 +96,56 @@ final lowJackets = <LowPart>[
         _trim: 0xFF5A5A60,
         _outer: 0xFF2C3E78,
         _under: 0xFF1E2A50,
+      }),
+    ],
+  ),
+  // A plain lab coat, to the knees: worn buttoned (not from a photo: Duke's
+  // ask for the monster game's professor).
+  lowTop(
+    'low_coat_lab',
+    'Lab coat, to the knees',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: -0.12,
+      ease: 0.026,
+      box: 0.85,
+      sleeve: 2,
+      wide: 0.027,
+      gap: _lab,
+      tails: LowSkirt(
+        knee: 1,
+        ease: 0.012,
+        flare: 0.1,
+        hug: 0,
+        soft: 0.01,
+        fan: 0.5,
+        open: true,
+      ),
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.cotton,
+      ring: ColorChannel.top,
+      sewn: {LowTopSewn.labCoat},
+      over: LowInner(neck: 0.105),
+      folds: 0.8,
+    ),
+    const {_top: 0xFFF3F4F2, _trim: 0xFFD6D8DA, _under: 0xFF2E8C93},
+    const {_trim: 'Buttons', _under: 'Tee under it'},
+    const [
+      Colorway('Mint', {
+        _top: 0xFFB4E2CB,
+        _trim: 0xFFF6F6EE,
+        _under: 0xFFF0668A,
+      }),
+      Colorway('Lemon and violet', {
+        _top: 0xFFF4DF6C,
+        _trim: 0xFF5C3A9A,
+        _under: 0xFF5C3A9A,
+      }),
+      Colorway('Midnight and lime', {
+        _top: 0xFF2A2F4C,
+        _trim: 0xFFC4EE4A,
+        _under: 0xFFC4EE4A,
       }),
     ],
   ),

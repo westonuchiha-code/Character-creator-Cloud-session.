@@ -18,7 +18,7 @@ import 'face_paint.dart';
 import 'body_shape.dart' show RForm;
 import 'body_shape.dart' show RPage;
 import 'hair_pictures.g.dart';
-import 'low_skirt.dart' show LowSkirtBody;
+import 'low_skirt.dart' show LowSkirtBody, lowCoatLapped;
 import 'ps2_reach.dart' show ps2BustLift;
 import 'ps2_shape.dart';
 import 'skin_mark_places.dart';

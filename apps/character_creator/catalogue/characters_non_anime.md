@@ -211,6 +211,7 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Strappy corset, metal studs `low_corset_busk`: Oxblood and gold, Powder blue, Moss and copper
 - Laced corset over a long top `low_corset_laced`: White and scarlet, Lavender and ink, Moss and rust
 - Loose suit jacket, double-breasted `low_jacket_suit`: Petrol and coral, Mustard and violet, Watermelon, Dove grey
+- Lab coat, to the knees `low_coat_lab`: Mint, Lemon and violet, Midnight and lime
 - Denim jacket, open `low_jacket_denim`: Raspberry and sky, Acid lime, Peach wash, Black and cyan
 - Varsity jacket, open `low_jacket_varsity`: Plum and mint, Tangerine and sky, Forest and pink
 - Big diamond cardigan `low_cardigan_diamond`: Candy, Sea glass
