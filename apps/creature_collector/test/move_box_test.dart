@@ -1,5 +1,4 @@
 import 'package:creature_collector/src/battle/monsters.dart';
-import 'package:creature_collector/src/battle/moves.dart';
 import 'package:creature_collector/src/game/hud.dart';
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
@@ -15,22 +14,23 @@ void main() {
       (Size(412, 612), 1.5),
       (Size(451, 393), 1.65),
     ]) {
-      var most = 0.0;
       for (final k in kinds.keys) {
-        final all = {for (final (_, id) in kinds[k]!.learns) id}.toList()
-          ..sort(
-            (a, b) => moves[b]!.name.length.compareTo(moves[a]!.name.length),
-          );
-        // (The longest first in both columns.)
+        final all = {for (final (_, id) in kinds[k]!.learns) id}.toList();
+        // (Which is over which in a column changes nothing.)
         for (final four in [
-          for (var i = 0; i + 4 <= all.length; i++) all.sublist(i, i + 4),
+          for (final a in all)
+            for (final c in all)
+              if (a.compareTo(c) < 0)
+                for (final b in all)
+                  if (b != a && b != c)
+                    for (final d in all)
+                      if (d != a && d != c && b.compareTo(d) < 0) [a, b, c, d],
         ]) {
           final m = Monster(k, 5);
           m.moveIds
             ..clear()
             ..addAll(four);
           final over = hud.moveOver(m, size, ratio);
-          if (over > most) most = over;
           expect(over, lessThanOrEqualTo(0), reason: '$k $four $size');
         }
       }
