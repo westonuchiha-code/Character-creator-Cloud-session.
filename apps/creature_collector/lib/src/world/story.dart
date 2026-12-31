@@ -92,7 +92,7 @@ const goodLuck = ['Professor: Take good care of each other.'];
 /// The two on the first road.
 const hikerGives = [
   'Hiker: Hi there! Is this your first time up the road?',
-  "Hiker: It's a long way, and there is nowhere to rest on it. Take this.",
+  "Hiker: It's a long way, and there is nowhere to heal on it. Take this.",
 ];
 const hikerGave = [
   'You got a Potion!',
