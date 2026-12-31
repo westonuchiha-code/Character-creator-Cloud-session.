@@ -8,6 +8,8 @@
 // Writes <dir>/<id>.<sex>.json: what goes in, by move. (SEX=anime: a skirt of
 // the Character Creator's, on its base bodies, by the cloth markers.)
 //
+// (PART=shapes writes <dir>/<sex>.shapes: a number for each one's shape.)
+//
 // Then PART=table with the same OUT writes them all into character_kit's
 // clothes_fit_table.dart, beside what it already has: the labels a garment
 // carries in the creator and in every file (clothes_fit_markers.dart).
@@ -89,10 +91,10 @@ List<List<(MoveFitHit, double)>> _measure(
 
 /// What a figure's shape is, whatever is painted on it: two garments of one
 /// shape go in just as deep, so the second is not played again.
-String _shapeOf(RealisticBody body) {
+String _shapeOf(RealisticBody body, {bool worn = true}) {
   var h = 17;
   void add(int v) => h = (h * 1000003 + v) & 0x3fffffffffffff;
-  final rig = realisticRig(body, worn: true);
+  final rig = realisticRig(body, worn: worn);
   rig.root.visit(Matrix4.identity(), (n, at) {
     add(n.name.hashCode);
     for (final v in at.storage) {
@@ -226,6 +228,17 @@ void main() {
     if (_part == 'table') return _table();
     if (_sex == 'anime') return _ids.split(',').forEach(_anime);
     final sex = RealisticSex.values.byName(_sex);
+    if (_part == 'shapes') {
+      // (Which of them are one shape: to share them out, one of each.)
+      File('$_out/$_sex.shapes').writeAsStringSync(
+        [
+          for (final id in _ids.split(','))
+            if (lowParts.firstWhere((p) => p.id == id) case final p)
+              '$id ${p.slot.name} ${_shapeOf(_body(sex, {p.slot.name: id}))}',
+        ].join('\n'),
+      );
+      return;
+    }
     final bare = _body(sex);
     final moves = _moves.isEmpty
         ? realisticMoveIds(all: true, design: bare.design.toJson())
@@ -237,9 +250,11 @@ void main() {
 
     final clock = Stopwatch()..start();
     final plain = bake(bare);
+    final baked = {_shapeOf(bare, worn: false): plain};
+    final half = clock.elapsed;
     final base = _measure(bare, plain);
     // ignore: avoid_print
-    print('BASE $_sex ${moves.length} moves ${clock.elapsed}');
+    print('BASE $_sex ${moves.length} moves $half ${clock.elapsed}');
     final shapes = <String, Map<String, Object?>>{};
     for (final id in _ids.split(',')) {
       final file = File('$_out/$id.$_sex.json');
@@ -259,8 +274,8 @@ void main() {
       }
       // (The moves are made round the figure's own skin: what is a piece
       // of its own leaves them as they are.)
-      final own = {PartSlot.head, PartSlot.face}.contains(p.slot);
-      final clips = own ? plain : bake(body);
+      final clips = baked[_shapeOf(body, worn: false)] ??= bake(body);
+      final half = clock.elapsed;
       final found = _measure(body, clips);
       final size = body.spec.hipsY / FacetCharacter.liftRef;
       const kinds = [...moveFitKinds, ...moveFitClothesKinds];
@@ -296,7 +311,7 @@ void main() {
       };
       file.writeAsStringSync(jsonEncode(all));
       // ignore: avoid_print
-      print('DONE $id $_sex ${out.length} ${clock.elapsed}');
+      print('DONE $id $_sex ${out.length} $half ${clock.elapsed}');
     }
   }, timeout: const Timeout(Duration(hours: 6)));
 }

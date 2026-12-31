@@ -365,7 +365,9 @@ extension Ps2Gear on Ps2Model {
         // (An orchid is pinned on the ribbon itself, over what is under it.)
         final pinned = ch.pendant == LowPendant.orchid;
         final up = pinned ? 0.32 * ch.size.$2 * s : 0.0;
-        _hangs(ch, i, pinned ? [...on, ...all] : on, (
+        // (Nor is there cloth behind everything on a close one.)
+        final bare = _meet(on, (end.$1, end.$2, 1), (0, 0, -1)) == null;
+        _hangs(ch, i, pinned || bare ? [...on, ...all] : on, (
           end.$1,
           end.$2 + up,
           end.$3 + (pinned ? 0.006 : 0),
