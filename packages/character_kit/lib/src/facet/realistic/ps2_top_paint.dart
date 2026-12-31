@@ -1058,13 +1058,19 @@ extension _TopPaint on _Ps2Painter {
     // Its print.
     final number = w.print == LowTopPrint.number;
     if (w.print != LowTopPrint.none && (front || number)) {
-      final size = (number && !front ? 0.105 : 0.09) * s;
-      final cy = ch - (f.female ? 0.004 : 0.016) * s;
+      // (Off the shoulders: lower and a little smaller, clear of the edge.)
+      final off = w.line == LowTopLine.shoulders;
+      final size = (off ? 0.08 : (number && !front ? 0.105 : 0.09)) * s;
+      final cy = ch - ((f.female ? 0.004 : 0.016) + (off ? 0.028 : 0)) * s;
       final x = front ? p.x : -p.x;
       final ink = _topPrint(w.print, x / size, (p.y - cy) / size);
       if (ink != null) {
         c = ink;
         l = 0.96 + 0.45 * (l - 0.96);
+      } else if (w.weave == LowTopWeave.washed) {
+        // (A print sits on plain cloth: the wash fades out round it.)
+        final far = math.sqrt(x * x + math.pow(p.y - cy, 2)) / size;
+        c = _mix(_topColour(ColorChannel.top), c, rSmooth(1.0, 1.5, far));
       }
     }
 
