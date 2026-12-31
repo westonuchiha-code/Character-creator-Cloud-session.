@@ -6305,6 +6305,21 @@ A chooses, B closes):
   eight colours, and streaked ones have the streaks as a colour of their own.
   They hang over the clothes and follow the head, and the ends lie on the
   chest and back.
+  Then over a hundred more, each with its name under its picture: pixies, bobs,
+  long waves and layers, mullets, curtains, big teased hair, bowls, round and
+  parted afros, flat tops, fades with a shaved line, undercuts, mohawks and
+  spikes; and tied hair: braids (tight, loose, wide, crossed, four-coloured),
+  cornrows, buns, puffs, bunches, twists, locs, bubble braids, rolls, horns
+  and a tall twisted cone.
+  - **Colours** on these go further. Two-tone, streaked and fading hair has a
+    **Second colour** (up to four in all); a cut with shaved sides may have
+    the **Shaved part** in its own colour; beads, bows, flowers, clips and
+    chains are **Worn in it**. The ready-made colourways recolour the hair
+    and leave what is worn in it.
+  - Under a hat the hair on top lies flat, what stands up (a bun, a spike) is
+    left out, and braids and long ends come out below its edge. A headband
+    keeps all of it: the buns stay up, and very thick hair goes over the band
+    behind.
   **Hats** (15, or None): four beanies, a flat-peak and a curved-peak cap, a
   cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
   over the head or as a wide headband, a sweatband, a soft headband and ear defenders. Any
