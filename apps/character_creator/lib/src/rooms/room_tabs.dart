@@ -3582,8 +3582,7 @@ List<PageRow> _openingRows(RoomCtx ctx) {
         ], id: 'hinge:${o.id}'),
       ],
       if (o.roll) _liftRow(ctx, o),
-      // (A tall window has patterns and colours of glass of its own.)
-      if (o.kind == OpeningKind.window && o.styleInfo?.tall == null) ...[
+      if (o.kind == OpeningKind.window) ...[
         ChoiceRow('Looks like', [
           Choice(
             'Its own glass',
@@ -3737,24 +3736,27 @@ List<PageRow> _tallRows(
         'This wall takes it from ${_metres(built.bottom - foot)} '
         'to ${_metres(built.top - foot)} up.',
       ),
-    ChoiceRow('Glass', [
-      for (final (id, label) in windowGlass)
-        Choice(
-          label,
-          selected: o.glassPattern == id,
-          pick: () => change(o.copyWith(glass: () => id)),
-          picture: () => GlassPicture(id, o.glassTint, s.tall!),
-        ),
-    ], id: 'glass:${o.id}'),
-    ChoiceRow('Glass colours', [
-      for (final (id, label, _) in windowTints)
-        Choice(
-          label,
-          selected: o.glassTint == id,
-          pick: () => change(o.copyWith(tint: () => id)),
-          picture: () => GlassPicture(o.glassPattern, id, s.tall!),
-        ),
-    ], id: 'tint:${o.id}'),
+    // (Its own glass: not in one of the looks.)
+    if (o.pane == null) ...[
+      ChoiceRow('Glass', [
+        for (final (id, label) in windowGlass)
+          Choice(
+            label,
+            selected: o.glassPattern == id,
+            pick: () => change(o.copyWith(glass: () => id)),
+            picture: () => GlassPicture(id, o.glassTint, s.tall!),
+          ),
+      ], id: 'glass:${o.id}'),
+      ChoiceRow('Glass colours', [
+        for (final (id, label, _) in windowTints)
+          Choice(
+            label,
+            selected: o.glassTint == id,
+            pick: () => change(o.copyWith(tint: () => id)),
+            picture: () => GlassPicture(o.glassPattern, id, s.tall!),
+          ),
+      ], id: 'tint:${o.id}'),
+    ],
   ];
 }
 

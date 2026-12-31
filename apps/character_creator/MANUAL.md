@@ -3998,8 +3998,8 @@ outdoors first.
   always lit or always dark, or have it **Boarded over**. A window round
   a curve is one window. A wing has its own.
   A room's own windows (Openings page) take the same five from
-  inside, in every window style and width but the tall ones, which have
-  glass of their own: **Looks like**, the cloth's
+  inside, in every window style and width (a tall window's own **Glass**
+  comes back with **Its own glass**): **Looks like**, the cloth's
   colour, **Night outside** and **Boarded over**. Curtains hang from a
   rail and blinds from a box, in front of the frame.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,

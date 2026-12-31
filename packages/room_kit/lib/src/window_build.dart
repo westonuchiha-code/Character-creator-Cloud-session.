@@ -430,7 +430,8 @@ typedef _Lands = ({double y, WallRun? wall, double s});
     'factory' => (3, 3),
     _ => (2, 2),
   };
-  final tex = tall == null
+  // (In one of the looks: plain panes' light, not its own glass's.)
+  final tex = tall == null || o.pane != null
       ? windowPanesId(cols, rows, shape, l, hh)
       : windowGlassId(o.glassPattern, o.glassTint, shape, l, hh);
   final ux = math.cos(f.turn), uz = -math.sin(f.turn);

@@ -473,8 +473,7 @@ class RoomOpening {
     },
     if (shines) ...{'light': colourHex(light!), if (power != 1) 'power': power},
     if (level != 0) 'level': level,
-    if (pane != null && kind == OpeningKind.window && styleInfo?.tall == null)
-      'pane': pane!.toJson(),
+    if (pane != null && kind == OpeningKind.window) 'pane': pane!.toJson(),
   };
 
   static RoomOpening? fromJson(Object? j) {

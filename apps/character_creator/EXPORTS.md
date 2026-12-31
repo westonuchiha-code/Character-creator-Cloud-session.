@@ -6454,7 +6454,8 @@ A tall window is `window_<id>` in its wall, as every styled opening: its
 surround and bars, and its glass, one sheet seen from both sides, its own
 picture (`wg_<pattern>_<tint>_<shape>_<cm wide>_<cm high>`, 40 texels a
 metre). The node's extras `window` have `width`, `sill`, `top` as built, and
-`shape` (`rect`, `arch`, `pointed`, `round`), `glass` and `tint`.
+`shape` (`rect`, `arch`, `pointed`, `round`), `glass` and `tint` (these two
+left out, with the glass itself, in one of a room's window looks: `pane`).
 
 A window with `light` in the design (any style, indoors) throws light:
 

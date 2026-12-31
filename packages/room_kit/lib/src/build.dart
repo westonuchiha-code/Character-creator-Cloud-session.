@@ -1874,7 +1874,8 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       ? [for (var k = 0; k <= rowCount; k++) k * h / rowCount]
       : ({
           0.0,
-          for (var y = 0.5 * g; y < h - 1e-3; y += 0.5 * g) y,
+          // (The same rows as a wall with no openings.)
+          for (var k = 1; k < rowCount; k++) k * h / rowCount,
           for (final r in d.wallRuns)
             for (final o in d.openings)
               if (o.wall == r.side && d.runOf(o) == r)
