@@ -918,10 +918,10 @@ class WorldStreamer {
             maxVertices: budgets.meshVertices,
           ),
         );
-        final files = TileView.picturesOf(p.model);
+        final files = TileView.picturesOf(p.model, from: ref.file);
         final held = await pictures.hold(files);
         if (_disposed) return pictures.letGo(files);
-        final view = TileView(p, held, stamp: -1);
+        final view = TileView(p, held, stamp: -1, from: ref.file);
         _add(view);
         done(view);
       } on Object catch (err) {
