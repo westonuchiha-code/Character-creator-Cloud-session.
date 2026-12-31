@@ -141,7 +141,7 @@ final _stockCache = <String, (List<ShapePart>, List<double>)>{};
         // (A moving part's place is its pivot: it stays shut on a shelf.)
         out.add(
           ShapePart(
-            p.group == 'clear' ? 'clear' : 'stock',
+            p.group == 'clear' || p.clear ? 'clear' : 'stock',
             p.mesh,
             p.colour,
             p.transform,
@@ -235,7 +235,7 @@ void _stock(
     }
     k.parts.add(
       ShapePart(
-        p.group == 'clear' ? 'clear' : g,
+        p.group == 'clear' || p.clear ? 'clear' : g,
         p.mesh,
         c,
         shift * r * p.transform,

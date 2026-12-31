@@ -2748,7 +2748,14 @@ RoomPart _object(
         m?.axis == null &&
         !(m?.rides ?? false) &&
         at.y < pivot.y - 1e-6;
-    Mesh drawn(Mesh mesh) => sinks ? _above(mesh, -at.y) : mesh;
+    // (A part with its own axes: its node turned as it lies, its blocks
+    // turned back in it, so they stand where they did.)
+    final own = m?.rest;
+    Mesh drawn(Mesh mesh) {
+      final cut = sinks ? _above(mesh, -at.y) : mesh;
+      return own == null ? cut : _turnedBack(cut, own);
+    }
+
     final cull = cullFor(g);
     // (A ride's marquee bulb: lit as its pattern has it at [time].)
     final lights = t.tags.ride?.lights;
@@ -2764,13 +2771,14 @@ RoomPart _object(
     // in their look's node, `<id>_<g>_plain`.)
     final plain = [
       for (final p in ps)
-        if (!p.lit && p.map == null && !varies(p) && !stated(p)) p,
+        if (!p.lit && !p.clear && p.map == null && !varies(p) && !stated(p)) p,
     ];
     final kids = <RoomPart>[
       ...byLook(
         [
           for (final p in ps)
-            if (!p.lit && (p.map != null || varies(p) || stated(p))) p,
+            if (!p.lit && !p.clear && (p.map != null || varies(p) || stated(p)))
+              p,
         ],
         g,
         (tex, ps, cull) => RoomPart(
@@ -2792,6 +2800,18 @@ RoomPart _object(
           extras: glowExtras(tex),
         ),
       ),
+      ...byLook(
+        [
+          for (final p in ps)
+            if (p.clear) p,
+        ],
+        g,
+        (tex, ps, cull) => RoomPart(
+          '${o.id}_${g}_clear',
+          mesh: drawn(_merge(ps, offset: -pivot, all: k.parts, cull: cull)),
+          material: 'clear',
+        ),
+      ),
       for (final c in k.moving.keys)
         if (k.moving[c]!.parent == g) moving(c),
     ];
@@ -2801,7 +2821,7 @@ RoomPart _object(
           ? null
           : drawn(_merge(plain, offset: -pivot, all: k.parts, cull: cull)),
       position: at,
-      rotation: rot,
+      rotation: own == null ? rot : rot * own,
       children: kids,
       extras: {
         'moves': g,
@@ -3024,7 +3044,7 @@ Mesh _merge(
       // hides nothing: a clear colourway's shell shows what is inside.)
       var hidden = false;
       for (final (o, inv) in boxes) {
-        if (identical(o, p) || o.group == 'clear') continue;
+        if (identical(o, p) || o.group == 'clear' || o.clear) continue;
         final h = o.half! + Vector3.all(1e-4);
         hidden = true;
         for (final v in [vs[a], vs[b], vs[cc]]) {
@@ -3051,6 +3071,28 @@ Mesh _merge(
     indices: Uint32List.fromList(idx),
     colors: Uint32List.fromList(col),
     sortOffsets: Float32List.fromList(sort),
+  );
+}
+
+/// [m] turned back by [q]: what a node turned [q] draws as [m].
+Mesh _turnedBack(Mesh m, Quaternion q) {
+  final r = q.inverted().asRotationMatrix();
+  Float32List turned(Float32List v) {
+    final out = Float32List(v.length);
+    for (var i = 0; i < v.length; i += 3) {
+      final p = r.transformed(Vector3(v[i], v[i + 1], v[i + 2]));
+      out.setAll(i, [p.x, p.y, p.z]);
+    }
+    return out;
+  }
+
+  return Mesh(
+    positions: turned(m.positions),
+    normals: turned(m.normals),
+    uvs: m.uvs,
+    indices: m.indices,
+    colors: m.colors,
+    sortOffsets: m.sortOffsets == null ? null : turned(m.sortOffsets!),
   );
 }
 

@@ -680,16 +680,20 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
     final to = s == null ? null : w.colours[s.name];
     if (s != null &&
         w.clear.contains(s.name) &&
-        (p.group == 'body' || p.group == 'clear')) {
+        (p.group == 'body' ||
+            p.group == 'clear' ||
+            (k.moving[p.group]?.clears ?? false))) {
+      final moves = k.moving[p.group]?.clears ?? false;
       out.parts.add(
         ShapePart(
-          'clear',
+          moves ? p.group : 'clear',
           p.mesh,
           to == null ? p.colour : recolour(p.colour, s.key, to),
           p.transform,
           half: p.half,
           inLooks: p.inLooks,
           inStates: p.inStates,
+          clear: moves,
         ),
       );
       continue;
