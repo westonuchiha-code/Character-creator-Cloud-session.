@@ -261,6 +261,7 @@ RealisticBodyExport exportRealisticBody(
   int fine = 2,
   RealisticPictures? pictures,
   bool everyKey = false,
+  Map<String, Object?> clipSet = const {},
 }) {
   final body = RealisticBody.build(design);
   final s = body.spec;
@@ -1224,6 +1225,7 @@ RealisticBodyExport exportRealisticBody(
       'paintedLight': paintedLight,
       'animationFps': 30,
       if (clips.isNotEmpty) 'clips': {for (final c in clips) c.name: c.extras},
+      if (clipSet.isNotEmpty) 'clipSet': clipSet,
       'design': design.toJson(),
     },
   };

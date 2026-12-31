@@ -84,6 +84,20 @@ class _Pc {
   final _Look look;
 
   _Pc moved(Matrix4 m) => _Pc(geo.moved(m), look);
+
+  /// The same on the moving part [group].
+  _Pc on(String group) => _Pc(
+    geo,
+    _Look(
+      look.colour,
+      tex: look.tex,
+      alt: look.alt,
+      looks: look.looks,
+      group: group,
+      inside: look.inside,
+      solid: look.solid,
+    ),
+  );
 }
 
 void _add(ShapeKit k, List<_Pc> ps, [Matrix4? m]) {

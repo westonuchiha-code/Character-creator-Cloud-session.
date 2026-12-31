@@ -741,7 +741,11 @@ character: they only change how it is shown.*
   broom, hammer at a bench. *Shops*: stand behind a counter with the
   hands on it (loop), wave a customer over, hand something across the
   counter, wipe a glass with a cloth (loop), cook at a stove with a pan
-  and a spoon (loop). *With things*: talk on a hand radio (loop), read a
+  and a spoon (loop). *With things*: talk on a hand radio (loop); pick up
+  the handset of a corded phone on a low stand, talk on it (loop), listen
+  (loop: still, with small nods) and hang up, each in the right or the
+  left hand, the handset at the character's own ear whatever the hair or
+  hat; read a
   map held in both hands (loop), type standing at a console (loop), look
   through binoculars (loop), carry a box (stand with it, walk with it,
   put it down, pick it up), pet an animal at knee height, throw with a
@@ -5144,7 +5148,7 @@ things into one folder a game can load.
 
 Each thing is written exactly as its own Export would write it, in the look
 set now. A `pack.json` lists everything. Each character also gets, beside its file,
-the props its moves hold (the potion bottle...) and the weapons and shield
+the props its moves hold (the potion bottle, the phone's handset...) and the weapons and shield
 it carries, each as its own `.glb`. Each monster gets its pictures and
 icons beside its file.
 Anime characters carry the face pictures **Faces in .glb** on the Save menu
@@ -5220,7 +5224,7 @@ it can be rebuilt. Full details: `EXPORTS.md`.
 |---|---|
 | Export 3D model (.glb) | `<name>.glb` with the game moves, plus `<name>.clips.json` (each move's loop flag and group, for engines that drop extras) |
 | Export 3D model, all moves (.glb) | The same, with every dance too, each fitted to this character's own legs, arms and clothes so they keep clear of each other |
-| Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
+| Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle, a phone's handset...) as its own `.glb`. A realistic character's plain export writes them too |
 | Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
 | Export equip set | The character in its underclothes, and every garment worn by it and by the saved characters you tick, fitted to it, each its own `.glb`, with `equip.json` listing them, in a folder (see "Equip set" below) |
 | Export held sword / left-hand sword / shield (.glb) | What it carries, each as its own `.glb` |
@@ -5287,7 +5291,7 @@ only a few gestures use them, so a game can ignore them. The character's own han
 others are hidden, and a game switches a hand by showing another shape
 (no animation: the hand simply changes, old-school style). Each clip says
 which hands it is posed for: a fist while it holds a potion bottle, the
-cup in a vape wand's clips. A wand lies right inside the cup, from a slim
+cup in a vape wand's clips and round a phone's handset. A wand lies right inside the cup, from a slim
 pen to a big box, in the Creator, in every clip and in a game. The small ball the stage puts at each wrist
 (so a bent wrist has no hard kink) is in the `.glb` too, on the fore arm,
 in the skin or sleeve colour, exactly where the stage draws it. On small
@@ -5414,7 +5418,7 @@ shows is what a game gets:
   (blinking, talking, moods; in a mood it blinks and talks in that mood's
   own face at the file's timings, and a weaker mood uses the file's 50%
   picture), swings its hair and coat tails, and shows a
-  move's props (the potion bottle) while the move holds them.
+  move's props (the potion bottle, the phone's handset) while the move holds them.
 - Weapons and shields: their `.glb`s hang on the character's hand and arm
   points at the file's size (`"gear"` in the recipe). A saved character
   carries what it carries in the creator.

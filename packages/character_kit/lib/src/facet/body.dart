@@ -1229,6 +1229,15 @@ List<(double, double, double)> cupInside(double len, double handW) {
   ];
 }
 
+/// The skin points of the cup hand of [s] on [side] (1 left, -1 right),
+/// from the hand's joint.
+List<Vector3> cupHandSkin(FacetSpec s, double side) {
+  final b = FacetBuilder(1);
+  buildCupHand(b, s, side);
+  final wrist = facetBindJoints(s)[side > 0 ? 'handL' : 'handR']!;
+  return [for (final p in b.points) p - wrist];
+}
+
 /// The cupped hand ([HandShape.cup]): [buildHand]'s open mitt, its
 /// levels, sizes, picture and weights unchanged, with the palm leaning
 /// back off [fistGrip] and the finger block bent toward the palm at the

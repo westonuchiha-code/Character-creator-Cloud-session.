@@ -979,6 +979,22 @@ An object lists its own below; (world) means its first look and three or four of
 - Undergrowth strip `ntfVerge`: 8 x 1 x 0.75 m; colours Gold bracken, blue flowers / Teal fern, yellow flowers / Lilac heather, white flowers
 - Tunnel mouth `rdTunnelMouth`: 11 x 2 x 8.7 m; colours Coral band / Teal band / Mint portal, plum band
 - Tunnel section `rdTunnelBore`: 11 x 8 x 14.3 m; (world)
+- Dark pine, tall `ntdPineTall`: 1.5 x 1.5 x 14 m; (world)
+- Dark pine, broad `ntdPineBroad`: 1.5 x 1.5 x 10 m; (world)
+- Dark pine, leaning `ntdPineLean`: 1.5 x 1.5 x 12 m; (world)
+- Dead tree, claw `ntdDeadClaw`: 1 x 1 x 6 m; (world)
+- Dead tree, forked `ntdDeadForked`: 1 x 1 x 7 m; (world)
+- Dead tree, leaning `ntdDeadLean`: 1 x 1 x 5.3 m; (world)
+- Grass, knee high `ntdGrassKnee`: 4 x 4 x 0.55 m; (world)
+- Grass, knee high, another `ntdGrassKnee2`: 4 x 4 x 0.55 m; (world)
+- Grass, waist high `ntdGrassDeep`: 4 x 4 x 1 m; (world)
+- Grass, waist high, another `ntdGrassDeep2`: 4 x 4 x 1 m; (world)
+- Grass, head high `ntdGrassHead`: 4 x 4 x 2 m; (world)
+- Grass, head high, another `ntdGrassHead2`: 4 x 4 x 2 m; (world)
+- Cattails, a clump `ntdCattails`: 1.5 x 1.5 x 2.3 m; (world)
+- Reeds, a tall clump `ntdReedClump`: 2 x 2 x 2.7 m; (world)
+- Cattails, 4 m of bank `ntdCattailBank`: 4 x 1 x 2.1 m; (world)
+- Wall of dark pines `ntdPineWall`: 8 x 5 x 18.8 m; (world)
 
 ## Objects: Industrial
 
@@ -1276,8 +1292,10 @@ After each: where it goes.
 - **Wall** (`openings[].wall`): Back `back`, Left `left`, Right `right`, Front `front`
 - **Opens** (`openings[].swing`): Into the room `in`, Outward `out`
 - **Hinges** (`openings[].hinge`): Left `left`, Right `right`
+- **Looks like** (`openings[].pane.look`): Its own glass, Dark glass `glass`, Plain glow `glow`, Curtains `curtains`, Blinds `blinds`, Dirty glass `dirty`
 - **Sliders**: Along 0.5m to 8.5m, Width 0.5m to 3m, Along 0.5m to 10m
-- **Also**: Move, Remove
+- **Colours of your own**: Curtains and blinds
+- **Also**: Move, Remove, Night outside, Boarded over
 
 ## Page Platforms
 
@@ -1326,22 +1344,27 @@ After each: where it goes.
 - **House 1 door leads to** [with Add a building: Terraced row]: No room
 - **Flat 201 leads to** [with Add a building: Walk-up flats]: No room
 - **Gate leads to** [with Add a building: Walled fort]: No room
+- **One window** [with Dark glass]: 1 · front, ground floor / 2 · front, ground floor / 3 · back, ground floor / 4 · back, ground floor / 5 · left, ground floor / 6 · left, ground floor / 7 · right, ground floor / 8 · right, ground floor / 9 · front, floor 1 / 10 · front, floor 1 / 11 · back, floor 1 / 12 · back, floor 1 / 13 · left, floor 1 / 14 · left, floor 1 / 15 · right, floor 1 / 16 · right, floor 1
+- **Its look** (`buildings[].windows.picks[].look`) [with Dark glass]: As the building, Dark glass `glass`, Plain glow `glow`, Curtains `curtains`, Blinds `blinds`, Dirty glass `dirty`
+- **Its light at night** (`buildings[].windows.picks[].lit`) [with Dark glass]: As the building, Always lit, Always dark
 - **Wing 1 gate leads to** [with Form: Walled compound]: No room
 - **Wing 1 garage leads to** [with Ground floor: Garage (roll-up door)]: No room
 - **Wing 1 bay_1 leads to** [with Ground floor: Service bays]: No room
-- **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Back from the front -20m to 20m
-- **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour
-- **Also**: Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Corner towers, Remove wing 2, A gate at its front
+- **One window** [with Dark glass]: 1 · back, ground floor
+- **Its light at night** (`buildings[].wings[].windows.picks[].lit`) [with Dark glass]: As the building, Always lit, Always dark
+- **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Back from the front -20m to 20m, Lit at night 0% to 100%
+- **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour, Curtains and blinds
+- **Also**: Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, Dark glass, Plain glow, Curtains, Blinds, Dirty glass, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Corner towers, Remove wing 2, Boarded over, A gate at its front
 
 ## Page Surroundings
 
 - **Backdrop** (`backdrop`): None, Far hills `hills`, Wooded hills `woodedHills`, Mountains `mountains`, City skyline `skyline`, Harbour `harbour`, Desert rocks `mesas`
 - **Wires** (`wires`): Off, On
-- **Add a wall** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`
-- **Kind** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`
-- **Colourway**: Original, Blue cedar, Gold cedar, Plum dusk, Frosted mint, Sandstone, Blue slate, Red canyon, Chalk
+- **Add a wall** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`
+- **Kind** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`
+- **Colourway**: Original, Blue cedar, Gold cedar, Plum dusk, Frosted mint, Sandstone, Blue slate, Red canyon, Chalk, Rust and sky, Bubblegum chrome, Grape soda
 - **Side** (`linings[].side`): Left `left`, Right `right`
-- **Wall**: 1 · Wall of cedars, street 1, left / 2 · Cut rock face, street 2, left / 2 · Wall of cedars, street 1, right / 2 · Cut rock face, street 1, right / 2 · Cut rock face, street 1, left
+- **Wall**: 1 · Wall of cedars, street 1, left / 2 · Cut rock face, street 2, left / 2 · Wall of cedars, street 1, right / 2 · Cut rock face, street 1, right / 2 · Wall of dark pines, street 1, right / 2 · Cut rock face, street 1, left
 - **Along** (`linings[].street`): Street 1 `street1`, Street 2 `street2`
 - **Sliders**: From 0% to 100%, To 0% to 100%, Out from the road 0m to 12m, Height 8m to 18m
 - **Also**: Remove this wall

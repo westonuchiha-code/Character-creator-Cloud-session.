@@ -21,6 +21,7 @@ import '../monsters/monster_pictures.dart' show monsterPictures;
 import '../portraits.dart';
 import '../realistic/realistic_home.dart'
     show isRealisticBytes, realisticFromBytes;
+import '../realistic/realistic_jobs.dart' show realisticPropsJob;
 import '../render.dart' show buildModelJob, facetPropsJob, gearGlbJob;
 import '../graphics_safety.dart';
 import '../weapons/weapon_controller.dart' show weaponBytes, weaponFromBytes;
@@ -51,10 +52,13 @@ List<PackCompanion> characterCompanions(Uint8List design, int look) {
   ];
 }
 
-/// What a non-anime character carries, each as its own .glb, as its own
-/// Save page writes them (its clips show no held props).
-List<PackCompanion> realisticCompanions(RealisticDesign d, int look) =>
-    _carried(look, d.rightHand, d.leftArm, d.leftHand);
+/// What a non-anime character carries and the props its clips show, each as
+/// its own .glb, as its own Save page writes them.
+List<PackCompanion> realisticCompanions(RealisticDesign d, int look) => [
+  for (final (suffix, bytes) in realisticPropsJob((d.toJson(), false)))
+    (suffix: suffix, role: 'prop', slot: null, bytes: bytes),
+  ..._carried(look, d.rightHand, d.leftArm, d.leftHand),
+];
 
 List<PackCompanion> _carried(
   int look,

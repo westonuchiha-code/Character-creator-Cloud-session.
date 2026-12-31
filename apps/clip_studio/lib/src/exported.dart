@@ -67,20 +67,19 @@ List<GearFile> clipProps(Uint8List glb, {String? file}) {
   }
   final design = extras['design'];
   if (missing.isEmpty || design is! Map) return out;
-  final (spec, own) = () {
-    final j = design.cast<String, Object?>();
-    if (isNonAnime(design)) {
-      final d = RealisticDesign.fromJson(j);
-      return (d.spec, d.name);
-    }
-    final d = ck.CharacterDesign.fromJson(j);
-    return (d.toSpec(), d.name);
-  }();
+  final j = design.cast<String, Object?>();
   final moves = {
     for (final c in ((extras['clips'] as Map?) ?? const {}).values)
       if (c is Map && c['moveId'] is String) c['moveId'] as String,
   };
-  for (final (suffix, bytes) in propFiles(spec, moves, name: own)) {
+  final List<(String, Uint8List)> made;
+  if (isNonAnime(design)) {
+    made = realisticPropFiles(RealisticDesign.fromJson(j), moves);
+  } else {
+    final d = ck.CharacterDesign.fromJson(j);
+    made = propFiles(d.toSpec(), moves, name: d.name);
+  }
+  for (final (suffix, bytes) in made) {
     final id = suffix.split(' - prop - ').last.replaceAll('.glb', '');
     if (props is! Map || missing.contains(id)) {
       out.add((glb: bytes, on: null));

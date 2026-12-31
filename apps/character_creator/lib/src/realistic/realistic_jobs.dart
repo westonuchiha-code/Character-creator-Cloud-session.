@@ -9,6 +9,7 @@ import 'package:character_kit/facet.dart'
 import 'package:character_kit/realistic.dart';
 
 import '../blood_layer.dart';
+import '../held_props.dart' show glbPropSet, realisticPropFiles;
 import '../glb_moves.dart' show glbMoveIds;
 import '../realistic_moves.dart';
 
@@ -50,7 +51,14 @@ Uint8List realisticGlbJob(RealisticGlbJob job) {
     }
   }
   return bloodyGlb(
-    exportRealisticBody(d, clips: clips, faces: job.$3, picture: job.$4).glb,
+    exportRealisticBody(
+      d,
+      clips: clips,
+      faces: job.$3,
+      picture: job.$4,
+      // (The held props the clips show, each a .glb of its own.)
+      clipSet: glbPropSet(job.$2),
+    ).glb,
     worn: d.blood,
     sole: realisticSole(body),
     step: stepOf(d.spec),
@@ -80,3 +88,11 @@ Uint8List realisticExportJob((Map<String, Object?>, bool) job) =>
       true,
       1024,
     ));
+
+/// The props the export's clips show ([all]: every move's), each as
+/// `(file name suffix, bytes)` (held_props.dart).
+List<(String, Uint8List)> realisticPropsJob((Map<String, Object?>, bool) job) =>
+    realisticPropFiles(
+      RealisticDesign.fromJson(job.$1),
+      realisticMoveIds(all: job.$2, design: job.$1),
+    );

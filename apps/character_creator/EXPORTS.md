@@ -1248,11 +1248,11 @@ bed or the character's own belly and come to its own lips.
 |---|---|
 | `scale` | this character's size against the base figure (its hips' height / 0.865): all the numbers below are already multiplied by it |
 | `furniture` | a list, each `kind` (`stool`, `counter`, `sofa`, `bed`, `bench`, `stove`, `console`: the keys typed on standing, `workpiece`: the low thing being repaired, `creeper`: the low board a mechanic lies on, `vehicleUnderside`: here `at.y` is how high the underside is over the floor and the body is under it, `hatch`: an opening, `size` is the hole and `at.y` its rim), `at` (`[x, y, z]` metres from the root, the clip's start axes, +X her left, +Z ahead: the middle of its top surface, `y` the top's height), `size` (`[wide along X, deep along Z]` of the top) and, on the piece the body sits or lies on, `rests: true`; on the table of the seated table clips also `pushedOut`: `at` while she sits down or gets up. The table is drawn in over the knees (its edge just clear of this character's belly), so a game that keeps it still has her slide in along the bench, or draws the table in during `benchSit` |
-| `held` | only when a hand holds something: a list, each `item` (what to show: `glass`, `wrench`, `hammer`, `weldingTorch`, `weldingMask`, `broom`, `goods`: whatever is handed over, `cloth`, `pan`, `spoon`, `radio`, `map`, `binoculars`, `box`, `thrown`: whatever is thrown), `hand` (`right`, `left`, or `both`: on the right hand's node, the left hand placed on it too), `attach` (`grip_R` or `grip_L`: the node a game parents its own item to), `take` and `release` (seconds into the clip: in the hand between them; none: held from the start or to the end), `from` and `to` (`[x, y, z]`: where it stands before it is taken and after it is put down; a box: the middle of its base), `size` (only on a thing held between both hands: `[wide, tall, deep]` the hands are placed for, the `wide` side between them) |
+| `held` | only when a hand holds something: a list, each `item` (what to show: `glass`, `wrench`, `hammer`, `weldingTorch`, `weldingMask`, `broom`, `goods`: whatever is handed over, `cloth`, `pan`, `spoon`, `radio`, `map`, `binoculars`, `box`, `thrown`: whatever is thrown, `phoneHandset`: On the phone, below), `hand` (`right`, `left`, or `both`: on the right hand's node, the left hand placed on it too), `attach` (`grip_R` or `grip_L`: the node a game parents its own item to), `take` and `release` (seconds into the clip: in the hand between them; none: held from the start or to the end), `from` and `to` (`[x, y, z]`: where it stands before it is taken and after it is put down; a box: the middle of its base), `size` (only on a thing held between both hands: `[wide, tall, deep]` the hands are placed for, the `wide` side between them), `turn` (only on the phone: degrees about +Y the thing at `from` / `to` is turned from facing +Z) |
 | `workAt` | only on work clips: `[x, y, z]`, the spot the tool works on (the bolt, the nail, the middle of the weld seam, the middle of the pan, the back of the animal being petted): where a game puts the thing being worked on, sparks or dust |
 | `startsAt`, `endsAt` | only on the clips that start (`hatchIn`) or end (`hatchOut`) standing somewhere else than at the root: `[x, y, z]`, where the feet stand then, metres from the root |
-| `cues` | only where the clip has moments a game hangs a sound or an effect on: a list, each `name` and `at` (seconds into the clip). `hit`: a hammer blow lands; `sparksOn` / `sparksOff`: the weld burns between them; `shake`: the pan is thrown forward; `talkOn` / `talkOff`: she talks into the radio between them; `stroke`: the hand comes down on the animal's back; `release`: the throw lets go |
-| `fit` | only on `underCarWork` (below) and on clips with a hand at the character's own face (`stoolDrink`, `radioTalk`, `binocularsLook`, `standScratchHead`, `talkWhisper`, `listenDoubt`, `lookout`, `wipeBrow`, `cough`): whether THIS character's arms get there, measured on its own solved arms when the clip is made, not from the kind of body. `handReachesFace` (true or false), `short` (metres the worse hand stays from its place; 0: it is there), `marker` (`green`, `yellow` up to 10 mm short, `red` beyond, as in "Fit markers"), `conflicts` (none on a green: each `code` `handShortOfFace`, `level`, `part` `right hand` or `left hand`, `into` `mouth`, `chin`, `brow`, `eyes` or `head`, `mm`, `says`) and `blocks: false`: the clip is there and plays either way, a game picks another beat for that character if it minds. A `conflicts` entry `armInBody` (`part`, `mm`): the arm that hangs free in the clip stays in this character's body or clothes. On `underCarWork` `fit` says instead whether the head with its hair and hat stays under the vehicle: `headFitsUnder`, `through` (metres it goes through the underside), `marker`, `blocks: false` and `conflicts` (`code` `headThroughVehicle`, `part` `head`, `into` `vehicleUnderside`, `mm`, `says`): take the hat off, stand the vehicle higher or pick another worker |
+| `cues` | only where the clip has moments a game hangs a sound or an effect on: a list, each `name` and `at` (seconds into the clip). `hit`: a hammer blow lands; `sparksOn` / `sparksOff`: the weld burns between them; `shake`: the pan is thrown forward; `talkOn` / `talkOff`: she talks into the radio between them; `stroke`: the hand comes down on the animal's back; `release`: the throw lets go; `take` / `hangUp`: the handset leaves the phone, is back on it |
+| `fit` | only on `underCarWork` (below) and on clips with a hand at the character's own face (`stoolDrink`, `radioTalk`, `binocularsLook`, `standScratchHead`, `talkWhisper`, `listenDoubt`, `lookout`, `wipeBrow`, `cough`, the phone's): whether THIS character's arms get there, measured on its own solved arms when the clip is made, not from the kind of body. `handReachesFace` (true or false), `short` (metres the worse hand stays from its place; 0: it is there), `marker` (`green`, `yellow` up to 10 mm short, `red` beyond, as in "Fit markers"), `conflicts` (none on a green: each `code` `handShortOfFace`, `level`, `part` `right hand` or `left hand`, `into` `mouth`, `chin`, `brow`, `eyes`, `ear` or `head`, `mm`, `says`) and `blocks: false`: the clip is there and plays either way, a game picks another beat for that character if it minds. A `conflicts` entry `armInBody` (`part`, `mm`): the arm that hangs free in the clip stays in this character's body or clothes. On `underCarWork` `fit` says instead whether the head with its hair and hat stays under the vehicle: `headFitsUnder`, `through` (metres it goes through the underside), `marker`, `blocks: false` and `conflicts` (`code` `headThroughVehicle`, `part` `head`, `into` `vehicleUnderside`, `mm`, `says`): take the hat off, stand the vehicle higher or pick another worker |
 
 A game stands the character on the root, puts its own stool, counter,
 sofa or bed at `at` (a seat's top at `at.y`; a bigger or smaller
@@ -1282,6 +1282,50 @@ stowed` when the character carries any).
 | `townBeats` | once, from standing and back to standing, unless marked: `pointWay` (weight and head to her left first, then the left arm out along the road at `point`; `workAt` is a spot the arm points at, to her left and a little ahead, so turn the character until that lies on the road), `beckonCome` (chin up, the right hand out palm up at shoulder height, drawn in from the elbow to beside the face, fingers up, at each `beckon`), `surpriseBack` (head and chest jerk back, hands up, the right foot steps back and catches the weight, a stare, the foot brought back: the root does not move), `lookUpHuge` (the head up first, the chest after, a foot set back; `workAt` is where the huge thing is looked at), `lookDownEdge` (a half step to an edge at `workAt`, hips back, arms out for balance, head and chest out over the drop, back again), `kneelToChild` (down onto the right knee, left hand on the left knee; ends kneeling; `workAt` is a child's face before it), `kneelChildTalk` (loop on one knee: nods, the right hand talking), `kneelChildUp` (up again: `kneelToChild` backwards), `handToHeart` (the right hand onto the chest, the head bowed over it), `lookout` (loop: feet apart, the right hand shading the eyes, the body turning slowly from side to side), `shiverCold` (loop: arms hugged round the body, shoulders up, shaking, a stamp of each foot), `wipeBrow` (loop: sagging in the heat, the back of the right hand drawn across the brow), `cough` (the right fist before the lips, the chest jerking at each `cough`) |
 | `townSeat` | a `bench` behind (any seat of that height: a chair, a crate) and, for the table clips, a `table` ahead, both in `furniture` for this character. `benchSit` (once, starts standing like `stoolSit` and `sofaFlop`, so it follows anything that ends standing: a look back, hips back and chest forward, down, upright with the hands on the thighs; ends as `benchIdle` starts), `benchIdle` (loop: hands on the thighs, looking about), `benchTalk` (loop: turned to someone beside on her left at `workAt`, the right hand talking), `benchListen` (loop: leaning forward on the thighs, head turned to `workAt`, nods), `benchLaugh` (loop: laughing hard, thrown back, folding over to slap the thigh), `tableTalk` (loop: the left fore arm on the table, the right hand talking over it; `workAt` is the face of someone across the table), `tableListen` (loop: leaning on both fore arms, hands together on the table, nods), `benchUp` (once: `benchSit` backwards, ends standing). All the loops have the same hips and feet: cross-fade from one to another over about 0.2 s |
 | `townHatch` | a `hatch`: an opening in a deck, square, `size` wide and deep for this character (the body and fitted clothes go through without touching; a long coat or a big pack on the back is not measured), its rim level with the deck and `at.y` over the floor inside (about the waist). The root is on that floor, under the middle of the opening, in all three clips, and never moves: put the character's root there once (or the hatch over the root) and play them one after the other. Only the opening's own space is needed: the deck is behind the rim (-Z) for `hatchIn` and `hatchOut`, and may be anything on the other sides. `hatchIn` (once: starts standing on the deck at `startsAt`, the toes at the rim, facing it; a look in, down to sit on the deck with the hands beside, the right leg over the rim, then the left, forward to the edge, off it on the hands, both feet on the floor inside at `land`, the hands on the rim; ends as `turretStand` starts), `turretStand` (loop: a hand on the rim each side, the weight going over, a long look to the left, then to the right), `hatchOut` (once, `hatchIn` backwards and slower: ends standing on the deck at `endsAt`). Coming from a walk on the deck, stop with the character at `startsAt` measured from the hatch's root; going back to one, move the root to `endsAt` as the next clip starts |
+
+#### On the phone
+
+`phonePickUp` (once), `phoneTalk` (loop), `phoneListen` (loop),
+`phoneHangUp` (once) in the right hand, and the same four in the left:
+`phonePickUpLeft`, `phoneTalkLeft`, `phoneListenLeft`, `phoneHangUpLeft`
+(group `townThings`). They all start and end in the same stance, so play
+them in any order: pick up, talk and listen as the talk goes, hang up.
+`phoneListen` stands still, the free arm hanging, with small nods: it is
+all a call needs where the character on the phone does not speak.
+`phoneTalk` is its own clip, the free hand turning over with the words. `hands` says `cup` for the hand on the handset.
+
+At the ear the handset is placed for each character off its own head: the
+earpiece at the ear, the mouthpiece as near the mouth as the cheek lets
+it, against the hair or the hat where that covers the ear, and nothing in
+the head, the hair or the shoulder.
+
+Setting it up in a game, with the Room Creator's slim corded phone
+(`ctSlimPhone`, `<id>` its object's id):
+
+1. Its stand's top is at `everyday.furniture` (`phoneStand`: about 0.5 m
+   x `scale` high; `at` is the top's middle). Stand the phone's own origin
+   at `everyday.held[0].from`, turned `held[0].turn` degrees about +Y
+   (-90 for the right hand, 90 for the left: it lies across, the earpiece
+   to the other hand), all from the character's root. A phone that stands
+   somewhere already: put the character's root there the other way round.
+2. Play `phonePickUp`. At the cue `take` (`held[0].take`) hide the
+   phone's nodes `<id>_handset` and `<id>_cord` and show the held one: the
+   prop `phoneHandset` on `grip_R` (`phoneHandsetLeft` on `grip_L`; see
+   Props). At the cue `hangUp` of `phoneHangUp` turn that round.
+3. The cord, if wanted: each frame turn the prop's node `cord` so its +Y
+   points at the phone's node `<id>_cord` (its origin is where the cord
+   leaves the phone), and set its `scale.y` to the metres between them.
+4. A phone in another colourway: hide the prop's `handset *` meshes and
+   hang the phone's own `<id>_handset` node on the prop's empty node
+   `handset`, with no offset, turn or scale of its own.
+
+Test: `test/phone_moves_test.dart` (every body, every ready-made
+character's hair and hat, the realistic man and woman, both hands, 12
+times a second).
+
+The Mini frame and the shortest slider bodies are for background people
+(`fitMarkers.body`): there the arm runs into the body or the head in
+`phonePickUp` and `phoneHangUp`; each clip's own `fit` says how much.
 
 Test: `test/everyday_moves_test.dart` (every base, the realistic bodies
 too: on the furniture, feet planted, hands on the counter, the moves
@@ -6136,20 +6180,24 @@ Things a move holds that only the stage draws (the potion bottle of
 equipment" and by "Export 3D model with props" (Save page; with a
 controller into `Documents/Character Creator/<name> props/`, with the
 `.clips.json` sidecar). The plain exports write no prop files, but their
-clips still say which prop they show, so a game can use its own.
+clips still say which prop they show, so a game can use its own. A
+realistic character's export writes them always, beside its `.glb`.
 `apps/character_creator/lib/src/held_props.dart` (`heldProps`) lists them;
 today: `potion` (`Potion bottle`, type `bottle`, on `grip_R`, held by
 `drinkPotion`) and `potionLeft` (`Potion bottle (left hand)`, the same
-bottle on `grip_L`, held up by the battle's `useItem`). The rap moves (`rapMic`, `victoryMic`) pose a hand at the
+bottle on `grip_L`, held up by the battle's `useItem`), and
+`phoneHandset` (`Phone handset`, type `handset`, on `grip_R`) and
+`phoneHandsetLeft` (on `grip_L`), the Room Creator's slim corded phone's,
+held by the moves on the phone (Everyday moves, On the phone). The rap moves (`rapMic`, `victoryMic`) pose a hand at the
 lips but the stage draws no mic, so there is no mic prop yet.
 
 | What | Value |
 |------|-------|
 | Units / up | metres, +Y up |
 | Frame | the frame of the attach node it goes on, baked for this character |
-| Nodes | a root named after it (`Potion bottle`), one mesh node per part (`potion liquid`, `potion glass`) and one empty node at the origin: `grip` (the middle of the fist that holds it) |
+| Nodes | a root named after it (`Potion bottle`), one mesh node per part (`potion liquid`, `potion glass`) and one empty node at the origin: `grip` (the middle of the fist that holds it). The handset's also: `handset` (empty, `extras.takes: handset`: where a phone's own handset node hangs in its place) and in it `cord` (a coiled cord, 1 m along its +Y at `scale.y` 1, `extras.stretch`; as written `scale.y` is 0.001, so nothing shows until a game draws it out) |
 | Placing | parent the root to the attach node (`grip_R` or `grip_L`) and scale it by that node's `gearScale`, as a sword: it then sits where the Creator's stage draws it (within a millimetre) and follows every move |
-| Materials | unlit (`KHR_materials_unlit`), a flat `baseColorFactor` (linear) per part, no texture |
+| Materials | unlit (`KHR_materials_unlit`), a flat `baseColorFactor` (linear) per part, no texture. The handset's are lit, with its pictures (`baseColorTexture`, PNGs in the file) |
 
 File extras: `kind` (`prop`), `prop` (its id), `name`, `type`, `attach`
 (`grip_R` / `grip_L`), `hand` (`right` / `left`), `character` (whom it was
@@ -6161,8 +6209,9 @@ In the character's .glb (and its `.clips.json`):
 
 - each clip that shows a prop has `props` in its extras: a list of
   `{prop, attach, hand, show: [tIn, tOut]}`. `show` is when it is in the
-  hand, in seconds from the clip's start (today the whole clip: the
-  bottle appears at `tIn` and goes at `tOut`). Clips without a prop have
+  hand, in seconds from the clip's start (a bottle: the whole clip; the
+  handset: from when it leaves the phone, until it is back on it).
+  `handShape` (`cup`) when the hand round it is not a `fist`. Clips without a prop have
   no `props`.
 - `clipSet.props`: per prop id, `label`, `type`, `attach`, `fileSuffix`
   (` - prop - <id>.glb`, after the character's file name) and `clips`
@@ -8589,6 +8638,19 @@ checked by `packages/room_kit/test/room_states_test.dart`):
   stands open in: `open`, `empty`; open it by its `openAngle`/`slide`),
   `runningIn` (a ride: `running`), `stateParts` (each `{node, shownIn}`:
   its parts of some states only).
+
+#### The slim corded phone
+
+`ctSlimPhone`'s handset and cord are nodes of their own under its object's:
+`<id>_handset` (its origin the middle of the handset's back, +Y to the
+earpiece, +Z out of its face; `extras`: `comesOff: true`, `earpiece`,
+`mouthpiece` and `cordAt`, where the cord joins it, metres in its own
+axes; a clear colourway's see-through shell is its child
+`<id>_handset_clear`) and `<id>_cord` (its origin where the cord leaves
+the phone, `extras.goesWith: handset`). Left alone the phone looks as it
+always did. To take the handset off hide both and show the character's
+(Everyday moves, On the phone). Test:
+`packages/room_kit/test/phone_handset_test.dart`.
 
 In Godot:
 

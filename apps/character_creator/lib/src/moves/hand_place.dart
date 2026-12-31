@@ -26,7 +26,14 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show WeaponKind, cupRest, weaponType;
+import 'package:character_kit/facet.dart'
+    show
+        AttachPoint,
+        WeaponKind,
+        attachPointsOf,
+        cupHandOf,
+        cupRest,
+        weaponType;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -65,6 +72,7 @@ import 'skin_bones.dart';
 import 'spacing.dart' show armInBody, measureRoom, measuredClosely;
 
 part 'hand_everyday.dart';
+part 'hand_phone.dart';
 part 'hand_wheel.dart';
 
 /// The moves whose right hand holds a mic to the mouth.
