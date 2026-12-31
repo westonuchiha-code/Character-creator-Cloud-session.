@@ -27,3 +27,11 @@ name. Each thing is a node `obj_<name>` with its own `solids`.
 | The laboratory | `start_0` in at the door; `exit_0` the door; `npc_0` the professor, behind the partners; `npc_1` the rival, at their right |
 
 A partner stands on the middle of its lit panel (0.07 m high).
+
+## The bedroom clock
+
+`clock_hourHand`, `clock_minuteHand` and `clock_secondHand` are nodes under
+`obj_clock`, on the clock's middle. To set the time, set each node's turn
+about its `axis` (0, 0, -1) to 2π × seconds since twelve ÷ `secondsPerTurn`
+(43200, 3600, 60): 0 is twelve o'clock, more is clockwise. Set it from
+zero, not from where it stands (it is saved at ten past ten, `rest`).

@@ -12,7 +12,6 @@ The rooms themselves are made (INSIDES.md).
 
 | Piece | What is needed | Whose room |
 |---|---|---|
-| `hmWallClock` | its hands are part of its body: an hour and a minute hand of their own, turning on the clock's middle, so a game can set the time | yours |
 | a small cage | one that stands on a table or shelf with a creature in it (`dwCage` only hangs) | lab |
 
 ## Inside: looks like a cartoon now

@@ -3057,6 +3057,8 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   bakery tray; banknotes, lighters, ashtrays, CDs and cassettes;
   whiteboards, cubicle panels, a photocopier and mailboxes; a microwave, a
   vending machine, a dryer, a carousel and arcade motorbikes.
+  The wall clock stands at ten past ten; its hour, minute and second hands
+  are parts of their own in the exported file, so a game can set the time.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
 - **Wrecked cars**: your saved Car Creator cars, then the ready-made ones.

@@ -77,6 +77,11 @@ void main() {
         for (final id in _named[name]!) {
           expect(nodes, contains('obj_$id'));
         }
+        if (name == 'home_bedroom') {
+          for (final hand in ['hour', 'minute', 'second']) {
+            expect(nodes, contains('clock_${hand}Hand'));
+          }
+        }
       });
 
       test('its marks are in the file, and can be stood on', () {

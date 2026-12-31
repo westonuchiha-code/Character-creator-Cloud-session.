@@ -783,11 +783,15 @@ class TexMap {
 /// times a second, starting [phase] radians in (at rest too: a carousel's
 /// horses stand at alternate heights). [pivot] is in the object's space
 /// with every part at rest.
+///
+/// A part a game sets by turning it (a clock's hand) is modelled at its
+/// zero (twelve o'clock) and stands turned [rest] radians about [axis].
 class Movable {
   const Movable(
     this.pivot, {
     this.axis,
     this.angle = 0,
+    this.rest = 0,
     this.slide,
     this.parent,
     this.rpm = 0,
@@ -799,7 +803,7 @@ class Movable {
   });
   final Vector3 pivot;
   final Vector3? axis;
-  final double angle;
+  final double angle, rest;
   final Vector3? slide;
   final String? parent;
   final double rpm, bob, rock, rate, phase;
