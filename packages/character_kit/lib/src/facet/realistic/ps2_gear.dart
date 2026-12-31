@@ -327,7 +327,18 @@ extension Ps2Gear on Ps2Model {
         line = more;
       }
       final n = line.length;
-      if (ch.choker) end = line[n ~/ 2].$1;
+      if (ch.choker) {
+        // (Its middle in front, wherever its corners are.)
+        end = line[n ~/ 2].$1;
+        for (var j = 0; j < n; j++) {
+          final a = line[j].$1, b = line[(j + 1) % n].$1;
+          if (a.$3 < zc || b.$3 < zc || a.$1 * b.$1 > 0) continue;
+          final gap = (a.$1 - b.$1).abs();
+          final k = gap < 1e-6 ? 0.0 : a.$1.abs() / gap;
+          end = _add(_mul(a, 1 - k), _mul(b, k));
+          break;
+        }
+      }
       // (What is behind the neck needs less of the picture.)
       final room = <double>[0];
       final along = <double>[0];
