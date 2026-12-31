@@ -45,7 +45,7 @@ List<String> told(Battle b, Happening h) {
         switch (h.status) {
           Status.poisoned => '$who was poisoned!',
           Status.burned => '$who was burned!',
-          Status.paralysed => "$who is paralysed! It may not be able to move!",
+          Status.paralysed => "$who is paralyzed! It may not be able to move!",
           Status.asleep => '$who fell asleep!',
           Status.frozen => '$who was frozen solid!',
         },

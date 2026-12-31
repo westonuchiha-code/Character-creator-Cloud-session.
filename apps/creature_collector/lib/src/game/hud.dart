@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../exports/glb.dart' show Json;
 import '../battle/battle.dart';
 import '../battle/moves.dart';
+import '../scene/battle_camera.dart' show Part;
 import '../world/boxes.dart';
 import '../world/clock.dart';
 import 'battle_play.dart';
@@ -116,6 +117,37 @@ class Hud {
     hand.drawAt(c, tip, dot, (time * 6).floor() % frames);
   }
 
+  /// Where the other's plate stands, and yours.
+  (Rect, Rect) _plates(Size size, double dot) {
+    double whole(double v) => (v / dot).roundToDouble() * dot;
+    // (How much health the other has left is seen, not told.)
+    final wide = 126 * dot, high = (_line * 2 + 16) * dot;
+    return (
+      Rect.fromLTWH(4 * dot, 4 * dot, wide, (_line + 18) * dot),
+      Rect.fromLTWH(
+        whole(size.width - wide - 4 * dot),
+        whole(_frameOn(size, dot, 2).top - high - 2 * dot),
+        wide,
+        high,
+      ),
+    );
+  }
+
+  /// What a fight's boxes cover of the picture.
+  static List<Part> battleBoxes(Hud hud, Size size, double ratio) {
+    final dot = dotOn(size, ratio);
+    final (his, yours) = hud._plates(size, dot);
+    return [
+      for (final r in [his, yours, hud._frameOn(size, dot, 2)])
+        (
+          left: r.left / size.width,
+          top: r.top / size.height,
+          right: r.right / size.width,
+          bottom: r.bottom / size.height,
+        ),
+    ];
+  }
+
   /// A fight: both monsters' names, levels and health, and at the bottom
   /// what is happening or your four moves.
   void paintBattle(
@@ -129,21 +161,9 @@ class Hud {
     final dot = dotOn(size, ratio), v = play.view;
     double whole(double v) => (v / dot).roundToDouble() * dot;
     final frame = _frameOn(size, dot, 2), window = _pieces['window']!;
-    // (How much health the other has left is seen, not told.)
-    final plate = Size(126 * dot, (_line * 2 + 16) * dot);
-    final theirs = Size(plate.width, (_line + 18) * dot);
-    _plate(c, Offset(4 * dot, 4 * dot) & theirs, dot, play, Side.theirs);
-    _plate(
-      c,
-      Offset(
-            whole(size.width - plate.width - 4 * dot),
-            whole(frame.top - plate.height - 2 * dot),
-          ) &
-          plate,
-      dot,
-      play,
-      Side.mine,
-    );
+    final (his, yours) = _plates(size, dot);
+    _plate(c, his, dot, play, Side.theirs);
+    _plate(c, yours, dot, play, Side.mine);
     window.drawOver(c, frame, dot);
     final at = frame.topLeft + Offset(10 * dot, 8 * dot);
     if (!play.choosing) {

@@ -3,9 +3,11 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' show Size;
 
 import 'package:engine3d/engine3d.dart' show Camera, Scene;
 
+import '../scene/battle_camera.dart' show Part;
 import '../scene/world_view.dart';
 import '../world/boxes.dart';
 import '../world/world.dart';
@@ -26,9 +28,9 @@ class Session {
   double get black => battle?.black ?? world.black;
 
   /// The picture's shape, wide over high.
-  void shape(double aspect) {
-    view.aspect = aspect;
-    battle?.view.aspect = aspect;
+  void shape(Size size, List<Part> Function() boxes) {
+    view.aspect = size.width / size.height;
+    battle?.view.frame(view.aspect, boxes());
   }
 
   double time = 0;

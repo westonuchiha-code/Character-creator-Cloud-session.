@@ -8,7 +8,7 @@ const things = <String, Map<String, List<String>>>{
     'bed_lamp': ['The lamp is on. You left it on all night.'],
     'tv': [
       'The TV is on.',
-      'A man in a grey suit points at a grey map. Fog again, he says.',
+      'A man in a gray suit points at a gray map. Fog again, he says.',
     ],
     'console': ["Your game console. You're stuck on the last boss."],
     'gamepad': ['The controller. One of the buttons sticks.'],
@@ -30,7 +30,7 @@ const things = <String, Map<String, List<String>>>{
     'phone': ["The telephone. Mom's number is the only one you know by heart."],
     'tv': [
       'The TV is on.',
-      'A cooking programme. She says to leave it in for four hours.',
+      'A cooking show. She says to leave it in for four hours.',
     ],
     'radio': ["It's off. It hums a little anyway."],
     'kitchen': ["Last night's dishes. They can wait."],
@@ -42,7 +42,7 @@ const things = <String, Map<String, List<String>>>{
     'cabinet': ['The good plates. They came with the house.'],
     'bin': ['Full. You should take it out later.'],
     'notice_board': [
-      'Bills, a bus timetable, and a note in your own writing:',
+      'Bills, a bus schedule, and a note in your own writing:',
       '"FIRST DAY. DON\'T BE LATE."',
     ],
     'sofa': ['If you sit down now you will never get up.'],

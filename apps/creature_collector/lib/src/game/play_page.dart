@@ -173,7 +173,7 @@ class PlayPageState extends State<PlayPage> {
                 ? 0.0
                 : TouchControls.bandOf(box.biggest);
             final picture = Size(box.maxWidth, box.maxHeight - band);
-            s.shape(picture.width / picture.height);
+            s.shape(picture, () => Hud.battleBoxes(_hud, picture, ratio));
             return Stack(
               fit: StackFit.expand,
               children: [

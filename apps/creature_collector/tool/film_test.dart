@@ -116,7 +116,8 @@ void main() {
       );
     }
     if (scene != 'bedroom') view.world.story.clockSet = true;
-    s.shape(size.width / tall);
+    final seen = ui.Size(size.width, tall);
+    s.shape(seen, () => Hud.battleBoxes(hud, seen, ratio));
     Directory(out).createSync(recursive: true);
     final raw = File('$out/film.rgba').openSync(mode: FileMode.write);
     final wanted = {

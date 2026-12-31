@@ -1,5 +1,6 @@
 // Writes the demo's assets with the creators' own exporters into
 // ../../assets/exports (the insides: insides_test.dart). --dart-define=ONLY=people,effects writes some.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -16,6 +17,8 @@ import 'package:export_assets/town.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart' show exportRoomGlb;
+import 'package:vfx_kit/vfx_kit.dart'
+    show encodePng, exportSheet, moreEffects, shootingTints, sidecar;
 
 const look = FacetLook.clean;
 
@@ -41,7 +44,11 @@ const uiPieces = [
 /// What clings to the monsters, what their moves do and what they leave.
 const effects = [
   'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', //
-  'claw_light', 'blunt_heavy', 'spore_cloud', 'poison_breath', 'dive_dust',
+  'claw_light',
+  'blunt_heavy',
+  'spore_cloud',
+  'poison_breath',
+  'dive_dust',
   'emote_exclaim', 'buff_up', 'debuff_down', 'poison_hit',
 ];
 const touchStyle = 'retro';
@@ -123,6 +130,14 @@ void main() {
         File('${dir.path}/$e.png').writeAsBytesSync(made.png);
         File('${dir.path}/$e.vfx.json').writeAsBytesSync(made.json);
       }
+      // The spores in the Effects page's green, not their own orange.
+      final green = moreEffects
+          .firstWhere((e) => e.name == 'spore_cloud')
+          .withTint(shootingTints['green']!, suffix: 'green');
+      File('${dir.path}/${green.name}.png')
+          .writeAsBytesSync(encodePng(exportSheet(green)));
+      File('${dir.path}/${green.name}.vfx.json')
+          .writeAsStringSync(jsonEncode(sidecar(green)));
     });
   }
   files('fonts', () => fontFilesJob('dialog'));

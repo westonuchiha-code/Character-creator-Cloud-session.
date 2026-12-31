@@ -10,6 +10,9 @@ import '../battle/battle.dart';
 import '../battle/moves.dart';
 import '../battle/telling.dart';
 import '../battle/types.dart' show Element;
+import '../world/place.dart';
+import '../world/solids.dart';
+import 'battle_camera.dart';
 import 'effects_view.dart';
 import 'monster_view.dart';
 import 'shadow.dart';
@@ -49,7 +52,7 @@ const moveLooks = <String, MoveLook>{
   'Root Down': MoveLook(['quake', 'guard']),
   'Bad Spores': MoveLook(
     ['sleepSpores', 'castMagic'],
-    'spore_cloud',
+    'spore_cloud_green',
     1.1,
     true,
   ),
@@ -72,18 +75,20 @@ class _Beat {
 }
 
 class BattleView {
-  BattleView._(this._monsters, this._effects, Node place) {
+  BattleView._(this._monsters, this._effects, Node room, Place place, this._mid)
+    : _solids = place.solids {
     scene.root
-      ..add(place)
+      ..add(room)
       ..add(_effects.root);
-    for (final n in place.children.expand((n) => [n, ...n.children])) {
-      if (n.name == 'ceiling' || n.name == 'wall_front') n.visible = false;
-    }
   }
 
   static const _effectNames = [
     'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', //
-    'claw_light', 'blunt_heavy', 'spore_cloud', 'poison_breath', 'dive_dust',
+    'claw_light',
+    'blunt_heavy',
+    'spore_cloud_green',
+    'poison_breath',
+    'dive_dust',
     'buff_up', 'debuff_down', 'poison_hit',
   ];
 
@@ -99,20 +104,28 @@ class BattleView {
       final m = monsters[k] = await MonsterView.load(await file('$k.glb'));
       m.root.add(shadowUnder(blots, m.size[0] * 1.6, m.size[2] * 1.3));
     }
+    final bytes = await file('$place.glb');
     return BattleView._(
       monsters,
       await EffectsView.load(_effectNames, file),
-      // (The spot fought on is the middle of things.)
-      (await loadGltf(await file('$place.glb'), name: place))
-        ..position = Vector3(-spot.$1, 0, -spot.$2),
+      await loadGltf(bytes, name: place),
+      Place.read(place, bytes),
+      spot,
     );
   }
 
   final Map<String, MonsterView> _monsters;
   final EffectsView _effects;
   final scene = Scene(sky: 0xFF07080A, fogNear: 200, fogFar: 400);
-  final camera = Camera(fov: 34, near: 0.05);
-  double aspect = 1.15;
+  final camera = Camera(near: 0.05);
+
+  /// The middle of the fight in the place, and what is solid there.
+  final (double, double) _mid;
+  final Solids _solids;
+  late final shots = BattleCamera(_solids);
+
+  /// The picture's shape and the boxes that stand on it.
+  void frame(double aspect, List<Part> boxes) => shots.frame(aspect, boxes);
 
   late Battle battle;
   final _of = <Side, MonsterView>{};
@@ -129,8 +142,9 @@ class BattleView {
   final _beats = <_Beat>[];
   bool get busy => _beats.isNotEmpty;
 
-  /// Where they stand, and how far apart: mine near, theirs beyond.
-  static const _spots = {Side.mine: (-0.5, 0.62), Side.theirs: (0.5, -0.62)};
+  /// Where they stand: mine near, theirs beyond, as far apart as they are
+  /// big.
+  final _spots = <Side, (double, double)>{};
   static const _pace = 0.5;
 
   void begin(Battle b) {
@@ -139,10 +153,13 @@ class BattleView {
       scene.root.children.remove(m.root);
     }
     _beats.clear();
-    _leansTo = null;
     battle = b;
     for (final s in Side.values) {
-      final m = _of[s] = _monsters[b.monster(s).kindId]!;
+      _of[s] = _monsters[b.monster(s).kindId]!;
+    }
+    _place();
+    for (final s in Side.values) {
+      final m = _of[s]!;
       scene.root.add(m.root);
       _home(s);
       m
@@ -152,7 +169,28 @@ class BattleView {
       hp[s] = b.monster(s).hp.toDouble();
       _status[s] = b.monster(s).status;
     }
-    _look(0);
+    shots.begin(_body(Side.mine), _body(Side.theirs));
+    _look();
+  }
+
+  void _place() {
+    double reach(Side s) => math.max(_of[s]!.size[0], _of[s]!.size[2]) / 2;
+    final far = math.max(1.6, reach(Side.mine) + reach(Side.theirs) + 0.95);
+    for (final (s, k) in [(Side.mine, 0.5), (Side.theirs, -0.5)]) {
+      // (Across the place, a little towards you.)
+      _spots[s] = (_mid.$1 - far * 0.78 * k, _mid.$2 + far * 0.62 * k);
+    }
+  }
+
+  Body _body(Side s) {
+    final m = _of[s]!;
+    final (x, z) = _spots[s]!;
+    return Body(
+      Vector3(x, m.y, z),
+      m.size[0].toDouble(),
+      m.size[1].toDouble(),
+      m.size[2].toDouble(),
+    );
   }
 
   void _home(Side s) {
@@ -160,6 +198,7 @@ class BattleView {
     final (ox, oz) = _spots[s.other]!;
     _of[s]!
       ..x = x
+      ..y = _solids.floorBelow(x, z, 1)?.y ?? 0
       ..z = z
       ..facing = math.atan2(ox - x, oz - z);
   }
@@ -184,7 +223,6 @@ class BattleView {
       final h = turn[i];
       switch (h) {
         case Used():
-          _wait(0, start: () => _leansTo = null);
           // What it did straight away belongs to the same stretch.
           final next = i + 1 < turn.length ? turn[i + 1] : null;
           final own = next is Hurt && next.from == null && !next.recoil
@@ -201,12 +239,19 @@ class BattleView {
           _bars(h);
           told(battle, h).forEach(tell);
         case Shifted():
-          _wait(0.35, start: () => _arrows(h.side, h.by > 0));
+          _wait(
+            0.35,
+            start: () {
+              shots.take(Shot.happens, about: h.side);
+              _arrows(h.side, h.by > 0);
+            },
+          );
           told(battle, h).forEach(tell);
         case Caught():
           _wait(
             0.3,
             start: () {
+              shots.take(Shot.happens, about: h.side);
               _status[h.side] = h.status;
               if (h.status == Status.poisoned) _on(h.side, 'poison_hit', 0.6);
             },
@@ -218,13 +263,19 @@ class BattleView {
         case Fainted():
           final m = _of[h.side]!;
           final ko = m.clips['ko']!;
-          _wait(ko.lasts, start: () => m.play('ko'));
+          _wait(
+            ko.lasts,
+            start: () {
+              shots.take(Shot.falls, about: h.side);
+              m.play('ko');
+            },
+          );
           told(battle, h).forEach(tell);
         case Missed() || NoUse() || Held():
           told(battle, h).forEach(tell);
       }
     }
-    _wait(0, start: () => _leansTo = null);
+    if (!battle.over) _wait(0, start: shots.wait);
   }
 
   /// Arrows up from its feet, or down from its head.
@@ -263,6 +314,7 @@ class BattleView {
     final look = moveLooks[u.move.name] ?? _plain(u.move);
     final name = m.can(look.clips);
     final clip = m.clips[name]!;
+    _wait(0, start: () => shots.take(Shot.start, about: s));
     tell(told(battle, u).single, 0.7);
     final contact = u.move.power > 0 && clip.reach > 0;
     final (hx, hz) = _spots[s]!;
@@ -290,7 +342,12 @@ class BattleView {
       lands,
       start: () {
         m.play(name, fade: 0.08);
-        _leansTo = to;
+        // (From the side as they meet, or from in front of whoever it is
+        // done to.)
+        shots.take(
+          contact ? Shot.lands : Shot.happens,
+          about: contact ? s : to,
+        );
       },
     );
     _wait(
@@ -381,42 +438,19 @@ class BattleView {
     }
     _shake = math.max(0, _shake - dt);
     _effects.advance(dt, camera);
-    _look(dt);
+    shots.advance(dt, waiting: !busy);
+    _look();
   }
 
   final _over = <Side, double>{};
 
-  /// Whom the camera leans to (null: nobody), how far, and to where.
-  Side? _leansTo;
-  double _near = 0;
-  Vector3 _nearTo = Vector3.zero();
-
-  void _look(double dt) {
-    // Behind yours and to its left: it stands clear on the left of the
-    // picture, the other clear on the right. Worked out for the spots they
-    // stand at; a slow sway.
-    final sway = math.sin(_time * 0.35) * 0.04;
-    var back = aspect < 1.1 ? 1.1 / math.max(0.6, aspect) : 1.0;
-    // (Further off for a tall one of yours.)
-    back *= 1 + math.max(0, _of[Side.mine]!.size[1] - 0.4) * 1.5;
-    var at = Vector3(-0.147, 0.052, 0.248);
-    var eye = at + (Vector3(-0.528 + sway, 0.576, 2.14) - at) * back;
-    // Nearer to the one that something happens to.
-    _near += ((_leansTo == null ? 0 : 1) - _near) * (1 - math.exp(-6 * dt));
-    if (_leansTo case final Side s?) {
-      final m = _of[s]!;
-      final to = Vector3(m.x, m.size[1] * 0.5, m.z);
-      _nearTo = dt == 0 || _near < 0.02
-          ? to
-          : _nearTo + (to - _nearTo) * (1 - math.exp(-6 * dt));
-    }
-    at = at + (_nearTo - at) * (0.22 * _near);
-    eye = eye + (at - eye) * (0.16 * _near);
+  void _look() {
+    final p = shots.pose;
     final j = math.sin(_time * 70) * _shake * 0.06;
-    final v = (at - eye).normalized();
     camera
-      ..position = eye + Vector3(0, j, 0)
-      ..yaw = math.atan2(-v.x, -v.z)
-      ..pitch = math.asin(v.y);
+      ..position = p.eye + Vector3(0, j, 0)
+      ..yaw = p.yaw
+      ..pitch = p.pitch
+      ..fov = p.fov;
   }
 }

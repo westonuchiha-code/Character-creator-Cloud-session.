@@ -7,7 +7,7 @@ import 'types.dart';
 enum Status {
   poisoned('poisoned'),
   burned('burned'),
-  paralysed('paralysed'),
+  paralysed('paralyzed'),
   asleep('asleep'),
   frozen('frozen');
 
@@ -17,7 +17,7 @@ enum Status {
 
 enum Stat {
   attack('attack'),
-  defence('defence'),
+  defence('defense'),
   speed('speed'),
   special('special'),
   accuracy('accuracy'),
@@ -107,7 +107,7 @@ const moves = <String, Move>{
     .normal,
     30,
     shift: Shift(.defence, -1),
-    about: 'Will not look away: lowers its defence.',
+    about: 'Will not look away: lowers its defense.',
   ),
   'bristle': Move(
     'Bristle',
@@ -137,7 +137,7 @@ const moves = <String, Move>{
     30,
     accuracy: null,
     shift: Shift(.defence, 1, own: true),
-    about: 'Holds on to the ground: raises its own defence.',
+    about: 'Holds on to the ground: raises its own defense.',
   ),
   'cinder': Move(
     'Cinder',
@@ -153,7 +153,7 @@ const moves = <String, Move>{
     40,
     accuracy: null,
     shift: Shift(.defence, 1, own: true),
-    about: 'Tucks itself in: raises its own defence.',
+    about: 'Tucks itself in: raises its own defense.',
   ),
   'brineJet': Move(
     'Brine Jet',

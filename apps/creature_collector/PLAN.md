@@ -14,6 +14,9 @@ larger". No added story.
 1. Bedroom: walk, look at things, set the clock. **Done.**
 2. Battles: the rules (**done**, `lib/src/battle`), then the battle screen.
    **Done**: four moves, health, every move shown, to the knockout.
+   The camera (`battle_camera.dart`) works out each shot for the monsters,
+   the place and the screen's boxes: both seen whole, never in a wall. A new
+   shot is a row in `Shot`.
 3. Downstairs, the phone, Mom's call. **Done.**
 4. Through the town to the lab.
 5. Picking a partner, who then follows you.

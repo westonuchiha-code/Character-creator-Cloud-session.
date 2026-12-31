@@ -74,6 +74,13 @@ class Solids {
     }
   }
 
+  /// Every triangle's nine numbers, from [at] on in [all].
+  void forEach(void Function(List<double> all, int at) each) {
+    for (var i = 0; i < _t.length; i += 9) {
+      each(_t, i);
+    }
+  }
+
   /// A box from ([x0], [y0], [z0]) to ([x1], [y1], [z1]).
   void box(double x0, double y0, double z0, double x1, double y1, double z1) {
     void quad(List<double> a, List<double> b, List<double> c, List<double> d) {
