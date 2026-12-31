@@ -138,7 +138,7 @@ extension Ps2Scarf on Ps2Model {
       double off,
     ) {
       const us = [-1.0, -0.5, 0.0, 0.5, 1.0];
-      const steps = 8;
+      final steps = long < 0.2 ? 6 : 8;
       final y1 = low + high * 0.3;
       final rows = <List<int>>[];
       final before = List<double?>.filled(us.length, null);
