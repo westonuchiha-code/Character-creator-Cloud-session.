@@ -81,6 +81,26 @@ class Solids {
     }
   }
 
+  /// An upright shape: [outline] round, from [bottom] to [top].
+  void prism(List<(double, double)> outline, double bottom, double top) {
+    for (var i = 0; i < outline.length; i++) {
+      final (ax, az) = outline[i];
+      final (bx, bz) = outline[(i + 1) % outline.length];
+      add(ax, bottom, az, bx, bottom, bz, bx, top, bz);
+      add(ax, bottom, az, bx, top, bz, ax, top, az);
+      if (i < 2) continue;
+      // (Lids, facing up and down.)
+      final (cx, cz) = outline[0];
+      final (dx, dz) = outline[i - 1];
+      final up = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx) < 0;
+      if (up) {
+        add(cx, top, cz, dx, top, dz, ax, top, az);
+      } else {
+        add(cx, top, cz, ax, top, az, dx, top, dz);
+      }
+    }
+  }
+
   /// A box from ([x0], [y0], [z0]) to ([x1], [y1], [z1]).
   void box(double x0, double y0, double z0, double x1, double y1, double z1) {
     void quad(List<double> a, List<double> b, List<double> c, List<double> d) {

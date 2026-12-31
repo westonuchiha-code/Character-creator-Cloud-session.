@@ -16,6 +16,8 @@ import 'walker.dart';
 const comesOut = {
   ('home_downstairs', 'home_bedroom'): 'start_1',
   ('town', 'home_downstairs'): 'start_1',
+  ('home_downstairs', 'town'): 'home_door_out',
+  ('lab_inside', 'town'): 'lab_door_out',
 };
 
 /// What the player asks for in one step: pushed to the right and to the
@@ -76,7 +78,8 @@ class World {
       y: s.y,
       z: s.z,
       facing: s.facing,
-      step: place.extras['outdoor'] == true
+      keepsOff: place.waters.isEmpty ? null : place.deep,
+      step: place.outdoor
           ? 0.3
           : place.climbs
           ? 0.22
@@ -88,6 +91,9 @@ class World {
     // The first time down, the phone rings.
     if (id == 'home_downstairs' && !story.momCalled) ringing = 0;
   }
+
+  /// Puts you in place [id] at its spot [at], as it is.
+  void goTo(String id, String at) => _stand(id, at);
 
   void say(List<String> pages, {void Function()? then}) =>
       box = Saying(pages, then: then);

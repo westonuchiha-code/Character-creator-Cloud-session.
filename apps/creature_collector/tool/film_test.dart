@@ -53,6 +53,22 @@ final scenes = <String, List<Do> Function()>{
     Read(),
     Rest(0.5),
   ],
+  // Out of the house and through the town to the lab.
+  'town': () => [
+    Go(-0.5, 3.6),
+    Rest(1),
+    Go(-25, 18.9),
+    Go(-25, 14.5),
+    Go(-12, 13, run: true),
+    Go(0, 14.6, run: true),
+    Go(13, 13.4, run: true),
+    Go(18.3, 13.2),
+    Go(22.3, 8.2),
+    Go(27, 2.2),
+    Go(28, -5),
+    Go(28, -8),
+    Rest(1),
+  ],
   // Round the downstairs.
   'downstairs': () => [
     Go(-1.5, 1),
@@ -116,6 +132,11 @@ void main() {
       );
     }
     if (scene != 'bedroom') view.world.story.clockSet = true;
+    if (scene == 'town') {
+      view.world
+        ..story.momCalled = true
+        ..goTo('home_downstairs', 'start_1');
+    }
     final seen = ui.Size(size.width, tall);
     s.shape(seen, () => Hud.battleBoxes(hud, seen, ratio));
     Directory(out).createSync(recursive: true);
@@ -124,10 +145,13 @@ void main() {
       for (final t in stills.split(','))
         if (t.isNotEmpty) (double.parse(t) * fps).round(),
     };
+    var most = 0;
     for (var f = 0; f < (from + length) * fps; f++) {
       if (player.done || (s.battle?.done ?? false)) {
         // ignore: avoid_print
-        print('done at ${(f / fps).toStringAsFixed(1)} s');
+        print(
+          'done, $most triangles at most, at ${(f / fps).toStringAsFixed(1)} s',
+        );
         break;
       }
       for (var k = 0; k < 3; k++) {
@@ -138,10 +162,11 @@ void main() {
         }
       }
       if (f < from * fps && !wanted.contains(f)) continue;
+      if (view.drawn > most) most = view.drawn;
       final bare = await renderer.renderImage(
         s.scene,
         s.camera,
-        worldOptions.copyWith(drawDistance: 200, fog: false),
+        worldOptions.copyWith(drawDistance: 200, fog: s.scene.fogNear < 100),
         width: w,
         height: (tall * ratio).round(),
       );

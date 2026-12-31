@@ -193,7 +193,7 @@ class PlayPageState extends State<PlayPage> {
                           rig: _StillRig(s.camera),
                           options: worldOptions.copyWith(
                             drawDistance: 200,
-                            fog: false,
+                            fog: s.scene.fogNear < 100,
                           ),
                           renderer: _gpu,
                           joystick: false,

@@ -57,18 +57,69 @@ class Spot {
 }
 
 class Place {
-  Place._(this.id, this.solids, this.things, this.spots, this.extras);
+  Place._(
+    this.id,
+    this.solids,
+    this.things,
+    this.spots,
+    this.waters,
+    this.extras,
+  );
 
   factory Place.read(String id, Uint8List bytes) {
     final glb = GlbFile.parse(bytes);
     final solids = Solids();
     final things = <Thing>[];
     final spots = <Spot>[];
+    final waters = <List<(double, double)>>[];
+    final outdoor = glb.extras['outdoor'] == true;
     void walk(int node, List<double>? box) {
       final name = glb.nameOf(node), e = glb.extrasOf(node);
       if (glb.hidden(node) || e['sky'] != null) return;
       // (A cut-away wall's stub stands where the wall does.)
       if (e['stub'] == true || name.endsWith('_shadow')) return;
+      if (e['litOf'] != null || e['edge'] != null || e['wires'] == true) {
+        return;
+      }
+      // A building's front door: the way in, and where one comes out.
+      if (outdoor && e['door'] != null) {
+        final (x, y, z) = glb.positionOf(node);
+        final m = glb.worldMatrices[node];
+        final id = name.endsWith('_door')
+            ? name.substring(0, name.length - 5)
+            : name;
+        final dx = m[8], dz = m[10], wide = (e['width']! as num) / 2;
+        spots
+          ..add(
+            Spot(
+              id,
+              x + dx * 0.3,
+              y,
+              z + dz * 0.3,
+              -dx,
+              -dz,
+              // (One that leads nowhere yet: to nothing.)
+              e['room'] as String?,
+            ),
+          )
+          ..add(Spot('${id}_out', x + dx * 1.1, y, z + dz * 1.1, dx, dz, null));
+        if (e['room'] == null) {
+          final across = wide * dz.abs() + 0.15, deep = wide * dx.abs() + 0.15;
+          things.add(
+            Thing(
+              id,
+              'door',
+              x - across,
+              z - deep,
+              x + across,
+              z + deep,
+              y,
+              y + 2,
+            ),
+          );
+        }
+        return;
+      }
       // (Doors stand open: their leaf is no hindrance.)
       if (e['door'] != null) return;
       if (e['mark'] is String) {
@@ -88,6 +139,90 @@ class Place {
         return;
       }
       final object = e['object'];
+      // Out of doors a thing says itself how much of it is solid.
+      if (outdoor) {
+        if (e['area'] != null) return;
+        if (e['water'] is Map) {
+          for (final (i, o) in (e['outline'] as List? ?? const []).indexed) {
+            // (One outline, or one for each stretch of it.)
+            if (o is! List || o.isEmpty) continue;
+            if (o.first is List) {
+              waters.add(_round(o));
+            } else {
+              if (i == 0) waters.add(_round(e['outline']! as List));
+              break;
+            }
+          }
+          return;
+        }
+        // Gates stand open.
+        if (e['states'] case final List<Object?> l when l.contains('open')) {
+          void whole(int n) {
+            glb.forEachTriangle(n, (_, ax, ay, az, bx, by, bz, cx, cy, cz) {
+              solids.add(ax, ay, az, bx, by, bz, cx, cy, cz);
+            });
+            glb.childrenOf(n).forEach(whole);
+          }
+
+          for (final c in glb.childrenOf(node)) {
+            final its = glb.extrasOf(c)['shownIn'] as List?;
+            if (its == null || its.contains('open')) whole(c);
+          }
+          return;
+        }
+        final own = e['solids'];
+        if (own is List || e['walkThrough'] == true) {
+          final m = glb.worldMatrices[node];
+          final box = [
+            for (var k = 0; k < 3; k++) double.infinity,
+            for (var k = 0; k < 3; k++) double.negativeInfinity,
+          ];
+          for (final s in (own as List? ?? const []).cast<Json>()) {
+            final low = (s['bottom']! as num) + m[13];
+            final high = (s['top']! as num) + m[13];
+            final round = [
+              for (final (x, z) in _round(s['outline']! as List))
+                (m[0] * x + m[8] * z + m[12], m[2] * x + m[10] * z + m[14]),
+            ];
+            solids.prism(round, low, high);
+            // (Only what is in reach is looked at.)
+            if (low > m[13] + 2.2) continue;
+            for (final (x, z) in round) {
+              box[0] = math.min(box[0], x);
+              box[1] = math.min(box[1], low);
+              box[2] = math.min(box[2], z);
+              box[3] = math.max(box[3], x);
+              box[4] = math.max(box[4], high);
+              box[5] = math.max(box[5], z);
+            }
+          }
+          if (object is String && box[0].isFinite) {
+            things.add(
+              Thing(
+                (e['id'] as String?) ?? name,
+                object,
+                box[0],
+                box[2],
+                box[3],
+                box[5],
+                box[1],
+                box[4],
+              ),
+            );
+          }
+          for (final c in glb.childrenOf(node)) {
+            if (glb.extrasOf(c)['door'] != null) walk(c, null);
+          }
+          return;
+        }
+        // (The woods round it: their trunks.)
+        if (e['lining'] != null) {
+          for (final c in glb.childrenOf(node)) {
+            if (glb.nameOf(c).endsWith('bark')) walk(c, null);
+          }
+          return;
+        }
+      }
       final own = object is String
           ? [
               for (var k = 0; k < 3; k++) double.infinity,
@@ -124,14 +259,41 @@ class Place {
     for (final n in glb.roots) {
       walk(n, null);
     }
-    return Place._(id, solids, things, spots, glb.extras);
+    return Place._(id, solids, things, spots, waters, glb.extras);
   }
+
+  static List<(double, double)> _round(List<Object?> l) => [
+    for (final p in l.cast<List<Object?>>())
+      ((p[0]! as num).toDouble(), (p[1]! as num).toDouble()),
+  ];
 
   final String id;
   final Solids solids;
   final List<Thing> things;
   final List<Spot> spots;
+
+  /// The outlines of its waters.
+  final List<List<(double, double)>> waters;
   final Json extras;
+
+  bool get outdoor => extras['outdoor'] == true;
+
+  /// Whether ground at ([x], [y], [z]) is under water too deep to wade.
+  bool deep(double x, double y, double z) {
+    if (y > -0.7) return false;
+    for (final round in waters) {
+      var inside = false;
+      for (var i = 0, k = round.length - 1; i < round.length; k = i++) {
+        final (ax, az) = round[i];
+        final (bx, bz) = round[k];
+        if ((az > z) != (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) {
+          inside = !inside;
+        }
+      }
+      if (inside) return true;
+    }
+    return false;
+  }
 
   /// The room's name, as other rooms' ways out give it.
   String get called => extras['room']! as String;

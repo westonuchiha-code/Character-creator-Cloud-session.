@@ -16,7 +16,7 @@ import 'shadow.dart';
 typedef ReadFile = Future<Uint8List> Function(String path);
 
 /// The places the game has now, by their files.
-const placeFiles = ['home_bedroom', 'home_downstairs', 'lab_inside'];
+const placeFiles = ['home_bedroom', 'home_downstairs', 'town', 'lab_inside'];
 
 class WorldView {
   WorldView._(this.world, this._rooms, this.you, this._effects);
@@ -26,7 +26,8 @@ class WorldView {
     for (final id in placeFiles) {
       final bytes = await file('$id.glb');
       places[id] = Place.read(id, bytes);
-      rooms[id] = await loadGltf(bytes, name: id);
+      final room = rooms[id] = await loadGltf(bytes, name: id);
+      if (places[id]!.outdoor) _open(room);
     }
     final you = await PersonView.load(await file('you.glb'));
     you.root.add(
@@ -45,6 +46,36 @@ class WorldView {
     return v;
   }
 
+  /// Lamps and windows: whether they are lit, and what shows it.
+  bool? _lit;
+  void _lights() {
+    if (!_shown!.outdoor) return;
+    final lit = world.clock.daylight < 0.6;
+    if (lit == _lit) return;
+    _lit = lit;
+    void walk(Node n) {
+      if (n.name.endsWith('_glow') || n.name.endsWith('_panes_lit')) {
+        n.visible = lit;
+      } else if (n.name.endsWith('_glow_off') || n.name.endsWith('_panes')) {
+        n.visible = !lit;
+      }
+      n.children.forEach(walk);
+    }
+
+    walk(_rooms[_shown!.id]!);
+  }
+
+  /// Every gate that can stands open.
+  static void _open(Node n) {
+    final open = n.children.where((c) => c.name.endsWith('_state_open'));
+    if (open.isNotEmpty) {
+      for (final c in n.children) {
+        if (c.name.contains('_state_')) c.visible = identical(c, open.first);
+      }
+    }
+    n.children.forEach(_open);
+  }
+
   final World world;
   final Map<String, Node> _rooms;
   final PersonView you;
@@ -55,7 +86,8 @@ class WorldView {
   Place? _shown;
 
   /// Looked at from the front and well above, as the old game does.
-  static const pitch = -44 * math.pi / 180;
+  /// Out of doors from lower and further off, so the town is seen.
+  double get pitch => ((_shown?.outdoor ?? false) ? -27 : -44) * math.pi / 180;
   double aspect = 1.15;
   Vector3? _at;
 
@@ -67,6 +99,8 @@ class WorldView {
       ..advance(dt, speed: p.speed, move: w.calling ? 'listenNod' : 'idle');
     _ring();
     _follow(dt);
+    _lights();
+    _seen();
     _effects.advance(dt, camera);
   }
 
@@ -101,11 +135,107 @@ class WorldView {
 
   Vector3? _still;
 
+  /// The town's own light: mist over it, thinning towards nobody knows what.
+  void _air(Place p) {
+    if (!p.outdoor) {
+      scene
+        ..sky = 0xFF07080A
+        ..skyHorizon = null
+        ..fogNear = 200
+        ..fogFar = 400;
+      return;
+    }
+    scene
+      ..sky = 0xFF8E9698
+      ..skyHorizon = 0xFFA2A9A8
+      ..fogColor = 0xFFA2A9A8
+      ..ambient = 0xFF6E767C
+      ..sunColor = 0xFF45463F
+      ..fogNear = 9
+      ..fogFar = 85;
+  }
+
+  /// Every piece of an outdoor place with the middle of what it takes up
+  /// and how far it reaches from there.
+  final _pieces = <String, List<_Piece>>{};
+
+  List<_Piece> _piecesOf(String id) => _pieces[id] ??= [
+    for (final top in _rooms[id]!.children)
+      for (final n in top.children)
+        if (n.visible)
+          if (n.name.startsWith('area_'))
+            // (In this mist neither hills nor clouds are seen.)
+            _Piece(n..visible = false, Vector3.zero(), Vector3.zero())
+          else
+            _reach(n, top.local),
+  ];
+
+  static _Piece _reach(Node n, Matrix4 parent) {
+    final low = Vector3.all(double.infinity);
+    final high = Vector3.all(double.negativeInfinity);
+    n.visit(parent, (n, world) {
+      final b = n.mesh?.bounds;
+      if (b == null || b.isEmpty) return;
+      for (var i = 0; i < 8; i++) {
+        final p = world.transformed3(
+          Vector3(
+            b[i & 1 == 0 ? 0 : 3],
+            b[i & 2 == 0 ? 1 : 4],
+            b[i & 4 == 0 ? 2 : 5],
+          ),
+        );
+        Vector3.min(low, p, low);
+        Vector3.max(high, p, high);
+      }
+    });
+    return _Piece(n, low, high);
+  }
+
+  /// Out of doors only what the camera can see is drawn.
+  void _seen() {
+    if (!_shown!.outdoor) return;
+    final up = math.tan(camera.fov * math.pi / 360), across = up * aspect;
+    final cy = math.cos(camera.yaw), sy = math.sin(camera.yaw);
+    final cp = math.cos(camera.pitch), sp = math.sin(camera.pitch);
+    final p = world.you;
+    final round = [
+      Vector3(p.x, p.y + 1.6, p.z),
+      Vector3(p.x, p.y + 0.4, p.z),
+      Vector3(p.x - 3, p.y + 1, p.z),
+      Vector3(p.x + 3, p.y + 1, p.z),
+    ];
+    for (final piece in _piecesOf(_shown!.id)) {
+      final reach = piece.reach;
+      if (reach == 0) continue;
+      final d = piece.middle - camera.position;
+      final x = d.x * cy - d.z * sy, back = d.x * sy + d.z * cy;
+      final y = d.y * cp + back * sp, far = d.y * sp - back * cp;
+      piece.node.visible =
+          far > -reach &&
+          far < scene.fogFar + reach &&
+          x.abs() < far * across + reach * math.sqrt(1 + across * across) &&
+          y.abs() < far * up + reach * math.sqrt(1 + up * up) &&
+          // Nor what stands between it and you, or right beside that.
+          !(piece.stands &&
+              round.any((to) => piece.crosses(camera.position, to)));
+    }
+  }
+
+  /// Triangles drawn just now.
+  int get drawn {
+    var n = 0;
+    scene.root.visit(Matrix4.identity(), (m, _) {
+      n += m.mesh?.triangleCount ?? 0;
+    });
+    return n;
+  }
+
   void _show(Place p) {
     if (_shown case final old?) scene.root.children.remove(_rooms[old.id]);
     final node = _rooms[p.id]!;
     scene.root.add(node);
     _shown = p;
+    _air(p);
     _at = null;
     if (p.extras['outdoor'] == true) return;
     // What stands between the camera and the room is cut away.
@@ -121,8 +251,8 @@ class WorldView {
     final indoors = about['outdoor'] != true;
     // As far off as shows most of the room, never so far that you are small.
     final half = math.tan(camera.fov * math.pi / 360);
-    var far = 8.0;
-    final eye = (indoors && !_shown!.climbs ? 0 : p.y) + 0.9;
+    var far = 12.0;
+    final eye = (indoors && !_shown!.climbs ? 0 : p.y) + (indoors ? 0.9 : 1.5);
     var to = Vector3(p.x, eye, p.z);
     if (indoors) {
       final wide = (about['width']! as num) + 0.3;
@@ -154,5 +284,35 @@ class WorldView {
     final d = world.clock.daylight;
     double mix(double night, double day) => night + (day - night) * d;
     return (mix(0.42, 1), mix(0.5, 1), mix(0.78, 1));
+  }
+}
+
+/// A piece of an outdoor place and the box it fills.
+class _Piece {
+  _Piece(this.node, this.low, this.high)
+    : middle = (low + high) * 0.5,
+      reach = (high - low).length / 2,
+      stands = node.name.startsWith(RegExp('building|obj|lining'));
+  final Node node;
+  final Vector3 low, high, middle;
+  final double reach;
+
+  /// It stands on the ground (and is not the ground).
+  final bool stands;
+
+  /// Whether the way from [a] to [b] goes through its box.
+  bool crosses(Vector3 a, Vector3 b) {
+    var from = 0.0, to = 1.0;
+    for (var k = 0; k < 3; k++) {
+      final d = b[k] - a[k];
+      if (d.abs() < 1e-9) {
+        if (a[k] < low[k] || a[k] > high[k]) return false;
+        continue;
+      }
+      final t = (low[k] - a[k]) / d, u = (high[k] - a[k]) / d;
+      from = math.max(from, math.min(t, u));
+      to = math.min(to, math.max(t, u));
+    }
+    return from < to;
   }
 }

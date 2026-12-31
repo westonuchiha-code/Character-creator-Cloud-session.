@@ -16,11 +16,15 @@ class Walker {
     this.step = 0.3,
     this.walks = 1.5,
     this.runs = 3.6,
+    this.keepsOff,
   }) {
     this.y = solids.floorBelow(x, z, y + 1)?.y ?? y;
   }
 
   final Solids solids;
+
+  /// Ground they will not step on (deep water).
+  final bool Function(double x, double y, double z)? keepsOff;
 
   /// What they step up on without a thought (indoors next to nothing:
   /// nobody walks over a games console).
@@ -59,6 +63,7 @@ class Walker {
       final floor = solids.floorBelow(px, pz, y + step);
       // (Nothing to stand on there: no further.)
       if (floor == null || floor.y < y - 1) break;
+      if (keepsOff?.call(px, floor.y, pz) ?? false) break;
       x = px;
       z = pz;
       y = floor.y;

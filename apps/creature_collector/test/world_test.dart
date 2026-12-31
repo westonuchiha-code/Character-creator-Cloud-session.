@@ -92,6 +92,35 @@ void main() {
     expect(w.place.id, 'home_bedroom');
   }, skip: haveExports ? false : noExports);
 
+  test('out of the house and through the town to the lab', () {
+    final w = World(places)
+      ..story.clockSet = true
+      ..story.momCalled = true
+      ..goTo('home_downstairs', 'start_1');
+    run(w, [Go(-0.5, 3.6), Rest(1)]);
+    expect(w.place.id, 'town');
+    // A locked door says so.
+    run(w, [Go(-25, 18.9), Go(-25, 14), Go(-30.8, 9), Go(-30.8, 4.6)]);
+    expect(w.before?.name, 'gamer_door');
+    // Not into the lake.
+    run(w, [Go(-8, 13, run: true), Go(18, 13.2, run: true)]);
+    for (var i = 0; i < 600; i++) {
+      w.advance(1 / 60, const Wish(x: 0.5, z: 0.85, run: true));
+    }
+    expect(w.you.y, greaterThan(-0.9));
+    w.goTo('town', 'home_door_out');
+    run(w, [
+      Go(-25, 18.9), Go(-25, 14), Go(0, 14.6, run: true), //
+      Go(18.3, 13.2, run: true), Go(22.3, 8.2), Go(27, 2.2), //
+      Go(28, -5), Go(28, -8), Rest(1),
+    ]);
+    expect(w.place.id, 'lab_inside');
+    // And out again, before the lab's door.
+    run(w, [Go(0, 4), Rest(1)]);
+    expect(w.place.id, 'town');
+    expect(w.you.x, closeTo(28, 0.2));
+  }, skip: haveExports ? false : noExports);
+
   test('you never speak', () {
     final all = [
       ...momsCall,

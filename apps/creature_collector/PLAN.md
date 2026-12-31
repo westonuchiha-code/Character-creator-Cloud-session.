@@ -21,7 +21,10 @@ speaks.
    the place and the screen's boxes: both seen whole, never in a wall. A new
    shot is a row in `Shot`.
 3. Downstairs, the phone, Mom's call. **Done.**
-4. Through the town to the lab.
+4. Through the town to the lab. **Walks from door to door**; by the hour the
+   light goes and the lamps and windows come on. Still to do: the two houses
+   south of the lane face away from the camera, and what keeps you from
+   leaving town.
 5. Picking a partner, who then follows you.
 6. The rival's fight. The end.
 
@@ -49,6 +52,13 @@ the gym, bag, shop, healing, storage, journal, saving.
   before the phone is answered.
 
 ## Stand-ins and wants
+- Town: the opening in your front fence is 2 m west of the path and the door.
+  `mark_start_0` and `mark_exit_0` stand 60 and 70 m off (measured from the
+  town's corner, not its middle), so they are not used. The light under the
+  glow flowers ends in a straight edge. The lab's fence is over 40% of the
+  town's triangles.
+- Out of doors only what the camera sees is drawn, and what stands between it
+  and you is left out (`WorldView._seen`).
 - No move holds a telephone to the ear, and no handset can be held: on the
   phone you stand and nod, seen from behind.
 - The rival's fight is fought in the lab, in the clear floor by the door.

@@ -49,6 +49,21 @@ const things = <String, Map<String, List<String>>>{
     'armchair': ['A good chair. It was the first thing you bought.'],
     'floor_lamp': ['A lamp.'],
   },
+  'town': {
+    'rival_door': ['The door is locked. Nobody is home.'],
+    'couple_door': ['The door is locked.'],
+    'gamer_door': ['The door is locked. Something is beeping inside.'],
+    'store_door': ['CLOSED. Back soon.'],
+    'avWell1': ['An old stone well. It is a long way down.'],
+    'vgNotice1': [
+      'The town notice board.',
+      '"The tall grass is off limits without a partner."',
+    ],
+    'vgSignpost1': ['North: the tall grass.', 'East: the laboratory.'],
+    'sfPostBox1': ['A mailbox. It is empty.'],
+    'bcRowboat1': ['A rowboat. It is tied up.'],
+    'sfBench1': ['A bench by the water.'],
+  },
 };
 
 /// These are more than looked at.
