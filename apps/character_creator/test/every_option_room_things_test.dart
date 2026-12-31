@@ -6,6 +6,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
+import 'every_option_common.dart' show glbHead;
 import 'every_option_rooms.dart';
 
 const _state = 'extras.logic: its state';
@@ -17,6 +18,14 @@ void main() {
     thingBases(),
     more: [for (final t in roomObjects) ?alone(t.id)],
     looks: {
+      // (Which objects Add shows; each says its own.)
+      'objectStyle': (
+        'picks which are listed; each node says its style',
+        // (The empty room it is first picked in has nothing to say it.)
+        (_) =>
+            '${glbHead(roomFiles(thingBases()[1].d.toJson())['.glb']!)['nodes']}'
+                .contains('style: cartoon'),
+      ),
       // (Which thing the rows below it are about.)
       'logic:pick': (
         'picks a thing; each is a node of its own',

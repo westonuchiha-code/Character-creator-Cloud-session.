@@ -60,6 +60,10 @@ enum RealStuff {
   cleanMetal('propSteel', 0.5, grain: 0.35, stain: 0.2),
   snow('stucco', 1.4, grain: 0.35, stain: 0.12),
 
+  /// Baked enamel (a stove, a fridge): smooth, a little yellowed, a chip
+  /// here and there.
+  enamel('stucco', 1.5, grain: 0.22, stain: 0.5, wear: 0.205),
+
   /// A drawn picture: kept, as clean print.
   picture('', 1),
 
@@ -374,6 +378,8 @@ RealStuff realStuffOf(String type, String? texture, int colour) {
   if (texture != null) {
     // (A colourway's repainted picture, `<id>@<colour>`, is as its own.)
     final id = texture.split('@').first;
+    // (A realistic thing says what it is made of.)
+    if (id.startsWith('rl_')) return _byTexture[id] ?? RealStuff.plastic;
     if (id == 'snow') return RealStuff.snow;
     if (id == 'worn' || id == 'ph_enamel') {
       return _wooden.any(on) ? RealStuff.paintedWood : RealStuff.paintedMetal;
@@ -445,6 +451,8 @@ int _leafColour(int c) {
 /// The colour a surface of [s] gets for the creator's colour [c], on an
 /// object of [type].
 int realColourOf(RealStuff s, int c, String type) {
+  // (A realistic thing's colours are real ones already.)
+  if (roomObjectType(type)?.isRealistic ?? false) return c;
   final t = type.toLowerCase();
   final warning =
       t.contains('barri') ||
@@ -495,6 +503,8 @@ int realColourOf(RealStuff s, int c, String type) {
     _ => naturalColour(c, strong: warning),
   };
 }
+
+final _byTexture = {for (final s in RealStuff.values) s.texture: s};
 
 /// Whether [a] is [b] in more or less light: one paint.
 bool _sameColour(int a, int b) {
@@ -619,6 +629,15 @@ RoomTexture? realisticTexture(String id) {
   if (from == null) return null;
   final own = id.substring(3).split('@').first;
   final cut = from.clear;
+  // (Drawn for a realistic thing: as it is.)
+  if (own.startsWith('re_')) {
+    return _made[id] = RoomTexture.printed(
+      id,
+      from.w,
+      from.h,
+      () => (from.pixels, cut),
+    );
+  }
   if (posterPrint(own) case final draw?) {
     final k = drawnTimes(from.w, from.h);
     final w = from.w * k, h = from.h * k;

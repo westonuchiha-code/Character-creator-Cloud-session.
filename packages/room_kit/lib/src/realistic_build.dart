@@ -20,9 +20,6 @@ const _roundFrom = 0.009, _roundMost = 0.05, _roundSide = 0.7;
 /// all over, by the way their faces turn.
 const _softThings = {'wcSacks'};
 
-/// Faces meeting flatter than this are one round surface.
-final _creaseCos = math.cos(50 * math.pi / 180);
-
 /// How far something keeps the light off a corner (metres), on things
 /// and on the room itself.
 const _thingReach = 0.8, _shellReach = 1.1;
@@ -200,6 +197,8 @@ Vector3 _turned(Matrix4 at, Vector3 n) =>
 RoomPart _realisticThing(RoomPart p, String type) {
   final tris = <_ShadeTri>[];
   final bends = <_Side, Vector3>{};
+  // (A realistic thing is as round as it was made.)
+  final made = roomObjectType(type)?.isRealistic ?? false;
   void gather(RoomPart q, Matrix4 up, {required bool shown}) {
     // (What a game turns, a clock's hand, leaves no shade behind it:
     // [Movable.rest].)
@@ -218,9 +217,11 @@ RoomPart _realisticThing(RoomPart p, String type) {
             q.material != 'glass' &&
             q.material != 'clear') {
       if (seen) _addTris(tris, mesh, at);
-      _softThings.contains(type)
-          ? _addSoftBends(bends, mesh, at)
-          : _addBends(bends, mesh, at);
+      if (_softThings.contains(type)) {
+        _addSoftBends(bends, mesh, at);
+      } else if (!made) {
+        _addBends(bends, mesh, at);
+      }
     }
     for (final c in q.children) {
       gather(c, at, shown: seen);
@@ -303,7 +304,7 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
     (byStuff[s] ??= []).add(t);
   }
   if (byStuff.isEmpty) return _as(p);
-  final normals = _roundNormals(mesh);
+  final normals = roundNormals(mesh);
   final parts = <RoomPart>[];
   final order = byStuff.keys.toList()
     ..sort((a, b) => byStuff[b]!.length.compareTo(byStuff[a]!.length));
@@ -336,67 +337,6 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
   }
   parts.first.children.addAll(parts.skip(1));
   return parts.first;
-}
-
-/// Each triangle corner's normal: smooth across faces that meet flatter
-/// than [_creaseCos], sharp elsewhere.
-Float32List _roundNormals(Mesh m) {
-  final ix = m.indices, n = ix.length;
-  final face = Float32List(n), area = Float32List(n);
-  final at = <(int, int, int), List<int>>{};
-  for (var t = 0; t < n; t += 3) {
-    final a = _v3(m.positions, ix[t]);
-    var f = (_v3(m.positions, ix[t + 1]) - a).cross(
-      _v3(m.positions, ix[t + 2]) - a,
-    );
-    // (Facing as its own corners say, whichever way round it is.)
-    final own =
-        _v3(m.normals, ix[t]) +
-        _v3(m.normals, ix[t + 1]) +
-        _v3(m.normals, ix[t + 2]);
-    f = f.length2 < 1e-16 ? own * 1e-9 : (f.dot(own) < 0 ? -f : f);
-    area.fillRange(t, t + 3, f.length);
-    if (f.length2 > 0) f.normalize();
-    face.setRange(t, t + 3, f.storage);
-    for (var k = 0; k < 3; k++) {
-      final p = ix[t + k] * 3;
-      (at[(
-                (m.positions[p] * 5000).round(),
-                (m.positions[p + 1] * 5000).round(),
-                (m.positions[p + 2] * 5000).round(),
-              )] ??=
-              [])
-          .add(t + k);
-    }
-  }
-  final out = Float32List(n * 3);
-  for (final corners in at.values) {
-    for (final c in corners) {
-      final f = c ~/ 3 * 3;
-      var x = 0.0, y = 0.0, z = 0.0;
-      for (final o in corners) {
-        final g = o ~/ 3 * 3;
-        if (face[f] * face[g] +
-                face[f + 1] * face[g + 1] +
-                face[f + 2] * face[g + 2] <
-            _creaseCos) {
-          continue;
-        }
-        // (A big face counts for more: a block's bevel bends, its flat
-        // sides stay flat.)
-        final w = area[g];
-        x += face[g] * w;
-        y += face[g + 1] * w;
-        z += face[g + 2] * w;
-      }
-      final l = math.sqrt(x * x + y * y + z * z);
-      final k = l < 1e-15 ? 0.0 : 1 / l;
-      out[c * 3] = l < 1e-15 ? 0 : x * k;
-      out[c * 3 + 1] = l < 1e-15 ? 1 : y * k;
-      out[c * 3 + 2] = l < 1e-15 ? 0 : z * k;
-    }
-  }
-  return out;
 }
 
 /// What a thing's parts are shaded and rounded by: what is in their
@@ -533,7 +473,7 @@ void _addBends(Map<_Side, Vector3> out, Mesh m, Matrix4 at) {
 /// As [_addBends], for a soft thing ([_softThings]): every side goes out
 /// on the curve that the normals of its two ends make.
 void _addSoftBends(Map<_Side, Vector3> out, Mesh m, Matrix4 at) {
-  final normals = _roundNormals(m);
+  final normals = roundNormals(m);
   for (var t = 0; t < m.indices.length; t += 3) {
     for (var k = 0; k < 3; k++) {
       final l = (k + 1) % 3;

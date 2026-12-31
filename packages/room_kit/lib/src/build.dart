@@ -49,6 +49,7 @@ import 'region.dart';
 import 'rail_export.dart' show railGameData;
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
+import 'round_normals.dart';
 import 'road_lead.dart' show joinRuns;
 import 'room_cars.dart';
 import 'room_items.dart';
@@ -3127,6 +3128,8 @@ RoomPart _object(
       'object': o.type,
       'id': o.id,
       'label': t.label,
+      // (Which style it is drawn in, and the other style's one of it.)
+      ...objectStyleJson(t),
       'cell': [o.x, o.z],
       'footprint': [
         ...() {

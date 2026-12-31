@@ -324,6 +324,9 @@ void main() {
             vintageObjects.length -
             homeObjects.length -
             officeObjects.length -
+            realHomeObjects.length -
+            realLabObjects.length -
+            realStoreObjects.length -
             townObjects.length -
             decalObjects.length -
             logicObjects.length -
