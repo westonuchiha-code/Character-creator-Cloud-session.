@@ -26,14 +26,23 @@ Map<String, Matrix4> clipWorld(MonsterModel m, MonsterClip c, int i) {
     final r = c.rotations[j.name]!;
     final q = Quaternion(r[i * 4], r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]);
     final up = j.parent;
+    final moved = c.places[j.name];
     final pos = up == null
         ? Vector3(
             c.rootPlace[i * 3],
             c.rootPlace[i * 3 + 1],
             c.rootPlace[i * 3 + 2],
           )
+        : moved != null
+        ? Vector3(moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2])
         : j.bind - bind[up]!;
-    final local = Matrix4.compose(pos, q, Vector3.all(1));
+    final by = c.scales[j.name];
+    final k = i * 3;
+    final local = Matrix4.compose(
+      pos,
+      q,
+      by == null ? Vector3.all(1) : Vector3(by[k], by[k + 1], by[k + 2]),
+    );
     out[j.name] = up == null ? local : out[up]! * local;
   }
   return out;
@@ -48,6 +57,9 @@ Iterable<Vector3> vertices(
   bool skinnedOnly = false,
 }) sync* {
   for (final p in m.pieces) {
+    // (Not an element's flames: their feet stand inside the body, and
+    // each move sizes them; element_test.dart checks them.)
+    if (p.glow) continue;
     final pos = p.mesh.positions;
     final skin = p.skin;
     if (skin == null) {
@@ -161,6 +173,7 @@ final catPet = Pet(
     'cobby': 0.25,
     'large': 0.34,
     'kitten': 0.15,
+    'bigCat': 1.1,
   },
   catMoves,
   catGait,

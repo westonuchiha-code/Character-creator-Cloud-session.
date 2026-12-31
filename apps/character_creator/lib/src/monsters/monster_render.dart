@@ -665,13 +665,15 @@ class MonsterThumbs {
       final scene = Scene(sky: 0x00000000, fogNear: 200, fogFar: 400)
         ..root.add(m.root);
       final shot = monsterShots(model)[j.view] ?? monsterShots(model)['full']!;
+      final cam = shot.camera();
+      m.faceEffects(cam);
       final rec = ui.PictureRecorder();
       final canvas = ui.Canvas(rec);
       _renderer.paint(
         canvas,
         const ui.Size(size + 0.0, size + 0.0),
         scene,
-        shot.camera(),
+        cam,
         j.look.render.copyWith(
           fog: false,
           lowRes: GraphicsSafety.thumbLowRes(j.look, 120),

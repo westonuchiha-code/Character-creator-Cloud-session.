@@ -157,6 +157,7 @@ const _legKinds = <String, _LegKind>{
   'lanky': _LegKind(0.5, 0.5, 0.055, 0.26, 0.07, 0.13),
   'stompers': _LegKind(0.26, 0.26, 0.13, 0.44, 0.17, 0.28),
   'roots': _LegKind(0.36, 0.5, 0.11, 0.13, 0.16, 0.1),
+  'spider': _LegKind(0.52, 0.72, 0.062, 0.16, 0.14, 0.08),
 };
 
 class _ArmKind {
@@ -170,6 +171,8 @@ const _armKinds = <String, _ArmKind>{
   'mitts': _ArmKind(0.27, 0.25, 0.07, 0.2),
   'twigs': _ArmKind(0.34, 0.38, 0.05, 0.085),
   'caps': _ArmKind(0.28, 0.28, 0.05, 0.15),
+  'bramble': _ArmKind(0.34, 0.42, 0.115, 0.15),
+  'heavy': _ArmKind(0.4, 0.44, 0.085, 0.16),
 };
 
 /// A stem's outline for a mushroom one unit big: (how far up it, its
@@ -203,39 +206,43 @@ double _capRadius(String kind) => switch (kind) {
   'morel' => 0.55,
   'puffball' => 0.78,
   'shaggy' => 0.9,
+  'torn' => 1.12,
+  'witch' => 1.1,
   _ => 1.0,
 };
 
 /// A cap's top from the apex to the rim and its underside from the lip
 /// inward, in cap radii, the stem's top at height 0: the mushroom
 /// maker's, and two of this kind's own (a ball, a shaggy mop).
-(List<(double, double)>, List<(double, double)>) _capOutline(String kind) =>
-    switch (kind) {
-      'puffball' => (
-        const [
-          (0, 1.56),
-          (.42, 1.47),
-          (.78, 1.22),
-          (.98, .86),
-          (.96, .48),
-          (.76, .16),
-          (.5, .0),
-        ],
-        const [(.44, -.03)],
-      ),
-      'shaggy' => (
-        const [
-          (0, .78),
-          (.35, .72),
-          (.66, .54),
-          (.9, .26),
-          (1, -.04),
-          (.97, -.3),
-        ],
-        const [(.86, -.34), (.5, -.14)],
-      ),
-      _ => mushCapOutline(kind),
-    };
+(List<(double, double)>, List<(double, double)>) _capOutline(
+  String kind,
+) => switch (kind) {
+  'puffball' => (
+    const [
+      (0, 1.56),
+      (.42, 1.47),
+      (.78, 1.22),
+      (.98, .86),
+      (.96, .48),
+      (.76, .16),
+      (.5, .0),
+    ],
+    const [(.44, -.03)],
+  ),
+  'shaggy' => (
+    const [(0, .78), (.35, .72), (.66, .54), (.9, .26), (1, -.04), (.97, -.3)],
+    const [(.86, -.34), (.5, -.14)],
+  ),
+  'torn' => (
+    const [(0, .66), (.28, .61), (.58, .47), (.84, .24), (1, -.02)],
+    const [(.92, -.03), (.52, .1)],
+  ),
+  'witch' => (
+    const [(0, 1.36), (.14, 1.2), (.27, .88), (.42, .5), (.6, .22), (1, .02)],
+    const [(.93, -.04), (.45, .06)],
+  ),
+  _ => mushCapOutline(kind),
+};
 
 /// Everything about one walking mushroom, in metres, at rest.
 class MushroomSpec {
@@ -253,6 +260,8 @@ class MushroomSpec {
     ring = p('ring');
     drips = p('drips');
     topper = p('topper');
+    thorns = p('thorns');
+    growth = p('growth');
     glow = p('glow') == 'on';
     legCount = int.parse(p('legCount'));
     colors = {for (final c in t.channels) c.id: c.valueIn(design)};
@@ -264,7 +273,7 @@ class MushroomSpec {
 
   final MonsterDesign design;
   late final String cap, pattern, under, stem, legKind, armKind, eyeKind;
-  late final String mouth, ring, drips, topper;
+  late final String mouth, ring, drips, topper, thorns, growth;
   late final bool glow;
   late final int legCount;
   late final Map<String, int> colors;
@@ -307,6 +316,9 @@ class MushroomSpec {
   double? yCup;
 
   bool get hasArms => armKind != 'none';
+
+  /// Whether its knees stand up over its hips and its feet far out.
+  bool get crawls => legKind == 'roots' || legKind == 'spider';
 
   /// The stem's radius at height [y] (its foot's below it, its top's
   /// above).
@@ -376,6 +388,9 @@ class MushroomSpec {
   int capSides = 12;
   int get capWaves => cap == 'wavy' ? 4 : 0;
 
+  /// How far a torn rim's longest strip hangs, in cap radii.
+  static const tornHang = 0.22;
+
   Vector3 get capJoint => Vector3(0, yTop, 0);
 
   Vector3 _tip(Vector3 p) {
@@ -393,7 +408,26 @@ class MushroomSpec {
       yy += 0.13 * capR * w * t * t * t;
       rr *= 1 + 0.05 * w * t * t;
     }
-    return _tip(mushAt(rr, a, yy)) + capJoint;
+    if (cap == 'torn') {
+      // Strips between tears: every other corner hangs, some far, some
+      // not; a tear runs up between.
+      final x = (a / (2 * math.pi) * capSides + capSides / 2) % 2;
+      final hang = 1 - (x - 1).abs();
+      final far = 0.62 + 0.38 * math.sin(3 * a + 0.9);
+      final e = math.min(t, r / capTop.last.$1);
+      final k = e * e * e;
+      yy -= tornHang * capR * hang * far * k;
+      rr *= 1 - 0.17 * (1 - hang) * k * e;
+    }
+    final at = mushAt(rr, a, yy);
+    if (cap == 'witch' && t < 0.6) {
+      // Its point leans back and to one side, and hooks over at the end.
+      final k = 1 - t / 0.6;
+      at.z -= 0.34 * capR * k * k;
+      at.x += 0.2 * capR * k * k * k;
+      at.y -= 0.16 * capR * k * k * k * k;
+    }
+    return _tip(at) + capJoint;
   }
 
   /// The top's surface [t] along it (0 the apex, 1 the rim), angle [a].
@@ -444,6 +478,7 @@ class MushroomSpec {
   double _eyeReach(double eyeR, double rs) {
     if (eyeR <= 0) return 0;
     if (eyeKind == 'cyclops') return math.max(rs, rs + 0.5 * eyeR);
+    if (eyeKind == 'cluster') return rs + eyeR;
     final apart = eyeR * (eyeKind == 'beady' ? 1.9 : 1.1);
     final z = math.max(0.35 * rs, rs - 0.5 * eyeR) + 0.8 * eyeR;
     return math.sqrt((apart + eyeR) * (apart + eyeR) + z * z);
@@ -543,7 +578,7 @@ class MushroomSpec {
           _ => 0.7,
         };
     final lk = _legKinds[legKind]!;
-    final roots = legKind == 'roots';
+    final roots = crawls;
     final l1 = lk.l1 * legLen * u, l2 = lk.l2 * legLen * u;
     final footH = lk.footH * thick * u;
     final hipY = footH + (roots ? 0.42 : 0.9) * (l1 + l2);
@@ -589,7 +624,7 @@ class MushroomSpec {
       for (final (r, y) in lip) (r * capR, y * capR * tallCap),
       (topR * 0.94, lip.last.$2 * capR * tallCap * 0.4),
     ];
-    capSides = cap == 'wavy' ? 16 : 12;
+    capSides = cap == 'wavy' || cap == 'torn' ? 16 : 12;
     var total = 0.0;
     final at = <double>[0];
     for (var i = 1; i < capTop.length; i++) {
@@ -609,14 +644,23 @@ class MushroomSpec {
       'beady' => math.max(0.16 * rFace, 0.065 * u) * eyeK,
       'cyclops' => math.max(0.6 * rFace, 0.2 * u) * eyeK,
       'cap' || 'none' => 0.0,
+      'cluster' => math.max(0.27 * rFace, 0.085 * u) * eyeK,
       _ => math.max(0.4 * rFace, 0.16 * u) * eyeK,
     };
     // (Big eyes sit higher, clear of the mouth; the neck grows for them.)
     if (eyeR > 0 && mouth != 'none') {
-      final lip = 0.2 * math.max(stemAt((yMouth - y0) / hs), 0.15 * u);
+      final lip =
+          switch (mouth) {
+            'maw' => 0.26,
+            'scream' => 0.58,
+            _ => 0.2,
+          } *
+          math.max(stemAt((yMouth - y0) / hs), 0.15 * u);
       yEye = math.max(yEye, yMouth + lip + eyeR);
     }
-    final faceTop = eyeR > 0 ? yEye + eyeR : yMouth + 0.1 * hs;
+    final faceTop = eyeR > 0
+        ? yEye + (eyeKind == 'cluster' ? 2.3 : 1) * eyeR
+        : yMouth + 0.1 * hs;
 
     // How low the cap comes: its rim (lower still where it is tipped),
     // and its underside near the stem.
@@ -627,6 +671,7 @@ class MushroomSpec {
       }
     }
     if (capWaves > 0) rimY -= 0.13 * capR;
+    if (cap == 'torn') rimY -= tornHang * capR;
     double underAt(double r) {
       final pts = [capTop.last, ...capUnder];
       for (var i = 0; i + 1 < pts.length; i++) {
@@ -665,7 +710,11 @@ class MushroomSpec {
     }
     yTop = topY;
     yCollar = ring == 'collar' ? yTop - collarGap : null;
-    ySkirt = ring == 'skirt' ? up(0.3) : null;
+    ySkirt = switch (ring) {
+      'skirt' => up(0.3),
+      'petals' => up(0.36),
+      _ => null,
+    };
     skirtLength = 0.22 * (1 - low) * hs;
     stemRings = [
       for (final (h, _) in outline) (y0 + h * hs, stemAt(h)),
@@ -715,7 +764,23 @@ class MushroomSpec {
     } else if (eyeR > 0) {
       final rs = stemR(yEye) * 0.97;
       final apart = eyeR * (eyeKind == 'beady' ? 1.9 : 1.1);
-      if (eyeKind == 'cyclops') {
+      if (eyeKind == 'cluster') {
+        // Five, none level with another, crowding up under the cap.
+        for (final (x, y, k) in const [
+          (1.15, 0.0, 1.0),
+          (-1.05, 0.16, 0.9),
+          (0.12, 1.45, 0.78),
+          (2.3, 1.15, 0.6),
+          (-2.1, 1.5, 0.66),
+        ]) {
+          final h = yEye + y * eyeR;
+          final r = stemR(h) * 0.97;
+          final a = math.asin((x * eyeR / r).clamp(-0.96, 0.96));
+          // (None too small to read.)
+          final size = math.max(eyeR * k, 0.04 * u);
+          list.add(MushEye(mushAt(r, a, h), stemNormal(h, a), size));
+        }
+      } else if (eyeKind == 'cyclops') {
         final big = eyeR > 0.85 * rs;
         list.add(
           MushEye(
@@ -777,7 +842,7 @@ class MushroomSpec {
             : 25.0;
         final toe = roots ? radial : mushAt(1, side * yaw * _deg, 0);
         final spread = roots
-            ? 0.5
+            ? (legKind == 'spider' ? 0.62 : 0.5)
             : legCount == 2
             ? 0.1
             : 0.2;
@@ -824,6 +889,8 @@ class MushroomSpec {
               u *
               switch (armKind) {
                 'twigs' => 2.8,
+                'bramble' => 3.4,
+                'heavy' => 3.1,
                 'mitts' => 1.95,
                 _ => 1.5,
               },

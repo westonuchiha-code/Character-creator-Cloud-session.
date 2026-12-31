@@ -7,6 +7,7 @@
 library;
 
 import '../design.dart';
+import '../elements.dart';
 import '../registry.dart';
 import 'moves.dart';
 
@@ -23,6 +24,7 @@ final mushroomType = MonsterType(
     MonsterArea('arms', 'Arms', 'arms'),
     MonsterArea('face', 'Face', 'face'),
     MonsterArea('extras', 'Extras', 'full'),
+    elementArea,
     MonsterArea('colours', 'Colours', 'full'),
   ],
   slots: const [
@@ -37,6 +39,8 @@ final mushroomType = MonsterType(
       MonsterOption('morel', 'Honeycomb head'),
       MonsterOption('puffball', 'Puffball'),
       MonsterOption('shaggy', 'Shaggy mop'),
+      MonsterOption('torn', 'Torn, hanging rim'),
+      MonsterOption('witch', 'Crooked point, wide brim'),
     ], area: 'cap'),
     MonsterSlot('pattern', 'Pattern', [
       MonsterOption('plain', 'Plain'),
@@ -73,6 +77,7 @@ final mushroomType = MonsterType(
       MonsterOption('lanky', 'Long and lanky'),
       MonsterOption('stompers', 'Stompers'),
       MonsterOption('roots', 'Roots'),
+      MonsterOption('spider', 'Long, spidery'),
     ], area: 'legs'),
     MonsterSlot('arms', 'Arms', [
       MonsterOption('none', 'None'),
@@ -81,6 +86,8 @@ final mushroomType = MonsterType(
       MonsterOption('mitts', 'Big fists'),
       MonsterOption('twigs', 'Twig claws'),
       MonsterOption('caps', 'Little caps'),
+      MonsterOption('bramble', 'Thorny claws'),
+      MonsterOption('heavy', 'Long and heavy, clawed hands'),
     ], area: 'arms'),
     MonsterSlot('eyes', 'Eyes', [
       MonsterOption('round', 'Round'),
@@ -89,6 +96,8 @@ final mushroomType = MonsterType(
       MonsterOption('sleepy', 'Sleepy'),
       MonsterOption('cyclops', 'One big eye'),
       MonsterOption('cap', 'An eye on the cap'),
+      MonsterOption('hollow', 'Sunken, burning'),
+      MonsterOption('cluster', 'Five sunken eyes'),
       MonsterOption('none', 'None'),
     ], area: 'face'),
     MonsterSlot('mouth', 'Mouth', [
@@ -97,6 +106,8 @@ final mushroomType = MonsterType(
       MonsterOption('fangs', 'Jagged grin'),
       MonsterOption('gape', 'Gaping'),
       MonsterOption('stitch', 'Stitched'),
+      MonsterOption('maw', 'Torn open, full of teeth'),
+      MonsterOption('scream', 'Screaming, fanged'),
       MonsterOption('none', 'None'),
     ], area: 'face'),
     MonsterSlot('ring', 'Ring', [
@@ -104,6 +115,7 @@ final mushroomType = MonsterType(
       MonsterOption('collar', 'Collar under the cap'),
       MonsterOption('skirt', 'Skirt'),
       MonsterOption('veil', 'Net veil'),
+      MonsterOption('petals', 'Ruff of petals'),
     ], area: 'extras'),
     MonsterSlot('drips', 'Drips', [
       MonsterOption('none', 'None'),
@@ -115,11 +127,26 @@ final mushroomType = MonsterType(
       MonsterOption('sprouts', 'Baby mushrooms'),
       MonsterOption('spikes', 'Spiky tufts'),
       MonsterOption('warts', 'Warts'),
+      MonsterOption('thorns', 'Crown of thorns'),
+      MonsterOption('boils', 'Swollen boils'),
+      MonsterOption('eyes', 'Eyes all over'),
+    ], area: 'extras'),
+    MonsterSlot('thorns', 'Thorns', [
+      MonsterOption('none', 'None'),
+      MonsterOption('stem', 'Round the stem'),
+      MonsterOption('all', 'Stem, arms and legs'),
+    ], area: 'extras'),
+    MonsterSlot('growth', 'Growing on it', [
+      MonsterOption('none', 'Nothing'),
+      MonsterOption('feelers', 'Beard of feelers'),
+      MonsterOption('shelves', 'Shelf mushrooms'),
+      MonsterOption('branch', 'A branch through the cap'),
     ], area: 'extras'),
     MonsterSlot('glow', 'Glow', [
       MonsterOption('off', 'Off'),
       MonsterOption('on', 'Glowing'),
     ], area: 'extras'),
+    ...poisonSlots,
   ],
   sliders: const [
     MonsterSlider(
@@ -203,6 +230,7 @@ final mushroomType = MonsterType(
       start: 1.0,
       area: 'face',
     ),
+    ...poisonSliders,
   ],
   channels: const [
     MonsterChannel('cap', 'Cap', 0xFFD23A2E, [
@@ -246,6 +274,7 @@ final mushroomType = MonsterType(
       0xFFFFE36E, 0xFFA8E61D, 0xFF19D3F0, 0xFFFF3EA5, 0xFF8A4BFF, //
       0xFF5FE07A, 0xFFFF8A1F, 0xFFF4EFE2, 0xFF3460F4, 0xFFE83030,
     ], area: 'colours'),
+    ...poisonChannels,
   ],
   colorways: _colorways,
   start: mushroomStart,
@@ -264,8 +293,10 @@ MonsterColorway _way(
   int eyes,
   int drip,
   int veil,
-  int glow,
-) => MonsterColorway(label, {
+  int glow, [
+  int? elementGlow,
+  int? elementHot,
+]) => MonsterColorway(label, {
   'cap': cap,
   'pattern': pattern,
   'under': under,
@@ -276,6 +307,9 @@ MonsterColorway _way(
   'drip': drip,
   'veil': veil,
   'glow': glow,
+  // (An element glows as the rest of it does.)
+  'elementGlow': elementGlow ?? glow,
+  'elementHot': elementHot ?? poisonHot,
 });
 
 /// Ready-made colours: bold pairings; 'Toadstool' is the one close to
@@ -540,6 +574,19 @@ final _colorways = <MonsterColorway>[
     0xFFFF3EA5,
     0xFFE0D0FF,
     0xFFC7A0F0,
+  ),
+  _way(
+    'Widow Garden',
+    0xFF8E2C54,
+    0xFFD8D090,
+    0xFF4A2A44,
+    0xFFC4B490,
+    0xFF66704A,
+    0xFF382A34,
+    0xFFE8F040,
+    0xFF7CA82A,
+    0xFFB8A888,
+    poisonGlow,
   ),
 ];
 
@@ -861,5 +908,126 @@ final mushroomPresets = <MonsterDesign>[
       'glow': 'on',
     },
     {'size': 1.2, 'legLength': 1.3, 'legThickness': 0.8},
+  ),
+  _preset(
+    'Crooked Witch',
+    'Grape Soda',
+    {
+      'cap': 'witch',
+      'pattern': 'frosted',
+      'stem': 'tubby',
+      'legs': 'stubby',
+      'arms': 'nubs',
+      'eyes': 'none',
+      'mouth': 'frown',
+      'ring': 'petals',
+      'topper': 'eyes',
+    },
+    {'size': 0.7, 'capHeight': 1.1},
+  ),
+  _preset(
+    'Howling Crawler',
+    'Old Penny',
+    {
+      'cap': 'cone',
+      'pattern': 'fade',
+      'stem': 'bulb',
+      'legCount': '4',
+      'legs': 'spider',
+      'arms': 'none',
+      'eyes': 'hollow',
+      'mouth': 'scream',
+      'topper': 'spikes',
+      'growth': 'shelves',
+    },
+    {'size': 1.3, 'capSize': 0.85, 'capHeight': 0.8, 'legLength': 1.2},
+  ),
+  _preset(
+    'Grave Walker',
+    'Midnight Ink',
+    {
+      'cap': 'convex',
+      'pattern': 'speckled',
+      'stem': 'stout',
+      'legs': 'lanky',
+      'arms': 'heavy',
+      'eyes': 'round',
+      'mouth': 'fangs',
+      'topper': 'warts',
+      'growth': 'feelers',
+    },
+    {'size': 2.2, 'armLength': 1.2, 'legThickness': 1.6, 'stemHeight': 1.1},
+  ),
+  _preset(
+    'Twig Wanderer',
+    'Chanterelle',
+    {
+      'cap': 'flat',
+      'pattern': 'zones',
+      'stem': 'stout',
+      'legs': 'stubby',
+      'arms': 'noodle',
+      'eyes': 'sleepy',
+      'mouth': 'smile',
+      'growth': 'branch',
+    },
+    {'size': 0.6},
+  ),
+  // One creature, small and grown: its mouth is sewn shut, and then it
+  // is not.
+  _preset(
+    'Poison Mushroom',
+    'Widow Garden',
+    {
+      'cap': 'torn',
+      'pattern': 'scales',
+      'stem': 'bulb',
+      'legCount': '4',
+      'legs': 'roots',
+      'arms': 'twigs',
+      'eyes': 'hollow',
+      'mouth': 'stitch',
+      'topper': 'boils',
+      'elementSkin': 'poisonVeins',
+      'elementParts': 'poisonVines',
+      'elementEffect': 'poisonSpores',
+    },
+    {
+      'size': 0.55,
+      'legLength': 0.7,
+      'capSize': 1.05,
+      'capTilt': 0.07,
+      'eyeSize': 1.25,
+    },
+  ),
+  _preset(
+    'Thorny Giant',
+    'Widow Garden',
+    {
+      'cap': 'torn',
+      'pattern': 'scales',
+      'stem': 'tubby',
+      'legCount': '4',
+      'legs': 'roots',
+      'arms': 'bramble',
+      'eyes': 'cluster',
+      'mouth': 'maw',
+      'topper': 'thorns',
+      'thorns': 'all',
+      'elementSkin': 'poisonVeins',
+      'elementParts': 'poisonAll',
+      'elementEffect': 'poisonBoth',
+    },
+    {
+      'size': 2.8,
+      'stemHeight': 1.1,
+      'stemWidth': 1.45,
+      'capSize': 1.35,
+      'capTilt': 0.08,
+      'legLength': 1.05,
+      'legThickness': 1.6,
+      'armLength': 1.6,
+      'eyeSize': 1.35,
+    },
   ),
 ];

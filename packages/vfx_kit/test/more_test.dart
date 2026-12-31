@@ -61,6 +61,7 @@ void main() {
       'Magic sizes',
       'Weather',
       'Guns',
+      'On a creature',
     ]);
     expect(gunEffects.map((e) => e.name), [
       'gun_flash_ball',

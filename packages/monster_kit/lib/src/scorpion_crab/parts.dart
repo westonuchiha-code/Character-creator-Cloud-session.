@@ -5,6 +5,7 @@
 library;
 
 import '../design.dart';
+import '../elements.dart';
 import '../registry.dart';
 import 'moves.dart';
 
@@ -20,6 +21,7 @@ final scorpionCrabType = MonsterType(
     MonsterArea('tail', 'Tail', 'tail'),
     MonsterArea('legs', 'Legs', 'legs'),
     MonsterArea('head', 'Eyes and feelers', 'face'),
+    elementArea,
     MonsterArea('colours', 'Colours', 'full'),
   ],
   slots: const [
@@ -30,6 +32,7 @@ final scorpionCrabType = MonsterType(
       MonsterOption('pear', 'Pear (spider crab)'),
       MonsterOption('dome', 'Dome (horseshoe)'),
       MonsterOption('box', 'Square (land crab)'),
+      MonsterOption('keel', 'Keeled, sharp-sided'),
     ], area: 'body'),
     MonsterSlot('back', 'Back', [
       MonsterOption('segments', 'Scorpion segments'),
@@ -44,6 +47,12 @@ final scorpionCrabType = MonsterType(
       MonsterOption('knobs', 'Knobs'),
       MonsterOption('crest', 'Spiked crest'),
       MonsterOption('rim', 'Rim spikes'),
+      MonsterOption('cones', 'Big cone spikes'),
+      MonsterOption('thorns', 'Long curved thorns'),
+      MonsterOption('armour', 'Heavy armour plates'),
+      MonsterOption('crystals', 'Crystals'),
+      MonsterOption('barnacles', 'Barnacles'),
+      MonsterOption('coral', 'Coral fans'),
     ], area: 'body'),
     MonsterSlot('pattern', 'Pattern', [
       MonsterOption('plain', 'Plain'),
@@ -62,6 +71,7 @@ final scorpionCrabType = MonsterType(
       MonsterOption('fiddler', 'One huge (fiddler)'),
       MonsterOption('mitts', 'Round mitts'),
       MonsterOption('raptor', 'Spiked grabbers'),
+      MonsterOption('cleaver', 'Huge, toothed'),
       MonsterOption('none', 'None'),
     ], area: 'claws'),
     MonsterSlot('clawHold', 'Claws held', [
@@ -95,6 +105,7 @@ final scorpionCrabType = MonsterType(
       MonsterOption('paddle', 'Back paddles'),
       MonsterOption('stout', 'Stout'),
       MonsterOption('hairy', 'Bristly'),
+      MonsterOption('blade', 'Curved blades'),
     ], area: 'legs'),
     MonsterSlot('stance', 'Stance', [
       MonsterOption('forward', 'Spread (scorpion)'),
@@ -118,6 +129,13 @@ final scorpionCrabType = MonsterType(
       MonsterOption('tall', 'Tall stalks'),
       MonsterOption('compound', 'Big side eyes'),
       MonsterOption('beads', 'Row of beads'),
+      MonsterOption('glare', 'Glaring, under brows'),
+      MonsterOption('single', 'One big eye'),
+    ], area: 'head'),
+    MonsterSlot('jaws', 'Jaws', [
+      MonsterOption('plain', 'Plain'),
+      MonsterOption('fangs', 'Hanging fangs'),
+      MonsterOption('mandibles', 'Side jaws'),
     ], area: 'head'),
     MonsterSlot('eyeLook', 'Eye look', [
       MonsterOption('gloss', 'Glossy'),
@@ -130,6 +148,7 @@ final scorpionCrabType = MonsterType(
       MonsterOption('antennae', 'Antennae'),
       MonsterOption('whips', 'Long whips'),
     ], area: 'head'),
+    ...waterSlots,
   ],
   sliders: const [
     MonsterSlider(
@@ -205,6 +224,7 @@ final scorpionCrabType = MonsterType(
       start: 1.0,
       area: 'legs',
     ),
+    ...waterSliders,
   ],
   channels: const [
     MonsterChannel('shell', 'Shell', 0xFF3A2A22, [
@@ -255,6 +275,7 @@ final scorpionCrabType = MonsterType(
       0xFFE0C8A0, 0xFFF0E8E0, 0xFF8A5A3A, 0xFFE87AA0, 0xFF60B8C8, //
       0xFFF0D050, 0xFF6A4AA0, 0xFF3A3A40, 0xFFB8E070, 0xFFF08A50,
     ], area: 'colours'),
+    ...waterChannels,
   ],
   colorways: _colorways,
   start: scorpionCrabStart,
@@ -292,6 +313,8 @@ MonsterColorway _way(
     'eyes': eyes,
     'spines': spines,
     'spiral': spiral,
+    'glow': waterGlow,
+    'glowHot': waterHot,
   },
   parts: {'legFinish': clearLegs ? 'glass' : 'solid'},
 );
@@ -602,6 +625,21 @@ final _colorways = <MonsterColorway>[
     0xFFF8F040,
     0xFF8AA8F8,
     clearLegs: true,
+  ),
+  _way(
+    'Drowned Lantern',
+    0xFF5470A4,
+    0xFFC8B4AC,
+    0xFF8A7AA8,
+    0xFFB4543E,
+    0xFFF0DEB8,
+    0xFF6A5E94,
+    0xFFC85A3E,
+    0xFF5470A4,
+    0xFFC85A3E,
+    0xFFE83A2A,
+    0xFFC8BCA0,
+    0xFF8AA0A8,
   ),
 ];
 
@@ -942,5 +980,55 @@ final scorpionCrabPresets = <MonsterDesign>[
       'pattern': 'rim',
     },
     {'clawSize': 1.3},
+  ),
+
+  // One creature, small and grown: a drowned thing with cold lights in
+  // its shell.
+  _preset(
+    'Water Crab',
+    'Drowned Lantern',
+    {
+      ..._crab,
+      'pattern': 'speckle',
+      'shell': 'keel',
+      'claws': 'cleaver',
+      'plates': 'barnacles',
+      'eyes': 'tall',
+      'eyeLook': 'glow',
+      'legMarks': 'tips',
+      'elementSkin': 'waterSpots',
+      'elementParts': 'waterWeed',
+      'elementEffect': 'waterBoth',
+    },
+    {'size': 0.45, 'clawSize': 0.95, 'legLength': 0.8, 'legThickness': 1.2},
+  ),
+  _preset(
+    'Giant Armoured Crab',
+    'Drowned Lantern',
+    {
+      ..._crab,
+      'pattern': 'speckle',
+      'clawHold': 'forward',
+      'stance': 'tall',
+      'shell': 'keel',
+      'claws': 'cleaver',
+      'plates': 'armour',
+      'eyes': 'glare',
+      'eyeLook': 'glow',
+      'jaws': 'mandibles',
+      'legType': 'blade',
+      'legMarks': 'tips',
+      'elementSkin': 'waterSpots',
+      'elementParts': 'waterAll',
+      'elementEffect': 'waterBoth',
+    },
+    {
+      'size': 2.2,
+      'shell': 1.45,
+      'clawSize': 1.4,
+      'armLength': 1.35,
+      'legLength': 1.15,
+      'legThickness': 1.9,
+    },
   ),
 ];

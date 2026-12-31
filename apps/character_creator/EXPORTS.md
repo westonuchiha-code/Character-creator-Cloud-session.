@@ -4385,7 +4385,8 @@ name, the design read back, engine3d reads it with every clip; bats:
 `packages/monster_kit/test/bat_test.dart`; rats:
 `packages/monster_kit/test/rat_test.dart`; dogs:
 `packages/monster_kit/test/dog_export_test.dart`; cats:
-`packages/monster_kit/test/cat_export_test.dart`; slimes:
+`packages/monster_kit/test/cat_export_test.dart` and, with an element,
+`packages/monster_kit/test/element_test.dart`; slimes:
 `packages/monster_kit/test/slime_test.dart`).
 
 | What | Value |
@@ -4462,6 +4463,34 @@ those are play and an itch: they carry no `hit`.)
 | Clips | friendly set (`group` `field`): `idle`, `walk`, `trot` (tail up), `run` (bounding), `creep` (a stalk, low), `sniff`, `sit` (upright, tail swept round), `loaf` (paws tucked under), `lie`, `rest`, `sleep` (eyes shut), `stretch` (front down, rump up, then a yawn), `groom` (washing a paw), `meow` (two `meow` cues at `mouth`), `happy` (tail up, treading), `scratch`, `pounce` (a wiggle and a leap; `rootOffset`, `land` at `mouth`), `nervous`, `scared`, `irritated` (tail lashing), `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat` (a hiss side-on, back arched), `attack` (a swipe and a bite: `hit` at `mouth`), `castMagic` (a yowl: `cast` at `mouth`), `hit`, `guard`, `dodge` (`rootOffset`), `ko`, `victory`. It has no `bark` or `beg`; every id the rat has is here but the rat's own `filthShake` and `callPack` (the rat's `pounce` and `scratch` are attacks with a `hit`; the cat's are play and an itch). Steps are checked as the dog's are |
 | `game` | `rig` (`cat`) and the dog's keys; `sizeClass` `small`, `medium`, `large` for a cat |
 
+**An element** (fire on a cat, water on a scorpion / crab, poison on a walking mushroom; `packages/monster_kit/lib/src/elements.dart`).
+Three choices that mix freely, each in the file on its own; a monster with
+none of them has none of this. Read back by
+`packages/monster_kit/test/element_test.dart`.
+
+| What | Value |
+|------|-------|
+| Skin | painted into `monster`'s own page, so an unlit game needs nothing more. What of it glows is also a second picture, black elsewhere: the `emissiveTexture` of `monster` (`monster_glow_map`), for a game that lights its monsters or adds a bloom |
+| Flames | in the one skinned mesh, on the material `monster_glow` (unlit, `alphaMode: MASK`, double sided, its own small picture, also its `emissiveTexture`; `extras.fogged: false`). Each flame has a joint, `flame1`, `flame2`..., on the joint it stands on. Every clip turns and scales them: they rise straight up whatever the body does, lean back the faster it goes, flicker, and shrink to nothing where the body lies on them. At the two ends of a move that starts and ends on `battleIdle`'s first key they are as they are there, so nothing jumps between moves. To put a fire out or let it flare, scale those joints over the clip |
+| Vents (water) | made and moved as flames are, on joints `jet1`, `jet2`...: columns of water that spurt, each in its own time |
+| Weed (water) | hanging strands on joints `weed1`, `weed2`..., drawn on `monster` itself (lit like the body). Every clip turns and scales them: they hang straight down, trail behind when it moves and gather up where they reach the ground |
+| Spore plumes (poison) | made and moved as flames are, on joints `plume1`, `plume2`... on the cap: spores blowing off it |
+| Creepers (poison) | thorny strands hanging from the cap's rim on joints `vine1`, `vine2`..., made and moved as weed is |
+| Staying effects | extras `effects`, a list: `effect` (a vfx_kit effect: `coat_embers`, `coat_drips`, `mouth_froth`, `coat_spores`, `mouth_drool`), `tinted` (the version of it in the game pack nearest to the monster's colour), `colour` (the exact one, `#rrggbb`), `at` (an attach point or joint of this file), `metres` (how wide to draw it), `start` (seconds into the loop to begin at, so two are never in step), `loop` (true). Play them for as long as it lives, whatever clip is on: a picture facing the camera, upright, its pivot at `at` |
+| `game.element` | `elements` (`["fire"]`, `["water"]` or `["poison"]`), `skin`, `parts`, `effect` (the options picked), `glow` and `glowHot` (`#rrggbb`), `flames`: `joint`, `on` (the joint it stands on), `group` (`back`, `tail`, `paw`), `metres` high; for water `jets` and `weed` instead, the same keys (`metres` long for weed); for poison `plumes` and `vines` (`metres` long for vines) |
+| Size | `game.height` is the body's, without its flames; `bounds` holds them too |
+| Colour variants | each colour set has its own `v<n>_monster_glow` and `v<n>_monster_glow_map` beside `v<n>_monster` |
+
+A game pack holds the effects its monsters' `effects` name.
+**Fire Cat** and **Burning Panther** share every joint of the cat's body and
+every clip, so one can turn into the other in the middle of a move: hide
+one, show the other at the same time of the same clip. **Water Crab** (0.45 m
+across its legs) and **Giant Armoured Crab** (2.2 m) have the same clip ids and
+the same joints but for the small one's eye stalks (`eyeL`, `eyeR`) and the big
+one's vents (`jet1` to `jet3`), so the same swap works. **Poison Mushroom**
+(0.55 m tall) and **Thorny Giant** (2.8 m) have the same clip ids and joints
+but for the giant's plumes (`plume1` to `plume3`), so it works for them too. Which one becomes which, and when, is the game's to say.
+
 **A dog's or cat's fit markers** (extras `fitMarkers.moves`, the same form
 as Fit markers below: `profile`, `version`, `blocks: false`): `clips`, by
 move id, each with its `marker` and its `conflicts`. A build with very
@@ -4502,7 +4531,7 @@ read back by engine3d with every clip):
 | Materials | `monster`, and with clear legs `monster_clear` (legs and feelers) |
 | Attach points | `mouth`, `core`, `head_top` (on `body`), `back` (on `back`, on top of the segments or the spiral shell; on `body` when tucked), `tail_tip` (the tail's last joint; behind the shell on `body` with no tail), `claw_L`/`claw_R` (in each claw's grip, on `hand`; on `body` at the front corners with no claws), `leg_L`/`leg_R` (the front legs' tips) |
 | Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `whirl` (heavy, over everyone: winds up low, then spins right round: `hit` at `tail_tip` as it passes the front; with no tail at `claw_L`, with no claws either at `leg_L`), `clawSwipe` (quick: `hit` at `claw_L`; with no claws a shell butt: `hit` at `mouth`), `toxicSpray` (the tail squirts over the head: `cast` and `poison` at `tail_tip`; with no tail it froths: both at `mouth`), `clackCall` (calls for help, claws clacking, or front legs beating with no claws: `call` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground; `whirl`, `clawSwipe`, `toxicSpray` and `clackCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/scorpion_crab_attacks_test.dart`) |
-| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs` |
+| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs`, and `element` when it has one (An element, above) |
 
 **A walking mushroom** (its cap, underside, stem, legs, arms, face and
 extras all swap with each other) differs from the spider where this says
@@ -4516,11 +4545,11 @@ every clip):
 |------|-------|
 | Ground | standing on Y = 0 at rest, its stem (`body`) over X = Z = 0, facing +Z |
 | Nodes | joints `body` (the root: the stem's foot), `stem` (its middle), `neck` (its top: it nods and tips), `cap` (on `neck`: the cap spins on it), `veil` (a net veil only, on `neck`), `sprout1`…`sprout3` (baby mushrooms on the cap only), per arm `arm`, `fore`, `hand` + `L`/`R` (none with no arms), per leg `thigh`, `shin`, `foot` + side and pair (front pair 1; 2, 4 or 6 legs) |
-| Skin | the stem (with its eyes, collar, skirt, cup and shag) is one piece blended between `body`, `stem` and `neck` (up to 2 joints a vertex), so it bends; every other piece is on one joint (weight 1) |
+| Skin | the stem (with its eyes, collar, skirt, cup and shag) is one piece blended between `body`, `stem` and `neck` (up to 2 joints a vertex), so it bends, and so do shelf mushrooms growing on it; every other piece is on one joint (weight 1) |
 | Materials | `monster`. With a net veil its page has see-through texels between the threads and the material is `alphaMode: MASK`, `alphaCutoff` 0.5 (draw it cut out, both sides of the veil are in the mesh); without a veil the material is the same as every other kind's |
 | Attach points | `mouth` and `core` and `back` (on `stem`), `head_top` (on `cap`, its top), `hand_L`/`hand_R` (on each `hand`; with no arms on `stem`, at its sides), `cap_front` (on `cap`, its furthest point straight ahead) |
 | Clips | `idle`, `battleIdle` (bouncing), `walk`, `run` (on the spot with a `rootSpeed`), `rest` (planted like a plain mushroom, legs folded out flat: a disguise or a sleep), `sprout` (an entrance: from planted it shivers and springs up; `emerge` at `core`; start the monster on this clip's first key), `attack` (a cap slam: `hit` at `head_top`), `capSpin` (the cap spins twice round: `hit` at `core` twice), `castMagic` (a spore puff: `cast` and `spores` at `head_top`, the spot to start a spore effect), `quake` (heavy, over everyone: squeezes down, leaps and lands on its foot: `hit` at `cap_front` as it lands), `capSwat` (quick: the cap's rim whipped across: `hit` at `cap_front`), `sleepSpores` (rocks like a cradle, then bows and shakes spores out: `cast`, then `sleep` three times, at `cap_front`), `stampCall` (three stamps, then up tall with its arms up, calling for help: `call` at `core`), `hit`, `guard` (ducked under its cap), `dodge` (a hop to its left; `rootOffset`), `ko` (staggers, sits and wilts over forward till its cap rests on the ground), `victory` (hopping). `stem` and `neck` **move as well as turn** (the stem squashes and stretches): each clip has a translation track for them, not only the root. Every key has it on or above the ground; nothing ever goes below Y = 0, so `sprout` needs no hole in the floor. `quake`, `capSwat`, `sleepSpores` and `stampCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/mushroom_attacks_test.dart`) |
-| `game` | `rig` (`mushroom`), `cap`, `stem`, `legs` (2, 4 or 6), `legType`, `arms`, `height`, `bodyHeight`, `capWidth`, `width`, `sizeClass` (`tiny` to `huge` by height), `glow` (and `glowColor`: a game may light it), `veil` |
+| `game` | `rig` (`mushroom`), `cap`, `stem`, `legs` (2, 4 or 6), `legType`, `arms`, `height`, `bodyHeight`, `capWidth`, `width`, `sizeClass` (`tiny` to `huge` by height), `glow` (and `glowColor`: a game may light it; the mushroom's own glow, apart from an element's), `veil`, and `element` when it has one (An element, above) |
 
 **A junkyard ape** (a boss, about 9 m tall: a dark frame plated in the Car
 Creator's own doors, bonnets, bumpers, wings, quarter panels, lamps and
@@ -4752,6 +4781,9 @@ each (`kind`: `picture`, `icon`, `icon32`; `suffix` takes the place of
 `.glb` in the file's name). A `.glb` with colourways in it has pictures of
 its own colours only. A game pack writes the same files and lists them
 (`pictures`, see Game pack).
+
+Effects that stay on a monster (a fire cat's embers) are left out of its
+pictures; its skin and flames are in them.
 
 ### A monster's book
 
@@ -11240,6 +11272,21 @@ What a round does to what it hits is the game's; the status effects
 (`status_*`) can go on from the hit. All can be recoloured (an electric
 round in violet, a fire round in blue). Review sheet: `dart run
 tool/shooting_sheet.dart <dir> gun_electric,gun_fire,gun_poison`.
+
+### On a creature
+
+An effect that stays on a living thing and goes round for as long as it
+does (`packages/vfx_kit/lib/src/worn.dart`). The Effects screen's **On a
+creature** group; in every colour of the hits (`coat_embers_ice`...). A
+monster's file says which it wears and where (Monsters, An element).
+
+| Effect | What | Where |
+|--------|------|-------|
+| `coat_embers` | **loop**: fine sparks winding up off a burning coat, burning out to flecks of ash, a few snapping off to the side | pivot on its back; drawn as wide as the creature is long |
+| `coat_drips` | **loop**: fat drops letting go all along something just out of the water, and a shiver of spray off its top (in the hits' colours too) | pivot in the middle of its body; drawn as wide as the body |
+| `mouth_froth` | **loop**: bubbles swelling in a clot at the mouth, sliding down and bursting, a few drifting off (in the hits' colours too) | pivot at `mouth` |
+| `coat_spores` | **loop**: spores drifting up off a poisonous thing and hanging in the air round it (in the hits' colours too) | pivot on its top; drawn as wide as the cap |
+| `mouth_drool` | **loop**: strings of slime stretching from the mouth, letting go and dripping (in the hits' colours too) | pivot at `mouth` |
 
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 

@@ -32,6 +32,7 @@ export 'src/dog/moves.dart'
 export 'src/dog/parts.dart';
 export 'src/dog/rig.dart';
 export 'src/dog/spec.dart';
+export 'src/elements.dart' hide burnClips, elementFlames, paintElementSkin;
 export 'src/glb_export.dart';
 export 'src/junk_ape/build.dart' show buildJunkApeModel, junkApeSlotStarts;
 export 'src/junk_ape/moves.dart' show ApeMove, junkApeMove, junkApeMoves;
