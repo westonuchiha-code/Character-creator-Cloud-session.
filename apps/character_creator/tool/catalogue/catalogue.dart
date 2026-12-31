@@ -574,7 +574,8 @@ Sheet _effects() {
         '`<name>_small` (${HitSize.small.metres} m across), `_medium` '
         '(${HitSize.medium.metres} m) and `_large` (${HitSize.large.metres} m, '
         'about a person tall); (voxel): it also comes as a model of '
-        'cubes.',
+        'cubes; (clean look): it also comes at full resolution with smooth '
+        'edges, `<name>_clean`.',
   );
   final voxels = {for (final v in voxelEffects) v.name};
   final items = effectItems();
@@ -589,6 +590,7 @@ Sheet _effects() {
           if (i.tintable) 'tints',
           if (i.sized) 'sizes',
           if (voxels.contains(i.name)) 'voxel',
+          if (cleanLooks.containsKey(i.name)) 'clean look',
         ].join(', '),
       );
     }

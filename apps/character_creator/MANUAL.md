@@ -3875,7 +3875,7 @@ changed into any other. Indoors the page only says to make the space
 outdoors first.
 
 - **Add a building**: a starting type (House, Corner shop, Brick main
-  street shop, Market stall, Garage, Workshop, Auto shop, Corrugated shack, Terraced
+  street shop, Market stall, Garage, Workshop, Auto shop, Japanese school (anime), Corrugated shack, Terraced
   row, Walk-up flats, City block, Narrow night block, Block with a big
   screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert
   house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and
@@ -3907,7 +3907,13 @@ outdoors first.
   footprint with a gate, corner towers and an open yard: other buildings
   can stand inside it).
 - **Ground floor**: Shopfront, House front, Lobby, Garage (roll-up door),
-  Market stall (a counter), Service bays or Plain (no door). **Service
+  Market stall (a counter), Service bays, School entrance or Plain (no
+  door). **School entrance** (the **Japanese school (anime)**'s): three
+  pairs of glass front doors under a canopy, up two low steps, with a plain
+  entry behind them a character can run into (one pair on a narrow
+  building). **Front doors** opens or shuts them; the export has every door
+  on its hinge, so a game opens each one itself. **Doors along the front**
+  moves them (and the clock tower) left or right. **Service
   bays** (the **Auto shop**'s): an office at the left (a glass door and a
   window), then as many 3 m bays as fit, each with a roll-up door, its
   housing and a lamp over it, and over them all a sign band in the accent
@@ -3917,12 +3923,22 @@ outdoors first.
   bay both ways (and lit inside at night), so a game opens and shuts each
   one itself. **Upper floors**: Windows,
   Outside walkways, Balconies, Band windows, Round windows, Glass curtain
-  wall or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
+  wall, Classroom windows (wide, in rows) or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
   edge or rounded overhang; **Roof finish**; **Walls** (brick, render,
   siding, concrete, tiles, corrugated metal, timber boards, cob, all the
-  owner's photo textures, and round logs for a mountain cabin) and the **Wall colour**, **Trim**, **Doors and
+  owner's photo textures, round logs for a mountain cabin, and **Smooth plaster**: even and
+  clean, only faintly marked under its window sills and at its foot) and the **Wall colour**, **Trim**, **Doors and
   frames** and **Roof colour**.
-- **Shutter** (a compound's **Gate**): none, open or closed.
+- **Shutter** (a compound's **Gate**, a school's **Front doors**): none,
+  open or closed.
+- **Back door**, **Left side door**, **Right side door** (a compound's:
+  gates), each on or off: a door in that wall as well as the front's, on
+  every form, in the building's own look, with a step down to the ground (a
+  few steps where the floor stands higher). A dome's, a tower's and other
+  round walls' stand in an arched porch; a school's are a pair of its glass
+  doors that open. Left and right are as seen from the front. Where a wing
+  or outside stairs leave no room, a note says so. Each has its own row
+  under **Doors**, and a wing has its own switches.
 - Extras, each on or off: **Corner towers** (a compound), **Sign board**
   (blank, for a game's own sign, or with a **Sign picture**, below), **Rooftop clutter** (a water
   tank, AC units; a turret and antenna on round forms), **Awning**,
@@ -3930,7 +3946,9 @@ outdoors first.
   framing**, **Air-conditioning units**, **Fire escape** (three floors or
   more), **Big screen** (a blank picture slot over its front that glows
   at night), **Side stairs to the walkways**, **Stairs up to the roof**,
-  **Lit band round the roof**.
+  **Lit band round the roof**, and on a boxy building with a flat roof a
+  **Clock tower** (a plain clock whose hands a game can turn; shown
+  where one fits: a flat roof, from 10 m wide and 7 m deep) and a **Fence round the roof**.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,
   each in its own shade, each standing level on the ground in front of
   it, so a row steps down a hill.
@@ -3972,6 +3990,11 @@ outdoors first.
   a wing, joined wings. **Remove wing** takes it off.
 - **Remove building**.
 
+**Pavement round its lot** lays the street's own paving round a building
+or only across its front: flat, level with the door, straight-edged, and
+joined to the street's pavement wherever they meet, however the street
+bends.
+
 Buildings stand on whatever ground is under them (land, streets, levels
 and ramps), their ground floor at the ground just in front of the door.
 On a hill a building stays level and the land is graded for it, the way
@@ -4004,7 +4027,11 @@ What closes an outdoor area in, so a road never runs out into empty sky.
 Indoors the page only says so.
 
 - **Backdrop**: what stands far off all the way round the area: None, Far
-  hills, Wooded hills, Mountains, City skyline or Harbour.
+  hills, Wooded hills, Mountains, City skyline or Harbour. Between the
+  area's edge and the backdrop the area's own ground carries on (grass
+  runs on as grass, sand as sand, snow as snow) and fades into the
+  distance; round a Harbour it is water, and by an Open sea it is the
+  sea's own coast.
 - **Open sea**: the water goes on past the area's edge as sea, out to the
   horizon.
   - **Sea at the back / right / front / left**: which sides it is on. The
@@ -5079,6 +5106,13 @@ Magic sizes, Weather, Guns, Row blast.**
   length, gone in half a second. Can be **coloured** with left/right (give
   all three the same colour). Flat effects only.
 
+**Original / Clean**: the heavy blow (`blunt_heavy`, in Hits) also comes
+in a clean look: the same star at full resolution with smooth edges, and an
+ending of thin slivers and small shards instead of square bits. Tap
+**Clean** under its name, or press Select, to see it. The original stays
+the default. Whichever is shown, exporting writes both (the clean one is
+`blunt_heavy_clean`), and so does a game pack, so the game can use either.
+
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust
 and teleports, nor the plain smoke) can be
@@ -5090,7 +5124,7 @@ pixel of the flat effect. The preview turns them three-quarters on, the way
 a battle camera would see them.
 
 Controls: up and down pick, left and right change the tint, Select flips 2D
-and Voxel, A **Export this**, X **Export** the group, Y **Export all**, B
+and Voxel (or Original and Clean), A **Export this**, X **Export** the group, Y **Export all**, B
 closes.
 
 **Export all** also writes the energy attacks' pieces (the glow, the

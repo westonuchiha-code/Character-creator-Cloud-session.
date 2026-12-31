@@ -712,7 +712,10 @@ const _foodPictures = ['bk_', 'fd_', 'ck_', 'ch_'];
   }
   // (A terrain's borders are made of the realistic grounds already:
   // [realisticGroundTexel].)
-  if (material.startsWith('terrain:')) return (f, px);
+  // (The ground past an area's edge too: area_backdrop_build.dart.)
+  if (material.startsWith('terrain:') || material.startsWith('backdrop:')) {
+    return (f, px);
+  }
   final from = f.size;
   var k = 1;
   while (from * k < realTextureSize) {

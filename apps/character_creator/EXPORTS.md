@@ -7732,18 +7732,21 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `facing` | the side its front faces: `front` (+z), `back`, `left` (-x), `right` |
 | `form` | `box`, `rounded` (rounded ends), `containers` (stacked shipping containers), `dome`, `halfDome` (against its back), `cone` (cone dome), `arch` (arch hut), `tower` (round tower), `walled` (a wall round the footprint with a gate in its front, its yard open: other buildings can stand in it) |
 | `floors`, `storey` | floors (1-30, the ground floor one of them) and each one's height in metres (2.6-4.5); a compound's wall is `floors` x `storey` high |
-| `ground` | the ground floor: `shop` (shopfront, big window), `house`, `lobby`, `garage` (roll-up door), `stall` (market stall with a counter), `bays` (an auto shop's office and service bays, see "The garage set and the auto shop"), `plain` |
-| `upper` | the floors above: `windows`, `walkways` (outside walkways, a door to each flat), `balconies`, `bands` (band windows), `portholes`, `glass` (glass curtain wall), `plain` |
+| `ground` | the ground floor: `shop` (shopfront, big window), `house`, `lobby`, `garage` (roll-up door), `stall` (market stall with a counter), `bays` (an auto shop's office and service bays, see "The garage set and the auto shop"), `entrance` (a school's front doors, see "The school building"), `plain` |
+| `upper` | the floors above: `windows`, `walkways` (outside walkways, a door to each flat), `balconies`, `bands` (band windows), `portholes`, `glass` (glass curtain wall), `classrooms` (wide sliding windows in rows, a ledge over them), `plain` |
 | `roof` | `flat` (with a parapet), `pitched`, `shed`, `round` (rounded edge), `overhang` (big rounded overhang) |
 | `roofFinish` | `standard` (the roof's own), `concrete`, `shingle`, `metal`, `thatch`, `sod` |
-| `wall` | `brick`, `stucco` (render), `siding`, `cast` (concrete), `tiles`, `metal` (corrugated), `boards`, `cob` |
+| `wall` | `brick`, `stucco` (render), `siding`, `cast` (concrete), `tiles`, `metal` (corrugated), `boards`, `cob`, `logs`, `plaster` (smooth, painted even, with faint marks only under the window sills and along its foot; its trim even too) |
 | `wallColour`, `trim`, `accent`, `roofColour` | `#RRGGBB`: the wall (left out: the finish's own colour), window frames/parapet/railings, doors and frames, the roof |
-| `shutter` | `none`, `open`, `closed`: a shopfront's, stall's or garage's rolling shutter, a compound's gate |
+| `shutter` | `none`, `open`, `closed`: a shopfront's, stall's or garage's rolling shutter, a compound's gate, a school entrance's doors (`none`: shut) |
 | `sign`, `stairs`, `clutter`, `arches`, `deck`, `beams` | a blank sign board (a picture slot); side stairs up to outside walkways; rooftop clutter (a water tank, AC units; a turret and antenna on round forms); arched doors and french windows; a timber deck along its front with steps; beam ends under the roof line |
 | `awning`, `acUnits`, `fireEscape`, `screen`, `timbered`, `roofStairs`, `crown`, `corners` | a striped awning over the ground floor; AC units under some upper windows; a fire escape down its right side (3 floors or more); a big blank screen over its upper front (a picture slot, glowing at night); timber framing; outside stairs up its right side to a flat roof; a band round its parapet, lit at night; a compound's round corner towers |
 | `signPicture` | the ready picture on its sign board, by id (the catalogue's rooms.md, Buildings, Sign picture: `fish`, `guitar`, `tyres`...; missing: blank) |
+| `clockTower`, `roofFence` | (only when on; boxy, flat roof) a tower in the middle of the front, up over the roof, with a plain round clock (10 m wide or more, 7 m deep or more, no outside walkways); a bar fence round the roof |
+| `doorsAlong` | (when not 0) cells a school entrance and a clock tower are moved along the front from its middle (below 0: to the left, seen from the front), as far as the front has room |
+| `backDoor`, `leftDoor`, `rightDoor` | (only when on) a door in its back, its left or its right side (as seen from its front), besides the front's: a house door, arched with `arches`; in an arched porch on a round wall; a school's, a pair of its glass doors; a compound's, a gate. See "Back and side doors" below |
 | `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
-| `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). Things put on it stand on it at the kerb's height |
+| `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). It lies flat, level with the building's ground floor and so with its doors, and runs on flat into the street's pavement; its edges are straight, and a gap under 0.6 m between two pavements facing each other is paved over. Things put on it stand on it at the kerb's height |
 | `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
 | `wings` | up to 4 wings joined to it: `side` (`left`, `right`, `back`, `top`: on its roof), `along` and `back` (cells moved along that side; on the roof, back from the middle) and the wing's own `width`, `depth`, `form`, `floors` ... `crown` as above. A wing takes the building's place, facing and lighting. Side and back wings stand on its ground floor; a top wing on its roof |
 | `rooms` | `{door key: room name}`: the room each door leads to |
@@ -7770,7 +7773,8 @@ on the exported terrain meshes stands where the Room Creator puts things
 show through); see `<id>_ground` below for what covers the cut.
 
 Door keys: `door` (a house, lobby, shop or stall door), `garage`, `gate`
-(a compound) and `flat_<floor><nn>` (each walkway flat: `flat_201` is the first on the second floor). A wing's
+(a compound), `back_door`, `left_door`, `right_door` (a compound's:
+`back_gate`, `left_gate`, `right_gate`) and `flat_<floor><nn>` (each walkway flat: `flat_201` is the first on the second floor). A wing's
 or a terraced house's doors carry its prefix: `w1_door`, `u3_door`.
 
 In the .glb each building is a node `building_<id>`. A building in one
@@ -7815,6 +7819,80 @@ cracks along window heads, sills or floor lines, even at a PS1-style low
 resolution. Checked for every type, ground floor and upper floor kind,
 built and in the .glb, by `packages/room_kit/test/building_seams_test.dart`
 (sheet: `apps/character_creator/tool/building_seams_sheet_test.dart`).
+
+**Back and side doors.** They work as the front ones do: each is in the
+building's `doors` and has a `<pid>_door_<key>` point on its threshold,
+`rooms` links it to a room, and `shutter` opens and shuts a school's and a
+compound's (a school's leaves are `<pid>_<key>_leaf_left` / `_right`, each
+inside a node `..._hinge` turned as its wall is, so a leaf itself turns from
+0 to `openAngle` like the front's; its entry is `<pid>_<key>_entry` and
+`_entry_lit`). In `doors`, a back or side door also has:
+
+| Key | Value |
+|-----|-------|
+| `side` | `back`, `left` or `right` (a front door has no `side`) |
+| `facing` | the way out through it, in degrees, as for any door |
+| `step` | `part` (its node, `<pid>_<key>_step`), `drop` (how far under the floor the ground outside is, m), `rises` (steps down; 0: a flat slab, level with the floor) and `reach` (how far out it goes, m). A gate on level ground has none |
+
+The step is in the building's `solids` when it stands up from the ground.
+Nothing may be placed in front of these doors, as for the front's. Where
+there is no wall for one (a wing or outside stairs stand against it, or it
+is too short or low), it is left out and the building's `extras` carry
+`doorMarks`: `{kind: noWallForDoor, door, side, note}`. In a terraced row
+every house gets the back door, the end houses the side ones. Checked by
+`packages/room_kit/test/back_doors_test.dart` (every form and ground floor,
+every way it faces, in the room, the .glb and the collision).
+
+### The school building
+
+A Japanese-style school in the anime look is a building (the **Japanese
+school (anime)** type): even cream walls (`wall: plaster`), rows of classroom windows
+(`upper: classrooms`), a clock tower over the front doors
+(`ground: entrance`, `clockTower`) and a fence round its flat roof. It is
+34 x 13 m as made, porch included, three floors of 3.6 m. `width`,
+`depth`, `floors` and `doorsAlong` set any other size and where the doors
+are: the windows fill the front either side of them. No name, crest or
+writing on it.
+
+**The front doors.** Three pairs of glass doors side by side (one pair on
+a front narrower than 9.5 m), each doorway 1.8 m wide and 2.3 m high, up
+two low steps 0.15 m each onto a porch. In `doors` of the building's
+`extras` (and on each `<pid>_door_<key>` point, on the threshold) they are
+`door` (the middle pair), `door_left` and `door_right`:
+
+| Key | Value |
+|-----|-------|
+| `kind` | `doubleDoor` |
+| `width`, `height` | the doorway, metres |
+| `depth` | how far in the floor behind it goes (3 m): the entry |
+| `leaves` | its two doors' nodes, left and right as seen from the front |
+| `open` | how they stand in the file |
+
+Each leaf is a node at its hinge, `<pid>_<door>_leaf_left` / `_right`,
+`extras` `{door, leaf, opens: true, axis: 'Y', openAngle, width, height,
+open}`: shut is no turn, open is `openAngle` radians about the node's Y;
+anything between is a door on its way (they open inwards, clear of the
+porch). Both states are in every file: turn the leaves. The leaf's glass
+has its lit twin (`_glass`, `_glass_lit`) like the windows.
+
+**Going in.** The entry behind the doors is open floor with plain walls
+(`<pid>_entry`, and `<pid>_entry_lit` for the night: `state: lit`,
+`litWhen`), nothing in it: load the next room there (`room` on the door).
+In `solids` the walls, porch, steps (`steps: true`), posts, canopy and
+clock tower are solid; a shut pair has its own solid with `door: <key>`:
+leave it out while that pair is open.
+
+**The clock** has no numbers and shows 8:25. `clock` in the building's
+`extras` names its hands: `{hour, minute, shows: [8, 25]}`; each is a node
+whose `extras` are `{clock, axis: 'Z', turn: -1}`: up at 12, so set its
+turn about Z to minus its share of the way round (3 o'clock: -90 degrees).
+
+Its walls can break (`breakWalls`) but its front doors don't: `breakMarks`
+says so (`entranceDoors`). Checked by
+`packages/room_kit/test/school_building_test.dart`: the doorways, both
+states, a way in 0.6 m wide through each open pair, the hands, any length
+with the doors anywhere (sheet:
+`apps/character_creator/tool/school_building_sheet_test.dart`).
 
 ### Forest and industrial areas: linings, pole wires, the far backdrop
 
@@ -7893,6 +7971,22 @@ unlit, double-sided, its haze in its vertex colours, darker under a dark
 sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`,
 `sortGroup: 4`), and the file extras `backdrop`: `{"kind": …, "node":
 "area_backdrop"}`. Looks only: nothing to drive on or hit.
+
+**Past the area's edge** the area's own ground (its base ground, `floor`)
+carries on out to the backdrop, but round a `harbour`, which has water
+there. Three nodes under `area_backdrop`: `area_backdrop_ground` (the
+first 15 m, the floor's own picture, laid so that it runs on from the
+area's with no seam), `area_backdrop_ground_1` (to 36 m) and `_2` (to
+72 m), with small paler pictures of the same ground, so its texels fade
+with distance; past those it is plain colour. Materials
+`backdrop:ground`, `backdrop:ground_1`, `backdrop:ground_2`: unlit and
+not fogged (`extras.fogged: false`), like `backdrop`; the area's light
+and the haze are in `COLOR_0`, so beside the area it is as light as the
+area at every time of day, and the pictures are the same at all of them.
+Each node's `extras`: `area: "backdrop"`, `ground: <finish>`, `layer:
+-3`, `sortGroup: 4`. It is flat, a little under the area's lowest
+ground, with no collision: a game that lets the player out there adds
+its own. (Checked by `packages/room_kit/test/past_edge_test.dart`.)
 
 **Its draw order.** The backdrop is rows standing one behind another
 round the area (a far row, nearer rows, windows and lights a little in
@@ -11196,7 +11290,7 @@ over 4096 pixels wide (some phones' graphics chips take no wider picture):
 left to right, then the next row down; transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard
 pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with
-nearest filtering.
+nearest filtering (a clean look: linear, see Looks).
 
 **Sidecar** (`format: "vfx-flipbook/1"`):
 
@@ -11209,6 +11303,9 @@ nearest filtering.
 | `seamless` | on loops: true when the last frame runs into the first like any other frame (play it round and round) |
 | `tile` | only on weather tiles: `metres` `[w, h]` of one tile and `wraps` (which ways frames meet without seams: `x and y` for rain and snow, `x` for the `rain_splashes` ground strip) |
 | `blend` | `additive` (glows: use additive blending; alpha holds brightness, so plain alpha over dark scenes also works) or `alpha` |
+| `filter` | only on a clean look: `linear` (sample it smooth, not nearest) |
+| `looks` | only on an effect that has other looks: `{"clean": <its name>}`, the files beside it (see Looks) |
+| `look`, `lookOf` | only on another look of an effect: `clean`, and the name of the effect it is of |
 | `premultipliedAlpha` | always false |
 | `billboardMetres` | suggested camera-facing quad size in metres (the frame covers this much world) |
 | `pivot` | `[x, y]` 0..1 in the frame (0,0 = top-left): the point to place on the target (feet for heal, impact point for hits) |
@@ -11251,6 +11348,18 @@ things (blood, paint, mud, tyre marks: always `scene`). The Effects
 screen's Asset Locker copies carry the glow picture in `extra.glowPng`
 (base64). In a pack it is the effect's `sidecars.glow`. Checked by
 `packages/vfx_kit/test/light_test.dart` (every layer of every effect).
+**Looks.** An effect can come in a **clean** look beside its own, for a
+game with clean, smooth characters: full resolution, smooth edges, full
+colour, frames 256 pixels square, the same length, colours and anchor.
+Its own look stays the default. So far: `blunt_heavy`, whose clean look is
+`blunt_heavy_clean` (the same star; long slivers and small shards instead
+of the cracks and lumps, thinning away to nothing). Exporting the effect
+always writes both, in the colour picked (`blunt_heavy_gold` and
+`blunt_heavy_clean_gold`), and so does a game pack, in every colour. The
+game picks: play `blunt_heavy`, or the name in its `looks.clean`. Size it
+by its own `billboardMetres` (2.8, where the other is 2.4: the frame has
+room round the tips, the star is the same size). For a sound, look it up
+by `lookOf`. In `effect`, `smooth` true means it is drawn smooth.
 
 **Endings.** A one-shot does not vanish: by its last frame it is empty or
 nearly so (3% at most of its fullest frame): smoke has thinned, sparks
@@ -11625,7 +11734,7 @@ The ones in bold are new:
 | effect | what | anchor and placing |
 |---|---|---|
 | `stab_heavy` | a lance of light drives in from the left, a tall slit opens where it went in, a fan of splinters is blown out behind | the point hit (`chest`); `aimDegrees` 0 is the way the stab goes: turn it to the real direction |
-| `blunt_heavy` | a fat eight-pointed star squashed wide, cracks jumping out past it, lumps thrown up at both sides | the point hit (`chest`) |
+| `blunt_heavy` | a fat eight-pointed star squashed wide, cracks jumping out past it, lumps thrown up at both sides; also in a clean look, `blunt_heavy_clean` (see Looks) | the point hit (`chest`) |
 | `claw_light`, `claw_heavy` | three lines raked down side by side, curving to the left; the heavy one is wider, longer and throws bits off its end | the middle of the scratch (`chest`); mirror it for the other paw |
 | `bite_light`, `bite_heavy` | two rows of teeth in their gums snap shut on the target; the heavy mouth is bigger, holds on longer and lumps fly | the middle of what is bitten (`chest`); it is shut from 0.08 s (light) and 0.13 s (heavy) |
 | `whip_light` | a wave runs down a lash from the left, it snaps straight and cracks in a thin star at the tip | the point the tip hits (`chest`); `aimDegrees` 0: the lash comes from the left |

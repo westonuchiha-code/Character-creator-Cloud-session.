@@ -32,6 +32,10 @@ const buildingShadowReach = 1.5;
 /// A flat piece of shadows being put together: quads of ground, each
 /// with its corner of the picture.
 class _ShadowMesh {
+  _ShadowMesh({this.cells = 1});
+
+  /// The fewest cells a side a [patch] is cut in.
+  final int cells;
   final pos = <double>[], uvs = <double>[];
   final idx = <int>[];
 
@@ -47,6 +51,7 @@ class _ShadowMesh {
     double Function(double x, double z) y,
     Vector3 Function(Vector3 world) local,
   ) {
+    n = math.max(n, cells);
     final base = pos.length ~/ 3;
     for (var j = 0; j <= n; j++) {
       for (var i = 0; i <= n; i++) {
@@ -303,67 +308,134 @@ RoomPart? _objectShadow(
   );
 }
 
+/// The ground [b]'s walls stand on, as rectangles in room space: its
+/// footprint; with a porch or a clock tower, its body, set back, and each
+/// of those out to where it stands.
+List<(double, double, double, double)> _buildingFeet(
+  RoomDesign d,
+  AreaBuilding b,
+) {
+  final p = BuildingPlan(b);
+  if (p.deck || p.setBack == 0) return [buildingRect(d, b)];
+  (double, double, double, double) rect(
+    double x0,
+    double z0,
+    double x1,
+    double z1,
+  ) {
+    final (ax, _, az) = buildingToRoom(d, b, 0, x0, 0, z0);
+    final (cx, _, cz) = buildingToRoom(d, b, 0, x1, 0, z1);
+    return (
+      math.min(ax, cx),
+      math.min(az, cz),
+      math.max(ax, cx),
+      math.max(az, cz),
+    );
+  }
+
+  final back = -p.dz / 2;
+  return [
+    rect(-p.w / 2, back, p.w / 2, p.front),
+    if (p.clockTower)
+      rect(p.tower.$1, back, p.tower.$2, p.front + BuildingPlan.towerOut),
+    if (p.porch) rect(p.porchSide.$1, back, p.porchSide.$2, p.dz / 2),
+  ];
+}
+
 /// The dark band along the foot of building [b] of [d], following the
 /// ground round it (`<id>_shadow`, room space).
 RoomPart? _buildingShadow(RoomDesign d, AreaBuilding b) {
-  final (x0, z0, x1, z1) = buildingRect(d, b);
-  if (x1 - x0 < 0.5 || z1 - z0 < 0.5) return null;
-  double y(double x, double z) => groundHeight(d, x, z) + shadowLift;
-  final out = _ShadowMesh();
+  // (On its paving: cut finer, to lie on it out to its edge and over
+  // that; under the wall, as high as just inside the wall's face.)
+  final paved = b.paving > 0 && d.streets.isNotEmpty;
+  double y(double x, double z) {
+    const under = 0.15, e = 0.01;
+    if (paved) {
+      double deep(double x, double z) => buildingInsideAny(d, b, x, z);
+      final at = deep(x, z) - under;
+      if (at > 0) {
+        final gx = deep(x + e, z) - deep(x - e, z);
+        final gz = deep(x, z + e) - deep(x, z - e);
+        final l = math.sqrt(gx * gx + gz * gz);
+        if (l > 1e-9) {
+          x -= gx / l * at;
+          z -= gz / l * at;
+        }
+      }
+    }
+    return groundHeight(d, x, z) + shadowLift;
+  }
+
+  final out = _ShadowMesh(cells: paved ? 7 : 1);
   // (The picture's contact blot: its middle at the wall, its rim out.)
   const e = 0.5 / shadowSize;
   const mid = (0.5, 0.25), rimU = (1 - e, 0.25), rimV = (0.5, e / 2);
   const rim = (1 - e, e / 2);
   const r = buildingShadowReach, inset = 0.25;
-  final ax0 = x0 + inset, ax1 = x1 - inset, az0 = z0 + inset, az1 = z1 - inset;
   Vector3 same(Vector3 w) => w;
-  // Each side: strips a few metres long, out from the wall.
-  void side(double sx, double sz, double ex, double ez, double nx, double nz) {
-    final len = math.sqrt((ex - sx) * (ex - sx) + (ez - sz) * (ez - sz));
-    final n = math.max(1, (len / 4).ceil());
-    for (var k = 0; k < n; k++) {
-      final a = k / n, bb = (k + 1) / n;
-      final px = sx + (ex - sx) * a, pz = sz + (ez - sz) * a;
-      final qx = sx + (ex - sx) * bb, qz = sz + (ez - sz) * bb;
+  // (Where its walls stand: set back from its lot's front by a porch or a
+  // clock tower, those stand out from them.)
+  for (final (x0, z0, x1, z1) in _buildingFeet(d, b)) {
+    if (x1 - x0 < 0.5 || z1 - z0 < 0.5) continue;
+    final ax0 = x0 + inset,
+        ax1 = x1 - inset,
+        az0 = z0 + inset,
+        az1 = z1 - inset;
+    // Each side: strips a few metres long, out from the wall.
+    void side(
+      double sx,
+      double sz,
+      double ex,
+      double ez,
+      double nx,
+      double nz,
+    ) {
+      final len = math.sqrt((ex - sx) * (ex - sx) + (ez - sz) * (ez - sz));
+      final n = math.max(1, (len / 4).ceil());
+      for (var k = 0; k < n; k++) {
+        final a = k / n, bb = (k + 1) / n;
+        final px = sx + (ex - sx) * a, pz = sz + (ez - sz) * a;
+        final qx = sx + (ex - sx) * bb, qz = sz + (ez - sz) * bb;
+        out.patch(
+          [
+            (px, pz),
+            (qx, qz),
+            (qx + nx * (r + inset), qz + nz * (r + inset)),
+            (px + nx * (r + inset), pz + nz * (r + inset)),
+          ],
+          const [mid, mid, rimV, rimV],
+          1,
+          y,
+          same,
+        );
+      }
+    }
+
+    side(ax0, az0, ax1, az0, 0, -1);
+    side(ax1, az0, ax1, az1, 1, 0);
+    side(ax1, az1, ax0, az1, 0, 1);
+    side(ax0, az1, ax0, az0, -1, 0);
+    // Its corners: a quarter of the blot each.
+    for (final (cx, cz, sx, sz) in [
+      (ax0, az0, -1.0, -1.0),
+      (ax1, az0, 1.0, -1.0),
+      (ax1, az1, 1.0, 1.0),
+      (ax0, az1, -1.0, 1.0),
+    ]) {
+      final o = r + inset;
       out.patch(
         [
-          (px, pz),
-          (qx, qz),
-          (qx + nx * (r + inset), qz + nz * (r + inset)),
-          (px + nx * (r + inset), pz + nz * (r + inset)),
+          (cx, cz),
+          (cx + sx * o, cz),
+          (cx + sx * o, cz + sz * o),
+          (cx, cz + sz * o),
         ],
-        const [mid, mid, rimV, rimV],
+        const [mid, rimU, rim, rimV],
         1,
         y,
         same,
       );
     }
-  }
-
-  side(ax0, az0, ax1, az0, 0, -1);
-  side(ax1, az0, ax1, az1, 1, 0);
-  side(ax1, az1, ax0, az1, 0, 1);
-  side(ax0, az1, ax0, az0, -1, 0);
-  // Its corners: a quarter of the blot each.
-  for (final (cx, cz, sx, sz) in [
-    (ax0, az0, -1.0, -1.0),
-    (ax1, az0, 1.0, -1.0),
-    (ax1, az1, 1.0, 1.0),
-    (ax0, az1, -1.0, 1.0),
-  ]) {
-    final o = r + inset;
-    out.patch(
-      [
-        (cx, cz),
-        (cx + sx * o, cz),
-        (cx + sx * o, cz + sz * o),
-        (cx, cz + sz * o),
-      ],
-      const [mid, rimU, rim, rimV],
-      1,
-      y,
-      same,
-    );
   }
   return RoomPart(
     '${b.id}_shadow',

@@ -76,6 +76,15 @@ void main() {
     expect(c.design.buildings, hasLength(1));
   });
 
+  test('a clock tower is offered only where one can stand', () {
+    final c = RoomController(_area);
+    bool offered() => rows(c).any((r) => r.id == 'building:clockTower');
+    choice(c, 'addBuilding', BuildingType.school.label).pick();
+    expect(offered(), isTrue);
+    choice(c, 'addBuilding', BuildingType.house.label).pick();
+    expect(offered(), isFalse);
+  });
+
   test('a door leads to a room, in the design and the .glb', () {
     final c = RoomController(
       _area.copyWith(buildings: [BuildingType.house.make('h', 10, 10)]),
@@ -90,6 +99,30 @@ void main() {
     choice(c, 'buildingRoom:door', 'No room').pick();
     expect(c.design.buildings.single.rooms, isEmpty);
   });
+
+  test(
+    'a back door: switched on, linked, in the .glb; a note when covered',
+    () {
+      final c = RoomController(
+        _area.copyWith(buildings: [BuildingType.house.make('h', 10, 10)]),
+      );
+      row<SwitchRow>(c, 'building:backDoor').onChanged(true);
+      expect(c.design.buildings.single.backDoor, isTrue);
+      choice(c, 'buildingRoom:back_door', 'Hall').pick();
+      final nodes = glbJson(exportRoomGlb(c.design))['nodes']! as List;
+      final door = nodes.firstWhere(
+        (n) => (n as Map)['name'] == 'h_door_back_door',
+      );
+      expect(((door as Map)['extras'] as Map)['room'], 'Hall');
+      bool noted() => rows(c).any(
+        (r) => r is NoteRow && r.label.startsWith('No wall for a back door'),
+      );
+      expect(noted(), isFalse);
+      row<ActionRow>(c, 'addWing').run(_NoContext());
+      choice(c, 'wing0:side', WingSide.back.label).pick();
+      expect(noted(), isTrue);
+    },
+  );
 
   test('wings: added, changed, their doors linked, removed', () {
     final c = RoomController(

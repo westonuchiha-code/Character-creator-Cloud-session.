@@ -781,7 +781,7 @@ RoomModel _builtModel(
   if (d.battle case final b?) root.children.addAll(_battleParts(d, b));
   // (The area's own far backdrop: hills, a skyline, a harbour.)
   if (d.outdoor && d.backdrop != AreaBackdrop.none) {
-    root.children.add(_areaBackdrop(d));
+    root.children.add(_areaBackdrop(d, floor, groundTextures));
   }
   // (What is in its sky: clouds, the sun, the moon, stars.)
   if (d.hasSky) root.children.add(_skyPart(d));
@@ -896,14 +896,14 @@ const regionRound = 32.0;
 void _onlyIn(RoomPart root, RoomRegion only) {
   root.children.removeWhere((p) {
     if (p.layer < 0 ||
-        p.material == 'backdrop' ||
+        isBackdropMaterial(p.material) ||
         p.extras['visible'] == false && p.position.length2 == 0) {
       return false;
     }
     var any = false, touches = false;
     void walk(RoomPart q, Matrix4 parent) {
       if (touches) return;
-      if (q.material == 'backdrop' ||
+      if (isBackdropMaterial(q.material) ||
           q.material == skyMaterial ||
           q.material == skyGlowMaterial) {
         touches = true;
@@ -3951,7 +3951,14 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       e.value.$1.size,
     );
     images.add(img);
-    surfaces[e.key] = Surface(texture: img, lit: !ownLit(e.key), name: e.key);
+    // (The ground past an area's edge: its light and haze in its colours.)
+    final far = isBackdropMaterial(e.key);
+    surfaces[e.key] = Surface(
+      texture: img,
+      lit: !far && !ownLit(e.key),
+      fogged: !far,
+      name: e.key,
+    );
   }
   surfaces['shell'] = Surface(name: 'shell');
   surfaces['objects'] = Surface(name: 'objects');
