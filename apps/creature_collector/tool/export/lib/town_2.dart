@@ -48,15 +48,14 @@ final town2Ways = [
       (-5, 58),
       (-2, 72),
       (-7, 88),
-      (-6, 104),
-      (-3, 112),
+      (-5.6, 106.6),
     ]),
   ),
   TownWay(
     'road_north',
     _dirt,
     2.2,
-    smoothWay(const [(-3, 112), (-0.8, 118), (-0.3, 124), (0, 132)]),
+    smoothWay(const [(-4.4, 108.8), (-0.8, 118), (-0.3, 124), (0, 132)]),
   ),
   TownWay(
     'road_west',
@@ -409,8 +408,11 @@ RoomDesign secondTown() {
       stroke(w.line, w.wide / 2 + 0.4, 9, w.ground);
     }
   }
+  for (final (x, u) in const [(-3.2, 110.6), (-1.6, 112.4), (-6.0, 110.6)]) {
+    dab(x, u, 2.2, 9, _dirt);
+  }
   // (The cobbles run out unevenly into the earth at the street's ends.)
-  for (final (x, u) in const [(-3.2, 111.4), (-4.3, 18.4)]) {
+  for (final (x, u) in const [(-5.2, 107.0), (-4.3, 18.4)]) {
     for (var i = 0; i < 3; i++) {
       dab(x, u, 2.1, 10, _stone);
     }

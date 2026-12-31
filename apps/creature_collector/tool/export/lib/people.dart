@@ -96,7 +96,7 @@ RealisticDesign roadJumper() =>
       },
     );
 
-/// The second town: asleep on his back right across the road north, and
+/// The second town: asleep on his side right across the road north, and
 /// nobody gets by until he is up.
 RealisticDesign oldSleeper() =>
     RealisticDesign.dressed(name: 'The old man in the road').copyWith(
