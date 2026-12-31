@@ -4457,6 +4457,11 @@ A see-through monster's `monster_clear` material has `extras.clear` (`tint`,
 above): glass legs, a bat's sheer wings, and a slime's clear, cloudy or
 glowing jelly each have their own numbers.
 
+**Knocked out.** `ko` ends lying on the ground on every monster: its body
+itself rests there (at Y = 0), so its last key can be held for as long as a
+game likes, with its shadow under it. Nothing needs moving down
+(`packages/monster_kit/test/ko_rest_test.dart`, read back from the file too).
+
 **A bat** differs from the spider where this says (the rest is the same):
 
 | What | Value |

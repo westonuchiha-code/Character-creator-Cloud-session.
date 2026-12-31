@@ -1527,6 +1527,13 @@ class _Low {
 
   /// The ears' corners, kept apart as well: they lie out on the ground.
   final ears = <(Vector3, List<(String, double)>)>[];
+
+  /// The tail's corners (its fur's too): a fallen body comes to rest
+  /// without it.
+  final tail = <(Vector3, List<(String, double)>)>[];
+
+  /// What a fallen body lies on: its trunk, its shoulders and its hips.
+  final trunk = <(Vector3, List<(String, double)>)>[];
 }
 
 _Low _lowPoints(List<MonsterPiece> pieces, DogRig rig) {
@@ -1580,7 +1587,12 @@ _Low _lowPoints(List<MonsterPiece> pieces, DogRig rig) {
           out.shins.add(point);
           continue;
         }
+        if (p.name.startsWith('tail') || p.name.startsWith('furTail')) {
+          out.tail.add(point);
+          continue;
+        }
         out.skinned.add(point);
+        if (p.name == 'torso' || isLeg) out.trunk.add(point);
         if (p.name.startsWith('ear')) out.ears.add(point);
       }
     }
@@ -1671,14 +1683,167 @@ double _lowest(
       );
     }
   }
-  for (final (p, ws) in l.skinned) {
-    var y = 0.0;
-    for (final (j, wt) in ws) {
-      y += world[j]!.transformed3(p - rig.bind[j]!).y * wt;
+  lo = math.min(lo, _lowestOf(rig, world, l.skinned));
+  return math.min(lo, _lowestOf(rig, world, l.tail));
+}
+
+/// How a dog knocked out lies ([_lyingOnSide]): its lower legs drawn in
+/// (metres), its neck turned, its ears swung out and its tail laid.
+class _Lying {
+  _Lying(this.left);
+
+  /// Whether it lies on its left side.
+  final bool left;
+  double front = 0, hind = 0, neck = 0, flop = 0;
+  Map<String, Quaternion> tail = const {};
+
+  /// [pose] laid this way, by [k] (0..1).
+  void lay(DogPose pose, double k) {
+    DogLeg drawn(DogLeg l, double by) => DogLeg(
+      x: l.x - by * k,
+      y: l.y,
+      z: l.z,
+      pastern: l.pastern,
+      toes: l.toes,
+      out: l.out,
+      fold: l.fold,
+      held: l.held,
+    );
+    if (left) {
+      pose.frontL = drawn(pose.frontL, front);
+      pose.hindL = drawn(pose.hindL, hind);
+    } else {
+      pose.frontR = drawn(pose.frontR, front);
+      pose.hindR = drawn(pose.hindR, hind);
     }
-    lo = math.min(lo, y);
+    pose.neckYaw += (left ? -neck : neck) * k;
+    pose.earFlop += flop * k;
+    if (tail.isNotEmpty) {
+      pose.tailLaid = tail;
+      pose.tailLaidBy = k;
+    }
   }
+}
+
+/// The lowest of a fallen dog in [world], every corner of it: its tail too
+/// if [tail].
+double _lowestCorner(
+  DogRig rig,
+  Map<String, Matrix4> world,
+  _Low low, {
+  bool tail = true,
+}) {
+  var lo = math.min(
+    _lowestPaw(world, low),
+    math.min(
+      _lowestOf(rig, world, low.skinned),
+      _lowestOf(rig, world, low.shins),
+    ),
+  );
+  if (tail) lo = math.min(lo, _lowestOf(rig, world, low.tail));
+  low.rigid.forEach((j, points) {
+    if (!tail && j.startsWith('tail')) return;
+    for (final v in points) {
+      lo = math.min(lo, world[j]!.transformed3(v).y);
+    }
+  });
   return lo;
+}
+
+/// How far [pose]'s trunk is off the ground it is to lie on.
+double _trunkGap(DogRig rig, DogPose pose, _Low low) =>
+    _lowestOf(rig, rig.world(pose), low.trunk) - 0.004 * rig.spec.u;
+
+/// How a dog lies at the end of its fall: its trunk rests on the ground
+/// itself, its lower legs, its head and its ears level with it by the
+/// least that keeps them out of the ground, its tail along it. (A limp
+/// tail reaches the ground however high the body is: resting on that, the
+/// body would hang in the air.) [make] tells the pose afresh.
+_Lying _lyingOnSide(DogRig rig, DogPose Function() make, _Low low) {
+  final u = rig.spec.u;
+  final first = rig.world(make());
+  final left =
+      first['hipL']!.getTranslation().y < first['hipR']!.getTranslation().y;
+  final side = left ? 'L' : 'R';
+  final out = _Lying(left);
+
+  DogPose laid() {
+    final p = make();
+    out.lay(p, 1);
+    p.offset.y -= _trunkGap(rig, p, low);
+    return p;
+  }
+
+  /// The least of [change] (0 to 1) that brings [height] clear, or the
+  /// one that brings it highest.
+  void least(
+    double Function(Map<String, Matrix4> world) height,
+    void Function(double) change,
+  ) {
+    double at(double by) {
+      change(by);
+      return height(rig.world(laid()));
+    }
+
+    final clear = 0.002 * u;
+    if (at(0) >= clear) return;
+    var under = 0.0, by = 0.0, best = 0.0, high = double.negativeInfinity;
+    var found = false;
+    for (var k = 1; k <= 14 && !found; k++) {
+      by = k / 14;
+      final y = at(by);
+      if (y > high) {
+        high = y;
+        best = by;
+      }
+      found = y >= clear;
+      if (!found) under = by;
+    }
+    if (!found) return change(best);
+    for (var k = 0; k < 7; k++) {
+      final m = (under + by) / 2;
+      if (at(m) >= clear) {
+        by = m;
+      } else {
+        under = m;
+      }
+    }
+    change(by);
+  }
+
+  double legLow(Map<String, Matrix4> world, String paw, String joint) {
+    var y = double.infinity;
+    for (final v in low.paws['$paw$side'] ?? const <Vector3>[]) {
+      y = math.min(y, world['$paw$side']!.transformed3(v).y);
+    }
+    return math.min(
+      y,
+      _lowestOf(rig, world, [
+        for (final p in low.shins)
+          if (p.$2.any((w) => w.$1 == '$joint$side')) p,
+      ]),
+    );
+  }
+
+  least((w) => legLow(w, 'pawF', 'wrist'), (by) => out.front = by * 0.8 * u);
+  least((w) => legLow(w, 'pawH', 'hock'), (by) => out.hind = by * 0.8 * u);
+  least((w) => _lowestOf(rig, w, low.ears), (by) => out.flop = by * 1.7);
+  least((world) {
+    var y = _lowestOf(rig, world, low.ears);
+    for (final j in const ['head', 'jaw', 'tongue']) {
+      for (final v in low.rigid[j] ?? const <Vector3>[]) {
+        y = math.min(y, world[j]!.transformed3(v).y);
+      }
+    }
+    return y;
+  }, (by) => out.neck = 0.7 * by);
+  final end = laid();
+  final under = _lowestCorner(rig, rig.world(end), low, tail: false);
+  if (under < 0) end.offset.y -= under;
+  // (Its tail as it is told, flat along the ground from there.)
+  final (_, turns) = rig.local(end);
+  out.tail = {for (final j in DogRig.tailJoints) j: turns[j]!};
+  return out;
 }
 
 MonsterClip _bake(DogRig rig, DogMove mv, _Low low) {
@@ -1693,12 +1858,48 @@ MonsterClip _bake(DogRig rig, DogMove mv, _Low low) {
   final tongue = Float32List((n + 1) * 3);
   final tongueRest = rig.bind['tongue']! - rig.bind['jaw']!;
   final prev = <String, Quaternion>{};
+  void key(int i, DogPose pose) {
+    final (root, turns) = rig.local(pose);
+    place[i * 3] = root.x;
+    place[i * 3 + 1] = root.y;
+    place[i * 3 + 2] = root.z;
+    tongue[i * 3] = tongueRest.x;
+    tongue[i * 3 + 1] = tongueRest.y;
+    tongue[i * 3 + 2] = tongueRest.z + rig.tongueOut(pose);
+    for (final j in rig.joints) {
+      final q = turns[j] ?? Quaternion.identity();
+      final p = prev[j];
+      if (p != null && p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
+        q.setValues(-q.x, -q.y, -q.z, -q.w);
+      }
+      prev[j] = q;
+      final o = rot[j]!;
+      o[i * 4] = q.x;
+      o[i * 4 + 1] = q.y;
+      o[i * 4 + 2] = q.z;
+      o[i * 4 + 3] = q.w;
+    }
+  }
+
+  final lying = mv.id == 'ko'
+      ? _lyingOnSide(rig, () => mv.pose(rig, duration, duration), low)
+      : null;
   for (var i = 0; i <= n; i++) {
     final t = math.min(duration, i / monsterClipFps);
     times[i] = t;
     // (A loop's last key is its first.)
     final at = mv.loop && i == n ? 0.0 : t;
     final pose = mv.pose(rig, at, duration);
+    if (lying != null && pose.settle > 0) {
+      // Going down on its side: eased into how it comes to lie.
+      final k = pose.settle.clamp(0.0, 1.0);
+      lying.lay(pose, k);
+      pose.offset.y -= _trunkGap(rig, pose, low) * k;
+      final under = _lowestCorner(rig, rig.world(pose), low);
+      if (under < 0) pose.offset.y -= under;
+      key(i, pose);
+      continue;
+    }
     void settleDown() {
       if (pose.settle <= 0) return;
       // Set down: its body's lowest point just on the ground (part way
@@ -1944,26 +2145,7 @@ MonsterClip _bake(DogRig rig, DogMove mv, _Low low) {
         pose.neck = neck + yes * 0.6 * by;
       }
     }
-    final (root, turns) = rig.local(pose);
-    place[i * 3] = root.x;
-    place[i * 3 + 1] = root.y;
-    place[i * 3 + 2] = root.z;
-    tongue[i * 3] = tongueRest.x;
-    tongue[i * 3 + 1] = tongueRest.y;
-    tongue[i * 3 + 2] = tongueRest.z + rig.tongueOut(pose);
-    for (final j in rig.joints) {
-      final q = turns[j] ?? Quaternion.identity();
-      final p = prev[j];
-      if (p != null && p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
-        q.setValues(-q.x, -q.y, -q.z, -q.w);
-      }
-      prev[j] = q;
-      final o = rot[j]!;
-      o[i * 4] = q.x;
-      o[i * 4 + 1] = q.y;
-      o[i * 4 + 2] = q.z;
-      o[i * 4 + 3] = q.w;
-    }
+    key(i, pose);
   }
   final (speed, offset) = dogRoot(s, mv.id);
   return MonsterClip(

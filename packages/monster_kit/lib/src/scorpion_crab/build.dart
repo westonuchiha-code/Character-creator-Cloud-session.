@@ -1656,6 +1656,59 @@ ScPose _aboveGround(
   return p;
 }
 
+/// The lowest point of [joints] in [p].
+double _lowestOf(
+  ScorpionCrabRig rig,
+  ScPose p,
+  Map<String, List<Vector3>> low,
+  bool Function(String joint) joints,
+) {
+  final world = rig.world(p);
+  var lo = double.infinity;
+  low.forEach((j, points) {
+    if (!joints(j)) return;
+    final w = world[j]!;
+    for (final v in points) {
+      lo = math.min(lo, w.transformed3(v).y);
+    }
+  });
+  return lo;
+}
+
+/// How much straighter the tail of one lying on its back ([p]: how its
+/// fall ends) is laid out, by the least that keeps it out of the ground:
+/// its body lies on the ground, not on its tail.
+double _tailLaid(
+  ScorpionCrabRig rig,
+  ScPose p,
+  Map<String, List<Vector3>> low,
+) {
+  if (rig.tailJoints.isEmpty) return 0;
+  bool tail(String j) => j.startsWith('tail');
+  p.offset.y -= _lowestOf(rig, p, low, (j) => !tail(j));
+  final told = p.tailCurl;
+  bool clear(double by) {
+    p.tailCurl = told - by;
+    return _lowestOf(rig, p, low, tail) >= -0.002 * rig.spec.u;
+  }
+
+  // (Steps first: a long one can clear, touch, then clear again.)
+  var under = 0.0, by = 0.0;
+  while (by < 6 && !clear(by)) {
+    under = by;
+    by += 0.2;
+  }
+  for (var k = 0; k < 8 && by > 0; k++) {
+    final m = (under + by) / 2;
+    if (clear(m)) {
+      by = m;
+    } else {
+      under = m;
+    }
+  }
+  return by;
+}
+
 MonsterClip _bake(
   ScorpionCrabRig rig,
   ScMove mv,
@@ -1668,15 +1721,19 @@ MonsterClip _bake(
   };
   final place = Float32List((n + 1) * 3);
   final prev = <String, Quaternion>{};
+  final laid = mv.id == 'ko'
+      ? _tailLaid(rig, mv.pose(rig, mv.duration), low)
+      : 0.0;
   for (var i = 0; i <= n; i++) {
     final t = math.min(mv.duration, i / monsterClipFps);
     times[i] = t;
     // (A loop's last key is its first.)
-    final pose = _aboveGround(
-      rig,
-      mv.pose(rig, mv.loop && i == n ? 0 : t),
-      low,
-    );
+    final told = mv.pose(rig, mv.loop && i == n ? 0 : t);
+    if (laid > 0) {
+      final k = (t / mv.duration * 2.5 - 0.3).clamp(0.0, 1.0);
+      told.tailCurl -= laid * k * k * (3 - 2 * k);
+    }
+    final pose = _aboveGround(rig, told, low);
     final (at, turns) = rig.local(pose);
     place[i * 3] = at.x;
     place[i * 3 + 1] = at.y;
