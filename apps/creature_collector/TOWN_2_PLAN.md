@@ -1,6 +1,7 @@
 # The second town: the plan
 
-**A plan only. Nothing is modelled until the owner has seen it.** What has to
+**Approved by the owner (2026-12-31); a first rough layout is built**
+(`tool/export/lib/town_2.dart`, its buildings in `blocks.dart`). What has to
 be there is from the guide; where things stand is ours, for a camera behind
 the player. Nothing has been added to what the guide has.
 
@@ -14,9 +15,9 @@ x: metres right of the way in; u: metres on from it.
 | | What | About where (x, u) | Shut by, opened by |
 |---|---|---|---|
 | 1 | the way in, from the first road, up through a bank | 0, 0 | |
-| 2 | the healing house, its lit door the first thing seen | 16, 34 | |
+| 2 | the healing house, its lit door facing the way in: the first thing seen | 14, 31 | |
 | 3 | the shop, on the open middle of the street | 25, 57 | sells nothing until its parcel has been taken to the lab |
-| 4 | the big hall, on its own rise, dark: seen from the way in, over the healing house | 41, 108 | shut until the other seven leaders are beaten |
+| 4 | the big hall, on its own rise, dark: in the fog from the way in, it shows from the round in the street on | 41, 108 | shut until the other seven leaders are beaten |
 | 5 | two homes along the street | 11, 76 and 9, 96 | |
 | 6 | the pond, reeds on one side | -34, 34 | |
 | 7 | a wood in the middle of the town, not walked into | -28, 88 | |
@@ -33,3 +34,30 @@ hall.
 road west; not to the road north, the hall, or past either small tree while
 they are shut; with each opened, to what is behind it; and from every spot a
 way back to the way in.
+
+## As built
+
+    cd tool/export
+    flutter test test/town_2_test.dart
+    flutter test --enable-impeller --enable-flutter-gpu \
+      test/town_2_view_test.dart --dart-define=OUT=<folder>
+
+The second writes `assets/exports/town_2.glb` (not in git) and its pictures
+(`ONLY=way_in,shop` for some; `SAME=true` uses the file already there).
+
+| In the file | |
+|---|---|
+| `start_0`, `exit_0` | the way in, to and from the first road |
+| `start_1`, `exit_1` | the road west |
+| `start_2`, `exit_2` | the road north; a game keeps it shut with `npc_0` |
+| `npc_0` | the old man, across the road where the pines leave 3 m |
+| `npc_1` to `npc_5` | beside the road; at the hall's door; by the pond; on its far side, past a small tree; by the healing house |
+| the only two `ntTreePine` | the small trees: solid until a game takes them away |
+| doors `door` of `heal`, `store`, `ochre`, `plum`, `hall` | each with its room's name; the hall's stays shut |
+
+The small tree on the way behind the wood shuts a short way only: the same
+path is open from the road west.
+
+Still to do: the six people, the insides (one at a time), and polish: a flat
+dark patch shows low in the pine wall in a few places close by (the nook, over
+the pond), and the grass along the road west is thin past the first stretch.

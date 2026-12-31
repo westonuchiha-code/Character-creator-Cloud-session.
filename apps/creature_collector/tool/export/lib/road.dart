@@ -43,25 +43,6 @@ const banks = [
   Bank('bank5', 168, 14, 4),
 ];
 
-List<(double, double)> _curve(List<(double, double)> p) {
-  final q = [p.first, ...p, p.last];
-  double at(double a, double b, double c, double e, double t) =>
-      .5 *
-      (2 * b +
-          (c - a) * t +
-          (2 * a - 5 * b + 4 * c - e) * t * t +
-          (3 * b - a - 3 * c + e) * t * t * t);
-  return [
-    for (var i = 1; i + 2 < q.length; i++)
-      for (final t in const [0.0, 0.5])
-        (
-          at(q[i - 1].$1, q[i].$1, q[i + 1].$1, q[i + 2].$1, t),
-          at(q[i - 1].$2, q[i].$2, q[i + 1].$2, q[i + 2].$2, t),
-        ),
-    p.last,
-  ];
-}
-
 /// The track, in the stretches it is laid in. Between the first and the
 /// second it is lost under the tall grass ([grassBand]).
 final roadWays = [
@@ -69,7 +50,7 @@ final roadWays = [
     'track_low',
     'phDirt',
     1.5,
-    _curve(const [
+    smoothWay(const [
       (0, -2),
       (1, 8),
       (-10, 18),
@@ -90,13 +71,13 @@ final roadWays = [
     'track_mid',
     'phDirt',
     1.5,
-    _curve(const [(16, 127), (24, 131), (26, 143)]),
+    smoothWay(const [(16, 127), (24, 131), (26, 143)]),
   ),
   TownWay(
     'track_round',
     'phDirt',
     1.5,
-    _curve(const [
+    smoothWay(const [
       (26, 143),
       (14, 147),
       (-10, 147),
@@ -112,7 +93,7 @@ final roadWays = [
     'track_top',
     'phDirt',
     1.5,
-    _curve(const [(14, 173), (11, 180), (2, 186), (0, 193)]),
+    smoothWay(const [(14, 173), (11, 180), (2, 186), (0, 193)]),
   ),
 ];
 
@@ -122,13 +103,13 @@ final roadTrodden = [
     'trodden_band',
     'phDirt',
     1.2,
-    _curve(const [(-22, 108), (-14, 116), (2, 121), (16, 127)]),
+    smoothWay(const [(-22, 108), (-14, 116), (2, 121), (16, 127)]),
   ),
   TownWay(
     'trodden_short',
     'phDirt',
     1.0,
-    _curve(const [(26, 143), (29, 151), (23, 160), (14, 170)]),
+    smoothWay(const [(26, 143), (29, 151), (23, 160), (14, 170)]),
   ),
 ];
 

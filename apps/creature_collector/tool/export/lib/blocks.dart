@@ -40,6 +40,26 @@ class TownWay {
   }
 }
 
+/// A bent line through [p], for a way that has no corners.
+List<(double, double)> smoothWay(List<(double, double)> p) {
+  final q = [p.first, ...p, p.last];
+  double at(double a, double b, double c, double e, double t) =>
+      .5 *
+      (2 * b +
+          (c - a) * t +
+          (2 * a - 5 * b + 4 * c - e) * t * t +
+          (3 * b - a - 3 * c + e) * t * t * t);
+  return [
+    for (var i = 1; i + 2 < q.length; i++)
+      for (final t in const [0.0, 0.5])
+        (
+          at(q[i - 1].$1, q[i].$1, q[i + 1].$1, q[i + 2].$1, t),
+          at(q[i - 1].$2, q[i].$2, q[i + 1].$2, q[i + 2].$2, t),
+        ),
+    p.last,
+  ];
+}
+
 const _stone = 'wlCobbles', _dirt = 'phDirt';
 
 /// A thing of the catalogue in a block, its middle at ([x], [z]).
@@ -177,6 +197,7 @@ AreaBuilding _wing({
   bool timbered = false,
   bool clutter = false,
   bool arches = false,
+  bool lit = false,
 }) => AreaBuilding(
   id: '',
   x: 0,
@@ -198,6 +219,7 @@ AreaBuilding _wing({
   timbered: timbered,
   clutter: clutter,
   arches: arches,
+  lit: lit,
   sign: false,
 );
 
@@ -531,10 +553,8 @@ final gamerBlock = TownBlock(
   ],
 );
 
-/// NOT USED IN THE FIRST TOWN: kept for the second, where the game's first
-/// shop is.
-///
-/// The corner store: rounded at its corners, the post box and its bins
+/// The second town's shop, the game's first (none in the first town): the
+/// corner store, rounded at its corners, the post box and its bins
 /// beside it.
 final storeBlock = TownBlock(
   'store',
@@ -553,6 +573,7 @@ final storeBlock = TownBlock(
           accent: 0xFF6A2C2A,
           sign: true,
           lit: true,
+          rooms: const {'door': 'The shop'},
         ),
     const [WindowLook.curtains, WindowLook.blinds],
     share: 0.5,
@@ -709,4 +730,197 @@ const woodsEastBlock = TownBlock(
     (-1, 18),
     (0, 7),
   ],
+);
+
+const _healWall = 0xFFB4AE9E, _healRed = 0xFF7A3430;
+
+/// The second town's healing house: every window lit, a round tower with
+/// a red cap at its side, to be seen from far off.
+final healBlock = TownBlock(
+  'heal',
+  building: _windows(
+    _wing(
+      width: 22,
+      depth: 18,
+      floors: 2,
+      ground: GroundFloor.lobby,
+      upper: UpperFloors.portholes,
+      arches: true,
+      colour: _healWall,
+      roofColour: _healRed,
+      accent: _healRed,
+      lit: true,
+    ).copyWith(
+      rooms: const {'door': 'The healing house'},
+      wings: [
+        BuildingWing(
+          side: WingSide.right,
+          along: 3,
+          part: _windows(
+            _wing(
+              width: 12,
+              depth: 12,
+              floors: 3,
+              form: BuildingForm.tower,
+              colour: _healWall,
+              roofColour: _healRed,
+              clutter: true,
+              lit: true,
+            ),
+            const [WindowLook.glow],
+            share: 1,
+          ),
+        ),
+      ],
+    ),
+    const [WindowLook.glow],
+    share: 1,
+  ),
+  wide: 11,
+  deep: 9,
+);
+
+const _hallWall = 0xFF4A4C50, _hallRoof = 0xFF34343A;
+
+/// The big hall: concrete gone dark, a tower like a silo, not one light.
+/// Its doors stay shut till the end.
+final hallBlock = TownBlock(
+  'hall',
+  building: _windows(
+    _wing(
+      width: 40,
+      depth: 30,
+      floors: 2,
+      storey: 4.4,
+      ground: GroundFloor.entrance,
+      roofFinish: RoofFinish.metal,
+      wall: WallFinish.cast,
+      arches: true,
+      colour: _hallWall,
+      roofColour: _hallRoof,
+    ).copyWith(
+      rooms: const {'door': 'The hall'},
+      wings: [
+        BuildingWing(
+          side: WingSide.right,
+          along: 2,
+          part: _windows(
+            _wing(
+              width: 16,
+              depth: 16,
+              floors: 4,
+              form: BuildingForm.tower,
+              wall: WallFinish.cast,
+              colour: _hallWall,
+              roofColour: _hallRoof,
+              clutter: true,
+            ),
+            const [WindowLook.dirty],
+            share: 0,
+          ),
+        ),
+      ],
+    ),
+    const [WindowLook.dirty],
+    share: 0,
+  ),
+  wide: 20,
+  deep: 15,
+  facing: BuildingFacing.left,
+);
+
+/// A home like a toadstool: ochre cob, a thatched room sat on top.
+final ochreBlock = TownBlock(
+  'ochre',
+  building: _windows(
+    _wing(
+      width: 20,
+      depth: 16,
+      form: BuildingForm.rounded,
+      ground: GroundFloor.house,
+      roof: BuildingRoof.round,
+      wall: WallFinish.cob,
+      arches: true,
+      colour: 0xFF96783F,
+      roofColour: 0xFF54482E,
+      accent: 0xFF3C5650,
+      lit: true,
+    ).copyWith(
+      rooms: const {'door': 'The ochre house'},
+      wings: [
+        BuildingWing(
+          side: WingSide.top,
+          along: -3,
+          back: 2,
+          part: _windows(
+            _wing(
+              width: 10,
+              depth: 10,
+              form: BuildingForm.rounded,
+              roof: BuildingRoof.overhang,
+              roofFinish: RoofFinish.thatch,
+              wall: WallFinish.cob,
+              colour: 0xFF96783F,
+              roofColour: 0xFF6A5A38,
+              lit: true,
+            ),
+            const [WindowLook.curtains],
+            share: 0.7,
+            cloth: 0xFFB08A6A,
+          ),
+        ),
+      ],
+    ),
+    const [WindowLook.curtains],
+    share: 0.7,
+    cloth: 0xFFB08A6A,
+  ),
+  wide: 10,
+  deep: 8,
+  facing: BuildingFacing.left,
+);
+
+/// A home like a witch's hat, plum grey, a small dome by it.
+final plumBlock = TownBlock(
+  'plum',
+  building: _windows(
+    _wing(
+      width: 16,
+      depth: 16,
+      floors: 2,
+      form: BuildingForm.cone,
+      ground: GroundFloor.house,
+      colour: 0xFF6A5876,
+      roofColour: 0xFF3A3040,
+      accent: 0xFF8A6A34,
+      lit: true,
+    ).copyWith(
+      rooms: const {'door': 'The plum house'},
+      wings: [
+        BuildingWing(
+          side: WingSide.right,
+          along: 3,
+          part: _windows(
+            _wing(
+              width: 10,
+              depth: 10,
+              form: BuildingForm.halfDome,
+              colour: 0xFF7A6886,
+              roofColour: 0xFF3A3040,
+              lit: true,
+            ),
+            const [WindowLook.curtains],
+            share: 0.7,
+            cloth: 0xFFB08A6A,
+          ),
+        ),
+      ],
+    ),
+    const [WindowLook.curtains],
+    share: 0.7,
+    cloth: 0xFFB08A6A,
+  ),
+  wide: 8,
+  deep: 8,
+  facing: BuildingFacing.left,
 );
