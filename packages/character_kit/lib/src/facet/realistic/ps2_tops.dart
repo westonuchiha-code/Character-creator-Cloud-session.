@@ -297,7 +297,7 @@ extension _Ps2Tops on Ps2Model {
       return (deg) => _seat(at(Ps2Model._seatDeg(deg)), round);
     }
 
-    Map<int, double> withLegs(V3 p) => _hipWeight(p.$2, p.$1);
+    final withLegs = _hipWeight;
     void at(double y, double ease, {String? mark}) => row(
       y,
       hung(y, ease),

@@ -230,7 +230,7 @@ extension _Ps2Garments on Ps2Model {
       mark: 'under',
     );
     for (final (y, ease) in [(hem - 0.045, 0.02), (_crotchY, 0.024)]) {
-      row(y, lower(y, ease), weight: (p) => _hipWeight(p.$2, p.$1));
+      row(y, lower(y, ease), weight: _hipWeight);
     }
   }
 
@@ -446,7 +446,7 @@ extension _Ps2Garments on Ps2Model {
           ahead,
           behind,
         ),
-        weight: (p) => _hipWeight(p.$2, p.$1),
+        weight: _hipWeight,
       );
     }
     final skin = bottom.bare
@@ -475,7 +475,7 @@ extension _Ps2Garments on Ps2Model {
         0.082,
         0.025,
       ),
-      weight: (p) => _hipWeight(p.$2, p.$1),
+      weight: _hipWeight,
     );
   }
 
@@ -767,7 +767,7 @@ extension _Ps2Garments on Ps2Model {
       return (deg) => _seat(at(Ps2Model._seatDeg(deg)), 0.6);
     }
 
-    Map<int, double> withLegs(V3 p) => _hipWeight(p.$2, p.$1);
+    final withLegs = _hipWeight;
     final hem = _teeHem, low = _underHem;
     row(hp + 0.01, skirt(hp + 0.01, 0.017), weight: (_) => {FJ.hips: 1});
     row((hp + hem) / 2, skirt((hp + hem) / 2, 0.02), weight: withLegs);

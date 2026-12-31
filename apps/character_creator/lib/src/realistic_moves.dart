@@ -13,6 +13,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'gear_floor.dart';
 import 'glb_moves.dart';
+import 'moves/realistic_stand.dart';
 import 'moves/gear_moves.dart' show gearMove;
 import 'moves/moves_everyday.dart' show everydayFirstMove;
 import 'moves/moves_gun.dart'
@@ -255,6 +256,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
   final own = _handsIn(gearMove(moveById(id)!));
   final hands = (
     first: {
+      if (id == 'idle' && body?.ps2 != null) ...realisticIdleHands,
       ...own.first,
       // (the left hand on a gun)
       if (gunHoldOf(id) != null &&
@@ -300,7 +302,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
     on,
     sword: gun != null,
     use: clipUse(id),
-    ready: body?.ps2 == null ? null : _unsquashed,
+    ready: body?.ps2 == null ? null : (m) => _unsquashed(realisticMove(m)),
     handShapes: body?.ps2 == null
         ? null
         : {'L': 'open', 'R': 'open', ...hands.first},
@@ -318,6 +320,8 @@ FacetClip bakeRealisticClip(String id, Character rig) {
             // on each other: hand_place.dart.)
             armsPassIn.contains(id) && !(id == 'leanWall' && body?.ps2 != null)
                 ? armsApart(clip, on)
+                : id == 'idle' && body?.ps2 != null
+                ? hangAtEase(clip, on)
                 : clip,
             on,
           ),

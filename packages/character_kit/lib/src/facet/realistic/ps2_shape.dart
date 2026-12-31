@@ -536,10 +536,27 @@ class Ps2Model {
   // are, down through the ring the legs begin at to the thigh itself
   // (`_legWeight`): a ring that stayed with the hips between two that
   // turn with the leg stood in or out of the outline as a notch.
-  Map<int, double> _hipWeight(double y, double x) {
-    final k = 0.5 * rSmooth(f.hipsY, _crotchY, y) * rSmooth(0.03, 0.1, x.abs());
+  //
+  // In front the cloth folds where a thigh does: along the groin, from the
+  // hip joint's own height at the side down to the crotch in the middle.
+  // What lies under that line goes with the thigh and what lies over it
+  // stays. (Folded at the crotch, a hand's breadth under the joint, a
+  // raised thigh pushed out forward as a block of its own.)
+  Map<int, double> _hipWeight(V3 p) {
+    final y = p.$2, ax = p.$1.abs();
+    final behind = 0.5 * rSmooth(f.hipsY, _crotchY, y) * rSmooth(0.03, 0.1, ax);
+    final k = _lerp(behind, _groinWeight(y, ax), _ahead(p.$3));
     if (k <= 0) return {FJ.hips: 1};
-    return {FJ.hips: 1 - k, (x > 0 ? FJ.upperLegL : FJ.upperLegL + 3): k};
+    return {FJ.hips: 1 - k, (p.$1 > 0 ? FJ.upperLegL : FJ.upperLegL + 3): k};
+  }
+
+  // How far a point is the front's.
+  static double _ahead(double z) => rSmooth(-0.02, 0.06, z);
+
+  // How far the front goes with the thigh, [ax] from the middle.
+  double _groinWeight(double y, double ax) {
+    final fold = _lerp(_crotchY, f.legTopY, rSmooth(0.0, 0.1, ax));
+    return 0.96 * rSmooth(fold + 0.05, fold - 0.05, y) * rSmooth(0.0, 0.05, ax);
   }
 
   // How much narrower than the figure her hips are drawn, by the height
@@ -704,11 +721,12 @@ class Ps2Model {
     );
   }
 
-  Map<int, double> _legWeight(double y) {
+  Map<int, double> _legWeight(double y, [double z = -1]) {
     const up = FJ.upperLegL, low = FJ.lowerLegL;
     if (y < f.kneeY - 0.07) return {low: 1};
     final k = rSmooth(f.kneeY - 0.07, f.kneeY + 0.07, y);
-    final h = 0.3 * rSmooth(_crotchY - 0.11, _crotchY, y);
+    final h =
+        _lerp(0.3, 0.04, _ahead(z)) * rSmooth(_crotchY - 0.11, _crotchY, y);
     return {
       if (h > 0) FJ.hips: h,
       up: k * (1 - h),
@@ -769,7 +787,7 @@ class Ps2Model {
         row.add(
           _c(
             p,
-            weight ?? _legWeight(y),
+            weight ?? _legWeight(y, p.$3),
             // (A bare leg thins or fills out over a longer way: under
             // no cloth, a step there shows.)
             leg: rSmooth(
