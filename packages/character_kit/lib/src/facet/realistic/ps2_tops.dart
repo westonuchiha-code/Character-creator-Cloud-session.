@@ -151,7 +151,13 @@ extension _Ps2Tops on Ps2Model {
       ch - 0.03, 0.0, ch, 0.02, sh - 0.082, 0.056, sh - 0.026, 0.074, //
       sh + 0.02, 0.066, nk - 0.012, 0.05, nk + 0.03, 0.012,
     ];
-    // (Worn open, what is between its two sides lies deeper than they do.)
+    // (Worn open, what is between its two sides lies deeper than they do:
+    // under a thin close one, no deeper than the skin.)
+    final sunk = _lerp(
+      0.0025 + cut.ease * 0.2,
+      0.013,
+      cut.neck == LowNeck.open ? rSmooth(0.015, 0.022, cut.ease) : 1,
+    );
     void row(
       double y,
       V3 Function(double) flat, {
@@ -178,7 +184,7 @@ extension _Ps2Tops on Ps2Model {
                 final p = at(deg);
                 if (p.$3 <= 0) return p;
                 final k = rSmooth(gap + 0.012, gap - 0.012, p.$1.abs());
-                return (p.$1, p.$2, p.$3 - 0.013 * s * k);
+                return (p.$1, p.$2, p.$3 - sunk * s * k);
               },
         weight: weight,
         mark: mark,
@@ -343,7 +349,7 @@ extension _Ps2Tops on Ps2Model {
       _herRows(row, (y) {
         // (The widest come out to it more slowly: they fall from the chest,
         // and must not stand out under it.)
-        final far = 0.12 + 2.8 * math.max(0, e - 0.036);
+        final far = 0.12 + 3.3 * math.max(0, e - 0.036);
         final k = ((ch + 0.088 * s - y) / (far * s)).clamp(0.0, 1.0);
         final from = open ? 0.004 + e * 0.2 : 0.004 + e * 0.45;
         return cloth(y, _lerp(from, e, k), box: cut.box * _lerp(0.26, 0.75, k));

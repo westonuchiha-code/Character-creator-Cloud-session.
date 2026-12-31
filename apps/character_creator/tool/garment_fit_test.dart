@@ -87,6 +87,27 @@ List<List<(MoveFitHit, double)>> _measure(
   ];
 }
 
+/// What a figure's shape is, whatever is painted on it: two garments of one
+/// shape go in just as deep, so the second is not played again.
+String _shapeOf(RealisticBody body) {
+  var h = 17;
+  void add(int v) => h = (h * 1000003 + v) & 0x3fffffffffffff;
+  final rig = realisticRig(body, worn: true);
+  rig.root.visit(Matrix4.identity(), (n, at) {
+    add(n.name.hashCode);
+    for (final v in at.storage) {
+      add((v * 1e5).round());
+    }
+    if (n.mesh case final mesh?) {
+      for (final v in mesh.positions) {
+        add((v * 1e5).round());
+      }
+      mesh.indices.forEach(add);
+    }
+  });
+  return '$h';
+}
+
 /// The conflict code of each of [moveFitClothesKinds].
 const _clothesCodes = [
   'sleeveInHead',
@@ -219,12 +240,23 @@ void main() {
     final base = _measure(bare, plain);
     // ignore: avoid_print
     print('BASE $_sex ${moves.length} moves ${clock.elapsed}');
+    final shapes = <String, Map<String, Object?>>{};
     for (final id in _ids.split(',')) {
       final file = File('$_out/$id.$_sex.json');
       if (file.existsSync()) continue;
       clock.reset();
       final p = lowParts.firstWhere((p) => p.id == id);
       final body = _body(sex, {p.slot.name: id});
+      // (A skirt's cloth has more to it than its shape.)
+      final shape = body.skirt == null
+          ? '${p.slot.name} ${_shapeOf(body)}'
+          : id;
+      if (shapes[shape] case final same?) {
+        file.writeAsStringSync(jsonEncode({...same, 'id': id}));
+        // ignore: avoid_print
+        print('SAME $id $_sex as ${same['id']}');
+        continue;
+      }
       // (The moves are made round the figure's own skin: what is a piece
       // of its own leaves them as they are.)
       final own = {PartSlot.head, PartSlot.face}.contains(p.slot);
@@ -255,15 +287,14 @@ void main() {
           : realisticClothMarkers(body, clips, [
               for (final c in clips) skirtClothKeys(skirt, c),
             ]);
-      file.writeAsStringSync(
-        jsonEncode({
-          'id': id,
-          'slot': p.slot.name,
-          'size': size,
-          'moves': out,
-          'cloth': (cloth['clothMarkers'] as Map?)?['moves'],
-        }),
-      );
+      final all = shapes[shape] = {
+        'id': id,
+        'slot': p.slot.name,
+        'size': size,
+        'moves': out,
+        'cloth': (cloth['clothMarkers'] as Map?)?['moves'],
+      };
+      file.writeAsStringSync(jsonEncode(all));
       // ignore: avoid_print
       print('DONE $id $_sex ${out.length} ${clock.elapsed}');
     }
