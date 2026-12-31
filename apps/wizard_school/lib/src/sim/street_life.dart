@@ -1,5 +1,5 @@
 /// What gets in her way in the street besides the cars: three dogs that
-/// will let nobody through their alley, a cat on a roof, a man with two
+/// let nobody through their alley but who jumps right over them, a cat on a roof, a man with two
 /// monitors. Each says so before it can hurt. Pure Dart.
 library;
 
@@ -30,7 +30,7 @@ class Dog {
 class DogPack {
   DogPack(this.dogs, {required this.x0, required this.x1, required this.line});
 
-  /// The alley's walls, and across it the line nobody gets over.
+  /// The alley's walls, and across it the line nobody walks over.
   final double x0, x1, line;
   final List<Dog> dogs;
 
@@ -40,10 +40,17 @@ class DogPack {
   /// How near she is before they bark, growl.
   static const hears = 11.0, minds = 3.6;
 
+  /// Her feet higher than this are over their heads.
+  static const tall = 1.15;
+
   double _rest = 0;
+
+  /// She is on her way over them, or just down behind them.
+  bool _over = false;
 
   void reset() {
     _rest = 0;
+    _over = false;
     for (final d in dogs) {
       d
         ..does = DogDoes.waits
@@ -54,10 +61,23 @@ class DogPack {
 
   bool _between(double x) => x > x0 - 0.2 && x < x1 + 0.2;
 
-  /// Where she may be: not over their line.
-  double hold(double x, double z, double y) {
-    if (!_between(x) || (z - line).abs() >= 0.95 || y > 2.4) return z;
-    return z >= line ? line + 0.95 : line - 0.95;
+  /// Where she may be, come from [wasZ]: not over their line, unless she
+  /// jumps it clear of their heads. Then she is through, and they are too
+  /// late for her.
+  double hold(double x, double wasZ, double z, double y) {
+    if (!_between(x) || (z - line).abs() >= 0.95) {
+      _over = false;
+      return z;
+    }
+    if (_over) return z;
+    if (y > tall) {
+      if ((wasZ >= line) != (z >= line)) {
+        _over = true;
+        _rest = 2;
+      }
+      return z;
+    }
+    return wasZ >= line ? line + 0.95 : line - 0.95;
   }
 
   void advance(
@@ -88,10 +108,15 @@ class DogPack {
       if (d.does == DogDoes.bites) {
         if (!d._bitten && d.time >= teeth) {
           d._bitten = true;
-          if (open && _apart(d.x, d.z, x, z) < d.reach && y < 0.9) bitten(d);
+          if (open &&
+              _rest <= 0 &&
+              _apart(d.x, d.z, x, z) < d.reach &&
+              y < 0.9) {
+            bitten(d);
+          }
         }
         if (d.time < bite) continue;
-        _rest = 0.5;
+        _rest = math.max(_rest, 0.5);
       }
       if (far < hears + 2) {
         final to = math.atan2(x - d.x, z - d.z);

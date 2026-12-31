@@ -56,6 +56,19 @@ class StreetPlayer {
     return false;
   }
 
+  /// At the dogs with a run-up, a jump [before] metres from their line, and
+  /// on down their alley; false if she does not come through.
+  bool overDogs({double before = 2.6}) {
+    to(29, 57.6);
+    to(41.75, 57.6, near: 0.4);
+    for (var i = 0; i < 5 / Hero.step && s.run.hits == 0; i++) {
+      final (x, z) = at;
+      if (z < 41 && hero.grounded) return true;
+      run(41.75 - x, -1, jump: z < 44.5 + before && z > 43);
+    }
+    return false;
+  }
+
   /// The dogs met, then the way round to the end: nothing dodged.
   bool straightOn({bool dogs = true, bool on = true}) =>
       to(27, 58.6) &&
@@ -143,6 +156,16 @@ final streetScenes =
             ..wait(2.8)
             ..to(47, 49.8)
             ..to(56, 49.4);
+        },
+      ),
+      // Over the dogs, down their alley and out to the next street.
+      'dogsOver': (
+        before: (p) => p.to(29, 57.6),
+        then: (p) {
+          p
+            ..overDogs()
+            ..to(41.75, 18)
+            ..to(48, 15.5);
         },
       ),
       // On along the pavement as the car comes out.

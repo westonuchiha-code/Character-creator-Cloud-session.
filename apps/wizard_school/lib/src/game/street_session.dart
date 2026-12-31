@@ -290,12 +290,11 @@ class StreetSession implements Playing {
     final wasZ = h.z;
     h.advance(wish);
     if (h.state != HeroState.down) {
-      final z = dogs.hold(h.x, h.z, h.y);
+      final z = dogs.hold(h.x, wasZ, h.z, h.y);
       if (z != h.z) {
-        // (Which side of their line she was on.)
-        h
-          ..z = wasZ >= dogs.line ? dogs.line + 0.95 : dogs.line - 0.95
-          ..vz = 0;
+        h.z = z;
+        // (Still on her way up she keeps her run, and it takes her over.)
+        if (h.grounded || h.vy <= 0) h.vz = 0;
       }
     }
     dogs.advance(

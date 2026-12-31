@@ -88,21 +88,58 @@ void main() {
     }
   });
 
-  test('the dogs keep the alley: nobody runs through, over or round', () async {
-    final p = await player();
-    p
-      ..to(27, 58.6)
-      ..to(41.7, 50);
-    var i = 0;
-    for (; i < 3000 && !p.s.run.beaten; i++) {
-      p.run(0.25 * math.sin(i / 40), -1, jump: i < 900 && i % 50 < 25);
-      expect(p.at.$2, greaterThan(44.5));
+  test(
+    'the dogs keep the alley from who runs at them or jumps badly',
+    () async {
+      final p = await player();
+      p
+        ..to(27, 58.6)
+        ..to(41.7, 50);
+      var i = 0;
+      for (; i < 3000 && !p.s.run.beaten; i++) {
+        // (Hops on the spot before them, then none.)
+        p.run(
+          0.25 * math.sin(i / 40),
+          i < 900 ? 0 : -1,
+          jump: i < 900 && i % 50 < 25,
+        );
+        expect(p.at.$2, greaterThan(44.5));
+      }
+      // (A jump in time dodges a bite, so she stops jumping.) It ends when she has no health left; and again from the start.
+      expect(p.s.run.beaten, true);
+      p.s.again();
+      expect((p.s.run.health, p.s.run.toast), (100, true));
+      expect(p.at.$1, closeTo(27, 0.5));
+    },
+  );
+
+  test('a running jump clears the dogs: another way, unhurt', () async {
+    // (Two metres of the run-up to jump in; sooner or later they bite.)
+    for (final (before, over) in [
+      (4.0, false),
+      (3.0, true),
+      (2.0, true),
+      (1.2, true),
+      (0.7, false),
+    ]) {
+      final p = await player();
+      var low = 9.0;
+      p.heard = (_) {
+        // (Where the three stand.)
+        if ((p.at.$2 - 44.1).abs() < 0.3) low = math.min(low, p.hero.y);
+      };
+      expect(p.overDogs(before: before), over, reason: 'jump at $before');
+      expect(p.s.run.hits, over ? 0 : 1, reason: 'jump at $before');
+      if (over) expect(low, greaterThan(0.6), reason: 'jump at $before');
     }
-    // (A jump in time dodges a bite, so she stops jumping.) It ends when she has no health left; and again from the start.
-    expect(p.s.run.beaten, true);
-    p.s.again();
-    expect((p.s.run.health, p.s.run.toast), (100, true));
-    expect(p.at.$1, closeTo(27, 0.5));
+    // On from there to the school, the toast still hers.
+    final p = await player();
+    expect(p.overDogs(), true);
+    expect(p.to(41.75, 18), true);
+    expect(p.s.run.toast, true);
+    expect(p.to(48, 15.5) && p.to(80.5, 9.8, seconds: 20), true);
+    expect(p.yards(), true);
+    expect((p.s.run.arrived, p.s.run.late), (true, false));
   });
 
   test('the dogs growl before they bite; it costs the toast', () async {
