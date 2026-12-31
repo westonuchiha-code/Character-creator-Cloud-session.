@@ -72,7 +72,7 @@ void main() {
       Map hands(String id) => (clips[id]!['extras'] as Map)['hands'] as Map;
       List then(String id) =>
           (clips[id]!['extras'] as Map)['handChanges'] as List? ?? const [];
-      expect(hands('idle'), {'L': 'open', 'R': 'open'});
+      expect(hands('idle'), {'L': 'relaxed', 'R': 'relaxed'});
       expect(hands('emoResolve'), {'L': 'fist', 'R': 'fist'});
       expect(hands('guard'), {'L': 'fist', 'R': 'fist'});
       expect(hands('battleIdleEase'), {'L': 'relaxed', 'R': 'relaxed'});
