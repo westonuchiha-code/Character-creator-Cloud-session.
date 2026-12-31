@@ -20,18 +20,21 @@ const _named = <String, List<String>>{
     'bookshelf', 'wardrobe', 'dresser_radio',
   ],
   'home_downstairs': [
-    'phone', 'tv', 'kitchen', 'fridge', 'kettle', 'table', 'radio', //
-    'cabinet', 'notice_board', 'sofa',
+    'phone', 'tv', 'kitchen', 'stove', 'fridge', 'kettle', 'table', //
+    'radio', 'cabinet', 'notice_board', 'sofa', 'bookshelf',
   ],
   'lab_inside': [
     'partner_1', 'partner_2', 'partner_3', 'computer', 'whiteboard', //
     'tube_1', 'tube_2', 'tube_3', 'tube_4', 'tube_5', 'tube_6', //
-    'cage_1', 'cage_2', 'cage_3', 'control_panel', 'scope',
+    'cage_1', 'cage_2', 'cage_3', 'control_panel', 'bench', 'generator',
   ],
   'rival_house': [
-    'sewing_machine', 'sewing_chair', 'sewing_lamp', 'wardrobe', //
-    'mirror', 'empty_cage', 'fridge', 'stove', 'sink', 'cabinet', //
-    'bookshelf', 'clock', 'sofa',
+    'sewing_machine', 'sewing_chair', 'table', 'table_chair_1', 'tv', //
+    'kitchen', 'stove', 'fridge', 'cabinet', 'bookshelf', 'clock', 'sofa',
+  ],
+  'rival_bedroom': [
+    'bed', 'clock', 'tv', 'console', 'gamepad', 'computer', 'poster', //
+    'bookshelf', 'wardrobe', 'empty_cage',
   ],
   'gamer_house': [
     'tv', 'console', 'gamepad', 'beanbag', 'rat_cage', 'fridge', //
@@ -129,7 +132,7 @@ void main() {
         expect(r.objects.length, d.objects.length);
         expect(r.openings.length, d.openings.length);
         expect(r.marks.length, d.marks.length);
-        final floors = name.startsWith('home') || name.startsWith('couple');
+        final floors = ['home', 'couple', 'rival'].any(name.startsWith);
         expect(r.decks.length + r.pits.length, floors ? 1 : 0);
         for (final k in r.decks) {
           expect(k.stairs, hasLength(1));

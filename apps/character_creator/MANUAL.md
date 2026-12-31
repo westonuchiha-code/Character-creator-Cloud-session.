@@ -3042,7 +3042,7 @@ Place: it rides along the nearest wall. Each door has settings: which way it
 **Shutters** (down, half up, up). **Open passage** and **Open archway** are
 doorways with nothing in them (3 cells wide): a bare hole through the wall
 in the wall's own finish, for caves, ruins and sewers; nothing opens or
-locks. A small room takes 8 doors and windows; a big one up to 32.
+locks. A small room takes 12 doors and windows; a big one up to 32.
 
 ### Objects
 

@@ -8,8 +8,19 @@ import 'package:room_kit/room_kit.dart';
 
 /// A room being furnished, cell by cell (half a metre).
 class _Set {
-  _Set(this.d);
+  /// The room as [asked] for, as the creator allows it: nothing of it may
+  /// be lost on the way.
+  _Set(RoomDesign asked, {this.mirror = false}) : d = repairRoom(asked) {
+    if (d.openings.length != asked.openings.length ||
+        d.decks.length != asked.decks.length ||
+        d.pits.length != asked.pits.length) {
+      throw StateError('${asked.name}: a door, window or floor was dropped');
+    }
+  }
   RoomDesign d;
+
+  /// Laid out the other way round, left for right.
+  final bool mirror;
 
   /// [type] called [id] at cell ([x], [z]), turned [turn] quarter turns.
   void put(
@@ -22,6 +33,11 @@ class _Set {
     bool alt = false,
     String? value,
   }) {
+    if (mirror) {
+      final t = roomObjectType(type)!;
+      x = d.width - x - (turn.isEven ? t.w : t.d);
+      if (turn.isOdd) turn = 4 - turn;
+    }
     final (next, why) = placeObject(d, type, x, z, turn, id: id);
     if (next == null) throw StateError('$id ($type) at $x, $z: $why');
     d = next.copyWith(
@@ -49,286 +65,367 @@ class _Set {
 /// (blocks.dart).
 const _homeCloth = 0xFF9A6A50;
 
-/// Your bedroom, upstairs: the bed you wake in, the television and the
-/// console, the computer, the clock, and the stairs down.
-RoomDesign homeBedroom() {
-  final s = _Set(
-    repairRoom(
-      const RoomDesign(
-        name: 'Your bedroom',
-        width: 14,
-        depth: 13,
-        height: 2.8,
-        floor: 'oak',
-        walls: 'stripes',
-        ceiling: 'whitePlaster',
-        style: RoomStyle.realistic,
-        openings: [
-          RoomOpening(
-            id: 'window_back',
-            kind: OpeningKind.window,
-            wall: RoomWall.back,
-            at: 5,
-            width: 3,
-            style: 'slider',
-            pane: InsideWindow(WindowLook.curtains, cloth: _homeCloth),
-          ),
-          RoomOpening(
-            id: 'window_left',
-            kind: OpeningKind.window,
-            wall: RoomWall.left,
-            at: 5,
-            width: 3,
-            style: 'slider',
-            pane: InsideWindow(WindowLook.curtains, cloth: _homeCloth),
-          ),
-        ],
-        pits: [
-          RoomPit(
-            id: 'stairwell',
-            x: 6,
-            z: 10,
-            width: 8,
-            depth: 3,
-            deep: 2.6,
-            walls: 'whitePlaster',
-            floor: 'oak',
-            edge: PitEdge.border,
-            edgeColour: 0xFF5A4030,
-            stairs: [
-              RoomStair(
-                id: 'stairs_down',
-                side: RoomWall.left,
-                at: 10,
-                width: 3,
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-  s
-    ..put('bed', 'inBed', 1, 0, 0, way: 'midnight')
-    ..put('nightstand', 'hmNightstand', 3, 0, 0)
-    ..put('bed_lamp', 'tableLamp', 3, 0, 0)
-    ..put('radiator', 'hmRadiator', 5, 0, 0)
-    ..put('clock', 'hmWallClock', 8, 0, 0)
-    ..put('desk', 'desk', 9, 0, 0)
-    ..put('computer', 'apComputer', 9, 0, 0)
-    ..put('desk_chair', 'ktWoodChair', 10, 2, 2)
-    ..put('bookshelf', 'shelf', 12, 0, 0)
-    ..put('tv_stand', 'tvStand', 13, 4, 3)
-    ..put('tv', 'skCrt', 13, 5, 3, way: 'putty')
-    ..put('poster', 'skPoster_bridge', 13, 2, 3)
-    ..put('console', 'skConsole', 12, 5, 3, way: 'putty')
-    ..put('gamepad', 'skGamepad', 11, 6, 3)
-    ..put('rug', 'rug', 7, 4, 1)
-    ..put('beanbag', 'skBeanbagLeather', 7, 4, 1)
-    ..put('dresser', 'hmDresser', 0, 9, 1)
-    ..put('dresser_radio', 'vtValveRadio', 0, 9, 1)
-    ..put('wardrobe', 'wardrobe', 2, 12, 2)
-    ..put('railing_1', 'tsRailing', 6, 9, 0)
-    ..put('railing_2', 'tsRailing', 10, 9, 0);
-  return s.d.copyWith(
-    marks: const [
-      // (Beside the bed, as you get up.)
-      RoomMark(MarkKind.start, -1.4, -1.5),
-      RoomMark(MarkKind.bed, -2.5, -2.25),
-      // (Up from downstairs.)
-      RoomMark(MarkKind.start, -1.5, 2.5, facing: 270),
-      RoomMark(MarkKind.exit, -0.75, 2.5, facing: 90, to: 'Your house'),
-    ],
-  );
+/// A wall seen the other way round.
+RoomWall _across(RoomWall w, bool mirror) => switch (w) {
+  RoomWall.left when mirror => RoomWall.right,
+  RoomWall.right when mirror => RoomWall.left,
+  _ => w,
+};
+
+/// The two windows of each wall of a family house, as outside: [looks]
+/// from the front, the back, the left and the right as yours has them.
+List<RoomOpening> _houseWindows(
+  int width,
+  bool mirror,
+  Map<RoomWall, (int, int)> at,
+  List<InsideWindow> looks,
+  String style,
+) {
+  var i = 0;
+  return [
+    for (final MapEntry(key: wall, value: (a, b)) in at.entries)
+      for (final (n, p) in [a, b].indexed)
+        _window(
+          'window_${_across(wall, mirror).name}_${n + 1}',
+          _across(wall, mirror),
+          mirror && (wall == RoomWall.front || wall == RoomWall.back)
+              ? width - p - 3
+              : p,
+          looks[i++],
+          style: style,
+        ),
+  ];
 }
 
-/// Your house downstairs: the front door, the living room with the
-/// television, the kitchen at the back, the telephone your mother rings
-/// by the foot of the stairs, and the stairs up to the bedroom.
+/// [marks] of a room laid out the other way round.
+List<RoomMark> _sided(bool mirror, List<RoomMark> marks) => [
+  for (final m in marks)
+    mirror
+        ? RoomMark(m.kind, -m.x, m.z, facing: (360 - m.facing) % 360, to: m.to)
+        : m,
+];
+
+/// A family house downstairs, yours or (mirrored) your rival's: the table
+/// ahead as you come in, the kitchen behind it under its windows, the
+/// sofa and the television to one side, the stairs up beyond.
+_Set _familyDownstairs({
+  required String name,
+  required String floor,
+  required String walls,
+  required String door,
+  required String windows,
+  required List<InsideWindow> looks,
+  required Map<String, String> ways,
+  bool mirror = false,
+}) {
+  final s = _Set(
+    mirror: mirror,
+    RoomDesign(
+      name: name,
+      width: 22,
+      depth: 15,
+      height: 4.4,
+      floor: floor,
+      walls: walls,
+      ceiling: 'beams',
+      style: RoomStyle.realistic,
+      openings: [
+        RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: mirror ? 11 : 9,
+          style: door,
+        ),
+        ..._houseWindows(
+          22,
+          mirror,
+          const {
+            RoomWall.front: (4, 14),
+            RoomWall.back: (13, 17),
+            RoomWall.left: (4, 10),
+            RoomWall.right: (3, 10),
+          },
+          looks,
+          windows,
+        ),
+      ],
+      decks: [
+        RoomDeck(
+          id: 'landing',
+          x: mirror ? 18 : 0,
+          z: 0,
+          width: 4,
+          depth: 3,
+          height: 2.4,
+          // (Boxed in: papered like the walls, its steps in the floor's
+          // wood.)
+          solid: true,
+          stairs: [
+            RoomStair(
+              id: 'stairs_up',
+              side: _across(RoomWall.right, mirror),
+              width: 3,
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+  void put(String id, String type, int x, int z, int turn, {String? value}) =>
+      s.put(id, type, x, z, turn, way: ways[id], value: value);
+  // The table, with its four chairs.
+  put('table', 'reTable', 13, 6, 0);
+  put('table_chair_1', 'reChair', 13, 5, 0);
+  put('table_chair_2', 'reChair', 15, 5, 0);
+  put('table_chair_3', 'reChair', 13, 8, 2);
+  put('table_chair_4', 'reChair', 15, 8, 2);
+  put('mug', 'mug', 14, 7, 0);
+  // The kitchen.
+  put('kitchen', 'reSink', 14, 0, 0);
+  put('stove', 'reStove', 16, 0, 0);
+  put('kettle', 'ktKettle', 16, 0, 0);
+  put('fridge', 'reFridge', 20, 0, 3);
+  put('cabinet', 'inGlassCabinet', 21, 6, 3);
+  // The sofa and the television.
+  put('tv_stand', 'tvStand', 0, 7, 1);
+  put('tv', 'reTubeTv', 0, 7, 1);
+  put('living_rug', 'rug', 2, 6, 1);
+  put('sofa', 'reSofa', 6, 6, 3);
+  put('floor_lamp', 'reFloorLamp', 7, 10, 0);
+  put('bookshelf', 'shelf', 0, 13, 1);
+  put('plant', 'rePlant', 1, 3, 0);
+  return s;
+}
+
+/// The marks of a family house downstairs: down from the bedroom, in at
+/// the front door, and the ways out.
+List<RoomMark> _familyWays(String up) => [
+  const RoomMark(MarkKind.start, -4.0, -3.0, facing: 90),
+  const RoomMark(MarkKind.start, -0.5, 2.9, facing: 180),
+  RoomMark(MarkKind.exit, -5.0, -3.0, facing: 270, to: up),
+  const RoomMark(MarkKind.exit, -0.5, 3.4, to: 'First town'),
+];
+
+/// A child's bedroom upstairs in a family house, yours or (mirrored) your
+/// rival's: the bed, the desk with the computer, the television with the
+/// console and room to sit in front of it, and the stairs down.
+_Set _familyBedroom({
+  required String name,
+  required String floor,
+  required String walls,
+  required String windows,
+  required List<InsideWindow> looks,
+  required Map<String, String> ways,
+  required String poster,
+  bool mirror = false,
+}) {
+  final s = _Set(
+    mirror: mirror,
+    RoomDesign(
+      name: name,
+      width: 14,
+      depth: 13,
+      height: 2.8,
+      floor: floor,
+      walls: walls,
+      ceiling: 'whitePlaster',
+      style: RoomStyle.realistic,
+      openings: _houseWindows(
+        14,
+        mirror,
+        const {
+          RoomWall.front: (3, 9),
+          RoomWall.back: (1, 9),
+          RoomWall.left: (4, 9),
+          RoomWall.right: (2, 7),
+        },
+        looks,
+        windows,
+      ),
+      pits: [
+        RoomPit(
+          id: 'stairwell',
+          x: mirror ? 0 : 6,
+          z: 10,
+          width: 8,
+          depth: 3,
+          deep: 2.6,
+          walls: 'whitePlaster',
+          floor: floor,
+          edge: PitEdge.border,
+          edgeColour: 0xFF5A4030,
+          stairs: [
+            RoomStair(
+              id: 'stairs_down',
+              side: _across(RoomWall.left, mirror),
+              at: 10,
+              width: 3,
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+  void put(String id, String type, int x, int z, int turn) =>
+      s.put(id, type, x, z, turn, way: ways[id]);
+  put('bed', 'reBed', 1, 0, 0);
+  put('nightstand', 'hmNightstand', 4, 0, 0);
+  put('bed_lamp', 'reTableLamp', 4, 0, 0);
+  put('clock', 'hmWallClock', 6, 0, 0);
+  put('desk', 'desk', 9, 0, 0);
+  put('computer', 'apComputer', 9, 0, 0);
+  put('desk_chair', 'reChair', 10, 2, 2);
+  put('bookshelf', 'shelf', 12, 0, 0);
+  put('tv_stand', 'tvStand', 13, 4, 3);
+  put('tv', 'skCrt', 13, 5, 3);
+  put('console', 'skConsole', 12, 5, 3);
+  put('gamepad', 'skGamepad', 11, 6, 3);
+  put('rug', 'rug', 7, 4, 1);
+  put('beanbag', 'skBeanbagLeather', 7, 4, 1);
+  put('dresser', 'hmDresser', 0, 6, 1);
+  put('dresser_radio', 'vtValveRadio', 0, 6, 1);
+  put('wardrobe', 'reWardrobe', 0, 12, 2);
+  put('poster', poster, 0, 8, 1);
+  put('railing_1', 'tsRailing', 6, 9, 0);
+  put('railing_2', 'tsRailing', 10, 9, 0);
+  return s;
+}
+
+/// Its marks: up beside the bed, the bed, up from downstairs, and down.
+List<RoomMark> _bedroomWays(String down) => [
+  const RoomMark(MarkKind.start, -1.25, -1.5),
+  const RoomMark(MarkKind.bed, -2.25, -2.25),
+  const RoomMark(MarkKind.start, -1.5, 2.5, facing: 270),
+  RoomMark(MarkKind.exit, -0.75, 2.5, facing: 90, to: down),
+];
+
+const _homeLooks = [
+  InsideWindow(WindowLook.curtains, cloth: _homeCloth),
+  InsideWindow(WindowLook.glow),
+  InsideWindow(WindowLook.glass),
+  InsideWindow(WindowLook.curtains, cloth: _homeCloth),
+  InsideWindow(WindowLook.curtains, cloth: _homeCloth),
+  InsideWindow(WindowLook.curtains, cloth: _homeCloth),
+  InsideWindow(WindowLook.glass),
+  InsideWindow(WindowLook.glow),
+];
+
+/// Your bedroom, upstairs: where you wake.
+RoomDesign homeBedroom() => _familyBedroom(
+  name: 'Your bedroom',
+  floor: 'oak',
+  walls: 'stripes',
+  windows: 'slider',
+  looks: _homeLooks,
+  poster: 'skPoster_bridge',
+  ways: const {'tv': 'putty', 'console': 'putty', 'wardrobe': 'darkOak'},
+).d.copyWith(marks: _bedroomWays('Your house'));
+
+/// Your house downstairs, with the telephone your mother rings by the
+/// foot of the stairs.
 RoomDesign homeDownstairs() {
-  final s = _Set(
-    repairRoom(
-      const RoomDesign(
-        name: 'Your house',
-        width: 22,
-        depth: 15,
-        height: 4.4,
-        floor: 'oak',
-        walls: 'stripes',
-        ceiling: 'beams',
-        style: RoomStyle.realistic,
-        openings: [
-          RoomOpening(
-            id: 'front_door',
-            kind: OpeningKind.door,
-            wall: RoomWall.front,
-            at: 9,
-            style: 'plank',
-          ),
-          RoomOpening(
-            id: 'window_front',
-            kind: OpeningKind.window,
-            wall: RoomWall.front,
-            at: 14,
-            width: 3,
-            style: 'slider',
-            pane: InsideWindow(WindowLook.curtains, cloth: _homeCloth),
-          ),
-          RoomOpening(
-            id: 'window_left',
-            kind: OpeningKind.window,
-            wall: RoomWall.left,
-            at: 10,
-            width: 3,
-            style: 'slider',
-            pane: InsideWindow(WindowLook.curtains, cloth: _homeCloth),
-          ),
-          RoomOpening(
-            id: 'window_kitchen',
-            kind: OpeningKind.window,
-            wall: RoomWall.right,
-            at: 4,
-            width: 3,
-            style: 'slider',
-            pane: InsideWindow(WindowLook.glass),
-          ),
-        ],
-        decks: [
-          RoomDeck(
-            id: 'landing',
-            x: 0,
-            z: 0,
-            width: 4,
-            depth: 3,
-            height: 2.4,
-            // (Boxed in: papered like the walls, its steps in the floor's
-            // wood.)
-            solid: true,
-            stairs: [
-              RoomStair(id: 'stairs_up', side: RoomWall.right, width: 3),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-  s
-    // The kitchen, at the back on the right.
-    ..put('kitchen', 'apKitchenetteWood', 14, 0, 0)
-    ..put('kettle', 'ktKettle', 14, 0, 0)
-    ..put('fridge', 'ktFridge', 18, 0, 0, way: 'cherryCola')
-    ..put('jar_shelf', 'ktJarShelves', 21, 1, 3)
-    ..put('table', 'table', 16, 6, 0)
-    ..put('table_chair_1', 'ktWoodChair', 16, 8, 2)
-    ..put('table_chair_2', 'ktWoodChair', 18, 5, 0)
-    ..put('mug', 'mug', 17, 7, 0)
-    ..put('cabinet', 'inGlassCabinet', 21, 9, 3, way: 'mustard')
-    ..put('bin', 'twMallBin', 20, 1, 0, way: 'greenGrey')
-    // The telephone, by the foot of the stairs.
-    ..put('phone_table', 'hmNightstand', 12, 0, 0)
-    ..put('phone', 'ctSlimPhone', 12, 0, 0)
-    ..put('notice_board', 'apNoticeBoard', 7, 14, 2)
-    // The living room.
-    ..put('tv_stand', 'tvStand', 0, 6, 1)
-    ..put('tv', 'skCrt', 0, 7, 1, way: 'cherryCola')
-    ..put('living_rug', 'rug', 2, 5, 1)
-    ..put('coffee_table', 'hmCoffeeWood', 3, 6, 1)
-    ..put('sofa', 'inSofa', 6, 5, 3)
-    ..put('armchair', 'armchair', 3, 10, 2)
-    ..put('floor_lamp', 'floorLamp', 1, 10, 0)
-    ..put('radio_shelf', 'skBookcase', 0, 13, 1)
-    ..put('radio', 'vtValveRadio', 0, 13, 1);
-  return s.d.copyWith(
-    marks: const [
-      // (Down from the bedroom; then in at the front door.)
-      RoomMark(MarkKind.start, -4.0, -3.0, facing: 90),
-      RoomMark(MarkKind.start, -0.5, 2.9, facing: 180),
-      RoomMark(MarkKind.exit, -5.0, -3.0, facing: 270, to: 'Your bedroom'),
-      RoomMark(MarkKind.exit, -0.5, 3.4, to: 'First town'),
-    ],
-  );
+  final s =
+      _familyDownstairs(
+          name: 'Your house',
+          floor: 'oak',
+          walls: 'stripes',
+          door: 'plank',
+          windows: 'slider',
+          looks: _homeLooks,
+          ways: const {
+            'kitchen': 'green',
+            'stove': 'avocado',
+            'fridge': 'harvestGold',
+            'cabinet': 'mustard',
+            'sofa': 'oxblood',
+          },
+        )
+        ..put('phone_table', 'hmNightstand', 12, 0, 0)
+        ..put('phone', 'ctSlimPhone', 12, 0, 0)
+        ..put('notice_board', 'apNoticeBoard', 7, 14, 2)
+        ..put('radio_shelf', 'skBookcase', 0, 12, 1)
+        ..put('radio', 'vtValveRadio', 0, 12, 1);
+  return s.d.copyWith(marks: _familyWays('Your bedroom'));
 }
 
-/// The professor's laboratory: creatures in glass tubes along the back,
-/// cages hung from the ceiling, benches of instruments, and three lit
-/// panels in the middle where the first three partners wait.
+/// The professor's laboratory: ahead, three lit panels where the first
+/// three partners wait, the creatures in their tanks behind them; the
+/// professor's desk and books on one side, the helpers' bench and cages on
+/// the other, and open floor between.
 RoomDesign labInside() {
   final s = _Set(
-    repairRoom(
-      const RoomDesign(
-        name: 'The laboratory',
-        width: 24,
-        depth: 17,
-        height: 4,
-        floor: 'pkLinoleum',
-        walls: 'phEnamelTiles',
-        ceiling: 'dgFactoryConcrete',
-        style: RoomStyle.realistic,
-        openings: [
-          RoomOpening(
-            id: 'front_door',
-            kind: OpeningKind.door,
-            wall: RoomWall.front,
-            at: 11,
-            style: 'porthole',
-          ),
-          RoomOpening(
-            id: 'window_left',
-            kind: OpeningKind.window,
-            wall: RoomWall.left,
-            at: 6,
-            width: 4,
-            style: 'factory',
-            pane: InsideWindow(WindowLook.dirty),
-          ),
-          RoomOpening(
-            id: 'window_right',
-            kind: OpeningKind.window,
-            wall: RoomWall.right,
-            at: 6,
-            width: 4,
-            style: 'factory',
-            pane: InsideWindow(WindowLook.blinds, cloth: 0xFF8E9A94),
-          ),
-        ],
-      ),
+    const RoomDesign(
+      name: 'The laboratory',
+      width: 24,
+      depth: 17,
+      height: 4,
+      floor: 'pkLinoleum',
+      walls: 'phEnamelTiles',
+      ceiling: 'dgFactoryConcrete',
+      style: RoomStyle.realistic,
+      openings: [
+        RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 11,
+          style: 'porthole',
+        ),
+        RoomOpening(
+          id: 'window_left',
+          kind: OpeningKind.window,
+          wall: RoomWall.left,
+          at: 6,
+          width: 4,
+          style: 'factory',
+          pane: InsideWindow(WindowLook.dirty),
+        ),
+        RoomOpening(
+          id: 'window_right',
+          kind: OpeningKind.window,
+          wall: RoomWall.right,
+          at: 6,
+          width: 4,
+          style: 'factory',
+          pane: InsideWindow(WindowLook.blinds, cloth: 0xFF8E9A94),
+        ),
+      ],
     ),
   );
   s
-    // The creatures' tubes, along the back.
-    ..put('tube_1', 'bkTube', 0, 0, 0)
-    ..put('tube_2', 'bkTube', 3, 0, 0)
-    ..put('tube_3', 'bkTube', 6, 0, 0)
-    ..put('tube_4', 'bkTube', 15, 0, 0)
-    ..put('tube_5', 'bkTube', 18, 0, 0)
-    ..put('tube_6', 'bkTube', 21, 0, 0)
+    // The creatures' tanks, along the back.
+    ..put('tube_1', 'reTank', 1, 0, 0)
+    ..put('tube_2', 'reTank', 4, 0, 0, way: 'amber')
+    ..put('tube_3', 'reTank', 7, 0, 0)
+    ..put('tube_4', 'reTank', 15, 0, 0)
+    ..put('tube_5', 'reTank', 18, 0, 0, way: 'amber')
+    ..put('tube_6', 'reTank', 21, 0, 0)
     ..put('whiteboard', 'ofWhiteboardStand', 10, 0, 0)
-    // The cages.
-    ..put('cage_1', 'dwCage', 1, 4, 0)
-    ..put('cage_2', 'dwCage', 4, 4, 0)
-    ..put('cage_3', 'dwCage', 21, 4, 0)
-    // The three partners' places.
+    // The three partners' places, ahead as you come in.
     ..put('partner_1', 'bkFloorLight', 7, 6, 0)
     ..put('partner_2', 'bkFloorLight', 11, 6, 0)
     ..put('partner_3', 'bkFloorLight', 15, 6, 0)
-    // The professor's desk, on the left.
-    ..put('desk', 'desk', 0, 11, 1)
-    ..put('computer', 'apComputer', 0, 12, 1)
-    ..put('desk_chair', 'ktWoodChair', 2, 12, 3)
-    ..put('bookshelf_1', 'shelf', 0, 14, 1)
-    ..put('bookshelf_2', 'shelf', 2, 16, 2)
-    ..put('filing_1', 'apFiler', 4, 16, 2)
-    ..put('filing_2', 'apFiler', 5, 16, 2)
-    ..put('filing_3', 'apFiler', 6, 16, 2)
+    // The professor's side: the machines, the desk, the books.
+    ..put('control_panel', 'dgPanel', 0, 3, 1)
+    ..put('scope_desk', 'reLabDesk', 0, 5, 1)
+    ..put('desk', 'desk', 0, 10, 1)
+    ..put('computer', 'apComputer', 0, 11, 1)
+    ..put('desk_chair', 'reChair', 2, 11, 3)
+    ..put('bookshelf_1', 'shelf', 0, 13, 1)
+    ..put('bookshelf_2', 'shelf', 0, 15, 1)
+    ..put('filing_1', 'apFiler', 3, 16, 2)
+    ..put('filing_2', 'apFiler', 4, 16, 2)
     ..put('notice_board', 'apNoticeBoard', 8, 16, 2)
-    // The benches, on the right.
-    ..put('control_panel', 'dgPanel', 23, 4, 3)
-    ..put('bench', 'grWorkbench', 22, 11, 3)
-    ..put('scope', 'vtScope', 22, 11, 3)
-    ..put('meter', 'vtMeter', 22, 13, 3)
-    ..put('medicine_cabinet', 'wkMedCabinet', 20, 16, 2)
-    ..put('basin', 'apBasin', 18, 16, 2)
-    ..put('pallet', 'dgPallet', 15, 15, 0);
+    // The helpers' side: the caged creatures, the bench, the generator.
+    ..put('cage_table', 'reTable', 22, 6, 1)
+    ..put('cage_1', 'reRatCage', 22, 6, 3)
+    ..put('cage_2', 'reCage', 22, 8, 3)
+    ..put('cage_3', 'reCage', 23, 8, 3, way: 'black')
+    ..put('bench', 'reLabDesk', 22, 10, 3, way: 'cream')
+    ..put('medicine_cabinet', 'wkMedCabinet', 21, 16, 2)
+    ..put('basin', 'apBasin', 19, 16, 2)
+    ..put('generator', 'reGenerator', 15, 15, 2, way: 'grey');
   return s.d.copyWith(
     marks: const [
       RoomMark(MarkKind.start, 0, 3.3, facing: 180),
@@ -370,60 +467,58 @@ RoomOpening _window(
 RoomDesign cornerStore() {
   const glass = InsideWindow(WindowLook.glow);
   final s = _Set(
-    repairRoom(
-      RoomDesign(
-        name: 'The corner store',
-        width: 16,
-        depth: 16,
-        height: 3,
-        floor: 'checker',
-        walls: 'phBoardPanels',
-        ceiling: 'phBoardCeiling',
-        style: RoomStyle.realistic,
-        // (The stairs, boxed in at the back on the right.)
-        cut: {
-          for (var x = 12; x < 16; x++)
-            for (var z = 0; z < 4; z++) (x, z),
-        },
-        openings: [
-          const RoomOpening(
-            id: 'front_door',
-            kind: OpeningKind.door,
-            wall: RoomWall.front,
-            at: 6,
-            style: 'slatted',
-          ),
-          const RoomOpening(
-            id: 'stairs_door',
-            kind: OpeningKind.door,
-            wall: RoomWall.back,
-            line: 4,
-            at: 13,
-            style: 'plank',
-            locked: true,
-          ),
-          _window(
-            'window_front_1',
-            RoomWall.front,
-            1,
-            glass,
-            wide: 4,
-            style: null,
-          ),
-          _window(
-            'window_front_2',
-            RoomWall.front,
-            10,
-            glass,
-            wide: 4,
-            style: null,
-          ),
-          _window('window_right', RoomWall.right, 7, glass, style: null),
-          _window('window_left', RoomWall.left, 1, glass, style: null),
-          _window('window_back_1', RoomWall.back, 3, glass),
-          _window('window_back_2', RoomWall.back, 9, glass),
-        ],
-      ),
+    RoomDesign(
+      name: 'The corner store',
+      width: 16,
+      depth: 16,
+      height: 3,
+      floor: 'checker',
+      walls: 'phBoardPanels',
+      ceiling: 'phBoardCeiling',
+      style: RoomStyle.realistic,
+      // (The stairs, boxed in at the back on the right.)
+      cut: {
+        for (var x = 12; x < 16; x++)
+          for (var z = 0; z < 4; z++) (x, z),
+      },
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 6,
+          style: 'slatted',
+        ),
+        const RoomOpening(
+          id: 'stairs_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.back,
+          line: 4,
+          at: 13,
+          style: 'plank',
+          locked: true,
+        ),
+        _window(
+          'window_front_1',
+          RoomWall.front,
+          1,
+          glass,
+          wide: 4,
+          style: null,
+        ),
+        _window(
+          'window_front_2',
+          RoomWall.front,
+          10,
+          glass,
+          wide: 4,
+          style: null,
+        ),
+        _window('window_right', RoomWall.right, 7, glass, style: null),
+        _window('window_left', RoomWall.left, 1, glass, style: null),
+        _window('window_back_1', RoomWall.back, 3, glass),
+        _window('window_back_2', RoomWall.back, 9, glass),
+      ],
     ),
   );
   s
@@ -466,111 +561,91 @@ RoomDesign cornerStore() {
 /// (blocks.dart).
 const _rivalCloth = 0xFF5A4A58;
 
-/// Your rival's house, next door: both front windows boarded over, and
-/// under the one with a light behind it the sewing machine, where the
-/// rival's sister is up late. The kitchen at the back, the way up the
-/// tower shut, and an empty cage by the door.
+const _rivalLooks = [
+  InsideWindow(WindowLook.glow, boards: true),
+  InsideWindow(WindowLook.curtains, cloth: _rivalCloth, boards: true),
+  InsideWindow(WindowLook.dirty),
+  InsideWindow(WindowLook.curtains, cloth: _rivalCloth),
+  InsideWindow(WindowLook.curtains, cloth: _rivalCloth),
+  InsideWindow(WindowLook.dirty),
+  InsideWindow(WindowLook.dirty),
+  InsideWindow(WindowLook.curtains, cloth: _rivalCloth),
+];
+
+/// Your rival's house, next door: yours the other way round, in paler
+/// wood, the front windows boarded over. The rival's sister sits at the
+/// table; her sewing machine is by the door.
 RoomDesign rivalHouse() {
-  const curtains = InsideWindow(WindowLook.curtains, cloth: _rivalCloth);
-  const dirty = InsideWindow(WindowLook.dirty);
-  final s = _Set(
-    repairRoom(
-      RoomDesign(
-        name: "Your rival's house",
-        width: 14,
-        depth: 17,
-        height: 2.9,
-        floor: 'walnut',
-        walls: 'phPaperLilac',
-        ceiling: 'phPaperCeiling',
-        style: RoomStyle.realistic,
-        openings: [
-          const RoomOpening(
-            id: 'front_door',
-            kind: OpeningKind.door,
-            wall: RoomWall.front,
-            at: 6,
-            style: 'slatted',
-          ),
-          const RoomOpening(
-            id: 'tower_door',
-            kind: OpeningKind.door,
-            wall: RoomWall.left,
-            at: 8,
-            style: 'plank',
-            locked: true,
-          ),
-          _window(
-            'window_front_1',
-            RoomWall.front,
-            2,
-            const InsideWindow(
-              WindowLook.curtains,
-              cloth: _rivalCloth,
-              boards: true,
-            ),
-            wide: 2,
-            style: 'arch',
-          ),
-          _window(
-            'window_front_2',
-            RoomWall.front,
-            10,
-            const InsideWindow(WindowLook.glow, boards: true),
-            wide: 2,
-            style: 'arch',
-          ),
-          for (final (id, wall, at, pane) in const [
-            ('window_back_1', RoomWall.back, 2, dirty),
-            ('window_back_2', RoomWall.back, 10, curtains),
-            ('window_left_1', RoomWall.left, 3, curtains),
-            ('window_left_2', RoomWall.left, 12, dirty),
-            ('window_right_1', RoomWall.right, 3, dirty),
-            ('window_right_2', RoomWall.right, 12, curtains),
-          ])
-            _window(id, wall, at, pane, wide: 2, style: 'arch'),
-        ],
-      ),
-    ),
-  );
-  s
-    // The sister's corner.
-    ..put('sewing_machine', 'reSewing', 10, 16, 2)
-    ..put('sewing_chair', 'reChair', 10, 15, 0, way: 'darkOak')
-    ..put('sewing_lamp', 'reFloorLamp', 12, 16, 0, way: 'redShade')
-    ..put('wardrobe', 'reWardrobe', 13, 14, 3, way: 'darkOak')
-    ..put('mirror', 'hmMirrorTall', 13, 10, 3, way: 'plumGold')
-    ..put('screen', 'inScreen', 9, 12, 0, way: 'dusk')
-    // The kitchen, along the back.
-    ..put('fridge', 'reFridge', 0, 0, 0, way: 'powderBlue')
-    ..put('sink', 'reSink', 2, 0, 0, way: 'brown')
-    ..put('stove', 'reStove', 4, 0, 0, way: 'charcoal')
-    ..put('cabinet', 'inGlassCabinet', 6, 0, 0, way: 'midnight')
-    ..put('table', 'reTable', 3, 4, 0, way: 'dark')
-    ..put('table_chair_1', 'reChair', 4, 3, 0, way: 'darkOak')
-    ..put('table_chair_2', 'reChair', 4, 6, 2, way: 'darkOak')
-    ..put('mug', 'mug', 3, 4, 0)
-    // The sofa, on the right.
-    ..put('rug', 'rug', 9, 5, 1)
-    ..put('sofa', 'reSofa', 12, 5, 3, way: 'oxblood')
-    ..put('low_table', 'hmCoffeeWood', 9, 6, 1, way: 'walnut')
-    ..put('bookshelf', 'shelf', 12, 0, 0)
-    ..put('clock', 'hmWallClock', 9, 0, 0)
-    ..put('old_rug', 'skRug', 4, 10, 0, way: 'rustSky')
-    // The rival's own things, by the door.
-    ..put('dresser', 'hmDresser', 2, 16, 2, way: 'limeGrey')
-    ..put('empty_cage', 'reCage', 2, 16, 2, way: 'black')
-    ..put('plant', 'rePlant', 4, 16, 0, way: 'dying')
-    ..put('crate_1', 'crate', 0, 16, 0)
-    ..put('crate_2', 'crate', 0, 15, 0);
+  final s =
+      _familyDownstairs(
+          name: "Your rival's house",
+          mirror: true,
+          floor: 'skaterOak',
+          walls: 'phPaperLilac',
+          door: 'slatted',
+          windows: 'arch',
+          looks: _rivalLooks,
+          ways: const {
+            'table': 'pine',
+            'table_chair_1': 'pine',
+            'table_chair_2': 'pine',
+            'table_chair_3': 'pine',
+            'table_chair_4': 'pine',
+            'kitchen': 'blue',
+            'stove': 'charcoal',
+            'fridge': 'powderBlue',
+            'cabinet': 'midnight',
+            'tv': 'paleOak',
+            'living_rug': 'mallTeal',
+            'sofa': 'slate',
+            'floor_lamp': 'redShade',
+            'plant': 'dying',
+          },
+        )
+        ..put('sewing_machine', 'reSewing', 18, 14, 2, way: 'paleMachine')
+        ..put('sewing_chair', 'reChair', 18, 13, 0, way: 'pine')
+        ..put('clock', 'hmWallClock', 12, 0, 0);
   return s.d.copyWith(
-    marks: const [
-      RoomMark(MarkKind.start, 0, 3.3, facing: 180),
-      RoomMark(MarkKind.exit, 0, 3.9, to: 'First town'),
-      // (The rival's sister, sitting at the machine, her back to you.)
-      RoomMark(MarkKind.npc, 1.75, 3.5),
-    ],
+    marks: _sided(true, [
+      ..._familyWays("Your rival's bedroom"),
+      // (The rival's sister, sitting at the table, facing the door.)
+      const RoomMark(MarkKind.npc, 1.25, -1),
+    ]),
   );
+}
+
+/// Your rival's bedroom, upstairs there: yours the other way round, and an
+/// empty cage by the bed.
+RoomDesign rivalBedroom() {
+  final s = _familyBedroom(
+    name: "Your rival's bedroom",
+    mirror: true,
+    floor: 'skaterOak',
+    walls: 'phPaperLilac',
+    windows: 'arch',
+    looks: const [
+      InsideWindow(WindowLook.dirty),
+      InsideWindow(WindowLook.curtains, cloth: _rivalCloth),
+      InsideWindow(WindowLook.curtains, cloth: _rivalCloth),
+      InsideWindow(WindowLook.dirty),
+      InsideWindow(WindowLook.curtains, cloth: _rivalCloth),
+      InsideWindow(WindowLook.dirty),
+      InsideWindow(WindowLook.dirty),
+      InsideWindow(WindowLook.curtains, cloth: _rivalCloth),
+    ],
+    poster: 'skPoster_bolt',
+    ways: const {
+      'bed': 'oxblood',
+      'bed_lamp': 'blackRed',
+      'desk_chair': 'pine',
+      'wardrobe': 'pine',
+      'dresser': 'pineWhite',
+      'rug': 'mallTeal',
+      'tv': 'cherryCola',
+      'console': 'grapeSoda',
+    },
+  )..put('empty_cage', 'reCage', 5, 0, 0, way: 'black');
+  return s.d.copyWith(marks: _sided(true, _bedroomWays("Your rival's house")));
 }
 
 /// The gamer's house: one narrow room in the steel boxes, dark but for
@@ -580,33 +655,31 @@ RoomDesign gamerHouse() {
   const blinds = InsideWindow(WindowLook.blinds, cloth: 0xFF6A6470);
   const dirty = InsideWindow(WindowLook.dirty);
   final s = _Set(
-    repairRoom(
-      RoomDesign(
-        name: "The gamer's house",
-        width: 15,
-        depth: 7,
-        height: 2.6,
-        floor: 'phBoardFloor',
-        walls: 'pkCorrugated',
-        ceiling: 'pkCorrugated',
-        style: RoomStyle.realistic,
-        // (A dark room with a television on: how a game lights it is its
-        // own.)
-        lighting: 'tvRoom',
-        openings: [
-          const RoomOpening(
-            id: 'front_door',
-            kind: OpeningKind.door,
-            wall: RoomWall.front,
-            at: 5,
-            style: 'steel',
-          ),
-          _window('window_front_1', RoomWall.front, 1, blinds),
-          _window('window_front_2', RoomWall.front, 8, dirty),
-          _window('window_back_1', RoomWall.back, 1, dirty),
-          _window('window_back_2', RoomWall.back, 8, blinds),
-        ],
-      ),
+    RoomDesign(
+      name: "The gamer's house",
+      width: 15,
+      depth: 7,
+      height: 2.6,
+      floor: 'phBoardFloor',
+      walls: 'pkCorrugated',
+      ceiling: 'pkCorrugated',
+      style: RoomStyle.realistic,
+      // (A dark room with a television on: how a game lights it is its
+      // own.)
+      lighting: 'tvRoom',
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 5,
+          style: 'steel',
+        ),
+        _window('window_front_1', RoomWall.front, 1, blinds),
+        _window('window_front_2', RoomWall.front, 8, dirty),
+        _window('window_back_1', RoomWall.back, 1, dirty),
+        _window('window_back_2', RoomWall.back, 8, blinds),
+      ],
     ),
   );
   s
@@ -659,56 +732,54 @@ _Set _cottageRoom({
   String? tv,
 }) {
   final s = _Set(
-    repairRoom(
-      RoomDesign(
-        name: name,
-        width: 20,
-        depth: 13,
-        height: 4.4,
-        floor: floor,
-        walls: walls,
-        ceiling: 'beams',
-        style: RoomStyle.realistic,
-        // (The house is round outside: its corners are taken off, but for
-        // the one the stairs fill.)
-        cut: {
-          for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
-            (x, z),
-            (x, 12 - z),
-            (19 - x, 12 - z),
-          },
+    RoomDesign(
+      name: name,
+      width: 20,
+      depth: 13,
+      height: 4.4,
+      floor: floor,
+      walls: walls,
+      ceiling: 'beams',
+      style: RoomStyle.realistic,
+      // (The house is round outside: its corners are taken off, but for
+      // the one the stairs fill.)
+      cut: {
+        for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
+          (x, z),
+          (x, 12 - z),
+          (19 - x, 12 - z),
         },
-        openings: [
-          const RoomOpening(
-            id: 'front_door',
-            kind: OpeningKind.door,
-            wall: RoomWall.front,
-            at: 9,
-            style: 'plank',
-          ),
-          for (final (i, (id, wall, at)) in const [
-            ('window_front_1', RoomWall.front, 4),
-            ('window_front_2', RoomWall.front, 13),
-            ('window_back_1', RoomWall.back, 6),
-            ('window_left', RoomWall.left, 5),
-            ('window_right_1', RoomWall.right, 3),
-            ('window_right_2', RoomWall.right, 7),
-          ].indexed)
-            _window(id, wall, at, panes[i]),
-        ],
-        decks: const [
-          RoomDeck(
-            id: 'landing',
-            x: 16,
-            z: 0,
-            width: 4,
-            depth: 3,
-            height: 2.4,
-            solid: true,
-            stairs: [RoomStair(id: 'stairs_up', side: RoomWall.left, width: 3)],
-          ),
-        ],
-      ),
+      },
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 9,
+          style: 'plank',
+        ),
+        for (final (i, (id, wall, at)) in const [
+          ('window_front_1', RoomWall.front, 4),
+          ('window_front_2', RoomWall.front, 13),
+          ('window_back_1', RoomWall.back, 6),
+          ('window_left', RoomWall.left, 5),
+          ('window_right_1', RoomWall.right, 3),
+          ('window_right_2', RoomWall.right, 7),
+        ].indexed)
+          _window(id, wall, at, panes[i]),
+      ],
+      decks: const [
+        RoomDeck(
+          id: 'landing',
+          x: 16,
+          z: 0,
+          width: 4,
+          depth: 3,
+          height: 2.4,
+          solid: true,
+          stairs: [RoomStair(id: 'stairs_up', side: RoomWall.left, width: 3)],
+        ),
+      ],
     ),
   );
   s
@@ -744,40 +815,33 @@ RoomDesign _cottageBedroom({
   required Map<String, String> ways,
 }) {
   final s = _Set(
-    repairRoom(
-      RoomDesign(
-        name: name,
-        width: 14,
-        depth: 11,
-        height: 2.6,
-        floor: floor,
-        walls: walls,
-        ceiling: 'beams',
-        style: RoomStyle.realistic,
-        cut: const {(0, 0), (13, 0), (0, 10)},
-        pits: [
-          RoomPit(
-            id: 'stairwell',
-            x: 6,
-            z: 8,
-            width: 8,
-            depth: 3,
-            deep: 2.4,
-            walls: walls,
-            floor: floor,
-            edge: PitEdge.border,
-            edgeColour: 0xFF5A4030,
-            stairs: const [
-              RoomStair(
-                id: 'stairs_down',
-                side: RoomWall.left,
-                at: 8,
-                width: 3,
-              ),
-            ],
-          ),
-        ],
-      ),
+    RoomDesign(
+      name: name,
+      width: 14,
+      depth: 11,
+      height: 2.6,
+      floor: floor,
+      walls: walls,
+      ceiling: 'beams',
+      style: RoomStyle.realistic,
+      cut: const {(0, 0), (13, 0), (0, 10)},
+      pits: [
+        RoomPit(
+          id: 'stairwell',
+          x: 6,
+          z: 8,
+          width: 8,
+          depth: 3,
+          deep: 2.4,
+          walls: walls,
+          floor: floor,
+          edge: PitEdge.border,
+          edgeColour: 0xFF5A4030,
+          stairs: const [
+            RoomStair(id: 'stairs_down', side: RoomWall.left, at: 8, width: 3),
+          ],
+        ),
+      ],
     ),
   );
   s
@@ -869,41 +933,39 @@ RoomDesign neighbourHouse() {
   const glow = InsideWindow(WindowLook.glow);
   const glass = InsideWindow(WindowLook.glass);
   final s = _Set(
-    repairRoom(
-      RoomDesign(
-        name: "The neighbour's house",
-        width: 20,
-        depth: 13,
-        height: 2.8,
-        floor: 'phBoardFloor',
-        walls: 'skaterPlaster',
-        ceiling: 'beams',
-        style: RoomStyle.realistic,
-        cut: {
-          for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
-            (x, z),
-            (19 - x, z),
-            (x, 12 - z),
-            (19 - x, 12 - z),
-          },
+    RoomDesign(
+      name: "The neighbour's house",
+      width: 20,
+      depth: 13,
+      height: 2.8,
+      floor: 'phBoardFloor',
+      walls: 'skaterPlaster',
+      ceiling: 'beams',
+      style: RoomStyle.realistic,
+      cut: {
+        for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
+          (x, z),
+          (19 - x, z),
+          (x, 12 - z),
+          (19 - x, 12 - z),
         },
-        openings: [
-          const RoomOpening(
-            id: 'front_door',
-            kind: OpeningKind.door,
-            wall: RoomWall.front,
-            at: 9,
-            style: 'plank',
-          ),
-          // (As in the town, where each stands on the round wall outside.)
-          _window('window_front_1', RoomWall.front, 4, curtains),
-          _window('window_front_2', RoomWall.front, 13, glow),
-          _window('window_back_1', RoomWall.back, 6, glow),
-          _window('window_left', RoomWall.left, 5, glass),
-          _window('window_right_1', RoomWall.right, 3, curtains),
-          _window('window_right_2', RoomWall.right, 7, glass),
-        ],
-      ),
+      },
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 9,
+          style: 'plank',
+        ),
+        // (As in the town, where each stands on the round wall outside.)
+        _window('window_front_1', RoomWall.front, 4, curtains),
+        _window('window_front_2', RoomWall.front, 13, glow),
+        _window('window_back_1', RoomWall.back, 6, glow),
+        _window('window_left', RoomWall.left, 5, glass),
+        _window('window_right_1', RoomWall.right, 3, curtains),
+        _window('window_right_2', RoomWall.right, 7, glass),
+      ],
     ),
   );
   s
@@ -948,6 +1010,7 @@ final insides = <String, RoomDesign Function()>{
   'home_downstairs': homeDownstairs,
   'lab_inside': labInside,
   'rival_house': rivalHouse,
+  'rival_bedroom': rivalBedroom,
   'gamer_house': gamerHouse,
   'couple_house': coupleHouse,
   'couple_bedroom': coupleBedroom,
