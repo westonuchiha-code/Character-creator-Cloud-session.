@@ -768,6 +768,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
 
   // ---- The coat's fringes: tufts that ride the joint they grow on.
   _fringes(s, rig, body, piece);
+  _bristles(s, rig, body, piece);
 
   // ---- The collar.
   _collar(s, rig, body, neckAxis, neckUp, nr, piece);
@@ -817,15 +818,14 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
   final scale = look.textureScale;
   final page = paintDogPage(s, scale);
   final size = (dogPageTexels * scale).round();
-  final glowMap = s.cat
-      ? paintElementSkin(
-          s.design,
-          page,
-          size,
-          scale,
-          _elementPatches(s, body, rings, legSkins),
-        )
-      : null;
+  final glowMap = paintElementSkin(
+    s.design,
+    page,
+    size,
+    scale,
+    _elementPatches(s, body, rings, legSkins),
+    struck: _strikes(s, body),
+  );
   final model = MonsterModel(
     design: s.design,
     look: look,
@@ -837,9 +837,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     glowPageSize: seats.isEmpty ? 0 : elementPageTexels * scale,
     glowMap: glowMap,
     // (Off its back, its haunches and its chest: the length of it.)
-    effects: s.cat
-        ? elementEffects(s.design, [('back', 1.5 * u), ('chest', 1.2 * u)])
-        : const [],
+    effects: elementEffects(s.design, [('back', 1.5 * u), ('chest', 1.2 * u)]),
     clips: clips,
     attach: attach,
     facts: {},
@@ -868,18 +866,19 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
         : u < (s.cat ? 0.32 : 0.62)
         ? 'medium'
         : 'large',
-    if (s.cat && hasElement(s.design)) 'element': elementFacts(s.design, seats),
+    if (hasElement(s.design)) 'element': elementFacts(s.design, seats),
   });
   return model;
 }
 
 /// Where the flames of [s]'s element stand (none: it has none).
 List<ElementSeat> _flameSeats(DogSpec s, DogRig rig, Vector3 body) {
-  final groups = s.cat ? elementSeatGroups(s.design) : const <String>{};
+  final groups = elementSeatGroups(s.design);
   if (groups.isEmpty) return const [];
   final u = s.u, k = s.design.sizes['elementSize'] ?? 1.0;
   final up = Vector3(0, 1, 0);
   final out = <ElementSeat>[];
+  if (groups.contains('crackle')) _crackle(s, body, k, out);
   if (groups.contains('back')) {
     // Down the neck and along the spine: highest over the shoulders.
     final axis = (s.headJoint - s.neckJoint).normalized();
@@ -974,6 +973,205 @@ List<ElementSeat> _flameSeats(DogSpec s, DogRig rig, Vector3 body) {
   return out;
 }
 
+/// Current jumping along [s]'s back from hair to hair, between its ears
+/// and off its tail.
+void _crackle(DogSpec s, Vector3 body, double k, List<ElementSeat> out) {
+  final u = s.u, up = Vector3(0, 1, 0);
+  final axis = (s.headJoint - s.neckJoint).normalized();
+  final neckUp = (up - axis * up.dot(axis)).normalized();
+  (String, Vector3) back(double sv, double a) => (
+    sv > 0.3
+        ? 'chest'
+        : sv > -0.1
+        ? 'loin'
+        : 'body',
+    body + s.trunk.point(sv, a) + s.trunk.normal(sv, a) * (0.1 * u),
+  );
+  final neck = (
+    'neck',
+    body +
+        s.neckJoint +
+        axis * ((s.headJoint - s.neckJoint).length * 0.6) +
+        neckUp * (s.neckRadius + 0.09 * u),
+  );
+  (String, Vector3) tail(int i) =>
+      (DogRig.tailJoints[i], body + s.tailPoints[i]);
+  (String, Vector3) ear(double side) {
+    final e = s.ear, p = e.base + (e.foldAt - e.base) * 0.97;
+    return (
+      'ear${side > 0 ? 'L' : 'R'}',
+      body + (side > 0 ? p : DogRig.mirror(p)),
+    );
+  }
+
+  final hops = [
+    // (Hanging ears have the skull between them.)
+    if (s.ear.fold > 0.3) (ear(1), ear(-1), 1.6),
+    (neck, back(0.55, 0.35), 1.0),
+    (back(0.62, -0.5), back(0.05, -0.2), 0.9),
+    (back(0.2, 0.55), back(-0.45, 0.25), 0.9),
+    (back(-0.3, -0.45), back(-0.9, -0.1), 1.0),
+    (back(-0.75, 0.3), tail(3), 0.8),
+  ];
+  for (final (g, (a, b, wide)) in hops.indexed) {
+    for (var t = 0; t < 2; t++) {
+      out.add(
+        ElementSeat(
+          'hair',
+          a.$1,
+          a.$2,
+          (b.$2 - a.$2).normalized(),
+          math.max(1e-3, (b.$2 - a.$2).length),
+          wide: 1.3 * wide * k,
+          kind: 'arc',
+          toJoint: b.$1,
+          to: b.$2,
+          gap: g,
+          turn: t,
+          turns: 2,
+        ),
+      );
+    }
+  }
+}
+
+/// Where lightning went into [s] (in the cells of [_elementPatches]): its
+/// withers, from where it ran down its flank and legs and up its neck, and
+/// its rump.
+List<FernRoot> _strikes(DogSpec s, Vector3 body) {
+  final cell = 0.1 * s.u;
+  Vector3 at(Vector3 p) {
+    final q = (p + body) / cell;
+    return Vector3(q.x, strikeHeight(q), q.z);
+  }
+
+  final withers = at(s.trunk.point(0.5, 0.5));
+  final rump = at(s.trunk.point(-0.7, 0.6));
+  final head = at(s.head.point(-0.4, 0));
+  final long = s.trunk.length / cell, high = withers.y;
+  final up = math.atan2(head.y - withers.y, head.z - withers.z);
+  final reach = math.sqrt(
+    math.pow(head.y - withers.y, 2) + math.pow(head.z - withers.z, 2),
+  );
+  return [
+    (
+      z: withers.z,
+      y: withers.y,
+      runs: [
+        (up, reach * 1.5),
+        (-1.75, high * 0.95),
+        (-2.75, long * 0.75),
+        (-2.2, long * 0.5),
+        (-0.8, long * 0.3),
+      ],
+    ),
+    (
+      z: rump.z,
+      y: rump.y,
+      runs: [(-1.7, high * 0.95), (-0.5, long * 0.35), (-2.6, long * 0.25)],
+    ),
+  ];
+}
+
+/// Hair standing straight out of [s], stiff as wire: along its neck, its
+/// back and its flanks' top, over its skull and down its tail.
+void _bristles(
+  DogSpec s,
+  DogRig rig,
+  Vector3 body,
+  void Function(String, String, Mesher) piece,
+) {
+  if (!elementSeatGroups(s.design).contains('bristle')) return;
+  final u = s.u, up = Vector3(0, 1, 0), fwd = Vector3(0, 0, 1);
+  double h(int i, double k) => (i * k + 0.37) % 1.0;
+  Vector3 stray(int i) => Vector3(
+    math.sin(i * 2.7),
+    0.3 * math.cos(i * 1.9),
+    math.cos(i * 3.7) - 0.4,
+  );
+  void hair(Mesher m, int i, Vector3 p, Vector3 n, double long) {
+    final way = (n + stray(i) * 0.22).normalized();
+    spikeAt(
+      m,
+      p - n * (0.012 * u),
+      way,
+      stray(i + 7),
+      long * u * (0.65 + 0.6 * h(i, 0.618)),
+      0.0135 * u,
+      DogTex.tuftCoat,
+    );
+  }
+
+  final by = {
+    for (final j in const ['chest', 'loin', 'body', 'neck', 'head'])
+      j: Mesher(rig.bind[j]!),
+  };
+  for (var i = 0; i < 64; i++) {
+    final sv = -0.92 + 1.72 * h(i, 0.618);
+    final side = i.isEven ? 1 : -1;
+    final a = side * 1.05 * math.pow(h(i, 0.381), 1.4);
+    final j = sv > 0.3
+        ? 'chest'
+        : sv > -0.1
+        ? 'loin'
+        : 'body';
+    final n = (s.trunk.normal(sv, a) + up * 0.5).normalized();
+    hair(by[j]!, i, s.trunk.point(sv, a) + body, n, a.abs() < 0.4 ? 0.2 : 0.13);
+  }
+  final axis = (s.headJoint - s.neckJoint).normalized();
+  final neckUp = (up - axis * up.dot(axis)).normalized();
+  final across = neckUp.cross(axis);
+  for (var i = 0; i < 22; i++) {
+    final f = 0.05 + 0.85 * h(i, 0.618);
+    final a = (i.isEven ? 1 : -1) * 1.1 * h(i, 0.381);
+    final n = neckUp * math.cos(a) + across * math.sin(a);
+    hair(
+      by['neck']!,
+      i + 70,
+      body +
+          s.neckJoint +
+          axis * ((s.headJoint - s.neckJoint).length * f) +
+          n * (s.neckRadius * 0.97),
+      (n + up * 0.3 - fwd * 0.25).normalized(),
+      a.abs() < 0.5 ? 0.21 : 0.15,
+    );
+  }
+  for (var i = 0; i < 10; i++) {
+    final sv = -0.85 + 0.6 * h(i, 0.618);
+    final a = (i.isEven ? 1 : -1) * 0.5 * h(i, 0.381);
+    hair(
+      by['head']!,
+      i + 100,
+      s.head.point(sv, a) + body,
+      (s.head.normal(sv, a) + up * 0.4 - fwd * 0.3).normalized(),
+      0.1,
+    );
+  }
+  for (final e in by.entries) {
+    piece('furBristle_${e.key}', e.key, e.value);
+  }
+  for (var i = 0; i < 5; i++) {
+    final jn = DogRig.tailJoints[i];
+    final m = Mesher(rig.bind[jn]!);
+    final a = s.tailPoints[i] + body, b = s.tailPoints[i + 1] + body;
+    final dir = (b - a).normalized();
+    final side = dir.cross(up).length < 0.2 ? fwd : dir.cross(up).normalized();
+    final top = side.cross(dir);
+    for (var q = 0; q < 5; q++) {
+      final f = (q + 0.5) / 5, w = 2.4 * (i * 5 + q);
+      final n = side * math.cos(w) + top * math.sin(w);
+      hair(
+        m,
+        i * 5 + q + 120,
+        a + (b - a) * f + n * (s.tailRadii[i] * 0.9),
+        (n + dir * 0.3).normalized(),
+        0.085,
+      );
+    }
+    piece('furBristleTail${i + 1}', jn, m);
+  }
+}
+
 /// Where an element's skin goes on the page: all over but the eyes, the
 /// nose and the mouth.
 ///
@@ -1007,6 +1205,12 @@ List<ElementPatch> _elementPatches(
       return (p + (q - p) * t) / cell;
     };
   }
+
+  // (Lightning's figure is drawn from the side: on a leg's front and back it
+  // would only be stripes, so it fades out there.)
+  final struck = s.design.parts['elementSkin'] == 'electricScars';
+  double legMuch(double u, double v) =>
+      struck ? _smooth(0.45, 0.85, math.sin(2 * math.pi * u).abs()) : 1;
 
   Vector3 Function(double, double) section(SectionShape of) =>
       (u, v) =>
@@ -1046,6 +1250,7 @@ List<ElementPatch> _elementPatches(
       7,
       9,
       round: true,
+      much: legMuch,
       place: skin(legs[DogTex.legF]!),
     ),
     ElementPatch(
@@ -1053,6 +1258,7 @@ List<ElementPatch> _elementPatches(
       8,
       10,
       round: true,
+      much: legMuch,
       place: skin(legs[DogTex.legH]!),
     ),
     ElementPatch(DogTex.tail, 14, 4),
@@ -1070,6 +1276,14 @@ List<ElementPatch> _elementPatches(
     ),
     ElementPatch(DogTex.paw, 3, 3),
     ElementPatch(DogTex.lid, 1, 1, much: (u, v) => 0.4),
+    // (Hair standing on end: its tips.)
+    if (elementSeatGroups(s.design).contains('bristle'))
+      ElementPatch(
+        DogTex.tuftCoat,
+        1,
+        1,
+        seam: (u, v) => 0.75 * _smooth(0.62, 0.95, u),
+      ),
   ];
 }
 

@@ -1393,6 +1393,71 @@ List<ElementSeat> _elementSeats(
       );
     }
   }
+  // Current, from where its claws and its sting are to one another.
+  final gap = <(String, Vector3, String, Vector3, double, double)>[];
+  Vector3 tipOf(ClawSpec c) => c.points(c.rest).fixed.last + body;
+  if (groups.contains('pincer')) {
+    for (final c in s.claws) {
+      final p = c.points(c.rest);
+      gap.add((
+        'hand${c.suffix}',
+        p.fixed[1] + body,
+        'finger${c.suffix}',
+        p.moving[1] + body,
+        2.4,
+        4,
+      ));
+    }
+  }
+  if (groups.contains('arc')) {
+    final tail = s.tail;
+    final sting = tail == null
+        ? null
+        : (
+            rig.tailJoints.last,
+            body + (tail.kind == 'whip' ? tail.points.last : _tipEnd(s, tail)),
+          );
+    if (s.claws.length > 1) {
+      gap.add((
+        'hand${s.claws[0].suffix}',
+        tipOf(s.claws[0]),
+        'hand${s.claws[1].suffix}',
+        tipOf(s.claws[1]),
+        1,
+        1.6,
+      ));
+    }
+    for (final side in const [1, -1]) {
+      final c = s.claws.where((c) => c.side == side).firstOrNull;
+      final from = c == null
+          ? ('body', sh.point(0.8, side * 1.1) + body)
+          : ('hand${c.suffix}', tipOf(c));
+      final to = sting ?? ('body', sh.point(-0.75, side * 0.5) + body);
+      gap.add((from.$1, from.$2, to.$1, to.$2, 0.8, 1.35));
+    }
+  }
+  for (final (g, (from, a, to, b, wide, most)) in gap.indexed) {
+    const turns = 3;
+    for (var t = 0; t < turns; t++) {
+      out.add(
+        ElementSeat(
+          'claw',
+          from,
+          a,
+          (b - a).normalized(),
+          math.max(1e-3, (b - a).length),
+          wide: wide * k,
+          kind: 'arc',
+          toJoint: to,
+          to: b,
+          gap: g,
+          turn: t,
+          turns: turns,
+          most: most,
+        ),
+      );
+    }
+  }
   if (groups.contains('jet')) {
     for (final (sv, a, tall) in [
       if (hermit) ...const [(0.1, 0.8, 0.5), (0.1, -0.8, 0.42)] else ...const [
@@ -1450,6 +1515,7 @@ List<ElementPatch> _elementPatches(ScorpionCrabSpec s) {
     double r,
     double much, {
     double to = 2,
+    bool both = true,
   }) {
     final o = n += 3.7;
     return ElementPatch(
@@ -1465,11 +1531,34 @@ List<ElementPatch> _elementPatches(ScorpionCrabSpec s) {
           u * long / cell,
         );
       },
+      // (Both its ends are joints.)
+      seam: (u, v) => math
+          .max(1 - u / 0.16, both ? 1 - (1 - u) / 0.16 : 0.0)
+          .clamp(0.0, 1.0),
     );
   }
 
   return [
-    ElementPatch(ScTex.shell, 9, 5, much: top, place: on(s.shell)),
+    ElementPatch(
+      ScTex.shell,
+      9,
+      5,
+      much: top,
+      place: on(s.shell),
+      // (Down its middle, and along its rim and its back edge.)
+      seam: (u, v) {
+        final side = (u - 0.5).abs() * 2;
+        return math
+            .max(
+              1 - side / 0.09,
+              math.max(
+                1 - (side - 0.52).abs() / 0.1,
+                1 - (0.93 - v).abs() / 0.12,
+              ),
+            )
+            .clamp(0.0, 1.0);
+      },
+    ),
     if (s.backPlates.isNotEmpty)
       ElementPatch(
         ScTex.back,
@@ -1477,24 +1566,49 @@ List<ElementPatch> _elementPatches(ScorpionCrabSpec s) {
         s.backKind == 'segments' ? 1 : 5,
         much: top,
         place: on(s.backPlates[s.backPlates.length ~/ 2]),
+        seam: (u, v) => (1 - (0.9 - v).abs() / 0.22).clamp(0.0, 1.0),
       ),
     if (s.backKind == 'spiral') const ElementPatch(ScTex.spiral, 8, 8),
     if (s.tail case final t?) ...[
       tube(ScTex.tail, (t.points[1] - t.points[0]).length, t.radii[0], 1),
-      tube(ScTex.tip, 3 * t.radii[0], t.radii[0], 1),
+      tube(ScTex.tip, 3 * t.radii[0], t.radii[0], 1, both: false),
     ],
     if (s.claws.firstOrNull case final c?) ...[
       tube(ScTex.arm, c.armLength, c.armRadius, 0.6),
       tube(ScTex.palm, c.palmLength, c.palmRadius, 1),
       // (Only its root: a claw's edge is worn clean.)
-      tube(ScTex.finger, c.fingerLength, c.fingerRadius, 0.7, to: 0.55),
+      tube(
+        ScTex.finger,
+        c.fingerLength,
+        c.fingerRadius,
+        0.7,
+        to: 0.55,
+        both: false,
+      ),
     ],
     if (s.legs.firstOrNull case final l?) ...[
       tube(ScTex.thigh, l.lengths[0], l.radius, 0.7),
       tube(ScTex.shin, l.lengths[1], l.radius * 0.8, 0.55),
-      tube(ScTex.foot, l.lengths[2], l.radius * 0.6, 0.4, to: 0.5),
+      tube(ScTex.foot, l.lengths[2], l.radius * 0.6, 0.4, to: 0.5, both: false),
     ],
   ];
+}
+
+/// Where the point of a segmented tail's tip is (see [_tip]).
+Vector3 _tipEnd(ScorpionCrabSpec s, TailSpec tail) {
+  final p = tail.points, th = tail.tipTheta;
+  if (p.length < 7) return p.last;
+  final way = p[6] - p[5], len = way.length;
+  final dir = way.normalized();
+  final curl = Vector3(0, -math.cos(th), math.sin(th));
+  final (on, over) = switch (s.tipKind) {
+    'bulb' => (0.95, 0.3),
+    'club' => (0.9, 0.0),
+    'blade' => (1.3, 0.0),
+    'pincer' => (1.2, 0.0),
+    _ => (0.95, 0.35),
+  };
+  return p[5] + dir * (len * on) + curl * (len * over);
 }
 
 /// A segmented tail's tip of [kind] at [at] along [dir] ([curl]: the way

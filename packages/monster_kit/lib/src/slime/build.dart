@@ -14,6 +14,7 @@ import 'package:character_kit/facet.dart' show FacetLook, TexRect;
 import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
+import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
 import 'moves.dart';
@@ -921,7 +922,19 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
 
   // Moves, baked.
   final low = _lowPoints(pieces, rig);
-  final clips = <MonsterClip>[for (final mv in slimeMoves) _bake(rig, mv, low)];
+  var clips = <MonsterClip>[for (final mv in slimeMoves) _bake(rig, mv, low)];
+
+  // An element's lights, each on a joint of its own.
+  final joints = [
+    for (final j in rig.joints) MonsterJoint(j, rig.parent[j], rig.bind[j]!),
+  ];
+  final seats = _elementSeats(s, rig);
+  if (seats.isNotEmpty) {
+    final lights = elementFlames(s.design, seats);
+    joints.addAll(lights.joints);
+    pieces.addAll(lights.pieces);
+    clips = burnClips(clips, joints, seats);
+  }
 
   // Attach points.
   final attach = [
@@ -947,20 +960,31 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
 
   final scale = look.textureScale;
   final page = paintSlimePage(s, scale);
+  final size = (slimePageTexels * scale).round();
+  final glowMap = paintElementSkin(
+    s.design,
+    page,
+    size,
+    scale,
+    _elementPatches(s),
+    struck: _nerves,
+  );
   final model = MonsterModel(
     design: s.design,
     look: look,
-    joints: [
-      for (final j in rig.joints) MonsterJoint(j, rig.parent[j], rig.bind[j]!),
-    ],
+    joints: joints,
     pieces: pieces,
     page: page,
-    pageSize: (slimePageTexels * scale).round(),
+    pageSize: size,
+    glowPage: seats.isEmpty ? null : paintElementPage(s.design, scale),
+    glowPageSize: seats.isEmpty ? 0 : elementPageTexels * scale,
+    glowMap: glowMap,
+    effects: elementEffects(s.design, [('core', 2.2 * math.max(s.radius, h))]),
     clips: clips,
     attach: attach,
     facts: {},
   );
-  final (lo, hi) = model.bounds;
+  final (lo, hi) = elementBodyBounds(model);
   model.facts.addAll({
     'rig': 'slime',
     'shape': s.shape,
@@ -978,8 +1002,102 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
         : h < 1.3
         ? 'medium'
         : 'large',
+    if (hasElement(s.design)) 'element': elementFacts(s.design, seats),
   });
   return model;
+}
+
+/// The cells of the element skin's pattern round half of a slime and down
+/// it.
+const _nerveAcross = 11.0, _nerveDown = 9.0;
+
+/// Where its nerves start: a ring round its crown, each running down it.
+/// (Ahead is round it, from its front to its back; up is up.)
+const _nerves = <FernRoot>[
+  (z: 0.6, y: 8.6, runs: [(-1.35, 8.0)]),
+  (z: 2.9, y: 8.8, runs: [(-1.7, 8.4)]),
+  (z: 5.2, y: 8.6, runs: [(-1.5, 8.2)]),
+  (z: 7.6, y: 8.8, runs: [(-1.65, 8.4)]),
+  (z: 10.0, y: 8.6, runs: [(-1.45, 8.0)]),
+];
+
+/// Where an element's skin goes on the page: the jelly, and its tendrils
+/// and foot, which are cut from the same.
+List<ElementPatch> _elementPatches(SlimeSpec s) => [
+  ElementPatch(
+    SlimeTex.body,
+    22,
+    9,
+    round: true,
+    // (Both ways round from the front, the same: they meet at the back.)
+    place: (u, v) =>
+        Vector3(0, (1 - v) * _nerveDown, (u - 0.5).abs() * 2 * _nerveAcross),
+    // (Clear of its face.)
+    much: (u, v) {
+      final a = (u - 0.5).abs() * 2 * math.pi;
+      final face = math.exp(
+        -math.pow(a / 0.62, 4) - math.pow((v - 0.5) / 0.32, 4),
+      );
+      return 1 - 0.8 * face;
+    },
+  ),
+];
+
+/// Where the lights of [s]'s element are: rows of them down its sides and
+/// back like a comb jelly's, and one at the end of each long tendril.
+List<ElementSeat> _elementSeats(SlimeSpec s, SlimeRig rig) {
+  if (!elementSeatGroups(s.design).contains('light')) return const [];
+  final k = s.design.sizes['elementSize'] ?? 1.0;
+  final out = <ElementSeat>[];
+  final r = 0.075 * math.sqrt(s.radius * s.height) * k;
+  const rows = [0.98, 1.62, 2.26, 2.9];
+  for (final (i, row) in rows.indexed) {
+    for (final side in const [1.0, -1.0]) {
+      for (final (n, t) in const [0.86, 0.68, 0.5, 0.32, 0.15].indexed) {
+        final a = side * row;
+        // (Never over an eye.)
+        final at = s.point(t, a);
+        if (s.eyes.any((e) => (e.at - at).length < e.radius * 1.1 + r * 1.5)) {
+          continue;
+        }
+        out.add(
+          ElementSeat(
+            'row',
+            'body',
+            at,
+            s.normal(t, a),
+            r * (1.15 - 0.16 * (n - 1.5).abs()),
+            wide: 1.35,
+            kind: 'light',
+            follow: s.weightsAt(t, a),
+            phase: 0.13 * n + 0.09 * i,
+          ),
+        );
+      }
+    }
+  }
+  for (final (i, t) in s.tendrilList.indexed) {
+    final tip = SlimeRig.tendrilJoints(i).last;
+    final way = (t.points.last - t.points[t.points.length - 2]).normalized();
+    out.add(
+      ElementSeat(
+        'tip',
+        tip,
+        // (On its very end: a pointed one runs on past its last joint.)
+        t.points.last +
+            way *
+                (s.tendrils == 'nubs' || s.tendrils == 'arms'
+                    ? t.radii.last
+                    : (t.points.last - t.points[t.points.length - 2]).length *
+                          0.3),
+        way,
+        r * 1.1,
+        kind: 'light',
+        phase: 0.65 + 0.05 * i,
+      ),
+    );
+  }
+  return out;
 }
 
 /// Points that can touch the ground: each rigid piece's corners (joint

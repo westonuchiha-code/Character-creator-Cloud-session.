@@ -1,4 +1,5 @@
-/// Elements: what turns a plain monster into a fire, water or poison one.
+/// Elements: what turns a plain monster into a fire, water, poison or
+/// electric one.
 /// Three choices that mix freely, each its own slot:
 ///
 /// - a skin ([elementSkinSlot]): painted over the monster's own page,
@@ -131,6 +132,95 @@ const poisonSliders = [
   ),
 ];
 
+/// Electric: each animal shows it its own way. A dog was struck by
+/// lightning; a scorpion makes it, and it leaps from claw to sting; a slime
+/// has the living light of something from the deep sea.
+const _electricSparks = MonsterOption(
+  'electricSparks',
+  'Electric: sparks snapping off it',
+);
+
+const dogElementSlots = [
+  MonsterSlot('elementSkin', 'Element skin', [
+    MonsterOption('none', 'None'),
+    MonsterOption('electricScars', 'Electric: lightning burnt into its hide'),
+  ], area: 'element'),
+  MonsterSlot('elementParts', 'Element parts', [
+    MonsterOption('none', 'None'),
+    MonsterOption('electricBristles', 'Electric: hair standing on end'),
+    MonsterOption('electricCrackle', 'Electric: current jumping along it'),
+    MonsterOption('electricStorm', 'Electric: hair on end, current jumping'),
+  ], area: 'element'),
+  MonsterSlot('elementEffect', 'Element effect', [
+    MonsterOption('none', 'None'),
+    _electricSparks,
+  ], area: 'element'),
+];
+
+/// (A scorpion's or a crab's: water, and electric.)
+const scorpionCrabElementSlots = [
+  MonsterSlot('elementSkin', 'Element skin', [
+    MonsterOption('none', 'None'),
+    MonsterOption('waterSpots', 'Water: wet, with deep-sea lights'),
+    MonsterOption('waterRipple', 'Water: light rippling through it'),
+    MonsterOption('electricSeams', 'Electric: current alight in its joints'),
+  ], area: 'element'),
+  MonsterSlot('elementParts', 'Element parts', [
+    MonsterOption('none', 'None'),
+    MonsterOption('waterWeed', 'Water: weed hanging off it'),
+    MonsterOption('waterJets', 'Water: vents blowing water'),
+    MonsterOption('waterAll', 'Water: weed and vents'),
+    MonsterOption('electricPincers', 'Electric: arcs between its pincers'),
+    MonsterOption('electricArcs', 'Electric: arcs from claw to claw to sting'),
+  ], area: 'element'),
+  MonsterSlot('elementEffect', 'Element effect', [
+    MonsterOption('none', 'None'),
+    MonsterOption('waterDrips', 'Water: dripping wet'),
+    MonsterOption('waterFroth', 'Water: froth at the mouth'),
+    MonsterOption('waterBoth', 'Water: dripping and frothing'),
+    _electricSparks,
+  ], area: 'element'),
+];
+
+const slimeElementSlots = [
+  MonsterSlot('elementSkin', 'Element skin', [
+    MonsterOption('none', 'None'),
+    MonsterOption('electricNerves', 'Electric: glowing nerves in the jelly'),
+  ], area: 'element'),
+  MonsterSlot('elementParts', 'Element parts', [
+    MonsterOption('none', 'None'),
+    MonsterOption('electricLights', 'Electric: rows of living lights'),
+  ], area: 'element'),
+  MonsterSlot('elementEffect', 'Element effect', [
+    MonsterOption('none', 'None'),
+    MonsterOption('electricMotes', 'Electric: lit specks drifting round it'),
+  ], area: 'element'),
+];
+
+const electricSliders = [
+  MonsterSlider(
+    'elementSize',
+    'Spark and light size',
+    min: 0.5,
+    max: 1.8,
+    start: 1.0,
+    area: 'element',
+  ),
+];
+
+const electricGlow = 0xFF4A8CFF, electricHot = 0xFFEAF6FF;
+
+const electricChannels = [
+  MonsterChannel('glow', 'Element glow', electricGlow, [
+    electricGlow, 0xFF9A5CFF, 0xFFFFD42A, 0xFF20E0E8, 0xFFFF4AB0, //
+    0xFF58F07A, 0xFFFF7A2A, 0xFFC8D8F0, 0xFFE8302C, 0xFF3A4CF0,
+  ], area: 'colours'),
+  MonsterChannel('glowHot', 'Element, brightest', electricHot, [
+    electricHot, 0xFFFFFFFF, 0xFFFFF8C8, 0xFFE8D8FF, 0xFFB8FFF0, //
+    0xFFFFE0F0, 0xFFD8FFC8, 0xFFFFE0B8, 0xFF9CFFF0, 0xFFFFC8C0,
+  ], area: 'colours'),
+];
+
 /// The colours an element glows in: most of it, and its hottest part.
 const elementGlow = 0xFFFF6A14, elementHot = 0xFFFFE27A;
 
@@ -179,10 +269,15 @@ int _hotOf(MonsterDesign d) =>
     0xFF000000 | (d.colors['elementHot'] ?? d.colors['glowHot'] ?? elementHot);
 
 /// Which element [option] (of any of the three slots) belongs to: 'fire'
-/// 'water' or 'poison', or null for none.
+/// 'water', 'poison' or 'electric', or null for none.
 String? elementOf(String? option) => option == null
     ? null
-    : const ['fire', 'water', 'poison'].where(option.startsWith).firstOrNull;
+    : const [
+        'fire',
+        'water',
+        'poison',
+        'electric',
+      ].where(option.startsWith).firstOrNull;
 
 String _pick(MonsterDesign d, MonsterSlot s) => d.parts[s.id] ?? 'none';
 
@@ -239,6 +334,7 @@ class ElementPatch {
     this.round = false,
     this.much,
     this.place,
+    this.seam,
   });
   final TexRect rect;
   final int across;
@@ -246,6 +342,10 @@ class ElementPatch {
   final bool round;
   final double Function(double u, double v)? much;
   final Vector3 Function(double u, double v)? place;
+
+  /// How near a place is to one of its joints or edges (0 far .. 1 in it):
+  /// where current shows.
+  final double Function(double u, double v)? seam;
 }
 
 /// Paints [d]'s element skin over [px] (a page [size] square, [scale]
@@ -257,14 +357,18 @@ Uint32List? paintElementSkin(
   Uint32List px,
   int size,
   int scale,
-  List<ElementPatch> patches,
-) {
+  List<ElementPatch> patches, {
+  List<FernRoot> struck = const [],
+}) {
   final kind = _pick(d, elementSkinSlot);
   if (elementOf(kind) == null) return null;
   final glow = _glowOf(d), hot = _hotOf(d);
   final deep = shadeColor(glow, 0.34);
   final out = Uint32List(size * size)..fillRange(0, size * size, 0xFF000000);
   final crust = photoTile('rubber');
+  final ferns = kind == 'electricScars' || kind == 'electricNerves'
+      ? _Ferns(struck, soft: kind == 'electricNerves')
+      : null;
   for (final (n, p) in patches.indexed) {
     final seed = 101 + n * 17;
     final r = p.rect;
@@ -394,6 +498,77 @@ Uint32List? paintElementSkin(
           px[at] = _to15(col);
           continue;
         }
+        if (elementOf(kind) == 'electric') {
+          final q = p.place?.call(u, v);
+          final x = q == null ? gx : q.x.abs();
+          final (y, z) = q == null ? (gy, seed * 0.5) : (q.y, q.z);
+          var col = px[at];
+          if (ferns != null) {
+            // (How big a texel is there: no branch is lost between two.)
+            var fine = texel;
+            if (p.place case final place?) {
+              double far(Vector3 to) {
+                final dy = strikeHeight(to) - strikeHeight(q!);
+                final dz = to.z - q.z;
+                return math.sqrt(dy * dy + dz * dz);
+              }
+
+              fine = math.max(
+                far(place(u < 0.5 ? u + 1 / w : u - 1 / w, v)),
+                far(place(u, v < 0.5 ? v + 1 / h : v - 1 / h)),
+              );
+            }
+            final (line, near, live) = q == null
+                ? (0.0, 0.0, 0.0)
+                : ferns.at(z, strikeHeight(q), fine.clamp(0.0, 0.5));
+            if (p.seam case final tip? when q == null) {
+              // (Hair: its tip alight.)
+              heat = tip(u, v) * k;
+            } else if (kind == 'electricScars') {
+              // Burnt in: the hair gone black round it, raw at its edge, the
+              // current still in the thick of it.
+              col = mixColor(col, 0xFF0A080C, (0.25 + 0.6 * near) * k);
+              col = mixColor(col, 0xFF6A2430, 0.6 * line * k);
+              heat = line * (0.08 + 0.92 * live) * k;
+              heat = math.max(heat, 0.14 * near * live * k);
+            } else {
+              // In the jelly: soft, and all of them alight.
+              heat = math.max(line * (0.35 + 0.6 * live), 0.2 * near) * k;
+            }
+          } else {
+            // Seams: blackened plates, and in each joint a thread of light
+            // that jumps about and breaks.
+            double wave(double f, int n) => _noise3(x * f, y * f, z * f, n);
+            final jump = 0.5 * (wave(2.6, 171) - 0.5);
+            final s = (p.seam?.call(u, v) ?? 0.0) * k;
+            final open = _smooth(0.32, 0.56, wave(0.8, 173));
+            col = mixColor(col, 0xFF07080E, 0.5 * _smooth(0.1, 0.8, s));
+            heat = _smooth(0.62, 0.95, s + jump * 0.6) * (0.35 + 0.65 * open);
+            heat = math.max(heat, 0.24 * _smooth(0.25, 0.9, s) * open);
+            // (And finer ones run off it over the plate.)
+            final hair = _crack3(
+              x + 0.9 * jump,
+              y + 1.2 * jump,
+              z - 0.9 * jump,
+              177,
+            );
+            final reach = _smooth(0.03, 0.45, s) * open;
+            heat = math.max(
+              heat,
+              0.75 * reach * (1 - _smooth(0.0, 0.05 + 0.4 * texel, hair)),
+            );
+          }
+          if (heat > 0.02) {
+            final lit = heat < 0.45
+                ? mixColor(deep, glow, heat / 0.45)
+                : mixColor(glow, hot, (heat - 0.45) / 0.55);
+            final over = _smooth(0, 0.3, heat);
+            col = mixColor(col, lit, over);
+            out[at] = _to15(shadeColor(lit, over));
+          }
+          px[at] = _to15(col);
+          continue;
+        }
         if (kind == 'fireCracks') {
           final double edge, near;
           var fine = texel;
@@ -472,6 +647,133 @@ Uint32List? paintElementSkin(
     }
   }
   return out;
+}
+
+/// Where lightning went in: [z], [y] on the monster's side (in the cells
+/// its patches' places are given in) and the ways it ran from there, each
+/// (which way, radians up from straight ahead, and how far).
+typedef FernRoot = ({double z, double y, List<(double, double)> runs});
+
+/// How high [p] counts for a [FernRoot]'s figure: lower the further it is
+/// from the monster's middle, so a back seen edge on from the side is laid
+/// open instead of streaked.
+double strikeHeight(Vector3 p) => p.y - 0.75 * p.x.abs();
+
+/// The figure lightning leaves in skin: from each place it went in, boughs
+/// that wander off, each feathered with ever finer twigs. Drawn flat
+/// through the monster from its side, so it runs on from one part to the
+/// next and is the same on both.
+class _Ferns {
+  _Ferns(List<FernRoot> roots, {this.soft = false}) {
+    for (final (n, r) in roots.indexed) {
+      for (final (i, (way, far)) in r.runs.indexed) {
+        _grow(r.z, r.y, way, far, far, 0, n * 97 + i * 13 + 5);
+      }
+    }
+  }
+
+  /// Wide and dim-edged (a nerve in jelly), not burnt in.
+  final bool soft;
+  final _cells =
+      <int, List<(double, double, double, double, double, double)>>{};
+
+  static int _key(int x, int y) => (x + 4096) * 8192 + y + 4096;
+
+  void _grow(
+    double x,
+    double y,
+    double way,
+    double left,
+    double whole,
+    int depth,
+    int seed,
+  ) {
+    const step = 0.45;
+    var (px, py, a) = (x, y, way);
+    final life = 1 - 0.22 * depth;
+    for (var i = 0; left > 0; i++, left -= step) {
+      // (It jinks as it goes, and comes back to its way.)
+      a += (way - a) * 0.35 + 1.1 * (_hash(i, seed, 181) - 0.5);
+      final nx = px + math.cos(a) * step, ny = py + math.sin(a) * step;
+      // (A nerve is lit to its ends; a burn cools along its way.)
+      final run = left / whole;
+      final live = life * (soft ? 0.25 + 0.75 * run : math.pow(run, 1.3));
+      _add(
+        px,
+        py,
+        nx,
+        ny,
+        (0.13 - 0.032 * depth) * (0.4 + 0.6 * left / whole),
+        live,
+      );
+      (px, py) = (nx, ny);
+      if (depth >= 3 || left < step * 2) continue;
+      if (i == 0 && depth == 0) continue;
+      final side = (i + seed).isEven ? 1 : -1;
+      if (_hash(i, seed, 187) <
+          (soft ? (depth == 0 ? 0.92 : 0.7) : (depth == 0 ? 0.7 : 0.42))) {
+        _grow(
+          px,
+          py,
+          a + side * (0.6 + 0.45 * _hash(i, seed, 191)),
+          left * (0.36 + 0.22 * _hash(i, seed, 193)),
+          math.max(step, left * 0.58),
+          depth + 1,
+          seed * 31 + i * 7 + 3 & 0xFFFFF,
+        );
+      }
+    }
+  }
+
+  void _add(
+    double ax,
+    double ay,
+    double bx,
+    double by,
+    double wide,
+    double live,
+  ) {
+    const m = 0.55;
+    final s = (ax, ay, bx, by, wide, live);
+    final x0 = (math.min(ax, bx) - m).floor();
+    final x1 = (math.max(ax, bx) + m).floor();
+    final y0 = (math.min(ay, by) - m).floor();
+    final y1 = (math.max(ay, by) + m).floor();
+    for (var i = x0; i <= x1; i++) {
+      for (var j = y0; j <= y1; j++) {
+        _cells.putIfAbsent(_key(i, j), () => []).add(s);
+      }
+    }
+  }
+
+  /// At ([x], [y]): how much in a branch it is, how near one, and how much
+  /// current is left in that one. [fine]: the size of a texel there.
+  (double, double, double) at(double x, double y, double fine) {
+    var line = 0.0, near = 0.0, live = 0.0;
+    for (final (ax, ay, bx, by, wide, lit)
+        in _cells[_key(x.floor(), y.floor())] ??
+            const <(double, double, double, double, double, double)>[]) {
+      final dx = bx - ax, dy = by - ay;
+      final t = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)).clamp(
+        0.0,
+        1.0,
+      );
+      final ex = x - ax - dx * t, ey = y - ay - dy * t;
+      final d = math.sqrt(ex * ex + ey * ey);
+      final w = math.max(wide, fine * 0.55) * (soft ? 1.5 : 1.0);
+      final on = 1 - _smooth(w * 0.45, w + fine * 0.35, d);
+      if (on * (0.3 + lit) > line * (0.3 + live)) {
+        line = on;
+        live = lit;
+      }
+      final by2 = 1 - _smooth(0.05, 0.5, d);
+      if (by2 > near) {
+        near = by2;
+        if (line == 0) live = lit;
+      }
+    }
+    return (line, near, live);
+  }
 }
 
 int _mix3(int x, int y, int z) => x * 73856093 ^ y * 19349663 ^ z * 83492791;
@@ -574,10 +876,34 @@ class ElementSeat {
     this.tall, {
     this.wide = 1,
     this.kind = 'flame',
+    this.toJoint,
+    this.to,
+    this.gap = 0,
+    this.turn = 0,
+    this.turns = 1,
+    this.most = 1.6,
+    this.follow,
+    this.phase = 0,
   });
   final String group, joint, kind;
   final Vector3 at, out;
   final double tall, wide;
+
+  /// An 'arc' of current: where it leaps to ([to] on [toJoint], the
+  /// monster's space at rest). Several share a [gap], this one number
+  /// [turn] of [turns]: they strike by turns, so no two look alike.
+  final String? toJoint;
+  final Vector3? to;
+  final int gap, turn, turns;
+
+  /// The widest gap it still leaps, in its length at rest.
+  final double most;
+
+  /// A 'light' on a skin that bends: the joints it goes with (it hangs on
+  /// [joint], the root). A pulse runs through the lights by their [phase]
+  /// (0..1).
+  final Map<String, double>? follow;
+  final double phase;
 
   /// Lights itself (a flame, a jet).
   bool get lit => kind != 'weed' && kind != 'vine';
@@ -596,6 +922,12 @@ Set<String> elementSeatGroups(MonsterDesign d) =>
       'poisonVines' => const {'vine'},
       'poisonPlumes' => const {'plume'},
       'poisonAll' => const {'vine', 'plume'},
+      'electricBristles' => const {'bristle'},
+      'electricCrackle' => const {'crackle'},
+      'electricStorm' => const {'bristle', 'crackle'},
+      'electricPincers' => const {'pincer'},
+      'electricArcs' => const {'pincer', 'arc'},
+      'electricLights' => const {'light'},
       _ => const {},
     };
 
@@ -617,6 +949,10 @@ Uint32List paintElementPage(MonsterDesign d, int scale) {
   final px = Uint32List(size * size);
   final of = elementOf(_pick(d, elementPartsSlot));
   final jets = of == 'water';
+  if (of == 'electric') {
+    _paintCurrent(px, size, scale, deep, glow, hot);
+    return px;
+  }
   for (final (n, r) in _flameTiles.indexed) {
     final w = (r.w * scale).round(), h = (r.h * scale).round();
     final x0 = (r.x * scale).round(), y0 = (r.y * scale).round();
@@ -728,9 +1064,154 @@ Uint32List paintElementPage(MonsterDesign d, int scale) {
   return px;
 }
 
+/// The page of [elementPageTexels] for current and living light: a bolt's
+/// ribbon (its white heart down the middle, its glow ragged at the edges)
+/// twice, and a round light.
+void _paintCurrent(
+  Uint32List px,
+  int size,
+  int scale,
+  int deep,
+  int glow,
+  int hot,
+) {
+  int lit(double heat) => _to15(
+    heat < 0.5
+        ? mixColor(deep, glow, _smooth(0.0, 0.5, heat))
+        : mixColor(glow, hot, _smooth(0.5, 0.8, heat)),
+  );
+  for (var y = 0; y < size; y++) {
+    for (var x = 0; x < size; x++) {
+      final tx = (x + 0.5) / scale, ty = (y + 0.5) / scale;
+      if (tx < 32) {
+        final n = tx ~/ 16;
+        final off = ((tx % 16) / 16 - 0.5).abs() * 2;
+        final rag = 0.55 * (_noise(tx * 0.7, ty * 0.55, 201 + n) - 0.3);
+        if (off > 0.86 - math.max(0, rag)) continue;
+        px[y * size + x] = lit(1.05 - 0.95 * off);
+      } else if (ty < 32) {
+        final dx = (tx - 48) / 16, dy = (ty - 16) / 16;
+        final far = math.sqrt(dx * dx + dy * dy);
+        // (Soft round its edge the old way: every other texel.)
+        final odd = (tx.floor() + ty.floor()).isOdd;
+        if (far > 0.98 || far > 0.72 && odd) continue;
+        px[y * size + x] = lit(1.1 - 1.05 * far);
+      } else {
+        px[y * size + x] = _to15(hot);
+      }
+    }
+  }
+}
+
+const _boltTiles = [TexRect(0, 0, 16, 64), TexRect(16, 0, 16, 64)];
+const _lightTile = TexRect(32, 0, 32, 32);
+
+/// A bolt from [s] straight up as far as it leaps: a crooked ribbon seen
+/// from every side, with a twig or two that go nowhere.
+Mesh _bolt(ElementSeat s, int n) {
+  final m = Mesher(s.at, texels: elementPageTexels.toDouble());
+  final seed = s.gap * 11 + s.turn;
+  const steps = 7;
+  final sway = 0.085 * s.tall, half = 0.028 * s.tall * s.wide;
+  Vector3 at(int i, [int of = 0]) {
+    if (i == 0) return s.at.clone();
+    if (i == steps) return s.at + Vector3(0, s.tall, 0);
+    final f = (i + 0.55 * (_hash(i, seed + of, 211) - 0.5)) / steps;
+    return s.at +
+        Vector3(
+          (_hash(i, seed + of, 213) - 0.5) * 2 * sway,
+          f * s.tall,
+          (_hash(i, seed + of, 217) - 0.5) * 2 * sway,
+        );
+  }
+
+  void run(List<Vector3> path, double from, double to, {int sides = 2}) {
+    for (var c = 0; c < sides; c++) {
+      final a = (seed % 5) * 0.4 + c * math.pi / 2;
+      final across = Vector3(math.cos(a), 0, math.sin(a));
+      final off = Vector3(-math.sin(a), 0, math.cos(a));
+      final t = _boltTiles[(seed + c) % 2];
+      final last = path.length - 1;
+      for (var i = 0; i < last; i++) {
+        double w(int k) => from + (to - from) * k / last;
+        final v0 = i / last, v1 = (i + 1) / last;
+        final pts = [
+          path[i] - across * w(i),
+          path[i] + across * w(i),
+          path[i + 1] + across * w(i + 1),
+          path[i + 1] - across * w(i + 1),
+        ];
+        final uv = [t.at(0, v0), t.at(1, v0), t.at(1, v1), t.at(0, v1)];
+        if (w(i + 1) <= 0) {
+          pts.removeLast();
+          uv.removeLast();
+        }
+        m.face(pts, uv, inside: (pts[0] + pts[2]) / 2 - off);
+      }
+    }
+  }
+
+  run([for (var i = 0; i <= steps; i++) at(i)], half, half * 0.7);
+  for (final q in [2 + seed % 2, 4 + seed % 2]) {
+    final a = 2 * math.pi * _hash(q, seed, 219);
+    final way = Vector3(math.cos(a), 0.9, math.sin(a));
+    final p = at(q), long = s.tall * 0.09;
+    final bend = Vector3(-way.z, 0, way.x) * (long * 0.4);
+    run(
+      [p, p + way * long + bend, p + way * (long * 2) - bend * 0.6],
+      half * 0.6,
+      0,
+      sides: 1,
+    );
+  }
+  return m.build();
+}
+
+/// A round light [s], flat on the skin, its lamp standing a little out.
+Mesh _lamp(ElementSeat s) {
+  final m = Mesher(s.at, texels: elementPageTexels.toDouble());
+  final n = s.out.normalized();
+  var a = Vector3(0, 1, 0) - n * n.y;
+  if (a.length < 0.1) a = Vector3(0, 0, 1) - n * n.z;
+  a.normalize();
+  final b = n.cross(a), r = s.tall;
+  final lift = s.at + n * (0.12 * r);
+  m.face(
+    [
+      lift - a * r - b * (r * s.wide),
+      lift - a * r + b * (r * s.wide),
+      lift + a * r + b * (r * s.wide),
+      lift + a * r - b * (r * s.wide),
+    ],
+    [
+      _lightTile.at(0, 0),
+      _lightTile.at(1, 0),
+      _lightTile.at(1, 1),
+      _lightTile.at(0, 1),
+    ],
+    inside: s.at - n,
+    sort: n * r,
+  );
+  const k = 5;
+  final hot = const TexRect(36, 36, 8, 8).at(0.5, 0.5);
+  Vector3 rim(int i) =>
+      lift +
+      a * (0.36 * r * math.cos(2 * math.pi * i / k)) +
+      b * (0.36 * r * math.sin(2 * math.pi * i / k));
+  for (var i = 0; i < k; i++) {
+    m.face(
+      [rim(i), rim(i + 1), lift + n * (0.34 * r)],
+      [hot, hot, hot],
+      inside: s.at,
+      sort: n * (1.2 * r),
+    );
+  }
+  return m.build();
+}
+
 /// The joint of each of [seats]: `flame1`, `flame2`..., `jet1`...,
 /// `weed1`...,
-/// `plume1`..., `vine1`...
+/// `plume1`..., `vine1`..., `arc1`..., `light1`...
 List<String> elementJointNames(List<ElementSeat> seats) {
   final count = <String, int>{};
   return [
@@ -755,6 +1236,11 @@ List<String> elementJointNames(List<ElementSeat> seats) {
     joints.add(MonsterJoint(name, s.joint, s.at));
     if (!s.lit) {
       pieces.add(MonsterPiece(name, name, _hanging(s, n, weed!, weedTexels)));
+      continue;
+    }
+    if (s.kind == 'arc' || s.kind == 'light') {
+      final mesh = s.kind == 'arc' ? _bolt(s, n) : _lamp(s);
+      pieces.add(MonsterPiece(name, name, _unlit(mesh), glow: true));
       continue;
     }
     final m = Mesher(s.at, texels: elementPageTexels.toDouble());
@@ -790,27 +1276,21 @@ List<String> elementJointNames(List<ElementSeat> seats) {
         );
       }
     }
-    final mesh = m.build();
-    pieces.add(
-      MonsterPiece(
-        name,
-        name,
-        Mesh(
-          positions: mesh.positions,
-          normals: mesh.normals,
-          uvs: mesh.uvs,
-          indices: mesh.indices,
-          // (Fire is its own light: none is baked into it.)
-          colors: Uint32List(mesh.vertexCount)
-            ..fillRange(0, mesh.vertexCount, 0xFFFFFFFF),
-          sortOffsets: mesh.sortOffsets,
-        ),
-        glow: true,
-      ),
-    );
+    pieces.add(MonsterPiece(name, name, _unlit(m.build()), glow: true));
   }
   return (joints: joints, pieces: pieces);
 }
+
+/// [mesh] with no light baked into it (fire is its own).
+Mesh _unlit(Mesh mesh) => Mesh(
+  positions: mesh.positions,
+  normals: mesh.normals,
+  uvs: mesh.uvs,
+  indices: mesh.indices,
+  colors: Uint32List(mesh.vertexCount)
+    ..fillRange(0, mesh.vertexCount, 0xFFFFFFFF),
+  sortOffsets: mesh.sortOffsets,
+);
 
 /// What hangs on seat [n] of a monster, [s].
 Mesh _hanging(ElementSeat s, int n, TexRect t, double texels) =>
@@ -987,6 +1467,8 @@ MonsterClip _burn(
 
   final spots = <List<Vector3>>[];
   final worlds = <List<Quaternion>>[], ups = <List<double>>[];
+  // (Where an arc leaps to and a light goes, and which way it looks.)
+  final aims = <List<Vector3>>[];
   for (var i = 0; i < n; i++) {
     final at = <String, (Vector3, Quaternion)>{};
     for (final j in body) {
@@ -1014,6 +1496,23 @@ MonsterClip _burn(
         }(),
     ]);
     worlds.add([for (final f in flames) at[f.parent]!.$2]);
+    Vector3 on(String j, Vector3 p) {
+      final (jp, jq) = at[j]!;
+      return jp + _turn(jq, p - bind[j]!);
+    }
+
+    aims.add([
+      for (final s in seats)
+        if (s.kind == 'arc')
+          on(s.toJoint!, s.to!)
+        else if (s.follow case final f?)
+          f.entries.fold(
+            Vector3.zero(),
+            (a, e) => a + on(e.key, s.at) * e.value,
+          )
+        else
+          Vector3.zero(),
+    ]);
     ups.add([
       for (final (k, f) in flames.indexed)
         _turn(at[f.parent]!.$2, seats[k].out.normalized()).y,
@@ -1026,8 +1525,46 @@ MonsterClip _burn(
   const over = 0.2;
   double first(int i) => from ? 1 - _smooth(0, over, c.times[i]) : 0;
   double end(int i) => to ? 1 - _smooth(0, over, c.times.last - c.times[i]) : 0;
+  final moved = <String, Float32List>{};
   for (var k = 0; k < flames.length; k++) {
     final s = seats[k];
+    if (s.kind == 'light') {
+      final o = moved[flames[k].name] = Float32List(n * 3);
+      _shine(
+        c,
+        k,
+        s,
+        spots,
+        worlds,
+        aims,
+        turns[k],
+        sizes[k],
+        o,
+        bind[s.joint]!,
+      );
+      continue;
+    }
+    if (s.kind == 'arc') {
+      _leap(
+        c,
+        k,
+        s,
+        spots,
+        worlds,
+        aims,
+        turns[k],
+        sizes[k],
+        ready == null
+            ? null
+            : (
+                ready.rotations[flames[k].name]!,
+                ready.scales[flames[k].name]!,
+                first,
+                end,
+              ),
+      );
+      continue;
+    }
     final q0 = ready?.rotations[flames[k].name];
     final s0 = ready?.scales[flames[k].name];
     // (Which way it points there.)
@@ -1155,13 +1692,122 @@ MonsterClip _burn(
     events: c.events,
     rootSpeed: c.rootSpeed,
     rootOffset: c.rootOffset,
-    places: c.places,
+    places: {...c.places, ...moved},
     scales: {
       ...c.scales,
       for (final (k, f) in flames.indexed) f.name: sizes[k],
     },
     effects: c.effects,
   );
+}
+
+/// How long a bolt stays as it is, seconds.
+const _strike = 0.1;
+
+/// Arc [k] ([s]) in [c]: it reaches from its seat to where it leaps to
+/// however the body moves, only now and then (nearly all the time in an
+/// attack), and not at all where the gap is too wide. Its strikes die out
+/// as the monster is knocked out. [ready]: the battle idle's own keys, and
+/// how much of them there is in each key at the start and the end.
+void _leap(
+  MonsterClip c,
+  int k,
+  ElementSeat s,
+  List<List<Vector3>> spots,
+  List<List<Quaternion>> worlds,
+  List<List<Vector3>> aims,
+  Float32List turn,
+  Float32List size,
+  (Float32List, Float32List, double Function(int), double Function(int))? ready,
+) {
+  final n = c.times.length;
+  final beats = math.max(1, (c.duration / _strike).round());
+  final fierce = c.group == 'battle' && c.events.isNotEmpty;
+  Quaternion? was;
+  for (var i = 0; i < n; i++) {
+    final reach = aims[i][k] - spots[i][k];
+    final far = reach.length;
+    final way = far < 1e-6 ? Vector3(0, 1, 0) : reach / far;
+    var q = (worlds[i][k].conjugated() * _between(Vector3(0, 1, 0), way))
+      ..normalize();
+    final p = was;
+    if (p != null && p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
+      q = Quaternion(-q.x, -q.y, -q.z, -q.w);
+    }
+    was = q;
+    turn[i * 4] = q.x;
+    turn[i * 4 + 1] = q.y;
+    turn[i * 4 + 2] = q.z;
+    turn[i * 4 + 3] = q.w;
+    // (A loop's last beat runs into its first.)
+    var beat = (c.times[i] / c.duration * beats).floor();
+    beat = c.loop ? beat % beats : math.min(beat, beats - 1);
+    var often = fierce ? 0.9 : 0.55;
+    if (c.id == 'ko') {
+      often *= 1 - _smooth(0.35, 0.8, c.times[i] / c.duration);
+    }
+    final on =
+        _hash(beat ~/ 4, s.gap, 223) < often &&
+        _hash(beat, s.gap, 227) < 0.8 &&
+        (_hash(beat, s.gap, 229) * s.turns).floor() == s.turn &&
+        far < s.most * s.tall;
+    // (Put out, it is a speck inside what it stands on.)
+    var girth = on ? 0.75 + 0.5 * _hash(beat, k, 233) : 0.01;
+    var long = on ? far / s.tall : 0.01;
+    if (ready case (_, final held, final first, final end)?) {
+      final share = math.max(first(i), end(i));
+      // (Whole strikes, never half of one, but for the very ends.)
+      if (share > 0.98) {
+        girth = held[0];
+        long = held[1];
+      }
+    }
+    size[i * 3] = girth;
+    size[i * 3 + 1] = long;
+    size[i * 3 + 2] = girth;
+  }
+}
+
+/// Light [k] ([s]) in [c]: it goes with the skin it is on, and a pulse runs
+/// through them all, one row after another. They go out one by one as the
+/// monster is knocked out.
+void _shine(
+  MonsterClip c,
+  int k,
+  ElementSeat s,
+  List<List<Vector3>> spots,
+  List<List<Quaternion>> worlds,
+  List<List<Vector3>> aims,
+  Float32List turn,
+  Float32List size,
+  Float32List place,
+  Vector3 root0,
+) {
+  final n = c.times.length;
+  // (Whole pulses, so every move starts and ends on the same one.)
+  final runs = math.max(1, (c.duration / 1.6).round());
+  for (var i = 0; i < n; i++) {
+    final q = worlds[i][k];
+    final root = spots[i][k] - _turn(q, s.at - root0);
+    final here = s.follow == null
+        ? s.at - root0
+        : _turn(q.conjugated(), aims[i][k] - root);
+    place[i * 3] = here.x;
+    place[i * 3 + 1] = here.y;
+    place[i * 3 + 2] = here.z;
+    turn[i * 4 + 3] = 1;
+    final t = (c.times[i] / c.duration * runs - s.phase) % 1.0;
+    // (Quick up, slow down.)
+    final pulse = t < 0.12 ? t / 0.12 : math.pow(1 - (t - 0.12) / 0.88, 3);
+    var big = 0.5 + 0.75 * pulse;
+    if (c.id == 'ko') {
+      final gone = 0.4 + 0.45 * _hash(k, 1, 239);
+      big *= 1 - 0.99 * _smooth(gone, gone + 0.08, c.times[i] / c.duration);
+    }
+    size[i * 3] = big;
+    size[i * 3 + 1] = big;
+    size[i * 3 + 2] = big;
+  }
 }
 
 /// [v] turned by [q] the way a node's matrix turns it.
@@ -1207,6 +1853,16 @@ List<MonsterWornEffect> elementEffects(
         colour: _glowOf(d),
       ),
   ],
+  final live when elementOf(live) == 'electric' => [
+    for (final (n, (at, metres)) in spots.indexed)
+      (
+        effect: live == 'electricMotes' ? 'coat_motes' : 'coat_sparks',
+        at: at,
+        metres: metres,
+        start: (n * 1.07) % 2.4,
+        colour: _glowOf(d),
+      ),
+  ],
   final foul when elementOf(foul) == 'poison' => [
     if (foul != 'poisonDrool')
       for (final (n, (at, metres)) in spots.indexed)
@@ -1235,6 +1891,8 @@ const _effectHome = {
   'mouth_froth': waterGlow,
   'coat_spores': poisonGlow,
   'mouth_drool': poisonGlow,
+  'coat_sparks': electricGlow,
+  'coat_motes': electricGlow,
 };
 
 /// The version of [effect] a game pack carries that is nearest to
@@ -1278,6 +1936,9 @@ Map<String, Object?> elementFacts(MonsterDesign d, List<ElementSeat> seats) {
       ] else if (picks.values.any((o) => elementOf(o) == 'poison')) ...[
         'plume',
         'vine',
+      ] else if (picks.values.any((o) => elementOf(o) == 'electric')) ...[
+        'arc',
+        'light',
       ] else
         'flame',
     ])

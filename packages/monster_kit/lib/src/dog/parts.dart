@@ -6,6 +6,7 @@
 library;
 
 import '../design.dart';
+import '../elements.dart';
 import '../registry.dart';
 import 'moves.dart';
 
@@ -18,6 +19,7 @@ final dogType = MonsterType(
     MonsterArea('head', 'Head', 'face'),
     MonsterArea('body', 'Body', 'side'),
     MonsterArea('tail', 'Legs and tail', 'back'),
+    elementArea,
     MonsterArea('colours', 'Colours', 'full'),
   ],
   slots: const [
@@ -90,6 +92,7 @@ final dogType = MonsterType(
       MonsterOption('bob', 'Bobtail'),
       MonsterOption('screw', 'Corkscrew'),
     ], area: 'tail'),
+    ...dogElementSlots,
   ],
   sliders: const [
     MonsterSlider(
@@ -165,8 +168,10 @@ final dogType = MonsterType(
       start: 1.0,
       area: 'tail',
     ),
+    ...electricSliders,
   ],
   channels: const [
+    ...electricChannels,
     MonsterChannel('coat', 'Coat', 0xFFB8763A, [
       0xFFB8763A, 0xFF2A2420, 0xFFF2EEE4, 0xFFE0B878, 0xFF6A4A32, //
       0xFF8A8C94, 0xFFD85A2A, 0xFF3A4668, 0xFF7A3A5A, 0xFF4A6A4A,
@@ -386,6 +391,9 @@ const dogStart = MonsterDesign(
     'pattern': 'solid',
     'points': 'none',
     'tail': 'otter',
+    'elementSkin': 'none',
+    'elementParts': 'none',
+    'elementEffect': 'none',
   },
   sizes: {
     'size': 0.55,
@@ -397,6 +405,7 @@ const dogStart = MonsterDesign(
     'ears': 1.0,
     'legs': 1.0,
     'tail': 1.0,
+    'elementSize': 1.0,
   },
   colors: {
     'coat': 0xFFB8763A,
@@ -409,6 +418,8 @@ const dogStart = MonsterDesign(
     'tongue': 0xFFE07888,
     'collar': 0xFFD8342C,
     'tag': 0xFFE8C040,
+    'glow': electricGlow,
+    'glowHot': electricHot,
   },
 );
 
@@ -417,6 +428,7 @@ MonsterDesign _preset(
   String colorway,
   Map<String, String> parts, [
   Map<String, double> sizes = const {},
+  Map<String, int> colors = const {},
 ]) {
   final way = dogColorways.firstWhere((w) => w.label == colorway);
   final base = way.applyTo(dogStart);
@@ -424,6 +436,7 @@ MonsterDesign _preset(
     name: name,
     parts: {...base.parts, ...parts},
     sizes: {...base.sizes, ...sizes},
+    colors: {...base.colors, ...colors},
   );
 }
 
@@ -545,5 +558,31 @@ final dogPresets = <MonsterDesign>[
     'Moss and Cream',
     {'ears': 'tipped', 'coat': 'curly', 'tail': 'plume', 'pattern': 'patches'},
     {'size': 0.58},
+  ),
+  // Struck by lightning, and it never quite left.
+  _preset(
+    'Lightning Hound',
+    'Old Black',
+    {
+      'build': 'slender',
+      'head': 'long',
+      'ears': 'erect',
+      'eyes': 'small',
+      'coat': 'short',
+      'tail': 'whip',
+      'elementSkin': 'electricScars',
+      'elementParts': 'electricStorm',
+      'elementEffect': 'electricSparks',
+    },
+    {'size': 0.75, 'bulk': 0.9},
+    {
+      'coat': 0xFF34303A,
+      'under': 0xFF5A5058,
+      'points': 0xFF6A6068,
+      'pattern': 0xFF1C1A20,
+      'eyes': 0xFF7A48D8,
+      'glow': 0xFF9A5CFF,
+      'glowHot': 0xFFF2E8FF,
+    },
   ),
 ];

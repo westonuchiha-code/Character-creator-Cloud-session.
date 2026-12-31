@@ -953,6 +953,7 @@ final List<MonsterCategory> dogCategories = [
     ],
     const ['tail'],
   ),
+  electricElementCategory,
   MonsterCategory(
     'colours',
     'Colours',
@@ -981,7 +982,8 @@ final List<MonsterCategory> dogCategories = [
 
 /// A cat's: the dog's pages, and an element for it.
 final List<MonsterCategory> catCategories = [
-  for (final c in dogCategories) ...[if (c.id == 'colours') elementCategory, c],
+  for (final c in dogCategories)
+    if (c.id == 'element') elementCategory else c,
 ];
 
 /// The element of a monster that can have one (monster_kit's
@@ -1002,6 +1004,9 @@ final poisonElementCategory = _element(Icons.coronavirus_outlined);
 
 /// A water one's.
 final waterElementCategory = _element(Icons.water_drop_outlined);
+
+/// An electric one's.
+final electricElementCategory = _element(Icons.bolt_outlined);
 
 MonsterCategory _element(IconData icon) => MonsterCategory(
   'element',
@@ -1129,6 +1134,7 @@ final List<MonsterCategory> slimeCategories = [
     ],
     const ['inside'],
   ),
+  electricElementCategory,
   MonsterCategory(
     'colours',
     'Colours',

@@ -9,6 +9,7 @@
 library;
 
 import '../design.dart';
+import '../elements.dart';
 import '../registry.dart';
 import 'moves.dart';
 
@@ -30,6 +31,7 @@ final slimeType = MonsterType(
     MonsterArea('face', 'Face', 'face'),
     MonsterArea('extras', 'Tendrils and top', 'full'),
     MonsterArea('inside', 'Inside', 'side'),
+    elementArea,
     MonsterArea('colours', 'Colours', 'full'),
   ],
   slots: const [
@@ -117,6 +119,7 @@ final slimeType = MonsterType(
       area: 'inside',
       fits: _insideFits,
     ),
+    ...slimeElementSlots,
   ],
   sliders: const [
     MonsterSlider(
@@ -192,6 +195,7 @@ final slimeType = MonsterType(
       start: 1.0,
       area: 'inside',
     ),
+    ...electricSliders,
   ],
   channels: const [
     MonsterChannel('jelly', 'Jelly', 0xFF58D068, [
@@ -230,6 +234,7 @@ final slimeType = MonsterType(
       0xFF60B040, 0xFFE02040, 0xFFF4F8FF, 0xFFE8C880, 0xFF3A2A2A, //
       0xFFF0A0C8, 0xFF40E0F0, 0xFFF08A20, 0xFF8A4AE0, 0xFFC8F020,
     ], area: 'colours'),
+    ...electricChannels,
   ],
   colorways: _colorways,
   start: slimeStart,
@@ -463,6 +468,9 @@ const slimeStart = MonsterDesign(
     'tendrils': 'none',
     'top': 'none',
     'inside': 'none',
+    'elementSkin': 'none',
+    'elementParts': 'none',
+    'elementEffect': 'none',
   },
 );
 
@@ -471,12 +479,14 @@ MonsterDesign _preset(
   String colorway,
   Map<String, String> parts, [
   Map<String, double> sizes = const {},
+  Map<String, int> colors = const {},
 ]) {
   final base = slimeColorway(colorway).applyTo(slimeStart);
   return base.copyWith(
     name: name,
     parts: {...base.parts, ...parts},
     sizes: sizes,
+    colors: {...base.colors, ...colors},
   );
 }
 
@@ -731,5 +741,27 @@ final slimePresets = <MonsterDesign>[
     'Midnight Ink',
     {'eyes': 'glow', 'mouth': 'small', 'base': 'droplets', 'inside': 'coins'},
     {'size': 0.5},
+  ),
+  // Something that came up from where there is no light but its own.
+  _preset(
+    'Deep Light',
+    'Midnight Ink',
+    {
+      'shape': 'dome',
+      'eyes': 'many',
+      'mouth': 'fanged',
+      'tendrils': 'many',
+      'elementSkin': 'electricNerves',
+      'elementParts': 'electricLights',
+      'elementEffect': 'electricMotes',
+    },
+    {'size': 0.8, 'height': 1.2, 'tendrilLength': 1.2},
+    {
+      'jelly': 0xFF2C3C78,
+      'deep': 0xFF0C1030,
+      'eyes': 0xFFE8FFF8,
+      'glow': 0xFF3A7CFF,
+      'glowHot': 0xFF9CFFF0,
+    },
   ),
 ];
