@@ -44,7 +44,7 @@ void main() {
         w.you
           ..x = gx
           ..z = gz;
-        if (n == 30) w.team.mine.first.hp = 1;
+        if (n >= 30) w.team.mine.first.hp = 1;
         s.seed = n;
         final how = n < 30 ? n % 3 : 2;
         if (how == 1) w.team.put('bestBall', 20);
@@ -110,7 +110,10 @@ void main() {
       }
       // ignore: avoid_print
       print('$ends, gave up $gaveUp, longest $longest ms');
-      expect(ends, containsAll(['caught', '${Side.mine}']));
+      expect(
+        ends,
+        containsAll(['caught', 'ran', '${Side.mine}', '${Side.theirs}']),
+      );
     },
     skip: haveExports ? false : noExports,
     timeout: const Timeout(Duration(minutes: 4)),
