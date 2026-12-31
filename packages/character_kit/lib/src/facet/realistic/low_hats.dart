@@ -2626,29 +2626,25 @@ final lowHats = <LowPart>[
       pieces: [
         LowHatPiece(
           [
-            0.125,
-            1.02,
-            0.38,
-            0.1,
-            0.1,
-            0.125,
-            1.02,
-            0.53,
-            0.1,
-            0.1,
-            0.125,
-            1.02,
-            0.535,
-            0.075,
-            0.075,
-            0.125,
-            1.02,
-            0.52,
-            0.001,
-            0.001,
+            0.115, 1.0, 0.5, 0.105, 0.105, //
+            0.115, 1.0, 0.672, 0.105, 0.105, //
+            0.115, 1.0, 0.68, 0.078, 0.078, //
+            0.115, 1.0, 0.655, 0.074, 0.074, //
           ],
           stuff: LowPieceStuff.gloss,
           color: 2,
+          sides: 8,
+          pair: true,
+        ),
+        // (Their lenses, in the band's colour.)
+        LowHatPiece(
+          [
+            0.115, 1.0, 0.655, 0.08, 0.08, //
+            0.115, 1.0, 0.67, 0.045, 0.045, //
+            0.115, 1.0, 0.674, 0, 0, //
+          ],
+          stuff: LowPieceStuff.gloss,
+          color: 1,
           sides: 8,
           pair: true,
         ),
@@ -2656,7 +2652,7 @@ final lowHats = <LowPart>[
     ),
     const LowHatLook(LowHatStuff.dress, print: false),
     const {_hat: 0xFF3A2A26, _accent: 0xFF7A4A2A, _trim: 0xFFD8A848},
-    const {_accent: 'Ribbon and edge', _trim: 'Goggles'},
+    const {_accent: 'Ribbon and lenses', _trim: 'Goggles'},
     const [
       Colorway('Black and copper', {
         _hat: 0xFF222126,

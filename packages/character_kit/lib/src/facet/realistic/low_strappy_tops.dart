@@ -1130,12 +1130,12 @@ final lowStrappyTops = <LowPart>[
       folds: 0.4,
       trims: {LowTopTrim.laceEdge},
     ),
-    const {_top: 0xFF4A1230, _trim: 0xFF1C1A20},
-    const {_trim: 'Lace'},
+    const {_top: 0xFF4A1230, _accent: 0xFF1C1A20},
+    const {_accent: 'Lace'},
     const [
-      Colorway('Emerald and gold', {_top: 0xFF0E4A38, _trim: 0xFFE0B858}),
-      Colorway('Midnight and ice', {_top: 0xFF1E2458, _trim: 0xFFD8E8FF}),
-      Colorway('Black and red', {_top: 0xFF201E24, _trim: 0xFFC82438}),
+      Colorway('Emerald and gold', {_top: 0xFF0E4A38, _accent: 0xFFE0B858}),
+      Colorway('Midnight and ice', {_top: 0xFF1E2458, _accent: 0xFFD8E8FF}),
+      Colorway('Black and red', {_top: 0xFF201E24, _accent: 0xFFC82438}),
     ],
   ),
   lowTop(
