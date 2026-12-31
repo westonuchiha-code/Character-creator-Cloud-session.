@@ -1,13 +1,16 @@
 // How the realistic bodies stand and bend, in the .glb a game gets: `idle`
-// with the hands loose and the arms close, its loop shut and the breath and
-// the weight in it; the hips' front bent round over several
-// rings of the skin, not at one; and no cloth folded over like a flap where the thigh meets the hips.
+// with the hands loose, beside the body and not in it, the arms close, its
+// loop shut and the breath and the weight in it; and in a run the front of
+// the hip goes with the thigh and stays under the belt or the hem over it.
 import 'dart:math' as math;
 
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../tool/hands_shown.dart';
 
 typedef _Skin = ({
   Skin skin,
@@ -41,52 +44,83 @@ _Skin _posed(Node root) {
   );
 }
 
-double _on(Skin s, int v, bool Function(String) joint) {
-  final per = s.weights.length ~/ (s.bindPositions.length ~/ 3);
-  var sum = 0.0;
-  for (var k = v * per; k < v * per + per; k++) {
-    if (joint(s.joints[s.jointIndices[k]].name)) sum += s.weights[k];
+/// How far (metres) a hand's own skin is inside the hips' and thighs', as
+/// [root] is posed (less than nothing: that far beside them).
+double _handIn(Node root) {
+  final worlds = <Node, Matrix4>{};
+  root.visit(Matrix4.identity(), (n, w) => worlds[n] = w.clone());
+  final body = _posed(root);
+  final skin = body.skin, per = skin.weights.length ~/ body.now.length;
+  bool ofArm(int v) {
+    for (var k = v * per; k < v * per + per; k++) {
+      final j = skin.joints[skin.jointIndices[k]].name;
+      if (skin.weights[k] > 0.05 && (j.contains('Arm') || j.contains('hand'))) {
+        return true;
+      }
+    }
+    return false;
   }
-  return sum;
-}
 
-/// The corners of [of] nearest [front] (+1) or the back (-1) in each ring,
-/// down the limb ([along]: how far along it a corner was made).
-List<int> _line(
-  _Skin s,
-  Iterable<int> of,
-  double Function(Vector3) along,
-  double front,
-) {
-  final rings = <int, int>{};
-  for (final v in of) {
-    final r = (along(s.bind[v]) / 0.008).round();
-    final had = rings[r];
-    if (had == null || s.bind[v].z * front > s.bind[had].z * front) {
-      rings[r] = v;
+  final faces = [
+    for (var i = 0; i < body.triangles.length; i += 3)
+      if (!ofArm(body.triangles[i]))
+        [for (var k = 0; k < 3; k++) body.now[body.triangles[i + k]]],
+  ];
+  var most = double.negativeInfinity;
+  for (final (name, side) in const [
+    ('mesh_hand_L_relaxed', 1.0),
+    ('mesh_hand_R_relaxed', -1.0),
+  ]) {
+    final hand = worlds.keys.firstWhere(
+      (n) => n.name == name && n.mesh != null,
+    );
+    final mesh = hand.mesh!;
+    hand.skin?.update(mesh, worlds[hand]!, worlds);
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      final p = worlds[hand]!.transformed3(
+        Vector3(
+          mesh.positions[v * 3],
+          mesh.positions[v * 3 + 1],
+          mesh.positions[v * 3 + 2],
+        ),
+      );
+      for (final [a, b, c] in faces) {
+        // Straight across from the hand, where the body's side is.
+        final d = (b.y - c.y) * (a.z - c.z) + (c.z - b.z) * (a.y - c.y);
+        if (d.abs() < 1e-9) continue;
+        final u = ((b.y - c.y) * (p.z - c.z) + (c.z - b.z) * (p.y - c.y)) / d;
+        final w = ((c.y - a.y) * (p.z - c.z) + (a.z - c.z) * (p.y - c.y)) / d;
+        if (u < 0 || w < 0 || u + w > 1) continue;
+        final x = (u * a.x + w * b.x + (1 - u - w) * c.x) * side;
+        if (x > 0) most = math.max(most, x - p.x * side);
+      }
     }
   }
-  return [for (final r in rings.keys.toList()..sort()) rings[r]!];
+  return most;
 }
 
-/// How far (degrees) the line through [at] turns in all, and at its
-/// sharpest corner.
-(double, double) _turns(List<Vector3> at) {
-  final ways = [
-    for (var i = 0; i + 1 < at.length; i++)
-      if ((at[i + 1] - at[i]).length > 0.012) (at[i + 1] - at[i]).normalized(),
-  ];
-  double turn(Vector3 a, Vector3 b) =>
-      math.acos(a.dot(b).clamp(-1.0, 1.0)) * 180 / math.pi;
-  var most = 0.0;
-  for (var i = 0; i + 1 < ways.length; i++) {
-    most = math.max(most, turn(ways[i], ways[i + 1]));
-  }
-  return (turn(ways.first, ways.last), most);
-}
+const _heavy = 'Woman, heavy', _jacket = 'Man, denim jacket';
 
 void main() {
   final people = <String, RealisticDesign>{
+    _heavy: RealisticDesign.dressed(sex: RealisticSex.female).copyWith(
+      tweaks: BodyTweaks.fromJson(const {
+        'hips': 0.6,
+        'thighs': 0.7,
+        'belly': 1.0,
+        'waist': 0.9,
+        'armWidth': 0.8,
+      }),
+    ),
+    _jacket: RealisticDesign.fromJson(const {
+      'kind': 'character',
+      'model': 'realistic',
+      'name': _jacket,
+      'body': 'male',
+      'outfit': 'hoodie',
+      'top': 'low_jacket_denim',
+      'bottom': 'low_jeans_straight',
+    }),
     for (final sex in RealisticSex.values) ...{
       sex.label: RealisticDesign.dressed(sex: sex),
       '${sex.label}, striped tee': RealisticDesign(
@@ -103,7 +137,10 @@ void main() {
         false,
         64,
       ));
-      final file = await loadGltfModel(glb, name: name);
+      final file = await loadGltfModel(
+        withHands(glb, handsAt(glb, 'idle', 0)),
+        name: name,
+      );
       final idle = file.animations['idle']!, run = file.animations['run']!;
 
       idle.apply(0);
@@ -131,66 +168,80 @@ void main() {
       expect(side, greaterThan(0.015), reason: 'the weight goes over');
       expect(most, lessThan(0.006), reason: 'a hand hops');
 
-      // The hip, where the run bends it most.
-      var thigh = double.infinity, thighAt = 0.0;
-      for (var t = 0.0; t < run.duration; t += 1 / 30) {
-        run.apply(t);
-        final w = _posed(file.node).joints;
-        final up = at(w, 'lowerLegL').y - at(w, 'upperLegL').y;
-        if (-up < thigh) (thigh, thighAt) = (-up, t);
+      var handIn = double.negativeInfinity;
+      for (var t = 0.0; t < idle.duration; t += 0.5) {
+        idle.apply(t);
+        handIn = math.max(handIn, _handIn(file.node));
       }
+      expect(handIn, lessThan(-0.005), reason: 'a hand in the thigh');
 
-      run.apply(thighAt);
+      if (name == _heavy) return;
+      // The hip through the run, in the hips' own space: how high the
+      // trousers in front come over what is round the hips (his hoodie's
+      // band, her belt), and how much of the thigh's turn they take a
+      // hand's breadth under it.
       final s = _posed(file.node);
       final home = <String, Vector3>{
         for (var i = 0; i < s.skin.joints.length; i++)
           s.skin.joints[i].name: Matrix4.inverted(s.skin.inverseBind[i])
               .getTranslation(),
       };
-      bool ofLeg(String j) => j == 'hips' || j.contains('LegL');
-      final hip = home['upperLegL']!;
-      final leg = [
+      final hips = home['hips']!, leg = home['upperLegL']!;
+      double turned(int v) {
+        final per = s.skin.weights.length ~/ s.bind.length;
+        var sum = 0.0;
+        for (var k = v * per; k < v * per + per; k++) {
+          final j = s.skin.joints[s.skin.jointIndices[k]].name;
+          final part = j.startsWith('bend_upperLeg')
+              ? int.parse(j.split('_').last) / 100
+              : (j.contains('Leg') ? 1.0 : 0.0);
+          sum += part * s.skin.weights[k];
+        }
+        return sum;
+      }
+
+      List<int> front(double from, double to) => [
         for (var v = 0; v < s.bind.length; v++)
-          if (_on(s.skin, v, ofLeg) > 0.95 &&
-              (s.bind[v].x - hip.x).abs() < 0.05 &&
-              (s.bind[v].y - hip.y).abs() < 0.17)
+          if (s.bind[v].z > 0.02 &&
+              s.bind[v].x.abs() > 0.03 &&
+              s.bind[v].x.abs() < 0.14 &&
+              s.bind[v].y > leg.y + from &&
+              s.bind[v].y < leg.y + to)
             v,
       ];
-      final (whole, corner) = _turns([
-        for (final v in _line(s, leg, (p) => -p.y, 1)) s.now[v],
-      ]);
-      print('  hip line $whole sharp $corner');
-
-      // Faces side by side when made, back to back when bent.
-      Vector3 face(List<Vector3> p, int t) {
-        final i = s.triangles;
-        return (p[i[t + 1]] - p[i[t]])
-            .cross(p[i[t + 2]] - p[i[t]])
-            .normalized();
-      }
-
-      String key(int v) {
-        final p = s.bind[v];
-        return '${(p.x * 5e3).round()},${(p.y * 5e3).round()},'
-            '${(p.z * 5e3).round()}';
-      }
-
-      final edges = <String, int>{};
-      var flaps = 0;
-      for (var t = 0; t < s.triangles.length; t += 3) {
-        for (var k = 0; k < 3; k++) {
-          final a = s.triangles[t + k], b = s.triangles[t + (k + 1) % 3];
-          final m = (s.bind[a] + s.bind[b]) / 2;
-          if (m.x < 0 || m.x > 0.1 || m.z < -0.02) continue;
-          if ((m.y - hip.y + 0.08).abs() > 0.1) continue;
-          final other = edges['${key(b)};${key(a)}'];
-          edges['${key(a)};${key(b)}'] = t;
-          if (other == null) continue;
-          if (face(s.bind, t).dot(face(s.bind, other)) < 0.5) continue;
-          if (face(s.now, t).dot(face(s.now, other)) < 0) flaps++;
+      final band = design.outfit == ROutfit.hoodie
+          ? hips.y - 0.075
+          : hips.y - 0.045;
+      final under = [
+        for (final v in front(-0.105, 0.1))
+          if (s.bind[v].y < band - 0.005) v,
+      ];
+      var over = double.negativeInfinity;
+      for (var t = 0.0; t < run.duration; t += 1 / 30) {
+        run.apply(t);
+        final p = _posed(file.node);
+        final back = Matrix4.inverted(p.joints['hips']!);
+        for (final v in under) {
+          over = math.max(over, back.transformed3(p.now[v]).y + hips.y - band);
         }
       }
-      print('  flaps $flaps');
+      final fold = front(-0.1, -0.02).map(turned).toList();
+      final share = fold.reduce((a, b) => a + b) / fold.length;
+      if (name != _jacket) {
+        expect(over, lessThan(0.008), reason: 'a thigh through the waist');
+      }
+      // (Folded by the crotch the bare-waisted woman's took 0.45, and the
+      // jacketed man's jeans stood out as a block; under a long tee the
+      // cloth bends with the tee over it, which a thigh lifts.)
+      expect(
+        share,
+        greaterThan(switch (name) {
+          _jacket => 0.85,
+          'Woman' => 0.55,
+          _ => 0.3,
+        }),
+        reason: 'the front of the hip goes with the thigh',
+      );
     });
   }
 }

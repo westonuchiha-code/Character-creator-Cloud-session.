@@ -208,7 +208,7 @@ extension _Ps2Garments on Ps2Model {
     row((ch + sp) / 2, cloth((ch + sp) / 2, 0.026));
     row(sp, cloth(sp, 0.024));
     // (It blouses over its ribbed band.)
-    final hem = hoodieHem;
+    final hem = _over = _band = hoodieHem;
     row(hem + 0.115, cloth(hem + 0.115, 0.03));
     row(
       hem + 0.055,

@@ -66,7 +66,7 @@ AnimationClip hangAtEase(AnimationClip clip, Character rig) {
       for (final a in arms) {
         rig.joints[a]!.rotation = turn(a, i, out);
       }
-      if (armOverlap(rig.root).$1 > 0.002) return false;
+      if (armOverlap(rig.root, hipsWhole: true).$1 > 0.002) return false;
     }
     return true;
   }

@@ -545,7 +545,8 @@ class Ps2Model {
   Map<int, double> _hipWeight(V3 p) {
     final y = p.$2, ax = p.$1.abs();
     final behind = 0.5 * rSmooth(f.hipsY, _crotchY, y) * rSmooth(0.03, 0.1, ax);
-    final k = _lerp(behind, _groinWeight(y, ax), _ahead(p.$3));
+    final front = math.min(_groinWeight(y, ax), _underWaist(y, p.$3));
+    final k = _lerp(behind, front, _ahead(p.$3));
     if (k <= 0) return {FJ.hips: 1};
     return {FJ.hips: 1 - k, (p.$1 > 0 ? FJ.upperLegL : FJ.upperLegL + 3): k};
   }
@@ -553,17 +554,38 @@ class Ps2Model {
   // How low what hangs over the trousers ends, where it does.
   double _over = double.infinity;
 
-  // The height a thigh folds at to the side: its joint's, or under a hem
-  // that hangs lower than that, so the hem stays straight and the thigh
-  // comes out from beneath it.
+  // The same of a ribbed band, close round the hips.
+  double? _band;
+
+  // How far what is over the trousers lies down on the thighs (a long tee):
+  // it is lifted by a thigh and hides the fold, so there cloth and leg go
+  // on bending together, both by the crotch.
+  double get _draped =>
+      _over.isFinite ? rSmooth(0.03, 0.08, f.legTopY - _over) : 0;
+
+  // The height a thigh folds at to the side: its joint's, or just under a
+  // hem that hangs a little lower, so the thigh comes out from beneath it.
   double get _foldY {
     final down = f.legTopY - _over;
     if (down <= 0) return f.legTopY;
     return math.max(_crotchY, _over - 0.05 * rSmooth(0, 0.03, down));
   }
 
-  // How far a point is the front's.
-  static double _ahead(double z) => rSmooth(-0.02, 0.06, z);
+  // How far the front may go with a thigh and still stay under what is
+  // round the hips over it (a band that stays with the hips, or with
+  // the waist bare the belt; a loose hem goes up with the thigh): what
+  // lies ahead of the hip joint swings up as the thigh does, and cut
+  // through both when the thigh came high in a run.
+  double _underWaist(double y, double z) {
+    const sin = 0.94, cos = 0.34; // (A thigh raised 70 degrees.)
+    final top = _band ?? (_over.isFinite ? null : f.hipsY - 0.045);
+    if (top == null) return 1;
+    final up = z * sin + (f.legTopY - y) * (1 - cos);
+    return up <= 0 ? 1 : ((top - y) / up).clamp(0.0, 1.0);
+  }
+
+  // How far a point is the front's, where the fold shows.
+  double _ahead(double z) => rSmooth(-0.02, 0.06, z) * (1 - _draped);
 
   // How far the front goes with the thigh, [ax] from the middle.
   double _groinWeight(double y, double ax) {
@@ -740,7 +762,8 @@ class Ps2Model {
     // (Its inside, close to the middle, comes away from the hips over a
     // hand's breadth: gone with the thigh at once, it folded in behind the
     // cloth over it, whose edge then showed as a flap's.)
-    final inside = 0.9 * rSmooth(0.08, 0.01, ax) * rSmooth(-0.06, 0.02, z);
+    final inside =
+        0.9 * rSmooth(0.08, 0.01, ax) * rSmooth(-0.06, 0.02, z) * (1 - _draped);
     final h = math.max(
       _lerp(0.3, 0.04, _ahead(z)) * rSmooth(_crotchY - 0.11, _crotchY, y),
       inside * rSmooth(_crotchY - 0.16, _crotchY + 0.01, y),
