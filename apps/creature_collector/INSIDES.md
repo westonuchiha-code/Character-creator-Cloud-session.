@@ -35,3 +35,12 @@ A partner stands on the middle of its lit panel (0.07 m high).
 about its `axis` (0, 0, -1) to 2π × seconds since twelve ÷ `secondsPerTurn`
 (43200, 3600, 60): 0 is twelve o'clock, more is clockwise. Set it from
 zero, not from where it stands (it is saved at ten past ten, `rest`).
+
+## The town's land (town.glb)
+
+The land in the file is 176 x 212 m, but the town you walk in is the
+middle 120 x 140 m of it: x from -60 to 60, z from -70 to 70 in the file.
+Past that the track north and the lane west go on round a bend into the
+woods, scenery only (`path_track_beyond`, `path_lane_beyond`,
+`lining_woods_north_*`, `lining_woods_west_*`). So a game stops you at
+those numbers, not at the file's own size.

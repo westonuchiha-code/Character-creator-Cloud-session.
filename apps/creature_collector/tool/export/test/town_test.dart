@@ -1,6 +1,8 @@
 // The first town's plan: its six buildings are all there, nothing stands
 // on a way people walk, the jetty meets the shore and the benches look
 // at the lake.
+import 'dart:math' as math;
+
 import 'package:export_assets/town.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
@@ -22,7 +24,7 @@ void main() {
     final fixed = repairRoom(d);
     expect(fixed.buildings.length, d.buildings.length);
     expect(fixed.objects.length, d.objects.length);
-    expect(fixed.paths.length, townWays.length);
+    expect(fixed.paths.length, townWays.length + townBeyond.length);
   });
 
   test('nothing stands on a way', () {
@@ -60,8 +62,8 @@ void main() {
   test('you start on your own path and the way out is on the way north', () {
     expect(d.marks.map((m) => m.kind), [MarkKind.start, MarkKind.exit]);
     for (final m in d.marks) {
-      expect(m.x.abs(), lessThan(townWide / 2), reason: m.kind.name);
-      expect(m.z.abs(), lessThan(townDeep / 2), reason: m.kind.name);
+      expect(m.x.abs(), lessThan(townWalkWide / 2), reason: m.kind.name);
+      expect(m.z.abs(), lessThan(townWalkDeep / 2), reason: m.kind.name);
       final x = m.x, z = m.z - placed(0, 0).$2;
       expect(
         townWays.any((w) => w.outside(x, z) < 0),
@@ -97,6 +99,68 @@ void main() {
             );
           }
         }
+      }
+    }
+  });
+
+  test('the lane and the track go on past the town, and woods close the '
+      'view behind them', () {
+    // The town itself is where it was: its middle is the file's.
+    expect(placed(0, 0), (0.0, 12.0));
+    expect(inTownLand(-59.9, 4) && inTownLand(-3, -81.9), isTrue);
+    expect(inTownLand(-60.1, 4) || inTownLand(-3, -82.1), isFalse);
+    for (final id in townBeyond.keys) {
+      final way = townWays.firstWhere((w) => w.id == id);
+      final from = id == 'lane' ? way.line.first : way.line.last;
+      final path = d.paths.firstWhere((p) => p.id == '${id}_beyond');
+      expect(path.ground, way.ground);
+      final (x, z) = placed(from.$1, from.$2);
+      final first = d.cellCentre(path.points.first.$1, path.points.first.$2);
+      expect((first.$1 - x).abs() + (first.$2 - z).abs(), lessThan(1));
+    }
+    // From wherever you can stand at either end, out to every side: trees
+    // before the land runs out.
+    final trees = [
+      for (final l in liningLayout(d))
+        for (final s in l.spans) s.line,
+    ];
+    bool closed(double x, double z, double a) {
+      final dx = math.cos(a), dz = math.sin(a);
+      for (final line in trees) {
+        for (var k = 0; k + 1 < line.length; k++) {
+          final (ax, _, az) = line[k];
+          final (bx, _, bz) = line[k + 1];
+          final ex = bx - ax, ez = bz - az;
+          final det = dx * ez - dz * ex;
+          if (det.abs() < 1e-9) continue;
+          final t = ((ax - x) * ez - (az - z) * ex) / det;
+          final u = ((ax - x) * dz - (az - z) * dx) / det;
+          if (t > 0 && u >= -0.05 && u <= 1.05) return true;
+        }
+      }
+      return false;
+    }
+
+    for (final (px, pz) in const [
+      (-3.0, -81.0),
+      (-8.0, -80.0),
+      (3.0, -80.0),
+      (-1.0, -60.0),
+      (-59.0, 4.5),
+      (-58.0, 8.0),
+      (-58.0, 0.5),
+      (-40.0, 3.0),
+      (0.0, 4.0),
+      (28.0, 14.0),
+      (28.0, -16.0),
+    ]) {
+      final (x, z) = placed(px, pz);
+      for (var deg = 0; deg < 360; deg++) {
+        expect(
+          closed(x, z, deg * math.pi / 180),
+          isTrue,
+          reason: 'from $px, $pz a bare edge at $deg degrees',
+        );
       }
     }
   });

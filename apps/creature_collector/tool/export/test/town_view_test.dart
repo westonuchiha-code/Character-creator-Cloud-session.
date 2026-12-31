@@ -112,7 +112,7 @@ void main() {
 
     bool wanted(String n) => _only.isEmpty || _only.split(',').contains(n);
     double ground(double x, double z) =>
-        walkSoilAtGrid(d, (x + 60) * 2, (z + 70) * 2);
+        walkSoilAtGrid(d, (x + townWide / 2) * 2, (z + townDeep / 2) * 2);
 
     if (wanted('plan')) {
       // From high up through a long lens, no fog.
