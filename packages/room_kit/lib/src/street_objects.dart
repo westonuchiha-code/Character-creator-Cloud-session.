@@ -600,6 +600,7 @@ final streetColourways = <String, List<RoomColourway>>{
   ..._stuntWays,
   ..._gtWays,
   ..._forestWays,
+  ..._darkWoodsWays,
   ..._forestMassWays,
   ..._industrialWays,
   ..._scrapWays,

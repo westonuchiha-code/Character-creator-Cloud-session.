@@ -617,7 +617,7 @@ RoomDesign secondTown() {
   }
   must('vgSignpost', -1.6, 49.4);
   for (final (x, u) in town2SmallTrees) {
-    must('ntTreePine', x, u, off: -9, colours: 'goldLarch');
+    must('ntdPineYoung', x, u, off: -9, colours: 'rust');
   }
   // The wood in the middle is trees all through, seen from the hall's rise.
   for (var x = -37.0; x < -17; x += 4.6) {

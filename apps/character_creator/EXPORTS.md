@@ -8163,6 +8163,7 @@ another thing: `battle_backdrop`, Battle set-up.)
 | `ntfRockFace`, `ntfRockFaceShort` | a cut rock face, 8 m and 4 m long, strata in ledges, grass along its top (what a `rock` lining is made of) | 16 x 4 and 8 x 4, 4.7 m |
 | `ntfVerge` | a strip of undergrowth, 8 m: ferns, tufts, low bushes | 16 x 2, 0.75 m |
 | `ntdPineTall`, `ntdPineBroad`, `ntdPineLean` | dark pines, branches down to the ground | 3 x 3, 14, 10 and 12 m |
+| `ntdPineYoung` | a young dark pine that shuts a path: unlike the big ones its boughs are solid too, from the ground up | 2 x 2, 3 m |
 | `ntdDeadClaw`, `ntdDeadForked`, `ntdDeadLean` | bare, twisted dead trees | 2 x 2, 6, 7 and 5.3 m |
 | `ntdPineWall` | a wall of dark pines, 8 m (what a `pines` lining is made of) | 16 x 10, 18.8 m |
 | `ntdEarthBank` | an earth bank, 8 m, soil with turf hanging over its lip (what a `bank` lining is made of) | 16 x 4, 1.8 m |

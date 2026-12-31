@@ -3806,7 +3806,9 @@ a deck and stops at its edge, as real light does.
   Photo look too.
 - **Dark woods** (group **Forest**), for a grim, foggy place; they look
   their best in the Realistic look: **Dark pine** tall, broad and leaning
-  (10 to 14 m, branches down to the ground), **Dead tree** claw, forked
+  (10 to 14 m, branches down to the ground), **Dark pine, young** (3 m,
+  solid from the ground up, to stand in a path and shut it; its rust and
+  ashen colours stand out among the dark ones), **Dead tree** claw, forked
   and leaning, **Wall of dark pines** (8 m of a wood's edge; it can follow
   a street, see Tree and rock walls), **Earth bank** (8 m of bare soil
   with turf hanging over its lip; it can follow a street or a line too),

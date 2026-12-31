@@ -69,7 +69,7 @@ void main() {
         for (final (px, pz) in part.outline)
           (x + px * c + pz * s, z - px * s + pz * c),
       ]);
-      if (o.type == 'ntTreePine') {
+      if (o.type == 'ntdPineYoung') {
         final u = town2Deep / 2 - town2South - z;
         (shut[u > 80 ? 'behind' : 'nook'] ??= {}).addAll(at);
       } else {
@@ -205,7 +205,7 @@ void main() {
       'start_0', 'start_1', 'start_2', 'exit_0', 'exit_1', 'exit_2', //
       'npc_0', 'npc_1', 'npc_2', 'npc_3', 'npc_4', 'npc_5',
     ]);
-    expect(d.objects.where((o) => o.type == 'ntTreePine'), hasLength(2));
+    expect(d.objects.where((o) => o.type == 'ntdPineYoung'), hasLength(2));
   });
 
   test('to every door, and out along the road west', () {
@@ -296,7 +296,7 @@ void main() {
 
   test('nothing solid stands on a way', () {
     for (final o in d.objects) {
-      if (o.type == 'ntTreePine') continue;
+      if (o.type == 'ntdPineYoung') continue;
       if (objectSolids(roomObjectType(o.type)!).isEmpty) continue;
       final (x, _, z, _) = objectPlacement(d, o);
       for (final w in town2Ways) {

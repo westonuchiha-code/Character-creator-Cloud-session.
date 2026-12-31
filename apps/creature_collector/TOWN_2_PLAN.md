@@ -56,7 +56,7 @@ The second writes `assets/exports/town_2.glb` (not in git) and its pictures
 | `npc_3` | watching the pond (`town2_pond`) |
 | `npc_4` | on the pond's far side, past a small tree (`town2_far_side`) |
 | `npc_5` | by the healing house (`town2_healer`) |
-| the only two `ntTreePine` | the small trees: solid until a game takes them away |
+| the only two `ntdPineYoung` (rust) | the small trees: solid until a game takes them away |
 | doors `door` of `heal`, `store`, `ochre`, `plum`, `hall` | each with its room's name; the hall's stays shut |
 
 The small tree on the way behind the wood shuts a short way only: the same
