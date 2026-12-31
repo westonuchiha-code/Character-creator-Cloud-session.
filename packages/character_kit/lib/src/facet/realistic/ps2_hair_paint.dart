@@ -773,9 +773,7 @@ extension _HairPaint on _Ps2Painter {
     final arc = rad * 0.085 * s;
     double stitch(double d) =>
         rBell(d, 0.0022) * (0.5 + 0.5 * math.cos(arc * 900));
-    if (look.stuff == LowHatStuff.helmet && name == 'crown') {
-      return _helmetAt(p, deg, t, l);
-    }
+    if (look.stuff == LowHatStuff.helmet) return _helmetAt(p, t, l);
     if (look.stuff == LowHatStuff.straw && !(name == 'crown' && t < -2)) {
       // (Plaits wound round and round, from the crown out over the brim.)
       final ring = name == 'crown' ? p.y / 0.0075 : t * 9.0;
