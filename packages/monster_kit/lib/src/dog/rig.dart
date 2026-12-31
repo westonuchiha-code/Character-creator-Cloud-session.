@@ -137,7 +137,8 @@ class DogPose {
   /// The neck raised (+) and turned; the head: nose up (+), turned to its
   /// left (+), tilted.
   double neck;
-  final double neckYaw, headPitch, headYaw, headRoll;
+  double neckYaw;
+  final double headPitch, headYaw, headRoll;
 
   /// The jaw open (0 shut .. 1 wide); the tongue out (0 in .. 1 lolling).
   final double jaw, tongue;
@@ -151,7 +152,7 @@ class DogPose {
   final double? earsRight;
   double earFlop;
 
-  final DogLeg frontL, frontR, hindL, hindR;
+  DogLeg frontL, frontR, hindL, hindR;
 
   /// The tail raised (+), swung to its left (+), a wave along it of
   /// [tailWave] radians a joint at [tailPhase], curled up further (+).
@@ -162,9 +163,24 @@ class DogPose {
   /// 1 laid flat), whatever way the body is tipped: sat, lying.
   final double tailFlat;
 
+  /// Its tail's joints turned this far ([tailLaidBy], 0..1) from how it is
+  /// carried to [tailLaid] (each against the one before it).
+  Map<String, Quaternion>? tailLaid;
+  double tailLaidBy = 0;
+
   /// Set down on the ground (0 held up by its legs as posed .. 1 its
   /// body resting on the ground wherever it is lowest): lying, fallen.
   final double settle;
+}
+
+/// [t] of the way from [a] to [b], the short way round.
+Quaternion _between(Quaternion a, Quaternion b, double t) {
+  var by = a.conjugated() * b;
+  if (by.w < 0) by = Quaternion(-by.x, -by.y, -by.z, -by.w);
+  final axis = Vector3(by.x, by.y, by.z);
+  final sin = axis.length;
+  if (sin < 1e-6) return a;
+  return (a * _axis(axis / sin, 2 * math.atan2(sin, by.w) * t))..normalize();
 }
 
 Quaternion _axis(Vector3 a, double angle) =>
@@ -507,7 +523,11 @@ class DogRig {
           ) *
           _axis(_x, p.tailLift * k + p.tailCurl * (i == 0 ? 0.2 : 0.5));
     }
-    if (p.tailFlat > 0) {
+    if (p.tailLaid case final laid? when p.tailLaidBy > 0) {
+      for (final j in tailJoints) {
+        out[j] = _between(out[j]!, laid[j]!, p.tailLaidBy);
+      }
+    } else if (p.tailFlat > 0) {
       // Laid on the ground: down from the rump as steeply as it needs,
       // then along the ground behind it, swept round to a side by its
       // sway, whatever the body's tip.
