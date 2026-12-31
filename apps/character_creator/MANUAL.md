@@ -533,7 +533,7 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   shows through the cloth and by how much: green (not listed), yellow
   (something small), red (a leg clearly shows), so a game can pick
   another move for that outfit or use it anyway (EXPORTS.md, Cloth
-  markers).
+  markers). The non-anime people's skirts and dresses say it too.
 - **Shoe markers**: every shoe can be worn on every body, but the
   thickest legs over the smallest feet can be wider than a shoe's collar
   (the high-tops, for one). A shoe's collar bends with the leg in it, so a

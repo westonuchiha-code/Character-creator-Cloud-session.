@@ -1296,13 +1296,13 @@ class _Seat {
 // How long (seconds) a skirt takes to go out with a turn, and to fall.
 const _rise = 0.08, _settle = 0.17;
 
+/// Every cloth bone's keys over a clip: its rotations, its places.
+typedef SkirtClothKeys = (List<Float32List>, List<Float32List>);
+
 /// Every cloth bone's keys (rotations, places) for clip [c]: the cloth
 /// solved for the pose at each key, as on every character, then carried
 /// out by how fast the hips are turning.
-(List<Float32List>, List<Float32List>) skirtClothKeys(
-  LowSkirtBody skirt,
-  FacetClip c,
-) {
+SkirtClothKeys skirtClothKeys(LowSkirtBody skirt, FacetClip c) {
   final rig = skirt.rig, bind = rig.bindJoints;
   final n = c.times.length, first = legBends.length;
   final count = rig.extraNames.length - first;

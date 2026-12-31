@@ -10626,6 +10626,8 @@ levels as the fit markers, and never a refusal (`blocks: false`): a game
 clip, or use it anyway. Made by `lib/src/cloth_markers.dart` with the
 same measures the cloth tests use; read back from the exported file by
 `test/cloth_markers_test.dart` (every base in each of the two).
+A non-anime character in any skirt or dress carries the same block, measured
+on its own clips (`test/realistic_cloth_markers_test.dart`).
 
 | Field | What |
 |-------|------|

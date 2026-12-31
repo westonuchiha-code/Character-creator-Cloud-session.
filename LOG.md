@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-31 (skirts say which moves they suit): the owner on the long full skirt: "that just means we're not going through every single pose with all the clothing". So no more shaping: a non-anime character in any skirt or dress carries `clothMarkers` in its .glb, the anime skirts' own block and measure, on its own clips. The long full skirt in all 612 moves: red (a leg clearly shows) in 50 on her and 64 on him, mostly high kicks, knee strikes, falls, climbs, swimming and lying down; nothing looks different.
 - 2026-12-31: CHLOE (branch photo-clothes): the owner's job "making new outfits, clothing items, accessories, for our non-anime characters", from about 120 photos: 24 hats, 11 jackets, 18 tops, 11 trousers and shorts, 3 skirts, 3 dresses, 23 shoes and boots, 7 socks, 5 glasses, 2 belts, a satchel, 2 arm pieces, each with colourways, on both bodies, in the exported file.
   - Every hair on every hat (the owner: "Ponytail seems to clip through on some of the hats"): tails are tied under the hat's edge, all other hair is held under its edge and brim. New test: hair_through_test (49 hairs, every hat, both bodies).
   - The motocross helmet is parked ("we'll leave the helmet alone for now I still don't really like it but we'll work it out later"): a first version is in; shades pushed up on the head go through its peak.

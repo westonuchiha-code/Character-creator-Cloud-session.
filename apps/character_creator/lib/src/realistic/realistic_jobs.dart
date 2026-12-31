@@ -12,6 +12,7 @@ import '../blood_layer.dart';
 import '../glb_moves.dart' show glbMoveIds;
 import '../realistic_moves.dart';
 import '../stack_export.dart' show exportStackMonitorGlb;
+import 'realistic_cloth_markers.dart';
 
 /// A realistic .glb to make: the design's JSON, the move ids to bake,
 /// whether every face picture goes in, and the pictures' size.
@@ -50,8 +51,22 @@ Uint8List realisticGlbJob(RealisticGlbJob job) {
       clips.add(bakeRealisticClip(id, rig));
     }
   }
+  final skirt = body.skirt;
+  final cloth = skirt == null
+      ? null
+      : [for (final c in clips) skirtClothKeys(skirt, c)];
   return bloodyGlb(
-    exportRealisticBody(d, clips: clips, faces: job.$3, picture: job.$4).glb,
+    exportRealisticBody(
+      d,
+      clips: clips,
+      faces: job.$3,
+      picture: job.$4,
+      // (In the export, not in the page's own pictures.)
+      extras: job.$3 && cloth != null
+          ? realisticClothMarkers(body, clips, cloth)
+          : const {},
+      clothKeys: cloth,
+    ).glb,
     worn: d.blood,
     sole: realisticSole(body),
     step: stepOf(d.spec),

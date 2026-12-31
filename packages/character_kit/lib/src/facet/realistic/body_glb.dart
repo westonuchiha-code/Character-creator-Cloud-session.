@@ -260,6 +260,9 @@ class RealisticBodyExport {
 ///
 /// The keys of a move that the ones round them give back are left out
 /// (clip_keys.dart); [everyKey]: all are written as baked, to check that.
+/// [extras]: what the caller knows of it, into the file's own extras.
+/// [clothKeys]: the skirt's keys in each of [clips] (`skirtClothKeys`), if
+/// already solved.
 RealisticBodyExport exportRealisticBody(
   RealisticDesign design, {
   List<FacetClip> clips = const [],
@@ -271,6 +274,8 @@ RealisticBodyExport exportRealisticBody(
   RealisticPictures? pictures,
   bool everyKey = false,
   bool shadow = true,
+  Map<String, Object?> extras = const {},
+  List<SkirtClothKeys>? clothKeys,
 }) {
   final body = RealisticBody.build(design);
   final s = body.spec;
@@ -1015,7 +1020,8 @@ RealisticBodyExport exportRealisticBody(
       channel(bendNodes[i], 'rotation', v, 'VEC4');
     }
     if (skirt != null) {
-      final (turns, places) = skirtClothKeys(skirt, c);
+      final (turns, places) =
+          clothKeys?[animations.length] ?? skirtClothKeys(skirt, c);
       for (final (i, node) in clothNodes.indexed) {
         channel(node, 'rotation', turns[i], 'VEC4');
         channel(node, 'translation', places[i], 'VEC3');
@@ -1194,6 +1200,7 @@ RealisticBodyExport exportRealisticBody(
       },
       // The skirt's chains, what they keep out of, how a turn lifts them.
       if (skirt != null) 'cloth': skirt.extras,
+      ...extras,
       // How the skin is bound: the arms held out from straight down by
       // this many degrees (the joints rest so; a move's rotations are
       // from straight down, as on every character).
