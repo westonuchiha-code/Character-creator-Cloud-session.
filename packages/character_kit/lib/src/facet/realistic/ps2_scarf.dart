@@ -13,9 +13,20 @@ class LowScarfCut extends LowGearCut {
     this.wide = 0.078,
     this.point = 0,
     this.behind = false,
+    this.under = false,
+    this.knot = false,
   });
   final List<double> ends;
   final double thick, high, wide, point;
+
+  /// Half as wide as its point is [v] of the way down.
+  double across(double v) => 0.004 + 0.074 * math.pow(1 - v, 0.8);
+
+  /// Worn in under the top: close round the neck, its ends out of sight.
+  final bool under;
+
+  /// Knotted in front, over its ends.
+  final bool knot;
 
   /// Its ends hang down the back, tied there.
   final bool behind;
@@ -27,6 +38,7 @@ class LowScarfCut extends LowGearCut {
 abstract final class ScarfAtlas {
   static const ring = PRect(0, 0, 512, 160);
   static PRect end(int i) => PRect(128.0 * i, 160, 128, 352);
+  static const knot = PRect(384, 416, 64, 64);
   static const point = PRect(256, 160, 256, 256);
 }
 
@@ -38,14 +50,14 @@ extension Ps2Scarf on Ps2Model {
     // The roll: as far out as the widest thing it goes round (a collar, a
     // hood's edge), smooth from one place to the next.
     final low = nk - 0.016 * s, high = cut.high * s;
-    final reach = <double>[], foot = <double>[];
+    final reach = <double>[], foot = <double>[], rest = <double>[];
     for (var j = 0; j < cols; j++) {
       final a = (180 - 360 * j / cols) * math.pi / 180;
       final way = (-math.sin(a), 0.0, -math.cos(a));
       var r = 0.0;
       for (final v in const [0.35, 0.65, 0.95]) {
         final from = (-way.$1 * 0.4, low + v * high, zc - way.$3 * 0.4);
-        for (final all in [on, throat]) {
+        for (final all in [if (!cut.under) on, throat]) {
           final hit = _near(_meet(all, from, way), from);
           if (hit == null) continue;
           final d = math.sqrt(
@@ -69,8 +81,8 @@ extension Ps2Scarf on Ps2Model {
       final x = math.sin(a) * (r + cut.thick * s * 0.6);
       final z = zc + math.cos(a) * (r + cut.thick * s * 0.6);
       final hit = _meet(on, (x, nk + 0.12 * s, z), (0, -1, 0));
-      reach[j] = hit == null ? low : math.max(low, hit.$1.$2 - 0.006 * s);
-      if (reach[j] > nk + 0.045 * s) reach[j] = low;
+      final y = hit == null ? low : hit.$1.$2 - 0.006 * s;
+      rest.add(y > nk + 0.045 * s ? low : math.max(low, y));
     }
     const about = {FJ.neck: 0.45, FJ.chest: 0.55};
     // Its cross-section, from in under the chin round to the shoulder: how
@@ -87,7 +99,7 @@ extension Ps2Scarf on Ps2Model {
       // (Folds: it is wound, not turned on a lathe.)
       final fold = 1 + 0.13 * math.sin(a * 3 + 0.8) + 0.07 * math.sin(a * 7);
       final front = math.cos(a);
-      final top = low + high * (1 - 0.16 * front), y0 = reach[j];
+      final top = low + high * (1 - 0.16 * front), y0 = rest[j];
       for (final (i, (o, v)) in round.indexed) {
         final r = foot[j] + 0.003 + o * cut.thick * s * fold;
         final p = (
@@ -174,16 +186,31 @@ extension Ps2Scarf on Ps2Model {
         0.009 + 0.005 * i,
       );
     }
+    if (cut.knot) {
+      final y = low + high * 0.32, r = 0.017 * s;
+      final z = zc + way * (foot[cut.behind ? 0 : cols ~/ 2] + 0.016 * s);
+      _sheet(
+        'scarfKnot',
+        ScarfAtlas.knot,
+        [
+          for (final (v, w, o) in const [
+            (-1.0, 0.45, 0.0), (-0.6, 0.95, 0.75), (0.5, 0.9, 0.8), //
+            (1.0, 0.5, 0.0),
+          ])
+            [
+              for (final (u, d) in const [
+                (-1.0, 0.0), (-0.6, 1.0), (0.6, 1.0), (1.0, 0.0), //
+              ])
+                _c((u * w * r * way, y - v * r, z + way * o * d * r), about),
+            ],
+        ],
+        colP: const [-1, -0.6, 0.6, 1],
+        rowP: const [0, 0.2, 0.75, 1],
+        into: gearSheets,
+      ).built = true;
+    }
     if (cut.point > 0) {
-      hang(
-        'scarfPoint',
-        ScarfAtlas.point,
-        0,
-        cut.point,
-        (v) => 0.004 + 0.105 * math.pow(1 - v, 0.8),
-        0,
-        0.008,
-      );
+      hang('scarfPoint', ScarfAtlas.point, 0, cut.point, cut.across, 0, 0.008);
     }
   }
 }

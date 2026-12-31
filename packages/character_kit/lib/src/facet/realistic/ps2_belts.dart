@@ -139,21 +139,38 @@ extension Ps2Belts on Ps2Model {
           );
         }
       }
-      _bagBox(
+      // (Under a hand high: a few faces each.)
+      const cols = [(-1.0, 0.0), (-0.86, 1.0), (0.86, 1.0), (1.0, 0.0)];
+      const rows = [
+        (0.0, 0.94, 0.0),
+        (0.1, 1.0, 1.0),
+        (0.92, 1.0, 1.0),
+        (1.0, 0.94, 0.0),
+      ];
+      _sheet(
         'duty$i',
         PRect(144 + 73.0 * i, 312, 72, 56),
-        0.1,
-        (u, v, d) => _c(
-          _add(
-            (0, y0 + (up - v * high) * s, zm),
-            _add(
-              _mul(out, r + 0.004 + d * deep * s),
-              _mul(along, -u * wide * s / 2),
-            ),
-          ),
-          const {FJ.hips: 1},
-        ),
-      );
+        [
+          for (final (v, w, d) in rows)
+            [
+              for (final (u, e) in cols)
+                _c(
+                  _add(
+                    (0, y0 + (up - v * high) * s, zm),
+                    _add(
+                      _mul(out, r + 0.004 + d * e * deep * s),
+                      _mul(along, -u * w * wide * s / 2),
+                    ),
+                  ),
+                  const {FJ.hips: 1},
+                ),
+            ],
+        ],
+        colP: const [-1.25, -0.95, 0.95, 1.25],
+        rowP: [for (final (v, _, _) in rows) v],
+        us: const [0, 0.14, 0.86, 1],
+        into: gearSheets,
+      ).built = true;
     }
   }
 

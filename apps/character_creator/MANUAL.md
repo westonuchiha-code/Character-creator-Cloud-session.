@@ -6210,7 +6210,11 @@ A chooses, B closes):
   flower on a cord, a cross on a ball chain, a big cross with a drop chain,
   two thick chains, a choker with a drop, a long string of beads and fine
   chains in layers. They lie on whatever top is worn, over any chest, and come
-  out from under a collar or a hood. **Ears** (2, or None): lightning bolts
+  out from under a collar or a hood. Here too are eight **scarves** (knitted, striped,
+  plaid, a winter pattern, fluffy, a small silk one tied in front, a bandana and a
+  dotted one with their point in front), each in two versions: worn **over** the top
+  or jacket, or **tucked in** under it. They fit round any collar or hood; a scarf takes the
+  necklace's place while it is on. **Ears** (2, or None): lightning bolts
   and chunky hoops; long hair hides them as it would. **Wrist** (11, or None):
   leather gloves (on under any sleeve; one thing at the wrists at a time),
   a wristband, a watch with beads, two sweatbands, a stack of bangles, fine

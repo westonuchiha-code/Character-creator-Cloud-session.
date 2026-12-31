@@ -143,6 +143,13 @@ extension _PhotoPaint on _Ps2Painter {
     List<_Rgb> inks,
   ) {
     final main = inks[0];
+    if (weave == LowTopWeave.camo) {
+      final k = 1.65 / at;
+      double blot(double n) => _fbm(u * k + n, v * k * 1.7 + n * 2);
+      if (blot(3) > 0.58) return inks[2];
+      if (blot(11) > 0.5) return inks[1];
+      return blot(23) > 0.6 ? inks[3] : main;
+    }
     // (One thing in each square of a net, every other row set over.)
     ({double x, double y, double h, double k}) cell(double wide, double high) {
       final j = (v / high).floor();

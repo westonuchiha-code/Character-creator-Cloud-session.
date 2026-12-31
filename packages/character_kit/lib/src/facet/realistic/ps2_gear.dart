@@ -337,7 +337,14 @@ extension Ps2Gear on Ps2Model {
         into: gearSheets,
       ).built = true;
       if (ch.pendant != LowPendant.none && end != null) {
-        _hangs(ch, i, on, end, off);
+        // (An orchid is pinned on the ribbon itself, over what is under it.)
+        final pinned = ch.pendant == LowPendant.orchid;
+        final up = pinned ? 0.32 * ch.size.$2 * s : 0.0;
+        _hangs(ch, i, pinned ? [...on, ...all] : on, (
+          end.$1,
+          end.$2 + up,
+          end.$3 + (pinned ? 0.006 : 0),
+        ), off);
       }
     }
   }

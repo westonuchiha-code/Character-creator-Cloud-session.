@@ -1,7 +1,7 @@
 // The scarves' picture: their knit or silk, their pattern, their fringe.
 part of 'ps2_paint.dart';
 
-enum LowScarfStuff { knit, stripes, plaid, silk, dots, fluffy }
+enum LowScarfStuff { knit, stripes, plaid, winter, bands, silk, dots, fluffy }
 
 class LowScarfPaint extends LowPaint {
   const LowScarfPaint(this.stuff, {this.fringe = true});
@@ -20,23 +20,31 @@ extension _ScarfPaint on _Ps2Painter {
     final main = of(ColorChannel.necklace), second = of(ColorChannel.pendant);
     final third = of(ColorChannel.metal);
     final ring = name == 'scarfRing', v = p.rowP;
-    final i = ring || name == 'scarfPoint' ? 0 : int.parse(name[8]);
+    final knot = name == 'scarfKnot';
+    final i = ring || name == 'scarfPoint' || knot ? 0 : int.parse(name[8]);
     final long = ring
         ? 0.0
         : name == 'scarfPoint'
         ? cut.point
+        : knot
+        ? 0.034
         : cut.ends[i];
     // Along the scarf and across it, metres.
     final along = ring ? p.col / s : v * long;
-    final across = ring ? v * 0.13 : (p.col + 1) * cut.wide / 2;
+    final across = ring
+        ? v * 0.13
+        : name == 'scarfPoint'
+        ? p.col * cut.across(v) + 0.09
+        : (p.col + 1) * cut.wide / 2;
     var l = ring
         ? 1.06 - 0.42 * rSmooth(0.6, 1, v) - 0.35 * rSmooth(0.2, 0, v)
         : 1 - 0.4 * rSmooth(0.09, 0, v) - 0.16 * rSmooth(0.7, 1, p.col.abs());
+    if (knot) l = 1.08 - 0.35 * v - 0.3 * rSmooth(0.5, 1, p.col.abs());
     // (Soft folds along it.)
     final sway = _fbm(along * 9 + i * 5, 3) * 0.05;
     final wave = math.sin((across + sway) * 2 * math.pi / 0.034);
     l += (ring ? 0.13 : 0.07) * wave;
-    if (!ring && w.fringe && name != 'scarfPoint') {
+    if (!ring && !knot && w.fringe && name != 'scarfPoint') {
       final left = (1 - v) * long;
       if (left < 0.035) {
         final t = across / 0.0085, n = t.floor(), q = (t - n - 0.5).abs();
@@ -70,17 +78,39 @@ extension _ScarfPaint on _Ps2Painter {
         final line = math.max(rBell(a - 0.7, 0.03), rBell(b - 0.7, 0.04));
         c = _mix(c, third, 0.85 * line);
         l += 0.05 * math.sin((along + across) * 2600);
+      case LowScarfStuff.winter:
+        // (Rows of peaks, of crosses and of small checks, knitted in.)
+        const k = 0.0062;
+        final x = (across / k).floor(), row = (along / k).floor() % 24;
+        final at = switch (row) {
+          0 || 13 => third,
+          2 || 3 || 4 || 5 || 6 => (x % 8 - 4).abs() == row - 2 ? second : main,
+          7 || 8 => (x % 8 - 4).abs() == 8 - row ? third : main,
+          10 || 11 => (x + row).isEven ? second : main,
+          15 ||
+          16 ||
+          17 ||
+          18 ||
+          19 => (x % 6 - 2).abs() == (row - 17).abs() ? second : main,
+          21 || 22 => x % 3 == 0 ? third : main,
+          _ => main,
+        };
+        c = at;
+        l += 0.07 * math.cos(along / k * 2 * math.pi);
+      case LowScarfStuff.bands:
+        final q = ((along + across * 0.8) / 0.044) % 1.0;
+        c = q < 0.42 ? second : main;
+        if (q > 0.62 && q < 0.72 || q > 0.82 && q < 0.9) c = third;
+        l += 0.14 * rSmooth(0.4, 1, wave);
       case LowScarfStuff.silk:
         // (Its own print: curled drops in rows, dots between.)
         final gx = along / 0.036, row = gx.floor();
         final x = gx - row - 0.5,
             y = (across / 0.036 + 0.5 * (row % 2)) % 1 - 0.5;
         final r = math.sqrt(x * x + y * y), t = math.atan2(y, x);
-        final edge = 0.3 + 0.1 * math.cos(t - 0.8);
+        final edge = 0.12 + 0.24 * math.pow(0.5 + 0.5 * math.cos(t - 0.8), 2);
         c = r < edge ? second : main;
-        if (r < edge * 0.55) c = third;
-        if (r < edge * 0.25) c = main;
-        if (x.abs() + y.abs() > 0.93) c = third;
+        if (x.abs() + y.abs() > 0.9) c = third;
         l += 0.12 * rSmooth(0.5, 1, wave);
       case LowScarfStuff.dots:
         final gx = along / 0.02, row = gx.floor();
