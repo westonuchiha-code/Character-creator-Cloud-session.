@@ -415,6 +415,7 @@ final coupleBlock = TownBlock(
           beams: false,
           arches: true,
           lit: true,
+          rooms: const {'door': "The old couple's house"},
         ),
     const [WindowLook.curtains, WindowLook.glow],
     share: 0.85,

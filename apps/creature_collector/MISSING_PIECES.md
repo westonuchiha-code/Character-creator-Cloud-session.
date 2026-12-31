@@ -7,43 +7,17 @@ pictures them all). A new one goes beside the old one, marked by style.
 Nothing now: the dark pines and the wall of them, dead trees, grass at three
 heights, water plants and boarded windows are all in the Room Creator.
 
-## Inside: not there yet
-The rooms themselves are made (INSIDES.md).
+## Inside
+Everything once listed here is in the Room Creator now, in its realistic
+style (`re...`: tube TV, stove, sink, fridge, sofa, armchair, bed, wardrobe,
+plant, lamps, table, chair, sewing machine, rat cage, small cage, specimen
+tank, instrument desk, generator, store shelves, magazine rack, old counter
+and till, fruit crate). The rival's, the gamer's and the old couple's houses
+use them; your bedroom, your house and the lab still have their first pieces.
 
 | Piece | What is needed | Whose room |
 |---|---|---|
-| a small cage | one that stands on a table or shelf with a creature in it (`dwCage` only hangs) | lab |
-
-## Inside: looks like a cartoon now
-Most wanted first.
-
-| Piece | Why | Whose room |
-|---|---|---|
-| `tv` | a modern flat screen, plain blue; needs an old set, on and static | yours, couple's |
-| `skCrt` | bright purple case, toy city on the screen | gamer |
-| `ktRange` | orange, with sticker shapes painted on | yours |
-| `ktSink` | star and lightning bolt on the doors | yours, couple's |
-| `ktFridge` | covered in stickers | yours, gamer |
-| `lbTank` | fat yellow barrel; needs an upright glass tank to hold a creature | lab |
-| `lbDesk` | rows of candy-coloured square buttons | lab |
-| `lbGenerators` | big round glowing eyes | lab |
-| `twGondola` | shouting toy boxes; needs dull tins and packets | store |
-| `twMagRack` | bright cartoon covers | store |
-| `twCheckout` | modern flat screen; needs an old till | store |
-| `sofa`, `armchair` | plain blocks, no cushions | yours, couple's |
-| `bed` | plain blocks, a slab for a pillow | yours, couple's |
-| `plant` | leaves are flat green planks | any |
-| `tableLamp`, `floorLamp` | shades are flat glowing shapes, no cloth | any |
-| `wardrobe` | a box with one door | yours, rival's |
-| `chair` | a flat board for a back | any |
-| `hlFruitCrate` | fruit are coloured gems | store |
-
-## Inside: not there at all
-- A sewing machine on its table (the rival's sister).
-- Small cages on a table or shelf, for creatures (`dwCage` is a hanging one,
-  as big as a person).
-- A small cage for a pet rat (the gamer).
-- An old cash register (the store).
+| a game on the tube TV | `reTubeTv` shows a late film or static; someone playing needs a game's picture | gamer |
 
 ## Fine as they are
 `inSofa`, `inBed`, `inGlassCabinet`, `inClothTable`, `hmDresser`,

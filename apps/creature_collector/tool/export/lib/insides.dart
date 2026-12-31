@@ -646,6 +646,98 @@ RoomDesign gamerHouse() {
   );
 }
 
+/// The old couple's cottage, one round-cornered room: an armchair where
+/// one of them sleeps in front of a television showing nothing, a table
+/// scrubbed over and over by the other, a clock on every wall.
+RoomDesign coupleHouse() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFCFC4A6);
+  const glow = InsideWindow(WindowLook.glow);
+  final s = _Set(
+    repairRoom(
+      RoomDesign(
+        name: "The old couple's house",
+        width: 20,
+        depth: 13,
+        height: 2.8,
+        floor: 'terracotta',
+        walls: 'cream',
+        ceiling: 'beams',
+        style: RoomStyle.realistic,
+        // (The house is round outside: its corners are taken off.)
+        cut: {
+          for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
+            (x, z),
+            (19 - x, z),
+            (x, 12 - z),
+            (19 - x, 12 - z),
+          },
+        },
+        openings: [
+          const RoomOpening(
+            id: 'front_door',
+            kind: OpeningKind.door,
+            wall: RoomWall.front,
+            at: 9,
+            style: 'plank',
+          ),
+          for (final (id, wall, at, pane) in const [
+            ('window_front_1', RoomWall.front, 4, curtains),
+            ('window_front_2', RoomWall.front, 13, glow),
+            ('window_back_1', RoomWall.back, 6, curtains),
+            ('window_back_2', RoomWall.back, 13, glow),
+            ('window_left', RoomWall.left, 5, curtains),
+            ('window_right_1', RoomWall.right, 3, curtains),
+            ('window_right_2', RoomWall.right, 7, glow),
+          ])
+            _window(id, wall, at, pane),
+        ],
+      ),
+    ),
+  );
+  s
+    // The kitchen, at the back on the left.
+    ..put('stove', 'reStove', 2, 0, 0, way: 'paleMint')
+    ..put('kettle', 'ktKettle', 2, 0, 0)
+    ..put('sink', 'reSink', 4, 0, 0, way: 'blue')
+    ..put('radiator', 'hmRadiator', 6, 0, 0)
+    ..put('fridge', 'reFridge', 0, 2, 1, way: 'harvestGold')
+    ..put('cabinet', 'inGlassCabinet', 0, 8, 1, way: 'mint')
+    // The table that is never clean enough.
+    ..put('table', 'reTable', 4, 5, 0, way: 'pine')
+    ..put('table_chair_1', 'reChair', 3, 5, 1, way: 'pine')
+    ..put('table_chair_2', 'reChair', 7, 6, 3, way: 'pine')
+    // The armchairs and the television.
+    ..put('tv_stand', 'tvStand', 13, 0, 0)
+    ..put('tv', 'reTubeTv', 13, 0, 0, way: 'paleOak', value: 'static')
+    ..put('living_rug', 'rug', 12, 3, 0, way: 'rustSky')
+    ..put('armchair_1', 'reArmchair', 12, 5, 2, way: 'moss')
+    ..put('armchair_2', 'reArmchair', 15, 5, 2, way: 'moss')
+    ..put('floor_lamp', 'reFloorLamp', 14, 6, 0)
+    // The bed, and what stands by it.
+    ..put('bed', 'reBed', 16, 8, 3, way: 'whiteIron')
+    ..put('nightstand', 'hmNightstand', 19, 7, 3)
+    ..put('bed_lamp', 'reTableLamp', 19, 7, 3, way: 'cream')
+    ..put('wardrobe', 'reWardrobe', 16, 12, 2, way: 'pine')
+    ..put('dresser', 'hmDresser', 13, 12, 2, way: 'pineWhite')
+    ..put('radio', 'vtValveRadio', 13, 12, 2, way: 'blondeOak')
+    ..put('plant_1', 'rePlant', 7, 12, 0, way: 'whitePot')
+    ..put('plant_2', 'rePlant', 2, 12, 0)
+    // The clocks.
+    ..put('clock_1', 'hmWallClock', 11, 0, 0)
+    ..put('clock_2', 'hmWallClock', 0, 4, 1)
+    ..put('clock_3', 'hmWallClock', 8, 12, 2)
+    ..put('clock_4', 'hmWallClock', 19, 6, 3);
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, 0, 2.2, facing: 180),
+      RoomMark(MarkKind.exit, 0, 2.9, to: 'First town'),
+      // (Asleep in the armchair; then the one who cleans, at the table.)
+      RoomMark(MarkKind.npc, 1.5, -0.25, facing: 180),
+      RoomMark(MarkKind.npc, -2.25, 0.5, facing: 180),
+    ],
+  );
+}
+
 /// Every inside, by its file's name (assets/exports/<name>.glb).
 final insides = <String, RoomDesign Function()>{
   'home_bedroom': homeBedroom,
@@ -653,6 +745,7 @@ final insides = <String, RoomDesign Function()>{
   'lab_inside': labInside,
   'rival_house': rivalHouse,
   'gamer_house': gamerHouse,
+  'couple_house': coupleHouse,
 };
 
 /// Rooms made and kept for later: in no town yet, and not written with

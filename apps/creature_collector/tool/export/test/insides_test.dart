@@ -37,10 +37,19 @@ const _named = <String, List<String>>{
     'tv', 'console', 'gamepad', 'beanbag', 'rat_cage', 'fridge', //
     'bed', 'computer', 'monitor', 'rubbish', 'tapes', 'lamp',
   ],
+  'couple_house': [
+    'armchair_1', 'armchair_2', 'tv', 'table', 'clock_1', 'clock_2', //
+    'clock_3', 'clock_4', 'bed', 'radio', 'stove', 'sink', 'fridge',
+  ],
 };
 
 /// How many places for people each room has.
-const _people = {'lab_inside': 4, 'rival_house': 1, 'gamer_house': 1};
+const _people = {
+  'lab_inside': 4,
+  'rival_house': 1,
+  'gamer_house': 1,
+  'couple_house': 2,
+};
 
 void main() {
   test('every way out leads to a room or area there is', () {
@@ -53,6 +62,7 @@ void main() {
       labInside().name,
       rivalHouse().name,
       gamerHouse().name,
+      coupleHouse().name,
     });
     for (final make in insides.values) {
       final outs = make().marks.where((m) => m.kind == MarkKind.exit);
@@ -60,6 +70,20 @@ void main() {
       for (final m in outs) {
         expect(all, contains(m.to));
       }
+    }
+  });
+
+  test('the first town has no shop: its houses are only homes', () {
+    const shop = ['reCheckout', 'reShelves', 'reMagRack', 'twCheckout'];
+    for (final make in insides.values) {
+      final d = make();
+      expect(d.objects.where((o) => shop.contains(o.type)), isEmpty);
+      expect(
+        d.marks.map((m) => m.kind).toSet().difference({
+          MarkKind.start, MarkKind.exit, MarkKind.npc, MarkKind.bed, //
+        }),
+        isEmpty,
+      );
     }
   });
 
@@ -130,9 +154,9 @@ void main() {
         for (final id in _named[name]!) {
           expect(nodes, contains('obj_$id'));
         }
-        if (name == 'home_bedroom') {
+        for (final o in d.objects.where((o) => o.type == 'hmWallClock')) {
           for (final hand in ['hour', 'minute', 'second']) {
-            expect(nodes, contains('clock_${hand}Hand'));
+            expect(nodes, contains('${o.id}_${hand}Hand'));
           }
         }
       });
