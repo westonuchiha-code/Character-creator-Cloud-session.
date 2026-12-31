@@ -1207,4 +1207,6 @@ The list (from films of 313fffa6; put to the owner, order not yet agreed):
 12. The clock, coins and health bar are three different styles; the health bar and toast are small.
 13. It is silent (the owner took the sound effects out).
 
+**The rest of the list goes ahead (owner, 2026-12-31, verbatim):** "if there's something left to do that you can had already been planned that we haven't done yet that you can do without me go ahead and do that". Willa does items 5, 8, 9, 10, 11 and 12 (Opus; before and after pictures); 1 to 4, 6, 7 and 13 are done. Levels 2 and 3 and the backyard obstacles still wait for the owner.
+
 **Owner's yes (2026-12-30, about 16:28 UTC, "Sure."), to: "Want me to start Fable on the running, hits, camera and jump?"** Fable does list items 1 to 4 only, in Late for Class (local branch `late-feel` from 313fffa6), then hands back to Opus. Before and after clips to the owner.
