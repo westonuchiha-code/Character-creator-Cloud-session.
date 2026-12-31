@@ -930,7 +930,7 @@ final lowMoreTops = <LowPart>[
     'low_tee_ringer_crop',
     'Cropped ringer tee',
     const LowTop(end: -0.95, ease: 0.007, box: 0.08, sleeve: 0.52, wide: 0.011),
-    const LowTopLook(ring: _accent),
+    const LowTopLook(ring: _accent, trims: {LowTopTrim.whiteEdge}),
     const {_top: 0xFFF0ECE4, _accent: 0xFFB0402E},
     const {_accent: 'Neck and edges'},
     const [
