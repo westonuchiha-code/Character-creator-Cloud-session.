@@ -77,24 +77,25 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
       'red bagInLeg':
           'sofaFlop 81, benchUp 69, benchSit 68, handToHeart 68, '
           'laughAlong 68, radioTalk 68, lookDownEdge 67, saikeireiFolded 67, '
-          'standScratchHead 67, minePlace 66, standStretch 66, '
+          'standScratchHead 67, minePlace 66, phoneTalk 66, standStretch 66, '
           'throwWindup 66, lookout 65, maskFeet 65, poseStep 64, '
           'boxPutDown 61',
       'red wornUnderFloor':
           'dead 74, ko 73, koLying 71, getUp 70, lie 69, revive 68, '
           'stackGetUp 66, runCrash 63',
       'yellow bagInLeg':
-          'boxPickUp 58, fleeRun 56, talkExplain 55, surpriseBack 54, '
-          'emoNostalgia 53, eshakuFolded 53, point 53, dramaFinger 52, '
-          'lookUpHuge 52, bowDeep 51, dramaPresent 51, beckonCome 50, '
-          'posePower 50, headbang 49, cough 48, kneelChildUp 47, '
-          'kneelToChild 47, petAnimal 47, poseLeanThigh 44, wipeBrow 44, '
-          'emoGuilt 43, shortHipsLow 43, emoDeadpan 42, keireiFolded 41, '
+          'phoneHangUpLeft 60, boxPickUp 58, phonePickUpLeft 58, fleeRun 56, '
+          'talkExplain 55, surpriseBack 54, emoNostalgia 53, '
+          'eshakuFolded 53, point 53, dramaFinger 52, lookUpHuge 52, '
+          'bowDeep 51, dramaPresent 51, beckonCome 50, posePower 50, '
+          'headbang 49, cough 48, kneelChildUp 47, kneelToChild 47, '
+          'petAnimal 47, poseLeanThigh 44, wipeBrow 44, emoGuilt 43, '
+          'shortHipsLow 43, emoDeadpan 42, keireiFolded 41, '
           'emoExhaustion 40, gassho 39, poseLookoutMirror 39, '
-          'emoEmbarrassment 38, eshaku 38, lookAround 37, '
+          'emoEmbarrassment 38, eshaku 38, lookAround 37, phoneHangUp 36, '
           'standCheckWatch 36, talkWhisper 36, flee 35, shyTwist 35, '
-          'fieldKnees 34, pepperSeedB 34, talkCalm 34, pointWay 33, '
-          'seizaBow 31, shortElbowFrame 31, shortLeanStep 29, '
+          'fieldKnees 34, pepperSeedB 34, talkCalm 34, phonePickUp 33, '
+          'pointWay 33, seizaBow 31, shortElbowFrame 31, shortLeanStep 29, '
           'kneelChildTalk 28, saikeirei 28, benchLaugh 26, chainRiver 26, '
           'keirei 26',
       'yellow wornUnderFloor':
@@ -181,7 +182,8 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'ko 120, fallDiveOver 105, kneel 92, seizaBow 73, dogeza 70, '
           'koLying 66',
       'yellow bagInBody':
-          'clubWave 44, flee 34, emoSleepiness 32, chainClub 27',
+          'clubWave 44, flee 34, emoSleepiness 32, phoneHangUp 32, '
+          'phonePickUp 29, chainClub 27',
       'yellow bagInLeg':
           'chainClub 60, bartSimpson 59, riverReach 54, fieldStomp 52, '
           'mixSky 52, joyHop 48, walkBack 48, partyCrawl 45, tomAndJerry 41, '
@@ -272,13 +274,14 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'walkStomp 134, walkPocket 133, clubSpread 131, shortKneeTurn 131, '
           'walkLoose 127, clubHips 124, walkBack 121, sadKneel 120, '
           'riverBow 119, sad 119, fleeRun 118, bedGetIn 116, bedGetUp 116, '
-          'run 113, fieldSway 105, crouchWalk 102, emoSleepiness 101, '
-          'sofaFlop 99, emoRelief 98, bizMarkie 94, kick 91, '
-          'shortKissKick 91, hatchOut 88, emoBlankStare 85, '
-          'emoNervousSmile 84, hatchIn 84, emoCuriosity 75, cough 74, '
-          'walkPunch 73, pepperSeed 72, bedSleep 70, standUp 69, sit 68, '
-          'fidget 66, runningMan 66, emoDrained 63, idleTwoStep 63, '
-          'lookAround 63, twoStep 63, pepperSeedB 61',
+          'run 113, phoneHangUp 111, phonePickUp 111, fieldSway 105, '
+          'crouchWalk 102, emoSleepiness 101, sofaFlop 99, emoRelief 98, '
+          'bizMarkie 94, kick 91, shortKissKick 91, hatchOut 88, '
+          'emoBlankStare 85, emoNervousSmile 84, hatchIn 84, '
+          'emoCuriosity 75, cough 74, walkPunch 73, pepperSeed 72, '
+          'bedSleep 70, standUp 69, sit 68, fidget 66, runningMan 66, '
+          'emoDrained 63, idleTwoStep 63, lookAround 63, twoStep 63, '
+          'pepperSeedB 61',
       'red bagInLeg':
           'sadKneel 144, skyDive 141, dramaCartwheel 132, partyCrawl 124, '
           'kickHandstand 123, dramaHairToss 119, wallClimb 111, nodSway 96, '
@@ -304,7 +307,7 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'ridePush_b36 28, ridePush_b42 28, ridePush_b47 28, '
           'ridePush_b51 28, saikeirei 28, bow 27, getUp 27, nod 27, '
           'nodSmall 27, poseOverShoulderMirror 27, shake 27, '
-          'standHandsBack 27, shortCrossKick 26',
+          'standHandsBack 27, phoneListen 26, shortCrossKick 26',
       'yellow bagInLeg':
           'shortHipsLow 55, kickSideDouble 53, clubLow 50, stackGetUp 44, '
           'breakCross 42, minePlace 41, shortHipHitch 40, bizMarkie 37, '
@@ -323,12 +326,13 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'emoSleepiness 124, riverBow 124, walk 122, bedGetIn 120, '
           'hatchOut 115, bedGetUp 114, shortKneeTurn 113, run 112, '
           'emoBlankStare 111, sad 111, walkBack 111, clubHips 109, '
-          'bizMarkie 108, clubSpread 104, hatchIn 102, walkLoose 101, '
-          'chainClub 96, fieldSway 96, sadKneel 92, sofaFlop 89, '
-          'standEasy 87, nodRoll 81, crouchWalk 80, kick 79, walkPocket 75, '
-          'emoNervousSmile 74, shortWideRock 74, walkStomp 69, pointWay 67, '
-          'wipeBrow 67, walkPunch 65, pepperSeed 64, cough 63, '
-          'grenadeThrow 63, poseHandInHair 62, emoDrained 61',
+          'bizMarkie 108, clubSpread 104, hatchIn 102, phoneHangUp 101, '
+          'phonePickUp 101, walkLoose 101, chainClub 96, fieldSway 96, '
+          'sadKneel 92, sofaFlop 89, standEasy 87, nodRoll 81, '
+          'crouchWalk 80, kick 79, walkPocket 75, emoNervousSmile 74, '
+          'shortWideRock 74, walkStomp 69, pointWay 67, wipeBrow 67, '
+          'walkPunch 65, pepperSeed 64, cough 63, grenadeThrow 63, '
+          'poseHandInHair 62, emoDrained 61',
       'red bagInLeg':
           'dramaHairToss 144, skyDive 139, partyCrawl 134, '
           'dramaCartwheel 127, kickHandstand 115, wallClimb 115, '
@@ -348,11 +352,11 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'standUp 54, laughAlong 53, lookAround 53, fidget 49, '
           'shortKissKick 48, headbang 47, pepperSeedB 46, boxPutDown 44, '
           'doorPull 43, kneel 42, riverReach 42, emoDeadpan 41, '
-          'emoGrubby 40, petAnimal 39, standScratchHead 39, boxPickUp 35, '
-          'poseOverShoulderMirror 35, elderWalk 34, chainRiver 33, jump 33, '
-          'kneelToChild 33, crouch 32, kneelChildUp 32, runningMan 32, '
-          'jumpBigForward 31, pickUp 31, riverSpell 31, riverTwist 31, '
-          'riverTurn 27, point 26',
+          'emoGrubby 40, petAnimal 39, phoneListen 39, standScratchHead 39, '
+          'boxPickUp 35, poseOverShoulderMirror 35, elderWalk 34, '
+          'chainRiver 33, jump 33, kneelToChild 33, crouch 32, '
+          'kneelChildUp 32, runningMan 32, jumpBigForward 31, pickUp 31, '
+          'riverSpell 31, riverTwist 31, riverTurn 27, point 26',
       'yellow bagInLeg':
           'shortWideRock 60, minePlace 56, standCrossedRock 54, '
           'mixGroove 52, fieldKnees 47, stackGetUp 47, clubLow 41, '
@@ -1032,10 +1036,10 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'rideOllie_b36 13, rideStand_s60 13, rideStand_s80 13, '
           'riverTurn 13, bowDeep 12, boxWalk 12, dodgeSlide 12, '
           'fieldWings 12, knockedBack 12, nodPoint 12, openChest 12, '
-          'poseHipsBack 12, pull 12, rideOllie_s34 12, rideStand_b51 12, '
-          'runStop 12, stepForward 12, doorOpen 11, emoSpirited 11, '
-          'fieldSway 11, poseWallLeanMirror 11, shortLeanBack 11, '
-          'sofaFlop 11, walkBouncy 11',
+          'phonePickUpLeft 12, poseHipsBack 12, pull 12, rideOllie_s34 12, '
+          'rideStand_b51 12, runStop 12, stepForward 12, doorOpen 11, '
+          'emoSpirited 11, fieldSway 11, poseWallLeanMirror 11, '
+          'shortLeanBack 11, sofaFlop 11, walkBouncy 11',
     },
   },
   'low_dress_dots': {
@@ -1213,7 +1217,8 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'kneelToChild 36, kneelChildUp 35, kneel 34, kneelChildTalk 34, '
           'kickLowFlurry 28, fieldKnees 26, emoSulk 23, swimOut 22, '
           'sadKneel 19, crouchWalk 18, pickUp 14, poseLeanThigh 14, '
-          'poseLeanThighMirror 14, emoRage 13, limitOverdrive 13',
+          'poseLeanThighMirror 14, emoRage 13, limitOverdrive 13, '
+          'phonePickUp 11, phonePickUpLeft 11',
     },
   },
   'low_dress_top_cord': {
@@ -1607,7 +1612,10 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'poseHandInHair 59, poseHandInHairMirror 59, dramaHideFace 58, '
           'emoGrief 58, emoShame 58, emoTease 56, sleep 50, emoDizzy 45, '
           'emoFrustration 45, poseLookout 44, poseLookoutMirror 44, '
-          'emoEmbarrassment 42, dogeza 39, emoAdoration 34, poseWallLean 34, '
+          'emoEmbarrassment 42, dogeza 39, phoneHangUp 36, '
+          'phoneHangUpLeft 36, phoneListen 36, phoneListenLeft 36, '
+          'phonePickUp 36, phonePickUpLeft 36, phoneTalk 36, '
+          'phoneTalkLeft 36, emoAdoration 34, poseWallLean 34, '
           'poseWallLeanMirror 34, swagShades 34, sweep 34, emoShock 30, '
           'fall 26',
       'yellow hairInBody': 'poseArmOnHead 37, poseArmOnHeadMirror 37',
@@ -1775,7 +1783,9 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'dramaNails 57, sleep 52, emoAdoration 50, emoEmbarrassment 50, '
           'emoShock 50, dramaHideFace 47, emoGrief 47, emoShame 47, '
           'dogeza 46, emoJoyTears 46, emoSleepiness 46, emoCrying 45, '
-          'emoTease 44, wipeBrow 41, sweep 31',
+          'emoTease 44, wipeBrow 41, phoneHangUp 31, phoneHangUpLeft 31, '
+          'phoneListen 31, phoneListenLeft 31, phonePickUp 31, '
+          'phonePickUpLeft 31, phoneTalk 31, phoneTalkLeft 31, sweep 31',
       'yellow hairInBody': 'poseArmOnHead 37, poseArmOnHeadMirror 37',
       'yellow wornUnderFloor':
           'koLying 55, fallBackSplash 54, fallThrownBack 54, getUp 54, '
@@ -1795,8 +1805,11 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
       'yellow armInWorn':
           'poseHandInHairMirror 60, wipeBrow 60, poseLookout 59, '
           'poseLookoutMirror 59, poseWallLean 52, poseWallLeanMirror 51, '
-          'fall 40, emoAdoration 36, emoShock 36, dogeza 34, lookout 34, '
-          'ledgeDrop 33, swagShades 26, sweep 26',
+          'phoneHangUp 48, phoneHangUpLeft 48, phoneListen 48, '
+          'phoneListenLeft 48, phonePickUp 48, phonePickUpLeft 48, '
+          'phoneTalk 48, phoneTalkLeft 48, fall 40, emoAdoration 36, '
+          'emoShock 36, dogeza 34, lookout 34, ledgeDrop 33, swagShades 26, '
+          'sweep 26',
       'yellow hairInBody': 'poseArmOnHeadMirror 29, poseArmOnHead 28, fall 26',
       'yellow underFloor': 'fallDiveOver 27',
       'yellow wornUnderFloor': 'fallFaceFirst 27',
@@ -1813,8 +1826,10 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'wipeBrow 65',
       'yellow armInWorn':
           'emoDizzy 53, fall 52, ledgeDrop 46, emoFrustration 42, '
-          'lookout 39, poseWallLean 39, poseWallLeanMirror 39, '
-          'dramaHairBounce 36, emoGuilt 31',
+          'lookout 39, phoneHangUp 39, phoneHangUpLeft 39, phoneListen 39, '
+          'phoneListenLeft 39, phonePickUp 39, phonePickUpLeft 39, '
+          'phoneTalk 39, phoneTalkLeft 39, poseWallLean 39, '
+          'poseWallLeanMirror 39, dramaHairBounce 36, emoGuilt 31',
       'yellow hairInBody':
           'ledgeDrop 42, poseArmOnHeadMirror 38, fall 35, poseArmOnHead 31',
       'yellow wornUnderFloor':
@@ -1907,8 +1922,10 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'poseArmOnHead 37, poseArmOnHeadMirror 37, emoPanic 36, '
           'swagShades 36, dramaNails 35, emoDizzy 34, emoFrustration 34, '
           'sweep 34, poseHandInHair 32, poseHandInHairMirror 31, '
-          'poseLookout 30, poseLookoutMirror 30, poseWallLean 26, '
-          'poseWallLeanMirror 26',
+          'phoneHangUp 30, phoneHangUpLeft 30, phoneListen 30, '
+          'phoneListenLeft 30, phonePickUp 30, phonePickUpLeft 30, '
+          'phoneTalk 30, phoneTalkLeft 30, poseLookout 30, '
+          'poseLookoutMirror 30, poseWallLean 26, poseWallLeanMirror 26',
       'yellow hairInBody': 'poseArmOnHead 28, poseArmOnHeadMirror 27',
       'yellow underFloor': 'fallDiveOver 27',
     },
@@ -1924,8 +1941,11 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'dogeza 59, emoEmbarrassment 59, sleep 58, emoPanic 55, '
           'poseHandInHair 55, poseHandInHairMirror 52, emoTease 51, '
           'emoSleepiness 47, emoCrying 45, emoJoyTears 45, wipeBrow 43, '
-          'dramaHideFace 41, emoGrief 40, emoShame 40, sweep 37, '
-          'poseLookout 33, poseLookoutMirror 33, ropeClimb 28',
+          'dramaHideFace 41, emoGrief 40, emoShame 40, phoneHangUp 38, '
+          'phoneHangUpLeft 38, phoneListen 38, phoneListenLeft 38, '
+          'phonePickUp 38, phonePickUpLeft 38, phoneTalk 38, '
+          'phoneTalkLeft 38, sweep 37, poseLookout 33, poseLookoutMirror 33, '
+          'ropeClimb 28',
       'yellow hairInBody': 'poseArmOnHead 42, poseArmOnHeadMirror 42',
       'yellow wornUnderFloor':
           'fallWornOut 60, stackKnockedOver 60, lie 59, fallBellySlide 54, '
@@ -2162,9 +2182,11 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'standScratchHead 57, emoJoyTears 48, emoTease 48, emoCrying 47, '
           'emoSleepiness 47, wipeBrow 47, dramaHideFace 41, emoGrief 41, '
           'emoShame 41, dogeza 36, emoAdoration 36, emoEmbarrassment 36, '
-          'emoShock 36, swagShades 36, emoNervousLaugh 31, emoConfusion 30, '
-          'emoBoredom 26, emoFlirtyWink 26, emoTerror 26, '
-          'poseHandsBehindHead 26',
+          'emoShock 36, phoneHangUp 36, phoneHangUpLeft 36, phoneListen 36, '
+          'phoneListenLeft 36, phonePickUp 36, phonePickUpLeft 36, '
+          'phoneTalk 36, phoneTalkLeft 36, swagShades 36, '
+          'emoNervousLaugh 31, emoConfusion 30, emoBoredom 26, '
+          'emoFlirtyWink 26, emoTerror 26, poseHandsBehindHead 26',
       'yellow wornUnderFloor':
           'fallFaceFirst 46, fallCollapse 40, fallDespair 39, '
           'fallBellySlide 36',
@@ -2181,9 +2203,12 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'emoFlirtyWink 37, emoTerror 37, poseHandsBehindHead 37, '
           'dramaHideFace 35, emoCrying 35, emoDizzy 35, emoFrustration 35, '
           'emoGrief 35, emoJoyTears 35, emoPanic 35, emoShame 35, '
-          'emoSleepiness 35, emoTease 35, poseHandInHair 35, '
-          'poseHandInHairMirror 35, poseWallLean 35, poseWallLeanMirror 35, '
-          'ropeClimb 35, swagShades 35, emoAdoration 32, emoShock 32',
+          'emoSleepiness 35, emoTease 35, phoneHangUp 35, '
+          'phoneHangUpLeft 35, phoneListen 35, phoneListenLeft 35, '
+          'phonePickUp 35, phonePickUpLeft 35, phoneTalk 35, '
+          'phoneTalkLeft 35, poseHandInHair 35, poseHandInHairMirror 35, '
+          'poseWallLean 35, poseWallLeanMirror 35, ropeClimb 35, '
+          'swagShades 35, emoAdoration 32, emoShock 32',
       'yellow hairInBody':
           'ropeClimb 35, poseArmOnHead 33, poseArmOnHeadMirror 33',
       'yellow wornUnderFloor': 'revive 53, fallDiveOver 33',
@@ -2204,7 +2229,10 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'chainClubB 31, clubCheer 31, emoBoredom 31, emoDizzy 31, '
           'emoFlirtyWink 31, emoFrustration 31, emoPanic 31, emoTerror 31, '
           'fall 31, fallSlipFeetUp 31, fallTripReach 31, lookout 31, '
-          'poseArmOnHead 31, poseArmOnHeadMirror 31, poseHandInHair 31, '
+          'phoneHangUp 31, phoneHangUpLeft 31, phoneListen 31, '
+          'phoneListenLeft 31, phonePickUp 31, phonePickUpLeft 31, '
+          'phoneTalk 31, phoneTalkLeft 31, poseArmOnHead 31, '
+          'poseArmOnHeadMirror 31, poseHandInHair 31, '
           'poseHandInHairMirror 31, poseHandsBehindHead 31, poseWallLean 31, '
           'poseWallLeanMirror 31, sleep 31, swordCut 31, wallClimb 31, '
           'wipeGlass 31, ledgeClimbUp 27',
@@ -2233,12 +2261,14 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'emoShock 39, emoConfusion 37, emoNervousLaugh 37, chainClubB 36, '
           'clubCheer 36, emoPanic 36, fall 36, fallSlipFeetUp 36, '
           'fallTripReach 36, gestSalute 36, ledgeDrop 36, ledgeHang 36, '
-          'ledgeShimmyRight 36, lookout 36, poseHandInHair 36, '
-          'poseHandInHairMirror 36, poseLookout 36, poseLookoutMirror 36, '
-          'swordCut 36, wallClimb 36, ledgeShimmyLeft 35, cough 34, '
-          'binocularsLook 32, dramaNails 31, sweep 31, emoBoredom 30, '
-          'emoFlirtyWink 30, emoTerror 30, poseHandsBehindHead 30, '
-          'ledgeClimbUp 26, wipeGlass 26',
+          'ledgeShimmyRight 36, lookout 36, phoneHangUp 36, '
+          'phoneHangUpLeft 36, phoneListen 36, phoneListenLeft 36, '
+          'phonePickUp 36, phonePickUpLeft 36, phoneTalk 36, '
+          'phoneTalkLeft 36, poseHandInHair 36, poseHandInHairMirror 36, '
+          'poseLookout 36, poseLookoutMirror 36, swordCut 36, wallClimb 36, '
+          'ledgeShimmyLeft 35, cough 34, binocularsLook 32, dramaNails 31, '
+          'sweep 31, emoBoredom 30, emoFlirtyWink 30, emoTerror 30, '
+          'poseHandsBehindHead 30, ledgeClimbUp 26, wipeGlass 26',
       'yellow hairInBody':
           'ledgeShimmyLeft 43, ledgeShimmyRight 40, emoTerror 38, '
           'fallTripReach 38, ledgeHang 38, emoConfusion 37, emoBoredom 35, '
@@ -2294,9 +2324,12 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'emoGrief 56, emoShame 56, emoShock 56, emoTease 56, wipeBrow 56, '
           'poseArmOnHeadMirror 42, poseArmOnHead 38, cough 34, dogeza 34, '
           'emoCrying 34, emoJoyTears 34, emoPanic 34, emoSleepiness 34, '
-          'fall 34, gestSalute 34, ledgeDrop 34, poseHandInHair 34, '
-          'poseHandInHairMirror 34, swagShades 34, sweep 34, clubCheer 30, '
-          'emoNervousLaugh 27, emoConfusion 26',
+          'fall 34, gestSalute 34, ledgeDrop 34, phoneHangUp 34, '
+          'phoneHangUpLeft 34, phoneListen 34, phoneListenLeft 34, '
+          'phonePickUp 34, phonePickUpLeft 34, phoneTalk 34, '
+          'phoneTalkLeft 34, poseHandInHair 34, poseHandInHairMirror 34, '
+          'swagShades 34, sweep 34, clubCheer 30, emoNervousLaugh 27, '
+          'emoConfusion 26',
       'yellow wornUnderFloor':
           'fallFaceFirst 56, fallCollapse 51, fallDespair 51, '
           'fallBellySlide 46',
@@ -2316,9 +2349,12 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'emoTerror 47, poseHandsBehindHead 47, dramaHideFace 36, '
           'emoCrying 36, emoDizzy 36, emoFrustration 36, emoGrief 36, '
           'emoJoyTears 36, emoPanic 36, emoShame 36, emoSleepiness 36, '
-          'emoTease 36, ledgeDrop 36, poseHandInHair 36, '
-          'poseHandInHairMirror 36, ropeClimb 36, sleep 36, sweep 36, '
-          'swordCut 36, swagShades 33, fall 31, wallClimb 28, clubCheer 27',
+          'emoTease 36, ledgeDrop 36, phoneHangUp 36, phoneHangUpLeft 36, '
+          'phoneListen 36, phoneListenLeft 36, phonePickUp 36, '
+          'phonePickUpLeft 36, phoneTalk 36, phoneTalkLeft 36, '
+          'poseHandInHair 36, poseHandInHairMirror 36, ropeClimb 36, '
+          'sleep 36, sweep 36, swordCut 36, swagShades 33, fall 31, '
+          'wallClimb 28, clubCheer 27',
       'yellow hairInBody':
           'ropeClimb 38, poseArmOnHead 32, poseArmOnHeadMirror 28, '
           'swordCut 28',
@@ -4538,8 +4574,9 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'benchListen 26, cabbagePatch 26, emoTerror 26, riverBow 26, '
           'sleep 26, cheerWideJump 25, energyFire 25, partyStomp 25, '
           'rideOllie_s60 25, rideOllie_s80 25, tableListen 25, '
-          'walkBouncy 25, walkLoose 25, cheerPrance 24, tableTalk 23, '
-          'benchTalk 22, joyHop 22, ledgeGrab 22, boxShuffle 21, '
+          'walkBouncy 25, walkLoose 25, cheerPrance 24, phoneHangUpLeft 24, '
+          'phonePickUpLeft 24, tableTalk 23, benchTalk 22, joyHop 22, '
+          'ledgeGrab 22, phoneHangUp 22, phonePickUp 22, boxShuffle 21, '
           'dramaHairBounce 21, runTurn 21, shortLeanStep 21, benchIdle 20, '
           'maskFeetB 20, maskFeet 19, alleyCombo 18, bowDeep 18, '
           'breakRock 18, cheerOneArm 18, emoExhaustion 17, emoSly 17, '
@@ -5255,82 +5292,84 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'victoryRapSword 116, wipeGlass 116, clubCheer 115, crouch 115, '
           'dramaFinger 115, dramaHairFlick 115, emoLove 115, '
           'gestPerfect 115, gestSalute 115, gestShoulderRoll 115, '
-          'gestWatching 115, hammer 115, jump 115, listenNod 115, pull 115, '
-          'riverTurn 115, rogerRabbit 115, summon 115, summonShimmy 115, '
-          'battleEnter 114, dramaComeHere 114, dramaHideFace 114, '
-          'dramaNails 114, dramaPhone 114, dramaPresent 114, dramaWhat 114, '
-          'emoDetermination 114, emoJoy 114, emoSharkRage 114, fistPump 114, '
-          'fleeRun 114, gestFistChin 114, gestHipSwing 114, gestPalmTap 114, '
+          'gestWatching 115, hammer 115, jump 115, listenNod 115, '
+          'phonePickUp 115, pull 115, riverTurn 115, rogerRabbit 115, '
+          'summon 115, summonShimmy 115, battleEnter 114, dramaComeHere 114, '
+          'dramaHideFace 114, dramaNails 114, dramaPhone 114, '
+          'dramaPresent 114, dramaWhat 114, emoDetermination 114, '
+          'emoJoy 114, emoSharkRage 114, fistPump 114, fleeRun 114, '
+          'gestFistChin 114, gestHipSwing 114, gestPalmTap 114, '
           'gestShyFingers 114, gestThroat 114, inspect 114, '
           'ledgeClimbUp 114, ledgeShimmyLeft 114, ledgeShimmyRight 114, '
           'openChest 114, standCrossedRock 114, swagArmChop 114, '
           'swagShades 114, swimOut 114, talkWhisper 114, bounce 113, '
           'dramaLaugh 113, emoNostalgia 113, emoShame 113, gestBeckon 113, '
           'gestSnapStick 113, gestThumbsUp 113, kneelToChild 113, '
-          'limitSteelRush 113, pickUp 113, poseArmOnHead 113, runStop 113, '
-          'swagFistPoint 113, swagFoldAway 113, talkArgue 113, berserk 112, '
-          'cheer 112, cheerBigLeap 112, cheerFlip 112, cheerHeelJump 112, '
-          'counterBeckon 112, counterHand 112, counterStand 112, '
-          'emoExcitement 112, emoShock 112, fallBuckle 112, fieldWings 112, '
-          'ladderClimbTop 112, lean 112, poseHemKickMirror 112, '
-          'riverSpell 112, startled 112, swagCollar 112, talkCalm 112, '
-          'talkExcited 112, victoryMic 112, walkCool 112, doorOpen 111, '
-          'dramaHandPlay 111, emoGlower 111, fallFaceFirst 111, revive 111, '
-          'riverSway 111, sit 111, stackGetUp 111, standEasy 111, '
-          'stoolSit 111, doorPull 110, emoPanic 110, emoPout 110, '
-          'emoWonder 110, fieldSway 110, headbang 110, heal 110, '
-          'kneelChildUp 110, nodRoll 110, nodSway 110, shortKickSpin 110, '
-          'shortKissKick 110, smurf 110, stackWalk 110, '
-          'standArmsCrossed 110, swagArmsUp 110, sway 110, swimForward 110, '
-          'walkBouncy 110, boxIdle 109, cheerFists 109, cheerFloatHop 109, '
-          'dramaHips 109, idleBounce 109, listenDoubt 109, '
-          'standCheckWatch 109, throwWindup 109, fieldKnees 108, '
-          'kickJump 108, petAnimal 108, poseBelt 108, swagTense 108, '
-          'dramaScream 107, elderIdle 107, maskFeet 107, standFromChair 107, '
-          'cheerWideJump 106, cookStove 106, emoDrained 106, ko 106, '
-          'ladderClimb 106, posePower 106, runCrash 106, shortWideRock 106, '
-          'wallClimb 106, battleIdleHigh 105, boxJab 105, boxPickUp 105, '
-          'defendMagic 105, emoBoredom 105, emoHaggard 105, hatchIn 105, '
-          'mixGroove 105, oldSchoolShake 105, partyHeadHands 105, '
-          'poisoned 105, poseArmOnHeadMirror 105, sweep 105, '
-          'victoryClap 105, walkPunch 105, cheerWaveHop 104, '
-          'emoContentment 104, emoGrubby 104, emoMischief 104, '
-          'energyChest 104, energyMouth 104, kneel 104, partyCheer 104, '
-          'partySharp 104, partyStageSing 104, sadKneel 104, '
-          'shortLeanBack 104, sitChair 104, strafeRight 104, swagHopOut 104, '
-          'swordStance 104, cheerOneArm 103, energyBlast 103, '
-          'houseParty 103, limitStarfall 103, mixWings 103, shiverCold 103, '
-          'shortDropBounce 103, shortElbowFrame 103, shortHipHitch 103, '
-          'shortHipSway 103, special 103, stance 103, strafeLeft 103, '
-          'swagHighStep 103, teeterFront 103, attack 102, castMagic 102, '
-          'emoFlirtyWink 102, energyFinger 102, fallBackSplash 102, '
-          'hatchOut 102, kickLowFlurry 102, lookDownEdge 102, '
-          'partyStomp 102, poseHandsBehindHead 102, ridePush_b36 102, '
-          'ridePush_b42 102, ridePush_b47 102, ridePush_b51 102, '
-          'shortCrossKick 102, shortSpinDrop 102, stomp 102, stunned 102, '
-          'teeterBack 102, useItem 102, walkStomp 102, wrenchStand 102, '
-          'battleIdle 101, cheerBunnyHop 101, fallBellySlide 101, '
-          'gearStance 101, hit 101, hitHeavy 101, hurt 101, kickPunt 101, '
-          'knockedBack 101, limitOverdrive 101, runningMan 101, '
-          'saikeirei 101, stepBack 101, stepForward 101, throwItem 101, '
-          'emoPain 100, energyCharge 100, energyHand 100, energyRecoil 100, '
-          'limitWildWings 100, emoRage 99, fallCollapse 99, '
-          'groundPoundLand 99, partyWide 99, rideCruise_s30 99, '
-          'rideCruise_s34 99, roboCop 99, crouchWalk 98, emoStrain 98, '
-          'rideStand_b47 97, emoAdoration 96, energyHold 95, stoolOff 95, '
-          'fallTripReach 94, fallCurlUp 93, poseWallLeanMirror 92, '
-          'kickSpinBack 90, fallSlipFeetUp 89, fallThrownBack 89, '
-          'poseSitBackMirror 89, crawl 88, dramaSplits 88, ridePush 87, '
-          'ridePush_s30 87, ridePush_s34 87, ridePush_s40 87, '
-          'ridePush_s60 87, ridePush_s80 87, offBalance 86, swimUnder 82, '
-          'doubleJump 80, fallKneesHands 80, wallKickRight 80, dogeza 79, '
-          'groundPoundStart 79, kickSideDouble 79, jumpBigForward 78, '
-          'secondHop 78, seizaBow 77, stoolIdle 77, fall 75, '
-          'kickHighRound 75, fallWornOut 73, stoolDrink 73, benchListen 72, '
-          'bedGetUp 70, fallSlipGetUp 70, landHard 70, wallKickLeft 68, '
-          'shrineBow 66, benchLaugh 63, partyCrawl 63, bedGetIn 62, '
-          'pushUp 62, poseSitBack 61, emoGrief 60, repairCrouch 59, '
-          'groundPoundFall 54, swimIdle 51',
+          'limitSteelRush 113, phoneTalk 113, pickUp 113, poseArmOnHead 113, '
+          'runStop 113, swagFistPoint 113, swagFoldAway 113, talkArgue 113, '
+          'berserk 112, cheer 112, cheerBigLeap 112, cheerFlip 112, '
+          'cheerHeelJump 112, counterBeckon 112, counterHand 112, '
+          'counterStand 112, emoExcitement 112, emoShock 112, '
+          'fallBuckle 112, fieldWings 112, ladderClimbTop 112, lean 112, '
+          'poseHemKickMirror 112, riverSpell 112, startled 112, '
+          'swagCollar 112, talkCalm 112, talkExcited 112, victoryMic 112, '
+          'walkCool 112, doorOpen 111, dramaHandPlay 111, emoGlower 111, '
+          'fallFaceFirst 111, revive 111, riverSway 111, sit 111, '
+          'stackGetUp 111, standEasy 111, stoolSit 111, doorPull 110, '
+          'emoPanic 110, emoPout 110, emoWonder 110, fieldSway 110, '
+          'headbang 110, heal 110, kneelChildUp 110, nodRoll 110, '
+          'nodSway 110, shortKickSpin 110, shortKissKick 110, smurf 110, '
+          'stackWalk 110, standArmsCrossed 110, swagArmsUp 110, sway 110, '
+          'swimForward 110, walkBouncy 110, boxIdle 109, cheerFists 109, '
+          'cheerFloatHop 109, dramaHips 109, idleBounce 109, '
+          'listenDoubt 109, phoneTalkLeft 109, standCheckWatch 109, '
+          'throwWindup 109, fieldKnees 108, kickJump 108, petAnimal 108, '
+          'phoneHangUpLeft 108, phoneListenLeft 108, phonePickUpLeft 108, '
+          'poseBelt 108, swagTense 108, dramaScream 107, elderIdle 107, '
+          'maskFeet 107, standFromChair 107, cheerWideJump 106, '
+          'cookStove 106, emoDrained 106, ko 106, ladderClimb 106, '
+          'posePower 106, runCrash 106, shortWideRock 106, wallClimb 106, '
+          'battleIdleHigh 105, boxJab 105, boxPickUp 105, defendMagic 105, '
+          'emoBoredom 105, emoHaggard 105, hatchIn 105, mixGroove 105, '
+          'oldSchoolShake 105, partyHeadHands 105, poisoned 105, '
+          'poseArmOnHeadMirror 105, sweep 105, victoryClap 105, '
+          'walkPunch 105, cheerWaveHop 104, emoContentment 104, '
+          'emoGrubby 104, emoMischief 104, energyChest 104, energyMouth 104, '
+          'kneel 104, partyCheer 104, partySharp 104, partyStageSing 104, '
+          'sadKneel 104, shortLeanBack 104, sitChair 104, strafeRight 104, '
+          'swagHopOut 104, swordStance 104, cheerOneArm 103, '
+          'energyBlast 103, houseParty 103, limitStarfall 103, mixWings 103, '
+          'shiverCold 103, shortDropBounce 103, shortElbowFrame 103, '
+          'shortHipHitch 103, shortHipSway 103, special 103, stance 103, '
+          'strafeLeft 103, swagHighStep 103, teeterFront 103, attack 102, '
+          'castMagic 102, emoFlirtyWink 102, energyFinger 102, '
+          'fallBackSplash 102, hatchOut 102, kickLowFlurry 102, '
+          'lookDownEdge 102, partyStomp 102, poseHandsBehindHead 102, '
+          'ridePush_b36 102, ridePush_b42 102, ridePush_b47 102, '
+          'ridePush_b51 102, shortCrossKick 102, shortSpinDrop 102, '
+          'stomp 102, stunned 102, teeterBack 102, useItem 102, '
+          'walkStomp 102, wrenchStand 102, battleIdle 101, '
+          'cheerBunnyHop 101, fallBellySlide 101, gearStance 101, hit 101, '
+          'hitHeavy 101, hurt 101, kickPunt 101, knockedBack 101, '
+          'limitOverdrive 101, runningMan 101, saikeirei 101, stepBack 101, '
+          'stepForward 101, throwItem 101, emoPain 100, energyCharge 100, '
+          'energyHand 100, energyRecoil 100, limitWildWings 100, emoRage 99, '
+          'fallCollapse 99, groundPoundLand 99, partyWide 99, '
+          'phoneHangUp 99, rideCruise_s30 99, rideCruise_s34 99, roboCop 99, '
+          'crouchWalk 98, emoStrain 98, rideStand_b47 97, emoAdoration 96, '
+          'energyHold 95, stoolOff 95, fallTripReach 94, fallCurlUp 93, '
+          'poseWallLeanMirror 92, kickSpinBack 90, fallSlipFeetUp 89, '
+          'fallThrownBack 89, poseSitBackMirror 89, crawl 88, '
+          'dramaSplits 88, ridePush 87, ridePush_s30 87, ridePush_s34 87, '
+          'ridePush_s40 87, ridePush_s60 87, ridePush_s80 87, offBalance 86, '
+          'swimUnder 82, doubleJump 80, fallKneesHands 80, wallKickRight 80, '
+          'dogeza 79, groundPoundStart 79, kickSideDouble 79, '
+          'jumpBigForward 78, secondHop 78, seizaBow 77, stoolIdle 77, '
+          'fall 75, kickHighRound 75, fallWornOut 73, stoolDrink 73, '
+          'benchListen 72, bedGetUp 70, fallSlipGetUp 70, landHard 70, '
+          'wallKickLeft 68, shrineBow 66, benchLaugh 63, partyCrawl 63, '
+          'bedGetIn 62, pushUp 62, poseSitBack 61, emoGrief 60, '
+          'repairCrouch 59, groundPoundFall 54, swimIdle 51',
       'yellow clothOffFloor':
           'landHard 199, emoGrief 166, seizaBow 156, dogeza 150, crawl 141, '
           'sadKneel 129, kneel 127, emoLoneliness 115, fallSlipGetUp 107, '
@@ -5357,9 +5396,10 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'bowDeep 129, boxWalk 129, elderWalk 129, poseHandInHair 129, '
           'shimmy 129, walk 129, clubWave 128, dance 128, emoConfusion 128, '
           'emoSmug 128, mixSlant 128, pepperSeed 128, standHandsHips 128, '
-          'walkPocket 128, bizMarkie 127, fila 127, poseHemKick 127, '
-          'binocularsLook 126, doorOpen 126, run 126, dodgeStep 125, '
-          'gogoElbows 125, gogoSwing 125, riverSweep 125, cabbagePatch 124, '
+          'walkPocket 128, bizMarkie 127, fila 127, phonePickUpLeft 127, '
+          'poseHemKick 127, binocularsLook 126, doorOpen 126, '
+          'phoneHangUpLeft 126, run 126, dodgeStep 125, gogoElbows 125, '
+          'gogoSwing 125, riverSweep 125, cabbagePatch 124, '
           'emoDisbelief 124, newSchoolShake 124, walkBack 124, '
           'emoDeadpan 123, gassho 123, jumpBig 123, land 123, '
           'laughAlong 123, poseHipLookAsideMirror 123, '
@@ -5386,13 +5426,14 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'jumpBack 116, summon 116, summonShimmy 116, talkExcited 116, '
           'twoStep 116, cheerHeelJump 115, fallBuckle 115, gestBeckon 115, '
           'gestSalute 115, idleTwoStep 115, longJump 115, openChest 115, '
-          'pickUp 115, revive 115, stackGetUp 115, talkCalm 115, bounce 114, '
-          'butterflyB 114, dramaHideFace 114, emoDetermination 114, '
-          'emoPanic 114, emoShame 114, fleeRun 114, gestPerfect 114, '
-          'idleRap 114, kneelChildUp 114, ladderClimbTop 114, nodPoint 114, '
-          'partyMachine 114, poseHemKickMirror 114, pull 114, rap 114, '
-          'swagCollar 114, swagFistPoint 114, swagFoldAway 114, '
-          'swagShades 114, talkArgue 114, tomAndJerry 114, victoryRap 114, '
+          'phoneTalk 115, pickUp 115, revive 115, stackGetUp 115, '
+          'talkCalm 115, bounce 114, butterflyB 114, dramaHideFace 114, '
+          'emoDetermination 114, emoPanic 114, emoShame 114, fleeRun 114, '
+          'gestPerfect 114, idleRap 114, kneelChildUp 114, '
+          'ladderClimbTop 114, nodPoint 114, partyMachine 114, '
+          'poseHemKickMirror 114, pull 114, rap 114, swagCollar 114, '
+          'swagFistPoint 114, swagFoldAway 114, swagShades 114, '
+          'talkArgue 114, tomAndJerry 114, victoryRap 114, '
           'victoryRapSword 114, walkFling 114, baseballBat 113, '
           'cheerBigLeap 113, doorPull 113, dramaHandPlay 113, dramaHips 113, '
           'dramaPresent 113, emoGlower 113, emoJoy 113, emoNostalgia 113, '
@@ -5403,10 +5444,11 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'dramaNails 112, emoPout 112, emoSharkRage 112, emoShock 112, '
           'fieldSway 112, gestHipSwing 112, gestShyFingers 112, '
           'gestSnapStick 112, gestThumbsUp 112, idleBounce 112, '
-          'maskFeet 112, shortKissKick 112, sit 112, swagArmChop 112, '
-          'swagTense 112, chainBlock 111, cheerFists 111, cheerWideJump 111, '
-          'cookStove 111, dramaPhone 111, emoExcitement 111, heal 111, '
-          'ko 111, mixGroove 111, nodSway 111, riverSway 111, runCrash 111, '
+          'maskFeet 112, phoneTalkLeft 112, shortKissKick 112, sit 112, '
+          'swagArmChop 112, swagTense 112, chainBlock 111, cheerFists 111, '
+          'cheerWideJump 111, cookStove 111, dramaPhone 111, '
+          'emoExcitement 111, heal 111, ko 111, mixGroove 111, nodSway 111, '
+          'phoneListenLeft 111, riverSway 111, runCrash 111, '
           'shortHipSway 111, shortWideRock 111, standArmsCrossed 111, '
           'victoryClap 111, walkPunch 111, elderIdle 110, fieldStomp 110, '
           'flee 110, hatchIn 110, headbang 110, listenDoubt 110, mixSky 110, '
@@ -5450,22 +5492,22 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'weld 105, bedGetIn 104, boxJab 104, partyWide 104, '
           'rideStand_s40 104, stackKnockedOver 104, bedGetUp 103, '
           'emoManicGrin 103, fallSlipGetUp 103, kickLowFlurry 103, '
-          'stackNearMiss 103, wallClimb 103, groundPoundLand 102, '
-          'kickSideDouble 102, rideOllie_s34 102, rideStand_b42 101, '
-          'emoRage 100, energyFire 100, poseHipLookAside 100, '
-          'poseWallLeanMirror 100, roboCop 100, shortHipHitch 100, '
-          'wallKickRight 100, emoPain 99, poseHandInHairMirror 99, '
-          'poseHoldElbow 99, boxKnees 98, fallKneesHands 98, emoStrain 97, '
-          'fallBellySlide 97, posePowerMirror 97, crouchWalk 95, '
-          'fallThrownBack 95, poseSitBackMirror 95, fallCurlUp 94, '
-          'riverTwist 94, emoAdoration 93, minePlace 93, partyCrawl 93, '
-          'boxDuck 92, ladderClimb 92, pushUp 92, seizaBow 92, '
-          'offBalance 90, repairCrouch 89, fall 88, bartTwo 85, '
-          'groundPoundStart 84, doubleJump 83, fallWornOut 83, secondHop 82, '
-          'crawl 80, dramaSplits 79, dogeza 77, kickSnap 77, '
-          'kickSpinBack 77, fallSlipFeetUp 74, poseSitBack 74, '
-          'wallKickLeft 74, fallDespair 69, emoSulk 68, kickHighRound 60, '
-          'stoolIdle 59',
+          'phoneHangUp 103, stackNearMiss 103, wallClimb 103, '
+          'groundPoundLand 102, kickSideDouble 102, phonePickUp 102, '
+          'rideOllie_s34 102, rideStand_b42 101, emoRage 100, '
+          'energyFire 100, poseHipLookAside 100, poseWallLeanMirror 100, '
+          'roboCop 100, shortHipHitch 100, wallKickRight 100, emoPain 99, '
+          'poseHandInHairMirror 99, poseHoldElbow 99, boxKnees 98, '
+          'fallKneesHands 98, emoStrain 97, fallBellySlide 97, '
+          'posePowerMirror 97, crouchWalk 95, fallThrownBack 95, '
+          'poseSitBackMirror 95, fallCurlUp 94, riverTwist 94, '
+          'emoAdoration 93, minePlace 93, partyCrawl 93, boxDuck 92, '
+          'ladderClimb 92, pushUp 92, seizaBow 92, offBalance 90, '
+          'repairCrouch 89, fall 88, bartTwo 85, groundPoundStart 84, '
+          'doubleJump 83, fallWornOut 83, secondHop 82, crawl 80, '
+          'dramaSplits 79, dogeza 77, kickSnap 77, kickSpinBack 77, '
+          'fallSlipFeetUp 74, poseSitBack 74, wallKickLeft 74, '
+          'fallDespair 69, emoSulk 68, kickHighRound 60, stoolIdle 59',
       'yellow clothOffFloor':
           'landHard 199, crawl 186, emoGrief 144, fallKneesHands 144, '
           'dogeza 133, seizaBow 132, emoLoneliness 108, fallBuckle 104, '
