@@ -26,6 +26,7 @@ import 'moves/moves_falls.dart' show tumbleIds;
 import 'moves/moves_crawl.dart' show crawlIds;
 import 'moves/moves_ground.dart';
 import 'moves/moves_running.dart' show runningIds;
+import 'moves/moves_walks.dart' show walkerIds;
 import 'moves/moves_turning.dart' show turningIds;
 import 'moves/moves_goofy.dart' show goofyIds;
 import 'moves/moves_boxing.dart' show boxingIds;
@@ -268,6 +269,7 @@ List<(String, List<Move>)> get moveGroups {
               !groundGaits.containsKey(m.id) &&
               !crawlIds.contains(m.id) &&
               !runningIds.contains(m.id) &&
+              !walkerIds.contains(m.id) &&
               !shortDanceIds.contains(m.id) &&
               !cheerIds.contains(m.id) &&
               !tumbleIds.contains(m.id) &&
@@ -319,6 +321,7 @@ List<(String, List<Move>)> get moveGroups {
     // Falling down and being off balance (moves_falls.dart).
     ('Falls', these(tumbleIds)),
     // Silly ways to walk (moves_goofy.dart).
+    ('Ways of walking', these(walkerIds)),
     ('Goofy walks', these(goofyIds)),
     // Round a curve, and back the other way (moves_turning.dart).
     ('Turning on the way', these(turningIds)),

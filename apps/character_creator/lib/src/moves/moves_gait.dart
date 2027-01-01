@@ -49,6 +49,7 @@ class Gait {
     required this.armOut,
     required this.kick,
     required this.pullBack,
+    this.hop,
   });
 
   /// Metres the floor goes by in one cycle (two steps).
@@ -86,6 +87,19 @@ class Gait {
 
   /// How much of the floor's speed the foot has picked up as it lands.
   final double pullBack;
+
+  /// A hop on the standing foot (a skip): the parts of the cycle after it
+  /// landed that it leaves the floor and comes down again, and how high
+  /// (metres).
+  final ({double off, double on, double up})? hop;
+
+  /// How far off the floor the hop is, [q] of a cycle after the landing.
+  double hopAt(double q) {
+    final h = hop;
+    if (h == null || q <= h.off || q >= h.on) return 0;
+    final u = (q - h.off) / (h.on - h.off);
+    return h.up * 4 * u * (1 - u);
+  }
 }
 
 const walkGait = Gait(
@@ -141,18 +155,37 @@ double _ease(double u) => u * u * (3 - 2 * u);
   }
 
   // Where the ball of the foot is while it stands.
-  double ball(double q) => g.reach + _ballZ - g.speed * q;
+  // (Carried along with the body while it hops, and put down a little
+  // further on.)
+  double ball(double q) {
+    final h = g.hop;
+    if (h == null || q <= h.off) return g.reach + _ballZ - g.speed * q;
+    final long = h.on - h.off;
+    if (q >= h.on) return g.reach + _ballZ - g.speed * (q - long * 1.35);
+    final u = (q - h.off) / long, u2 = u * u, u3 = u2 * u;
+    final from = g.reach + _ballZ - g.speed * h.off;
+    final back = -g.speed * long;
+    return from +
+        (u3 - 2 * u2 + u) * back +
+        (-2 * u3 + 3 * u2) * (-back * 0.35) +
+        (u3 - u2) * back;
+  }
+
   // The heel comes off the floor over the last part of the stance.
   double pitchOnFloor(double q) {
     final u = q / d;
     if (u < 0.14) return g.strike * (1 - _ease(u / 0.14));
+    if (g.hop case final h?) {
+      // (the toes hang as it hops)
+      if (q > h.off && q < h.on) return 26 * g.hopAt(q) / h.up;
+    }
     if (u < 0.58) return 0;
     final v = (u - 0.58) / 0.42;
     return g.heelOff * v * v;
   }
 
   if (p < d) {
-    final pitch = pitchOnFloor(p);
+    final pitch = pitchOnFloor(p), up = g.hopAt(p);
     if (pitch <= 0) {
       // Flat, or rolling down from the heel (which is 5 cm behind the
       // ankle: the ankle rides a little higher).
@@ -163,7 +196,7 @@ double _ease(double u) => u * u * (3 - 2 * u);
       );
     }
     final (z, y) = ankleOverBall(pitch);
-    return (ball(p) + z, y, pitch);
+    return (ball(p) + z, y + up, pitch);
   }
   // In the air: from where it left the floor to where it lands.
   final (z0, y0) = ankleOverBall(g.heelOff);
@@ -228,7 +261,10 @@ Move gaitMove(String id, String label, double duration, Gait g) {
   for (var i = 0; i < n; i++) {
     final p = i / n;
     var h =
-        g.high - g.dip * (0.5 + 0.5 * math.cos(2 * tau * (p - g.dipAt * 0.5)));
+        g.high -
+        g.dip * (0.5 + 0.5 * math.cos(2 * tau * (p - g.dipAt * 0.5))) +
+        g.hopAt(p) +
+        g.hopAt((p + 0.5) % 1);
     final back = _hipX * math.sin(turnAt(p) / _deg);
     for (final (f, side, q) in [
       (feet[i].$1, -1.0, p),

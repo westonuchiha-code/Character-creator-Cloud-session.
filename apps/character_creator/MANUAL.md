@@ -699,10 +699,10 @@ character: they only change how it is shown.*
   (bar and rest, work, shops, with
   things, carrying a stack), Japanese manners, Older people (a stooped
   stand and a slow, short-stepped walk: any character can play them),
-  Short dances (thirteen little loops), Celebration jumps (twelve, from
+  Short dances (eighteen little loops), Celebration jumps (twelve, from
   small happy hops to a front flip), Kicks (eleven, from a quick snap to a
   flying kick and one from a handstand), Boxing (seven: bouncing, jabs, a
-  hook, a duck, knees, covering up), Gestures (thirteen: thumbs up, a
+  hook, a duck, knees, covering up), Gestures (fourteen: thumbs up, a
   salute, come here, watching you...; the hands take the right shape by
   themselves), Swagger (nine for showing off: high steps, tugging the
   collar, whipping off the shades, a fist out ahead, a deadpan hop...),
@@ -713,11 +713,17 @@ character: they only change how it is shown.*
   Falls (sixteen ways to go down, off balance, sky diving),
   Turning on the way (walking and running round a curve to the left or the
   right, and turning back in a walk or a run),
+  Ways of walking (thirteen for different people: a slow stroll, in a fine
+  mood, tough, stooped and tired, elegant, a catwalk strut, hands in the
+  pockets, talking with the hands, a helmet hanging from one hand, arms out
+  like an aeroplane, hand in hand with someone on the left or the right,
+  and running all over the place),
   Goofy walks (eight ways to walk: long and loose, head back, big
   lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
   a thumb in the pocket),
   Running with something going on (a run with a full bag held up in each
-  hand, and being shot on the run: a hand to the chest, staggering on),
+  hand, being shot on the run: a hand to the chest, staggering on, and skipping
+  along),
   Crawling and scooting (nine: feeling the way, quick, on the elbows,
   dragging along, prowling, laughing, at a crowd, hurt, and walking on the
   knees),
@@ -773,7 +779,8 @@ character: they only change how it is shown.*
   with a thing in the hand. *Bar and rest*: get onto a bar stool at a
   counter, sit there with the fore arms on it (loop), drink from a glass
   standing by the right hand, get off; drop onto a sofa worn out and
-  slump there (loop); get into bed, sleep on the back (loop), get out.
+  slump there (loop); lounge in an armchair, playing with the hair (loop);
+  get into bed, sleep on the back (loop), get out.
   *Work* (all loops, a tool in the hand): pull a wrench round at a bench,
   repair something low down on one knee, work on the back under a
   vehicle, weld at a bench behind a hand mask, sweep the floor with a
@@ -799,7 +806,7 @@ character: they only change how it is shown.*
   hold it clear of the chest: their file says so.
   *Standing about* (all loops, for people waiting in a street): stand
   easy with the weight going from one leg to the other, arms crossed,
-  hands on the hips, hands behind the back, check a wristwatch, tap a
+  hands on the hips, hands behind the back, hands in front, setting the glasses straight, check a wristwatch, tap a
   foot with a hand on the hip, rock on the heels with the hands in
   front, scratch the head, stretch with the arms over the head. The
   hands lie on the character's own hips, chest and back, whatever its

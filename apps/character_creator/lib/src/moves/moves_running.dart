@@ -1,18 +1,22 @@
 // Running with something going on: with a full bag held up in each hand,
-// and shot in the middle of a run. Both are moves_gait.dart's run, worked
-// out from where the feet go, with their own trunk and arms.
+// shot in the middle of a run, and skipping along. All are moves_gait.dart's
+// run, worked out from where the feet go, with their own trunk and arms.
 import 'dart:math' as math;
 
 import 'moves.dart';
 import 'moves_gait.dart';
 
-const runningIds = ['runBags', 'runShot'];
+const runningIds = ['runBags', 'runShot', 'skipAlong'];
 
 /// Those run with both hands closed round something.
 const runningFists = {'runBags'};
 
 /// How far each goes: on the spot (`speed`), or along by itself (`end`).
-const runningRoot = <String, String>{'runBags': 'speed', 'runShot': 'end'};
+const runningRoot = <String, String>{
+  'runBags': 'speed',
+  'runShot': 'end',
+  'skipAlong': 'speed',
+};
 
 /// When the shot lands in `runShot`, the hand is at the chest, and it is
 /// flung off it again (seconds).
@@ -264,7 +268,69 @@ Move _hit() {
   );
 }
 
-final runningMoves = <Move>[_bags(), _hit()];
+/// Skipping along: a step and a hop on it, the other knee swung up, the
+/// heel flicked up behind after it, the arms swinging wide and loose.
+Move _skip() {
+  const d = 1.0, tau = 2 * math.pi;
+  final g = gaitMove(
+    'skipAlong',
+    'Skip along (loop)',
+    d,
+    const Gait(
+      speed: 1.75 * d,
+      onFloor: 0.46,
+      reach: 0.2,
+      heelOff: 46,
+      strike: -6,
+      clearance: 0.2,
+      high: 0.805,
+      dip: 0.03,
+      dipAt: 0.1,
+      turn: 9,
+      lean: 3,
+      armSwing: 0,
+      elbow: 0,
+      elbowSwing: 0,
+      armOut: 0,
+      kick: 1.1,
+      pullBack: 0.7,
+      hop: (off: 0.17, on: 0.36, up: 0.085),
+    ),
+  );
+  return Move(
+    g.id,
+    g.label,
+    d,
+    [
+      for (final (i, (t, pose)) in g.keys.indexed)
+        (
+          t,
+          () {
+            final p = i == g.keys.length - 1 ? 0.0 : t / d;
+            final side = math.cos(tau * (p - 0.12));
+            final late = math.cos(tau * (p - 0.2));
+            final bob = math.cos(2 * tau * (p - 0.27));
+            return <String, _V>{
+              ...pose,
+              'spine': _plus(pose['spine']!, (-2, 0, 3 * side)),
+              'chest': _plus(pose['chest']!, (-3 * bob, 0, 4 * side)),
+              'neck': _plus(pose['neck']!, (0, 0, -3 * side)),
+              'head': _plus(pose['head']!, (-3 + 2 * bob, 7 * late, -6 * late)),
+              // (each swings out and up as it comes through)
+              'upperArmL': (6 + 32 * side, 0, 32 + 8 * bob + 6 * side),
+              'upperArmR': (6 - 32 * side, 0, -32 - 8 * bob + 6 * side),
+              'lowerArmL': (-26 + 14 * late, 0, 0),
+              'lowerArmR': (-26 - 14 * late, 0, 0),
+            };
+          }(),
+        ),
+    ],
+    grounded: g.grounded,
+    floorSlack: g.floorSlack,
+  );
+}
+
+final runningMoves = <Move>[_bags(), _hit(), _skip()];
 
 /// The faces that go with a move, and from when (seconds): the names of the
 /// face pictures in the exported file without their `face_`.

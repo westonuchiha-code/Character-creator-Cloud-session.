@@ -44,6 +44,7 @@ import 'moves/moves_everyday.dart'
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
+import 'moves/moves_walks.dart' show walkerExtras, walkerIds;
 import 'moves/moves_running.dart';
 import 'moves/moves_turning.dart' show turningIds, turningJoins, turningRates;
 import 'moves/moves_remix.dart'
@@ -192,6 +193,7 @@ final Map<String, ClipUse> gameClips = {
   for (final id in groundGaits.keys) id: _f('locomotion'),
   for (final id in crawlIds) id: _f('locomotion'),
   for (final id in runningIds) id: _f('locomotion'),
+  for (final id in walkerIds) id: _f('locomotion'),
   // ---- goofy walks (moves_goofy.dart)
   'walkLoose': _f('locomotion'),
   'walkHeadBack': _f('locomotion'),
@@ -279,6 +281,7 @@ final Map<String, ClipUse> gameClips = {
   'gestSnapStick': _f('gesture'),
   'gestThroat': _f('gesture'),
   'gestFistChin': _f('gesture'),
+  'gestPalmsUp': _f('gesture'),
   // (moves_swagger.dart)
   'swagHighStep': _f('gesture'),
   'swagCollar': _f('gesture'),
@@ -833,6 +836,7 @@ FacetClip bakeGlbClip(
       ...?platformExtras(id, clip, rig),
       ...?crawlExtras(id, rig),
       ...?runningExtras(id),
+      ...?walkerExtras(id),
       // Riding a board: the stance class, where the soles stand on the
       // deck (`rideFeet`), a push's speed, an ollie's deck track.
       ...?rideExtras(clip, times),

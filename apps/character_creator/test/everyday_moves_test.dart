@@ -194,6 +194,7 @@ const _atFace = <String, double>{
   'wipeBrow': 1.8,
   'cough': 1.0,
   'sofaNap': 5.0,
+  'standWaitFace': 1.3,
 };
 
 /// The moves whose hands rest on a counter, and when (seconds; null: to
@@ -1509,6 +1510,7 @@ void main() {
       for (final (i, f) in e.furniture.indexed) {
         final g = furniture[i] as Map;
         expect(g['kind'], f.kind);
+        expect(g.containsKey('arms'), f.kind == 'armchair');
         final at = g['at'] as List, size = g['size'] as List;
         expect(at[0] as num, closeTo(f.x * k, 1e-3));
         expect(at[2] as num, closeTo(f.z * k, 1e-3));

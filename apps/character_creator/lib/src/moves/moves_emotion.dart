@@ -194,6 +194,15 @@ final emotionTouch = <String, List<EmotionTouch>>{
   ],
   // (the walk with a thumb in the pocket, moves_goofy.dart)
   'walkPocket': const [EmotionTouch('R', Spot.pocket, lift: -0.045)],
+  // (moves_walks.dart)
+  'walkPockets': const [
+    EmotionTouch('L', Spot.pocket, lift: -0.045),
+    EmotionTouch('R', Spot.pocket, lift: -0.045),
+  ],
+  'walkCatwalk': const [
+    EmotionTouch('L', Spot.hip),
+    EmotionTouch('R', Spot.hip),
+  ],
 };
 
 /// Moves with the hands palm to palm before the chest, as
