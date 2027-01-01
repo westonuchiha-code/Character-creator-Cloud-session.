@@ -8836,7 +8836,9 @@ streets: `weather.shine` names the film nodes, `<street mesh>_shine`
 (extras `wetShine: true`, `of`: its street mesh), one beside every
 street mesh, set 2 cm over it (its node's translation); material
 `wetshine` (unlit, `alphaMode: BLEND`, `extras.blend: "add"`,
-`extras.clear` `{tint 0, cover 0.3, edge 1, shine 0, glow true}`): its
+`extras.clear` `{tint 0, cover 0.3, edge 1, shine 0, glow true, ground true}`;
+`ground`: it lies on the ground, so draw it before every other
+see-through thing, the shadows too, or they come out patchy): its
 `COLOR_0` is added to the road under it, 0.3 of it seen from straight
 above and all of it seen low along the road (cover + edge x (1 -
 |normal . view|)^2), black adding nothing. Its colours are what the wet

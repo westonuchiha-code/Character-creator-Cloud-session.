@@ -1085,6 +1085,64 @@ void main() {
     }
   });
 
+  test('a film on the ground is drawn under a shadow, wherever the camera '
+      'is', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // (A wet road's film in big triangles and a small shadow over it: by
+    // the triangles' middles alone either could come first.)
+    final scene = Scene(sky: 0xFF000000, ambient: 0xFFFFFFFF);
+    void flat(double size, double y, Surface s) => scene.root.add(
+      Node(
+        mesh: planeMesh(size, size),
+        material: s,
+        position: Vector3(0, y, 0),
+      ),
+    );
+    flat(20, 0, Surface(color: 0xFF404040, lit: false, fogged: false));
+    flat(
+      20,
+      0.02,
+      Surface(
+        color: 0xFF606060,
+        lit: false,
+        fogged: false,
+        clear: const Clear(
+          tint: 0,
+          cover: 1,
+          edge: 0,
+          shine: 0,
+          glow: true,
+          ground: true,
+        ),
+      ),
+    );
+    flat(
+      2,
+      0.05,
+      Surface(
+        color: 0xFF808080,
+        lit: false,
+        fogged: false,
+        clear: const Clear(tint: 1, cover: 0, edge: 0, shine: 0),
+      ),
+    );
+    for (var k = 0; k < 8; k++) {
+      final a = k * math.pi / 4;
+      final cam = Camera(
+        position: Vector3(math.sin(a) * 4, 4, math.cos(a) * 4),
+        yaw: a,
+        pitch: -math.pi / 4,
+      );
+      final px = await _pixels(GpuRenderer(), scene, cam, RenderOptions.clean);
+      final mid = px[(60 * 160 + 80) * 4];
+      // (Road and film together, halved: 0x40 + 0x60 = 0xA0, to 0x50.)
+      expect(mid, closeTo(0x50, 3), reason: 'seen from ${k * 45} degrees');
+    }
+  });
+
   test('textures: let go after clearCache, made again when drawn', () async {
     if (!await GpuRenderer.prepare()) {
       markTestSkipped('no Flutter GPU here');

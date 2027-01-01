@@ -1227,6 +1227,7 @@ Uint8List exportRoomModelGlb(
               'edge': c.edge,
               'shine': c.shine,
               'glow': true,
+              if (c.ground) 'ground': true,
             },
           },
           'blend': 'add',

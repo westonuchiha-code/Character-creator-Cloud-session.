@@ -93,6 +93,7 @@ void main() {
           );
           final clear = (m['extras'] as Map)['clear'] as Map;
           expect(clear['glow'], isTrue);
+          expect(clear['ground'], isTrue);
           expect(clear['cover'], wetShineClear.cover);
           expect(clear['edge'], wetShineClear.edge);
           expect(clear['cover'] as num, lessThan(0.5));
@@ -346,6 +347,7 @@ void main() {
           films++;
           expect(n.material!.name, wetShineMaterial);
           expect(n.material!.clear!.glow, isTrue);
+          expect(n.material!.clear!.ground, isTrue);
           expect(n.material!.lit, isFalse);
           expect(n.visible, isTrue);
         }

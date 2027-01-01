@@ -260,7 +260,7 @@ class _Gltf {
 
     // See-through (alphaMode BLEND): drawn as engine3d's clear surfaces,
     // their colour filtering what is behind. A file can say how
-    // (`extras.clear`: tint, cover, edge, shine, glow, as [Clear]); otherwise
+    // (`extras.clear`: tint, cover, edge, shine, glow, ground, as [Clear]); otherwise
     // glass when it is glossy, clear plastic when not.
     Clear? clear;
     if (m['alphaMode'] == 'BLEND') {
@@ -274,6 +274,7 @@ class _Gltf {
         edge: v('edge', base.edge),
         shine: v('shine', base.shine),
         glow: say['glow'] == true,
+        ground: say['ground'] == true,
       );
     }
     final mat = Surface(
