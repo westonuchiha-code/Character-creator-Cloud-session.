@@ -77,7 +77,15 @@ final castPeople = <String, RealisticDesign Function()>{
 /// cardigan, bright neck; loose khakis; canvas low tops.
 RealisticDesign _nell() =>
     RealisticDesign.dressed(name: 'Nell', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 16, age: 0),
+      face: const RFaceLook(
+        head: 16,
+        tone: 20,
+        nose: 6,
+        eyes: 18,
+        lips: 17,
+        brows: 8,
+        age: 0,
+      ),
       proportions: const Proportions(
         height: 0.98,
         shoulders: 0.95,
@@ -109,7 +117,15 @@ RealisticDesign _nell() =>
 /// badge; baggy sweatpants; mesh runners; fine chains in layers.
 RealisticDesign _tasha() =>
     RealisticDesign.dressed(name: 'Tasha', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 5, age: 0.1),
+      face: const RFaceLook(
+        head: 5,
+        tone: 16,
+        nose: 7,
+        eyes: 5,
+        lips: 19,
+        brows: 7,
+        age: 0.1,
+      ),
       proportions: const Proportions(height: 0.96),
       tweaks: const BodyTweaks(hips: 0.35, legWidth: 0.15),
       clothes: const {
@@ -140,7 +156,15 @@ RealisticDesign _tasha() =>
 /// double-breasted; pleated tapered trousers; plain leather trainers; flower
 /// on a cord.
 RealisticDesign _dex() => RealisticDesign.dressed(name: 'Dex').copyWith(
-  face: const RFaceLook(head: 29, age: 0.1),
+  face: const RFaceLook(
+    head: 22,
+    tone: 25,
+    nose: 21,
+    eyes: 29,
+    lips: 16,
+    brows: 23,
+    age: 0,
+  ),
   proportions: const Proportions(height: 1.02, build: 0.96),
   clothes: const {
     'hair': 'low_hair_solid_buzz',
@@ -177,6 +201,11 @@ RealisticDesign _dex() => RealisticDesign.dressed(name: 'Dex').copyWith(
 RealisticDesign _rafe() => RealisticDesign.dressed(name: 'Rafe').copyWith(
   face: const RFaceLook(
     head: 33,
+    tone: 35,
+    nose: 39,
+    eyes: 23,
+    lips: 22,
+    brows: 33,
     age: 0.3,
     beard: RBeard.circle,
     moustache: true,
@@ -210,7 +239,15 @@ RealisticDesign _rafe() => RealisticDesign.dressed(name: 'Rafe').copyWith(
 /// crop; straight jeans; pointed heeled boots; choker and a drop; short
 /// double chain.
 RealisticDesign _rory() => RealisticDesign.dressed(name: 'Rory').copyWith(
-  face: const RFaceLook(head: 37, age: 0),
+  face: const RFaceLook(
+    head: 37,
+    tone: 17,
+    nose: 36,
+    eyes: 38,
+    lips: 40,
+    brows: 37,
+    age: 0,
+  ),
   proportions: const Proportions(build: 0.92, shoulders: 0.96),
   clothes: const {
     'hair': 'low_hair_plain_short_top',
@@ -236,7 +273,15 @@ RealisticDesign _rory() => RealisticDesign.dressed(name: 'Rory').copyWith(
 /// Big and unbothered: slicked straight back; round glasses, thick frames;
 /// long-sleeved striped polo; crew socks; moccasins.
 RealisticDesign _gus() => RealisticDesign.dressed(name: 'Gus').copyWith(
-  face: const RFaceLook(head: 28, age: 0.4, moustache: true),
+  face: const RFaceLook(
+    head: 28,
+    tone: 13,
+    nose: 24,
+    eyes: 37,
+    lips: 23,
+    brows: 4,
+    age: 0.35,
+  ),
   proportions: const Proportions(height: 1.02, build: 1.12),
   tweaks: const BodyTweaks(belly: 0.6, torsoWidth: 0.4, legWidth: 0.4),
   stubble: 0.3,
@@ -270,7 +315,15 @@ RealisticDesign _gus() => RealisticDesign.dressed(name: 'Gus').copyWith(
 /// Tall and lean: close crop, on the head; plastic shades; loose suit jacket,
 /// double-breasted; pleated tapered trousers; moccasins.
 RealisticDesign _kofi() => RealisticDesign.dressed(name: 'Kofi').copyWith(
-  face: const RFaceLook(head: 21, age: 0),
+  face: const RFaceLook(
+    head: 32,
+    tone: 31,
+    nose: 33,
+    eyes: 36,
+    lips: 33,
+    brows: 35,
+    age: 0.1,
+  ),
   proportions: const Proportions(height: 1.06, legs: 1.04, build: 0.94),
   clothes: const {
     'hair': 'low_hair_solid_buzz',
@@ -303,7 +356,15 @@ RealisticDesign _kofi() => RealisticDesign.dressed(name: 'Kofi').copyWith(
 /// and work boots.: soft long mullet, fringe in the eyes; open short-sleeved
 /// check shirt; heavy twill cargos; work boots.
 RealisticDesign _cole() => RealisticDesign.dressed(name: 'Cole').copyWith(
-  face: const RFaceLook(head: 20, age: 0.1),
+  face: const RFaceLook(
+    head: 37,
+    tone: 23,
+    nose: 22,
+    eyes: 20,
+    lips: 26,
+    brows: 40,
+    age: 0,
+  ),
   proportions: const Proportions(height: 1.02),
   clothes: const {
     'hair': 'low_hair_soft_mullet',
@@ -332,7 +393,15 @@ RealisticDesign _cole() => RealisticDesign.dressed(name: 'Cole').copyWith(
 /// pompadour, shaved line; buttoned cardigan, bright neck; skinny jeans;
 /// loafers.
 RealisticDesign _jun() => RealisticDesign.dressed(name: 'Jun').copyWith(
-  face: const RFaceLook(head: 24, age: 0.1),
+  face: const RFaceLook(
+    head: 24,
+    tone: 3,
+    nose: 20,
+    eyes: 22,
+    lips: 17,
+    brows: 22,
+    age: 0,
+  ),
   proportions: const Proportions(height: 1.01, build: 0.95),
   clothes: const {
     'hair': 'low_hair_pompadour_line',
@@ -360,7 +429,15 @@ RealisticDesign _jun() => RealisticDesign.dressed(name: 'Jun').copyWith(
 /// tee, tucked in; pleated tapered trousers; harness boots; cross on a ball
 /// chain; leather belt, square buckle; watch and beads.
 RealisticDesign _mack() => RealisticDesign.dressed(name: 'Mack').copyWith(
-  face: const RFaceLook(head: 26, age: 0.1),
+  face: const RFaceLook(
+    head: 38,
+    tone: 11,
+    nose: 32,
+    eyes: 33,
+    lips: 28,
+    brows: 29,
+    age: 0.2,
+  ),
   proportions: const Proportions(height: 1.05, shoulders: 1.12, build: 1.06),
   tweaks: const BodyTweaks(muscle: 0.9, armWidth: 0.6),
   stubble: 0.7,
@@ -397,7 +474,15 @@ RealisticDesign _mack() => RealisticDesign.dressed(name: 'Mack').copyWith(
 /// shirt, open; high tapered jeans, pinrolled; plain leather trainers; two
 /// rows of eyelets.
 RealisticDesign _vince() => RealisticDesign.dressed(name: 'Vince').copyWith(
-  face: const RFaceLook(head: 38, age: 0.1),
+  face: const RFaceLook(
+    head: 26,
+    tone: 37,
+    nose: 14,
+    eyes: 40,
+    lips: 27,
+    brows: 39,
+    age: 0.15,
+  ),
   proportions: const Proportions(height: 1.01),
   clothes: const {
     'hair': 'low_hair_bleached_spikes',
@@ -430,10 +515,11 @@ RealisticDesign _vince() => RealisticDesign.dressed(name: 'Vince').copyWith(
 RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
   face: const RFaceLook(
     head: 20,
-    tone: 0,
-    nose: 24,
-    eyes: 24,
-    brows: 12,
+    tone: 20,
+    nose: 38,
+    eyes: 12,
+    lips: 37,
+    brows: 38,
     age: 0,
   ),
   proportions: const Proportions(height: 1.01, shoulders: 1.06),
@@ -462,7 +548,11 @@ RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
 RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
   face: const RFaceLook(
     head: 23,
-    brows: 28,
+    tone: 40,
+    nose: 31,
+    eyes: 24,
+    lips: 24,
+    brows: 24,
     age: 0.3,
     beard: RBeard.goatee,
     moustache: true,
@@ -498,6 +588,11 @@ RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
 RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
   face: const RFaceLook(
     head: 25,
+    tone: 29,
+    nose: 23,
+    eyes: 30,
+    lips: 30,
+    brows: 30,
     age: 0.1,
     beard: RBeard.circle,
     moustache: true,
@@ -532,7 +627,16 @@ RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
 /// brown slip-ons.: shaved head; ribbed jumper, warm bands; faded dark
 /// bootcut; loafers.
 RealisticDesign _anand() => RealisticDesign.dressed(name: 'Anand').copyWith(
-  face: const RFaceLook(head: 39, age: 0.45, beard: RBeard.goatee),
+  face: const RFaceLook(
+    head: 39,
+    tone: 39,
+    nose: 30,
+    eyes: 39,
+    lips: 36,
+    brows: 34,
+    age: 0.45,
+    beard: RBeard.goatee,
+  ),
   proportions: const Proportions(height: 0.99, build: 1.04),
   tweaks: const BodyTweaks(belly: 0.25),
   stubble: 0.3,
@@ -562,6 +666,11 @@ RealisticDesign _anand() => RealisticDesign.dressed(name: 'Anand').copyWith(
 RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
   face: const RFaceLook(
     head: 31,
+    tone: 9,
+    nose: 37,
+    eyes: 32,
+    lips: 26,
+    brows: 21,
     age: 0.3,
     beard: RBeard.circle,
     moustache: true,
@@ -595,11 +704,12 @@ RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
 /// skate shoes; wristband.
 RealisticDesign _toby() => RealisticDesign.dressed(name: 'Toby').copyWith(
   face: const RFaceLook(
-    head: 37,
+    head: 33,
     tone: 20,
-    nose: 20,
-    lips: 20,
-    brows: 20,
+    nose: 25,
+    eyes: 34,
+    lips: 9,
+    brows: 18,
     age: 0,
   ),
   proportions: const Proportions(height: 0.98, build: 0.88, shoulders: 0.94),
@@ -627,7 +737,16 @@ RealisticDesign _toby() => RealisticDesign.dressed(name: 'Toby').copyWith(
 
 /// Broad and warm: short afro; rugby shirt; straight jeans; chunky trainers.
 RealisticDesign _marcus() => RealisticDesign.dressed(name: 'Marcus').copyWith(
-  face: const RFaceLook(head: 22, age: 0.15, beard: RBeard.circle),
+  face: const RFaceLook(
+    head: 22,
+    tone: 16,
+    nose: 29,
+    eyes: 14,
+    lips: 31,
+    brows: 27,
+    age: 0.15,
+    beard: RBeard.circle,
+  ),
   proportions: const Proportions(height: 1.04, build: 1.07),
   stubble: 1,
   clothes: const {
@@ -655,7 +774,15 @@ RealisticDesign _marcus() => RealisticDesign.dressed(name: 'Marcus').copyWith(
 /// Built like a dancer: flat top; clear plastic shades; leaf shirt; loose
 /// khakis; plain leather trainers; watch and beads.
 RealisticDesign _jamal() => RealisticDesign.dressed(name: 'Jamal').copyWith(
-  face: const RFaceLook(head: 30, tone: 16, age: 0),
+  face: const RFaceLook(
+    head: 30,
+    tone: 7,
+    nose: 27,
+    eyes: 11,
+    lips: 39,
+    brows: 28,
+    age: 0,
+  ),
   proportions: const Proportions(height: 1.03, legs: 1.05, build: 0.94),
   clothes: const {
     'hair': 'low_hair_flat_top',
@@ -687,7 +814,15 @@ RealisticDesign _jamal() => RealisticDesign.dressed(name: 'Jamal').copyWith(
 /// Solid and quiet: shaved head; ball club tee; loose cargos, tied hems; mesh
 /// runners; watch and beads.
 RealisticDesign _otis() => RealisticDesign.dressed(name: 'Otis').copyWith(
-  face: const RFaceLook(head: 32, age: 0.35),
+  face: const RFaceLook(
+    head: 21,
+    tone: 25,
+    nose: 16,
+    eyes: 9,
+    lips: 34,
+    brows: 36,
+    age: 0.4,
+  ),
   proportions: const Proportions(height: 1.03, build: 1.1, shoulders: 1.04),
   tweaks: const BodyTweaks(belly: 0.2, muscle: 0.2),
   clothes: const {
@@ -719,11 +854,12 @@ RealisticDesign _otis() => RealisticDesign.dressed(name: 'Otis').copyWith(
 /// cargo jeans; plain leather trainers.
 RealisticDesign _levi() => RealisticDesign.dressed(name: 'Levi').copyWith(
   face: const RFaceLook(
-    head: 36,
-    tone: 29,
-    eyes: 29,
-    lips: 21,
-    brows: 29,
+    head: 32,
+    tone: 10,
+    nose: 15,
+    eyes: 35,
+    lips: 35,
+    brows: 28,
     age: 0,
   ),
   proportions: const Proportions(height: 1.05, build: 0.94),
@@ -751,7 +887,17 @@ RealisticDesign _levi() => RealisticDesign.dressed(name: 'Levi').copyWith(
 /// Old and weathered: long waves, sides back, thin braid; long sleeveless
 /// cardigan; loose khakis; harness boots; long string of beads.
 RealisticDesign _alden() => RealisticDesign.dressed(name: 'Alden').copyWith(
-  face: const RFaceLook(head: 34, age: 1),
+  face: const RFaceLook(
+    head: 34,
+    tone: 37,
+    nose: 34,
+    eyes: 28,
+    lips: 32,
+    brows: 32,
+    age: 1,
+    beard: RBeard.circle,
+    moustache: true,
+  ),
   proportions: const Proportions(height: 1.03, build: 0.96),
   tweaks: const BodyTweaks(belly: 0.15),
   stubble: 1,
@@ -782,7 +928,15 @@ RealisticDesign _alden() => RealisticDesign.dressed(name: 'Alden').copyWith(
 /// checked arm warmers.
 RealisticDesign _momo() =>
     RealisticDesign.dressed(name: 'Momo', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 4, age: 0.1),
+      face: const RFaceLook(
+        head: 4,
+        tone: 2,
+        nose: 40,
+        eyes: 13,
+        lips: 13,
+        brows: 2,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.95, build: 0.95),
       clothes: const {
         'hair': 'low_hair_two_tight_braids',
@@ -818,7 +972,15 @@ RealisticDesign _momo() =>
 /// tops.
 RealisticDesign _carmen() =>
     RealisticDesign.dressed(name: 'Carmen', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 17, age: 0.2),
+      face: const RFaceLook(
+        head: 17,
+        tone: 18,
+        nose: 3,
+        eyes: 4,
+        lips: 3,
+        brows: 15,
+        age: 0.2,
+      ),
       proportions: const Proportions(height: 1.02),
       clothes: const {
         'hair': 'low_hair_bob_behind_ear',
@@ -856,7 +1018,15 @@ RealisticDesign _carmen() =>
 /// beads.
 RealisticDesign _pip() =>
     RealisticDesign.dressed(name: 'Pip', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 11, age: 0.1),
+      face: const RFaceLook(
+        head: 11,
+        tone: 34,
+        nose: 24,
+        eyes: 2,
+        lips: 10,
+        brows: 17,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.96, build: 1.08),
       tweaks: const BodyTweaks(hips: 0.2, belly: 0.15),
       clothes: const {
@@ -895,7 +1065,15 @@ RealisticDesign _pip() =>
 /// down the sides; strappy heels; chunky hoops.
 RealisticDesign _greta() =>
     RealisticDesign.dressed(name: 'Greta', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 12, age: 0.45),
+      face: const RFaceLook(
+        head: 12,
+        tone: 26,
+        nose: 9,
+        eyes: 15,
+        lips: 12,
+        brows: 37,
+        age: 0.35,
+      ),
       proportions: const Proportions(height: 1.0),
       clothes: const {
         'hair': 'low_hair_rolled_twist',
@@ -931,7 +1109,15 @@ RealisticDesign _greta() =>
 /// ovals.
 RealisticDesign _wren() =>
     RealisticDesign.dressed(name: 'Wren', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 18, age: 0.1),
+      face: const RFaceLook(
+        head: 18,
+        tone: 9,
+        nose: 20,
+        eyes: 24,
+        lips: 20,
+        brows: 24,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.99, build: 0.95),
       clothes: const {
         'hair': 'low_hair_over_eye',
@@ -962,7 +1148,15 @@ RealisticDesign _wren() =>
 /// knit; eyelet flares, zipped hems; pointed kitten heels; choker and a drop.
 RealisticDesign _odette() =>
     RealisticDesign.dressed(name: 'Odette', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 9, age: 0.7),
+      face: const RFaceLook(
+        head: 9,
+        tone: 12,
+        nose: 14,
+        eyes: 3,
+        lips: 14,
+        brows: 11,
+        age: 0.7,
+      ),
       proportions: const Proportions(height: 1.01, build: 0.96),
       clothes: const {
         'hair': 'low_hair_victory_rolls',
@@ -989,7 +1183,15 @@ RealisticDesign _odette() =>
 /// twill cargos; slim sneakers; wristband.
 RealisticDesign _tilly() =>
     RealisticDesign.dressed(name: 'Tilly', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 8, age: 0.1),
+      face: const RFaceLook(
+        head: 0,
+        tone: 0,
+        nose: 22,
+        eyes: 17,
+        lips: 12,
+        brows: 9,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.97, build: 1.03),
       tweaks: const BodyTweaks(hips: 0.15),
       clothes: const {
@@ -1020,7 +1222,15 @@ RealisticDesign _tilly() =>
 /// chains; fishnet arm warmers.
 RealisticDesign _zadie() =>
     RealisticDesign.dressed(name: 'Zadie', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 2, age: 0.1),
+      face: const RFaceLook(
+        head: 2,
+        tone: 36,
+        nose: 10,
+        eyes: 1,
+        lips: 1,
+        brows: 10,
+        age: 0,
+      ),
       proportions: const Proportions(height: 1.02),
       clothes: const {
         'hair': 'low_hair_afro_huge',
@@ -1055,7 +1265,15 @@ RealisticDesign _zadie() =>
 /// leather cuff; two rows of eyelets.
 RealisticDesign _roxy() =>
     RealisticDesign.dressed(name: 'Roxy', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 0, age: 0),
+      face: const RFaceLook(
+        head: 15,
+        tone: 17,
+        nose: 19,
+        eyes: 15,
+        lips: 14,
+        brows: 4,
+        age: 0,
+      ),
       proportions: const Proportions(height: 1.0, build: 0.96),
       clothes: const {
         'hair': 'low_hair_messy_updo',
@@ -1086,7 +1304,15 @@ RealisticDesign _roxy() =>
 /// drop; spiked leather cuff; eyelet belt and four hip chains.
 RealisticDesign _vex() =>
     RealisticDesign.dressed(name: 'Vex', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 14, age: 0.15),
+      face: const RFaceLook(
+        head: 2,
+        tone: 38,
+        nose: 1,
+        eyes: 3,
+        lips: 18,
+        brows: 5,
+        age: 0,
+      ),
       proportions: const Proportions(height: 1.0),
       clothes: const {
         'hair': 'low_hair_two_tone_bob',
@@ -1120,7 +1346,15 @@ RealisticDesign _vex() =>
 /// shiny flared skirt; thigh-high socks; puffy skate shoes; wristband.
 RealisticDesign _echo() =>
     RealisticDesign.dressed(name: 'Echo', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 7, age: 0.1),
+      face: const RFaceLook(
+        head: 7,
+        tone: 38,
+        nose: 12,
+        eyes: 8,
+        lips: 2,
+        brows: 22,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.97, build: 0.95),
       clothes: const {
         'hair': 'low_hair_block_bob',
@@ -1157,9 +1391,10 @@ RealisticDesign _elke() =>
       face: const RFaceLook(
         head: 14,
         tone: 6,
-        nose: 2,
-        eyes: 3,
+        nose: 0,
+        eyes: 20,
         lips: 2,
+        brows: 12,
         age: 0,
       ),
       proportions: const Proportions(height: 1.03, build: 0.93),
@@ -1192,7 +1427,15 @@ RealisticDesign _elke() =>
 /// over the shoulder.
 RealisticDesign _summer() =>
     RealisticDesign.dressed(name: 'Summer', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 6, age: 0.1),
+      face: const RFaceLook(
+        head: 19,
+        tone: 22,
+        nose: 26,
+        eyes: 26,
+        lips: 13,
+        brows: 13,
+        age: 0,
+      ),
       proportions: const Proportions(height: 1.01),
       clothes: const {
         'hair': 'low_hair_blown_out',
@@ -1227,7 +1470,15 @@ RealisticDesign _summer() =>
 /// leather satchel over the shoulder.
 RealisticDesign _paige() =>
     RealisticDesign.dressed(name: 'Paige', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 19, age: 0.15),
+      face: const RFaceLook(
+        head: 6,
+        tone: 2,
+        nose: 8,
+        eyes: 0,
+        lips: 3,
+        brows: 18,
+        age: 0,
+      ),
       proportions: const Proportions(height: 1.04, legs: 1.03),
       clothes: const {
         'hair': 'low_hair_solid_long_middle',
@@ -1267,7 +1518,15 @@ RealisticDesign _paige() =>
 /// tied hems; leather high-tops; dog tags and a long chain.
 RealisticDesign _nia() =>
     RealisticDesign.dressed(name: 'Nia', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 10, age: 0),
+      face: const RFaceLook(
+        head: 10,
+        tone: 10,
+        nose: 18,
+        eyes: 19,
+        lips: 7,
+        brows: 16,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.99),
       tweaks: const BodyTweaks(hips: 0.15),
       clothes: const {
@@ -1301,7 +1560,15 @@ RealisticDesign _nia() =>
 /// leather trainers; wristband.
 RealisticDesign _lena() =>
     RealisticDesign.dressed(name: 'Lena', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 3, age: 0),
+      face: const RFaceLook(
+        head: 1,
+        tone: 22,
+        nose: 4,
+        eyes: 7,
+        lips: 5,
+        brows: 13,
+        age: 0,
+      ),
       proportions: const Proportions(height: 1.0, build: 0.94),
       clothes: const {
         'hair': 'low_hair_solid_long_middle',
@@ -1329,7 +1596,15 @@ RealisticDesign _lena() =>
 /// in layers.
 RealisticDesign _vera() =>
     RealisticDesign.dressed(name: 'Vera', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 1, tone: 3, age: 0.2),
+      face: const RFaceLook(
+        head: 17,
+        tone: 14,
+        nose: 11,
+        eyes: 24,
+        lips: 8,
+        brows: 3,
+        age: 0,
+      ),
       proportions: const Proportions(height: 1.05, legs: 1.03, build: 0.96),
       clothes: const {
         'hair': 'low_hair_long_fade',
@@ -1363,10 +1638,11 @@ RealisticDesign _mina() =>
     RealisticDesign.dressed(name: 'Mina', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
         head: 16,
-        tone: 2,
-        eyes: 8,
-        lips: 13,
-        brows: 13,
+        tone: 12,
+        nose: 13,
+        eyes: 9,
+        lips: 12,
+        brows: 6,
         age: 0,
       ),
       proportions: const Proportions(height: 0.97, build: 0.94),
@@ -1397,7 +1673,15 @@ RealisticDesign _mina() =>
 /// mary janes.
 RealisticDesign _dot() =>
     RealisticDesign.dressed(name: 'Dot', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 4, tone: 17, eyes: 0, brows: 17, age: 0.2),
+      face: const RFaceLook(
+        head: 8,
+        tone: 2,
+        nose: 17,
+        eyes: 4,
+        lips: 14,
+        brows: 17,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.98),
       clothes: const {
         'hair': 'low_hair_shag_braids',
@@ -1431,13 +1715,13 @@ RealisticDesign _dot() =>
 RealisticDesign _cass() =>
     RealisticDesign.dressed(name: 'Cass', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
-        head: 18,
+        head: 19,
         tone: 23,
-        nose: 4,
-        eyes: 11,
+        nose: 0,
+        eyes: 14,
         lips: 4,
-        brows: 11,
-        age: 0.35,
+        brows: 0,
+        age: 0.1,
       ),
       proportions: const Proportions(height: 1.02),
       clothes: const {
@@ -1473,7 +1757,15 @@ RealisticDesign _cass() =>
 /// satchel over the shoulder.
 RealisticDesign _bea() =>
     RealisticDesign.dressed(name: 'Bea', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 15, age: 0),
+      face: const RFaceLook(
+        head: 3,
+        tone: 6,
+        nose: 26,
+        eyes: 12,
+        lips: 6,
+        brows: 6,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.98),
       clothes: const {
         'hair': 'low_hair_half_up_curls',
@@ -1508,12 +1800,13 @@ RealisticDesign _bea() =>
 RealisticDesign _drea() =>
     RealisticDesign.dressed(name: 'Drea', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
-        head: 14,
-        tone: 14,
-        nose: 14,
-        eyes: 14,
-        brows: 5,
-        age: 0.1,
+        head: 18,
+        tone: 9,
+        nose: 13,
+        eyes: 6,
+        lips: 9,
+        brows: 2,
+        age: 0,
       ),
       proportions: const Proportions(height: 1.03),
       clothes: const {
@@ -1542,11 +1835,12 @@ RealisticDesign _drea() =>
 RealisticDesign _fern() =>
     RealisticDesign.dressed(name: 'Fern', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
-        head: 15,
-        tone: 20,
-        nose: 13,
-        eyes: 26,
-        lips: 13,
+        head: 0,
+        tone: 26,
+        nose: 5,
+        eyes: 17,
+        lips: 18,
+        brows: 26,
         age: 0,
       ),
       proportions: const Proportions(height: 0.97),
@@ -1579,7 +1873,15 @@ RealisticDesign _fern() =>
 /// plain leather trainers.
 RealisticDesign _saskia() =>
     RealisticDesign.dressed(name: 'Saskia', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 7, tone: 9, eyes: 13, brows: 17, age: 0.15),
+      face: const RFaceLook(
+        head: 14,
+        tone: 17,
+        nose: 2,
+        eyes: 38,
+        lips: 3,
+        brows: 6,
+        age: 0,
+      ),
       proportions: const Proportions(height: 1.05, build: 0.97),
       clothes: const {
         'hair': 'low_hair_long_straight',
@@ -1607,11 +1909,12 @@ RealisticDesign _saskia() =>
 RealisticDesign _ines() =>
     RealisticDesign.dressed(name: 'Ines', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
-        head: 18,
-        tone: 9,
-        nose: 6,
-        eyes: 2,
-        brows: 2,
+        head: 16,
+        tone: 12,
+        nose: 12,
+        eyes: 22,
+        lips: 0,
+        brows: 1,
         age: 0,
       ),
       proportions: const Proportions(height: 0.98),

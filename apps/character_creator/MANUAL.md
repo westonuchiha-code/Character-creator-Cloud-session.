@@ -6563,7 +6563,8 @@ A chooses, B closes):
   people below), who also stands in for the man in our pictures and films.
 
 **48 ready-made people** (townsfolk, trainers, passers-by; no story, only
-a working name) are saved characters in `exports/cast_people`, one
+a working name, each
+with a face nobody else has) are saved characters in `exports/cast_people`, one
 `<name>.character.json` each. Put one in the Asset Locker, load it here,
 change anything you like, and export it as any other character.
 

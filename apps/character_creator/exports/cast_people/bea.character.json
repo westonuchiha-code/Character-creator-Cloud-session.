@@ -39,7 +39,12 @@
   },
   "outfit": "cropTank",
   "face": {
-    "head": 15,
-    "age": 0.0
+    "head": 3,
+    "age": 0.0,
+    "tone": 6,
+    "nose": 26,
+    "eyes": 12,
+    "lips": 6,
+    "brows": 6
   }
 }

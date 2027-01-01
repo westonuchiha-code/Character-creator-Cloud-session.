@@ -38,7 +38,12 @@
   },
   "outfit": "hoodie",
   "face": {
-    "head": 21,
-    "age": 0.0
+    "head": 32,
+    "age": 0.1,
+    "tone": 31,
+    "nose": 33,
+    "eyes": 36,
+    "lips": 33,
+    "brows": 35
   }
 }

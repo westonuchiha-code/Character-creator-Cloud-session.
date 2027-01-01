@@ -40,6 +40,10 @@
   "face": {
     "head": 30,
     "age": 0.0,
-    "tone": 16
+    "tone": 7,
+    "nose": 27,
+    "eyes": 11,
+    "lips": 39,
+    "brows": 28
   }
 }

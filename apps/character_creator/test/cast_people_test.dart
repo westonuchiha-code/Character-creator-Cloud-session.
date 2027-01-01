@@ -22,6 +22,17 @@ File _file(String id) => File('${_dir.path}/$id.character.json');
 Object? _plain(RealisticDesign d) => jsonDecode(jsonEncode(d.toJson()));
 
 void main() {
+  test('everybody has a nose, eyes, lips and brows nobody else has', () {
+    final seen = <String, String>{};
+    for (final MapEntry(:key, :value) in castPeople.entries) {
+      final f = value().face;
+      final own = [f.nose, f.eyes, f.lips, f.brows];
+      expect(own, isNot(contains(null)), reason: key);
+      expect(seen[own.join(' ')], isNull, reason: key);
+      seen[own.join(' ')] = key;
+    }
+  });
+
   final write = Platform.environment['WRITE'] == 'true';
 
   test('a file for each, and no others', () {

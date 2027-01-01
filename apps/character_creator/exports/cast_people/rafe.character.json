@@ -40,6 +40,11 @@
   "face": {
     "head": 33,
     "age": 0.3,
+    "tone": 35,
+    "nose": 39,
+    "eyes": 23,
+    "lips": 22,
+    "brows": 33,
     "beard": "circle",
     "moustache": true
   }
