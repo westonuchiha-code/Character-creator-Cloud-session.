@@ -2,6 +2,19 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2027-01-01 (rock, stone slimes, for the owner to look at): a slime made out of stones now has
+  its tendrils, horns, spikes, leaves, foot, stalk eyes and crystals in stone,
+  on all ten shapes. Crystals, geodes and fool's gold are no longer set on the
+  outside: whole stones are broken open and have them inside, rooted in the
+  rock, on the slime and on the stone scorpion (big ones on its legs, claws
+  and tail; its body is the same as without them). Both eyes are in sight on
+  every shape. In the moves no stone goes through another, the ground or an
+  eye: found and mended on the way were thin edges that went through a small
+  eye unseen, a move's last moment that was never looked at, and fixes between
+  keys that piled up on each other. What rock cannot have is in the file as
+  `leftOut`, with why. The cube's own face moved from its first picture: its
+  eyes are closer together and both at the front. Tests:
+  stone_slime_parts_1 to 4, stone_breaks_test, stone_slime_export_test.
 - 2027-01-01 (rock, stone scorpion finished): every part that did nothing in
   stone now has its own stones: shell plates (ridges, spines, knobs, crest,
   rim, cones, thorns, armour slabs), tail tips (bulb, club, blade, pincers),

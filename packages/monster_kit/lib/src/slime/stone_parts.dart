@@ -5,30 +5,14 @@ part of 'stone.dart';
 /// round its foot; and crystals, cubes and geodes that are its own stones.
 extension StoneParts on StoneHeap {
   void _grow(List<RockSeat> wanted) {
-    final geodes = [
-      for (final r in wanted)
-        if (r.kind == 'geode') r,
-    ];
-    _breakOpen(geodes);
-    for (final r in wanted) {
-      if (r.kind != 'geode') _setIn(r);
-    }
-    if (wanted.isNotEmpty && seats.isEmpty && geodes.isEmpty) {
-      missing['elementParts'] = _noRoom;
-    }
+    // (Its crown and tendrils first: they are not in the way of what breaks
+    // open then.)
     _onTop();
-    if (spec.surface == 'spiny') _splinters();
     _limbs();
+    _breakOpen(wanted);
+    if (spec.surface == 'spiny') _splinters();
     _round();
   }
-
-  /// Ways all round: its six sides and eight corners.
-  static final _round14 = [
-    for (var k = 0; k < 27; k++)
-      if (Vector3(k % 3 - 1, k ~/ 3 % 3 - 1, k ~/ 9 - 1) case final v
-          when v.length2 == 1 || v.length2 == 3)
-        v.normalized(),
-  ];
 
   static const _noRoom = 'no stone of it has room for it';
 
@@ -38,12 +22,58 @@ extension StoneParts on StoneHeap {
   bool _fits(Stone s, SlimeStone own) =>
       s.corners.every((p) => p.y > 0.004 * spec.height) &&
       eyes.every(
-        (e) => [
-          ...eyeRoom(e.$2, e.$3, e.$4),
-          ...eyeLane(e.$2, e.$3, e.$4),
-        ].every((p) => s.out(p) > 0),
+        (e) =>
+            !inEye(s, e.$2, e.$3, e.$4) &&
+            lane(e.$2, e.$3, e.$4).every((p) => s.out(p) > 0),
       ) &&
       _clear(s, own);
+
+  /// Whether any of [s] is in the room of an eye ([eyeRoom]): a thin end of
+  /// it comes in between the places there, so its own edges are looked at too.
+  static bool inEye(Stone s, Vector3 at, Vector3 n, double r) {
+    if ([
+      ...eyeRoom(at, n, r),
+      ...eyeRoom(at, n, r, spare: 0.8),
+    ].any((p) => s.out(p) <= 0)) {
+      return true;
+    }
+    return s.faces.any((e) {
+      final f = e.$1;
+      for (var k = 0; k < f.length; k++) {
+        final d = f[(k + 1) % f.length] - f[k];
+        for (var j = 0; j < 12; j++) {
+          final p = f[k] + d * (j / 12) - at, h = n.dot(p);
+          if (h > -0.05 * r && h < 0.85 * r && (p - n * h).length < 1.05 * r) {
+            return true;
+          }
+        }
+      }
+      return false;
+    });
+  }
+
+  /// What lies before an eye (at [at], looking along [n]) from where it is
+  /// looked at: along its own look, and for one at the front from dead ahead
+  /// and from its own side of that.
+  static List<Vector3> lane(Vector3 at, Vector3 n, double r) {
+    final front = n.z > 0.3;
+    final out = eyeLane(at, n, r, ahead: front);
+    if (!front || at.x.abs() < 0.3 * r) return out;
+    return [
+      ...out,
+      for (final a in const [0.45, 0.8]) ..._seenAt(at, n, r, a * at.x.sign),
+    ];
+  }
+
+  static List<Vector3> _seenAt(Vector3 at, Vector3 n, double r, double a) {
+    final way = Vector3(math.sin(a), 0.3, math.cos(a))..normalize();
+    final side = Vector3(0, 1, 0).cross(way)..normalize();
+    return [
+      for (final far in const [1.2, 2.0, 3.0, 4.0, 5.5, 7.0, 9.0])
+        for (final x in const [-0.6, 0.0, 0.6])
+          at + n * (r * 0.45) + way * (r * far) + side * (r * x),
+    ];
+  }
 
   /// [make]'s stones grown on [own], as big as goes in.
   bool _put(
@@ -68,9 +98,15 @@ extension StoneParts on StoneHeap {
     double r,
     List<Stone> Function(Vector3 on, double k) make,
   ) {
-    for (final (p, n) in places) {
-      final at = _rootAt(p, n, r);
-      if (at != null && _put(at.$1, (k) => make(at.$2, k))) return true;
+    // (On a whole stone first, close by: on one that is broken open it would
+    // hide what is in that.)
+    final broken = {for (final q in seats) q.joint};
+    for (final whole in [if (broken.isNotEmpty) true, false]) {
+      for (final (p, n) in places) {
+        final at = _rootAt(p, n, r);
+        if (at == null || whole && broken.contains(at.$1.joint)) continue;
+        if (_put(at.$1, (k) => make(at.$2, k))) return true;
+      }
     }
     return false;
   }
@@ -392,94 +428,101 @@ extension StoneParts on StoneHeap {
   }
 
   // ------------------------------------------------ crystals, geodes, cubes
-  /// The faces of its stones that show, the nearest [p] first with room for
-  /// [r]: (the stone, the face's middle, out of it, how much room).
-  List<(SlimeStone, Vector3, Vector3, double)> _flats(Vector3 p, double r) {
-    final out = <(double, (SlimeStone, Vector3, Vector3, double))>[];
-    for (final c in outer) {
-      if (c.limb != null || c.loose) continue;
-      for (final (f, cut) in c.stone.faces) {
-        if (cut.inner || cut.open || cut.n.y < -0.3) continue;
-        final mid = f.reduce((a, b) => a + b) / f.length.toDouble();
-        final room = roomIn(f, cut.n);
-        if (room < 0.3 * r) continue;
-        final cost = (mid - p).length + 1.6 * math.max(0, r - room);
-        out.add((cost, (c, mid, cut.n, room)));
-      }
-    }
-    out.sort((a, b) => a.$1.compareTo(b.$1));
-    return [for (final (_, q) in out) q];
-  }
-
-  /// [r] grown out of the face nearest where it would be.
-  void _setIn(RockSeat r) {
-    final want = r.on(0, 0, 0);
-    for (final (c, mid, n, room) in _flats(want, r.size).take(8)) {
-      if (c.studs.isNotEmpty) continue;
-      final (x, y) = _across(n);
-      for (final k in const [1.0, 0.8, 0.62, 0.48]) {
-        final size = math.min(r.size, room * 1.15) * k;
-        if (size < 0.28 * r.size) break;
-        final seat = RockSeat(
-          r.kind,
-          c.joint,
-          size,
-          (a, b, lift) => mid + x * a + y * b + n * (lift - 0.03 * size),
-          seed: r.seed,
-          long: r.long,
-          flat: r.flat,
-        );
-        // (The stone it would be: what the others keep off.)
-        final pts = <Vector3>[
-          for (final p in rockPieces(
-            [seat],
-            (_) => Vector3.zero(),
-            3000,
-          ).pieces)
-            for (var i = 0; i < p.mesh.positions.length; i += 3)
-              Vector3(
-                p.mesh.positions[i],
-                p.mesh.positions[i + 1],
-                p.mesh.positions[i + 2],
-              ),
-        ];
-        final hull = cutStone(mid, size * 20, [
-          ...hullOf(pts, _round14),
-          Cut(-n, -n.dot(mid) + 0.02 * size),
-        ]);
-        if (hull == null || !_fits(hull, c)) continue;
-        if (c.grown.any((g) => hull.corners.any((p) => g.out(p) < 0))) continue;
-        c.studs.add(hull);
-        seats.add(seat);
-        return;
-      }
-    }
-  }
-
   /// Some of its stones broken open on what is in them, so that they show from
   /// wherever it is looked at; each as big as the biggest of [wanted] at most.
   void _breakOpen(List<RockSeat> wanted) {
     if (wanted.isEmpty) return;
-    final r = wanted.fold(0.0, (m, w) => math.max(m, w.size)) * 0.85;
+    final r =
+        wanted.fold(0.0, (m, w) => math.max(m, w.size)) *
+        (wanted.first.kind == 'crystal' ? 0.42 : 0.85);
     final shut = {
       for (final c in chunks)
-        // (Not the one an eye is in, nor one with teeth.)
+        // (Not the one an eye is in, nor one with teeth or what grows.)
         if (c.heart ||
+            c.limb != null ||
+            c.loose ||
+            chunks.any((o) => o.limb?.$3 == chunks.indexOf(c)) ||
             c.grown.isNotEmpty ||
             eyes.any((e) => identical(chunks[e.$1], c)))
           c.joint,
     };
-    final made = openToView(
-      [for (final c in chunks) (c.joint, c.stone)],
-      {for (final c in chunks) c.joint: Matrix4.identity()},
-      r,
-      (joint, whole, n) =>
-          shut.contains(joint) ? double.infinity : double.negativeInfinity,
-    );
-    for (final (i, q) in made) {
-      chunks[i].stone = q;
+    final whole = [for (final c in chunks) c.stone];
+    final crystal = wanted.first.kind == 'crystal';
+    // (Crystals want room to stand out: where they would have none, more
+    // stones are tried, and those where they stand out the furthest stay.)
+    final tried = <(double, int, Stone, RockSeat, Stone?)>[];
+    int stay() =>
+        tried.where((t) => identical(chunks[t.$2].stone, t.$3)).length;
+    final full = <String>{};
+    for (var go = 0; go < (crystal ? 8 : 1); go++) {
+      // (Smaller ones, where big ones have no room.)
+      final size = crystal ? const [1.0, 0.75, 0.55, 0.42][go ~/ 2] : 1.0;
+      if (go.isEven) full.clear();
+      final made = openToView(
+        [for (final (i, c) in chunks.indexed) (c.joint, whole[i])],
+        {for (final c in chunks) c.joint: Matrix4.identity()},
+        r * size,
+        // (And up: one that stands out before its face would hide that.)
+        (joint, whole, n) =>
+            shut.contains(joint) ||
+                full.contains(joint) ||
+                crystal && n.y < (go < 6 ? 0.45 : 0.1)
+            ? double.infinity
+            : double.negativeInfinity,
+        upward: crystal,
+      );
+      for (final (i, q) in made) {
+        final c = chunks[i];
+        c.stone = q;
+        final seat = openedStones([
+          for (final (k, o) in chunks.indexed) (o.joint, k == i ? q : whole[k]),
+        ], wanted.first.kind).single;
+        var best = (0.0, seat.standing(0, 0), null as Stone?);
+        if (seat.kind == 'geode') {
+          best = (1, seat, null);
+        } else {
+          for (final (k, fan) in standings) {
+            final to = seat.standing(k, fan), out = standsOut(to);
+            if (out != null && !_fits(out, c)) continue;
+            best = (k, to, out);
+            break;
+          }
+        }
+        final (high, to, out) = best;
+        // (Those that do well are there for the next to keep clear of.)
+        if (crystal && high < 0.6) {
+          c.stone = whole[i];
+          full.add(c.joint);
+        } else {
+          if (out != null) c.studs.add(out);
+          shut.add(c.joint);
+        }
+        tried.add((high * size, i, q, to, out));
+      }
+      if (stay() > 2) break;
     }
-    if (made.isEmpty) missing['elementParts'] = _noRoom;
+    // (Three at the least, those that stand out less after the others.)
+    final rest = [...tried]..sort((a, b) => b.$1.compareTo(a.$1));
+    for (final (_, i, q, _, out) in rest) {
+      if (stay() > 2) break;
+      final c = chunks[i];
+      if (!identical(c.stone, whole[i])) continue;
+      if (out != null && !_fits(out, c)) continue;
+      c.stone = q;
+      if (out != null) c.studs.add(out);
+    }
+    final all = [
+      for (final t in tried)
+        if (identical(chunks[t.$2].stone, t.$3)) t,
+    ];
+    seats.addAll([
+      for (final (_, _, _, to, out) in all)
+        // (In the way of another by now: down in its break.)
+        out != null && !chunks.any((c) => c.studs.any((s) => identical(s, out)))
+            ? to.standing(0, 0)
+            : to,
+    ]);
+    if (all.isEmpty) missing['elementParts'] = _noRoom;
   }
 
   // ------------------------------------------------------ tendrils, foot
@@ -503,13 +546,17 @@ extension StoneParts on StoneHeap {
       var done = false;
       for (final (k, root) in const [
         (1.0, 0.7), (0.85, 0.7), (0.7, 0.7), (0.55, 0.7), (0.42, 0.7), //
-        (0.8, 0.4), (0.6, 0.35), (0.42, 0.3),
+        (0.8, 0.4), (0.6, 0.35), (0.42, 0.3), (0.34, 0.7), (0.34, 0.3),
       ]) {
-        for (final (yaw, dy) in const [
+        for (final (yaw, dy) in [
           (0.0, 0.0), (0.0, 0.07), (0.2, 0.0), (-0.2, 0.0), (0.0, -0.07), //
           (0.2, 0.07), (-0.2, 0.07), (0.4, 0.0), (-0.4, 0.0), (0.0, 0.14),
           (0.4, 0.1), (-0.4, 0.1), (0.6, 0.05), (-0.6, 0.05),
           (0.0, 0.2), (0.3, 0.2), (-0.3, 0.2), (0.0, -0.15), (0.0, 0.27),
+          if (k < 0.5) ...[
+            (0.8, 0.0), (-0.8, 0.0), (0.8, 0.12), (-0.8, 0.12), //
+            (0.5, -0.12), (-0.5, -0.12),
+          ],
         ]) {
           final to = _turned(t, yaw, dy * s.height);
           final at = _rootAt(to.points[0], to.out, to.radii[0] * k * root);
@@ -585,48 +632,78 @@ extension StoneParts on StoneHeap {
 
     final shift = _shift(t, top, far);
     final out = <Stone>[];
+    final pts = [for (final p in t.points) p + shift];
+    Vector3 along(int q) => (pts[parts == 1 ? 3 : q + 1] - pts[q]).normalized();
+    Cut? elbow(Vector3 a, Vector3 b, Vector3 at, double r) {
+      final c = a - b;
+      if (c.length < 0.25) return null;
+      c.normalize();
+      return Cut(c, c.dot(at) + r * 0.95);
+    }
+
     for (var q = 0; q < parts; q++) {
-      final a0 = t.points[q] + shift;
-      final b0 = t.points[parts == 1 ? 3 : q + 1] + shift;
-      final d = (b0 - a0).normalized(), long = (b0 - a0).length;
+      final a0 = pts[q], b0 = pts[parts == 1 ? 3 : q + 1];
+      final d = along(q), long = (b0 - a0).length;
       final ra = t.radii[q] * k, rb = t.radii[q + 1] * k;
       final last = q == parts - 1;
-      final Stone made;
+      // (Two that meet are broken flat along one break, as wide as they are:
+      // the limb runs on over it, and only a crack shows.)
+      final more = [
+        if (q == 0)
+          Cut(-face.n, -face.d - math.max(crack * 0.5, 0.0045 * spec.height))
+        else
+          () {
+            final m = (d + along(q - 1)).normalized();
+            return Cut(-m, -m.dot(a0) - _seam, inner: true);
+          }(),
+        // (And the corner they would make on the outside of a bend is off.)
+        if (q > 0) ?elbow(along(q - 1), d, a0, ra),
+        if (!last) ?elbow(d, along(q + 1), b0, rb),
+        if (!last)
+          () {
+            final m = (d + along(q + 1)).normalized();
+            return Cut(m, m.dot(b0) - _seam, inner: true);
+          }(),
+      ];
+      // (Its root reaches back to the flat it stands on.)
+      final back = q == 0 ? ra * 0.9 + t.radii[0] * far : ra * 0.5;
+      final Stone rough;
       if (last && !blunt) {
-        made = _rub.fang(
-          a0 + d * (ra * 0.9),
-          b0 + d * (long * 0.35),
-          ra * 0.95,
-        );
+        rough = _rub.fang(a0 - d * back, b0 + d * (long * 0.35), ra);
       } else {
-        final x = _across(d).$1, y = _across(d).$2;
         // (An arm ends in a fist of rock.)
-        final wide = last && blunt ? 1.35 : 1.05;
-        final r = (ra + rb) / 2 * wide;
-        // (Its root reaches back to the flat it stands on.)
-        final back = q == 0 ? r * 0.9 + t.radii[0] * far : 0.0;
-        final half = math.max(long / 2 - crack * 0.5, r * 0.7) + back / 2;
-        made = _rub.chunk(
-          (a0 + b0) / 2 - d * (back / 2),
-          d * half,
-          x * r,
-          y * r,
-          cuts: 11,
-          rough: 0.2,
-          more: [
-            q == 0
-                ? Cut(
-                    -face.n,
-                    -face.d - math.max(crack * 0.5, 0.0045 * spec.height),
-                  )
-                : Cut(-d, -d.dot(a0) - crack * 0.5),
-            if (!last) Cut(d, d.dot(b0) - crack * 0.5),
+        final fist = last ? 1.35 : 1.0;
+        final (x, y) = _across(d);
+        final turn = 2 * math.pi * slimeHash(q, parts, 57);
+        rough = _rub.holding(
+          [
+            (a0 - d * back, ra),
+            (a0 + (b0 - a0) * 0.5, (ra + rb) * 0.54 * fist),
+            (last ? b0 - d * (rb * 0.3) : b0 + d * (rb * 0.5), rb * fist),
+          ],
+          [
+            d,
+            -d,
+            for (var i = 0; i < 11; i++)
+              () {
+                final a = turn + i * 2.4 + 0.3 * slimeHash(i, q, 59);
+                final lean = i < 6 ? 0.0 : (i.isEven ? 0.55 : -0.55);
+                return (x * math.cos(a) +
+                        y * math.sin(a) +
+                        d * (lean + 0.2 * (slimeHash(i, q, 61) - 0.5)))
+                    .normalized();
+              }(),
           ],
         );
       }
-      final own = SlimeStone('', made, Vector3.zero());
-      if (!_fits(made, own)) return null;
-      // (A root cut to a sliver by the flat it stands on bears nothing.)
+      final made = cutStone(StoneHeap._middle(rough), long * 8, [
+        for (final (_, c) in rough.faces) c,
+        ...more,
+      ]);
+      if (made == null || !_fits(made, SlimeStone('', made, Vector3.zero()))) {
+        return null;
+      }
+      // (One cut to a sliver bears nothing.)
       if (wide(made) < 0.8 * math.max(ra, long / 2)) return null;
       // (Nor beside an eye, where it would hide that from the side.)
       if (eyes.any(
@@ -637,42 +714,21 @@ extension StoneParts on StoneHeap {
       )) {
         return null;
       }
+      if (out.isNotEmpty && apart(out.last, made)) return null;
       if (out.any(
         (o) =>
             o.corners.any((p) => made.out(p) < 0) ||
             made.corners.any((p) => o.out(p) < 0),
       )) {
-        // (Bent in on the one before it: cut back where they meet.)
-        final prev = out.last;
-        final m =
-            (d + (t.points[q] - t.points[math.max(0, q - 1)]).normalized())
-                .normalized();
-        final cut = m.dot(a0);
-        final lo = cutStone(StoneHeap._middle(prev), long * 6, [
-          for (final (_, c) in prev.faces) c,
-          Cut(m, cut - crack * 0.5),
-        ]);
-        final hi = cutStone(StoneHeap._middle(made), long * 6, [
-          for (final (_, c) in made.faces) c,
-          Cut(-m, -cut - crack * 0.5),
-        ]);
-        if (lo == null || hi == null) return null;
-        // (Not if that leaves next to nothing of it.)
-        if (wide(lo) < 0.6 * wide(prev) || wide(hi) < 0.6 * wide(made)) {
-          return null;
-        }
-        if (apart(lo, hi)) return null;
-        if (out.length > 1 && apart(out[out.length - 2], lo)) return null;
-        out
-          ..last = lo
-          ..add(hi);
-        continue;
+        return null;
       }
-      if (out.isNotEmpty && apart(out.last, made)) return null;
       out.add(made);
     }
     return out;
   }
+
+  /// Half how wide a crack there is between two stones of a tendril.
+  double get _seam => crack * 0.12;
 
   /// What lies round its foot: slabs for a pool, thicker for a wet one, and
   /// pebbles for drops.
@@ -801,7 +857,11 @@ extension StoneParts on StoneHeap {
       if (s.surface != 'smooth' && s.surface != 'spiny') 'surface': skin,
       if ((p['veins'] ?? 'none') != 'none') 'veins': 'rock has no veins',
       if (s.finish != 'solid') 'finish': 'rock is not clear',
-      if (s.inside != 'none') 'inside': 'rock is not clear',
+      if ((p['inside'] ?? 'none') != 'none') 'inside': 'rock is not clear',
+      // (How far gone that is, and a skull's jaw.)
+      for (final (id, start) in const [('digest', 'whole'), ('skullJaw', 'on')])
+        if ((p[id] ?? start) != start)
+          id: 'rock is not clear: nothing inside it shows',
       if (const {'smile', 'cat', 'frown'}.contains(s.mouth))
         'mouth': 'a break in rock has no lips to curve: it is a plain break',
       ...missing,

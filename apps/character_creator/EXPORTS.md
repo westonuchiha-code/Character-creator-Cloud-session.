@@ -4702,9 +4702,39 @@ is on it, in stone. Besides what bare rock cannot have, it can hold:
   only; the six small ones would be under its stones. Other shells have all
   of them.
 
+With crystals, geodes or fool's gold on it, whole stones of it (on its legs,
+claws and tail) are broken open and have them inside, rooted in the rock; its
+body is the same as without them.
+
 Read back by `packages/monster_kit/test/stone_scorpion_test.dart`;
 `stone_budget_test.dart` holds every shell plate with every element's part
 under 3,200 triangles.
+
+**A slime made out of stones** (`elementSkin` `rockMade`, on any of the ten
+shapes): its shape is a heap of chunks, each whole and rigid on a joint of its
+own, `stone1`, `stone2`... (children of `body`; `stone1` is the heart they lie
+round). Tendrils are rows of stones, and horns, spikes, leaves, droplets and
+the ledges over its eyes are stones too. Every clip turns and moves each
+`stone<n>` (rotation and translation tracks): play the clip and they shift on
+each other, slide, fall apart in `ko` and come back together. To let a game's
+own physics have them, take each where the clip has it and let go: every
+stone is a closed solid. `game.madeOf` is `stone`, `game.stones` how many its
+body has (without tendrils and what lies round its foot).
+
+- Crystals, geodes and fool's gold are in stones of it that are broken open;
+  `game.element.stones` lists each one's `kind`, the stone it is in (`on`:
+  `stone<n>`) and its size (`metres`).
+- `game.leftOut` names what was picked and is not on it, with why:
+  `surface` (but smooth and spiny), `veins`, `finish` (but solid), `inside`,
+  `digest` and `skullJaw` (rock cannot be seen into), `mouth` (a smile, cat
+  mouth or frown is a plain break in the rock), and, only where no stone has
+  room for it, `eyes`, `top`, `tendrils`, `base` or `elementParts`. Nothing
+  else picked is missing.
+
+Read back by `stone_slime_export_test.dart` (every option shows or is named
+there; every stone, clip and triangle on all ten shapes),
+`stone_breaks_test.dart` (eyes in sight, crystals rooted in their stones) and
+the `stone_slime_parts` tests (nothing goes through anything in any move).
 
 A game pack holds the effects its monsters' `effects` name.
 **Fire Cat** and **Burning Panther** share every joint of the cat's body and
@@ -4740,7 +4770,7 @@ play it anyway. Measured on the exported moves; read back by
 | Materials | the body, tendrils and bubbles are `monster_clear` (`alphaMode: BLEND`) unless the finish is solid; what floats inside, the eyes and the mouth are `monster`. `monster_clear`'s alpha is 0.45, 0.66 for the cloudy finish. With something part digested inside, `monster` is `alphaMode: MASK`: the eaten edge is in the picture's alpha |
 | Attach points | `mouth` (on `jaw`), `core` (on `inside`), `head_top` (on `crown`), `back` (on `sideB`), `lash` (what it lashes with: its first tendril's tip, on `tendril1c`; on `sideF`, its front, with no tendrils or only nubs) |
 | Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `bodySlam` (heavy: flattens quivering, leaps high and splats: `hit` at `core`), `lash` (quick: whips its first tendril through, or throws out a lump of its front: `hit` at `lash`), `splash` (blows up and bursts out flat, sticking everybody down: `cast` and `web` at `core`), `swellUp` (a power-up, three gulps bigger: `power` at `core`), `callBlobs` (draws its top up on a tall neck and waves it from side to side for help: `call` at `mouth`; these last five start and end on the first key of `battleIdle`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root, and a scale track for `thing*`, `fizz*`, `pulse*` (each vein swells to about 1.5 times and settles, one after another: a beat every 1.2 s or so, 0.8 s in battle moves, a whole number of beats a clip, so loops close) and, with the big mouth (`maw`), `jaw` (pressed flat with the jelly round it). A slime with a `maw` opens it wide in `threat`, and its `attack` is a bite: wide open, shut at the `hit`, then a swallow. A jelly cube (`shape` `block` or `squishy`) swings on after each move by itself, less each time, a small one faster (2.6 swings a second at 0.5 m, slower with the square root of its size); its `happy` is one hop, a squashed landing and the swings after it. Every key has the slime on the ground (or off it only while it hops) |
-| `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `swallowed` (what is in it: `thing` one of `oldSkull`, `helmet`, `breastplate`, `shield`, `relicSword`, `greave`; its `joint`; `digested` `whole`, `part` or `most`; one carrying a lot else shows fewer, and lists only those), `tendrils`, `maw` (`true`, only with the big mouth), `veinJoints` (the joints its veins beat on, only with raised veins), `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height). Its flesh, veins, mouth and wet pool are read back by `packages/monster_kit/test/slime_flesh_test.dart` |
+| `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `swallowed` (what is in it: `thing` one of `oldSkull`, `helmet`, `breastplate`, `shield`, `relicSword`, `greave`; its `joint`; `digested` `whole`, `part` or `most`; one carrying a lot else shows fewer, and lists only those), `tendrils`, `maw` (`true`, only with the big mouth), `veinJoints` (the joints its veins beat on, only with raised veins), `madeOf`, `stones` and `leftOut` (only on one made out of stones: above), `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height). Its flesh, veins, mouth and wet pool are read back by `packages/monster_kit/test/slime_flesh_test.dart` |
 
 **A scorpion / crab** (one kind: scorpions, crabs and mixes, every part
 fitting every other) differs from the spider where this says (the rest is

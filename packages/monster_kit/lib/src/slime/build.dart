@@ -18,7 +18,7 @@ import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
 import '../rock.dart';
-import '../rock_body.dart' show openedGeodes, paintStoneBody;
+import '../rock_body.dart' show paintStoneBody;
 import 'eye.dart';
 import 'maw.dart';
 import 'moves.dart';
@@ -456,14 +456,11 @@ MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
   final seats = heap.onStone(_elementSeats(s, rig));
   final lights = seats.isEmpty ? null : elementFlames(s.design, seats);
   final lit = lights?.pieces.fold(0, (n, p) => n + p.mesh.triangleCount) ?? 0;
-  final geodes = openedGeodes([
-    for (final c in heap.chunks) (c.joint, c.stone),
-  ]);
   var stones = const <RockSeat>[];
   if (heap.wanted.isNotEmpty) {
     final used = pieces.fold(lit, (n, p) => n + p.mesh.triangleCount);
     final made = rockPieces(
-      [...geodes, ...heap.seats],
+      heap.seats,
       (j) => heap.chunks.firstWhere((c) => c.joint == j).at,
       slimeBudget - used,
     );

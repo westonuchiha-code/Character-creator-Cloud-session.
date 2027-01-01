@@ -59,7 +59,36 @@ class RockSeat {
     this.follow,
     this.rim,
     this.deep = double.infinity,
+    this.rise = 1,
+    this.holds,
+    this.fan = 1,
+    this.clear,
   });
+
+  /// The same, what is in its break standing out [rise] as far, and leaning
+  /// out [fan] as much.
+  /// ([clear]: each thing in it only as far as that lets it.)
+  RockSeat standing(
+    double rise, [
+    double fan = 1,
+    bool Function(Vector3 at)? clear,
+  ]) => RockSeat(
+    kind,
+    joint,
+    size,
+    on,
+    seed: seed,
+    long: long,
+    small: small,
+    flat: flat,
+    follow: follow,
+    rim: rim,
+    deep: deep,
+    rise: rise,
+    holds: holds,
+    fan: fan,
+    clear: clear ?? this.clear,
+  );
 
   /// 'crystal', 'point' (one big crystal, a sting), 'geode', 'gold' or
   /// 'slab'.
@@ -85,10 +114,22 @@ class RockSeat {
   /// foot does; a geode, which is the skin broken open, gives with it.
   final Map<String, double> Function(Vector3 at)? follow;
 
-  /// A geode that is a stone of the body itself, broken open: the edge of
+  /// A stone of the body itself, broken open on what is in it: the edge of
   /// the break, and how far it is through the stone there.
   final List<Vector3>? rim;
   final double deep;
+
+  /// How much of their height what stands in a break may stand out of it.
+  final double rise;
+
+  /// How much the crystals in it lean apart: less of it where it is crowded.
+  final double fan;
+
+  /// Whether a place out of the break is free for what stands in it.
+  final bool Function(Vector3 at)? clear;
+
+  /// Whether a place is in that stone.
+  final bool Function(Vector3 at)? holds;
 }
 
 /// Where rock's pictures are, in texels of a page twice the monster's.
@@ -206,13 +247,17 @@ List<MonsterPiece> _pieces(
             ? _geode(of(solid), s, plain)
             : _opened(of(solid), s, s.rim!, plain);
       case 'gold':
-        _gold(of(solid), s, plain);
+        s.rim == null
+            ? _gold(of(solid), s, plain)
+            : _goldBreak(of(solid), s, s.rim!, plain);
       case 'slab':
         _slab(of(solid), s);
       case 'point':
         _point(of(solid), of(clear), s, plain);
       default:
-        _cluster(of(solid), of(clear), s, plain);
+        s.rim == null
+            ? _cluster(of(solid), of(clear), s, plain)
+            : _crystalBreak(of(solid), of(clear), s, s.rim!, plain);
     }
   }
   MonsterPiece piece(String kind, String id, Mesher m, {bool clear = false}) {
@@ -333,8 +378,9 @@ void _tooth(
   double long,
   double r,
   int seed,
-  TexRect tex,
-) {
+  TexRect tex, {
+  double sink = 0.2,
+}) {
   final d = dir.normalized();
   var a = Vector3(0, 0, 1) - d * d.z;
   if (a.length < 0.2) a = Vector3(1, 0, 0) - d * d.x;
@@ -345,7 +391,7 @@ void _tooth(
   final foot = [
     for (var j = 0; j < k; j++)
       at -
-          d * (long * 0.2) +
+          d * (long * sink) +
           a * (math.cos(turn + 2 * math.pi * j / k) * r) +
           b * (math.sin(turn + 2 * math.pi * j / k) * r),
   ];
@@ -567,9 +613,15 @@ void _opened(Mesher m, RockSeat s, List<Vector3> rim, int plain) {
   Vector3 at(int i, double f, double down, double rough) {
     final d = edge[i] - mid, l = d.length;
     final far = math.min(l, r * 1.6) * (1 - rough * _hash(i, 3, s.seed));
-    return mid +
-        d * (far * f / math.max(l, 1e-9)) -
-        n * (deep * (down + 0.5 * rough * (_hash(i, 5, s.seed) - 0.5)));
+    final under =
+        mid - n * (deep * (down + 0.5 * rough * (_hash(i, 5, s.seed) - 0.5)));
+    final out = d * (far * f / math.max(l, 1e-9));
+    // (Within the stone, where that narrows further in.)
+    var k = 1.0;
+    while (down > 0 && k > 0.2 && !_in(s, under + out * (k * 1.04))) {
+      k -= 0.08;
+    }
+    return under + out * k;
   }
 
   final rings = [
@@ -638,15 +690,357 @@ void _opened(Mesher m, RockSeat s, List<Vector3> rim, int plain) {
       0,
     );
     final out = (edge[e] - mid).normalized();
+    final dir = (outer ? n * (0.5 + 0.6 * big) - out : n - out * 0.3)
+        .normalized();
+    final long = r * (outer ? 0.16 + 0.2 * big : 0.26 + 0.24 * big);
+    final wide = r * (0.07 + 0.07 * big);
+    final a = dir.cross(n.cross(out)).normalized(), b = dir.cross(a);
+    // (A smaller one, where the stone is too thin for its foot.)
+    final (k2, _) = _footing(
+      s,
+      (k, _) => [
+        for (var j = 0; j < 8; j++)
+          foot -
+              dir * (long * 0.2 * k) +
+              // (Round all of it, however it is turned.)
+              (a * math.cos(j * math.pi / 4) + b * math.sin(j * math.pi / 4)) *
+                  (wide * 1.09 * k),
+      ],
+    );
+    // (None where there is no rock to stand in at all.)
+    if (k2 < 0.05) continue;
     _tooth(
       m,
       foot,
-      outer ? n * (0.5 + 0.6 * big) - out : n - out * 0.3,
-      r * (outer ? 0.16 + 0.2 * big : 0.26 + 0.24 * big),
-      r * (0.07 + 0.07 * big),
+      dir,
+      long * k2,
+      wide * k2,
       s.seed * 29 + i,
       outer ? RockTex.druse : RockTex.hollow,
     );
+  }
+}
+
+/// The hole eaten into a stone broken open along [rim], [deep] down: walls of
+/// the same rock, its floor in [floor]'s picture.
+void _pit(
+  Mesher m,
+  RockSeat s,
+  List<Vector3> rim,
+  double deep,
+  TexRect floor,
+  int plain,
+) {
+  final (_, _, n) = _frame(s);
+  final mid = s.on(0, 0, 0), r = s.size, k = rim.length;
+  final long = _along(s, rim).$3;
+  Vector3 at(int i, double f, double down) {
+    final d = rim[i] - mid, l = d.length;
+    final far = math.min(l, 1.7 * r * long) * (f - 0.12 * _hash(i, 3, s.seed));
+    final under = mid - n * down, out = d * (far / math.max(l, 1e-9));
+    // (Within the stone, where that narrows further in.)
+    var k = 1.0;
+    while (k > 0.2 && !_in(s, under + out * (k * 1.04))) {
+      k -= 0.08;
+    }
+    return under + out * k;
+  }
+
+  final rings = [
+    rim,
+    if (plain < 3) [for (var i = 0; i < k; i++) at(i, 0.98, deep * 0.12)],
+    [for (var i = 0; i < k; i++) at(i, 0.88, deep)],
+  ];
+  for (var q = 0; q + 1 < rings.length; q++) {
+    final a = rings[q], b = rings[q + 1];
+    for (var i = 0; i < k; i++) {
+      final j = (i + 1) % k;
+      // (Its grain as wide one way as the other, and darker down in it.)
+      final across = (a[j] - a[i]).length / (2.4 * r);
+      final down = ((a[i] + a[j]) - (b[i] + b[j])).length / (4.8 * r);
+      final wide = across.clamp(0.1, 0.9);
+      final u = (1 - wide) * _hash(i, s.seed, 101);
+      final v0 = q == 0 ? 0.34 : 0.28, v1 = math.max(0.05, v0 - down);
+      m.face(
+        [a[i], a[j], b[j], b[i]],
+        [
+          RockTex.rind.at(u, v0),
+          RockTex.rind.at(u + wide, v0),
+          RockTex.rind.at(u + wide, v1),
+          RockTex.rind.at(u, v1),
+        ],
+        // (All of it seen from over it.)
+        inside: (a[i] + b[j]) - (mid + n * (r * 2)),
+        sort: n * (r * 0.05),
+      );
+    }
+  }
+  m.face(
+    rings.last,
+    [
+      for (var i = 0; i < k; i++)
+        floor.at(
+          0.5 + 0.47 * math.cos(2 * math.pi * i / k),
+          0.5 + 0.47 * math.sin(2 * math.pi * i / k),
+        ),
+    ],
+    inside: mid - n * (deep + r),
+    sort: -n * (r * 0.2),
+  );
+}
+
+bool _in(RockSeat s, Vector3 p) => s.holds?.call(p) ?? true;
+
+/// How much of its size a thing of [s] keeps, and how much of how far out it
+/// stands, for its [foot] to be in the stone under the break, all of it: moved
+/// further in before it is smaller.
+(double, double) _footing(
+  RockSeat s,
+  List<Vector3> Function(double k, double out) foot,
+) {
+  final o = s.on(0, 0, 0), n = _frame(s).$3;
+  for (var k = 1.0; ; k *= 0.9) {
+    for (final out in const [1.0, 0.8, 0.6, 0.4]) {
+      if (k < 0.02 ||
+          foot(
+            k,
+            out,
+          ).every((p) => n.dot(p - o) <= -0.02 * s.size && _in(s, p))) {
+        return (k, out);
+      }
+    }
+  }
+}
+
+/// As much of [high] as what stands that high ([places] on it) has room for.
+double _free(
+  RockSeat s,
+  double high,
+  List<Vector3> Function(double high) places,
+) {
+  final clear = s.clear;
+  if (clear == null) return high;
+  for (final k in const [1.0, 0.8, 0.62, 0.48, 0.34, 0.2]) {
+    if (places(high * k).every(clear)) return high * k;
+  }
+  return 0;
+}
+
+/// How far down a break is eaten, for what stands in it.
+double _down(RockSeat s) => math.min(0.5 * s.size, 0.7 * s.deep);
+
+/// The two ways across a break along [rim], the first the way it is longest;
+/// and how much longer it is that way than it is wide.
+(Vector3, Vector3, double) _along(RockSeat s, List<Vector3> rim) {
+  final (x, y, n) = _frame(s);
+  final mid = s.on(0, 0, 0);
+  var far = rim.first - mid;
+  for (final p in rim) {
+    if ((p - mid).length2 > far.length2 * 1.0001) far = p - mid;
+  }
+  final back = rim.fold(0.0, (m, p) => math.max(m, -(p - mid).dot(far)));
+  final half = (far.length + back / far.length) / 2;
+  final long = (half / (1.45 * s.size)).clamp(1.0, 2.2);
+  if (long == 1) return (x, y, 1);
+  final a = (far - n * n.dot(far)).normalized();
+  return (a, n.cross(a), long);
+}
+
+/// Where the [i]th thing stands in a break [long] times as long (along [x]) as
+/// it is wide, for how far out that would be in a round one: [round].
+Vector3 _spot(int i, double long, Vector3 x, Vector3 y, Vector3 round) {
+  if (long < 1.35) return round;
+  const along = [0.12, -0.6, 0.62, -0.28, 0.9, -0.92, 0.38, -0.05, 0.75, -0.76];
+  final a = along[i % along.length] * (i < along.length ? 1 : 0.85);
+  return x * (a * long) + y * ((i.isEven ? 0.2 : -0.2) * (1 - a.abs() / 2));
+}
+
+/// Crystals standing up out of a stone broken open along [rim]: every foot
+/// down in the break, in the rock.
+void _crystalBreak(
+  Mesher solid,
+  Mesher clear,
+  RockSeat s,
+  List<Vector3> rim,
+  int plain,
+) {
+  final n = _frame(s).$3;
+  final (x, y, far) = _along(s, rim);
+  final r = s.size, deep = _down(s), grow = math.sqrt(far);
+  _pit(solid, s, rim, deep, RockTex.druse, plain);
+  for (var i = 0; i < 7 - plain; i++) {
+    final h = _hash(i, s.seed, 51);
+    final t = s.seed * 1.3 + i * 2.4 + h;
+    final off = (i == 0 ? 0.08 : 0.34 + 0.12 * h) * r * (0.6 + 0.4 * s.fan);
+    final lean = (i == 0 ? 0.06 : 0.08 + 0.2 * h) * s.fan;
+    final out = _spot(
+      i,
+      far,
+      x,
+      y,
+      (x * math.cos(t) + y * math.sin(t)) * (off / r),
+    );
+    final tall =
+        r *
+        (i == 0 ? 4.2 : 3.4 - 0.36 * i) *
+        (0.85 + 0.3 * _hash(i, 7, s.seed));
+    final full = r * grow * (i == 0 ? 0.52 : 0.42 - 0.025 * i);
+    final seed = s.seed * 17 + i,
+        dir = (n + out.normalized() * lean).normalized();
+    final low = s.on(0, 0, -deep);
+    final side = n.cross(dir).length < 1e-6 ? x : n.cross(dir).normalized();
+    final over = dir.cross(side);
+    final long =
+        deep +
+        _free(
+          s,
+          tall * s.rise,
+          (h) => [
+            for (final f in const [0.35, 0.7, 1.0])
+              for (final w
+                  in f == 1 ? [Vector3.zero()] : [side, -side, over, -over])
+                low +
+                    out * r +
+                    dir * (deep + math.max(h * f, 0.1 * r)) +
+                    w * (full * 1.1),
+          ],
+        );
+    final sink = math.min(0.05 * long, 0.25 * deep);
+    final a = dir.cross(n.cross(out)).normalized(), b = dir.cross(a);
+    final (k, o) = _footing(
+      s,
+      (k, o) => [
+        for (var j = 0; j < 12; j++)
+          low +
+              out * (r * o) -
+              dir * sink +
+              (a * math.cos(j * math.pi / 6) + b * math.sin(j * math.pi / 6)) *
+                  (full * 1.2 * k),
+      ],
+    );
+    final at = low + out * (r * o), wide = full * k;
+    _crystal(
+      clear,
+      at,
+      dir,
+      long,
+      wide,
+      seed,
+      sides: plain > 0 || i > 3 ? 5 : 6,
+      sink: sink / long,
+    );
+    // (Cloudy at its root: a milky core you see through its clear sides.)
+    if (plain < 2 && i < 4) {
+      _tooth(
+        solid,
+        at,
+        dir,
+        long * 0.6,
+        wide * 0.72,
+        seed,
+        RockTex.druse,
+        sink: sink / (long * 0.6),
+      );
+    }
+  }
+  final crust = const [9, 7, 4, 0][plain];
+  for (var i = 0; i < crust; i++) {
+    final t = i * 2 * math.pi / crust + _hash(i, s.seed, 55);
+    final out = x * (math.cos(t) * far) + y * math.sin(t);
+    final low = s.on(0, 0, -deep * 0.9), y2 = n.cross(out);
+    final (_, k) = _footing(
+      s,
+      (_, k) => [
+        for (final q in [out, -out, y2, -y2])
+          low + out * (r * 0.66 * k) + q * (r * 0.17) - n * (deep * 0.1),
+      ],
+    );
+    _tooth(
+      solid,
+      low + out * (r * 0.66 * k),
+      n - out * 0.25,
+      deep * (0.8 + 0.5 * _hash(i, s.seed, 59)),
+      r * 0.15,
+      s.seed * 23 + i,
+      RockTex.druse,
+      sink: 0.05,
+    );
+  }
+}
+
+/// Fool's gold in a stone broken open along [rim]: square-edged cubes, a few
+/// big and the rest smaller, set into each other, filling the break.
+void _goldBreak(Mesher m, RockSeat s, List<Vector3> rim, int plain) {
+  final n = _frame(s).$3;
+  final (x, y, stretch) = _along(s, rim);
+  final r = s.size, deep = _down(s), grow = math.sqrt(stretch);
+  _pit(m, s, rim, deep, RockTex.ore[2], plain);
+  final turn = 6.28 * _hash(1, s.seed, 103);
+  for (var i = 0; i < const [13, 10, 7, 5][plain]; i++) {
+    final h = _hash(i, s.seed, 81);
+    final t = turn + i * 2.4 + 0.5 * h;
+    final whole =
+        r *
+        grow *
+        (i == 0 ? 0.86 : (i < 3 ? 0.62 : 0.5 - 0.02 * i) * (0.8 + 0.4 * h));
+    final far = i == 0
+        ? 0.12 * r
+        : math.min((i < 5 ? 0.5 : 0.74) * r, 1.02 * r - 0.55 * whole);
+    // (Two ways round for all of them, as they grow through each other.)
+    final q =
+        Quaternion.axisAngle(n, turn + (i % 3 == 2 ? 0.7 : 0)) *
+        Quaternion.axisAngle(x, i % 3 == 2 ? 0.3 : 0.08);
+    final e = [
+      for (final v in [x, y, n]) q.rotated(v),
+    ];
+    final high =
+        r * (i == 0 ? 0.34 : 0.26 * (1 - far / r) + 0.14 * h) * grow * s.rise;
+    // (Less of it down in the stone, where that is thin.)
+    final top = math.max(high, math.min(high + 0.3 * r, whole - 0.55 * s.deep));
+    final out = _spot(
+      i,
+      stretch,
+      x,
+      y,
+      (x * math.cos(t) + y * math.sin(t)) * (far / r),
+    );
+    // (Its underside in the stone: less of a cube where that is thin.)
+    Vector3 middle(double k, double o) =>
+        s.on(0, 0, top * k - whole * k / 2) + out * (r * o);
+    final (k, o) = _footing(
+      s,
+      (k, o) => [
+        for (var c = 0; c < 4; c++)
+          middle(k, o) +
+              (e[0] * (c.isOdd ? 1.0 : -1.0) +
+                      e[1] * (c > 1 ? 1.0 : -1.0) -
+                      e[2]) *
+                  (whole * k / 2),
+      ],
+    );
+    final at = middle(k, o), side = whole * k;
+    for (var f = 0; f < 6; f++) {
+      final a = f ~/ 2, way = e[a] * (f.isEven ? 1.0 : -1.0);
+      // (What faces into the stone is never seen.)
+      if (way.dot(n) < -0.5) continue;
+      final b = e[(a + 1) % 3] * (side / 2), c = e[(a + 2) % 3] * (side / 2);
+      final mid = at + way * (side / 2);
+      // (Its top light, its sides each a shade of their own.)
+      final tex = RockTex.ore[a == 2 ? 0 : a + 1];
+      final w = (side / (r * 0.86)).clamp(0.3, 1.0);
+      final u = (1 - w) * _hash(f, i, 93);
+      m.face(
+        [mid - b - c, mid + b - c, mid + b + c, mid - b + c],
+        [
+          tex.at(u + 0.02, u + 0.02),
+          tex.at(u + w * 0.98, u + 0.02),
+          tex.at(u + w * 0.98, u + w * 0.98),
+          tex.at(u + 0.02, u + w * 0.98),
+        ],
+        inside: at,
+        sort: n * side,
+      );
+    }
   }
 }
 

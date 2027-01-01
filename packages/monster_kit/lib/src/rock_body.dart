@@ -26,7 +26,7 @@ abstract final class StoneTex {
 
 /// A flat cut: what is past [d] along [n] is gone. [inner]: it lies against
 /// another stone. [open]: it breaks a geode open, and what is in that is
-/// drawn there ([openedGeodes]).
+/// drawn there ([openedStones]).
 class Cut {
   Cut(
     this.n,
@@ -757,6 +757,14 @@ Stone? brokenOpen(
 (List<Vector3>, Cut)? openFace(Stone s) =>
     s.faces.where((f) => f.$2.open).firstOrNull;
 
+double _area(List<Vector3> f) {
+  var a = Vector3.zero();
+  for (var i = 1; i + 1 < f.length; i++) {
+    a += (f[i] - f[0]).cross(f[i + 1] - f[0]);
+  }
+  return a.length / 2;
+}
+
 /// How far the edge of [f] is from its middle, at its nearest.
 double roomIn(List<Vector3> f, Vector3 n) {
   final mid = f.reduce((a, b) => a + b) / f.length.toDouble();
@@ -769,9 +777,14 @@ double roomIn(List<Vector3> f, Vector3 n) {
   return near;
 }
 
-/// The geodes in [stones] that are broken open (each with its joint), for
-/// [rockPieces] to fill.
-List<RockSeat> openedGeodes(List<(String, Stone)> stones) => [
+/// Those of [stones] that are broken open (each with its joint), for
+/// [rockPieces] to fill: geodes, or stones with crystals or cubes ([kind]) in
+/// the break, [fit] as they have room there.
+List<RockSeat> openedStones(
+  List<(String, Stone)> stones,
+  String kind, {
+  RockSeat Function(RockSeat seat)? fit,
+}) => [
   for (final (i, (joint, s)) in stones.indexed)
     if (openFace(s) case (final f, final c)?)
       () {
@@ -783,17 +796,70 @@ List<RockSeat> openedGeodes(List<(String, Stone)> stones) => [
           if (v < 1e-6) return m;
           return math.min(m, (g.$2.d - g.$2.n.dot(mid)) / v);
         });
-        return RockSeat(
-          'geode',
+        final seat = RockSeat(
+          kind,
           joint,
           roomIn(f, c.n),
           (a, b, lift) => mid + x * a + y * b + c.n * lift,
           seed: i,
           rim: f,
           deep: math.min(deep, c.deep),
+          holds: s.holds,
         );
+        return fit?.call(seat) ?? seat;
       }(),
 ];
+
+/// Ways all round: six sides and eight corners.
+final allRound = [
+  for (var k = 0; k < 27; k++)
+    if (Vector3(k % 3 - 1, k ~/ 3 % 3 - 1, k ~/ 9 - 1) case final v
+        when v.length2 == 1 || v.length2 == 3)
+      v.normalized(),
+];
+
+/// What of a monster's own stones is broken open on what is in it.
+const inBreaks = {'geode', 'crystal', 'gold'};
+
+/// How far what is in a break may stand out of it, and lean apart ([RockSeat.
+/// standing]): the best first.
+const standings = [
+  (1.0, 1.0), (0.8, 1.0), (1.0, 0.4), (0.8, 0.4), (0.62, 1.0), (1.0, 0.0), //
+  (0.8, 0.0), (0.62, 0.4), (0.62, 0.0), (0.48, 1.0), (0.48, 0.0),
+  (0.36, 1.0), (0.36, 0.0), (0.25, 0.4), (0.12, 0.4), (0.0, 0.4),
+];
+
+/// All of what stands in and out of the break [seat] is, as one stone, or null
+/// where nothing comes out of it.
+Stone? standsOut(RockSeat seat) {
+  final o = seat.on(0, 0, 0), n = (seat.on(0, 0, 1) - o).normalized();
+  final x = (seat.on(1, 0, 0) - o).normalized(), y = n.cross(x);
+  // (Close round it: eight sides, and its top sloped off all round.)
+  final ways = [
+    n,
+    for (final up in const [0.0, 0.3, 0.9])
+      for (var k = 0; k < 8; k++)
+        (x * math.cos((k + up) * math.pi / 4) +
+                y * math.sin((k + up) * math.pi / 4) +
+                n * up)
+            .normalized(),
+  ];
+  final pts = <Vector3>[
+    for (final p in rockPieces([seat], (_) => Vector3.zero(), 3000).pieces)
+      for (var i = 0; i < p.mesh.positions.length; i += 3)
+        Vector3(
+          p.mesh.positions[i],
+          p.mesh.positions[i + 1],
+          p.mesh.positions[i + 2],
+        ),
+  ];
+  pts.removeWhere((p) => n.dot(p - o) < -0.3 * seat.size);
+  if (pts.every((p) => n.dot(p - o) < 0.02 * seat.size)) return null;
+  return cutStone(o, seat.size * 20, [
+    ...hullOf(pts, ways),
+    Cut(-n, -n.dot(o) - 0.01 * seat.size),
+  ]);
+}
 
 /// [seat] on the faces of [stones] instead of the smooth skin it was
 /// measured on, a little down in them.
@@ -850,9 +916,13 @@ List<(int, Stone)> openToView(
   List<(String, Stone)> all,
   Map<String, Matrix4> world,
   double r,
-  double Function(String joint, Stone whole, Vector3 n) keep,
-) {
-  const most = 8, enough = 3;
+  double Function(String joint, Stone whole, Vector3 n) keep, {
+  bool upward = false,
+  int most = 8,
+  bool slim = false,
+  double ahead = 0,
+}) {
+  const enough = 3;
   final stand = [for (final (j, q) in all) q.moved(world[j]!)];
   final balls = [
     for (final q in stand)
@@ -865,8 +935,9 @@ List<(int, Stone)> openToView(
 
   /// How much of a break [f] facing [n] in stone [i] shows along [way].
   double shows(int i, List<Vector3> f, Vector3 n, Vector3 way) {
-    final facing = n.dot(way);
-    if (facing < 0.35) return 0;
+    // (What stands out of one that opens upward shows from every side.)
+    final facing = upward ? 0.75 + 0.25 * n.dot(way) : n.dot(way);
+    if (facing < (upward ? 0.6 : 0.35)) return 0;
     final mid = f.reduce((a, b) => a + b) / f.length.toDouble();
     final at = [
       mid,
@@ -877,7 +948,7 @@ List<(int, Stone)> openToView(
     ];
     var open = 0;
     for (final p in at) {
-      final from = p + n * (0.02 * r);
+      final from = p + n * ((upward ? 1.2 : 0.02) * r);
       var free = true;
       for (final (k, (m, reach)) in balls.indexed) {
         if (k == i) continue;
@@ -911,14 +982,19 @@ List<(int, Stone)> openToView(
         continue;
       }
       // (Square to that side, or tipped to where it is looked at from.)
-      for (final to in [null, ..._seenFrom]) {
+      // ([upward]: or to the sky, a corner off its top.)
+      for (final to in [
+        null,
+        ..._seenFrom,
+        if (upward) ...[Vector3(0, 1, 0), Vector3(0, 1, 0.5)..normalize()],
+      ]) {
         final n = to == null ? flat : (flat + to * 0.7).normalized();
-        if (to != null && flat.dot(to) < 0.3) continue;
+        if (to != null && flat.dot(to) < (upward ? -0.1 : 0.3)) continue;
         final own = back.transformed(n);
         // (As big as there is room for.)
         Stone? made;
         var size = r;
-        for (final k in const [1.0, 0.75, 0.55, 0.42]) {
+        for (final k in [1.0, 0.75, 0.55, 0.42, if (slim) 0.32]) {
           made = brokenOpen(
             whole,
             own,
@@ -946,7 +1022,8 @@ List<(int, Stone)> openToView(
         final far = 2 * wide;
         final floor = [
           m,
-          for (final f in const [0.4, 0.75])
+          // ([slim]: a stone over its edge alone is no harm.)
+          for (final f in slim ? const [0.25, 0.45] : const [0.4, 0.75])
             for (final p in there) m + (p - m) * f,
         ];
         for (final (k, (c, reach)) in balls.indexed) {
@@ -965,7 +1042,7 @@ List<(int, Stone)> openToView(
             final q = p - m, out = n.dot(q);
             if (out > -wide &&
                 out < 0.15 * wide &&
-                (q - n * out).length < 0.75 * wide) {
+                (q - n * out).length < (slim ? 0.5 : 0.75) * wide) {
               deep = math.min(deep, -out);
             }
           }
@@ -982,7 +1059,19 @@ List<(int, Stone)> openToView(
             deep: deep,
           )!;
         }
-        tries.add((i, made, seen, math.min(wide, r * 1.1) / r));
+        // ([slim]: by all there is of it, as along a leg it is long.)
+        final big = slim ? math.sqrt(_area(rim) / math.pi) : wide;
+        // ([ahead]: with room to stand out that far, if there is such a one.)
+        var free = 1.0;
+        for (var t = 1; t <= 6 && free == 1 && ahead > 0; t++) {
+          final up = n * (ahead * t / 6);
+          if ([m, for (final p in there) m + (p - m) * 0.4].any(
+            (p) => stand.indexed.any((o) => o.$1 != i && o.$2.holds(p + up)),
+          )) {
+            free = 0.3 + 0.7 * (t - 1) / 6;
+          }
+        }
+        tries.add((i, made, seen, math.min(big, r * 1.1) / r * free));
       }
     }
   }

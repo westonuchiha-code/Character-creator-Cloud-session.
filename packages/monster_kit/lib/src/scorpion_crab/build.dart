@@ -18,7 +18,14 @@ import '../mesher.dart';
 import '../model.dart';
 import '../rock.dart';
 import '../rock_body.dart'
-    show openedGeodes, paintStoneBody, seatOnStone, Stone;
+    show
+        eyeLane,
+        eyeRoom,
+        inBreaks,
+        openedStones,
+        paintStoneBody,
+        seatOnStone,
+        Stone;
 import '../spider/spec.dart' show Lofted;
 import 'moves.dart';
 import 'paint.dart';
@@ -1291,7 +1298,10 @@ MonsterModel _build(
     final grows = const {'crystals', 'barnacles', 'coral'}.contains(s.plates);
     final wanted = _rockSeats(s, rig, body);
     final studded = wanted.any((r) => r.kind != 'slab');
-    final geodes = wanted.any((r) => r.kind == 'geode');
+    // (What its own stones are broken open on; and a sting of crystal.)
+    final inside = wanted.where((r) => inBreaks.contains(r.kind)).firstOrNull;
+    final geodes = inside != null;
+    final point = wanted.any((r) => r.kind == 'point') ? 90 : 0;
     // (What its element's weed and lights take, and one growth a plate.)
     final lit = seats.isEmpty
         ? 0
@@ -1302,6 +1312,7 @@ MonsterModel _build(
             weedTexels: scorpionCrabPageTexels,
           ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
     final least = grows ? 50 * (1 + (s.backPlates.length + 1) ~/ 2) : 0;
+    final looks = <StoneEye>[];
     final (stone, each) = stoneParts(
       s,
       rig,
@@ -1310,7 +1321,7 @@ MonsterModel _build(
           kept.fold(
             math.min(
               geodes
-                  ? (grows ? 2780 : 3170)
+                  ? (grows ? 2780 : 3190)
                   : studded
                   ? 2250
                   : more
@@ -1318,24 +1329,61 @@ MonsterModel _build(
                   : grows
                   ? 2900
                   : 3190,
-              3190 - lit - least,
+              3190 - lit - least - point,
             ),
             (n, p) => n - p.mesh.triangleCount,
           ),
       limit: stoneMost != null || studded && !geodes
           ? null
-          : kept.fold(3190 - lit - least, (n, p) => n! - p.mesh.triangleCount),
+          : kept.fold(
+              3190 - lit - least - point,
+              (n, p) => n! - p.mesh.triangleCount,
+            ),
       seen: cut,
       without: (n) => without = n,
+      eyes: looks,
       geodes: [
         for (final r in wanted)
-          if (r.kind == 'geode') r,
+          if (inBreaks.contains(r.kind)) r,
       ],
     );
-    // (And what its geodes take at the least.)
+    // (As far out as is clear of its other stones in every move, and of what
+    // its eyes are seen by as it stands idle.)
+    final stance = inside == null || inside.kind == 'geode'
+        ? const <String, Matrix4>{}
+        : stoneStance(rig);
+    final sight = [
+      if (stance.isNotEmpty)
+        for (final (j, at, n, r) in looks)
+          for (final p in [...eyeRoom(at, n, r), ...eyeLane(at, n, r)])
+            stance[j]!.transformed3(p),
+    ];
+    final opened = inside == null
+        ? const <RockSeat>[]
+        : openedStones(
+            each,
+            inside.kind,
+            fit: (seat) {
+              if (seat.kind == 'geode') return seat;
+              final to = stance[seat.joint]!, near = 0.45 * seat.size;
+              final free = freeInMoves(
+                rig,
+                each,
+                seat.seed,
+                looks,
+                seat.on(0, 0, 0),
+                8 * seat.size,
+              );
+              return seat.standing(1, 1, (at) {
+                final p = to.transformed3(at);
+                return sight.every((q) => (q - p).length > near) && free(at);
+              });
+            },
+          );
+    // (And what is in those takes at the least.)
     final hollow = grows && geodes
         ? rockPieces(
-            openedGeodes(each),
+            opened,
             (j) => rig.bind[j]!,
             0,
           ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount)
@@ -1401,9 +1449,9 @@ MonsterModel _build(
           for (final r in wanted)
             if (r.kind == 'point' && r.joint.startsWith('tail'))
               r
-            else if (r.kind != 'slab' && r.kind != 'geode')
+            else if (r.kind != 'slab' && !inBreaks.contains(r.kind))
               seatOnStone(r, of(r.joint)),
-          ...openedGeodes(each),
+          ...opened,
         ],
         (j) => rig.bind[j]!,
         3190 - used,

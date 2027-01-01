@@ -55,8 +55,10 @@ class StonesOf {
   late final int opened = fitted.$2.where((s) => openFace(s.$2) != null).length;
 }
 
-/// What fills a geode, in triangles.
-const _geodeFill = 90;
+/// What fills a stone that is broken open, in triangles; and how many of them
+/// there are to be at the least.
+const _breaks = 3;
+int _fill(String kind) => kind == 'geode' ? 60 : 78;
 
 /// The same, and every stone of it with the joint that carries it (where it
 /// is with no joint turned, in the world). [limit]: what it may never go over,
@@ -72,11 +74,13 @@ const _geodeFill = 90;
   void Function(int)? without,
 }) {
   final known = seen ?? {};
-  StonesOf cut(int plain) => known[plain] ??= _stones(s, rig, plain, geodes);
+  StonesOf cut(int plain, [int breaks = 8]) =>
+      known[plain * 10 + breaks] ??= _stones(s, rig, plain, geodes, breaks);
   // (Fitting them to each other takes time and never leaves fewer, and a
   // plainer cut has no more: halved down to the first that may do.)
   var first = 2;
-  final rough = geodes.isEmpty ? most : most - 3 * _geodeFill;
+  final fill = geodes.isEmpty ? 0 : _fill(geodes.first.kind);
+  final rough = geodes.isEmpty ? most : most - _breaks * fill;
   if (cut(2).rough > rough) {
     var last = 10;
     first = 3;
@@ -92,7 +96,14 @@ const _geodeFill = 90;
   // (Every stone is cut plainer before any is left off it: from the seventh on
   // some are, so there what it may not go over is all that counts.)
   for (var plain = first; ; plain++) {
-    final c = cut(plain), all = c.triangles + _geodeFill * c.opened;
+    var c = cut(plain), all = c.triangles + fill * c.opened;
+    // (Its body is as it would be with none broken open: fewer of them, not
+    // plainer stones, where there is no room for all.)
+    for (var n = c.opened - 1; all > most && n >= _breaks; n--) {
+      n = math.min(n, c.opened - (all - most) ~/ fill).clamp(_breaks, n);
+      c = cut(plain, n);
+      all = c.triangles + fill * c.opened;
+    }
     if (plain == 10 || all <= most || plain > 5 && all <= (limit ?? most)) {
       eyes?.addAll(c.eyes);
       without?.call(c.without);
@@ -143,6 +154,50 @@ Map<String, List<Matrix4>> _carriedIn(ScorpionCrabRig rig) =>
               }(),
           ],
     };
+
+/// Whether places on stone [i] of [all] are free in every move, those no more
+/// than [far] from [at]: in none of its other stones, nor in an eye.
+bool Function(Vector3) freeInMoves(
+  ScorpionCrabRig rig,
+  List<(String, Stone)> all,
+  int i,
+  List<StoneEye> eyes,
+  Vector3 at,
+  double far,
+) {
+  final own = _carriedIn(rig)[all[i].$1];
+  final still = [Matrix4.identity()];
+  final turned = <String, List<Matrix4>>{};
+  // (How each joint stands to this one, moment by moment.)
+  List<Matrix4> seenFrom(String j) => turned[j] ??= () {
+    final to = _carriedIn(rig)[j];
+    if (j == all[i].$1 || to == null && own == null) return still;
+    return [
+      for (var k = 0; k < (own ?? to)!.length; k++)
+        (to == null ? Matrix4.identity() : to[k]) *
+                (own == null ? Matrix4.identity() : Matrix4.inverted(own[k]))
+            as Matrix4,
+    ];
+  }();
+  final near = <(Matrix4, bool Function(Vector3))>[];
+  void add(String j, Vector3 mid, double reach, bool Function(Vector3) holds) {
+    for (final m in seenFrom(j)) {
+      if ((m.transformed3(at) - mid).length < reach + far) near.add((m, holds));
+    }
+  }
+
+  for (final (k, (j, q)) in all.indexed) {
+    if (k == i) continue;
+    final c = q.corners.toList();
+    final mid = c.reduce((a, b) => a + b) / c.length.toDouble();
+    final reach = c.fold(0.0, (d, p) => math.max(d, (p - mid).length));
+    add(j, mid, reach, (p) => (p - mid).length < reach && q.holds(p));
+  }
+  for (final (j, p, _, r) in eyes) {
+    add(j, p, r * 1.3, (q) => (q - p).length < r * 1.3);
+  }
+  return (p) => near.every((e) => !e.$2(e.$1.transformed3(p)));
+}
 
 /// What the stones that move against its body come over in any move.
 class _Swept {
@@ -219,7 +274,7 @@ Map<String, String> stoneLeavesOut(ScorpionCrabSpec s) => {
 
 /// Where each joint is as it stands idle, and how it is turned there, for a
 /// place given where it is with no joint turned.
-Map<String, Matrix4> _standing(ScorpionCrabRig rig) {
+Map<String, Matrix4> stoneStance(ScorpionCrabRig rig) {
   final idle = scorpionCrabMoves.firstWhere((m) => m.id == 'idle');
   final (root, turns) = rig.local(idle.pose(rig, 0));
   final world = <String, Matrix4>{};
@@ -297,6 +352,7 @@ StonesOf _stones(
   ScorpionCrabRig rig,
   int plain,
   List<RockSeat> geodes,
+  int breaks,
 ) {
   final u = s.u, body = rig.bodyRest;
   final cut = Rubble(
@@ -1448,7 +1504,7 @@ StonesOf _stones(
   if (geodes.isNotEmpty) {
     final gone = <int>{};
     final r = geodes.first.size;
-    final world = _standing(rig);
+    final world = stoneStance(rig);
     for (final (i, made) in openToView(
       all,
       world,
@@ -1458,6 +1514,9 @@ StonesOf _stones(
         for (final (on, p, _, r) in eyes)
           if (on == j && whole.out(p) < r) n.dot(p) + r,
       ].fold(double.negativeInfinity, math.max),
+      most: breaks,
+      slim: true,
+      ahead: geodes.first.kind == 'crystal' ? 1.4 * r : 0,
     )) {
       final (joint, whole) = all[i];
       final open = openFace(made)!.$2;
