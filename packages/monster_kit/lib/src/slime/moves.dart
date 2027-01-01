@@ -306,7 +306,10 @@ SlimePose _threat(SlimeRig rig, double t, double length) {
     tilt: 0.1 * math.sin(w),
     wobble: 0.03,
     wobblePhase: w * 2,
-    jaw: 0.6 + 0.15 * math.sin(w * 2),
+    // (A maw gapes all the way, and draws nearly shut to gape again.)
+    jaw: rig.spec.maw
+        ? 0.15 + 1.05 * math.pow(0.5 - 0.5 * math.cos(w), 0.7)
+        : 0.6 + 0.15 * math.sin(w * 2),
     lookPitch: -0.15,
     tendrilLift: 0.7,
     tendrilSway: 0.2 * math.sin(w),
@@ -323,17 +326,29 @@ SlimePose _attack(SlimeRig rig, double t, double length) {
   final back = _bump(k, 0, 0.25, 0.4);
   final hit = _bump(k, 0.3, 0.45, 0.8);
   final (wob, ph) = _settle(k, 0.45, 0.08, length);
+  // (A maw swallows what it is thrown over: a gulp going down.)
+  final gulp = rig.spec.maw ? _bump(k, 0.66, 0.76, 0.92) : 0.0;
   return SlimePose(
-    squash: -0.2 * back + 0.35 * hit,
-    pitch: -0.2 * back + 0.45 * hit,
+    squash: -0.2 * back + 0.35 * hit - 0.13 * gulp,
+    pitch: -0.2 * back + 0.45 * hit - 0.08 * gulp,
     nod: 0.25 * hit,
     reach: 0.4 * hit,
+    swell: 0.05 * gulp,
     wobble: wob,
     wobblePhase: ph,
-    jaw: 0.3 * back + 0.9 * hit,
+    jaw: rig.spec.maw ? _bite(k) : 0.3 * back + 0.9 * hit,
     tendrilLift: 0.5 * back,
     tendrilReach: 0.9 * hit,
   );
+}
+
+/// A maw's bite through its lunge: wide open as it comes down, its teeth
+/// snapping shut on the blow, one chew, then shut.
+double _bite(double k) {
+  if (k < 0.36) return 1.2 * _ramp(k, 0.06, 0.33);
+  if (k < 0.435) return 1.2 * (1 - math.pow((k - 0.36) / 0.075, 2));
+  if (k < 0.47) return 0;
+  return 0.45 * _bump(k, 0.47, 0.55, 0.62);
 }
 
 /// Spitting: swells up tall, then spits from the mouth.

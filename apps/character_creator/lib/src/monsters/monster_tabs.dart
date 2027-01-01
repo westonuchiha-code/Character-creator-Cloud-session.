@@ -1142,6 +1142,24 @@ MonsterCategory _element(IconData icon) => MonsterCategory(
   const ['element'],
 );
 
+/// Whether a slime has nothing in the colour [id]: fat shows in flesh, gums
+/// in a big mouth, veins on raised ones, flesh and a bloodshot eye.
+bool _fleshColourOff(MonsterCtx c, String id) {
+  final parts = c.d.parts;
+  final skin = parts['surface'];
+  final flesh = skin == 'meat' || skin == 'brain' || skin == 'raw';
+  return switch (id) {
+    'fat' => !flesh,
+    'gum' => parts['mouth'] != 'maw',
+    'vein' =>
+      parts['veins'] != 'raised' &&
+          parts['eyes'] != 'bloodshot' &&
+          skin != 'brain' &&
+          skin != 'raw',
+    _ => false,
+  };
+}
+
 /// The Monster Creator's categories for a slime.
 final List<MonsterCategory> slimeCategories = [
   MonsterCategory(
@@ -1161,7 +1179,11 @@ final List<MonsterCategory> slimeCategories = [
       MonsterPage(
         'Finish',
         'full',
-        (c) => [?_slot(c, 'finish', 'full'), ?_slot(c, 'base', 'side')],
+        (c) => [
+          ?_slot(c, 'finish', 'full'),
+          ?_slot(c, 'base', 'side'),
+          ?_slot(c, 'veins', 'full'),
+        ],
       ),
       MonsterPage(
         'Sizes',
@@ -1195,6 +1217,7 @@ final List<MonsterCategory> slimeCategories = [
           if (!const {
             'none',
             'cyclops',
+            'bloodshot',
             'many',
             'stalks',
           }.contains(c.d.parts['eyes']))
@@ -1253,7 +1276,8 @@ final List<MonsterCategory> slimeCategories = [
         (c) => [
           for (final ch in c.type.channels)
             // (An element's colours are on its own page.)
-            if (!_elementColour(c, ch.id)) _channel(c, ch),
+            if (!_elementColour(c, ch.id) && !_fleshColourOff(c, ch.id))
+              _channel(c, ch),
         ],
       ),
     ],
