@@ -17,7 +17,7 @@
   },
   "hair": "low_hair_shaved",
   "top": "low_tee_ball",
-  "bottom": "low_cargos_tied",
+  "bottom": "low_trousers_camo",
   "shoes": "low_shoe_runner",
   "accessories": {
     "wrists": "low_wrist_watch_beads",
@@ -29,14 +29,15 @@
     "top": 4290269228,
     "accent": 4290269228,
     "trim": 4290269228,
-    "bottom": 4283061816,
-    "bottomMetal": 4291348940,
+    "bottom": 4287269466,
+    "bottomMetal": 4282002980,
     "wristMetal": 4280953392,
     "wrist": 4279900704,
     "wrist2": 4280953392,
     "shoe": 4293452522,
     "shoePanel": 4290816208,
-    "shoeHeel": 4290269228
+    "shoeHeel": 4290269228,
+    "bottomTrim": 4283061816
   },
   "outfit": "hoodie",
   "face": {

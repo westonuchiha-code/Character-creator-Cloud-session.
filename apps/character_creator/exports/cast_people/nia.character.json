@@ -15,8 +15,8 @@
     "hips": 0.15
   },
   "hair": "low_hair_box_braids",
-  "top": "low_jacket_varsity",
-  "bottom": "low_cargos_tied",
+  "top": "low_track_camo",
+  "bottom": "low_joggers_camo_piped",
   "shoes": "low_shoe_basket",
   "accessories": {
     "neck": "low_neck_dog_tags",
@@ -26,18 +26,19 @@
   "colors": {
     "hair": 4279899672,
     "hairLight": 4293435440,
-    "top": 4293417530,
-    "accent": 4282002026,
-    "trim": 4282002026,
-    "under": 4294240984,
+    "top": 4291313696,
+    "accent": 4280029248,
+    "trim": 4286585912,
+    "under": 4293963872,
     "bottom": 4293417530,
-    "bottomMetal": 4293310272,
+    "bottomMetal": 4293963872,
     "shoe": 4294242536,
     "shoePanel": 4282002026,
     "shoeHeel": 4293417530,
     "lace": 4294242536,
     "necklace": 4293310272,
-    "pendant": 4293310272
+    "pendant": 4293310272,
+    "bottomTrim": 4282002026
   },
   "outfit": "cropTank",
   "face": {

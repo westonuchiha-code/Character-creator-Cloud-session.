@@ -12,11 +12,11 @@
     "build": 0.96
   },
   "hair": "low_hair_victory_rolls",
-  "top": "low_knit_shoulders",
+  "top": "low_knit_arch",
   "bottom": "low_flares_eyelet",
   "shoes": "low_shoe_pump",
   "accessories": {
-    "neck": "low_neck_choker_drop",
+    "neck": "none",
     "wrists": "none",
     "waist": "none"
   },
@@ -25,10 +25,9 @@
     "top": 4293977812,
     "bottom": 4287275208,
     "bottomMetal": 4293449888,
-    "necklace": 4293977812,
-    "pendant": 4292388928,
     "shoe": 4287275208,
-    "sole": 4284107322
+    "sole": 4284107322,
+    "accent": 4285151834
   },
   "outfit": "cropTank",
   "face": {

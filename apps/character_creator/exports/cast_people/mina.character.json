@@ -13,7 +13,7 @@
   },
   "hair": "low_hair_short_fringe_waves",
   "top": "low_blouse_ribbon",
-  "bottom": "low_skirt_pleat_wide",
+  "bottom": "low_skirt_pinstripe",
   "socks": "low_sock_crew",
   "shoes": "low_shoe_maryjane",
   "accessories": {
@@ -29,7 +29,8 @@
     "sock": 4294504676,
     "shoe": 4284097584,
     "sole": 4280947736,
-    "accent": 4282014282
+    "accent": 4282014282,
+    "bottomTrim": 4293965984
   },
   "outfit": "cropTank",
   "face": {

@@ -12,7 +12,7 @@
     "build": 0.94
   },
   "hair": "low_hair_solid_buzz",
-  "top": "low_jacket_suit",
+  "top": "low_jacket_suit_bare",
   "bottom": "low_trousers_pleated",
   "shoes": "low_shoe_moccasin",
   "accessories": {
@@ -24,10 +24,9 @@
   "colors": {
     "hair": 4279636239,
     "top": 4280964804,
-    "accent": 4280964804,
     "trim": 4293970016,
-    "outer": 4293970016,
-    "under": 4293439546,
+    "outer": 4293439546,
+    "under": 4279904858,
     "bottom": 4280964804,
     "bottomMetal": 4293970016,
     "frame": 4294243052,

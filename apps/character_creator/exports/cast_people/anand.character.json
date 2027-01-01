@@ -16,7 +16,7 @@
   },
   "stubble": 0.3,
   "hair": "low_hair_shaved",
-  "top": "low_long_bands",
+  "top": "low_shirt_kurta",
   "bottom": "low_jeans_bootcut",
   "shoes": "low_shoe_loafer",
   "accessories": {
@@ -26,10 +26,9 @@
   },
   "colors": {
     "hair": 4279702031,
-    "top": 4293977296,
-    "accent": 4283079306,
-    "trim": 4292897370,
-    "under": 4285160104,
+    "top": 4283079306,
+    "accent": 4293967968,
+    "under": 4293977296,
     "bottom": 4281287266,
     "shoe": 4286200868,
     "shoePanel": 4283311124

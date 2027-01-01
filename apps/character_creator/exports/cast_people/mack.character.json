@@ -18,12 +18,12 @@
   "stubble": 0.7,
   "hair": "low_hair_solid_buzz",
   "head": "low_hat_newsboy",
-  "top": "low_tee_scoop",
+  "top": "low_shirt_rolled",
   "bottom": "low_trousers_pleated",
   "shoes": "low_boot_harness",
   "accessories": {
     "neck": "low_neck_cross",
-    "waist": "low_belt_square_buckle",
+    "waist": "low_waist_braces",
     "wrists": "low_wrist_watch_beads"
   },
   "colors": {
@@ -32,7 +32,7 @@
     "top": 4294109910,
     "bottom": 4281616476,
     "bottomMetal": 4291340392,
-    "belt": 4287247396,
+    "belt": 4289215016,
     "beltMetal": 4292395120,
     "necklace": 4292395120,
     "pendant": 4292395120,
@@ -40,7 +40,10 @@
     "wrist": 4293451984,
     "wrist2": 4287247396,
     "shoe": 4284100640,
-    "shoePanel": 4281998868
+    "shoePanel": 4281998868,
+    "accent": 4293187772,
+    "under": 4287247396,
+    "belt2": 4281998868
   },
   "outfit": "hoodie",
   "face": {

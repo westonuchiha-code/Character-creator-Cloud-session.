@@ -5,22 +5,22 @@
   "name": "Greta",
   "body": "female",
   "hair": "low_hair_rolled_twist",
-  "top": "low_jacket_houndstooth",
+  "top": "low_vest_argyle_hearts",
   "bottom": "low_shorts_gym",
   "socks": "low_sock_side_stripe",
   "shoes": "low_shoe_strappy",
   "accessories": {
     "ears": "low_ear_chunky_hoops",
-    "neck": "none",
+    "neck": "low_neck_tie_striped",
     "wrists": "none",
     "waist": "none"
   },
   "colors": {
     "hair": 4287259204,
-    "top": 4291350672,
-    "accent": 4284115530,
+    "top": 4284115530,
+    "accent": 4291350672,
     "trim": 4292391008,
-    "under": 4280961642,
+    "under": 4287285488,
     "bottom": 4287253192,
     "bottomMetal": 4293972064,
     "sock": 4293952572,
@@ -29,7 +29,9 @@
     "sole": 4279925360,
     "shoeShade": 4292391008,
     "earMetal": 4292391008,
-    "bottomTrim": 4293972064
+    "bottomTrim": 4293972064,
+    "necklace": 4280961642,
+    "pendant": 4293972064
   },
   "outfit": "cropTank",
   "face": {

@@ -12,13 +12,13 @@
     "build": 1.0
   },
   "hair": "low_hair_afro_huge",
-  "top": "low_crop_net",
+  "top": "low_top_crochet_squares",
   "bottom": "low_jeans_flared",
   "shoes": "low_boot_heeled",
   "accessories": {
     "face": "low_glasses_big_round",
     "neck": "low_neck_curb_chains",
-    "wrists": "low_wrist_fishnet",
+    "wrists": "none",
     "waist": "none"
   },
   "colors": {
@@ -26,7 +26,7 @@
     "hairLight": 4286238924,
     "top": 4284097584,
     "accent": 4292393080,
-    "trim": 4293976256,
+    "trim": 4280978056,
     "bottom": 4292386890,
     "frame": 4284097584,
     "frame2": 4291328064,
@@ -35,7 +35,7 @@
     "pendant": 4292073437,
     "shoe": 4284099612,
     "shoePanel": 4281997840,
-    "wrist": 4284097584
+    "under": 4280947744
   },
   "outfit": "cropTank",
   "face": {

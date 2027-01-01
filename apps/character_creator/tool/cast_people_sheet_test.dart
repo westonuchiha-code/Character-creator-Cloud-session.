@@ -8,6 +8,7 @@
 //     [--dart-define=OF=ada,ben]        only these
 //     [--dart-define=DESIGNS=<file>]    designs of a JSON list instead
 //     [--dart-define=GRID=8]            small, front only, 8 to a row
+//     [--dart-define=GRID_YAW=90]       from that side instead of the front
 //     [--dart-define=GRID_FACE=true]    their faces, not their figures
 import 'dart:convert';
 import 'dart:io';
@@ -28,6 +29,7 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/cast_people');
 const _of = String.fromEnvironment('OF');
 const _designs = String.fromEnvironment('DESIGNS');
 const _grid = int.fromEnvironment('GRID');
+const _gridYaw = int.fromEnvironment('GRID_YAW');
 const _gridFace = bool.fromEnvironment('GRID_FACE');
 const _sheet = String.fromEnvironment('SHEET', defaultValue: 'people');
 const _bg = 0xFF9A9CA2;
@@ -148,9 +150,9 @@ void main() {
         final views = small
             ? [
                 if (_gridFace)
-                  (head, 0.36, 0.0, fw, 14.0)
+                  (head, 0.36, _gridYaw * math.pi / 180, fw, 14.0)
                 else
-                  (mid, tall, 0.0, fw, 9.0),
+                  (mid, tall, _gridYaw * math.pi / 180, fw, 9.0),
               ]
             : [
                 (mid, tall, 0.0, fw, 9.0),

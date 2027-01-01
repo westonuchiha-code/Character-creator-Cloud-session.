@@ -12,28 +12,34 @@
     "build": 1.0
   },
   "hair": "low_hair_shag_braids",
-  "top": "low_tee_bib",
-  "bottom": "low_shorts_long",
+  "top": "low_shirt_tied_plaid",
+  "bottom": "low_skirt_school",
   "socks": "low_sock_argyle",
   "shoes": "low_shoe_maryjane",
   "accessories": {
     "face": "low_glasses_square_huge",
-    "neck": "none",
-    "wrists": "none",
-    "waist": "none"
+    "neck": "low_neck_bow_tie_dots",
+    "waist": "low_waist_braces",
+    "wrists": "none"
   },
   "colors": {
     "hair": 4291338328,
-    "top": 4283062976,
+    "top": 4285182152,
     "under": 4294503632,
     "bottom": 4286196804,
-    "bottomMetal": 4292391008,
     "frame": 4280949796,
     "frameMetal": 4292391008,
     "lens": 4293981428,
     "sock": 4293977288,
     "sockShade": 4283062976,
-    "shoe": 4280949796
+    "shoe": 4280949796,
+    "accent": 4283062976,
+    "trim": 4294503632,
+    "necklace": 4292364332,
+    "pendant": 4294503632,
+    "belt": 4292364332,
+    "belt2": 4280949796,
+    "beltMetal": 4292391008
   },
   "outfit": "cropTank",
   "face": {

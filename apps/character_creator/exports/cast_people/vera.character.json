@@ -12,7 +12,7 @@
     "build": 0.96
   },
   "hair": "low_hair_long_fade",
-  "top": "low_polo_long",
+  "top": "low_shirt_rolled",
   "bottom": "low_trousers_pleated",
   "shoes": "low_shoe_pump",
   "accessories": {
@@ -24,7 +24,7 @@
     "hair": 4281211922,
     "hairLight": 4283051548,
     "top": 4293974184,
-    "accent": 4293974184,
+    "accent": 4294503632,
     "under": 4290283594,
     "bottom": 4293445768,
     "bottomMetal": 4290283594,

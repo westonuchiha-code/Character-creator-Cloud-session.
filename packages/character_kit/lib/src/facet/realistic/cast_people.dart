@@ -236,8 +236,8 @@ RealisticDesign _rafe() => RealisticDesign.dressed(name: 'Rafe').copyWith(
 );
 
 /// Slim and dressy: short, textured top, faded sides; sleeveless high-neck
-/// crop; straight jeans; pointed heeled boots; choker and a drop; short
-/// double chain.
+/// crop; straight jeans; pointed heeled boots; ribbon choker, big orchid;
+/// short double chain.
 RealisticDesign _rory() => RealisticDesign.dressed(name: 'Rory').copyWith(
   face: const RFaceLook(
     head: 37,
@@ -254,7 +254,7 @@ RealisticDesign _rory() => RealisticDesign.dressed(name: 'Rory').copyWith(
     'top': 'low_vest_crop',
     'bottom': 'low_jeans_straight',
     'shoes': 'low_boot_heeled',
-    'neck': 'low_neck_choker_drop',
+    'neck': 'low_neck_orchid_choker',
     'waist': 'low_chain_short_double',
     'wrists': LowWear.bare,
   },
@@ -267,11 +267,12 @@ RealisticDesign _rory() => RealisticDesign.dressed(name: 'Rory').copyWith(
     ColorChannel.necklace: 0xFFD0486A,
     ColorChannel.pendant: 0xFFF0B0C0,
     ColorChannel.beltMetal: 0xFFD3D7DD,
+    ColorChannel.metal: 0xFFB82A5A,
   },
 );
 
 /// Big and unbothered: slicked straight back; round glasses, thick frames;
-/// long-sleeved striped polo; crew socks; moccasins.
+/// long-sleeved striped polo; plaid boxers; crew socks; moccasins.
 RealisticDesign _gus() => RealisticDesign.dressed(name: 'Gus').copyWith(
   face: const RFaceLook(
     head: 28,
@@ -312,8 +313,8 @@ RealisticDesign _gus() => RealisticDesign.dressed(name: 'Gus').copyWith(
   },
 );
 
-/// Tall and lean: close crop, on the head; plastic shades; loose suit jacket,
-/// double-breasted; pleated tapered trousers; moccasins.
+/// Tall and lean: close crop, on the head; plastic shades; open suit jacket,
+/// nothing under it; pleated tapered trousers; moccasins.
 RealisticDesign _kofi() => RealisticDesign.dressed(name: 'Kofi').copyWith(
   face: const RFaceLook(
     head: 32,
@@ -328,7 +329,7 @@ RealisticDesign _kofi() => RealisticDesign.dressed(name: 'Kofi').copyWith(
   clothes: const {
     'hair': 'low_hair_solid_buzz',
     'face': 'low_glasses_shades',
-    'top': 'low_jacket_suit',
+    'top': 'low_jacket_suit_bare',
     'bottom': 'low_trousers_pleated',
     'shoes': 'low_shoe_moccasin',
     'neck': LowWear.bare,
@@ -338,10 +339,9 @@ RealisticDesign _kofi() => RealisticDesign.dressed(name: 'Kofi').copyWith(
   colors: const {
     ColorChannel.hair: 0xFF16110F,
     ColorChannel.top: 0xFF2A56C4,
-    ColorChannel.accent: 0xFF2A56C4,
     ColorChannel.trim: 0xFFF0C860,
-    ColorChannel.outer: 0xFFF0C860,
-    ColorChannel.under: 0xFFE8B03A,
+    ColorChannel.outer: 0xFFE8B03A,
+    ColorChannel.under: 0xFF1A2A5A,
     ColorChannel.bottom: 0xFF2A56C4,
     ColorChannel.bottomMetal: 0xFFF0C860,
     ColorChannel.frame: 0xFFF4F2EC,
@@ -425,9 +425,9 @@ RealisticDesign _jun() => RealisticDesign.dressed(name: 'Jun').copyWith(
   },
 );
 
-/// Broad and heavy-armed: close crop, on the head; newsboy cap; scoop-neck
-/// tee, tucked in; pleated tapered trousers; harness boots; cross on a ball
-/// chain; leather belt, square buckle; watch and beads.
+/// Broad and heavy-armed: close crop, on the head; newsboy cap; shirt,
+/// sleeves rolled up; pleated tapered trousers; harness boots; cross on a
+/// ball chain; braces; watch and beads.
 RealisticDesign _mack() => RealisticDesign.dressed(name: 'Mack').copyWith(
   face: const RFaceLook(
     head: 38,
@@ -444,11 +444,11 @@ RealisticDesign _mack() => RealisticDesign.dressed(name: 'Mack').copyWith(
   clothes: const {
     'hair': 'low_hair_solid_buzz',
     'head': 'low_hat_newsboy',
-    'top': 'low_tee_scoop',
+    'top': 'low_shirt_rolled',
     'bottom': 'low_trousers_pleated',
     'shoes': 'low_boot_harness',
     'neck': 'low_neck_cross',
-    'waist': 'low_belt_square_buckle',
+    'waist': 'low_waist_braces',
     'wrists': 'low_wrist_watch_beads',
   },
   colors: const {
@@ -457,7 +457,7 @@ RealisticDesign _mack() => RealisticDesign.dressed(name: 'Mack').copyWith(
     ColorChannel.top: 0xFFF2EAD6,
     ColorChannel.bottom: 0xFF34485C,
     ColorChannel.bottomMetal: 0xFFC8A868,
-    ColorChannel.belt: 0xFF8A3424,
+    ColorChannel.belt: 0xFFA83A28,
     ColorChannel.beltMetal: 0xFFD8C070,
     ColorChannel.necklace: 0xFFD8C070,
     ColorChannel.pendant: 0xFFD8C070,
@@ -466,6 +466,9 @@ RealisticDesign _mack() => RealisticDesign.dressed(name: 'Mack').copyWith(
     ColorChannel.wrist2: 0xFF8A3424,
     ColorChannel.shoe: 0xFF5A3020,
     ColorChannel.shoePanel: 0xFF3A1E14,
+    ColorChannel.accent: 0xFFE4D8BC,
+    ColorChannel.under: 0xFF8A3424,
+    ColorChannel.belt2: 0xFF3A1E14,
   },
 );
 
@@ -510,7 +513,7 @@ RealisticDesign _vince() => RealisticDesign.dressed(name: 'Vince').copyWith(
   },
 );
 
-/// A gym regular: close crop, on the head; ribbed high-neck tank; baggy
+/// A gym regular: close crop, on the head; sleeveless hoodie; baggy
 /// sweatpants; chunky skate shoes.
 RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
   face: const RFaceLook(
@@ -526,7 +529,7 @@ RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
   tweaks: const BodyTweaks(muscle: 0.7, armWidth: 0.4),
   clothes: const {
     'hair': 'low_hair_plain_buzz',
-    'top': 'low_tank_ribbed',
+    'top': 'low_hoodie_sleeveless',
     'bottom': 'low_trousers_sweat',
     'shoes': 'low_shoe_skate',
     'neck': LowWear.bare,
@@ -540,10 +543,12 @@ RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
     ColorChannel.bottomMetal: 0xFFE8C860,
     ColorChannel.shoe: 0xFF30405E,
     ColorChannel.shoePanel: 0xFFD84A34,
+    ColorChannel.accent: 0xFF30405E,
+    ColorChannel.outer: 0xFFF0E8D8,
   },
 );
 
-/// Easy-going, short beard: pixie; striped tee over long sleeves; pleated
+/// Easy-going, short beard: pixie; striped tee, short sleeves; pleated
 /// tapered trousers; work boots.
 RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
   face: const RFaceLook(
@@ -561,7 +566,7 @@ RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
   stubble: 0.9,
   clothes: const {
     'hair': 'low_hair_plain_pixie',
-    'top': 'low_tee_layered',
+    'top': 'low_tee_striped_short',
     'bottom': 'low_trousers_pleated',
     'shoes': 'low_boot_work',
     'neck': LowWear.bare,
@@ -572,8 +577,6 @@ RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
     ColorChannel.hair: 0xFF5A4030,
     ColorChannel.top: 0xFFF2E8D2,
     ColorChannel.accent: 0xFFE08A3A,
-    ColorChannel.under: 0xFF2C6A6A,
-    ColorChannel.trim: 0xFFF2E8D2,
     ColorChannel.bottom: 0xFF3C4A70,
     ColorChannel.bottomMetal: 0xFFD8C090,
     ColorChannel.shoe: 0xFF6A4030,
@@ -583,8 +586,8 @@ RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
 );
 
 /// A full short beard, a tied headcloth, a two-colour hoodie, relaxed jeans
-/// and runners.: close crop, on the head; bandana tied over the head; raglan
-/// hoodie; faded relaxed jeans; mesh runners.
+/// and runners.: close crop, on the head; turban; raglan hoodie; faded
+/// relaxed jeans; mesh runners.
 RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
   face: const RFaceLook(
     head: 25,
@@ -601,7 +604,7 @@ RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
   stubble: 1,
   clothes: const {
     'hair': 'low_hair_solid_buzz',
-    'head': 'low_hat_bandana',
+    'head': 'low_hat_turban',
     'top': 'low_hoodie_raglan',
     'bottom': 'low_jeans_relaxed',
     'shoes': 'low_shoe_runner',
@@ -612,7 +615,7 @@ RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
   colors: const {
     ColorChannel.hair: 0xFF17120F,
     ColorChannel.hat: 0xFFE8B830,
-    ColorChannel.hatAccent: 0xFFE8B830,
+    ColorChannel.hatAccent: 0xFF5A2468,
     ColorChannel.top: 0xFF3C2C5C,
     ColorChannel.accent: 0xFFE8B830,
     ColorChannel.under: 0xFFF0E4C0,
@@ -624,8 +627,8 @@ RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
 );
 
 /// Shaved head and a goatee, a banded jumper in many colours, dark jeans and
-/// brown slip-ons.: shaved head; ribbed jumper, warm bands; faded dark
-/// bootcut; loafers.
+/// brown slip-ons.: shaved head; kurta shirt to the hips; faded dark bootcut;
+/// loafers.
 RealisticDesign _anand() => RealisticDesign.dressed(name: 'Anand').copyWith(
   face: const RFaceLook(
     head: 39,
@@ -642,7 +645,7 @@ RealisticDesign _anand() => RealisticDesign.dressed(name: 'Anand').copyWith(
   stubble: 0.3,
   clothes: const {
     'hair': 'low_hair_shaved',
-    'top': 'low_long_bands',
+    'top': 'low_shirt_kurta',
     'bottom': 'low_jeans_bootcut',
     'shoes': 'low_shoe_loafer',
     'neck': LowWear.bare,
@@ -651,10 +654,9 @@ RealisticDesign _anand() => RealisticDesign.dressed(name: 'Anand').copyWith(
   },
   colors: const {
     ColorChannel.hair: 0xFF17120F,
-    ColorChannel.top: 0xFFF0E4D0,
-    ColorChannel.accent: 0xFF4A9A8A,
-    ColorChannel.trim: 0xFFE06A5A,
-    ColorChannel.under: 0xFF6A5AA8,
+    ColorChannel.top: 0xFF4A9A8A,
+    ColorChannel.accent: 0xFFF0C060,
+    ColorChannel.under: 0xFFF0E4D0,
     ColorChannel.bottom: 0xFF2F4262,
     ColorChannel.shoe: 0xFF7A3C24,
     ColorChannel.shoePanel: 0xFF4E2414,
@@ -811,8 +813,8 @@ RealisticDesign _jamal() => RealisticDesign.dressed(name: 'Jamal').copyWith(
   },
 );
 
-/// Solid and quiet: shaved head; ball club tee; loose cargos, tied hems; mesh
-/// runners; watch and beads.
+/// Solid and quiet: shaved head; ball club tee; camouflaged field trousers;
+/// mesh runners; watch and beads.
 RealisticDesign _otis() => RealisticDesign.dressed(name: 'Otis').copyWith(
   face: const RFaceLook(
     head: 21,
@@ -828,7 +830,7 @@ RealisticDesign _otis() => RealisticDesign.dressed(name: 'Otis').copyWith(
   clothes: const {
     'hair': 'low_hair_shaved',
     'top': 'low_tee_ball',
-    'bottom': 'low_cargos_tied',
+    'bottom': 'low_trousers_camo',
     'shoes': 'low_shoe_runner',
     'wrists': 'low_wrist_watch_beads',
     'neck': LowWear.bare,
@@ -839,14 +841,15 @@ RealisticDesign _otis() => RealisticDesign.dressed(name: 'Otis').copyWith(
     ColorChannel.top: 0xFFB8502C,
     ColorChannel.accent: 0xFFB8502C,
     ColorChannel.trim: 0xFFB8502C,
-    ColorChannel.bottom: 0xFF4A5638,
-    ColorChannel.bottomMetal: 0xFFC8C9CC,
+    ColorChannel.bottom: 0xFF8A8A5A,
+    ColorChannel.bottomMetal: 0xFF3A2E24,
     ColorChannel.wristMetal: 0xFF2A2A30,
     ColorChannel.wrist: 0xFF1A1A20,
     ColorChannel.wrist2: 0xFF2A2A30,
     ColorChannel.shoe: 0xFFE8E2EA,
     ColorChannel.shoePanel: 0xFFC0A8D0,
     ColorChannel.shoeHeel: 0xFFB8502C,
+    ColorChannel.bottomTrim: 0xFF4A5638,
   },
 );
 
@@ -1014,8 +1017,8 @@ RealisticDesign _carmen() =>
     );
 
 /// Arty: very long waves, fading colours; round glasses, thick frames; open-
-/// knit striped cardigan; huge plaid trousers; platform clogs; long string of
-/// beads.
+/// knit striped cardigan; wide trousers of sewn scraps; platform clogs; long
+/// string of beads.
 RealisticDesign _pip() =>
     RealisticDesign.dressed(name: 'Pip', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1033,7 +1036,7 @@ RealisticDesign _pip() =>
         'hair': 'low_hair_long_fade',
         'face': 'low_glasses_round_thick',
         'top': 'low_cardigan_open_knit',
-        'bottom': 'low_trousers_plaid_huge',
+        'bottom': 'low_trousers_scraps',
         'shoes': 'low_shoe_clog',
         'neck': 'low_neck_long_beads',
         'wrists': LowWear.bare,
@@ -1043,9 +1046,9 @@ RealisticDesign _pip() =>
         ColorChannel.hair: 0xFF8A1A4A,
         ColorChannel.top: 0xFF3A3A9A,
         ColorChannel.under: 0xFFF4EAD8,
-        ColorChannel.bottom: 0xFFF0D060,
-        ColorChannel.bottomTrim: 0xFFD84A3A,
-        ColorChannel.bottomMetal: 0xFF2A8A8A,
+        ColorChannel.bottom: 0xFFD84A3A,
+        ColorChannel.bottomTrim: 0xFF2A8A8A,
+        ColorChannel.bottomMetal: 0xFFF0D060,
         ColorChannel.frame: 0xFF5AC8E0,
         ColorChannel.frameMetal: 0xFF5AC8E0,
         ColorChannel.lens: 0xFFF0F6F8,
@@ -1060,9 +1063,9 @@ RealisticDesign _pip() =>
       },
     );
 
-/// Dressed however they please: twist over the brow, low bun; houndstooth
-/// jacket, big buttons; short gym shorts, side panels; knee socks, stripe
-/// down the sides; strappy heels; chunky hoops.
+/// Dressed however they please: twist over the brow, low bun; knitted vest
+/// over a shirt, diamonds; short gym shorts, side panels; knee socks, stripe
+/// down the sides; strappy heels; chunky hoops; striped tie.
 RealisticDesign _greta() =>
     RealisticDesign.dressed(name: 'Greta', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1077,21 +1080,21 @@ RealisticDesign _greta() =>
       proportions: const Proportions(height: 1.0),
       clothes: const {
         'hair': 'low_hair_rolled_twist',
-        'top': 'low_jacket_houndstooth',
+        'top': 'low_vest_argyle_hearts',
         'bottom': 'low_shorts_gym',
         'socks': 'low_sock_side_stripe',
         'shoes': 'low_shoe_strappy',
         'ears': 'low_ear_chunky_hoops',
-        'neck': LowWear.bare,
+        'neck': 'low_neck_tie_striped',
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF8A6244,
-        ColorChannel.top: 0xFFC8D090,
-        ColorChannel.accent: 0xFF5A6A4A,
+        ColorChannel.top: 0xFF5A6A4A,
+        ColorChannel.accent: 0xFFC8D090,
         ColorChannel.trim: 0xFFD8B060,
-        ColorChannel.under: 0xFF2A4A6A,
+        ColorChannel.under: 0xFF8AC8F0,
         ColorChannel.bottom: 0xFF8A4AC8,
         ColorChannel.bottomMetal: 0xFFF0D060,
         ColorChannel.sock: 0xFFF0843C,
@@ -1101,12 +1104,14 @@ RealisticDesign _greta() =>
         ColorChannel.shoeShade: 0xFFD8B060,
         ColorChannel.earMetal: 0xFFD8B060,
         ColorChannel.bottomTrim: 0xFFF0D060,
+        ColorChannel.necklace: 0xFF2A4A6A,
+        ColorChannel.pendant: 0xFFF0D060,
       },
     );
 
-/// Rough and smart: shoulder waves over one eye; loose striped long-sleeve
-/// crop; cut-off shorts; wool tights; buckled platform boots; waist chain of
-/// ovals.
+/// Rough and smart: shoulder waves over one eye; sparkly tweed jacket,
+/// braided edges; cut-off shorts; wool tights; buckled platform boots; waist
+/// chain of ovals.
 RealisticDesign _wren() =>
     RealisticDesign.dressed(name: 'Wren', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1121,7 +1126,7 @@ RealisticDesign _wren() =>
       proportions: const Proportions(height: 0.99, build: 0.95),
       clothes: const {
         'hair': 'low_hair_over_eye',
-        'top': 'low_crop_long_stripe',
+        'top': 'low_jacket_tweed',
         'bottom': 'low_shorts_cutoff',
         'socks': 'low_sock_tights',
         'shoes': 'low_boot_buckled',
@@ -1131,8 +1136,8 @@ RealisticDesign _wren() =>
       },
       colors: const {
         ColorChannel.hair: 0xFF6A5238,
-        ColorChannel.top: 0xFFF0E8D8,
-        ColorChannel.accent: 0xFF6A1E3A,
+        ColorChannel.top: 0xFF4A1A30,
+        ColorChannel.accent: 0xFF2A1420,
         ColorChannel.bottom: 0xFF3C5274,
         ColorChannel.bottomMetal: 0xFFC8A868,
         ColorChannel.sock: 0xFF3A2C44,
@@ -1141,11 +1146,13 @@ RealisticDesign _wren() =>
         ColorChannel.shoe: 0xFF3A2430,
         ColorChannel.shoePanel: 0xFF5A3444,
         ColorChannel.hairLight: 0xFFC0A070,
+        ColorChannel.trim: 0xFFF0D0C0,
+        ColorChannel.under: 0xFFF0E8D8,
       },
     );
 
-/// Grand: two rolls on top, long behind; chunky off-shoulder crop knit;
-/// eyelet flares, zipped hems; pointed kitten heels; choker and a drop.
+/// Grand: two rolls on top, long behind; knitted shrug and strapless top;
+/// eyelet flares, zipped hems; pointed kitten heels.
 RealisticDesign _odette() =>
     RealisticDesign.dressed(name: 'Odette', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1160,10 +1167,10 @@ RealisticDesign _odette() =>
       proportions: const Proportions(height: 1.01, build: 0.96),
       clothes: const {
         'hair': 'low_hair_victory_rolls',
-        'top': 'low_knit_shoulders',
+        'top': 'low_knit_arch',
         'bottom': 'low_flares_eyelet',
         'shoes': 'low_shoe_pump',
-        'neck': 'low_neck_choker_drop',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
       },
@@ -1172,14 +1179,13 @@ RealisticDesign _odette() =>
         ColorChannel.top: 0xFFF0E6D4,
         ColorChannel.bottom: 0xFF8AA0C8,
         ColorChannel.bottomMetal: 0xFFE8D8A0,
-        ColorChannel.necklace: 0xFFF0E6D4,
-        ColorChannel.pendant: 0xFFD8A840,
         ColorChannel.shoe: 0xFF8AA0C8,
         ColorChannel.sole: 0xFF5A4A3A,
+        ColorChannel.accent: 0xFF6A3A5A,
       },
     );
 
-/// Sensible: loose curls, side parting; long-sleeved striped polo; heavy
+/// Sensible: loose curls, side parting; striped tee, short sleeves; heavy
 /// twill cargos; slim sneakers; wristband.
 RealisticDesign _tilly() =>
     RealisticDesign.dressed(name: 'Tilly', sex: RealisticSex.female).copyWith(
@@ -1196,7 +1202,7 @@ RealisticDesign _tilly() =>
       tweaks: const BodyTweaks(hips: 0.15),
       clothes: const {
         'hair': 'low_hair_side_curls',
-        'top': 'low_polo_long',
+        'top': 'low_tee_striped_short',
         'bottom': 'low_cargos_twill',
         'shoes': 'low_shoe_sneaker',
         'wrists': 'low_wrist_band',
@@ -1207,7 +1213,6 @@ RealisticDesign _tilly() =>
         ColorChannel.hair: 0xFFA87C48,
         ColorChannel.top: 0xFF5AA890,
         ColorChannel.accent: 0xFFF4EAD0,
-        ColorChannel.under: 0xFFF4EAD0,
         ColorChannel.bottom: 0xFF6A4A38,
         ColorChannel.bottomTrim: 0xFF4A3226,
         ColorChannel.shoe: 0xFFF0E8D8,
@@ -1217,9 +1222,9 @@ RealisticDesign _tilly() =>
       },
     );
 
-/// Festival-goer: very big afro, copper lights; big round sunglasses; badge
-/// crop, net sleeves; low flared jeans; pointed heeled boots; two thick
-/// chains; fishnet arm warmers.
+/// Festival-goer: very big afro, copper lights; big round sunglasses;
+/// crocheted squares over a plain top; low flared jeans; pointed heeled
+/// boots; two thick chains.
 RealisticDesign _zadie() =>
     RealisticDesign.dressed(name: 'Zadie', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1235,11 +1240,11 @@ RealisticDesign _zadie() =>
       clothes: const {
         'hair': 'low_hair_afro_huge',
         'face': 'low_glasses_big_round',
-        'top': 'low_crop_net',
+        'top': 'low_top_crochet_squares',
         'bottom': 'low_jeans_flared',
         'shoes': 'low_boot_heeled',
         'neck': 'low_neck_curb_chains',
-        'wrists': 'low_wrist_fishnet',
+        'wrists': LowWear.bare,
         'waist': LowWear.bare,
       },
       colors: const {
@@ -1247,7 +1252,7 @@ RealisticDesign _zadie() =>
         ColorChannel.hairLight: 0xFF7AD0CC,
         ColorChannel.top: 0xFF5A2430,
         ColorChannel.accent: 0xFFD8B878,
-        ColorChannel.trim: 0xFFF0E0C0,
+        ColorChannel.trim: 0xFF2A8A88,
         ColorChannel.bottom: 0xFFD8A04A,
         ColorChannel.frame: 0xFF5A2430,
         ColorChannel.frame2: 0xFFC87840,
@@ -1256,13 +1261,13 @@ RealisticDesign _zadie() =>
         ColorChannel.pendant: 0xFFD3D7DD,
         ColorChannel.shoe: 0xFF5A2C1C,
         ColorChannel.shoePanel: 0xFF3A1A10,
-        ColorChannel.wrist: 0xFF5A2430,
+        ColorChannel.under: 0xFF2A1420,
       },
     );
 
-/// Loud and friendly: messy updo, thin braid across; tied vest, long fringe;
-/// shredded skinny jeans; buckled platform boots; choker and a drop; spiked
-/// leather cuff; two rows of eyelets.
+/// Loud and friendly: messy updo, thin braid across; cropped vest, studded
+/// all over; shredded skinny jeans; buckled platform boots; spiked collar;
+/// spiked leather cuff; two rows of eyelets.
 RealisticDesign _roxy() =>
     RealisticDesign.dressed(name: 'Roxy', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1277,16 +1282,17 @@ RealisticDesign _roxy() =>
       proportions: const Proportions(height: 1.0, build: 0.96),
       clothes: const {
         'hair': 'low_hair_messy_updo',
-        'top': 'low_vest_fringe',
+        'top': 'low_vest_studded_crop',
         'bottom': 'low_jeans_shredded',
         'shoes': 'low_boot_buckled',
-        'neck': 'low_neck_choker_drop',
+        'neck': 'low_neck_spiked_collar',
         'wrists': 'low_wrist_spiked_cuff',
         'waist': 'low_belt_eyelets',
       },
       colors: const {
         ColorChannel.hair: 0xFFD86A1C,
         ColorChannel.top: 0xFF24242C,
+        ColorChannel.under: 0xFF8A1E4A,
         ColorChannel.bottom: 0xFF3A3A44,
         ColorChannel.shoe: 0xFF24242C,
         ColorChannel.shoePanel: 0xFF8A1E4A,
@@ -1296,12 +1302,13 @@ RealisticDesign _roxy() =>
         ColorChannel.wristMetal: 0xFFD3D7DD,
         ColorChannel.belt: 0xFF8A1E4A,
         ColorChannel.beltMetal: 0xFFD3D7DD,
+        ColorChannel.trim: 0xFFD3D7DD,
       },
     );
 
-/// All studs and chains: bob, light fringe, dark behind; badge crop, net
-/// sleeves; wide strapped trousers; buckled platform boots; choker and a
-/// drop; spiked leather cuff; eyelet belt and four hip chains.
+/// All studs and chains: bob, light fringe, dark behind; torn denim vest over
+/// a strappy crop; wide strapped trousers; buckled platform boots; studded
+/// choker; spiked leather cuff; pyramid-stud belt and a chain.
 RealisticDesign _vex() =>
     RealisticDesign.dressed(name: 'Vex', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1316,16 +1323,16 @@ RealisticDesign _vex() =>
       proportions: const Proportions(height: 1.0),
       clothes: const {
         'hair': 'low_hair_two_tone_bob',
-        'top': 'low_crop_net',
+        'top': 'low_vest_frayed_straps',
         'bottom': 'low_trousers_strapped',
         'shoes': 'low_boot_buckled',
-        'neck': 'low_neck_choker_drop',
+        'neck': 'low_neck_studded_choker',
         'wrists': 'low_wrist_spiked_cuff',
-        'waist': 'low_belt_hip_chains',
+        'waist': 'low_belt_pyramids',
       },
       colors: const {
         ColorChannel.hair: 0xFF3A1470,
-        ColorChannel.top: 0xFF1C1C22,
+        ColorChannel.top: 0xFF24232A,
         ColorChannel.accent: 0xFFA8E030,
         ColorChannel.trim: 0xFFE8F0D0,
         ColorChannel.bottom: 0xFF1F1F26,
@@ -1339,6 +1346,8 @@ RealisticDesign _vex() =>
         ColorChannel.belt: 0xFF1D1B1F,
         ColorChannel.beltMetal: 0xFFD3D7DD,
         ColorChannel.hairLight: 0xFF8A3AE0,
+        ColorChannel.under: 0xFF141317,
+        ColorChannel.outer: 0xFF7A2AD0,
       },
     );
 
@@ -1465,9 +1474,9 @@ RealisticDesign _summer() =>
       },
     );
 
-/// Town clothes: long, middle parting; shades pushed up on the head;
-/// sweatshirt, shapes all over; plaid belt skirt with studs; strappy heels;
-/// leather satchel over the shoulder.
+/// Town clothes: long, middle parting; shades pushed up on the head; jumper,
+/// broad brushstrokes; plaid belt skirt with studs; strappy heels; leather
+/// satchel over the shoulder.
 RealisticDesign _paige() =>
     RealisticDesign.dressed(name: 'Paige', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1483,7 +1492,7 @@ RealisticDesign _paige() =>
       clothes: const {
         'hair': 'low_hair_solid_long_middle',
         'face': 'low_glasses_pushed_up',
-        'top': 'low_sweat_shapes',
+        'top': 'low_jumper_brush',
         'bottom': 'low_skirt_belt_plaid',
         'shoes': 'low_shoe_strappy',
         'ears': LowWear.bare,
@@ -1493,8 +1502,8 @@ RealisticDesign _paige() =>
       },
       colors: const {
         ColorChannel.hair: 0xFF4A2C1C,
-        ColorChannel.top: 0xFF1F3A44,
-        ColorChannel.accent: 0xFFF0E6D2,
+        ColorChannel.top: 0xFFF0E6D2,
+        ColorChannel.accent: 0xFF1F3A44,
         ColorChannel.trim: 0xFF2AA88C,
         ColorChannel.under: 0xFFF0A850,
         ColorChannel.bottom: 0xFF2AA88C,
@@ -1514,8 +1523,9 @@ RealisticDesign _paige() =>
     );
 
 /// Long box braids, a varsity jacket over a crop top, cuffed cargos and
-/// leather high-tops.: long box braids; varsity jacket, open; loose cargos,
-/// tied hems; leather high-tops; dog tags and a long chain.
+/// leather high-tops.: long box braids; camo track top, plain lining; camo
+/// track trousers, striped sides; leather high-tops; dog tags and a long
+/// chain.
 RealisticDesign _nia() =>
     RealisticDesign.dressed(name: 'Nia', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1531,8 +1541,8 @@ RealisticDesign _nia() =>
       tweaks: const BodyTweaks(hips: 0.15),
       clothes: const {
         'hair': 'low_hair_box_braids',
-        'top': 'low_jacket_varsity',
-        'bottom': 'low_cargos_tied',
+        'top': 'low_track_camo',
+        'bottom': 'low_joggers_camo_piped',
         'shoes': 'low_shoe_basket',
         'neck': 'low_neck_dog_tags',
         'wrists': LowWear.bare,
@@ -1541,18 +1551,19 @@ RealisticDesign _nia() =>
       colors: const {
         ColorChannel.hair: 0xFF1A1618,
         ColorChannel.hairLight: 0xFFE8A030,
-        ColorChannel.top: 0xFFE85A3A,
-        ColorChannel.accent: 0xFF3A2A6A,
-        ColorChannel.trim: 0xFF3A2A6A,
-        ColorChannel.under: 0xFFF4EAD8,
+        ColorChannel.top: 0xFFC84020,
+        ColorChannel.accent: 0xFF1C1040,
+        ColorChannel.trim: 0xFF801C38,
+        ColorChannel.under: 0xFFF0B060,
         ColorChannel.bottom: 0xFFE85A3A,
-        ColorChannel.bottomMetal: 0xFFE6B740,
+        ColorChannel.bottomMetal: 0xFFF0B060,
         ColorChannel.shoe: 0xFFF4F0E8,
         ColorChannel.shoePanel: 0xFF3A2A6A,
         ColorChannel.shoeHeel: 0xFFE85A3A,
         ColorChannel.lace: 0xFFF4F0E8,
         ColorChannel.necklace: 0xFFE6B740,
         ColorChannel.pendant: 0xFFE6B740,
+        ColorChannel.bottomTrim: 0xFF3A2A6A,
       },
     );
 
@@ -1591,9 +1602,9 @@ RealisticDesign _lena() =>
       },
     );
 
-/// Crisp, all in one colour: very long waves, fading colours; long-sleeved
-/// striped polo; pleated tapered trousers; pointed kitten heels; fine chains
-/// in layers.
+/// Crisp, all in one colour: very long waves, fading colours; shirt, sleeves
+/// rolled up; pleated tapered trousers; pointed kitten heels; fine chains in
+/// layers.
 RealisticDesign _vera() =>
     RealisticDesign.dressed(name: 'Vera', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1608,7 +1619,7 @@ RealisticDesign _vera() =>
       proportions: const Proportions(height: 1.05, legs: 1.03, build: 0.96),
       clothes: const {
         'hair': 'low_hair_long_fade',
-        'top': 'low_polo_long',
+        'top': 'low_shirt_rolled',
         'bottom': 'low_trousers_pleated',
         'shoes': 'low_shoe_pump',
         'neck': 'low_neck_layered_fine',
@@ -1619,7 +1630,7 @@ RealisticDesign _vera() =>
         ColorChannel.hair: 0xFF2E1C12,
         ColorChannel.hairLight: 0xFF4A2E1C,
         ColorChannel.top: 0xFFF0D8A8,
-        ColorChannel.accent: 0xFFF0D8A8,
+        ColorChannel.accent: 0xFFF8ECD0,
         ColorChannel.under: 0xFFB8884A,
         ColorChannel.bottom: 0xFFE8C888,
         ColorChannel.bottomMetal: 0xFFB8884A,
@@ -1632,8 +1643,8 @@ RealisticDesign _vera() =>
       },
     );
 
-/// Tidy: waves, short choppy fringe; blouse with a ribbon; wide-pleated mini;
-/// crew socks; mary janes.
+/// Tidy: waves, short choppy fringe; blouse with a ribbon; short pinstriped
+/// skirt; crew socks; mary janes.
 RealisticDesign _mina() =>
     RealisticDesign.dressed(name: 'Mina', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1649,7 +1660,7 @@ RealisticDesign _mina() =>
       clothes: const {
         'hair': 'low_hair_short_fringe_waves',
         'top': 'low_blouse_ribbon',
-        'bottom': 'low_skirt_pleat_wide',
+        'bottom': 'low_skirt_pinstripe',
         'socks': 'low_sock_crew',
         'shoes': 'low_shoe_maryjane',
         'neck': LowWear.bare,
@@ -1665,12 +1676,13 @@ RealisticDesign _mina() =>
         ColorChannel.shoe: 0xFF5A2430,
         ColorChannel.sole: 0xFF2A1418,
         ColorChannel.accent: 0xFF3A5A4A,
+        ColorChannel.bottomTrim: 0xFFF0B8A0,
       },
     );
 
-/// Cheerfully bookish: shaggy fringe, two braids; huge square glasses;
-/// frilled bib top over a tee; long pleated denim shorts; argyle knee socks;
-/// mary janes.
+/// Cheerfully bookish: shaggy fringe, two braids; huge square glasses; plaid
+/// shirt, tied in front; school skirt, pleated; argyle knee socks; mary
+/// janes; spotted bow tie; braces.
 RealisticDesign _dot() =>
     RealisticDesign.dressed(name: 'Dot', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1686,32 +1698,38 @@ RealisticDesign _dot() =>
       clothes: const {
         'hair': 'low_hair_shag_braids',
         'face': 'low_glasses_square_huge',
-        'top': 'low_tee_bib',
-        'bottom': 'low_shorts_long',
+        'top': 'low_shirt_tied_plaid',
+        'bottom': 'low_skirt_school',
         'socks': 'low_sock_argyle',
         'shoes': 'low_shoe_maryjane',
-        'neck': LowWear.bare,
+        'neck': 'low_neck_bow_tie_dots',
+        'waist': 'low_waist_braces',
         'wrists': LowWear.bare,
-        'waist': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFFC8A058,
-        ColorChannel.top: 0xFF4A5AC0,
+        ColorChannel.top: 0xFF6AB0C8,
         ColorChannel.under: 0xFFF8ECD0,
         ColorChannel.bottom: 0xFF7A2C44,
-        ColorChannel.bottomMetal: 0xFFD8B060,
         ColorChannel.frame: 0xFF2A1C24,
         ColorChannel.frameMetal: 0xFFD8B060,
         ColorChannel.lens: 0xFFF0F4F4,
         ColorChannel.sock: 0xFFF0E4C8,
         ColorChannel.sockShade: 0xFF4A5AC0,
         ColorChannel.shoe: 0xFF2A1C24,
+        ColorChannel.accent: 0xFF4A5AC0,
+        ColorChannel.trim: 0xFFF8ECD0,
+        ColorChannel.necklace: 0xFFD8482C,
+        ColorChannel.pendant: 0xFFF8ECD0,
+        ColorChannel.belt: 0xFFD8482C,
+        ColorChannel.belt2: 0xFF2A1C24,
+        ColorChannel.beltMetal: 0xFFD8B060,
       },
     );
 
-/// Smart with a wink: low bunches, side fringe; fitted jacket, buttons all
-/// the way; box-pleated skirt with a tab; knee socks, two bands; loafers;
-/// round glasses, thick frames.
+/// Smart with a wink: low bunches, side fringe; blazer over a shirt, bound
+/// edges; box-pleated skirt with a tab; knee socks, two bands; loafers; round
+/// glasses, thick frames.
 RealisticDesign _cass() =>
     RealisticDesign.dressed(name: 'Cass', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1726,7 +1744,7 @@ RealisticDesign _cass() =>
       proportions: const Proportions(height: 1.02),
       clothes: const {
         'hair': 'low_hair_low_bunches',
-        'top': 'low_jacket_fitted',
+        'top': 'low_jacket_blazer',
         'bottom': 'low_skirt_box_pleat',
         'socks': 'low_sock_tube',
         'shoes': 'low_shoe_loafer',
@@ -1738,7 +1756,9 @@ RealisticDesign _cass() =>
       colors: const {
         ColorChannel.hair: 0xFF4A2A1A,
         ColorChannel.top: 0xFF2A5A50,
+        ColorChannel.accent: 0xFFE0B050,
         ColorChannel.trim: 0xFFE0B050,
+        ColorChannel.under: 0xFFF8ECD8,
         ColorChannel.bottom: 0xFFE8A03A,
         ColorChannel.bottomMetal: 0xFF7A4A1A,
         ColorChannel.sock: 0xFFF8ECD8,
@@ -1830,8 +1850,8 @@ RealisticDesign _drea() =>
       },
     );
 
-/// All curls and grins: big loose curls; round glasses, thick frames; loose
-/// striped long-sleeve crop; high-waisted wide flares; canvas high-tops.
+/// All curls and grins: big loose curls; round glasses, thick frames; cropped
+/// polo, broad stripes; high-waisted wide flares; canvas high-tops.
 RealisticDesign _fern() =>
     RealisticDesign.dressed(name: 'Fern', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(
@@ -1847,7 +1867,7 @@ RealisticDesign _fern() =>
       clothes: const {
         'hair': 'low_hair_loose_big_curls',
         'face': 'low_glasses_round_thick',
-        'top': 'low_crop_long_stripe',
+        'top': 'low_polo_crop',
         'bottom': 'low_jeans_seventies',
         'shoes': 'low_shoe_hightop',
         'neck': LowWear.bare,
@@ -1866,6 +1886,7 @@ RealisticDesign _fern() =>
         ColorChannel.shoePanel: 0xFF2A9060,
         ColorChannel.frame: 0xFF1C1C22,
         ColorChannel.frame2: 0xFF1C1C22,
+        ColorChannel.trim: 0xFFF8ECD0,
       },
     );
 

@@ -12,7 +12,7 @@
     "build": 1.0
   },
   "hair": "low_hair_low_bunches",
-  "top": "low_jacket_fitted",
+  "top": "low_jacket_blazer",
   "bottom": "low_skirt_box_pleat",
   "socks": "low_sock_tube",
   "shoes": "low_shoe_loafer",
@@ -25,7 +25,9 @@
   "colors": {
     "hair": 4283050522,
     "top": 4280965712,
+    "accent": 4292915280,
     "trim": 4292915280,
+    "under": 4294503640,
     "bottom": 4293435450,
     "bottomMetal": 4286204442,
     "sock": 4294503640,

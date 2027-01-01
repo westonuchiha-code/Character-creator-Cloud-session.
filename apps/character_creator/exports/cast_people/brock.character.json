@@ -16,7 +16,7 @@
     "muscle": 0.7
   },
   "hair": "low_hair_plain_buzz",
-  "top": "low_tank_ribbed",
+  "top": "low_hoodie_sleeveless",
   "bottom": "low_trousers_sweat",
   "shoes": "low_shoe_skate",
   "accessories": {
@@ -30,7 +30,9 @@
     "bottom": 4281352286,
     "bottomMetal": 4293445728,
     "shoe": 4281352286,
-    "shoePanel": 4292364852
+    "shoePanel": 4292364852,
+    "accent": 4281352286,
+    "outer": 4293978328
   },
   "outfit": "hoodie",
   "face": {

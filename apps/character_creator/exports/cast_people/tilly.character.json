@@ -15,7 +15,7 @@
     "hips": 0.15
   },
   "hair": "low_hair_side_curls",
-  "top": "low_polo_long",
+  "top": "low_tee_striped_short",
   "bottom": "low_cargos_twill",
   "shoes": "low_shoe_sneaker",
   "accessories": {
@@ -27,7 +27,6 @@
     "hair": 4289231944,
     "top": 4284131472,
     "accent": 4294240976,
-    "under": 4294240976,
     "bottom": 4285155896,
     "bottomTrim": 4283052582,
     "shoe": 4293978328,

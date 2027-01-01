@@ -16,7 +16,7 @@
   "bottom": "low_jeans_straight",
   "shoes": "low_boot_heeled",
   "accessories": {
-    "neck": "low_neck_choker_drop",
+    "neck": "low_neck_orchid_choker",
     "waist": "low_chain_short_double",
     "wrists": "none"
   },
@@ -28,7 +28,8 @@
     "shoePanel": 4284105840,
     "necklace": 4291840106,
     "pendant": 4293963968,
-    "beltMetal": 4292073437
+    "beltMetal": 4292073437,
+    "metal": 4290259546
   },
   "outfit": "hoodie",
   "face": {

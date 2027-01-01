@@ -12,7 +12,7 @@
     "build": 1.0
   },
   "hair": "low_hair_solid_long_middle",
-  "top": "low_sweat_shapes",
+  "top": "low_jumper_brush",
   "bottom": "low_skirt_belt_plaid",
   "shoes": "low_shoe_strappy",
   "accessories": {
@@ -24,8 +24,8 @@
   },
   "colors": {
     "hair": 4283051036,
-    "top": 4280236612,
-    "accent": 4293977810,
+    "top": 4293977810,
+    "accent": 4280236612,
     "trim": 4280985740,
     "under": 4293961808,
     "bottom": 4280985740,

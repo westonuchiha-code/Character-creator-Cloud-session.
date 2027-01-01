@@ -13,7 +13,7 @@
   },
   "stubble": 1.0,
   "hair": "low_hair_solid_buzz",
-  "head": "low_hat_bandana",
+  "head": "low_hat_turban",
   "top": "low_hoodie_raglan",
   "bottom": "low_jeans_relaxed",
   "shoes": "low_shoe_runner",
@@ -25,7 +25,7 @@
   "colors": {
     "hair": 4279702031,
     "hat": 4293441584,
-    "hatAccent": 4293441584,
+    "hatAccent": 4284097640,
     "top": 4282133596,
     "accent": 4293441584,
     "under": 4293977280,

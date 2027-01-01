@@ -13,7 +13,7 @@
   },
   "stubble": 0.9,
   "hair": "low_hair_plain_pixie",
-  "top": "low_tee_layered",
+  "top": "low_tee_striped_short",
   "bottom": "low_trousers_pleated",
   "shoes": "low_boot_work",
   "accessories": {
@@ -25,8 +25,6 @@
     "hair": 4284104752,
     "top": 4294109394,
     "accent": 4292905530,
-    "under": 4281100906,
-    "trim": 4294109394,
     "bottom": 4282141296,
     "bottomMetal": 4292395152,
     "shoe": 4285153328,
