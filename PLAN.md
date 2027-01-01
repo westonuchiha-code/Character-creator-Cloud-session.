@@ -768,3 +768,14 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
    - Penny: beards on six people + one sheet. Marco: road murals. Rex: far fixes 28-30 with main joined in. Eddie: rest of the `moves-joined` tests, `cloth_moves` test change. Xavier: full run (113 of 750 at 23:23, due 03:00-04:00) + `random_export` compared; scripts up 23:25 (150400c5). The join into main is NEW work: not started.
    - NOTHING LEFT at 23:24: Posters 06df10d7, Tess, Kurt, Doug, Sonny, Walter, Willa, Lucy, Dale, Chloe, Iris, Carl. All their branches checked on GitHub; `kept-*` branches are leftovers, never merge.
    - Session shutdowns: owner wants sessions that won't listen closed; none closed yet (nearly all were stopped by the app's own check).
+
+180. **ONE PLACE (owner, 2027-01-01, verbatim):** "you need to tell every one of those sessions to give you a hand off and you can finish all of them one at a time so that it's all here and I can keep track of it easier ... If you want I'll allow you to keep one session going that's not you and you guys can split all the remaining work between those two sessions. I do not want this many sessions running". Posters is closed for good, never mention it again. The one helper kept is Xavier (tests). Every handoff is in `handoffs/`. This replaces item 179.
+    **Order (nothing new is started):**
+    1. Close the last sessions once their handoffs are in: Gunner, Sonny, Kurt; Marco and Dale once the owner has said whether they still have the pictures sent there.
+    2. Finish the stone slimes (`monster-rock` / `-wip`): slow builds, mixes still to measure, slime and part tests, eye check, export read-back.
+    3. Join everything into one copy, one piece at a time, quick tests after each: `creature-demo` (holds `town-insides` and `lighter-meshes`), `moves-joined-wip` (after its skirt tests), `nonanime-clothes`, `cast-from-photos` (holds `more-hair`), monsters (`monster-roster`, `monster-rock`, `monster-fairy`), `far-fixes`; then the ones that clash: `race-roads`, `road-murals`, `sky-track`, `wet-shadows`, `racing-demo-rest`, `jrpg-gap-study`, `plan-notes`.
+    4. One full test run on the joined copy, split between this machine and Xavier's.
+    5. Fix what the joining broke; old known faults stay listed.
+    6. Ask the owner, then upload to `main`; phone builds and links.
+    7. Looks still waiting for the owner, one at a time, with pictures.
+    Never merge: `kept-*`, `old-merge-*`, `moves-scratch`, `lab-coat`, `street-extras`, `paving-and-edge`, `cloth-kneel`, `glass-windows-kept`, `scrap-heaps-wip`, `scrap-heaps-cutting`, `barrier-lines`. To look at before the join, not assumed: `brush-pass-3`, `wand-pass-4`, `equip-fit-root`, `bomb-demo`.
