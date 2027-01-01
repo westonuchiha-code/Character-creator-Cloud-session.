@@ -1155,6 +1155,14 @@ class LowTopCut extends LowCut {
     _ => this,
   };
 
+  /// It as it is worn under braces: in at the waist, all else as it is.
+  late final LowTopCut braced = switch (shape) {
+    final LowTop cut when !identical(cut.inside, cut) => LowTopCut(
+      cut.tuckedIn(hood: cut.hood),
+    ),
+    _ => this,
+  };
+
   /// Where the trousers' legs part under it.
   final double Function(Ps2Model m) crotch;
 

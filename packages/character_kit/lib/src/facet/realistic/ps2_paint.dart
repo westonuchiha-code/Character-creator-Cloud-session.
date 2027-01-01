@@ -42,6 +42,7 @@ part 'ps2_plain_paint.dart';
 part 'ps2_skin_paint.dart';
 part 'ps2_skirt_paint.dart';
 part 'ps2_strap_paint.dart';
+part 'ps2_tailored_paint.dart';
 part 'ps2_top_paint.dart';
 part 'ps2_trouser_paint.dart';
 part 'ps2_under_paint.dart';

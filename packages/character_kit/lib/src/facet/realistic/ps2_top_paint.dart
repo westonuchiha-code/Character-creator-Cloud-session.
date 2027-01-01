@@ -907,6 +907,23 @@ extension _TopPaint on _Ps2Painter {
   }
 
   _Rgb topTrunk(LowTopLook w, _At p) {
+    final cut = m.top.shape!;
+    if (cut.sleeve == 0 && cut.neck != LowNeck.open) {
+      // (No sleeves under a collar or a hood: bound armholes, the shoulder's
+      // skin outside them.)
+      const soft = 0.0021;
+      final d = _armholeAt(p);
+      if (d < soft) {
+        final skin = skinLit(skinLight(p) - 0.14 * rSmooth(0.012, 0, -d));
+        if (d <= -soft) return skin;
+        return _mix(skin, _topAt(w, p), rSmooth(-soft, soft, d));
+      }
+      if (d < 0.0085) {
+        final rim = _topColour(ColorChannel.top);
+        final dark = _Ps2Painter.crease(d - 0.0075, 0.002, 0.2);
+        return _mul(rim, _Ps2Painter.lit(p) + 0.06 + dark);
+      }
+    }
     if (p.row > m.marks['hem']! || !_strapCuts.containsKey(w.line)) {
       return _topAt(w, p);
     }

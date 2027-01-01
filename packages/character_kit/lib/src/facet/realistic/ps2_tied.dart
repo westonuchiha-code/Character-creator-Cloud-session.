@@ -37,6 +37,9 @@ extension Ps2Tied on Ps2Model {
     _ => null,
   };
 
+  /// The top of what is round the hips.
+  double get waistTop => _waistTop;
+
   double get _waistTop =>
       f.hipsY -
       0.004 +
@@ -393,7 +396,11 @@ extension Ps2Tied on Ps2Model {
       for (final p in line) (_add(p.$1, _mul(p.$2, 0.005)), p.$2, p.$3),
       (ends.last, out, RCorner((0, 0, 0), const {FJ.hips: 1})),
     ];
-    // (It is pulled tight: over a hollow, never down into it.)
+    _webbing(_pulled(pts), web, name, rect);
+  }
+
+  // [pts] pulled tight: over a hollow, never down into it.
+  List<(V3, V3, RCorner)> _pulled(List<(V3, V3, RCorner)> pts) {
     for (var pass = 0; pass < 3; pass++) {
       for (var i = 1; i + 1 < pts.length; i++) {
         final mid = _mul(_add(pts[i - 1].$1, pts[i + 1].$1), 0.5);
@@ -402,7 +409,7 @@ extension Ps2Tied on Ps2Model {
         pts[i] = (_add(pts[i].$1, _mul(pts[i].$2, up)), pts[i].$2, pts[i].$3);
       }
     }
-    _webbing(pts, web, name, rect);
+    return pts;
   }
 
   // A strap along [pts], [web] metres either side of them.

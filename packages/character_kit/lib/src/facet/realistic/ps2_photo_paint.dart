@@ -19,6 +19,10 @@ enum LowTopTrim {
   bowTie,
   neckBow,
 
+  /// (With [LowTopSewn.tailored]:) a blazer, one row of buttons, patch
+  /// pockets, its edges bound.
+  blazer,
+
   /// Lapels along its opening ([LowTopLook.vee]).
   lapels,
 

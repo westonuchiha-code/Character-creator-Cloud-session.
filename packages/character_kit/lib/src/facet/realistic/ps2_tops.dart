@@ -102,19 +102,22 @@ class LowTop {
 
   /// It worn inside dungarees: what hangs over the hips goes in at their
   /// waist (what is worn open goes on over them).
-  LowTop get inside => gap.isNotEmpty || !_Ps2Tops._overHips(this)
-      ? this
-      : LowTop(
-          neck: neck,
-          hem: LowTopHem.tucked,
-          end: end,
-          ease: ease,
-          box: box,
-          sleeve: sleeve,
-          wide: wide,
-          cuffed: cuffed,
-          longUnder: longUnder,
-        );
+  LowTop get inside =>
+      gap.isNotEmpty || !_Ps2Tops._overHips(this) ? this : tuckedIn();
+
+  /// It gone in at the waist.
+  LowTop tuckedIn({bool hood = false}) => LowTop(
+    neck: neck,
+    hem: LowTopHem.tucked,
+    end: end,
+    ease: ease,
+    box: box,
+    sleeve: sleeve,
+    wide: wide,
+    cuffed: cuffed,
+    longUnder: longUnder,
+    hood: hood,
+  );
 }
 
 extension _Ps2Tops on Ps2Model {
@@ -283,10 +286,14 @@ extension _Ps2Tops on Ps2Model {
         ]);
     }
     final open = cut.neck == LowNeck.open;
+    // (With no sleeves it lies close on the shoulders, whatever its neck.)
+    final slim = open || cut.sleeve == 0;
     final e = cut.ease;
     // (The three rows an arm leaves the trunk between.)
     row(sh + 0.018 * s, (deg) {
-      if (open) return _skin(deg, sh + 0.014, 0.002, breasts: !her);
+      if (slim) {
+        return _skin(deg, sh + 0.014, open ? 0.002 : 0.005, breasts: !her);
+      }
       final p = cloth(sh + 0.018 * s, 0.006, box: 0)(deg);
       return (
         p.$1,
@@ -297,7 +304,7 @@ extension _Ps2Tops on Ps2Model {
       );
     }, mark: 'arm');
     row(sh - 0.026 * s, (deg) {
-      if (open) return _skin(deg, sh - 0.02, 0.003 + e * 0.1, breasts: !her);
+      if (slim) return _skin(deg, sh - 0.02, 0.003 + e * 0.1, breasts: !her);
       final p = cloth(sh - 0.026 * s, 0.005 + e * 0.25, box: 0.08)(deg);
       return (p.$1, p.$2 - 0.016 * s * rSmooth(0.2, 1, front(deg)), p.$3);
     });
@@ -459,7 +466,7 @@ extension _Ps2Tops on Ps2Model {
 
   // Its opening for the arm: a dropped shoulder where it is loose.
   List<double> _topRoot(LowTop cut) {
-    if (cut.neck == LowNeck.open && cut.sleeve == 0) return f.armRoot;
+    if (cut.sleeve == 0) return f.armRoot;
     final a = _teeRoot, b = f.armRoot;
     final k = rSmooth(0.004, 0.016, cut.ease);
     return [for (var i = 0; i < a.length; i++) _lerp(b[i], a[i], k)];

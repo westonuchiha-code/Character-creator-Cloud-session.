@@ -42,6 +42,11 @@ extension _GearPaint on _Ps2Painter {
 
   _Dab gearAt(_At p) {
     final name = p.sheet.name;
+    if (m.wear.at(PartSlot.neck)?.cut is LowTieCut &&
+        (name.startsWith('tie') || name.startsWith('chain'))) {
+      return _tieGearAt(p, name);
+    }
+    if (name.startsWith('brace')) return _braceAt(p, name);
     if (name.startsWith('chain')) return _chainAt(p, int.parse(name[5]));
     if (name.startsWith('pendant')) return _pendantAt(p, int.parse(name[7]));
     if (name == 'ear') return _earAt(p);

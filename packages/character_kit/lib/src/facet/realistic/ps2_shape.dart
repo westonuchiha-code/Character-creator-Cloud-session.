@@ -25,6 +25,7 @@ import 'low_shoe_panels.dart';
 import 'low_top_panels.dart';
 import 'low_parts.dart';
 import 'low_skirt.dart' show LowSkirt, LowSkirtBody;
+import 'ps2_paint.dart' show LowTopPaint;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
@@ -40,6 +41,7 @@ part 'ps2_block_hair.dart';
 part 'ps2_plain_hair.dart';
 part 'ps2_scarf.dart';
 part 'ps2_shoes.dart';
+part 'ps2_tailored.dart';
 part 'ps2_tops.dart';
 part 'ps2_trousers.dart';
 
@@ -283,7 +285,8 @@ class Ps2Model {
 
   LowTopCut get top {
     final cut = wear.top.cut as LowTopCut;
-    return bottom.bib || dress ? cut.inside : cut;
+    if (bottom.bib || dress) return cut.inside;
+    return braced ? cut.braced : cut;
   }
 
   /// Whether its skirt is a dress's, with a bodice over the top.

@@ -97,6 +97,9 @@ enum LowHatStuff {
   dress,
   tweed,
 
+  /// A long cloth wound round the head.
+  wound,
+
   /// Plaited straw.
   straw,
 
@@ -1001,6 +1004,8 @@ extension _HairPaint on _Ps2Painter {
         var c = _hatColor(0);
         if (look.stripes.isNotEmpty && (t - 1.5).abs() < 0.16) c = _hatColor(1);
         return _mul(c, l);
+      case LowHatStuff.wound:
+        return _woundAt(p, deg, t, l);
       case LowHatStuff.felt || LowHatStuff.canvas:
         return _feltAt(look, p, deg, t, l);
       case _:

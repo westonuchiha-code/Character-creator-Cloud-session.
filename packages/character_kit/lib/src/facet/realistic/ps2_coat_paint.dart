@@ -16,7 +16,11 @@ class LowInner {
     this.cords = false,
     this.tank = false,
     this.sleeves = 0,
+    this.collar = false,
   });
+
+  /// A shirt's, buttoned up: its collar's points, its buttons.
+  final bool collar;
 
   /// (Seen through a clear top:) a vest with no sleeves; else how long its
   /// sleeves are (0 none, 1 the elbow, 2 the wrist).
@@ -128,6 +132,31 @@ extension _CoatPaint on _Ps2Painter {
         if (x < 0.0085 * (1 - v / 0.09)) return skinLit(0.7 - shade);
         l += _Ps2Painter.crease((x - 0.019).abs() * s, 0.0022, 0.18);
       }
+    }
+    if (inner.collar) {
+      final top = (f.neckY - _upTo(0)) / s, v = (p.y - ch) / s;
+      final to = (p.y - _upTo(0)) / s;
+      final wing = _poly(
+        [
+          0.003,
+          top - 0.036,
+          0.05,
+          top + 0.02,
+          0.062,
+          top - 0.05,
+          0.036,
+          top - 0.084,
+        ],
+        x,
+        to,
+      );
+      if (wing < 0) {
+        return _mul(c, 1.04 - shade * 0.5 - 0.2 * rBell(wing + 0.0045, 0.0018));
+      }
+      l -= 0.22 * rSmooth(0.009, 0, wing);
+      l += _Ps2Painter.crease((x - 0.009).abs() * s, 0.002, 0.12);
+      final b = ((v - 0.06) / 0.05) % 1.0 - 0.5;
+      if (math.sqrt(x * x + b * b * 0.0025) < 0.0042) return _mul(c, 0.72);
     }
     if (inner.cords) {
       for (final (cx, low) in const [(0.026, 0.0), (-0.026, 0.02)]) {
@@ -305,6 +334,7 @@ extension _CoatPaint on _Ps2Painter {
       l += line(x - 0.085 - 0.25 * math.max(0, v - 0.02), 0.1);
       return (c, l);
     }
+    if (w.trims.contains(LowTopTrim.blazer)) return _blazerFront(w, p, c, l);
     final gap = _coatGap(p) / s, d = x - gap;
     // Where the two sides cross, and the over one's edge from there: out to
     // his right and straight down.

@@ -29,6 +29,7 @@ import 'low_skirts.dart';
 import 'low_strap_tops.dart';
 import 'low_strappy_tops.dart';
 import 'low_tops.dart';
+import 'low_tailored.dart';
 import 'low_tied.dart';
 import 'low_trousers.dart';
 import 'low_under.dart';
@@ -645,6 +646,7 @@ final lowParts = <LowPart>[
   ...lowMoreTops,
   ...lowStrappyTops,
   ...lowClearClothes,
+  ...lowTailored,
 ];
 
 const _teeRed = {
