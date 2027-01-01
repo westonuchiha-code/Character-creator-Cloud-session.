@@ -303,19 +303,20 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime (`slime`)
 
-- **Ready-made**: Green Blob, Ice Cube, Toxic Puddle, Sand Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound, Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Jelly Cube, Dungeon Cube, Black Jelly, Squishy Cube, Strawberry Cube, Deep Light
-- **Colourways**: Lime Jelly, Grape Soda, Blood Orange, Glacier Mint, Amber Honey, Tar Pit, Toxic Waste, Bubblegum, Midnight Ink, Lava Lamp, Sea Glass, Swamp Moss, Pumpkin Spice, Ghost Milk, Cherry Cola, Neon Teal, Sunset Duo, Rust Ooze, Acid Pool, Dune
+- **Ready-made**: Green Blob, Ice Cube, Toxic Puddle, Sand Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound, Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Jelly Cube, Dungeon Cube, Black Jelly, Squishy Cube, Strawberry Cube, Meat Cube, Brain Cube, Mouth Cube, Deep Light
+- **Colourways**: Lime Jelly, Grape Soda, Blood Orange, Glacier Mint, Amber Honey, Tar Pit, Toxic Waste, Bubblegum, Midnight Ink, Lava Lamp, Sea Glass, Swamp Moss, Pumpkin Spice, Ghost Milk, Cherry Cola, Neon Teal, Sunset Duo, Rust Ooze, Acid Pool, Dune, Butcher's Window, Grey Matter, Cold Cut
 - **Moves**: Idle, jiggling (loop) `idle` / Battle idle, bouncing (loop) `battleIdle` / Walk, a squishing slide (loop) `walk` / Run, bounding hops (loop) `run` / Creep, oozing low (loop) `creep` / Resting, melted low (loop) `rest` / Happy, bouncing (loop) `happy` / Scared, shivering (loop) `scared` / Aggressive, reared up (loop) `threat` / Lunge (once) `attack` / Spit (once) `castMagic` / Body slam, a heavy leap and splat (once) `bodySlam` / Lash, quick (once) `lash` / Splash, sticks everybody down (once) `splash` / Swells up, a power-up (once) `swellUp` / Calls for help, waving up tall (once) `callBlobs` / Hit (once) `hit` / Guard, pulled in flat (loop) `guard` / Dodge, a hop aside (once) `dodge` / Knocked out, melts (once) `ko` / Victory, springing (loop) `victory`
 
 ## Slime: Body > Shape
 
 - **Shape** (`parts.shape`): Dome `dome` / Mound `mound` / Puddle `puddle` / Cube `cube` / Jelly cube `block` / Jelly cube, rounded `squishy` / Pyramid `pyramid` / Moulded jelly `jelly` / Tower `tower` / Wave crest `crest`
-- **Surface** (`parts.surface`): Smooth `smooth` / Lumpy `lumpy` / Drippy `drippy` / Bubbly `bubbly` / Honeycomb `honeycomb` / Mossy `mossy` / Spiny, veined `spiny` / Seeded, like a strawberry `seeded`
+- **Surface** (`parts.surface`): Smooth `smooth` / Lumpy `lumpy` / Drippy `drippy` / Bubbly `bubbly` / Honeycomb `honeycomb` / Mossy `mossy` / Spiny, veined `spiny` / Seeded, like a strawberry `seeded` / Raw meat, marbled `meat` / Brain, folded `brain` / Bare flesh, wet `raw`
 
 ## Slime: Body > Finish
 
 - **Finish** (`parts.finish`): Clear jelly `clear`, Cloudy `cloudy`, Glowing `glow`, Solid `solid`
-- **Foot** (`parts.base`): Plain `none`, Spreading pool `pool`, Droplets `droplets`
+- **Foot** (`parts.base`): Plain `none`, Spreading pool `pool`, Thick wet pool `wetPool`, Droplets `droplets`
+- **Veins** (`parts.veins`): None `none` / Raised, beating `raised`
 
 ## Slime: Body > Sizes
 
@@ -323,8 +324,8 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime: Face > Face
 
-- **Eyes** (`parts.eyes`): Round `round`, Dots `dots`, Sleepy `sleepy`, Angry `angry`, Glowing `glow`, Beady `beady`, One big eye `cyclops`, Many eyes `many`, On stalks `stalks`, None `none`
-- **Mouth** (`parts.mouth`): Smile `smile` / Cat mouth `cat` / Small, round `small` / Frown `frown` / Gaping `gape` / Fanged maw `fanged` / None `none`
+- **Eyes** (`parts.eyes`): Round `round` / Dots `dots` / Sleepy `sleepy` / Angry `angry` / Glowing `glow` / Beady `beady` / One big eye `cyclops` / One big eye, bloodshot `bloodshot` / Many eyes `many` / On stalks `stalks` / None `none`
+- **Mouth** (`parts.mouth`): Smile `smile` / Cat mouth `cat` / Small, round `small` / Frown `frown` / Gaping `gape` / Fanged maw `fanged` / Big mouth, teeth and gums `maw` / None `none`
 
 ## Slime: Face > Sizes
 
@@ -361,7 +362,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime: Colours > Colours
 
-- **Colours of your own**: Jelly, Deep colour, Eyes, Mouth, Teeth and fangs, Bones, Gold, Steel, Topping
+- **Colours of your own**: Jelly, Deep colour, Eyes, Mouth, Teeth and fangs, Bones, Gold, Steel, Topping, Fat, Gums and tongue, Veins
 
 ## Slime: Element > Colours
 

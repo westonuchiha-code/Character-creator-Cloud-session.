@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import 'spec.dart';
+import 'veins.dart';
 
 /// One moment of a move.
 class SlimePose {
@@ -251,6 +252,11 @@ class SlimeRig {
         _add(names[k], k == 0 ? t.parent : names[k - 1], t.points[k]);
       }
     }
+    // (Where its veins swell.)
+    for (final (i, j) in beatJoints(s).indexed) {
+      final (t, a) = s.beats[i];
+      _add(j, 'body', s.point(t, a));
+    }
   }
 
   /// How far each joint moves from its rest place against its parent in
@@ -486,9 +492,16 @@ class SlimeRig {
       ]),
   ];
 
+  /// The joints [p] makes smaller, and to what: a maw's jaw, pressed flat with
+  /// the jelly round it, so its lip and chin never go into the ground.
+  Map<String, Vector3> sizes(SlimePose p) => spec.maw
+      ? {'jaw': Vector3(1, 1 - p.squash.clamp(0.0, 0.7), 1)}
+      : const {};
+
   /// Every joint's world matrix in [p].
   Map<String, Matrix4> world(SlimePose p) {
     final (places, turns) = local(p);
+    final size = sizes(p);
     final out = <String, Matrix4>{};
     for (final j in joints) {
       final up = parent[j];
@@ -496,7 +509,7 @@ class SlimeRig {
       final m = Matrix4.compose(
         pos,
         turns[j] ?? Quaternion.identity(),
-        Vector3.all(1),
+        size[j] ?? Vector3.all(1),
       );
       out[j] = up == null ? m : out[up]! * m;
     }
