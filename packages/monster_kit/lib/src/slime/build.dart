@@ -439,13 +439,14 @@ StoneHeap stoneHeap(SlimeSpec s, SlimeRig rig) {
           shine,
         ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
   late StoneHeap heap;
-  for (var plain = 0; plain < 14; plain++) {
-    // (Cut no plainer than so: fewer broken open then.)
+  for (var plain = 0; plain < 17; plain++) {
+    // (Cut no plainer than so: fewer broken open then, three at the
+    // least.)
     heap = StoneHeap(
       s,
       plain: plain,
       wanted: wanted,
-      most: plain < 12 ? 9 : 14 - plain,
+      most: plain < 12 ? 9 : 19 - plain,
     );
     final used = heap.pieces(rig).fold(lit, (n, p) => n + p.mesh.triangleCount);
     // (What is set in it has its own room, as plain as that must be.)
