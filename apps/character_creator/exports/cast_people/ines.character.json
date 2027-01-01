@@ -37,10 +37,10 @@
   "face": {
     "head": 16,
     "age": 0.0,
-    "tone": 12,
-    "nose": 12,
+    "tone": 2,
+    "nose": 2,
     "eyes": 22,
-    "lips": 0,
-    "brows": 1
+    "lips": 3,
+    "brows": 28
   }
 }
