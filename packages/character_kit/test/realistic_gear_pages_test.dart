@@ -46,7 +46,7 @@ void main() {
       }
     }
     String places(LowPart p) =>
-        '${p.slot.name} ${[for (final s in sheets[p]!) '${s.name} ${s.rect.x} ${s.rect.y} ${s.rect.w} ${s.rect.h}'].toSet().join('|')}';
+        '${p.slot.name} ${{for (final s in sheets[p]!) '${s.name} ${s.rect.x} ${s.rect.y} ${s.rect.w} ${s.rect.h}'}.join('|')}';
     final kinds = <String, LowPart>{for (final p in sheets.keys) places(p): p}
         .values
         .toList();
@@ -58,7 +58,7 @@ void main() {
         if (m.gear.length < 2) continue;
         m.gearPages.length == 1 ? shared++ : apart++;
         expect(
-          [for (final p in m.gearPages) ...p].toSet(),
+          {for (final p in m.gearPages) ...p},
           m.gear.keys.toSet(),
           reason: '${a.id} + ${b.id}',
         );

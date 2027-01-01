@@ -86,7 +86,12 @@ extension _CoatPaint on _Ps2Painter {
     final ch = f.chestY;
     // (The jacket's shade on it.)
     final shade = 0.05 + 0.3 * rSmooth(0.026 * s, 0, into);
-    if (inner.bare && !f.female) return _mul(_behindFringe(p), 1 - shade);
+    if (inner.bare && !f.female) {
+      // (Nothing under it: the jacket's lining, just inside its edge.)
+      final skin = _mul(_behindFringe(p), 1 - shade);
+      final lining = _mul(_topColour(ColorChannel.under), 0.8 - shade * 0.5);
+      return _mix(lining, skin, rSmooth(0.009 * s, 0.014 * s, into));
+    }
     final x = ax / s;
     final line = _upTo(inner.neck + inner.round * x * x * 9);
     if (p.y > line) {

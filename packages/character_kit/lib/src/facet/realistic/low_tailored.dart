@@ -305,7 +305,7 @@ final lowTailored = <LowPart>[
     const {
       _trim: 'Buttons',
       _outer: 'Pocket square',
-      _under: 'Top under it (on her)',
+      _under: 'Lining (her top under it)',
     },
     const [
       Colorway('Teal', {
