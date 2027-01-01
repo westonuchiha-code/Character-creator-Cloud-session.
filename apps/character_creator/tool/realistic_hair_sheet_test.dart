@@ -7,6 +7,7 @@
 //     [--dart-define=QUICK=true]  (the face at rest only: far quicker)
 //     [--dart-define=WEAR=head:low_hat_beanie,face:...]  (worn with it)
 //     [--dart-define=HEIGHT=0.7] [--dart-define=HEAD=1.2]  (a child's size)
+//     [--dart-define=COLOUR=FFE2C48A]  (the hair's colour)
 //     [--dart-define=PITCH=-0.9]  (looked down on, in radians)
 import 'dart:io';
 import 'dart:math' as math;
@@ -27,6 +28,7 @@ const _hairs = String.fromEnvironment('HAIRS');
 const _back = bool.fromEnvironment('BACK');
 const _quick = bool.fromEnvironment('QUICK');
 const _wear = String.fromEnvironment('WEAR');
+const _colour = String.fromEnvironment('COLOUR');
 const _height = String.fromEnvironment('HEIGHT', defaultValue: '1');
 const _head = String.fromEnvironment('HEAD', defaultValue: '1');
 const _pitch = String.fromEnvironment('PITCH', defaultValue: '-0.03');
@@ -38,6 +40,7 @@ RealisticDesign _design((String, RealisticSex) a) => RealisticDesign(
     height: double.parse(_height),
     head: double.parse(_head),
   ),
+  colors: {if (_colour.isNotEmpty) 'hair': int.parse(_colour, radix: 16)},
   clothes: {
     'hair': a.$1,
     for (final w in _wear.split(','))

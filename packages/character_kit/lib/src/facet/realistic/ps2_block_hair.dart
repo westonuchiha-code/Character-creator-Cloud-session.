@@ -451,11 +451,16 @@ extension Ps2BlockHair on Ps2Model {
           h > 0.57
               ? _skinUnder(_add(p, (0, 0.03 * k, 0)), 0.014)
               // (Well in to the head beside the face: the head as drawn is
-              // flatter than it is round, and its end showed on the cheek.)
+              // flatter than it is round, and the end of long hair showed on
+              // the cheek.)
               : _headAt(
                   az,
                   up,
-                  -_lerp(0.05, 0.006, rSmooth(62, 110, az.abs())),
+                  -_lerp(
+                    0.006,
+                    0.05,
+                    rSmooth(110, 62, az.abs()) * rSmooth(-0.15, -0.35, h),
+                  ),
                 ),
         );
       }

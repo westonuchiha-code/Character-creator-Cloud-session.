@@ -261,16 +261,27 @@ extension _PlainPaint on _Ps2Painter {
                   0.75 * math.sin(math.pi * q) +
                   0.2 * (_noise(q * 7, sv * 9 + i) - 0.5);
             case LowWeave.curls:
-              // (Curls side by side, each turning at its own time.)
-              final w0 = su * w.count + 0.35 * _noise(sv * 5, i + 60.0);
-              final id = w0.floor(), across = w0 - id;
-              final q = sv * w.count * 1.5 + 0.9 * across + _hash(id, i + 7);
+              // (Winding locks of fine strands, as on long curly hair, each
+              // at its own time. No rows across: they show as stripes in
+              // fair hair.)
+              final gx = su * w.count;
+              final time =
+                  sv * w.count * 0.75 +
+                  1.5 * _noise(gx * 1.3, sv * 3 + i + 60.0) +
+                  0.8 * _noise(gx * 0.5 + 9, sv * 1.5 + i + 61.0);
+              final wind = 2 * math.pi * time;
+              // (Less where its picture turns back on itself.)
+              final free = 0.35 + 0.65 * rSmooth(1, 0.6, edge);
+              final s =
+                  gx +
+                  0.34 * free * math.sin(wind) +
+                  0.5 * (_noise(sv * 4, gx * 0.6 + i + 62.0) - 0.5);
               t =
-                  (0.5 + 0.55 * math.sin(math.pi * frac(q))) *
-                      (0.62 +
-                          0.38 * rSmooth(0, 0.6, 4 * across * (1 - across))) *
-                      (0.86 + 0.28 * _hash(id * 13 + q.floor(), i + 3)) +
-                  0.2 * (_noise(q * 7, across * 4) - 0.5);
+                  0.78 +
+                  0.1 * free * math.cos(wind) +
+                  0.5 * (_noise(s * 1.7, sv * 1.5 + i + 63.0) - 0.5) +
+                  0.5 * (_noise(s * 5, sv * 2 + i + 64.0) - 0.5) +
+                  0.32 * (_noise(s * 13, sv * 2 + i + 65.0) - 0.5);
             case LowWeave.chain:
               // (Links in turn seen flat, open in the middle, and edge on.)
               final l = sv * w.count, q = frac(l) - 0.5;

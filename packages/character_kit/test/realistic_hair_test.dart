@@ -133,7 +133,102 @@ int _through(RealisticBody body, RPart hair, double turn) {
   return n;
 }
 
+typedef _P = (double, double, double);
+_P _sub(_P a, _P b) => (a.$1 - b.$1, a.$2 - b.$2, a.$3 - b.$3);
+_P _cross(_P a, _P b) => (
+  a.$2 * b.$3 - a.$3 * b.$2,
+  a.$3 * b.$1 - a.$1 * b.$3,
+  a.$1 * b.$2 - a.$2 * b.$1,
+);
+double _dot(_P a, _P b) => a.$1 * b.$1 + a.$2 * b.$2 + a.$3 * b.$3;
+
+/// How far along [way] from [p] the triangle is met (1: the whole of it),
+/// or null.
+double? _meets(_P p, _P way, (_P, _P, _P) t) {
+  final e1 = _sub(t.$2, t.$1), e2 = _sub(t.$3, t.$1);
+  final h = _cross(way, e2), a = _dot(e1, h);
+  if (a.abs() < 1e-14) return null;
+  final s = _sub(p, t.$1), u = _dot(s, h) / a;
+  if (u < 0 || u > 1) return null;
+  final k = _cross(s, e1), v = _dot(way, k) / a;
+  if (v < 0 || u + v > 1) return null;
+  final d = _dot(e2, k) / a;
+  return d < 0 ? null : d;
+}
+
 void main() {
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: no clip floats, no square step by the jaw', () {
+      final bad = <String>[];
+      for (final hair in _hairs) {
+        final low = RealisticBody.build(
+          RealisticDesign(
+            sex: sex,
+            outfit: ROutfit.of(sex),
+            clothes: {'hair': hair.id},
+          ),
+        ).ps2!;
+        final at = [for (final c in low.corners) c.at];
+        List<(_P, _P, _P)> faces(PSheet s) {
+          final t = low.triangles(s, at);
+          return [
+            for (var i = 0; i < t.length; i += 3)
+              (at[s.ids[t[i]]], at[s.ids[t[i + 1]]], at[s.ids[t[i + 2]]]),
+          ];
+        }
+
+        final head = [
+          for (final s in low.sheets)
+            if (s.name == 'head') ...faces(s),
+        ];
+        expect(head, isNotEmpty);
+        // A small piece (a clip, a bead, a flower) goes into something.
+        final all = [for (final s in low.hairSheets) faces(s)];
+        for (final (i, s) in low.hairSheets.indexed) {
+          if (!s.name.startsWith('piece')) continue;
+          final own = [for (final id in s.ids) at[id]];
+          double size(double Function(_P) of) =>
+              own.map(of).reduce(math.max) - own.map(of).reduce(math.min);
+          if (size((p) => p.$1) > 0.06 ||
+              size((p) => p.$2) > 0.06 ||
+              size((p) => p.$3) > 0.06) {
+            continue;
+          }
+          final under = [
+            ...head,
+            for (final (j, f) in all.indexed)
+              if (j != i) ...f,
+          ];
+          final held = all[i].any(
+            (t) => [(t.$1, t.$2), (t.$2, t.$3), (t.$3, t.$1)].any(
+              (e) => under.any(
+                (u) => (_meets(e.$1, _sub(e.$2, e.$1), u) ?? 2) <= 1,
+              ),
+            ),
+          );
+          if (!held) bad.add('${hair.id}: ${s.name} $i floats');
+        }
+        // The inside of the strands beside the face ends well in the head
+        // (1 cm: just under the skin, its square end showed on the cheek).
+        for (final s in low.hairSheets) {
+          if (s.name != 'plainInner' || s.rows != 3) continue;
+          double up(_P p) => (p.$2 - low.f.chinY) / low.f.headH;
+          for (var j = 0; j < s.cols; j++) {
+            // (Hair hanging far below the jaw lies almost along the cheek.)
+            final edge = at[s.ids[j]], p = at[s.ids[2 * s.cols + j]];
+            if (up(edge) > -0.35 || up(p) < 0.2 || up(p) > 0.56) continue;
+            if (p.$3 < low.f.headZ + 0.03) continue;
+            final side = p.$1.sign, from = (p.$1 + 0.01 * side, p.$2, p.$3);
+            if (!head.any((t) => _meets(from, (side, 0, 0), t) != null)) {
+              bad.add('${hair.id}: lining ends beside the face');
+            }
+          }
+        }
+      }
+      expect(bad, isEmpty);
+    }, timeout: const Timeout(Duration(minutes: 15)));
+  }
+
   for (final sex in RealisticSex.values) {
     test('${sex.label}: hair and hats are in the exported file', () {
       for (final p in [..._hairs, ..._hats]) {
