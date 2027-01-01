@@ -450,7 +450,13 @@ extension Ps2BlockHair on Ps2Model {
           // straight bar of it hung across the forehead.)
           h > 0.57
               ? _skinUnder(_add(p, (0, 0.03 * k, 0)), 0.014)
-              : _headAt(az, up, -0.006),
+              // (Well in to the head beside the face: the head as drawn is
+              // flatter than it is round, and its end showed on the cheek.)
+              : _headAt(
+                  az,
+                  up,
+                  -_lerp(0.05, 0.006, rSmooth(62, 110, az.abs())),
+                ),
         );
       }
     }

@@ -311,7 +311,10 @@ extension Ps2Hair on Ps2Model {
       if (b == null) continue;
       z = math.min(z, b - 0.01 * _size + 0.8 * (i * 0.05).abs() * f.headH);
     }
-    return (p.$1, p.$2, math.max(z, was.$3));
+    // (Below the hat's edge only: in the hat there is no room for it.)
+    final line = hatLine(math.atan2(p.$1, p.$3 - _skullMid) * 180 / math.pi);
+    final on = rSmooth(line - 0.02, line - 0.1, h);
+    return (p.$1, p.$2, _lerp(p.$3, math.max(z, was.$3), on));
   }
 
   // The last of it, with the hat made: hair that still goes through its
@@ -394,7 +397,7 @@ extension Ps2Hair on Ps2Model {
       return worst;
     }
 
-    V3 drawn(V3 p, double by, double more) {
+    V3 drawn(V3 p, double by, double more, bool free) {
       final h = _heightOf(p), z = p.$3 - _skullMid;
       // (Not where it lies on the back and the shoulders.)
       if (h < -0.3) return p;
@@ -402,7 +405,9 @@ extension Ps2Hair on Ps2Model {
       final room = _hatRoom(math.atan2(p.$1, z) * 180 / math.pi, h) - more;
       if (r <= room) return p;
       final m = _lerp(1, room / r, by);
-      return _offBack(p, (p.$1 * m, p.$2, _skullMid + z * m));
+      final to = (p.$1 * m, p.$2, _skullMid + z * m);
+      // (Where there is room for only one of them, the hat goes first.)
+      return free ? _offBack(p, to) : to;
     }
 
     for (var pass = 0; pass < 16; pass++) {
@@ -423,6 +428,7 @@ extension Ps2Hair on Ps2Model {
           e.value,
           // (A hat that sits closer than hair lies: flat on the skin.)
           pass < 9 ? 0 : 0.005,
+          pass < 5,
         );
       }
     }
