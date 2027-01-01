@@ -10613,7 +10613,8 @@ those moves.**
   `armInTrunk`, `armInHead`, `armInLeg`, `legInLeg`, `handInHand` (a full
   sleeve or a wide leg going into what is beside it), `sleeveInHead`,
   `armInWorn` (an arm in the hat or glasses), `hairInBody` (the hat in the
-  body or an arm), `hemInLeg` (a top's hem and a thigh), `bagInLeg`,
+  body or an arm), `hemInLeg` (a top's hem and a thigh), `bagInLeg` (a bag,
+  or a scarf's ends),
   `bagInBody`, `wornUnderFloor` and `underFloor` (lying down in it), and for
   a skirt `legThroughCloth` and `clothOffFloor` as in Cloth markers, with
   those cut-offs.
@@ -10621,7 +10622,7 @@ those moves.**
   without it, so a move that touches anyway is not blamed on the clothes.
   `clothMarkers` and `moves` say how **this** character with all it wears
   comes out; `clothes` says which garment it is and what it is not for.
-- Measured so far: the clothes made on 2026-12-31 and every long skirt. An
+- Measured so far: the clothes made since 2026-12-31 and every long skirt. An
   older short garment without a block has not been measured.
 
 In the creators the same words stand under the garment when it is worn. The
