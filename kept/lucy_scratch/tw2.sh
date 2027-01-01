@@ -1,0 +1,2 @@
+cd "/home/user/Character-creator-Cloud-session./apps/creature_collector/tool/export"; S=/tmp/claude-0/s/592422551017/scratchpad; export PATH=/opt/flutter/bin:$PATH
+timeout 1500 flutter test --ignore-timeouts --no-pub --enable-impeller --enable-flutter-gpu test/town_2_view_test.dart --dart-define=OUT=$S/tw2 --dart-define=ONLY=$1 --dart-define=SAME=${2:-false} 2>&1 | tr '\r' '\n' | grep -a "\[E\]\|rror\|passed\|failed\|KB\|things\|lamps\|not go" -A2 | cut -c1-240 | head -20; date -u
