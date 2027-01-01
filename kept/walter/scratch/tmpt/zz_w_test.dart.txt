@@ -1,0 +1,16 @@
+import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/move_fit.dart';
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'move_fit_common.dart';
+void main() { for (final (n, id) in [('juno','maskFeet'),('tallest','clubHop'),('juno','riverSweep'),('belly','riverSpell')]) test('$n $id', () async { final d = moveFitSpread.firstWhere((c) => c.$1 == n).$2;
+ final model = buildModelJob((d.toJson(), FacetLook.ps1.index)); final rig = facetRig(model, skinned: true); restPose(rig); final size = d.toSpec().hipsY / FacetCharacter.liftRef;
+ final live = MoveFitBody(rig.root, size: size); final c = buildClip(moveById(id)!, rig);
+ void run(String w, MoveFitBody b, AnimationClip c) { for (final fps in [20, 40, 120]) { final m = {'legLeg': (0.0, 0.0), 'floor': (0.0, 0.0)}; final f = (c.duration * fps).ceil(); for (var i = 0; i <= f; i++) { final t = c.duration * i / f - (i == f ? 1e-5 : 0); c.apply(t); final h = b.measure(); for (final k in m.keys.toList()) { final x = h[moveFitKinds.indexOf(k)].depth * 1000; if (x > m[k]!.$1) m[k] = (x, t); } } print('ZZ $n $id $w $fps $m keys ${c.channels.map((x) => '${x.target.name}:${x.times.length}').toSet().take(4)}'); } }
+ run('live', live, c); restPose(rig);
+ final back = await loadGltfModel(exportFacetGlb(model, clips: [bakeGlbClip(id, rig)], design: d.toJson()), name: n);
+ run('glb', MoveFitBody(back.node, size: size), back.animations[id]!);
+}); }

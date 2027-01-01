@@ -1,0 +1,43 @@
+import json,collections,sys
+d=sys.argv[1]
+rows=json.load(open(d+'/all.json'))
+off=('ledge','ropeClimb','wallClimb','ladder','fall')
+rows=[r for r in rows if not (r['kind']=='floor' and r['move'].startswith(off))]
+base={'juno','kei','bo'}
+by=collections.defaultdict(dict)
+for r in rows: by[(r['move'],r['kind'])][r['character']]=r
+A=[]
+for k,dd in by.items():
+    b=[dd[c] for c in base if c in dd]
+    if not b: continue
+    w=max(b,key=lambda r:r['mm'])
+    n=sum(1 for r in dd.values() if r['mm']>20)
+    A.append((w['mm'],n,w))
+A.sort(key=lambda x:-x[0])
+seen=set();pickA=[]
+for mm,n,w in A:
+    key=(w['character'],w['kind'],w['mm'],w['t'])
+    if key in seen: continue
+    seen.add(key); w=dict(w); w['on']=n; w['list']='move'; pickA.append(w)
+    if len(pickA)==26: break
+B=[]
+for k,dd in by.items():
+    bmax=max([dd[c]['mm'] for c in base if c in dd] or [0])
+    for c,r in dd.items():
+        if c in base: continue
+        B.append((r['mm']-bmax,r,bmax))
+B.sort(key=lambda x:-x[0])
+cnt=collections.Counter();pickB=[];seenm=set()
+for ex,r,bm in B:
+    if cnt[r['character']]>=2 or (r['move'],r['kind']) in seenm: continue
+    cnt[r['character']]+=1; seenm.add((r['move'],r['kind']))
+    r=dict(r); r['overBase']=round(ex,1); r['list']='body'; pickB.append(r)
+    if len(pickB)==14: break
+json.dump(pickA+pickB,open(d+'/look40.json','w'),indent=1)
+for i,r in enumerate(pickA+pickB): print(i+1,r['list'],r['mm'],r['kind'],r['move'],r['character'],r['t'],r['part'],'>',r['into'],r.get('on',''),r.get('overBase',''))
+tot=collections.Counter()
+for ex,r,bm in B:
+    if ex>30: tot[r['character']]+=1
+print(tot)
+kinds=collections.Counter((r['kind']) for r in rows if r['mm']>30)
+print(kinds)

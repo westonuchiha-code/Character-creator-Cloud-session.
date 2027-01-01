@@ -1,0 +1,13 @@
+import json,struct,sys
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+for d in ['glb0','final','glb9']:
+    b=open(S+d+'/juno.glb','rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); B=b[28+n:]
+    def acc(i):
+        a=j['accessors'][i]; v=j['bufferViews'][a['bufferView']]; o=v.get('byteOffset',0)+a.get('byteOffset',0); w={'SCALAR':1,'VEC3':3}[a['type']]
+        return struct.unpack_from('<%df'%(a['count']*w),B,o)
+    for an in j['animations']:
+        if an['name']=='sadKneel':
+            for c in an['channels']:
+                if c['target']['path']=='translation' and j['nodes'][c['target']['node']]['name']=='hips':
+                    s=an['samplers'][c['sampler']]; t=acc(s['input']); v=acc(s['output'])
+                    print(d,[(round(x,2),round(v[i*3+1]*100)) for i,x in enumerate(t) if 0.75<x<2.4][::2])

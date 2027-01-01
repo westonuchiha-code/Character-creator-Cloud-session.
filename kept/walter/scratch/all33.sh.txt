@@ -1,0 +1,11 @@
+# all33.sh tag : 25 cartoon bodies in 3 parts and the 8 realistic, at once
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad
+cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+cp $S/tmpt/zz_energy_test.dart $S/tmpt/zz_real_test.dart test/
+for k in 0 1 2; do flutter test test/zz_energy_test.dart --dart-define=OUT=$S/$1_$k.json --dart-define=MOVES=energyCharge,energyFire,energyHold,energyRecoil --dart-define=SHARD=$k --dart-define=OF=3 > $S/$1_$k.log 2>&1 & done
+flutter test test/zz_real_test.dart --dart-define=OUT=$S/$1_r.json > $S/$1_r.log 2>&1 & wait
+rm test/zz_*; for k in 0 1 2 r; do tail -n1 $S/$1_$k.log; done
+python3 -c "
+import json;S='$S/$1_';d={}
+for k in '012': d.update(json.load(open(S+k+'.json')))
+json.dump(d,open('$S/$1.json','w')); print(len(d))"

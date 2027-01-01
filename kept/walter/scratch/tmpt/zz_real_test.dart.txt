@@ -1,0 +1,50 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/move_fit.dart';
+import 'package:character_creator/src/moves/moves_energy.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_kit/realistic.dart';
+const out = String.fromEnvironment('OUT'), who = String.fromEnvironment('WHO');
+const only = String.fromEnvironment('MOVES');
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('d', () async {
+    const p = Proportions(height: 0.85, head: 1.15, legs: 0.85, shoulders: 0.85, build: 1.15);
+    const q = Proportions(height: 1.15, head: 0.85, legs: 1.15, shoulders: 1.15, build: 0.85);
+    const w = Proportions(shoulders: 1.15, build: 1.15);
+    final all = [for (final s in RealisticSex.values) for (final (n, x) in const [('plain', Proportions()), ('short', p), ('tall', q), ('wide', w)]) ('${s.name}-$n', RealisticDesign(sex: s, proportions: x))];
+    final res = <String, Object?>{};
+    for (final (n, d) in all) {
+      if (who.isNotEmpty && !who.split(',').contains(n)) continue;
+      final ids = [for (final id in energyHands.keys) id];
+      final glb = realisticGlbJob((d.toJson(), ids, false, 256));
+      final m = await loadGltfModel(glb, name: n);
+      final b = MoveFitBody(m.node, size: RealisticBody.build(d).spec.hipsY / FacetCharacter.liftRef);
+      for (final id in ids) {
+        final c = m.animations[id]!;
+        final f = (c.duration * 60).round();
+        final best = <String, List<Object>>{};
+        final hands = <Vector3>[];
+        for (var i = 0; i <= f; i++) {
+          c.apply(c.duration * i / f - (i == f ? 1e-5 : 0));
+          final h = b.measure();
+          for (final (k, kind) in moveFitKinds.indexed) {
+            if (!const ['armHead', 'armTrunk', 'hands', 'armLeg', 'hairBody'].contains(kind)) continue;
+            final mm = (h[k].depth * 1000).round();
+            if (mm > ((best[kind]?[0] as int?) ?? 0)) best[kind] = [mm, (c.duration * i / f * 1000).round() / 1000, moveFitParts[h[k].part], moveFitParts[h[k].into]];
+          }
+          m.node.visit(Matrix4.identity(), (n, w) { if (n.name == 'handL' || n.name == 'handR') hands.add(w.getTranslation()); });
+        }
+        var jerk = 0.0;
+        for (var i = 4; i < hands.length; i++) { final j = (hands[i] - hands[i - 2] * 2 + hands[i - 4]).length; if (j > jerk) jerk = j; }
+        res['$n|$id'] = {...best, 'jerk': (jerk * 1000).round()};
+      }
+      File(out).writeAsStringSync(jsonEncode(res));
+    }
+  }, timeout: const Timeout(Duration(minutes: 25)));
+}

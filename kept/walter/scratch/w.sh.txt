@@ -1,0 +1,8 @@
+# w.sh tag : measure the short bodies and draw the shortest, at once
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad
+cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+cp $S/tmpt/zz_energy_test.dart $S/tmpt/zz_gif_test.dart test/
+flutter test test/zz_energy_test.dart --dart-define=OUT=$S/$1.json "--dart-define=WHO=juno,bo,shortest,belly,Mini frame" --dart-define=MOVES=energyCharge,energyFire,energyHold > $S/$1.log 2>&1 &
+flutter test test/zz_gif_test.dart --dart-define=OUT=$S/g_$1 > $S/$1g.log 2>&1 & wait
+rm test/zz_*; tail -qn1 $S/$1.log $S/$1g.log; grep ">>" $S/$1.log | cut -c1-420 | sort | uniq | head -40
+python3 $S/cmpk.py cfin $1; python3 $S/strip.py $1.png g_new,g_$1

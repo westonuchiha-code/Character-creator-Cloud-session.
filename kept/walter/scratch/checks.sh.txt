@@ -1,0 +1,15 @@
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad; R=/home/user/Character-creator-Cloud-session./apps/character_creator
+same() { cp $S/tmpt/zz_same_test.dart $1/test/; for i in 0 1 2 3; do (cd $1; flutter test test/zz_same_test.dart --dart-define=OUT=$S/same_$2_$i.json --dart-define=SHARD=$i --dart-define=OF=4 > $S/same_$2_$i.log 2>&1) & sleep 2; done; wait; rm $1/test/zz_same_test.dart; }
+rm -f $S/same_jn_* $S/same_jo_*; same $R jn; same $S/wt/apps/character_creator jo
+python3 - <<'PY'
+import json
+S='/tmp/claude-0/s/179168794627/scratchpad/'; a={};b={}
+for i in range(4): a.update(json.load(open(S+f'same_jo_{i}.json'))); b.update(json.load(open(S+f'same_jn_{i}.json')))
+d=[k for k in a if a[k]!=b.get(k)]; print('SAME: compared',len(a),len(b),'different',len(d),d[:10])
+PY
+cd $R
+one() { timeout 1500 flutter test $1 $2 > $S/c_$(basename $1 .dart)$3.log 2>&1; echo "$(basename $1)$3 $(tail -n 1 $S/c_$(basename $1 .dart)$3.log | cut -c1-120)"; }
+one test/realistic_bodies_moves_test.dart --dart-define=WHO=man_skinny,man_average,man_athletic,man_stocky,man_heavy _m & one test/realistic_bodies_moves_test.dart --dart-define=WHO=woman_skinny,woman_average,woman_athletic,woman_curvy,woman_plus _w & wait
+L="realistic_fold realistic_arms realistic_face_hands realistic_floor realistic_hand_edges realistic_hand_shapes realistic_head_hands realistic_legs climb_moves clip_smooth everyday_moves export_clips_match glb_moves move_fit_export"
+printf '%s\n' $L | xargs -P 3 -I{} bash -c "timeout 1700 flutter test test/{}_test.dart > $S/c_{}.log 2>&1; echo {} \$? \$(tail -n 1 $S/c_{}.log | cut -c1-140)"
+echo ALLDONE; date -u

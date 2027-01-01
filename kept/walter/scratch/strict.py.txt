@@ -1,0 +1,7 @@
+import json,sys
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+g=lambda v:v[0] if isinstance(v,list) else 0
+for y in sys.argv[1:]:
+    a=json.load(open(S+'cfin.json'));b=json.load(open(S+y+'.json'))
+    K=[k for k in b if k.split('|')[1] in('energyCharge','energyFire','energyHold','energyRecoil')]
+    print(y,'sum',sum(g(v) for k in K for c,v in a[k].items() if c!='jerk'),'->',sum(g(v) for k in K for c,v in b[k].items() if c!='jerk'),'worse:',[(k,c,g(a[k].get(c)),g(v)) for k in K for c,v in b[k].items() if c!='jerk' and g(v)>g(a[k].get(c))])

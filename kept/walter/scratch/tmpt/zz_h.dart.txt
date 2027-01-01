@@ -1,0 +1,11 @@
+void main() { test('x', () {
+  final c = facetRig(FacetModel.build(junoDesign.toSpec(), FacetLook.ps1));
+  final clip = buildClip(moveById('ledgeQuickUp')!, c); final g = climbGripOf(clip)!;
+  print(clip.channels.map((c) => c.times.length).toSet());
+  for (var t = 0.0; t < .2; t += 1/120) { restPose(c); clip.apply(t);
+    Matrix4 w(String n) { Matrix4? f; for (final ch in c.root.children) { ch.visit(Matrix4.identity(), (x, w) { if (x == c.joints[n]) f = w.clone(); }); } return f!; }
+    final (at, on) = g.targets(t)['handL']!;
+    final d = w('handL').transformed3(g.contact['handL']!) - at;
+    final a = w('upperArmL').getTranslation(), b = w('lowerArmL').getTranslation(), h = w('handL').getTranslation();
+    print('${t.toStringAsFixed(4)} on ${on.toStringAsFixed(2)} off ${d.x.toStringAsFixed(4)} ${d.y.toStringAsFixed(4)} ${d.z.toStringAsFixed(4)} reach ${(h-a).length.toStringAsFixed(3)} of ${((b-a).length+(h-b).length).toStringAsFixed(3)}'); }
+}); }

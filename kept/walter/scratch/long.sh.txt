@@ -1,0 +1,10 @@
+export PATH=/opt/flutter/bin:$PATH; cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+cat <<'J' | xargs -P 3 -d '\n' -I{} bash -c '{}'
+flutter test --no-pub --ignore-timeouts test/cloth_moves_test.dart --dart-define=MOVES=doubleJump,secondHop,longJump,wallSlideLeft,wallSlideRight,wallKickLeft,wallKickRight,runTurn,teeterFront,teeterBack,crouchWalk,crawl,swimIdle,swimForward,swimUnder,swimOut,landHard,glideHang,groundPoundStart,groundPoundFall,groundPoundLand --dart-define=BASES=1 --dart-define=WEAR=long\ skirt > /tmp/claude-0/s/179168794627/scratchpad/L1.log 2>&1; echo cloth1 $?
+flutter test --no-pub --ignore-timeouts test/cloth_moves_test.dart --dart-define=MOVES=doubleJump,secondHop,longJump,wallSlideLeft,wallSlideRight,wallKickLeft,wallKickRight,runTurn,teeterFront,teeterBack,crouchWalk,crawl,swimIdle,swimForward,swimUnder,swimOut,landHard,glideHang,groundPoundStart,groundPoundFall,groundPoundLand --dart-define=BASES=7 --dart-define=WEAR=long\ skirt > /tmp/claude-0/s/179168794627/scratchpad/L2.log 2>&1; echo clothkid $?
+flutter test --no-pub --ignore-timeouts test/export_clips_match_test.dart --name "with a" > /tmp/claude-0/s/179168794627/scratchpad/L3.log 2>&1; echo matchgear $?
+flutter test --no-pub --ignore-timeouts test/clip_smooth_test.dart > /tmp/claude-0/s/179168794627/scratchpad/L4.log 2>&1; echo smooth $?
+flutter test --no-pub --ignore-timeouts test/cloth_moves_test.dart --dart-define=MOVES=doubleJump,secondHop,longJump,wallSlideLeft,wallSlideRight,wallKickLeft,wallKickRight,runTurn,teeterFront,teeterBack,crouchWalk,crawl,swimIdle,swimForward,swimUnder,swimOut,landHard,glideHang,groundPoundStart,groundPoundFall,groundPoundLand --dart-define=BASES=7 --dart-define=WEAR=tassets,baggy\ jeans > /tmp/claude-0/s/179168794627/scratchpad/L5.log 2>&1; echo clothkid2 $?
+flutter test --no-pub --ignore-timeouts test/export_clips_match_test.dart --name "frame, \|frame:\|Extreme" > /tmp/claude-0/s/179168794627/scratchpad/L6.log 2>&1; echo match $?
+J
+echo ALLDONE

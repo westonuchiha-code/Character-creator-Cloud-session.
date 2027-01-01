@@ -1,0 +1,19 @@
+# gif.py dir who move[+move] name [hold]
+import sys
+from PIL import Image
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+d,who,mv,name=sys.argv[1:5]; hold=int(sys.argv[5]) if len(sys.argv)>5 else 0
+fr=[];du=[]
+for m in mv.split('+'):
+    st=[Image.open(f'{S}{d}/{b}_{m}.png').convert('RGB') for b in who.split(',')]
+    dt=float(open(f'{S}{d}/{who.split(",")[0]}_{m}.txt').read()); h=st[0].height; px=h
+    n=st[0].width//px
+    for k in range(n):
+        f=Image.new('RGB',(px*len(st)+4*(len(st)-1),h),(20,22,26))
+        for i,s in enumerate(st): f.paste(s.crop((k*px,0,k*px+px,h)),(i*(px+4),0))
+        fr.append(f); du.append(max(30,round(dt*1000/10)*10))
+    du[-1]+=hold
+q=fr[len(fr)//2].quantize(96)
+fr=[f.quantize(palette=q,dither=0) for f in fr]
+fr[0].save(S+name+'.gif',save_all=True,append_images=fr[1:],duration=du,loop=0)
+import os; print(name,len(fr),fr[0].size,os.path.getsize(S+name+'.gif')//1024,'KB')

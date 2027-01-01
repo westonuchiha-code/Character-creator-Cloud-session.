@@ -1,0 +1,36 @@
+import 'dart:io';
+import 'package:character_creator/src/move_fit.dart';
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/moves_emotion.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'move_fit_common.dart';
+const out = String.fromEnvironment('OUT');
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('d', () async {
+    final o = StringBuffer();
+    for (final w in const String.fromEnvironment('WHO').split(',')) {
+      final model = buildModelJob((moveFitSpread.firstWhere((c) => c.$1 == w).$2.toJson(), FacetLook.ps1.index));
+      final f = await instantiateFacet(model);
+      final c = Character('human', f.root, f.joints, f.rest, f.hipsY, liftRef: FacetCharacter.liftRef);
+      restPose(c);
+      final b = MoveFitBody(c.root, size: f.hipsY / FacetCharacter.liftRef, step: 0.03);
+      for (final id in {...emotionAtHead, 'energyFire', 'think', 'salute', 'facepalm'}) {
+        if (moveById(id) == null) continue;
+        restPose(c);
+        final clip = buildClip(moveById(id)!, c);
+        final v = [0, 0, 0, 0];
+        for (var i = 0; i < 12; i++) {
+          clip.apply(clip.duration * i / 12);
+          final m = b.measure();
+          for (var k = 0; k < 4; k++) { final d = (m[k].depth * 1000 / b.size).round(); if (d > v[k]) v[k] = d; }
+        }
+        o.writeln('$w $id ${v.join(' ')}');
+      }
+    }
+    File(out).writeAsStringSync('$o');
+  }, timeout: const Timeout(Duration(minutes: 9)));
+}

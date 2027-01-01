@@ -1,0 +1,4 @@
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad
+one() { flutter test test/realistic_bodies_moves_test.dart --dart-define=WHO=$1 > $S/c_b$2.log 2>&1; echo "bodies $2 $(tail -n 1 $S/c_b$2.log)"; grep -A3 "\[E\]" $S/c_b$2.log | grep Actual -A3; }
+one man_skinny,man_average,man_athletic,man_stocky,man_heavy m & one woman_skinny,woman_average,woman_athletic,woman_curvy,woman_plus w & wait
+printf '%s\n' realistic_fold realistic_arms realistic_face_hands realistic_floor realistic_hand_edges realistic_hand_shapes realistic_head_hands realistic_legs | xargs -P 3 -I{} bash -c "flutter test test/{}_test.dart > $S/c_{}.log 2>&1; echo {} \$? \$(tail -n 1 $S/c_{}.log | cut -c1-140)"

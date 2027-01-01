@@ -1,0 +1,5 @@
+# pic.sh out shots [out shots ...] at once
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad; cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+cp $S/tmpt/zz_ten_test.dart $S/tmpt/zz_pic_test.dart test/; cp $S/tmpt/ten.dart test/zz_ten.dart
+while [ $# -gt 1 ]; do flutter test test/zz_pic_test.dart --dart-define=OUT=$S/$1.png "--dart-define=SHOTS=$2" > $S/$1.log 2>&1 & shift 2; sleep 1; done; wait
+rm test/zz_*; grep -l "All tests passed" $S/*.log | tail -4 >/dev/null; grep -h "rror" -A6 $S/p_*.log | head -20

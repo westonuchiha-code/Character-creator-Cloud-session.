@@ -1,0 +1,20 @@
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/flush_check.dart';
+import 'package:flutter_test/flutter_test.dart';
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('x', () async {
+    Future<void> go(String n, WeaponDesign d) async {
+      final w = await instantiateWeapon(buildWeaponModel(d)!);
+      final r = flushCheck(n, Scene(sky: 0xFF000000)..root.add(w.node), subject: w.node);
+      r.coplanar = coplanarLayers(w.node).values.fold(0.0, (a, b) => a + b);
+      print(r);
+      w.dispose();
+    }
+    for (final t in weaponTypesOf(WeaponKind.stick)) { await go(t.id, WeaponDesign(t.id)); }
+    for (final s in weaponSlotsOf(WeaponKind.stick)) {
+      for (final p in weaponPartsOf(s)) { await go('  ${s.name} ${p.id}', WeaponDesign('crookStick').withPart(p)); }
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}

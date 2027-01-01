@@ -1,0 +1,13 @@
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad; cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+i=0; for b in man_default,man_skinny,woman_curvy man_average,man_athletic,woman_default man_stocky,man_heavy,woman_skinny woman_average,woman_athletic,woman_plus; do cp $S/tmpt/zz_ten_test.dart test/; cp $S/tmpt/ten.dart test/zz_ten.dart; flutter test test/zz_ten_test.dart --dart-define=OUT=$S/ten_f_$i.json --dart-define=WHO=$b "--dart-define=MOVES=$1" > $S/ten_f_$i.log 2>&1 & i=$((i+1)); sleep 1; done; wait; rm test/zz_*; for i in 0 1 2 3; do grep ">>F\|\[E\]" $S/ten_f_$i.log | uniq; done
+python3 - <<'PY'
+import json
+S='/tmp/claude-0/s/179168794627/scratchpad/'; n={}
+for i in range(4): n.update(json.load(open(S+f'ten_f_{i}.json')))
+o=json.load(open(S+'ten_hand.json')); g=lambda v:v[0] if v else 0
+for k in n:
+    if '|idle' in k or '_rest' in k: continue
+    t={x:(g(o[k].get(x)),g(n[k].get(x))) for x in ['armTrunk','armHead','armLeg','hands','legLeg','floor']}
+    t={x:v for x,v in t.items() if v[0]!=v[1]}
+    if t: print(k,t)
+PY

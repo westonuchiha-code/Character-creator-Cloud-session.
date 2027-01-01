@@ -1,0 +1,7 @@
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad
+cd /home/user/Character-creator-Cloud-session./apps/character_creator
+one() { flutter test tool/move_fit_test.dart --dart-define=OUT=$S/fit6 --dart-define=CACHE=$S/g6 --dart-define=PART=$1 > $S/fit6/$1.log 2>&1; }
+(for w in widest shortest tallest; do one $w; done) &
+(for w in longhair belly peppermint; do one $w; done) &
+(for w in butterscotch backpack coat; do one $w; done) &
+wait; date -u +%H:%M > $S/rest9.done

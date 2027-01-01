@@ -1,0 +1,35 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'equip_fit_common.dart' show equipBases;
+import 'move_fit_common.dart';
+const out = String.fromEnvironment('OUT'), shard = int.fromEnvironment('SHARD'), of_ = int.fromEnvironment('OF');
+int h(int a, num v) => ((a * 1000003) ^ v.hashCode) & 0x3fffffffffff;
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('same', () async {
+    final all = [for (final c in moveFitSpread) (c.$1, c.$2), for (final c in equipBases) (c.$1, c.$2)];
+    final res = <String, int>{};
+    for (final (at, (n, d)) in all.indexed) {
+      if (at % of_ != shard) continue;
+      final f = await instantiateFacet(buildModelJob((d.toJson(), FacetLook.ps1.index)));
+      final c = Character('human', f.root, f.joints, f.rest, f.hipsY, liftRef: FacetCharacter.liftRef);
+      for (final m in moves) {
+        restPose(c);
+        final clip = buildClip(m, c);
+        var a = 7;
+        for (final ch in clip.channels) {
+          a = h(a, ch.times.length);
+          for (final t in ch.times) { a = h(a, t); }
+          for (final v in ch.values) { a = h(a, v); }
+        }
+        res['$n|${m.id}'] = a;
+      }
+    }
+    File(out).writeAsStringSync(jsonEncode(res));
+  }, timeout: const Timeout(Duration(minutes: 25)));
+}

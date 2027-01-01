@@ -1,0 +1,9 @@
+import json,sys
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+a,b=[json.load(open(S+f)) for f in sys.argv[1:3]]
+for q in('legLeg','floor'):
+    g=lambda d,k:d[k].get(q,[0])[0]
+    ks=[k for k in b if k in a]
+    w=sorted([(g(b,k)-g(a,k),k,a[k].get(q),b[k].get(q)) for k in ks if g(b,k)>g(a,k)+1],reverse=True)
+    print(q,len(ks),'sum',sum(g(a,k) for k in ks),'->',sum(g(b,k) for k in ks),'worse',len(w),'better',sum(g(b,k)<g(a,k)-1 for k in ks))
+    for x in w[:22]: print('  ',x)

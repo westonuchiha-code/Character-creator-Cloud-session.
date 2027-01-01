@@ -1,0 +1,16 @@
+import json,sys
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+a=json.load(open(S+'ten_hand.json')); b=json.load(open(S+(sys.argv[1] if len(sys.argv)>1 else 'ten_after')+'.json'))
+K=['armTrunk','armHead','armLeg','legLeg','hands','floor']; g=lambda v:v[0] if v else 0
+W={}
+better=0
+for k in b:
+    if '_rest' in k: continue
+    n,m=k.split('|')
+    for i,x in enumerate(K):
+        p,q=g(a[k].get(x)),g(b[k].get(x))
+        w=W.setdefault(n,([0]*6,[0]*6)); w[0][i]+=p>=40; w[1][i]+=q>=40
+        if q>p+3 and q>=15: print('WORSE',k,x,p,'->',q,b[k][x][1:])
+        if p>q+3: better+=1
+print('better',better,'changed moves',len({k.split('|')[1] for k in b if '_rest' not in k and a[k]!=b[k]}))
+for n,(p,q) in W.items(): print(n,p,'->',q)

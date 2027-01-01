@@ -1,0 +1,21 @@
+import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/render.dart' show facetGlbJob;
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+void main() { test('t', () {
+  for (final (n, d) in [('plain', junoDesign), ('skirt', junoDesign.copyWith(bottom: 'skirt_long_flowy'))]) {
+    final w = Stopwatch()..start();
+    facetGlbJob((d.toJson(), FacetLook.ps1.index));
+    print('TT $n export ${w.elapsedMilliseconds}');
+  }
+  final rig = facetRig(FacetModel.build(junoDesign.toSpec(), FacetLook.ps1), skinned: true);
+  final all = <(int, String)>[]; var sum = 0;
+  for (final id in gameClips.keys) {
+    final w = Stopwatch()..start();
+    try { bakeGlbClip(id, rig); } catch (_) {}
+    all.add((w.elapsedMilliseconds, id)); sum += w.elapsedMilliseconds;
+  }
+  all.sort((a, b) => b.$1.compareTo(a.$1));
+  print('TT bakes ${all.length} total $sum: ${all.take(24).join(' ')}');
+}, timeout: const Timeout(Duration(minutes: 8))); }

@@ -1,0 +1,27 @@
+import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/move_fit.dart';
+import 'package:character_creator/src/moves/energy_clear.dart';
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'move_fit_common.dart';
+void main() { test('t', () {
+  for (final (who, id, t) in [('butterscotch', 'energyCharge', 1.599), ('bo', 'energyHold', 0.0), ('widest', 'energyHold', 0.0), ('shortest', 'energyHold', 0.0)]) {
+  final d = moveFitSpread.firstWhere((c) => c.$1 == who).$2;
+  final rig = facetRig(buildModelJob((d.toJson(), FacetLook.ps1.index)), skinned: true);
+  final b = MoveFitBody(rig.root);
+  restPose(rig);
+  print('>> $who $id');
+  energyDebug = (s) => print('>> $s');
+  final sw = Stopwatch()..start();
+  final c = buildClip(moveById(id)!, rig);
+  print('>> ms ${sw.elapsedMilliseconds}');
+  c.apply(t);
+  final h = b.measure();
+  rig.root.visit(Matrix4.identity(), (n, m) { if (n.name.startsWith('lowerArm') || n.name.startsWith('hand')) print('>> ${n.name} ${m.getTranslation()}'); });
+  for (final (k, x) in h.indexed) { if (x.depth > 0) print('>> ${moveFitKinds[k]} ${(x.depth * 1000).round()} ${moveFitParts[x.part]} into ${x.into < 0 ? '' : moveFitParts[x.into]} at ${x.at}'); }
+  }
+}); }

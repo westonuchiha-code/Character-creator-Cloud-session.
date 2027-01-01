@@ -1,0 +1,57 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:character_creator/src/move_fit.dart';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'zz_ten.dart';
+// WHO: one body or several; MOVES: some, else all; PART/OF: a share of the moves; GLB=dir: keep the files.
+const out = String.fromEnvironment('OUT'), who = String.fromEnvironment('WHO'), only = String.fromEnvironment('MOVES');
+const part = int.fromEnvironment('PART'), of_ = int.fromEnvironment('OF', defaultValue: 1), fps = int.fromEnvironment('FPS', defaultValue: 15);
+Map<String, Object?> design(String n) {
+  final sex = n.startsWith('man') ? RealisticSex.male : RealisticSex.female;
+  final j = RealisticDesign.dressed(sex: sex).toJson();
+  if (n.endsWith('_dressed')) return j;
+  if (n.endsWith('_tee')) return RealisticDesign(sex: sex, outfit: ROutfit.stripedTee).toJson();
+  return {...j, if (!n.endsWith('default')) ...ten[n]!.cast<String, Object?>(), 'top': 'low_tank_ribbed', 'bottom': 'low_jeans_straight'};
+}
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('ten', () async {
+    final res = <String, Object?>{};
+    for (final n in ['man_default', 'woman_default', ...ten.keys]) {
+      if (who.isNotEmpty && !who.split(',').contains(n)) continue;
+      final d = RealisticDesign.fromJson(design(n));
+      final all = only.isEmpty ? realisticMoveIds(all: true) : ['idle', ...only.split(',').where((m) => m != 'idle')];
+      final ids = [for (final (i, id) in all.indexed) if (i % of_ == part || id == 'idle') id];
+      final sw = Stopwatch()..start();
+      final glb = realisticGlbJob((d.toJson(), ids, false, 64));
+      final bake = sw.elapsedMilliseconds; sw.reset();
+      final hd = Handed(glb);
+      final size = RealisticBody.build(d).spec.hipsY / FacetCharacter.liftRef;
+      final bodies = <String, MoveFitBody>{};
+      for (final id in ids) { for (final sh in hd.all(id)) { if (bodies.containsKey(sh)) continue;
+        final mm = await hd.model(sh); final bb = MoveFitBody(mm.node, size: size); mm.animations['idle']!.apply(0); bb.rest = bb.measure(); bodies[sh] = bb; } }
+      res['$n|_rest'] = [for (final h in bodies['open|open']!.rest) (h.depth * 1000).round()];
+      for (final id in ids) {
+        final dur = hd.models[hd.at(id, 0)]!.animations[id]!.duration;
+        final f = (dur * fps).ceil().clamp(2, 100000);
+        final best = <String, List<Object>>{};
+        for (var i = 0; i <= f; i++) {
+          final t = dur * i / f - (i == f ? 1e-5 : 0); final sh = hd.at(id, t); final b = bodies[sh]!;
+          hd.models[sh]!.animations[id]!.apply(t);
+          final h = b.measure();
+          for (final (k, kind) in moveFitKinds.indexed) {
+            final mm = (h[k].depth * 1000).round();
+            if (mm > ((best[kind]?[0] as int?) ?? 0)) best[kind] = [mm, (t * 1000).round() / 1000, moveFitParts[h[k].part], h[k].into < 0 ? 'floor' : moveFitParts[h[k].into]];
+          }
+        }
+        res['$n|$id'] = best;
+      }
+      print('>> $n ${ids.length} moves bake $bake ms measure ${sw.elapsedMilliseconds} ms');
+      File(out).writeAsStringSync(jsonEncode(res));
+    }
+  }, timeout: const Timeout(Duration(minutes: 40)));
+}

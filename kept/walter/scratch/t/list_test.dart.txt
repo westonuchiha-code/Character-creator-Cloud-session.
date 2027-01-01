@@ -1,0 +1,14 @@
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+void main() { test('l', () {
+  for (final slot in PartSlot.values) {
+    if (slot == PartSlot.hair || slot == PartSlot.eyes) continue;
+    // ignore: avoid_print
+    print('${slot.name}: ${[for (final p in FacetParts.inSlot(slot)) p.id].join(' ')}');
+  }
+  print(browStyles.map((b)=>b.id).join(' '));
+  print(mouthStyles.map((b)=>b.id).join(' '));
+  print(noseStyles.map((b)=>b.id).join(' '));
+  print(lipStyles.map((b)=>b.id).join(' '));
+  print(faceEyeParts.map((b)=>b.id).join(' '));
+});}

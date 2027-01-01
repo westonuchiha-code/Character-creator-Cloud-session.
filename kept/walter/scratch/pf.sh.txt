@@ -1,0 +1,6 @@
+# pf.sh dir who moves [fr] [loops] [views] [px]   (one compile, bodies side by side)
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad; cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+cp $S/tmpt/zz_pf.dart $S/tmpt/zz_ten_test.dart test/; cp $S/tmpt/ten.dart test/zz_ten.dart
+F=""; for i in 0 1 2 3; do echo "import 'zz_pf.dart'; void main() => run($i);" > test/zz_pf${i}_test.dart; F="$F test/zz_pf${i}_test.dart"; done
+OUT=$S/$1 WHO=$2 MOVES=$3 FR=${4:-12} LOOPS=${5:-1} VIEWS=${6:--35,-90} PX=${7:-260} flutter test --no-pub -j 4 $F > $S/pf.log 2>&1
+grep -E '^[a-z_A-Z]+ ([a-zA-Z]+ )?[{n]|rror|zz_pf.*dart:' $S/pf.log | cut -c1-${CUT:-600} | head -${N:-30}; tail -n 1 $S/pf.log; rm -f test/zz_*

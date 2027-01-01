@@ -1,0 +1,20 @@
+import json,sys
+from collections import defaultdict
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+d=json.load(open(S+'ten_'+sys.argv[1]+'.json')); lim=int(sys.argv[2]) if len(sys.argv)>2 else 40
+g=lambda v:v[0] if v else 0
+B=[]; [B.append(k.split('|')[0]) for k in d if k.split('|')[0] not in B]; M=[]; [M.append(k.split('|')[1]) for k in d if k.split('|')[1] not in M and '_rest' not in k]
+K=['armTrunk','armHead','armLeg','legLeg','hands','floor','hairBody']
+print('rest',{b:d[b+'|_rest'] for b in B})
+print('%-15s'%'moves over %d'%lim,K)
+for b in B: print('%-15s'%b,[sum(g(d[f'{b}|{m}'].get(k))>=lim for m in M) for k in K],'sum',[sum(g(d[f'{b}|{m}'].get(k)) for m in M) for k in K])
+for k in K[:6]:
+    rows=[]
+    for m in M:
+        base={'man':g(d[f'man_default|{m}'].get(k)),'wom':g(d[f'woman_default|{m}'].get(k))} if 'man_default|'+m in d else {'man':0,'wom':0}
+        ex={b:g(d[f'{b}|{m}'].get(k)) for b in B}
+        rows.append((max(v for b,v in ex.items()),m,ex))
+    rows.sort(key=lambda r:-r[0]); print('==',k)
+    for t,m,ex in rows[:26]:
+        if t<lim: break
+        b=max(ex,key=ex.get); print('  %-20s'%m,' '.join('%3d'%ex[x] for x in B),d[f'{b}|{m}'][k][1:])

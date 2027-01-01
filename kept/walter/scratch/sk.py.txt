@@ -1,0 +1,7 @@
+import glob
+from PIL import Image
+S='/tmp/claude-0/s/179168794627/scratchpad/sk/'
+o=Image.new('RGB',(1800,394+4*300)); o.paste(Image.open(S+'sticks.png').convert('RGB').resize((1800,394)),(0,0))
+for r,w in enumerate(['juno','bo','shortest','tallest']):
+    for i,f in enumerate(sorted(glob.glob(S+w+'_*.png'))[:6]): o.paste(Image.open(f).convert('RGB').resize((300,300)),(i*300,394+r*300))
+o.save(S+'sheet.jpg')

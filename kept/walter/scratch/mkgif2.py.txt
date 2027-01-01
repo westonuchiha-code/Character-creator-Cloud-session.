@@ -1,0 +1,15 @@
+import glob
+from PIL import Image,ImageDraw,ImageFont
+S='/tmp/claude-0/s/179168794627/scratchpad/'; F=ImageFont.load_default(size=30); fr=[]
+for i in range(58):
+    o=Image.new('RGB',(1046,1086),(20,20,20)); d=ImageDraw.Draw(o)
+    for c,(k,t) in enumerate((('g_new','WHAT YOU SAW'),('g_n5','FIXED'))):
+        d.text((c*526+170,2),t,font=F,fill=(255,220,80))
+        for r,y in enumerate((0,-90)):
+            o.paste(Image.open(S+f'{k}/shortest_{y}_{i:03d}.png').convert('RGB').crop((80,132,340,392)).resize((520,520),0),(c*526,40+r*526))
+    fr.append(o)
+pal=fr[29].quantize(255); q=[f.quantize(palette=pal,dither=0) for f in fr]
+q[0].save(S+'charge_small_fixed.gif',save_all=True,append_images=q[1:],duration=[50]*57+[600],loop=0)
+o=Image.new('RGB',(523*4,543))
+for j,i in enumerate((8,24,35,48)): o.paste(fr[i].resize((523,543)),(523*j,0))
+o.save(S+'chk.png')

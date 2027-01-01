@@ -1,0 +1,23 @@
+# before (left) and after (right), body and close-up
+S=/tmp/claude-0/s/179168794627/scratchpad
+python3 - > $S/gif_shots.txt <<'PY'
+import json
+L=[('man_stocky','wipeBrow','handR',2.4),('man_average','ropeClimb','lowerArmL',1.2),('man_stocky','wallClimb','lowerArmL',1.2),('man_default','wallClimb','lowerArmL',1.2),('man_stocky','poseArmsFolded','handL',2.4)]
+print(','.join(f'{b}:{m}:{t*i/20:.3f}:{j}' for b,m,j,t in L for i in range(20)))
+PY
+A=$(cat $S/gif_shots.txt); bash $S/pic.sh g_n "$A"; bash $S/pic_old.sh g_o "$A"
+python3 - <<'PY'
+from PIL import Image,ImageDraw
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+o,n=Image.open(S+'g_o.png').convert('RGB'),Image.open(S+'g_n.png').convert('RGB'); H=344
+N=['wipeBrow_stocky','ropeClimb_average','wallClimb_stocky','wallClimb_default','armsFolded_stocky']
+for k,name in enumerate(N):
+    fr=[]
+    for i in range(20):
+        y=(k*20+i)*H; f=Image.new('RGB',(1340,370),(58,63,71))
+        for q,im in enumerate((o,n)): f.paste(im.crop((0,y+14,660,y+H)),(q*680,30))
+        d=ImageDraw.Draw(f); d.text((10,8),'BEFORE  '+name,fill='white'); d.text((690,8),'AFTER',fill='white'); fr.append(f)
+    fr[0].save(S+f'ba_{name}.gif',save_all=True,append_images=fr[1:],duration=100,loop=0)
+fr=[]
+PY
+ls -la $S/ba_*.gif

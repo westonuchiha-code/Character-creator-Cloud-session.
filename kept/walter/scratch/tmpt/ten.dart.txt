@@ -1,0 +1,56 @@
+// The ten new bodies.
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:engine3d/engine3d.dart';
+const tenJson = r'''
+{"man_skinny":{"body":"male","proportions":{"legs":1.05,"shoulders":1.0,"build":1.0,"height":0.97},"tweaks":{"torsoWidth":-0.3,"torsoLength":0.2,"hips":0.3,"armWidth":-0.3,"legWidth":0.4,"neckWidth":-0.1,"belly":-0.7,"muscle":-0.3,"feet":0.2},"shape":{"waist":0.0,"seat":-0.3,"thighs":-0.8,"calves":-0.1,"abs":-0.2,"tone":-0.5,"shoulderHeight":-0.2}},
+"man_average":{"body":"male","proportions":{"legs":0.96,"shoulders":0.99,"build":1.08,"height":1.03},"tweaks":{"torsoWidth":-0.5,"torsoLength":-0.3,"hips":0.1,"armWidth":-0.1,"legWidth":0.0,"neckWidth":-0.1,"belly":0.0,"muscle":0.0,"feet":0.2},"shape":{"waist":-0.1,"seat":-0.3,"thighs":-0.2,"calves":0.1,"abs":-0.5,"tone":-0.2,"shoulderHeight":0.0}},
+"man_athletic":{"body":"male","proportions":{"legs":0.91,"shoulders":1.13,"build":1.08,"height":1.09},"tweaks":{"torsoWidth":-0.8,"torsoLength":-0.8,"hips":0.0,"armWidth":0.2,"legWidth":0.0,"neckWidth":0.5,"belly":-0.6,"muscle":0.0,"feet":0.2},"shape":{"waist":0.0,"seat":-0.3,"thighs":0.0,"calves":0.2,"abs":0.4,"tone":0.6,"shoulderHeight":0.4}},
+"man_stocky":{"body":"male","proportions":{"legs":0.89,"shoulders":0.92,"build":1.08,"height":1.08},"tweaks":{"torsoWidth":0.0,"torsoLength":-0.5,"hips":0.3,"armWidth":0.2,"legWidth":0.6,"neckWidth":0.7,"belly":0.4,"muscle":0.1,"feet":0.2},"shape":{"waist":-0.1,"seat":-0.3,"thighs":-0.8,"calves":0.0,"abs":-0.8,"tone":0.0,"shoulderHeight":0.3}},
+"man_heavy":{"body":"male","proportions":{"legs":0.85,"shoulders":0.85,"build":1.09,"height":1.13},"tweaks":{"torsoWidth":0.3,"torsoLength":-0.9,"hips":0.3,"armWidth":0.1,"legWidth":0.3,"neckWidth":0.3,"belly":0.6,"muscle":0.0,"feet":0.2},"shape":{"waist":1.0,"seat":-0.3,"thighs":-0.3,"calves":0.1,"abs":-1.0,"tone":-0.7,"shoulderHeight":-0.3}},
+"woman_skinny":{"body":"female","proportions":{"legs":0.99,"shoulders":0.94,"build":1.0,"height":0.99,"head":1.04},"tweaks":{"torsoWidth":0.0,"torsoLength":0.6,"hips":-0.2,"armWidth":-0.1,"legWidth":0.2,"neckWidth":-0.1,"belly":-0.1,"muscle":0.0,"bust":-0.5},"shape":{"waist":0.5,"seat":0.0,"thighs":-0.9,"calves":0.2,"abs":0.0,"tone":-0.3,"shoulderHeight":0.0}},
+"woman_average":{"body":"female","proportions":{"legs":0.95,"shoulders":0.94,"build":1.1,"height":1.01,"head":1.04},"tweaks":{"torsoWidth":-0.2,"torsoLength":0.5,"hips":-0.1,"armWidth":0.1,"legWidth":0.0,"neckWidth":0.0,"belly":0.3,"muscle":0.0,"bust":0.1},"shape":{"waist":0.0,"seat":0.0,"thighs":-0.4,"calves":0.3,"abs":-0.4,"tone":-0.3,"shoulderHeight":-0.4}},
+"woman_athletic":{"body":"female","proportions":{"legs":0.98,"shoulders":1.03,"build":1.08,"height":0.99,"head":1.04},"tweaks":{"torsoWidth":-0.3,"torsoLength":0.6,"hips":-0.2,"armWidth":0.6,"legWidth":0.4,"neckWidth":0.9,"belly":0.0,"muscle":0.0,"bust":-0.1},"shape":{"waist":0.7,"seat":0.0,"thighs":-0.3,"calves":0.4,"abs":0.7,"tone":0.8,"shoulderHeight":0.4}},
+"woman_curvy":{"body":"female","proportions":{"legs":0.91,"shoulders":1.02,"build":1.12,"height":1.05,"head":1.04},"tweaks":{"torsoWidth":-0.8,"torsoLength":0.1,"hips":0.1,"armWidth":0.0,"legWidth":0.0,"neckWidth":-0.4,"belly":0.3,"muscle":0.0,"bust":0.7},"shape":{"waist":-0.2,"seat":0.0,"thighs":-0.4,"calves":0.2,"abs":-0.6,"tone":-0.5,"shoulderHeight":-0.3}},
+"woman_plus":{"body":"female","proportions":{"legs":0.91,"shoulders":0.94,"build":1.14,"height":1.04,"head":1.04},"tweaks":{"torsoWidth":0.3,"torsoLength":0.3,"hips":0.3,"armWidth":0.6,"legWidth":0.8,"neckWidth":1.0,"belly":1.0,"muscle":0.0,"bust":0.9},"shape":{"waist":0.4,"seat":0.0,"thighs":-0.6,"calves":0.2,"abs":-1.0,"tone":-0.8,"shoulderHeight":-0.6}}}
+''';
+final ten = (jsonDecode(tenJson) as Map).cast<String, Map>();
+/// The file's figure with the hand shapes a clip asks for, as a game swaps them.
+class Handed {
+  Handed(this.glb) {
+    final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
+    json = jsonDecode(utf8.decode(Uint8List.sublistView(glb, 20, 20 + len))) as Map<String, Object?>;
+    rest = Uint8List.sublistView(glb, 20 + len);
+    for (final a in json['animations'] as List) {
+      final e = (a as Map)['extras'] as Map;
+      ex[a['name'] as String] = e;
+    }
+  }
+  final Uint8List glb; late final Map<String, Object?> json; late final Uint8List rest;
+  final ex = <String, Map>{};
+  final models = <String, GltfModel>{};
+  String at(String id, double t) {
+    final h = {'L': 'open', 'R': 'open', ...?(ex[id]!['hands'] as Map?)};
+    for (final c in (ex[id]!['handChanges'] as List? ?? const []).cast<Map>()) { if ((c['at'] as num) <= t + 1e-6) h[c['hand']] = c['shape']; }
+    return '${h['L']}|${h['R']}';
+  }
+  Set<String> all(String id) => {at(id, 0), for (final c in (ex[id]!['handChanges'] as List? ?? const []).cast<Map>()) at(id, (c['at'] as num).toDouble())};
+  Future<GltfModel> model(String shapes) async {
+    if (models[shapes] case final m?) return m;
+    final [l, r] = shapes.split('|');
+    final j = jsonDecode(jsonEncode(json)) as Map<String, Object?>;
+    for (final n in (j['nodes'] as List).cast<Map>()) {
+      final name = '${n['name']}'; if (!name.startsWith('mesh_hand_')) continue;
+      final on = name == 'mesh_hand_L_$l' || name == 'mesh_hand_R_$r';
+      if (on) { n.remove('extensions'); n['skin'] = 0; } else { n['extensions'] = {'KHR_node_visibility': {'visible': false}}; }
+    }
+    var b = utf8.encode(jsonEncode(j)); b = Uint8List.fromList([...b, for (var i = b.length; i % 4 != 0; i++) 32]);
+    final o = BytesBuilder()..add(Uint8List.sublistView(glb, 0, 8))..add((ByteData(4)..setUint32(0, 20 + b.length + rest.length, Endian.little)).buffer.asUint8List())
+      ..add((ByteData(4)..setUint32(0, b.length, Endian.little)).buffer.asUint8List())..add(Uint8List.sublistView(glb, 16, 20))..add(b)..add(rest);
+    final m = await loadGltfModel(o.takeBytes(), name: 'x');
+    final got = {for (final x in _nodes(m.node)) if (x.name.startsWith('mesh_hand_')) x.name};
+    if (!got.contains('mesh_hand_L_$l') || !got.contains('mesh_hand_R_$r') || got.length != 2) throw '$shapes: $got';
+    return models[shapes] = m;
+  }
+}
+List<Node> _nodes(Node n) => [if (n.visible) n, if (n.visible) for (final c in n.children) ..._nodes(c)];

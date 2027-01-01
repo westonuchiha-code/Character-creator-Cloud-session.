@@ -1,0 +1,116 @@
+// stage: worst depth of the skin under the floor per move, 60/s
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'move_fit_common.dart';
+
+const who = String.fromEnvironment('WHO'),
+    ms = String.fromEnvironment('MOVES'),
+    out = String.fromEnvironment('OUT');
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('d', () async {
+    final o = File(out).openWrite();
+    for (final w in who.split(',')) {
+      final model = buildModelJob((
+        moveFitSpread.firstWhere((c) => c.$1 == w).$2.toJson(),
+        FacetLook.ps1.index,
+      ));
+      final size = model.spec.hipsY / FacetCharacter.liftRef;
+      final f = await instantiateFacet(model);
+      final c = Character(
+        'human',
+        f.root,
+        f.joints,
+        f.rest,
+        f.hipsY,
+        liftRef: FacetCharacter.liftRef,
+      );
+      final ids = ms.isEmpty ? glbMoveIds(all: true) : ms.split(',');
+      for (final id in ids) {
+        restPose(c);
+        final clip = buildClip(moveById(id)!, c);
+        var worst = 0.0, at = 0.0;
+        var part = '';
+        final tr = StringBuffer();
+        var high = 99.0;
+        for (var i = 0; i / 60 < clip.duration; i++) {
+          clip.apply(i / 60);
+          updateSkins(c.root);
+          var low = 99.0;
+          var lp = '';
+          for (final ch in c.root.children) {
+            final s = ch.skin, m = ch.mesh;
+            if (s == null || m == null) continue;
+            if (ch.name != 'skin:body' && ch.name != 'skin:hem') continue;
+            final per = s.jointIndices.length ~/ m.vertexCount;
+            for (var v = 0; v < m.vertexCount; v++) {
+              final y = m.positions[v * 3 + 1];
+              if (y < low) {
+                low = y;
+                lp = s.joints[s.jointIndices[v * per]].name;
+              }
+            }
+          }
+          high = math.min(high, low.abs());
+          if (low < worst) {
+            worst = low;
+            at = i / 60;
+            part = lp;
+          }
+          if (ms.isNotEmpty)
+            tr.write(
+              '${(i / 60).toStringAsFixed(2)}:${(low * 1000).round()}$lp ',
+            );
+        }
+        double jerk(String j, AnimPath pth) {
+          var m = 0.0;
+          final q = <List<double>>[];
+          for (var i = 0; i / 30 < clip.duration; i++) {
+            clip.apply(i / 30);
+            final n = c.joints[j]!;
+            q.add(
+              pth == AnimPath.translation
+                  ? [
+                      n.position.x * 1000,
+                      n.position.y * 1000,
+                      n.position.z * 1000,
+                    ]
+                  : [
+                      n.rotation.x * 115,
+                      n.rotation.y * 115,
+                      n.rotation.z * 115,
+                      n.rotation.w * 115,
+                    ],
+            );
+          }
+          for (var i = 1; i + 1 < q.length; i++) {
+            var d = 0.0;
+            for (var k = 0; k < q[i].length; k++) {
+              final e = q[i + 1][k] - 2 * q[i][k] + q[i - 1][k];
+              d += e * e;
+            }
+            m = math.max(m, math.sqrt(d));
+          }
+          return m;
+        }
+
+        o.writeln(
+          'J $w $id ${jerk('hips', AnimPath.translation).round()} ${jerk('footL', AnimPath.rotation).round()} ${jerk('footR', AnimPath.rotation).round()}',
+        );
+        o.writeln(
+          '$w $id ${(-worst * 1000 / size).round()} ${at.toStringAsFixed(2)} $part $tr',
+        );
+      }
+    }
+    await o.close();
+  }, timeout: const Timeout(Duration(minutes: 9)));
+}

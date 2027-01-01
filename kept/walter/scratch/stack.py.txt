@@ -1,0 +1,10 @@
+import sys
+from PIL import Image
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+d,out,*n=sys.argv[1:]
+ims=[Image.open(f'{S}{d}/{x}.png').convert('RGB') for x in n]
+w=max(i.width for i in ims); k=min(1,1980/w)
+ims=[i.resize((int(i.width*k),int(i.height*k)),Image.LANCZOS) for i in ims]
+o=Image.new('RGB',(max(i.width for i in ims),sum(i.height+4 for i in ims))); y=0
+for i in ims: o.paste(i,(0,y)); y+=i.height+4
+o.save(S+out); print(o.size)

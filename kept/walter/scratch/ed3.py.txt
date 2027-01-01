@@ -1,0 +1,80 @@
+p='lib/src/moves/hand_place.dart'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:70]); s=s.replace(a,b)
+a=s.index("  // The two arms, the left hand bent round the body by [round]"); b=s.index("    var under = sl; // (the left elbow",a)
+s=s[:a]+"""  // The two arms, the left hand bent round the body by [round] and up by
+  // [lift], the right elbow [on] further forward and its fore arm clear of
+  // the left hand if [apart]; how far they are in each other then, and how
+  // far the right hand is off the arm it lies on.
+  (List<(_Arm, Vector3, Vector3, Vector3, Vector3)>, double, double) laid(
+    double round,
+    double lift,
+    double on, {
+    required bool apart,
+  }) {
+"""+s[b:]
+r("var way = Vector3.zero(), from = Vector3.zero(), deep = 0.0;","var way = Vector3.zero(), from = Vector3.zero(), deep = 0.0, off = 0.0;")
+r("(fore + Vector3(0, 0.2, -round))","(fore + Vector3(0, lift, -round))")
+r("      deep = through(from, way, elbow, wrist);\n","""      deep = through(from, way, elbow, wrist);
+      final ab = under - sl, h = wrist + fingers * (long * 0.5);
+      final u = ((h - sl).dot(ab) / ab.length2).clamp(0.0, 1.0);
+      off = (h - (sl + ab * u)).length;
+""")
+r("    return (plan, deep);","    return (plan, deep, off);")
+a=s.index("  // As it is on a slim body, where the two lie"); b=s.index("  for (var i = 0; i < count; i++) {",a)
+s=s[:a]+"""  // As it is on a slim body, where the two lie on each other. A thicker
+  // one brings the left hand up into the right fore arm: then the hand is
+  // bent closer round the body or passes lower under the arm, or the fore
+  // arm comes forward over it, whichever changes least and leaves the right
+  // hand on the arm it lies on.
+  final base = laid(0.55, 0.2, 0, apart: false);
+  var plan = base.$1;
+  if (base.$2 > _foldNear * size) {
+    var best = base.$2;
+    for (final round in const [0.55, 0.65, 0.75, 0.85]) {
+      for (final lift in const [0.2, 0.05, -0.1, -0.25, -0.4]) {
+        for (final on in const [0.0, 0.04, 0.08]) {
+          for (final apart in const [false, true]) {
+            final (p, deep, off) = laid(round, lift, on, apart: apart);
+            final cost =
+                math.max(0.0, deep) +
+                0.7 * math.max(0.0, off - base.$3) +
+                size *
+                    (0.03 * (round - 0.55) +
+                        0.01 * (0.2 - lift) +
+                        0.08 * on);
+            if (cost >= best) continue;
+            // (the left palm not into the body: its middle and its tips)
+            final (_, wrist, _, way, _) = p.first;
+            final at = jr.transformed3(wrist.clone());
+            final f = jr.getRotation().transformed(way.clone());
+            if ((round > 0.55 || lift < 0.2) &&
+                !const [0.5, 0.95].every((t) {
+                  final q = at + f * (long * t);
+                  return q.z >
+                      frontAt(q.x, q.y) + thick * (t < 0.9 ? 0.8 : 1.4);
+                })) {
+              continue;
+            }
+            (best, plan) = (cost, p);
+          }
+        }
+      }
+    }
+  }
+"""+s[b:]
+# memo for frontAt
+r("""  double frontAt(double x, double y) =>
+      _frontRay(root, arms, x, y, mid.z - 0.05 * size);
+  final jr = rest[body.name]!;
+  final inv = Matrix4.inverted(jr);
+  final turnBack = jr.getRotation()..transpose();
+  final (long""","""  final seen = <(double, double), double>{};
+  double frontAt(double x, double y) =>
+      seen[(x, y)] ??= _frontRay(root, arms, x, y, mid.z - 0.05 * size);
+  final jr = rest[body.name]!;
+  final inv = Matrix4.inverted(jr);
+  final turnBack = jr.getRotation()..transpose();
+  final (long""")
+open(p,'w').write(s)

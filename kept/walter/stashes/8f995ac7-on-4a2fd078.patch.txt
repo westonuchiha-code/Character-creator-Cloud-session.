@@ -1,0 +1,40 @@
+diff --git a/apps/character_creator/lib/src/moves/hand_place.dart b/apps/character_creator/lib/src/moves/hand_place.dart
+index 79de04bd..e559e865 100644
+--- a/apps/character_creator/lib/src/moves/hand_place.dart
++++ b/apps/character_creator/lib/src/moves/hand_place.dart
+@@ -2222,14 +2222,14 @@ void _energy(
+           // (moved only where that clearly helps, not for a hair's breadth
+           // of one contact against another; and two hands round one ball
+           // go together, so what frees one arm can push the other in:
+-          // they move only to a place that is clear)
++          // they move only to a place that is as good as clear)
+           final to = spread(best);
+           final left = sits(i, [
+             for (var k = 0; k < used.length; k++)
+               (moved(to, k), Vector3.zero(), to[k * 4 + 3]),
+           ]).take(4).reduce(math.max);
+           if (cost(best) > 0.75 * cost(none)) return none;
+-          return mode == 'both' && left > 0 ? none : to;
++          return mode == 'both' && left > 0.03 ? none : to;
+         }(),
+   ];
+   (int, double) spanAt(double t) {
+diff --git a/apps/character_creator/lib/src/moves/moves_energy.dart b/apps/character_creator/lib/src/moves/moves_energy.dart
+index 93349c46..afea20aa 100644
+--- a/apps/character_creator/lib/src/moves/moves_energy.dart
++++ b/apps/character_creator/lib/src/moves/moves_energy.dart
+@@ -231,10 +231,10 @@ Pose _legs({
+ Pose _coil(double k, {double sink = 0}) => mixPose(
+   _legs(lift: -0.045 - (0.085 + sink) * k, z: -0.045 * k, out: 5 + 8 * k),
+   {
+-    'spine': (5 * k, 18 * k, 0),
+-    'chest': (5 * k, 28 * k, 0),
+-    'neck': (-2 * k, -14 * k, 0),
+-    'head': (-4 * k, -28 * k, 0),
++    'spine': (5 * k, -18 * k, 0),
++    'chest': (5 * k, -28 * k, 0),
++    'neck': (-2 * k, 14 * k, 0),
++    'head': (-4 * k, 28 * k, 0),
+     'upperArmR': (28 * k, 0, -18 * k),
+     'lowerArmR': (-95 * k, 0, 0),
+     'upperArmL': (-30 * k, 0, -30 * k),

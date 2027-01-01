@@ -1,0 +1,13 @@
+# ten.sh tag [MOVES]: the twelve bodies in four parts at once
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad
+cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+cp $S/tmpt/zz_ten_test.dart test/; cp $S/tmpt/ten.dart test/zz_ten.dart
+i=0
+for w in man_default,man_skinny,woman_curvy man_average,man_athletic,woman_default man_stocky,man_heavy,woman_skinny woman_average,woman_athletic,woman_plus; do
+flutter test test/zz_ten_test.dart --dart-define=OUT=$S/ten_$1_$i.json --dart-define=WHO=$w "--dart-define=MOVES=$2" --dart-define=FPS=${3:-15} > $S/ten_$1_$i.log 2>&1 &
+i=$((i+1)); sleep 1; done; wait
+rm test/zz_*; grep -h ">>\|\[E\]" $S/ten_$1_?.log
+python3 -c "
+import json;d={}
+for i in range(4): d.update(json.load(open('$S/ten_$1_%d.json'%i)))
+json.dump(d,open('$S/ten_$1.json','w')); print(len(d))"; echo FIN

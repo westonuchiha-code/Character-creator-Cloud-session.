@@ -1,0 +1,6 @@
+import glob,sys
+from PIL import Image,ImageDraw
+d=sys.argv[1]; f=sorted(glob.glob(d+'/*.png')); o=Image.new('RGB',(1800,300*((len(f)+1)//2)))
+for i,p in enumerate(f):
+    m=Image.open(p).crop((0,0,900,300)); ImageDraw.Draw(m).text((5,5),p.split('/')[-1]); o.paste(m,((i%2)*900,(i//2)*300))
+o.save(d+'/sheet.jpg')

@@ -1,0 +1,8 @@
+F=lib/src/moves/floor_rest.dart
+sed "s|^  final soles = _soles(root);|  if (true) return;\n&|" $S/floor_orig.dart > $S/fl_off.dart
+for v in off orig final; do
+  case $v in off) cp $S/fl_off.dart $F;; orig) cp $S/floor_orig.dart $F;; final) cp $S/fl_final.dart $F;; esac
+  flutter test test/zz_legglb_test.dart --dart-define=OUT=$S/g_$v.json --dart-define=WHO=shortest,juno,tallest,belly > $S/g_$v.log 2>&1 &
+  until grep -q ">> 82\|rror" $S/g_$v.log; do sleep 2; done
+done
+wait; cp $S/fl_final.dart $F; tail -qn1 $S/g_*.log

@@ -1,0 +1,15 @@
+import sys
+from PIL import Image,ImageDraw,ImageFont
+S='/tmp/claude-0/s/179168794627/scratchpad/'; w=sys.argv[1]
+F=ImageFont.load_default(size=30); fr=[]
+for i in range(58):
+    o=Image.new('RGB',(1046,1086),(20,20,20)); d=ImageDraw.Draw(o)
+    for c,(k,t) in enumerate((('g_old','BEFORE'),('g_new','NOW'))):
+        d.text((c*526+200,2),t,font=F,fill=(255,220,80))
+        for r,y in enumerate((0,-90)):
+            p=Image.open(S+f'{k}/{w}_{y}_{i:03d}.png').convert('RGB').crop((80,132,340,392))
+            o.paste(p.resize((520,520),0),(c*526,40+r*526))
+    fr.append(o)
+pal=fr[29].quantize(255); q=[f.quantize(palette=pal,dither=0) for f in fr]
+q[0].save(S+f'charge_{w}.gif',save_all=True,append_images=q[1:],duration=[50]*57+[600],loop=0)
+o=Image.new('RGB',(2092,1086)); o.paste(fr[20],(0,0)); o.paste(fr[50],(1046,0)); o.resize((1046,543)).save(S+f'chk_{w}.png')

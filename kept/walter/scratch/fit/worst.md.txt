@@ -1,0 +1,428 @@
+# Move fit: every move on the hard cases
+
+mm at Juno's size, over what already touches standing (below); the worst moment of each.
+
+- peppermint: standing {armTrunk: 40.9, armHead: 0.0, armLeg: 0.0, legLeg: 0.0, hands: 0.0, floor: 0.0, hairBody: 0.0, bagBody: 0.0}
+- belly: standing {armTrunk: 0.0, armHead: 0.0, armLeg: 0.0, legLeg: 0.0, hands: 0.0, floor: 0.0, hairBody: 0.0, bagBody: 0.0}
+- bo: standing {armTrunk: 18.2, armHead: 0.0, armLeg: 0.0, legLeg: 45.1, hands: 0.0, floor: 0.0, hairBody: 0.0, bagBody: 0.0}
+- butterscotch: standing {armTrunk: 22.8, armHead: 0.0, armLeg: 0.0, legLeg: 0.0, hands: 0.0, floor: 0.0, hairBody: 6.2, bagBody: 0.0}
+- widest: standing {armTrunk: 0.0, armHead: 0.0, armLeg: 0.0, legLeg: 5.1, hands: 0.0, floor: 0.0, hairBody: 0.0, bagBody: 0.0}
+- longhair: standing {armTrunk: 0.0, armHead: 0.0, armLeg: 0.0, legLeg: 0.0, hands: 0.0, floor: 0.0, hairBody: 12.0, bagBody: 0.0}
+- thinnest: standing {armTrunk: 0.0, armHead: 0.0, armLeg: 0.0, legLeg: 0.0, hands: 0.0, floor: 0.0, hairBody: 0.0, bagBody: 0.0}
+- backpack: standing {armTrunk: 0.0, armHead: 0.0, armLeg: 0.0, legLeg: 0.0, hands: 0.0, floor: 0.0, hairBody: 0.0, bagBody: 0.0}
+
+| kind | rows | >10 mm | >20 mm | >40 mm |
+|---|---|---|---|---|
+| armTrunk | 917 | 792 | 493 | 227 |
+| armHead | 163 | 132 | 82 | 48 |
+| armLeg | 493 | 409 | 232 | 95 |
+| legLeg | 395 | 336 | 270 | 109 |
+| hands | 236 | 219 | 202 | 102 |
+| floor | 466 | 231 | 132 | 57 |
+| hairBody | 720 | 548 | 303 | 52 |
+| bagBody | 0 | 0 | 0 | 0 |
+
+## Worst, one a move and kind (975)
+
+| mm | kind | move | character | t | part | into | samples | on how many |
+|---|---|---|---|---|---|---|---|---|
+| 299.6 | floor | ledgeDrop | bo | 0.367 | right foot | floor | 3211 | 8 |
+| 204.1 | armHead | ledgeDrop | bo | 0.333 | right fore arm | head | 1419 | 7 |
+| 160.9 | armLeg | squatLow | bo | 1.667 | right fore arm | right thigh | 1347 | 8 |
+| 159.4 | armLeg | dogeza | bo | 1.6 | right fore arm | right thigh | 2516 | 6 |
+| 148.6 | armHead | ropeClimb | bo | 0.55 | right fore arm | head | 423 | 8 |
+| 141.2 | armLeg | seizaBow | bo | 1.4 | left fore arm | left thigh | 1884 | 8 |
+| 136.4 | armTrunk | energyFire | butterscotch | 0.083 | left fore arm | chest | 1145 | 8 |
+| 136.0 | armHead | energyFire | belly | 0.167 | right hand | head | 780 | 8 |
+| 133.9 | legLeg | fieldStomp | widest | 0.8 | right foot | left thigh | 2087 | 8 |
+| 133.9 | legLeg | mixSky | widest | 0.8 | right foot | left thigh | 2087 | 8 |
+| 133.5 | armTrunk | energyCharge | butterscotch | 0.4 | left fore arm | chest | 1209 | 8 |
+| 128.0 | floor | sadKneel | peppermint | 2.258 | left shin | floor | 3144 | 8 |
+| 126.1 | armHead | emoDizzy | bo | 1.8 | left fore arm | head | 881 | 8 |
+| 117.8 | floor | jumpBigForward | bo | 0.383 | left foot | floor | 1253 | 8 |
+| 116.4 | armTrunk | emoAdoration | butterscotch | 1.8 | right fore arm | chest | 341 | 7 |
+| 113.2 | floor | lie | bo | 1.05 | spine | floor | 2382 | 8 |
+| 112.4 | legLeg | turnRight | peppermint | 0.825 | right foot | left foot | 1013 | 8 |
+| 111.4 | legLeg | turnLeft | peppermint | 0.825 | left foot | right foot | 1054 | 8 |
+| 108.4 | armTrunk | emoSmug | butterscotch | 0.8 | right fore arm | chest | 421 | 7 |
+| 105.7 | armTrunk | emoCuriosity | belly | 1.867 | right fore arm | chest | 365 | 7 |
+| 103.6 | legLeg | turnAround | peppermint | 1.375 | left foot | right foot | 831 | 8 |
+| 101.9 | legLeg | flee | peppermint | 0.758 | left foot | right foot | 1089 | 7 |
+| 101.7 | armHead | emoFrustration | bo | 1.333 | right fore arm | head | 443 | 8 |
+| 101.2 | armTrunk | energyBlast | bo | 0.233 | right fore arm | chest | 624 | 7 |
+| 101.1 | armTrunk | dogeza | bo | 4.8 | left fore arm | hips | 1989 | 5 |
+| 100.6 | legLeg | ropeClimb | widest | 1.1 | left foot | right foot | 1328 | 8 |
+| 99.3 | armTrunk | energyHand | bo | 0.667 | right fore arm | chest | 587 | 7 |
+| 97.9 | armTrunk | stance | bo | 1.167 | right fore arm | chest | 1947 | 8 |
+| 96.8 | hairBody | emoNervousLaugh | bo | 0.15 | hair | right fore arm | 256 | 2 |
+| 94.9 | hairBody | emoConfusion | bo | 1.95 | hair | right fore arm | 293 | 3 |
+| 94.8 | armTrunk | emoHope | butterscotch | 0.9 | left fore arm | chest | 734 | 7 |
+| 94.2 | armTrunk | seizaBow | bo | 1.05 | right fore arm | hips | 2020 | 5 |
+| 94.1 | armLeg | emoExhaustion | bo | 1.083 | left hand | left thigh | 1931 | 7 |
+| 91.8 | armTrunk | victoryMic | butterscotch | 0.0 | right fore arm | chest | 263 | 3 |
+| 91.7 | armTrunk | emoShame | belly | 0.75 | left fore arm | chest | 472 | 5 |
+| 91.6 | floor | jumpBig | bo | 0.408 | left foot | floor | 1359 | 8 |
+| 89.2 | hairBody | emoBoredom | bo | 0.0 | hair | right fore arm | 435 | 8 |
+| 88.2 | armTrunk | emoGrief | belly | 0.9 | left fore arm | chest | 402 | 4 |
+| 85.5 | armHead | emoDisgust | bo | 0.0 | left fore arm | head | 192 | 2 |
+| 84.6 | armHead | wallClimb | longhair | 1.2 | left fore arm | head | 503 | 5 |
+| 83.9 | hairBody | energyFire | bo | 0.167 | hair | right fore arm | 208 | 7 |
+| 83.5 | armTrunk | emoSleepiness | belly | 1.8 | right fore arm | chest | 255 | 6 |
+| 82.5 | armLeg | eshakuFolded | belly | 0.2 | right hand | right thigh | 454 | 8 |
+| 82.1 | hairBody | ledgeDrop | bo | 0.367 | hair | left fore arm | 208 | 8 |
+| 81.6 | hairBody | emoFlirtyWink | bo | 0.8 | hair | right fore arm | 203 | 8 |
+| 81.2 | hands | emoLove | bo | 2.4 | right hand | left hand | 547 | 8 |
+| 80.7 | hands | stance | belly | 2.1 | left fore arm | right fore arm | 414 | 8 |
+| 78.7 | armHead | swordCut | longhair | 0.35 | right fore arm | head | 341 | 5 |
+| 78.1 | armTrunk | emoUnimpressed | belly | 2.4 | right hand | chest | 689 | 7 |
+| 78.1 | armTrunk | emoHollowDread | belly | 0.9 | right hand | chest | 742 | 7 |
+| 78.1 | armTrunk | emoContempt | belly | 2.7 | right hand | chest | 688 | 7 |
+| 76.3 | armTrunk | emoRelief | butterscotch | 2.1 | right fore arm | chest | 754 | 8 |
+| 75.9 | armLeg | keireiFolded | widest | 3.438 | right hand | right thigh | 539 | 8 |
+| 75.2 | armHead | clapHigh | butterscotch | 0.35 | right fore arm | head | 186 | 2 |
+| 75.2 | armHead | victoryClap | butterscotch | 0.35 | right fore arm | head | 190 | 1 |
+| 75.1 | hairBody | swordCut | peppermint | 0.35 | hair | right fore arm | 725 | 5 |
+| 74.9 | hands | emoLaughter | belly | 0.467 | left hand | right hand | 288 | 7 |
+| 74.3 | hands | limitSteelRush | belly | 1.025 | right hand | left hand | 295 | 6 |
+| 74.1 | floor | pushUp | bo | 6.825 | left foot | floor | 1451 | 1 |
+| 73.9 | hands | emoAghast | bo | 1.667 | left hand | right hand | 528 | 8 |
+| 73.5 | armLeg | riverWave | belly | 1.2 | right hand | right thigh | 217 | 6 |
+| 73.5 | armTrunk | emoExhaustion | bo | 0.975 | left fore arm | hips | 739 | 2 |
+| 73.1 | legLeg | emoShyness | peppermint | 0.75 | right foot | left foot | 690 | 6 |
+| 72.1 | hairBody | wallClimb | peppermint | 1.2 | hair | left fore arm | 106 | 4 |
+| 72.0 | armTrunk | emoCrying | belly | 0.6 | right fore arm | chest | 253 | 4 |
+| 71.9 | floor | revive | bo | 1.0 | right foot | floor | 798 | 8 |
+| 71.8 | armTrunk | energyFinger | bo | 0.625 | right fore arm | chest | 224 | 3 |
+| 71.7 | legLeg | ridePush_s80 | widest | 0.0 | left foot | right shin | 395 | 2 |
+| 71.7 | legLeg | ridePush_s40 | widest | 0.0 | left foot | right shin | 395 | 2 |
+| 71.7 | legLeg | ridePush_s30 | widest | 0.0 | left foot | right shin | 395 | 2 |
+| 71.7 | armLeg | saikeireiFolded | longhair | 3.15 | right hand | left thigh | 490 | 6 |
+| 71.7 | legLeg | ridePush_s60 | widest | 0.0 | left foot | right shin | 395 | 2 |
+| 71.7 | legLeg | ridePush | widest | 0.0 | left foot | right shin | 395 | 2 |
+| 71.7 | legLeg | ridePush_s34 | widest | 0.0 | left foot | right shin | 395 | 2 |
+| 71.1 | armTrunk | emoJitters | butterscotch | 0.117 | right fore arm | chest | 483 | 6 |
+| 70.8 | armTrunk | rapMic | butterscotch | 0.7 | right fore arm | chest | 246 | 3 |
+| 70.8 | hairBody | clapHigh | butterscotch | 1.05 | hair | right fore arm | 612 | 3 |
+| 70.7 | hairBody | emoTerror | bo | 0.267 | hair | right fore arm | 470 | 7 |
+| 70.5 | hands | ropeClimb | bo | 0.733 | left hand | right hand | 312 | 7 |
+| 70.4 | armLeg | clubHips | longhair | 1.4 | right hand | right thigh | 128 | 6 |
+| 70.0 | floor | riverBow | bo | 1.2 | left foot | floor | 369 | 2 |
+| 69.1 | hairBody | victoryClap | butterscotch | 1.05 | hair | left fore arm | 632 | 3 |
+| 68.4 | armTrunk | emoStrainPucker | butterscotch | 1.2 | right fore arm | hips | 562 | 8 |
+| 67.6 | legLeg | maskFeet | peppermint | 0.1 | left foot | right foot | 475 | 5 |
+| 67.4 | armLeg | maskFeet | peppermint | 0.1 | right hand | right thigh | 131 | 7 |
+| 67.1 | hands | emoCrying | bo | 0.2 | left fore arm | right fore arm | 545 | 7 |
+| 67.0 | hands | leanWall | belly | 2.1 | left hand | right fore arm | 143 | 3 |
+| 66.1 | armTrunk | leanWall | butterscotch | 3.5 | left fore arm | hips | 949 | 8 |
+| 66.1 | hairBody | emoAdoration | longhair | 1.8 | hair | chest | 718 | 4 |
+| 66.0 | legLeg | emoJitters | peppermint | 0.0 | right foot | left foot | 553 | 6 |
+| 65.8 | armHead | energyFinger | bo | 0.417 | right fore arm | head | 369 | 2 |
+| 65.6 | armLeg | clubSpread | belly | 1.8 | right hand | right thigh | 161 | 8 |
+| 65.2 | armTrunk | eshakuFolded | butterscotch | 2.0 | right fore arm | hips | 757 | 8 |
+| 64.8 | armLeg | chainClub | belly | 6.4 | right hand | right thigh | 160 | 5 |
+| 64.8 | armTrunk | wallClimb | belly | 0.15 | right fore arm | chest | 151 | 7 |
+| 64.4 | armLeg | ridePush_b51 | peppermint | 0.6 | right hand | right thigh | 170 | 8 |
+| 64.4 | armLeg | ridePush_b47 | peppermint | 0.6 | right hand | right thigh | 170 | 8 |
+| 64.4 | armLeg | ridePush_b42 | peppermint | 0.6 | right hand | right thigh | 170 | 8 |
+| 64.4 | armLeg | ridePush_b36 | peppermint | 0.6 | right hand | right thigh | 170 | 8 |
+| 63.8 | legLeg | emoAdoration | backpack | 1.2 | right shin | left shin | 359 | 7 |
+| 63.6 | hands | emoHope | bo | 3.0 | left fore arm | right fore arm | 363 | 8 |
+| 63.6 | hands | gassho | bo | 1.333 | left fore arm | right fore arm | 352 | 8 |
+| 63.6 | armTrunk | emoContentment | bo | 1.1 | right fore arm | spine | 647 | 8 |
+| 63.5 | armTrunk | keireiFolded | butterscotch | 0.313 | right fore arm | hips | 816 | 8 |
+| 63.2 | armTrunk | saikeireiFolded | butterscotch | 4.95 | right fore arm | hips | 823 | 8 |
+| 63.0 | floor | getUp | bo | 0.6 | spine | floor | 770 | 8 |
+| 62.9 | armTrunk | emoShyness | butterscotch | 2.25 | right fore arm | hips | 523 | 8 |
+| 62.8 | hands | emoShyness | bo | 0.75 | left hand | right hand | 200 | 8 |
+| 62.8 | hands | emoHollowDread | belly | 3.3 | right hand | left fore arm | 151 | 5 |
+| 62.8 | hands | emoContempt | belly | 2.7 | right hand | left fore arm | 151 | 5 |
+| 62.8 | hands | emoUnimpressed | belly | 1.067 | right hand | left fore arm | 151 | 5 |
+| 62.6 | floor | sleep | bo | 0.667 | right upper arm | floor | 320 | 2 |
+| 62.5 | armTrunk | emoTriumph | belly | 1.6 | left hand | hips | 187 | 4 |
+| 62.5 | armTrunk | emoPride | belly | 2.4 | left hand | hips | 384 | 4 |
+| 62.4 | armHead | emoJoyTears | bo | 2.25 | right fore arm | head | 143 | 5 |
+| 61.9 | armTrunk | emoAnnoyance | belly | 0.4 | left hand | hips | 378 | 4 |
+| 61.9 | armTrunk | emoGrubby | bo | 0.8 | right fore arm | spine | 587 | 8 |
+| 61.7 | armTrunk | emoLoneliness | bo | 3.3 | left fore arm | spine | 2854 | 5 |
+| 61.7 | hands | emoContentment | bo | 1.1 | left hand | right hand | 195 | 8 |
+| 61.5 | armTrunk | emoHaggard | belly | 0.0 | right hand | hips | 229 | 6 |
+| 61.5 | hands | saikeireiFolded | bo | 0.45 | left hand | right hand | 173 | 8 |
+| 61.5 | hands | eshakuFolded | bo | 0.4 | left hand | right hand | 170 | 8 |
+| 61.5 | legLeg | brooklynB | peppermint | 1.8 | right foot | left foot | 201 | 7 |
+| 61.1 | armTrunk | emoPain | butterscotch | 0.0 | right fore arm | hips | 918 | 8 |
+| 60.8 | armHead | emoCuriosity | bo | 0.267 | right fore arm | head | 175 | 8 |
+| 60.8 | hands | emoStrainPucker | bo | 1.067 | left hand | right hand | 191 | 8 |
+| 60.8 | hands | keireiFolded | bo | 0.938 | left hand | right hand | 191 | 8 |
+| 60.5 | armTrunk | emoShocked | butterscotch | 0.333 | right fore arm | chest | 221 | 8 |
+| 60.1 | hands | emoGrief | bo | 2.1 | left fore arm | right fore arm | 553 | 7 |
+| 60.1 | armTrunk | emoResolve | bo | 1.8 | right fore arm | spine | 784 | 8 |
+| 60.1 | armHead | emoTease | bo | 1.833 | right fore arm | head | 116 | 3 |
+| 59.8 | armTrunk | emoLove | butterscotch | 2.7 | right fore arm | chest | 524 | 8 |
+| 59.7 | armHead | sleep | bo | 3.0 | left hand | head | 70 | 5 |
+| 59.4 | armTrunk | squatLow | bo | 2.333 | right fore arm | hips | 332 | 5 |
+| 59.3 | hands | emoShame | bo | 2.25 | left fore arm | right fore arm | 554 | 7 |
+| 59.1 | armTrunk | emoJoyTears | bo | 2.25 | left fore arm | spine | 535 | 7 |
+| 58.9 | armTrunk | emoEmbarrassment | butterscotch | 0.65 | right fore arm | chest | 336 | 6 |
+| 58.7 | legLeg | maskFeetB | peppermint | 0.4 | right foot | left foot | 407 | 6 |
+| 58.7 | hands | emoPain | widest | 0.0 | left hand | right hand | 199 | 7 |
+| 58.6 | hands | shrineBow | bo | 7.4 | left fore arm | right fore arm | 346 | 8 |
+| 58.5 | hairBody | energyHand | longhair | 0.267 | hair | right upper arm | 368 | 1 |
+| 58.2 | armTrunk | emoLaughter | bo | 0.467 | right fore arm | spine | 1008 | 7 |
+| 58.1 | armTrunk | emoNostalgia | bo | 1.1 | right fore arm | spine | 541 | 8 |
+| 57.8 | armTrunk | kneel | bo | 0.9 | right fore arm | spine | 784 | 6 |
+| 57.5 | legLeg | emoStrainPucker | peppermint | 0.0 | left foot | right foot | 415 | 6 |
+| 57.1 | hairBody | dead | thinnest | 1.75 | hair | right upper arm | 21 | 5 |
+| 56.9 | legLeg | sadKneel | backpack | 2.258 | right foot | left foot | 464 | 6 |
+| 56.5 | armTrunk | emoLonging | bo | 0.9 | left fore arm | spine | 343 | 6 |
+| 56.4 | hands | dogeza | belly | 3.2 | left hand | right hand | 182 | 7 |
+| 55.9 | armLeg | emoHaggard | belly | 2.55 | right hand | right thigh | 154 | 4 |
+| 55.8 | armHead | emoSmug | bo | 2.4 | right fore arm | head | 137 | 7 |
+| 55.7 | legLeg | emoEmbarrassment | peppermint | 1.3 | left foot | right foot | 369 | 3 |
+| 55.6 | armTrunk | emoWorry | bo | 0.8 | left fore arm | spine | 422 | 7 |
+| 55.6 | armTrunk | ropeClimb | longhair | 0.55 | left fore arm | chest | 75 | 8 |
+| 55.3 | legLeg | riverTwist | peppermint | 2.2 | right foot | left foot | 184 | 6 |
+| 55.3 | hairBody | sadKneel | bo | 7.904 | hair | chest | 97 | 7 |
+| 55.3 | armLeg | emoBlankStare | belly | 1.667 | right hand | right thigh | 322 | 6 |
+| 55.3 | hairBody | ropeClimb | peppermint | 0.367 | hair | right fore arm | 125 | 8 |
+| 55.2 | armLeg | riverTwist | longhair | 2.0 | right hand | right thigh | 122 | 3 |
+| 54.8 | armTrunk | emoSuspicious | belly | 0.75 | right hand | hips | 348 | 4 |
+| 54.5 | floor | fieldWings | bo | 1.8 | left foot | floor | 201 | 3 |
+| 54.4 | armTrunk | shrineBow | bo | 8.325 | right fore arm | spine | 1342 | 6 |
+| 54.1 | armTrunk | emoSmugGlow | belly | 0.45 | left hand | hips | 166 | 4 |
+| 54.0 | armTrunk | alleyStrut | peppermint | 1.2 | right fore arm | hips | 234 | 5 |
+| 53.9 | armLeg | sit | bo | 0.667 | left fore arm | left thigh | 256 | 5 |
+| 53.8 | armLeg | emoSuspicious | belly | 2.25 | right hand | right thigh | 226 | 3 |
+| 53.7 | hands | emoMischief | bo | 0.4 | left fore arm | right fore arm | 165 | 8 |
+| 53.6 | armTrunk | gassho | bo | 0.333 | right fore arm | spine | 1467 | 6 |
+| 53.0 | armTrunk | clubHips | bo | 0.0 | left hand | hips | 145 | 3 |
+| 52.9 | armLeg | emoAnnoyance | belly | 1.067 | right hand | right thigh | 200 | 3 |
+| 52.4 | hairBody | fall | belly | 0.133 | hair | left fore arm | 364 | 7 |
+| 52.4 | hairBody | headbang | bo | 0.117 | hair | chest | 83 | 6 |
+| 52.2 | hands | clap | bo | 0.25 | left fore arm | right fore arm | 74 | 2 |
+| 52.0 | armTrunk | receiveItem | butterscotch | 1.65 | right fore arm | chest | 268 | 4 |
+| 52.0 | legLeg | riverSweep | peppermint | 3.6 | left foot | right foot | 123 | 6 |
+| 51.9 | legLeg | butterflyB | bo | 2.0 | right shin | left thigh | 193 | 6 |
+| 51.9 | armLeg | emoFlirtyWink | belly | 0.0 | left hand | left thigh | 109 | 3 |
+| 51.8 | armLeg | wallClimb | widest | 0.75 | left fore arm | left thigh | 49 | 2 |
+| 51.7 | legLeg | prep | peppermint | 0.8 | right foot | left foot | 132 | 6 |
+| 51.1 | legLeg | clubCheer | bo | 0.2 | right shin | left thigh | 216 | 6 |
+| 51.1 | floor | riverKnees | bo | 2.8 | left foot | floor | 284 | 4 |
+| 51.0 | armLeg | emoTriumph | belly | 1.8 | left hand | left thigh | 99 | 3 |
+| 51.0 | armTrunk | emoAmusement | bo | 0.183 | left fore arm | spine | 386 | 7 |
+| 50.7 | armLeg | emoPride | belly | 2.7 | left hand | left thigh | 203 | 3 |
+| 50.2 | hairBody | energyBlast | longhair | 0.175 | hair | right fore arm | 282 | 1 |
+| 50.1 | hands | swordCut | thinnest | 1.283 | right hand | left hand | 110 | 3 |
+| 49.9 | legLeg | nodPoint | bo | 2.0 | right shin | left thigh | 187 | 6 |
+| 49.8 | hairBody | mixGroove | belly | 1.8 | hair | left upper arm | 16 | 3 |
+| 49.2 | armLeg | energyBlast | widest | 0.117 | right fore arm | right thigh | 197 | 5 |
+| 49.0 | armTrunk | fidget | bo | 7.5 | right fore arm | hips | 189 | 5 |
+| 48.8 | armTrunk | clubSpread | bo | 2.0 | left hand | hips | 250 | 6 |
+| 48.2 | floor | breakRock | bo | 2.0 | right foot | floor | 265 | 3 |
+| 48.1 | armLeg | emoStrainPucker | thinnest | 1.2 | right hand | left thigh | 146 | 2 |
+| 48.0 | legLeg | fila | peppermint | 0.0 | left foot | right foot | 143 | 6 |
+| 48.0 | armLeg | bowDeep | peppermint | 2.1 | left fore arm | left thigh | 295 | 5 |
+| 47.7 | floor | dead | bo | 2.25 | left foot | floor | 237 | 1 |
+| 47.7 | armTrunk | emoDrained | belly | 2.7 | right fore arm | hips | 159 | 5 |
+| 47.7 | armHead | emoTerror | bo | 0.4 | left fore arm | head | 64 | 1 |
+| 47.6 | armTrunk | clubHop | bo | 1.0 | left hand | spine | 192 | 2 |
+| 47.4 | armLeg | pushUp | peppermint | 11.375 | right fore arm | right thigh | 225 | 5 |
+| 47.2 | legLeg | clubCall | bo | 1.0 | right shin | left shin | 303 | 6 |
+| 46.9 | legLeg | riverKnees | peppermint | 2.4 | right foot | left foot | 108 | 3 |
+| 46.9 | legLeg | chainRiver | peppermint | 2.4 | right foot | left foot | 108 | 6 |
+| 46.8 | armTrunk | emoShock | widest | 0.6 | right fore arm | chest | 179 | 2 |
+| 46.8 | armLeg | emoDrained | longhair | 2.7 | right fore arm | right thigh | 58 | 4 |
+| 46.8 | hairBody | emoGuilt | belly | 2.667 | hair | right fore arm | 33 | 3 |
+| 46.7 | legLeg | dodgeStep | widest | 0.217 | right shin | left thigh | 42 | 6 |
+| 46.5 | armLeg | emoSmug | belly | 2.4 | left hand | left thigh | 97 | 3 |
+| 46.3 | armTrunk | doorOpen | peppermint | 1.0 | left fore arm | hips | 295 | 5 |
+| 45.9 | legLeg | riverWave | bo | 4.0 | right shin | left thigh | 359 | 6 |
+| 45.7 | armTrunk | point | bo | 1.067 | left fore arm | hips | 128 | 5 |
+| 45.7 | floor | breakCross | bo | 0.4 | left foot | floor | 123 | 3 |
+| 45.7 | armLeg | riverReach | belly | 1.4 | left hand | left thigh | 119 | 3 |
+| 45.7 | legLeg | nodRoll | peppermint | 0.8 | left foot | right foot | 161 | 3 |
+| 45.6 | armTrunk | emoBlankStare | bo | 2.667 | left fore arm | hips | 241 | 5 |
+| 45.6 | armTrunk | singReach | belly | 2.8 | right fore arm | chest | 97 | 6 |
+| 45.5 | hands | swordStance | thinnest | 2.567 | left hand | right hand | 145 | 2 |
+| 45.0 | armTrunk | shyTwist | bo | 0.25 | left fore arm | hips | 238 | 5 |
+| 45.0 | armLeg | pepperSeedB | longhair | 0.4 | left hand | left thigh | 97 | 5 |
+| 45.0 | legLeg | pepperSeed | peppermint | 1.0 | left foot | right foot | 116 | 6 |
+| 45.0 | legLeg | mixSlant | peppermint | 1.0 | left foot | right foot | 116 | 6 |
+| 44.7 | hairBody | emoLoneliness | bo | 1.1 | hair | chest | 71 | 5 |
+| 44.3 | hairBody | emoCuriosity | longhair | 2.4 | hair | chest | 661 | 2 |
+| 44.2 | armLeg | emoSmugGlow | belly | 0.6 | left hand | left thigh | 80 | 3 |
+| 44.1 | hands | prep | peppermint | 2.2 | right hand | left hand | 123 | 3 |
+| 44.0 | armLeg | shyTwist | bo | 0.25 | right hand | right thigh | 119 | 5 |
+| 43.9 | armTrunk | emoMischief | bo | 0.133 | right fore arm | chest | 203 | 2 |
+| 43.9 | legLeg | fieldKnees | peppermint | 0.4 | right foot | left foot | 139 | 1 |
+| 43.7 | floor | riverSpell | bo | 2.0 | left foot | floor | 139 | 3 |
+| 43.6 | armTrunk | breakPop | belly | 0.8 | left fore arm | chest | 109 | 5 |
+| 42.8 | armLeg | point | peppermint | 0.533 | left fore arm | left thigh | 239 | 5 |
+| 42.6 | armLeg | shrineBow | peppermint | 3.7 | left fore arm | left thigh | 371 | 5 |
+| 42.5 | hairBody | riverBow | longhair | 0.4 | hair | chest | 324 | 4 |
+| 42.5 | legLeg | pepperSeedB | peppermint | 1.6 | left foot | right foot | 140 | 6 |
+| 42.1 | armLeg | alleyStrut | longhair | 2.8 | right hand | right thigh | 60 | 5 |
+| 41.9 | legLeg | rooftop | bo | 0.0 | right shin | left shin | 270 | 6 |
+| 41.6 | armTrunk | clap | bo | 0.25 | left fore arm | chest | 104 | 1 |
+| 41.6 | legLeg | smurf | peppermint | 0.8 | left foot | right foot | 123 | 3 |
+| 41.5 | armHead | emoSleepiness | bo | 1.5 | right fore arm | head | 81 | 5 |
+| 41.4 | legLeg | emoNervousSmile | peppermint | 1.5 | right foot | left foot | 250 | 1 |
+| 41.2 | hairBody | emoDeadpan | longhair | 1.0 | hair | left upper arm | 272 | 1 |
+| 41.1 | legLeg | emoHollowDread | peppermint | 0.9 | right foot | left foot | 240 | 5 |
+| 40.4 | armTrunk | newSchoolShake | bo | 1.2 | left fore arm | spine | 81 | 2 |
+| 40.4 | armTrunk | emoFlirtyWink | belly | 0.6 | left hand | hips | 163 | 4 |
+| 40.4 | legLeg | riverBow | bo | 3.6 | left shin | right shin | 367 | 6 |
+| 40.2 | floor | tomAndJerry | bo | 0.2 | left foot | floor | 512 | 1 |
+| 40.2 | legLeg | wop | bo | 1.0 | left shin | right shin | 350 | 6 |
+| 40.2 | armTrunk | bow | bo | 0.667 | left fore arm | spine | 207 | 5 |
+| 40.0 | floor | mixGroove | bo | 1.8 | left foot | floor | 379 | 1 |
+| 39.7 | hands | limitOverdrive | longhair | 1.3 | left hand | right fore arm | 46 | 3 |
+| 39.6 | armTrunk | clubWave | peppermint | 2.0 | left fore arm | hips | 828 | 8 |
+| 39.6 | armLeg | emoRelief | peppermint | 1.5 | left fore arm | left thigh | 51 | 5 |
+| 39.5 | armLeg | tomAndJerry | belly | 1.2 | left hand | left thigh | 79 | 2 |
+| 39.3 | hairBody | hurt | bo | 0.758 | hair | chest | 70 | 5 |
+| 39.1 | legLeg | fieldWings | peppermint | 2.0 | right foot | left foot | 262 | 4 |
+| 38.9 | floor | partyMachine | bo | 2.8 | right foot | floor | 185 | 2 |
+| 38.7 | armHead | emoCrying | bo | 0.4 | left fore arm | head | 233 | 7 |
+| 38.7 | armLeg | clubWave | belly | 0.0 | left hand | left thigh | 63 | 3 |
+| 38.6 | armTrunk | emoExcitement | butterscotch | 0.0 | right fore arm | chest | 253 | 3 |
+| 38.3 | legLeg | runningMan | bo | 0.0 | left shin | right shin | 267 | 6 |
+| 38.1 | hairBody | rideOllie_b47 | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.1 | hairBody | rideOllie_b51 | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.1 | hairBody | rideOllie_s30 | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.1 | hairBody | rideOllie_s34 | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.1 | hairBody | rideOllie_s40 | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.1 | hairBody | rideOllie_s60 | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.1 | hairBody | rideOllie | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.1 | hairBody | rideOllie_b42 | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.1 | hairBody | rideOllie_s80 | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.1 | hairBody | rideOllie_b36 | longhair | 0.35 | hair | right upper arm | 207 | 2 |
+| 38.0 | armTrunk | maskFeetB | bo | 1.1 | left fore arm | spine | 105 | 3 |
+| 38.0 | hairBody | sad | bo | 1.7 | hair | chest | 66 | 4 |
+| 37.9 | armLeg | fidget | belly | 7.5 | right hand | right thigh | 86 | 6 |
+| 37.9 | legLeg | singReach | peppermint | 2.8 | left foot | right foot | 135 | 6 |
+| 37.6 | armTrunk | gogoStep | belly | 1.2 | left fore arm | chest | 41 | 3 |
+| 37.6 | hands | emoAnxiety | bo | 0.4 | left fore arm | right fore arm | 45 | 1 |
+| 37.5 | armHead | emoFlirtyWink | bo | 1.8 | right fore arm | head | 16 | 1 |
+| 37.4 | hands | emoTerror | longhair | 1.2 | right hand | left hand | 232 | 6 |
+| 37.4 | legLeg | riverSway | peppermint | 4.0 | right foot | left foot | 137 | 1 |
+| 37.3 | legLeg | nodSway | peppermint | 4.0 | right foot | left foot | 133 | 1 |
+| 37.3 | armTrunk | doorPull | peppermint | 2.667 | left fore arm | hips | 292 | 5 |
+| 37.2 | floor | riverSweep | bo | 1.2 | right foot | floor | 668 | 1 |
+| 37.1 | armTrunk | idleLong | belly | 3.5 | right fore arm | hips | 103 | 5 |
+| 37.1 | hairBody | lookAround | longhair | 3.667 | hair | left upper arm | 309 | 1 |
+| 37.1 | hands | seizaBow | belly | 2.1 | right hand | left hand | 148 | 2 |
+| 36.9 | armLeg | energyHand | widest | 0.267 | right fore arm | right thigh | 109 | 3 |
+| 36.8 | hairBody | bigWave | belly | 1.633 | hair | right fore arm | 171 | 3 |
+| 36.6 | hands | emoBoredom | backpack | 3.3 | right hand | left hand | 186 | 6 |
+| 36.6 | hairBody | hitHeavy | longhair | 0.25 | hair | spine | 609 | 3 |
+| 36.4 | armTrunk | sway | belly | 1.4 | left fore arm | hips | 31 | 3 |
+| 36.2 | armTrunk | baseballBat | butterscotch | 0.0 | left fore arm | hips | 214 | 5 |
+| 36.2 | floor | bartSimpson | bo | 0.8 | left foot | floor | 119 | 1 |
+| 36.2 | armHead | emoAdoration | bo | 0.4 | left fore arm | head | 85 | 1 |
+| 36.1 | hairBody | emoManicGrin | longhair | 1.2 | hair | chest | 210 | 2 |
+| 35.8 | floor | fieldSway | bo | 1.0 | right foot | floor | 578 | 1 |
+| 35.8 | armHead | emoPanic | longhair | 0.9 | left hand | head | 167 | 1 |
+| 35.8 | armTrunk | elderWalk | belly | 1.133 | left fore arm | hips | 28 | 4 |
+| 35.8 | hairBody | emoPout | longhair | 0.0 | hair | right upper arm | 486 | 1 |
+| 35.7 | hairBody | alleyStrut | longhair | 0.8 | hair | right upper arm | 254 | 3 |
+| 35.6 | armTrunk | emoAnxiety | bo | 1.2 | right fore arm | spine | 217 | 4 |
+| 35.6 | armTrunk | keirei | bo | 1.067 | left fore arm | spine | 175 | 5 |
+| 35.5 | armLeg | maskFeetB | peppermint | 0.9 | right hand | right thigh | 47 | 2 |
+| 35.2 | hairBody | confused | longhair | 0.622 | hair | right upper arm | 182 | 2 |
+| 35.0 | hairBody | energyFinger | longhair | 0.208 | hair | left upper arm | 261 | 1 |
+| 34.9 | hairBody | emoDrained | bo | 0.9 | hair | chest | 52 | 2 |
+| 34.9 | legLeg | gogoStep | peppermint | 1.4 | right foot | left foot | 126 | 5 |
+| 34.8 | floor | energyFire | bo | 0.125 | right foot | floor | 767 | 8 |
+| 34.7 | hairBody | rideStand_s30 | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | hairBody | rideStand_s60 | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | hairBody | rideStand_s34 | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | hairBody | rideStand_s80 | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | legLeg | cabbagePatch | peppermint | 1.8 | left foot | right foot | 130 | 6 |
+| 34.7 | hairBody | rideStand_b47 | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | hairBody | rideStand_b36 | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | hairBody | rideStand_b42 | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | hairBody | ledgeHang | longhair | 2.4 | hair | left upper arm | 453 | 2 |
+| 34.7 | hairBody | rideStand_s40 | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | hairBody | rideStand | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | hairBody | rideStand_b51 | longhair | 1.75 | hair | right upper arm | 280 | 2 |
+| 34.7 | legLeg | breakCross | peppermint | 0.4 | right foot | left foot | 102 | 4 |
+| 34.6 | floor | newSchoolShake | bo | 2.2 | left foot | floor | 88 | 1 |
+| 34.5 | hairBody | shyTwist | longhair | 2.0 | hair | left upper arm | 202 | 2 |
+| 34.4 | floor | clubHop | bo | 0.6 | left foot | floor | 79 | 1 |
+| 34.3 | hairBody | emoSleepiness | butterscotch | 1.8 | hair | chest | 87 | 2 |
+| 34.3 | hairBody | victoryRapSword | longhair | 1.05 | hair | right upper arm | 226 | 3 |
+| 34.3 | armHead | emoBoredom | bo | 1.1 | left fore arm | head | 24 | 1 |
+| 34.2 | armTrunk | bowDeep | bo | 1.4 | left fore arm | spine | 174 | 5 |
+| 34.0 | armTrunk | useItem | butterscotch | 0.317 | left fore arm | hips | 404 | 4 |
+| 33.9 | armHead | emoShame | bo | 0.75 | left fore arm | head | 151 | 6 |
+| 33.9 | legLeg | mixWings | peppermint | 1.4 | right foot | left foot | 125 | 5 |
+| 33.8 | floor | fila | bo | 2.2 | left foot | floor | 86 | 1 |
+| 33.8 | hairBody | energyCharge | longhair | 0.667 | hair | left upper arm | 340 | 1 |
+| 33.6 | armHead | energyBlast | bo | 0.233 | right hand | head | 135 | 1 |
+| 33.4 | armLeg | emoGuilt | peppermint | 2.4 | left fore arm | left thigh | 86 | 4 |
+| 33.4 | armHead | emoShock | bo | 0.3 | left fore arm | head | 81 | 1 |
+| 33.3 | legLeg | strafeRight | widest | 0.0 | left foot | right foot | 122 | 4 |
+| 33.3 | hairBody | ledgeShimmyLeft | longhair | 0.833 | hair | right upper arm | 381 | 1 |
+| 33.3 | legLeg | strafeLeft | widest | 0.0 | right foot | left foot | 121 | 4 |
+| 33.3 | armHead | emoGrief | bo | 0.9 | left fore arm | head | 153 | 6 |
+| 33.2 | legLeg | singSway | peppermint | 0.4 | right foot | left foot | 91 | 2 |
+| 33.0 | hands | energyHold | peppermint | 0.3 | left fore arm | right fore arm | 11 | 2 |
+| 32.9 | armTrunk | singSway | bo | 1.4 | right fore arm | chest | 175 | 2 |
+| 32.9 | armLeg | ko | belly | 0.0 | right hand | right thigh | 102 | 3 |
+| 32.7 | hairBody | robot | longhair | 0.233 | hair | right upper arm | 219 | 2 |
+| 32.6 | hairBody | attack | longhair | 0.325 | hair | left upper arm | 195 | 1 |
+| 32.5 | hairBody | ridePush_b47 | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.5 | hairBody | ridePush_s40 | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.5 | hairBody | ridePush_b51 | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.5 | hairBody | emoSuspicious | longhair | 2.25 | hair | left upper arm | 195 | 1 |
+| 32.5 | hairBody | ridePush_s30 | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.5 | hairBody | ridePush_b42 | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.5 | armLeg | emoLoneliness | longhair | 1.1 | right fore arm | right thigh | 174 | 5 |
+| 32.5 | hairBody | ridePush_b36 | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.5 | hairBody | ridePush_s60 | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.5 | hairBody | ridePush | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.5 | hairBody | ridePush_s80 | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.5 | legLeg | happyFeet | peppermint | 1.0 | left foot | right foot | 59 | 2 |
+| 32.5 | hairBody | run | longhair | 0.31 | hair | right upper arm | 335 | 1 |
+| 32.5 | hairBody | ridePush_s34 | longhair | 0.9 | hair | right upper arm | 287 | 1 |
+| 32.4 | armTrunk | emoGuilt | belly | 2.4 | left fore arm | hips | 113 | 7 |
+| 32.4 | floor | riverTwist | bo | 0.6 | left foot | floor | 187 | 1 |
+| 32.3 | hairBody | rideCruise_s80 | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.3 | hairBody | rideCruise_s30 | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.3 | hairBody | rideCruise_s60 | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.3 | hairBody | rideCruise_b36 | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.3 | hairBody | rideCruise_s40 | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.3 | hairBody | rideCruise | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.3 | hairBody | rideCruise_b42 | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.3 | hairBody | rideCruise_b51 | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.3 | hairBody | rideCruise_b47 | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.3 | hairBody | rideCruise_s34 | longhair | 0.6 | hair | right upper arm | 268 | 2 |
+| 32.2 | floor | clubCall | bo | 1.0 | left foot | floor | 99 | 1 |
+| 32.2 | hairBody | lie | bo | 0.7 | hair | chest | 59 | 2 |
+| 32.2 | hairBody | breakPop | longhair | 1.2 | hair | right upper arm | 228 | 1 |
+| 32.2 | hairBody | getUp | bo | 0.9 | hair | chest | 59 | 2 |
+| 32.0 | hairBody | rogerRabbit | longhair | 1.8 | hair | right upper arm | 160 | 2 |
+| 32.0 | hairBody | clubWave | longhair | 1.4 | hair | right upper arm | 256 | 1 |
+| 32.0 | armTrunk | eshaku | bo | 0.729 | left fore arm | spine | 176 | 5 |
+| 31.9 | hairBody | ledgeShimmyRight | longhair | 0.917 | hair | left upper arm | 362 | 1 |
+| 31.9 | armLeg | ladderClimbTop | belly | 1.4 | right hand | right thigh | 138 | 3 |
+| 31.8 | armLeg | emoEmbarrassment | peppermint | 1.95 | left fore arm | left thigh | 96 | 4 |
+| 31.8 | hairBody | jump | longhair | 0.275 | hair | right upper arm | 383 | 1 |
+| 31.8 | armTrunk | breakRock | bo | 1.0 | left fore arm | spine | 63 | 3 |
+| 31.7 | floor | mixWings | bo | 0.8 | left foot | floor | 100 | 1 |
+| 31.6 | armLeg | bow | longhair | 1.0 | left fore arm | left thigh | 113 | 4 |
+| 31.5 | floor | rooftop | bo | 1.8 | right foot | floor | 88 | 1 |
+| 31.5 | hairBody | shake | longhair | 0.267 | hair | right upper arm | 191 | 1 |
+| 31.4 | hairBody | rooftop | longhair | 2.0 | hair | left upper arm | 196 | 3 |
+| 31.3 | armHead | emoGuilt | belly | 2.933 | right hand | head | 81 | 7 |
+| 31.2 | armHead | emoEmbarrassment | bo | 1.95 | right fore arm | head | 41 | 1 |
+| 31.2 | armTrunk | breakCross | belly | 1.2 | right fore arm | chest | 32 | 2 |
+| 31.1 | hairBody | heal | butterscotch | 0.833 | hair | chest | 85 | 3 |
+| 31.1 | hairBody | riverSpell | bo | 2.0 | hair | chest | 29 | 3 |
+| 31.1 | armLeg | keirei | peppermint | 1.6 | left fore arm | left thigh | 140 | 4 |
+| 31.1 | armLeg | fieldSway | widest | 0.8 | left hand | left thigh | 32 | 2 |
+| 31.0 | legLeg | ridePush_b47 | widest | 0.0 | right foot | left foot | 25 | 1 |
+| 31.0 | armTrunk | walk | bo | 0.333 | left fore arm | spine | 153 | 5 |
+| 31.0 | hands | energyRecoil | peppermint | 0.0 | left fore arm | right fore arm | 12 | 2 |
+| 31.0 | hands | energyFire | peppermint | 0.375 | left fore arm | right fore arm | 12 | 2 |
+| 31.0 | legLeg | ridePush_b36 | widest | 0.0 | right foot | left foot | 25 | 1 |

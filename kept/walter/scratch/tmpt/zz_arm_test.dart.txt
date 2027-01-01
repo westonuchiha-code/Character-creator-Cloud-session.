@@ -1,0 +1,48 @@
+import 'dart:math' as math;
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'move_fit_common.dart';
+const list = String.fromEnvironment('LIST'), out = String.fromEnvironment('OUT'), yaw = int.fromEnvironment('YAW', defaultValue: -90);
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('d', () async {
+    final r = Renderer();
+    Directory(out).createSync(recursive: true);
+    for (final e in list.split(',')) {
+      final [w, id, ts] = e.split(':');
+      final model = buildModelJob((moveFitSpread.firstWhere((c) => c.$1 == w).$2.toJson(), FacetLook.ps1.index));
+      final f = await instantiateFacet(model);
+      final c = Character('human', f.root, f.joints, f.rest, f.hipsY, liftRef: FacetCharacter.liftRef);
+      restPose(c);
+      final clip = buildClip(moveById(id)!, c);
+      final t = double.parse(ts);
+      clip.apply(t); updateSkins(c.root);
+      final low = <String, int>{};
+      for (final ch in c.root.children) {
+        final s = ch.skin, m = ch.mesh; if (s == null || m == null || ch.name != 'skin:body') continue;
+        final per = s.jointIndices.length ~/ m.vertexCount;
+        for (var v = 0; v < m.vertexCount; v++) {
+          var b = 0; for (var k = 1; k < per; k++) { if (s.weights[v * per + k] > s.weights[v * per + b]) b = k; }
+          final n = s.joints[s.jointIndices[v * per + b]].name;
+          low[n] = math.min(low[n] ?? 9999, (m.positions[v * 3 + 1] * 1000).round());
+        }
+      }
+      print('>> $e ${Map.fromEntries(low.entries.where((x) => x.value < 60))}');
+      final cam = Camera(yaw: yaw * math.pi / 180, pitch: 0, fov: 8);
+      final tall = f.hipsY * 2.6;
+      cam.position = Vector3(0, tall / 3, 0) - cam.forward * (tall / 2 / math.tan(4 * math.pi / 180));
+      final scene = Scene(sky: 0xFF3A3F47, fogNear: 50, fogFar: 90)..root.add(c.root);
+      final rec = ui.PictureRecorder(); final cv = ui.Canvas(rec);
+      r.paint(cv, const ui.Size(300, 300), scene, cam, FacetLook.ps1.render.copyWith(fog: false));
+      cv.drawRect(const ui.Rect.fromLTRB(0, 250, 300, 300), ui.Paint()..color = const ui.Color(0xAA000000));
+      final img = await rec.endRecording().toImage(300, 300);
+      File('$out/${e.replaceAll(':', '_')}.png').writeAsBytesSync((await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
+    }
+  });
+}

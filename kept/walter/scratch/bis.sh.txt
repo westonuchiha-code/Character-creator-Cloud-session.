@@ -1,0 +1,11 @@
+#!/bin/bash
+export PATH=/opt/flutter/bin:$PATH
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+cd apps/character_creator || exit 125
+flutter pub get >/dev/null 2>&1
+o=$(timeout 400 flutter test test/realistic_fold_test.dart --plain-name "Woman, striped tee" 2>&1) ; printf "%s" "$o" > /tmp/claude-0/s/179168794627/scratchpad/bis_last.txt
+git checkout -q -- . 2>/dev/null
+echo "$(git log -1 --format='%h %s' | cut -c1-90) :: $(echo "$o" | grep "Actual\|All tests passed" | head -1)" >> $LOGF
+echo "$o" | grep -q "All tests passed" && exit 0
+echo "$o" | grep -q "on the other arm" && exit 1
+exit 125

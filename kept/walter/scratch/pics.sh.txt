@@ -1,0 +1,16 @@
+# pics.sh outname LIST
+cd /home/user/Character-creator-Cloud-session./apps/character_creator
+cp $S/tmpt/zz_arm_test.dart test/
+for y in 0 -90; do flutter test test/zz_arm_test.dart --dart-define=LIST=$2 --dart-define=OUT=$S/p_$1/$y --dart-define=YAW=$y 2>&1 | grep -i "error\|failed" | head -5; done
+rm test/zz_arm_test.dart
+python3 - $1 $2 <<'PY'
+import sys
+from PIL import Image,ImageDraw
+S='/tmp/claude-0/s/179168794627/scratchpad/p_'+sys.argv[1]+'/'
+L=sys.argv[2].split(',')
+o=Image.new('RGB',(300*len(L),620)); d=ImageDraw.Draw(o)
+for i,l in enumerate(L):
+    for r,y in enumerate(['0','-90']): o.paste(Image.open(S+y+'/'+l.replace(':','_')+'.png').convert('RGB'),(300*i,20+300*r))
+    d.text((300*i+4,4),l,fill=(255,255,255))
+o.save(S+'sheet.jpg')
+PY

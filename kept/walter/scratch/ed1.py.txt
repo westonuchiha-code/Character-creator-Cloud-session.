@@ -1,0 +1,298 @@
+p='lib/src/moves/hand_everyday.dart'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:60]); s=s.replace(a,b)
+r("""  final last = clip.loop && count > 2 ? count - 1 : count;
+  final short = <(_Arm, String), double>{};
+  for (var i = 0; i < last; i++) {
+    final t = left.cu.times[i];
+""","""  final last = clip.loop && count > 2 ? count - 1 : count;
+  final short = <(_Arm, String), double>{};
+  // (the low-poly bodies: a hand at the brow goes out to the head it is
+  // on. How far, key by key, is read off the arm as it was put there, and
+  // it is put there again that much further ahead.)
+  final brow = measuredClosely(root)
+      ? _HeadFront(facesOf((n) => n == 'head'), back)
+      : null;
+  final ahead = List.filled(last, 0.0), inHead = List.filled(last, 0.0);
+  final keyed = brow == null
+      ? null
+      : [for (final c in clip.channels) Float32List.fromList(c.values)];
+  for (var pass = 0, i = 0; i < last; i++) {
+    final t = left.cu.times[i];
+""")
+r("""      final shoulder = w[arm.upper.name]!.getTranslation();
+      final most = goal.reach * (arm.l1 + arm.l2);
+""","""      final atBrow = brow != null && goal.face == 'brow';
+      if (atBrow) {
+        wrist += _rot(_turn(w[head.name]!), Vector3(0, 0, ahead[i]));
+      }
+      final shoulder = w[arm.upper.name]!.getTranslation();
+      final most = goal.reach * (arm.l1 + arm.l2);
+""")
+r("""        (_worlds(root)[arm.hand.name]!""","""        (_worlds(root)[arm.hand.name]!""",0) if False else None
+r("""        short[key] = math.max(short[key] ?? 0, off);
+      }
+    }
+  }
+""","""        short[key] = math.max(short[key] ?? 0, off);
+      }
+      if (atBrow) {
+        clip.apply(t);
+        inHead[i] = brow.depth(
+          _worlds(root),
+          arm,
+          skin,
+          arm.thick(root, rest) * 0.8,
+        );
+      }
+    }
+    if (i == last - 1 && brow != null && pass < 5) {
+      if (inHead.every((d) => d < 0.006 * size)) break;
+      // (as far as each key needs, begun and ended over a few keys)
+      for (var k = 0; k < last; k++) {
+        ahead[k] += inHead[k];
+      }
+      final gentle = _swell(ahead, left.cu.times, loop: clip.loop);
+      ahead.setAll(0, gentle);
+      inHead.fillRange(0, last, 0);
+      for (final (c, v) in keyed!.indexed) {
+        clip.channels[c].values.setAll(0, v);
+      }
+      short.clear();
+      pass++;
+      i = -1;
+    }
+  }
+""")
+s+='''
+/// [need] at every key of [times], and no sudden start: each key at least
+/// what it needs, the rest falling off from it over a quarter of a second.
+List<double> _swell(
+  List<double> need,
+  List<double> times, {
+  required bool loop,
+}) {
+  final n = need.length, d = times.last;
+  return [
+    for (var i = 0; i < n; i++)
+      () {
+        var most = 0.0;
+        for (var k = 0; k < n; k++) {
+          if (need[k] <= 0) continue;
+          var off = (times[k] - times[i]).abs();
+          if (loop) off = math.min(off, d - off);
+          final x = (1 - off / 0.25).clamp(0.0, 1.0);
+          most = math.max(most, need[k] * x * x * (3 - 2 * x));
+        }
+        return most;
+      }(),
+  ];
+}
+
+/// The front of a head (its hair and hat with it), in the head's own axes.
+class _HeadFront {
+  _HeadFront(Map<Node, List<int>> faces, Matrix4 back) {
+    for (final MapEntry(key: node, value: ix) in faces.entries) {
+      final p = node.skin!.bindPositions;
+      Vector3 at(int v) => back.transformed3(
+        Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]),
+      );
+      for (var f = 0; f + 2 < ix.length; f += 3) {
+        _faces.add((at(ix[f]), at(ix[f + 1]), at(ix[f + 2])));
+      }
+    }
+  }
+  final _faces = <(Vector3, Vector3, Vector3)>[];
+
+  /// How far [q] is behind the front of the head and still in it (0: it is
+  /// out of it).
+  double behind(Vector3 q) {
+    double? front, rear;
+    for (final (a, b, c) in _faces) {
+      final bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y;
+      final d = bx * cy - by * cx;
+      if (d.abs() < 1e-12) continue;
+      final px = q.x - a.x, py = q.y - a.y;
+      final u = (px * cy - py * cx) / d, v = (bx * py - by * px) / d;
+      if (u < 0 || v < 0 || u + v > 1) continue;
+      final z = a.z + (b.z - a.z) * u + (c.z - a.z) * v;
+      if (front == null || z > front) front = z;
+      if (rear == null || z < rear) rear = z;
+    }
+    if (front == null || q.z >= front || q.z <= rear!) return 0;
+    return front - q.z;
+  }
+
+  /// How far [arm] as posed in [w] is in the head: its hand's own [skin]
+  /// (in the hand's axes), and its fore arm, [r] thick, by the wrist.
+  double depth(
+    Map<String, Matrix4> w,
+    _Arm arm,
+    List<Vector3> skin,
+    double r,
+  ) {
+    final head = w['head']!, back = Matrix4.inverted(head);
+    final hand = w[arm.hand.name]!;
+    var most = 0.0;
+    for (final p in skin) {
+      most = math.max(
+        most,
+        behind(back.transformed3(hand.transformed3(p.clone()))),
+      );
+    }
+    final wrist = back.transformed3(hand.getTranslation());
+    final elbow = back.transformed3(w[arm.lower.name]!.getTranslation());
+    for (final q in const [0.0, 0.15, 0.3, 0.45]) {
+      final p = wrist + (elbow - wrist) * q;
+      most = math.max(most, behind(p - Vector3(0, 0, r)));
+    }
+    return most;
+  }
+}
+'''
+open(p,'w').write(s)
+
+p='lib/src/moves/moves_climb.dart'; s=open(p).read()
+r("""  for (final e in was.entries) {
+    j[e.key]!.rotation = e.value;
+  }
+  hips.position = at;
+}
+
+double _dotQ(""","""  if (measuredClosely(c.root) && (fit.kind == 'rope' || fit.kind == 'wall')) {
+    _elbowsOut(c, clip, {
+      for (final side in const ['L', 'R']) side: chans['hand$side']!,
+    });
+  }
+  for (final e in was.entries) {
+    j[e.key]!.rotation = e.value;
+  }
+  hips.position = at;
+}
+
+/// The low-poly bodies' elbows out of their own chest and face where a hold
+/// is close before them: the arm swung round the line from its shoulder to
+/// its hand, outwards, as little as clears it. The hand stays on its hold,
+/// turned as it was.
+void _elbowsOut(
+  Character c,
+  AnimationClip clip,
+  Map<String, (Channel?, Channel?, Channel?)> arms,
+) {
+  final times = arms['L']!.$1?.times;
+  if (times == null || arms.values.any((a) => a.$2 == null || a.$3 == null)) {
+    return;
+  }
+  restPose(c);
+  measureRoom(c.root);
+  final n = clip.loop ? times.length - 1 : times.length;
+  const step = 4 * math.pi / 180, most = 25;
+  final posed = {
+    for (final side in arms.keys)
+      side: [
+        for (var i = 0; i < n; i++)
+          () {
+            restPose(c);
+            clip.apply(times[i]);
+            final w = _climbWorlds(c.root);
+            return (
+              _rotOf(w['chest']!),
+              _rotOf(w['upperArm$side']!),
+              _rotOf(w['lowerArm$side']!),
+              _rotOf(w['hand$side']!),
+              (w['hand$side']!.getTranslation() -
+                    w['upperArm$side']!.getTranslation())
+                ..normalize(),
+            );
+          }(),
+      ],
+  };
+  (Quaternion, Quaternion, Quaternion) swung(String side, int i, double by) {
+    final (chest, upper, lower, hand, along) = posed[side]![i];
+    // (outwards and up: about the line to the hand, the left arm one way
+    // and the right the other)
+    final q = Quaternion.axisAngle(along, side == 'L' ? -by : by);
+    // (_turnBy's way round is the matrices')
+    final u = (q * upper)..normalize(), l = (q * lower)..normalize();
+    return (
+      (chest.conjugated() * u)..normalize(),
+      (u.conjugated() * l)..normalize(),
+      (l.conjugated() * hand)..normalize(),
+    );
+  }
+
+  final need = {for (final side in arms.keys) side: List.filled(n, 0.0)};
+  for (var i = 0; i < n; i++) {
+    restPose(c);
+    clip.apply(times[i]);
+    final by = {'L': 0, 'R': 0}, stuck = <String>{};
+    final best = {'L': (double.infinity, 0), 'R': (double.infinity, 0)};
+    for (var k = 0; k < 2 * most + 2 && stuck.length < 2; k++) {
+      for (final side in arms.keys) {
+        if (stuck.contains(side)) continue;
+        // (the other arm held off: what is measured is this one's)
+        final other = side == 'L' ? 'R' : 'L';
+        final o = c.joints['upperArm$other']!, was = o.rotation.clone();
+        o.rotation = Quaternion.axisAngle(
+          Vector3(0, 0, 1),
+          other == 'L' ? 2.0 : -2.0,
+        );
+        final (d, where) = armOverlap(c.root, legs: false);
+        o.rotation = was;
+        final deep = where.startsWith(side) ? d : 0.0;
+        if (deep < best[side]!.$1 - 0.002) best[side] = (deep, by[side]!);
+        if (deep < 0.012 || by[side]! >= most) {
+          stuck.add(side);
+          continue;
+        }
+        by[side] = by[side]! + 1;
+        final (u, l, h) = swung(side, i, by[side]! * step);
+        c.joints['upperArm$side']!.rotation = u;
+        c.joints['lowerArm$side']!.rotation = l;
+        c.joints['hand$side']!.rotation = h;
+      }
+    }
+    for (final side in arms.keys) {
+      need[side]![i] = best[side]!.$2 * step;
+    }
+  }
+  for (final side in arms.keys) {
+    if (need[side]!.every((v) => v == 0)) continue;
+    final turn = _spread(need[side]!, times, loop: clip.loop);
+    final (cu, cl, ch) = arms[side]!;
+    for (var i = 0; i < n; i++) {
+      final (u, l, h) = swung(side, i, turn[i]);
+      _putQ(cu!, i, u, 1);
+      _putQ(cl!, i, l, 1);
+      _putQ(ch!, i, h, 1);
+    }
+    if (!clip.loop) continue;
+    for (final x in [cu!, cl!, ch!]) {
+      x.values.setAll(n * 4, x.values.sublist(0, 4));
+    }
+  }
+}
+
+/// [need] at every key of [times], and no sudden start: each key at least
+/// what it needs, falling off from it over a third of a second.
+List<double> _spread(
+  List<double> need,
+  List<double> times, {
+  required bool loop,
+}) => [
+  for (var i = 0; i < need.length; i++)
+    () {
+      var most = 0.0;
+      for (var k = 0; k < need.length; k++) {
+        var off = (times[k] - times[i]).abs();
+        if (loop) off = math.min(off, times.last - off);
+        final x = (1 - off / 0.33).clamp(0.0, 1.0);
+        most = math.max(most, need[k] * x * x * (3 - 2 * x));
+      }
+      return most;
+    }(),
+];
+
+double _dotQ(""")
+open(p,'w').write(s)

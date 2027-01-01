@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/179168794627/scratchpad/wt; git bisect start 6f600b92 c61737aa; git bisect run /tmp/claude-0/s/179168794627/scratchpad/bis.sh | tail -8

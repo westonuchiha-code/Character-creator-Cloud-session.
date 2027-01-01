@@ -1,0 +1,16 @@
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad; cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+cat > $S/jobs2.txt <<'J'
+climb_moves
+clip_smooth
+realistic_bodies_moves|--dart-define=WHO=man_skinny,man_average,man_athletic,man_stocky,man_heavy|m
+realistic_bodies_moves|--dart-define=WHO=woman_skinny,woman_average,woman_athletic,woman_curvy,woman_plus|w
+glb_moves
+export_clips_match
+move_fit_export
+realistic_floor
+realistic_legs
+realistic_hand_shapes
+realistic_fold
+J
+run() { IFS='|' read -r t a n <<< "$1"; timeout 1700 flutter test --no-pub test/${t}_test.dart "${a:---no-pub}" > $S/f_$t$n.log 2>&1; echo "$t$n $? $(tail -n 1 $S/f_$t$n.log | cut -c1-130)"; }
+export -f run; xargs -P 4 -d '\n' -I{} bash -c 'run "{}"' < $S/jobs2.txt; date -u; echo ALLDONE

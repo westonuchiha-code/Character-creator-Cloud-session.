@@ -1,0 +1,96 @@
+p='lib/src/moves/hand_place.dart'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:70]); s=s.replace(a,b)
+a=s.index("void _foldClose(\n  Node root"); 
+head,body=s[:a],s[a:]
+e=body.index("  for (var i = 0; i < count; i++) {")
+f=body[:e]; rest=body[e:]
+def q(x,y):
+    global f
+    assert f.count(x)==1,(f.count(x),x[:70]); f=f.replace(x,y)
+q("""  final plan = <(_Arm, Vector3, Vector3, Vector3, Vector3)>[];
+  var under = sl; // (the left elbow, once it is known)
+  for (final (arm, over) in [(left, false), (right, true)]) {
+""","""  final (long, thick, _) = _handShape(root, left, rest, size);
+  // How far the left hand is in the right fore arm (its middle at [elbow]
+  // to [wrist]) with its wrist at [at], its fingers along [way].
+  double through(Vector3 at, Vector3 way, Vector3 elbow, Vector3 wrist) {
+    var most = 0.0;
+    final ab = wrist - elbow;
+    for (final t in const [0.25, 0.45, 0.65, 0.85]) {
+      final p = at + way * (long * t);
+      final u = ((p - elbow).dot(ab) / ab.length2).clamp(0.0, 1.0);
+      final d = (p - (elbow + ab * u)).length;
+      most = math.max(most, r + thick - d);
+    }
+    return most;
+  }
+
+  // The two arms, the left hand bent round the body by [round], the right
+  // elbow [on] further forward and its fore arm clear of the left hand if
+  // [apart]; and how far they are in each other then.
+  (List<(_Arm, Vector3, Vector3, Vector3, Vector3)>, double) laid(
+    double round,
+    double on, {
+    required bool apart,
+  }) {
+    var under = sl; // (the left elbow, once it is known)
+    var way = Vector3.zero(), from = Vector3.zero(), deep = 0.0;
+    final plan = <(_Arm, Vector3, Vector3, Vector3, Vector3)>[];
+  for (final (arm, over) in [(left, false), (right, true)]) {
+""")
+q("final ez = shoulder.z + (over ? 0.56 : 0.38) * arm.l1;","final ez = shoulder.z + (over ? 0.56 + on : 0.38) * arm.l1;")
+q("""      if (clear) break;
+      wz += 0.006 * size;""","""      if (over && apart && through(from, way, elbow, wrist) > _foldNear * size) {
+        clear = false;
+      }
+      if (clear) break;
+      wz += 0.006 * size;""")
+q("var fingers = (fore + Vector3(0, 0.2, -0.55))..normalize();","var fingers = (fore + Vector3(0, 0.2, -round))..normalize();")
+q("""    } else {
+      under = elbow;
+    }
+""","""      deep = through(from, way, elbow, wrist);
+    } else {
+      under = elbow;
+      (from, way) = (wrist, fingers);
+    }
+""")
+i=f.rindex("    ));\n  }\n")
+f=f[:i]+"""    ));
+  }
+    return (plan, deep);
+  }
+
+  // As it is on a slim body, where the two lie on each other. Where a
+  // thicker one brings the left hand up into the right fore arm, the hand
+  // is first bent closer round the body, then the fore arm comes forward
+  // over it, each as little as it takes.
+  var (plan, deep) = laid(0.55, 0, apart: false);
+  if (deep > _foldNear * size) {
+    // (the palm not into the body: its middle and its tips)
+    var round = 0.55;
+    for (var b = 0.65; b < 1.3; b += 0.1) {
+      final (_, wrist, _, way, _) = laid(b, 0, apart: false).$1.first;
+      final at = jr.transformed3(wrist.clone());
+      final f = jr.getRotation().transformed(way.clone());
+      final clear = [0.5, 0.95].every((t) {
+        final p = at + f * (long * t);
+        return p.z > frontAt(p.x, p.y) + thick * 0.6;
+      });
+      if (!clear) break;
+      round = b;
+      if (laid(b, 0, apart: false).$2 <= _foldNear * size) break;
+    }
+    for (var on = 0.0; on < 0.33; on += 0.04) {
+      (plan, deep) = laid(round, on, apart: true);
+      if (deep <= _foldNear * size) break;
+    }
+  }
+"""+f[i+len("    ));\n  }\n"):]
+s=head.rstrip()
+# put constant before doc comment
+d=head.rindex("/// Arms folded on a body measured closely")
+s=head[:d]+"/// How far (metres on the base figure) a hand under a folded fore arm may\n/// press into it: they lie on each other.\nconst _foldNear = 0.012;\n\n"+head[d:]+f+rest
+open(p,'w').write(s)

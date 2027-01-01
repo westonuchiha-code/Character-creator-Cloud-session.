@@ -1,0 +1,13 @@
+cd /home/user/Character-creator-Cloud-session./apps/character_creator; S=/tmp/claude-0/s/179168794627/scratchpad; n=$1; mkdir -p $S/$n
+sed -i "s#'glb0', '[a-z0-9]*'\]#'glb0', '$n']#; s#\['final', 'glb9'\]#['glb0', '$n']#" test/zz_dbg_test.dart
+flutter test test/zz_dbg_test.dart 2>&1 | grep "^>>\|rror" | grep "$n"
+sed "s/\['glb0','final','glb9'\]/['$n']/" $S/hips.py > $S/hips2.py; python3 $S/hips2.py
+flutter test tool/move_fit_sheet_test.dart --dart-define=OUT=$S/kn_$n --dart-define=CACHE=$S/$n --dart-define=LIST=juno:sadKneel:1.4,juno:sadKneel:1.5,juno:sadKneel:1.6,juno:sadKneel:1.7,juno:sadKneel:1.8,juno:sadKneel:1.9,juno:sadKneel:2.1 2>&1 | tail -1
+python3 - <<P
+from PIL import Image
+import glob
+f=sorted(glob.glob('$S/kn_$n/*.png')); ims=[Image.open(x).crop((300,0,600,300)) for x in f]
+o=Image.new('RGB',(300*len(ims),300))
+for i,m in enumerate(ims): o.paste(m,(i*300,0))
+o.save('$S/kn_$n/seq.jpg')
+P

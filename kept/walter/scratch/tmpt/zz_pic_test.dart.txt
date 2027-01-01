@@ -1,0 +1,70 @@
+// True-depth pictures of moments: SHOTS=body:move:time:part,...  arms tinted, so what goes in shows.
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as im;
+import 'zz_ten.dart';
+import 'zz_ten_test.dart' show design;
+const out = String.fromEnvironment('OUT'), shots = String.fromEnvironment('SHOTS');
+const w0 = 330;
+int tint(String j) => j.startsWith('hand') ? (j.endsWith('L') ? 0xF2B05A : 0xF27A5A) : j.contains('Arm') ? (j.endsWith('L') ? 0xE8C99A : 0xE8A08A) : j.contains('Leg') || j.startsWith('foot') ? (j.endsWith('L') ? 0x6F8FC8 : 0x8FA8D8) : j == 'hips' ? 0x7F9FD0 : j == 'head' || j == 'neck' ? 0xD8B8A0 : 0x9AC09A;
+void main() {
+  test('pic', () async {
+    final by = <String, List<List<String>>>{};
+    for (final s in shots.split(',')) { final p = s.split(':'); (by[p[0]] ??= []).add(p); }
+    final tiles = <String, im.Image>{};
+    for (final e in by.entries) {
+      final glb = realisticGlbJob((RealisticDesign.fromJson(design(e.key)).toJson(), {for (final p in e.value) p[1]}.toList(), false, 64));
+      final hd = Handed(glb);
+      for (final p in e.value) {
+        final m = await hd.model(hd.at(p[1], double.parse(p[2]))); final c = m.animations[p[1]]!;
+        c.apply(double.parse(p[2]).clamp(0.0, c.duration - 1e-5));
+        final w = <Node, Matrix4>{}; m.node.visit(Matrix4.identity(), (n, x) => w[n] = x.clone());
+        final at = <String, Vector3>{for (final x in w.entries) x.key.name: x.value.getTranslation()};
+        final tris = <(Vector3, Vector3, Vector3, int)>[];
+        for (final n in w.keys) {
+          final s = n.skin, mesh = n.mesh; if (s == null || mesh == null) continue;
+          s.update(mesh, w[n]!, w);
+          final g = mesh.positions; Vector3 v(int i) => w[n]!.transformed3(Vector3(g[i * 3], g[i * 3 + 1], g[i * 3 + 2]));
+          final per = s.jointIndices.length ~/ mesh.vertexCount;
+          String jn(int i) { var b = 0; for (var k = 1; k < per; k++) { if (s.weights[i * per + k] > s.weights[i * per + b]) b = k; } var q = s.joints[s.jointIndices[i * per + b]].name; return q; }
+          final ix = mesh.indices;
+          for (var f = 0; f + 2 < ix.length; f += 3) { tris.add((v(ix[f]), v(ix[f + 1]), v(ix[f + 2]), tint(jn(ix[f])))); }
+        }
+        final sheet = im.Image(width: w0 * 4, height: w0 + 14)..clear(im.ColorRgb8(58, 63, 71));
+        final hips = at['hips']!, focus = at[p[3]]!;
+        for (final (i, (yaw, pitch, mid, half)) in [(0.0, 0.0, Vector3(hips.x, 0.88, hips.z), 0.98), (0.0, 0.0, focus, 0.26), (math.pi / 2 * (p[3].endsWith('L') ? 1 : -1), 0.0, focus, 0.26), (0.5 * (p[3].endsWith('L') ? 1 : -1), 0.7, focus, 0.26)].indexed) {
+          final right = Vector3(math.cos(yaw), 0, -math.sin(yaw));
+          final to = Vector3(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch));
+          final up = to.cross(right);
+          final z = Float64List(w0 * w0)..fillRange(0, w0 * w0, -1e9);
+          for (final t in tris) {
+            final q = [for (final v in [t.$1, t.$2, t.$3]) () { final d = v - mid; return Vector3((d.dot(right) / half + 1) * w0 / 2, (1 - d.dot(up) / half) * w0 / 2, d.dot(to)); }()];
+            final n = (t.$2 - t.$1).cross(t.$3 - t.$1)..normalize();
+            if (n.dot(to) <= 0) continue;
+            final l = 0.45 + 0.55 * math.max(0, n.dot((to + up * 0.6 - right * 0.4)..normalize()));
+            final a = q[0], b = q[1], cc = q[2]; final area = (b.x - a.x) * (cc.y - a.y) - (b.y - a.y) * (cc.x - a.x); if (area.abs() < 1e-9) continue;
+            for (var y = math.max(0, [a.y, b.y, cc.y].reduce(math.min).floor()); y <= math.min(w0 - 1, [a.y, b.y, cc.y].reduce(math.max).ceil()); y++) {
+              for (var x = math.max(0, [a.x, b.x, cc.x].reduce(math.min).floor()); x <= math.min(w0 - 1, [a.x, b.x, cc.x].reduce(math.max).ceil()); x++) {
+                final u = ((b.x - x) * (cc.y - y) - (b.y - y) * (cc.x - x)) / area, v = ((cc.x - x) * (a.y - y) - (cc.y - y) * (a.x - x)) / area, ww = 1 - u - v;
+                if (u < 0 || v < 0 || ww < 0) continue;
+                final d = u * a.z + v * b.z + ww * cc.z; if (d <= z[y * w0 + x]) continue; z[y * w0 + x] = d;
+                sheet.setPixelRgb(i * w0 + x, y + 14, ((t.$4 >> 16) * l).round(), ((t.$4 >> 8 & 255) * l).round(), ((t.$4 & 255) * l).round());
+              }
+            }
+          }
+        }
+        im.drawString(sheet, '${p[0]} ${p[1]} ${p[2]}', font: im.arial14, x: 2, y: 0);
+        tiles[p.join(':')] = sheet;
+      }
+    }
+    final l = [for (final s in shots.split(',')) tiles[s.split(':').join(':')]!];
+    final all = im.Image(width: w0 * 4, height: l.length * (w0 + 14));
+    for (final (i, t) in l.indexed) { im.compositeImage(all, t, dstX: 0, dstY: i * (w0 + 14)); }
+    File(out).writeAsBytesSync(im.encodePng(all));
+  }, timeout: const Timeout(Duration(minutes: 9)));
+}

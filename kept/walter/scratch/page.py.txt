@@ -1,0 +1,27 @@
+import json,sys
+from PIL import Image,ImageDraw,ImageFont
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+want=[('juno','fieldStomp','legLeg','Stomp dance: the lifted foot went through the standing leg',(0,4)),
+('juno','turnLeft','legLeg','Turns: the shoes ended crossed',(1,5)),
+('juno','jumpBigForward','floor','Big jump: the toes pushed off under the floor',(1,4)),
+('juno','sadKneel','floor','Grief kneel: the feet swung through the floor',(1,4)),
+('shortest','lie','floor','Lying down (short, wide body): sank into the floor',(1,4)),
+('shortest','sleep','floor','Sleeping (short, wide body): sank into the floor',(0,3))]
+rows=json.load(open(S+'fit2/all.json')); cases=[]
+for c,m,k,*_ in want:
+    r=max((r for r in rows if (r['character'],r['move'],r['kind'])==(c,m,k)),key=lambda r:r['mm']); cases.append(r)
+for r in cases:
+    if r['move']=='sadKneel': r.update(t=1.55,at=[0.143,0.0,-0.05])
+if sys.argv[1]=='cases':
+    json.dump(cases,open(S+'page.json','w')); print([(c['move'],c['mm'],c['t'],c.get('at')) for c in cases]); sys.exit()
+F=lambda n:ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf'%('-Bold' if n>28 else ''),n)
+C=400; P=24; head=110; rh=C+56; W=P*3+C*4; H=head+rh*len(want)+P
+o=Image.new('RGB',(W,H),(28,31,36)); d=ImageDraw.Draw(o)
+d.text((P,14),'Moves that ran into themselves or the floor',fill=(245,245,247),font=F(36))
+d.text((P,66),'BEFORE',fill=(240,150,120),font=F(30)); d.text((P*2+C*2,66),'AFTER',fill=(140,220,150),font=F(30))
+for i,((c,m,k,t,cols),r) in enumerate(zip(want,cases)):
+    y=head+i*rh; d.text((P,y+8),t,fill=(225,226,230),font=F(26))
+    for j,v in enumerate(['pg_before','pg_after']):
+        im=Image.open(f"{S}{v}/{c}_{m}_{r['t']:.2f}.png")
+        for n,q in enumerate(cols): o.paste(im.crop((q*C,0,q*C+C,C)),(P+j*(P+2*C)+n*C,y+46))
+o.save(S+'moves_before_after.jpg',quality=90); print(o.size)

@@ -1,0 +1,14 @@
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad; R=/home/user/Character-creator-Cloud-session./apps/character_creator; O=$S/wt/apps/character_creator
+run() { cp $S/tmpt/zz_pose_test.dart $1/test/; (cd $1; flutter test test/zz_pose_test.dart --dart-define=OUT=$S/pose_$2.json > $S/pose_$2.log 2>&1 || grep -A4 Error $S/pose_$2.log); rm $1/test/zz_pose_test.dart; }
+[ -f $S/pose_old.json ] || run $O old & 
+run $R new & wait
+python3 - <<'PY'
+import json
+S='/tmp/claude-0/s/179168794627/scratchpad/'; a=json.load(open(S+'pose_old.json')); b=json.load(open(S+'pose_new.json'))
+for k in a:
+    d=[0]*4
+    if len(a[k])!=len(b[k]): print('len',k)
+    for i in range(0,len(a[k]),3):
+        q=sum((a[k][i+j]-b[k][i+j])**2 for j in range(3))**.5; d[(i//3)%4]=max(d[(i//3)%4],round(q))
+    if max(d): print(k,'elbowL,handL,elbowR,handR moved mm',d)
+PY

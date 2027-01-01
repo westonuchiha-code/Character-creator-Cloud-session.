@@ -1,0 +1,43 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'move_fit_common.dart';
+const out = String.fromEnvironment('OUT');
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('gif', () async {
+    final r = Renderer();
+    Directory(out).createSync(recursive: true);
+    for (final (w, k) in [('juno', 2.9), ('shortest', 3.9)]) {
+      final f = await instantiateFacet(buildModelJob((moveFitSpread.firstWhere((c) => c.$1 == w).$2.toJson(), FacetLook.ps1.index)));
+      final c = Character('human', f.root, f.joints, f.rest, f.hipsY, liftRef: FacetCharacter.liftRef);
+      restPose(c);
+      final seq = [for (final id in ['energyCharge', 'energyFire', 'energyHold', 'energyHold']) buildClip(moveById(id)!, c)];
+      final scene = Scene(sky: 0xFF3A3F47, fogNear: 50, fogFar: 90)..root.add(c.root);
+      var n = 0, from = 0.0;
+      final total = seq.fold(0.0, (a, b) => a + b.duration);
+      for (var t = 0.0; t < total - 1e-6; t += 0.05) {
+        var i = 0; from = 0;
+        while (t - from >= seq[i].duration - 1e-6) { from += seq[i].duration; i++; }
+        restPose(c); seq[i].apply(t - from); updateSkins(c.root);
+        for (final yaw in [0, -90]) {
+          final cam = Camera(yaw: yaw * math.pi / 180, pitch: 0, fov: 8);
+          final tall = f.hipsY * k;
+          cam.position = Vector3(0, tall * 0.44, 0) - cam.forward * (tall / 2 / math.tan(4 * math.pi / 180));
+          final rec = ui.PictureRecorder();
+          r.paint(ui.Canvas(rec), const ui.Size(400, 400), scene, cam, FacetLook.ps1.render.copyWith(fog: false));
+          final img = await rec.endRecording().toImage(400, 400);
+          File('$out/${w}_${yaw}_${n.toString().padLeft(3, '0')}.png').writeAsBytesSync((await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
+        }
+        n++;
+      }
+      print('>> $w frames $n total $total');
+    }
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}

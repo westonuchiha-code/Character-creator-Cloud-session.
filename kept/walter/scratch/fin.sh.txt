@@ -1,0 +1,8 @@
+bash /tmp/claude-0/s/179168794627/scratchpad/chk4.sh
+export PATH=/opt/flutter/bin:$PATH
+cat <<'J' | xargs -P 3 -d '\n' -I{} bash -c '{}'
+flutter test --no-pub --ignore-timeouts test/cloth_moves_test.dart --dart-define=MOVES=ledgeQuickUp,ledgeQuickUpRun,ledgeJumpUp,ledgeJumpUpRun --dart-define=BASES=1 --dart-define=WEAR=long\ skirt > /tmp/claude-0/s/179168794627/scratchpad/L1.log 2>&1; echo pullcloth1 $?
+flutter test --no-pub --ignore-timeouts test/cloth_moves_test.dart --dart-define=MOVES=ledgeQuickUp,ledgeQuickUpRun,ledgeJumpUp,ledgeJumpUpRun --dart-define=BASES=7 --dart-define=WEAR=long\ skirt > /tmp/claude-0/s/179168794627/scratchpad/L2.log 2>&1; echo pullclothkid $?
+flutter test --no-pub --ignore-timeouts test/cloth_moves_test.dart --dart-define=MOVES=doubleJump,secondHop,longJump,wallSlideLeft,wallSlideRight,wallKickLeft,wallKickRight,runTurn,teeterFront,teeterBack,crouchWalk,crawl,swimIdle,swimForward,swimUnder,swimOut,landHard,glideHang,groundPoundStart,groundPoundFall,groundPoundLand,ledgeQuickUp,ledgeQuickUpRun,ledgeJumpUp,ledgeJumpUpRun --dart-define=BASES=7 --dart-define=WEAR=tassets,baggy\ jeans > /tmp/claude-0/s/179168794627/scratchpad/L5.log 2>&1; echo clothkid2 $?
+J
+echo REALLYDONE

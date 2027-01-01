@@ -1,0 +1,9 @@
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad
+cd /home/user/Character-creator-Cloud-session./apps/character_creator
+one() { flutter test tool/move_fit_test.dart --dart-define=OUT=$S/fit6 --dart-define=CACHE=$S/g6 --dart-define=PART=$1 > $S/fit6/$1.log 2>&1; }
+mkdir -p $S/fit6 $S/g6
+(for w in juno bo widest shortest longhair butterscotch skirt; do one $w; done) &
+(for w in kei thinnest tallest belly backpack peppermint coat; do one $w; done) &
+wait
+flutter test test/export_clips_match_test.dart test/game_pack_test.dart > $S/gap2.txt 2>&1
+date -u +%H:%M > $S/all14.done

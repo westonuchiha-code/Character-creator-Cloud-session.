@@ -1,0 +1,18 @@
+# clg.sh dir who moves [loops] [fr]
+export PATH=/opt/flutter/bin:$PATH S=/tmp/claude-0/s/179168794627/scratchpad; cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+mkdir -p $S/$1; cp $S/tmpt/zz_clg_test.dart $S/tmpt/zz_ten_test.dart test/; cp $S/tmpt/ten.dart test/zz_ten.dart
+flutter test test/zz_clg_test.dart --dart-define=OUT=$S/$1 --dart-define=WHO=$2 --dart-define=MOVES=$3 --dart-define=LOOPS=${4:-1} --dart-define=FR=${5:-24} > $S/clg.log 2>&1; grep -A6 "rror" $S/clg.log | head -12; tail -n 1 $S/clg.log; rm test/zz_*
+python3 - $S/$1 $2 $3 <<'PY'
+import sys
+from PIL import Image
+d,who,mv=sys.argv[1:]
+rows=[]
+for b in who.split(','):
+  for m in mv.split(','):
+    g=Image.open(f'{d}/{b}_{m}.gif'); n=g.n_frames
+    for k in range(6):
+        g.seek(k*n//6); rows.append(g.convert('RGB').resize((990,330)))
+o=Image.new('RGB',(1980,330*((len(rows)+1)//2)))
+for i,r in enumerate(rows): o.paste(r,((i%2)*990,(i//2)*330))
+o.save(d+'/sheet.png'); print(o.size)
+PY

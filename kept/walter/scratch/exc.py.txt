@@ -1,0 +1,17 @@
+import json
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+d=json.load(open(S+'ten_'+__import__('sys').argv[1]+'.json')); g=lambda v:v[0] if v else 0
+rows=[]
+for k,v in d.items():
+    b,m=k.split('|')
+    if 'default' in b or m=='_rest' or b in('man_heavy','woman_plus'): continue
+    base=d[('man' if b[0]=='m' else 'woman')+'_default|'+m]
+    for kk,x in v.items():
+        e=x[0]-g(base.get(kk))
+        if kk!='legLeg' and x[0]>=25 and e>=12: rows.append((m,kk,b,x[0],g(base.get(kk)),x[1:]))
+from collections import defaultdict
+G=defaultdict(list)
+for r in rows: G[(r[0],r[1])].append(r)
+for (m,kk),l in sorted(G.items(),key=lambda t:-sum(r[3]-r[4] for r in t[1])):
+    print('%-20s %-8s'%(m,kk),' '.join(f"{r[2].replace('woman_','w.').replace('man_','m.')}:{r[4]}>{r[3]}" for r in l), l[0][5])
+print(len(rows),len(G))

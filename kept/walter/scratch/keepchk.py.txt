@@ -1,0 +1,20 @@
+import subprocess as sp
+g=lambda *a: sp.run(['git',*a],capture_output=True,text=True,errors='replace').stdout
+R=set(open('/tmp/claude-0/s/179168794627/scratchpad/remote_objs.txt').read().split())
+refs=['f3a1f3c5','origin/platformer-moves','origin/main']
+cache={}
+def lines(p):
+    if p not in cache:
+        cache[p]=set(l.strip() for r in refs for l in g('show',f'{r}:{p}').splitlines())
+    return cache[p]
+for s in 'db6a8977 8f995ac7 4b1cefae 583ac643 e587d8c4 1e69a5e2 3fdc27f4 4c30ec67'.split():
+    print('##',s,'parents',len(g('log','-1','--format=%P',s).split()))
+    for p in g('diff','--name-only',s+'^1',s).split('\n'):
+        if not p: continue
+        b=g('rev-parse',f'{s}:{p}').strip()
+        if b in R: print('  same version on GitHub:',p); continue
+        add=[l[1:].strip() for l in g('diff','-U0',s+'^1',s,'--',p).splitlines() if l.startswith('+') and not l.startswith('+++')]
+        add=[a for a in add if len(a)>3]
+        miss=[a for a in add if a not in lines(p)]
+        print(f'  {p}: added {len(add)}, not in current {len(miss)}')
+        for m in miss[:6]: print('       ',m[:130])

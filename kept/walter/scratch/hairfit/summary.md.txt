@@ -1,0 +1,260 @@
+# Hair fit (213 cases, 31 s)
+
+Totals over styles (each its worst character): {float: 1.13, rim: 0.65, through: 0.29, clip: 4.70, clipPairs: 240.00, holes: 893.16, inside: 11525.24, skin: 6.60, skinFrames: 4.00, over: 2005.00, flagged styles: 44.00}
+
+## Flagged (44)
+
+- bob: clip 0.053
+- spikes: clip 0.137, clipPairs 11.000
+- bucketHat: float 0.035
+- mane80s: clip 0.228, clipPairs 19.000
+- heroSpikes: float 0.036
+- mullet: clip 0.081
+- pompadour: clip 0.113, clipPairs 7.000
+- slickedBack: clip 0.093
+- locsLong: clip 0.096
+- locsShort: float 0.051
+- locsGoddess: float 0.041
+- locsHighTop: float 0.050
+- waves360: holes 60.453
+- boxBraids: float 0.054, clip 0.232
+- twistsFade: float 0.044, clip 0.065
+- twistsSpiky: float 0.050, clip 0.072
+- manBun: clip 0.058
+- shaggySurfer: clip 0.077
+- emoFringe: clip 0.100
+- mohawk: clip 0.122, clipPairs 9.000
+- libertySpikes: clip 0.098
+- victoryRolls: clip 0.194
+- twinDrills: clip 0.053
+- spaceBuns: clip 0.142, clipPairs 7.000
+- pigtails: clip 0.083
+- ringlets: float 0.051, clip 0.142
+- bigPerm: through 0.073
+- sideTail: clip 0.052
+- undercutSweep: clip 0.192
+- drillTails: clip 0.160
+- spikyPigtails: clip 0.134, clipPairs 20.000
+- catMane: clip 0.226
+- braidAntenna: clip 0.063
+- sideBraid: clip 0.063
+- flippedBob: clip 0.139, clipPairs 9.000
+- sweptUpSpikes: float 0.057, clip 0.116, clipPairs 13.000
+- pointBob: clip 0.167
+- longWaves: clip 0.057
+- choppyBob: clip 0.084
+- spikyLong: float 0.045
+- shaggyLayers: clip 0.096
+- wavyBobLocks: float 0.039, clip 0.129, clipPairs 10.000
+- softSidePart: clip 0.064, clipPairs 7.000
+- wildTufts: clip 0.145, clipPairs 14.000, holes 90.062
+
+## Worst clips and floats
+
+- clip bob pieces 1 and 2 at y 0.83, angle -3.8
+- clip spikes pieces 5 and 13 at y 0.85, angle 2.4
+- clip spikes pieces 5 and 13 at y 0.85, angle 2.4
+- clip spikes pieces 5 and 13 at y 0.85, angle 2.4
+- float bucketHat piece 0 at y 0.52, angle 0.0
+- float bucketHat piece 0 at y 0.52, angle 0.0
+- float bucketHat piece 0 at y 0.52, angle 0.0
+- clip mane80s pieces 7 and 8 at y 1.13, angle -1.1
+- clip mane80s pieces 7 and 8 at y 1.13, angle -1.1
+- clip mane80s pieces 7 and 8 at y 1.13, angle -1.1
+- float heroSpikes piece 9 at y 0.66, angle -0.9
+- float heroSpikes piece 9 at y 0.66, angle -0.9
+- float heroSpikes piece 9 at y 0.66, angle -0.9
+- clip mullet pieces 2 and 9 at y 1.07, angle 5.0
+- clip mullet pieces 2 and 9 at y 1.07, angle 5.1
+- clip mullet pieces 2 and 9 at y 1.07, angle 5.1
+- clip pompadour pieces 1 and 4 at y 1.11, angle 6.0
+- clip pompadour pieces 1 and 4 at y 1.11, angle 6.0
+- clip pompadour pieces 1 and 4 at y 1.11, angle 6.0
+- clip slickedBack pieces 1 and 7 at y 0.85, angle -2.6
+- clip slickedBack pieces 1 and 7 at y 0.84, angle -2.6
+- clip slickedBack pieces 1 and 7 at y 0.85, angle -2.6
+- clip locsLong pieces 3 and 4 at y -0.01, angle -1.7
+- float locsShort piece 10 at y 0.59, angle 3.4
+- float locsShort piece 10 at y 0.59, angle 3.4
+- float locsShort piece 10 at y 0.59, angle 3.4
+- float locsGoddess piece 4 at y -0.13, angle 0.6
+- float locsGoddess piece 4 at y -0.13, angle 0.6
+- float locsGoddess piece 3 at y -0.13, angle -0.9
+- float locsHighTop piece 13 at y 1.16, angle 0.7
+- float locsHighTop piece 13 at y 1.16, angle 0.7
+- float locsHighTop piece 13 at y 1.16, angle 0.7
+- clip boxBraids pieces 1 and 2 at y 0.32, angle -3.4
+- float boxBraids piece 4 at y -0.11, angle -0.9
+- float boxBraids piece 4 at y -0.11, angle -0.9
+- clip boxBraids pieces 1 and 2 at y 0.32, angle -3.2
+- float boxBraids piece 4 at y -0.11, angle -0.9
+- clip twistsFade pieces 7 and 8 at y 0.83, angle 4.1
+- float twistsFade piece 11 at y 0.80, angle -5.5
+- clip twistsFade pieces 7 and 8 at y 0.83, angle 4.1
+- float twistsFade piece 11 at y 0.80, angle -5.5
+- clip twistsFade pieces 7 and 8 at y 0.83, angle 4.1
+- float twistsFade piece 11 at y 0.80, angle -5.5
+- clip twistsSpiky pieces 6 and 7 at y 0.82, angle -1.4
+- float twistsSpiky piece 20 at y 1.17, angle -0.4
+- clip twistsSpiky pieces 6 and 7 at y 0.82, angle -1.4
+- float twistsSpiky piece 20 at y 1.17, angle -0.4
+- clip twistsSpiky pieces 6 and 7 at y 0.82, angle -1.4
+- float twistsSpiky piece 20 at y 1.17, angle -0.5
+- clip manBun pieces 1 and 2 at y 1.03, angle 0.0
+- clip manBun pieces 1 and 2 at y 1.03, angle 0.0
+- clip manBun pieces 1 and 2 at y 1.03, angle 0.0
+- clip shaggySurfer pieces 1 and 5 at y 0.42, angle 0.0
+- clip shaggySurfer pieces 1 and 5 at y 0.42, angle 0.0
+- clip shaggySurfer pieces 1 and 5 at y 0.42, angle 0.0
+- clip emoFringe pieces 1 and 2 at y 0.72, angle -5.8
+- clip emoFringe pieces 1 and 2 at y 0.72, angle -5.8
+- clip emoFringe pieces 1 and 2 at y 0.73, angle -5.8
+- clip mohawk pieces 0 and 7 at y 0.80, angle 0.0
+- clip mohawk pieces 0 and 7 at y 0.80, angle 0.0
+- clip mohawk pieces 0 and 7 at y 0.80, angle 0.0
+- clip libertySpikes pieces 0 and 4 at y 0.80, angle 0.0
+- clip libertySpikes pieces 0 and 4 at y 0.80, angle 0.0
+- clip libertySpikes pieces 0 and 4 at y 0.80, angle 0.0
+- clip victoryRolls pieces 1 and 2 at y 1.06, angle 4.3
+- clip victoryRolls pieces 1 and 2 at y 1.06, angle 4.3
+- clip victoryRolls pieces 1 and 2 at y 1.06, angle 4.3
+- clip twinDrills pieces 3 and 4 at y 0.12, angle -2.7
+- clip spaceBuns pieces 5 and 7 at y 1.14, angle -2.4
+- clip spaceBuns pieces 5 and 7 at y 1.14, angle -2.4
+- clip spaceBuns pieces 5 and 7 at y 1.14, angle -2.5
+- clip pigtails pieces 5 and 6 at y 0.21, angle -2.4
+- clip pigtails pieces 5 and 6 at y 0.21, angle -2.4
+- clip pigtails pieces 5 and 6 at y 0.21, angle -2.4
+- clip ringlets pieces 1 and 2 at y 0.23, angle -2.9
+- float ringlets piece 3 at y 0.02, angle -0.3
+- clip ringlets pieces 1 and 2 at y 0.23, angle -2.9
+- float ringlets piece 3 at y 0.02, angle -0.3
+- clip ringlets pieces 1 and 2 at y 0.23, angle -2.9
+- float ringlets piece 3 at y 0.02, angle -0.3
+- clip sideTail pieces 1 and 2 at y 0.48, angle 3.0
+- clip sideTail pieces 1 and 2 at y 0.48, angle 3.0
+- clip undercutSweep pieces 3 and 4 at y 0.83, angle -5.9
+- clip undercutSweep pieces 3 and 4 at y 0.83, angle -5.9
+- clip undercutSweep pieces 3 and 4 at y 0.83, angle -5.9
+- clip drillTails pieces 3 and 4 at y 0.24, angle -2.7
+- clip drillTails pieces 3 and 4 at y 0.24, angle -2.7
+- clip drillTails pieces 3 and 4 at y 0.24, angle -2.7
+- clip spikyPigtails pieces 1 and 2 at y 1.15, angle 2.4
+- clip spikyPigtails pieces 1 and 2 at y 1.15, angle 2.4
+- clip spikyPigtails pieces 1 and 2 at y 1.15, angle 2.4
+- clip catMane pieces 1 and 4 at y 0.08, angle 0.1
+- clip catMane pieces 1 and 4 at y 0.08, angle 0.1
+- clip catMane pieces 1 and 4 at y 0.08, angle 0.1
+- clip braidAntenna pieces 1 and 3 at y -0.24, angle 3.3
+- clip braidAntenna pieces 1 and 3 at y -0.24, angle 3.3
+- clip braidAntenna pieces 1 and 3 at y -0.24, angle 3.4
+- clip sideBraid pieces 1 and 3 at y -0.24, angle 3.3
+- clip sideBraid pieces 1 and 3 at y -0.24, angle 3.3
+- clip sideBraid pieces 1 and 3 at y -0.24, angle 3.4
+- clip flippedBob pieces 1 and 2 at y 0.39, angle 0.0
+- clip flippedBob pieces 1 and 5 at y 0.39, angle 0.0
+- clip flippedBob pieces 1 and 2 at y 0.39, angle 0.0
+- float sweptUpSpikes piece 10 at y 0.87, angle 0.0
+- float sweptUpSpikes piece 10 at y 0.87, angle 0.0
+- clip sweptUpSpikes pieces 0 and 9 at y 0.81, angle 0.0
+- float sweptUpSpikes piece 10 at y 0.87, angle 0.0
+- clip pointBob pieces 1 and 4 at y 0.38, angle 0.0
+- clip pointBob pieces 1 and 4 at y 0.38, angle 0.0
+- clip pointBob pieces 1 and 4 at y 0.38, angle 0.0
+- clip longWaves pieces 0 and 3 at y 0.81, angle 0.0
+- clip choppyBob pieces 2 and 3 at y 0.88, angle -4.3
+- clip choppyBob pieces 2 and 3 at y 0.88, angle -4.3
+- float spikyLong piece 1 at y 0.46, angle -3.1
+- float spikyLong piece 1 at y 0.46, angle -3.1
+- clip spikyLong pieces 11 and 12 at y 0.82, angle -4.3
+- float spikyLong piece 1 at y 0.46, angle -3.1
+- clip shaggyLayers pieces 1 and 2 at y 0.06, angle 0.0
+- clip shaggyLayers pieces 1 and 2 at y 0.06, angle 0.0
+- clip shaggyLayers pieces 1 and 2 at y 0.06, angle 0.0
+- clip wavyBobLocks pieces 1 and 4 at y 0.39, angle 0.0
+- float wavyBobLocks piece 5 at y 1.07, angle -2.2
+- clip wavyBobLocks pieces 1 and 2 at y 0.39, angle 0.0
+- float wavyBobLocks piece 5 at y 1.07, angle -2.2
+- clip wavyBobLocks pieces 1 and 4 at y 0.39, angle 0.0
+- float wavyBobLocks piece 5 at y 1.07, angle -2.2
+- clip softSidePart pieces 4 and 5 at y 0.90, angle -5.7
+- clip softSidePart pieces 4 and 5 at y 0.90, angle -5.7
+- clip softSidePart pieces 4 and 5 at y 0.90, angle -5.7
+- clip wildTufts pieces 0 and 7 at y 0.62, angle -0.0
+- clip wildTufts pieces 0 and 7 at y 0.62, angle -0.0
+- clip wildTufts pieces 0 and 7 at y 0.62, angle -0.0
+
+| style | float | rim | through | clip | clipPairs | holes | inside | skin | skinFrames | over |
+|---|---|---|---|---|---|---|---|---|---|---|
+| boxBraids | 0.054 | 0.010 | 0.000 | 0.232 | 5 | 31.814 | 10.063 | 0.056 | 0 | 22.000 |
+| mane80s | 0.022 | 0.011 | 0.020 | 0.228 | 19 | 0.102 | 1.300 | 0.000 | 0 | 26.000 |
+| catMane | 0.005 | 0.011 | 0.000 | 0.226 | 4 | 7.018 | 14.070 | 0.000 | 0 | 42.000 |
+| victoryRolls | 0.010 | 0.010 | 0.000 | 0.194 | 4 | 5.289 | 15.129 | 0.000 | 0 | 4.000 |
+| undercutSweep | 0.009 | 0.012 | 0.000 | 0.192 | 4 | 3.720 | 262.266 | 0.116 | 0 | 52.000 |
+| pointBob | 0.010 | 0.008 | 0.000 | 0.167 | 4 | 7.762 | 208.445 | 0.000 | 0 | 17.000 |
+| drillTails | 0.011 | 0.010 | 0.000 | 0.160 | 2 | 13.348 | 282.934 | 0.000 | 0 | 33.000 |
+| wildTufts | 0.017 | 0.000 | 0.000 | 0.145 | 14 | 90.062 | 262.084 | 0.279 | 0 | 46.000 |
+| spaceBuns | 0.027 | 0.010 | 0.012 | 0.142 | 7 | 8.839 | 246.298 | 0.000 | 0 | 37.000 |
+| ringlets | 0.051 | 0.011 | 0.000 | 0.142 | 2 | 19.348 | 2.710 | 0.000 | 0 | 44.000 |
+| flippedBob | 0.023 | 0.011 | 0.000 | 0.139 | 9 | 5.703 | 214.452 | 0.000 | 0 | 15.000 |
+| spikes | 0.007 | 0.010 | 0.000 | 0.137 | 11 | 0.357 | 219.859 | 0.000 | 0 | 27.000 |
+| spikyPigtails | 0.018 | 0.010 | 0.000 | 0.134 | 20 | 3.919 | 237.312 | 0.000 | 0 | 31.000 |
+| wavyBobLocks | 0.039 | 0.012 | 0.000 | 0.129 | 10 | 4.937 | 235.641 | 0.139 | 0 | 6.000 |
+| mohawk | 0.028 | 0.000 | 0.000 | 0.122 | 9 | 42.239 | 137.277 | 1.448 | 0 | 52.000 |
+| sweptUpSpikes | 0.057 | 0.011 | 0.000 | 0.116 | 13 | 1.071 | 226.429 | 0.000 | 0 | 25.000 |
+| pompadour | 0.006 | 0.011 | 0.000 | 0.113 | 7 | 3.458 | 188.684 | 0.000 | 0 | 26.000 |
+| emoFringe | 0.005 | 0.011 | 0.000 | 0.100 | 5 | 31.178 | 5.382 | 0.000 | 0 | 29.000 |
+| libertySpikes | 0.015 | 0.000 | 0.000 | 0.098 | 6 | 28.880 | 119.005 | 1.432 | 0 | 21.000 |
+| shaggyLayers | 0.004 | 0.011 | 0.000 | 0.096 | 3 | 2.535 | 271.058 | 0.000 | 0 | 6.000 |
+| locsLong | 0.024 | 0.010 | 0.000 | 0.096 | 1 | 29.061 | 11.315 | 0.269 | 1 | 50.000 |
+| slickedBack | 0.004 | 0.011 | 0.000 | 0.093 | 2 | 25.052 | 249.198 | 0.085 | 0 | 28.000 |
+| choppyBob | 0.010 | 0.009 | 0.000 | 0.084 | 3 | 4.524 | 220.096 | 0.000 | 0 | 14.000 |
+| pigtails | 0.013 | 0.010 | 0.000 | 0.083 | 2 | 5.475 | 286.560 | 0.000 | 0 | 26.000 |
+| mullet | 0.018 | 0.012 | 0.000 | 0.081 | 5 | 9.463 | 307.609 | 0.000 | 0 | 23.000 |
+| shaggySurfer | 0.006 | 0.009 | 0.000 | 0.077 | 4 | 5.191 | 5.818 | 0.000 | 0 | 2.000 |
+| twistsSpiky | 0.050 | 0.010 | 0.013 | 0.072 | 5 | 13.133 | 216.129 | 0.000 | 0 | 23.000 |
+| twistsFade | 0.044 | 0.009 | 0.000 | 0.065 | 2 | 32.329 | 199.721 | 0.000 | 0 | 39.000 |
+| softSidePart | 0.020 | 0.011 | 0.012 | 0.064 | 7 | 7.758 | 206.219 | 0.000 | 0 | 25.000 |
+| braidAntenna | 0.009 | 0.011 | 0.011 | 0.063 | 6 | 8.199 | 236.280 | 0.689 | 1 | 55.000 |
+| sideBraid | 0.005 | 0.011 | 0.011 | 0.063 | 6 | 8.644 | 236.179 | 0.726 | 1 | 55.000 |
+| manBun | 0.004 | 0.010 | 0.000 | 0.058 | 1 | 9.297 | 221.281 | 0.000 | 0 | 35.000 |
+| longWaves | 0.010 | 0.012 | 0.000 | 0.057 | 3 | 8.996 | 282.593 | 0.000 | 0 | 13.000 |
+| twinDrills | 0.004 | 0.010 | 0.019 | 0.053 | 2 | 3.713 | 284.138 | 0.000 | 0 | 29.000 |
+| bob | 0.028 | 0.012 | 0.000 | 0.053 | 6 | 0.267 | 10.589 | 0.000 | 0 | 8.000 |
+| sideTail | 0.010 | 0.010 | 0.012 | 0.052 | 1 | 10.823 | 271.160 | 0.000 | 0 | 37.000 |
+| spikyLong | 0.045 | 0.011 | 0.000 | 0.050 | 4 | 12.085 | 274.090 | 0.197 | 0 | 39.000 |
+| curtains90s | 0.004 | 0.011 | 0.000 | 0.048 | 4 | 14.491 | 189.352 | 0.000 | 0 | 39.000 |
+| locsGoddess | 0.041 | 0.010 | 0.000 | 0.047 | 1 | 41.612 | 9.883 | 0.000 | 0 | 17.000 |
+| locsShort | 0.051 | 0.011 | 0.000 | 0.047 | 2 | 15.227 | 17.492 | 0.000 | 0 | 34.000 |
+| bluntBob | 0.005 | 0.008 | 0.000 | 0.046 | 2 | 2.339 | 6.757 | 0.000 | 0 | 7.000 |
+| heroSpikes | 0.036 | 0.010 | 0.000 | 0.041 | 5 | 2.373 | 205.016 | 0.000 | 0 | 30.000 |
+| ponytailXL | 0.009 | 0.010 | 0.014 | 0.040 | 1 | 3.058 | 236.701 | 0.000 | 0 | 37.000 |
+| bigPerm | 0.008 | 0.012 | 0.073 | 0.039 | 1 | 11.856 | 6.300 | 0.000 | 0 | 2.000 |
+| puffCrop80s | 0.006 | 0.008 | 0.000 | 0.032 | 1 | 1.660 | 191.654 | 0.000 | 0 | 4.000 |
+| tomboyCrop | 0.022 | 0.011 | 0.010 | 0.029 | 3 | 40.901 | 210.496 | 0.000 | 0 | 48.000 |
+| choppyPixie | 0.025 | 0.010 | 0.021 | 0.027 | 1 | 7.889 | 233.919 | 0.232 | 0 | 18.000 |
+| wavyMane | 0.005 | 0.011 | 0.000 | 0.023 | 1 | 3.595 | 20.513 | 0.000 | 0 | 17.000 |
+| highPonytail | 0.015 | 0.010 | 0.014 | 0.018 | 0 | 4.775 | 212.354 | 0.000 | 0 | 37.000 |
+| bucketHat | 0.035 | 0.000 | 0.000 | 0.016 | 0 | 0.000 | 391.089 | 0.000 | 0 | 3.000 |
+| longStraight | 0.004 | 0.009 | 0.000 | 0.016 | 0 | 2.842 | 278.553 | 0.000 | 0 | 7.000 |
+| heavyBangsLong | 0.010 | 0.012 | 0.000 | 0.014 | 0 | 4.109 | 282.629 | 0.175 | 0 | 64.000 |
+| pageboyBob | 0.008 | 0.008 | 0.000 | 0.012 | 0 | 18.827 | 16.706 | 0.000 | 0 | 16.000 |
+| highSideTail | 0.006 | 0.010 | 0.026 | 0.012 | 0 | 4.941 | 242.846 | 0.000 | 0 | 28.000 |
+| mopTop | 0.006 | 0.011 | 0.000 | 0.010 | 0 | 12.493 | 2.205 | 0.000 | 0 | 1.000 |
+| himeCut | 0.007 | 0.009 | 0.000 | 0.008 | 0 | 28.661 | 11.775 | 0.489 | 1 | 75.000 |
+| wildMane | 0.029 | 0.009 | 0.000 | 0.000 | 0 | 12.348 | 10.469 | 0.000 | 0 | 3.000 |
+| steppedBlocks | 0.000 | 0.006 | 0.000 | 0.000 | 0 | 0.000 | 1.833 | 0.000 | 0 | 27.000 |
+| baldShadow | 0.000 | 0.008 | 0.000 | 0.000 | 0 | 23.473 | 235.463 | 0.000 | 0 | 86.000 |
+| cornrows | 0.020 | 0.006 | 0.000 | 0.000 | 0 | 3.470 | 246.171 | 0.000 | 0 | 5.000 |
+| cornrowsZigzag | 0.000 | 0.006 | 0.000 | 0.000 | 0 | 5.936 | 211.082 | 0.000 | 0 | 5.000 |
+| twa | 0.000 | 0.006 | 0.000 | 0.000 | 0 | 0.000 | 0.000 | 0.000 | 0 | 14.000 |
+| spongeHighTop | 0.000 | 0.008 | 0.000 | 0.000 | 0 | 0.064 | 185.278 | 0.000 | 0 | 14.000 |
+| flatTop | 0.000 | 0.006 | 0.000 | 0.000 | 0 | 0.000 | 173.478 | 0.000 | 0 | 13.000 |
+| waves360 | 0.000 | 0.009 | 0.000 | 0.000 | 0 | 60.453 | 178.630 | 0.137 | 0 | 81.000 |
+| locsHighTop | 0.050 | 0.008 | 0.017 | 0.000 | 0 | 11.958 | 182.652 | 0.000 | 0 | 2.000 |
+| buzzCut | 0.000 | 0.009 | 0.000 | 0.000 | 0 | 29.800 | 223.155 | 0.128 | 0 | 66.000 |
+| afro | 0.000 | 0.006 | 0.000 | 0.000 | 0 | 0.000 | 0.000 | 0.000 | 0 | 10.000 |
+| thinningTop | 0.000 | 0.012 | 0.000 | 0.000 | 0 | 13.550 | 237.616 | 0.000 | 0 | 87.000 |
+| lowBun | 0.004 | 0.010 | 0.000 | 0.000 | 0 | 4.874 | 193.800 | 0.000 | 0 | 35.000 |
+| setCurls | 0.000 | 0.006 | 0.000 | 0.000 | 0 | 0.000 | 0.000 | 0.000 | 0 | 11.000 |
+

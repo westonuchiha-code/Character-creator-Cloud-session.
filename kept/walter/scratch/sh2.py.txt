@@ -1,0 +1,7 @@
+import glob
+from PIL import Image,ImageDraw
+S='/tmp/claude-0/s/179168794627/scratchpad/hd/'
+f=sorted(glob.glob(S+'*.png')); o=Image.new('RGB',(1800,600))
+for i,p in enumerate(f[:12]):
+    m=Image.open(p).convert('RGB'); ImageDraw.Draw(m).text((5,5),p.split('/')[-1]); o.paste(m,((i%6)*300,(i//6)*300))
+o.save(S+'sheet.jpg')

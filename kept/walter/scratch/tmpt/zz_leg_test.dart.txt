@@ -1,0 +1,39 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/move_fit.dart';
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'move_fit_common.dart';
+const out = String.fromEnvironment('OUT'), who = String.fromEnvironment('WHO'), only = String.fromEnvironment('MOVES');
+void main() { test('t', () {
+  final res = <String, Object?>{};
+  final ids = [for (final m in movesFor("human")) if (footed(m.id) && (only.isEmpty || only.split(',').contains(m.id))) m.id];
+  print('>> ${ids.length} moves');
+  for (final (n, d) in [for (final c in moveFitSpread) (c.$1, c.$2)]) {
+    if (who.isNotEmpty && !who.split(',').contains(n)) continue;
+    final rig = facetRig(buildModelJob((d.toJson(), FacetLook.ps1.index)), skinned: true);
+    restPose(rig);
+    final b = MoveFitBody(rig.root, size: d.toSpec().hipsY / FacetCharacter.liftRef);
+    for (final id in ids) {
+      restPose(rig);
+      final c = buildClip(moveById(id)!, rig);
+      final f = (c.duration * 20).ceil();
+      final best = <String, List<Object>>{};
+      for (var i = 0; i <= f; i++) {
+        c.apply(c.duration * i / f - (i == f ? 1e-5 : 0));
+        final h = b.measure();
+        for (final kind in const ['legLeg', 'floor']) {
+          final x = h[moveFitKinds.indexOf(kind)];
+          final mm = (x.depth * 1000).round();
+          if (mm > ((best[kind]?[0] as int?) ?? 0)) best[kind] = [mm, (c.duration * i / f * 1000).round() / 1000, moveFitParts[x.part], x.into < 0 ? '' : moveFitParts[x.into]];
+        }
+      }
+      res['$n|$id'] = best;
+    }
+    File(out).writeAsStringSync(jsonEncode(res));
+  }
+}, timeout: const Timeout(Duration(minutes: 28))); }

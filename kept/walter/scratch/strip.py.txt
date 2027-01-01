@@ -1,0 +1,9 @@
+import sys
+from PIL import Image
+S='/tmp/claude-0/s/179168794627/scratchpad/'; ks=sys.argv[2].split(',')
+o=Image.new('RGB',(260*2*4,410*len(ks)))
+for r,k in enumerate(ks):
+    for c,i in enumerate((8,20,34,42)):
+        for q,y in enumerate((0,-90)):
+            p=Image.open(f'{S}{k}/shortest_{y}_{i:03d}.png').convert('RGB').crop((80,132,340,392)); o.paste(p.resize((520,520),0).crop((90,0,430,520)).resize((260,398)),(c*520+q*260,r*410))
+o.save(S+sys.argv[1])

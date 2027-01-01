@@ -1,0 +1,7 @@
+import json,sys
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+a=json.load(open(S+sys.argv[1]+'.json')); b=json.load(open(S+sys.argv[2]+'.json'))
+f=lambda v:' '.join(f'{k}:{x[0]}@{x[1]}' if isinstance(x,list) else f'{k}:{x}' for k,x in v.items())
+for k in b:
+    if a[k]!=b[k]: print(k,'\n   ',f(a[k]),'\n   ',f(b[k]))
+    else: print(k,'same')

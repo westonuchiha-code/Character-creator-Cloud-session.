@@ -1,0 +1,467 @@
+diff --git a/apps/character_creator/lib/src/moves/hand_place.dart b/apps/character_creator/lib/src/moves/hand_place.dart
+index 8d23b519..098bbb6d 100644
+--- a/apps/character_creator/lib/src/moves/hand_place.dart
++++ b/apps/character_creator/lib/src/moves/hand_place.dart
+@@ -29,6 +29,7 @@ import 'dart:typed_data';
+ import 'package:engine3d/engine3d.dart';
+ import 'package:flutter/foundation.dart' show visibleForTesting;
+ 
++import 'energy_clear.dart';
+ import 'moves_brush.dart'
+     show BrushFigure, BrushHold, BrushSolve, brushHolds, brushSolved, heldBrush;
+ import 'moves_energy.dart' show energyHands;
+@@ -1754,6 +1755,37 @@ double _rightSideAt(
+ /// The radius (metres, Juno's size) of the ball the cupped hands hold.
+ const energyCupRadius = 0.085;
+ 
++/// Gives [arm]'s joints a key at every sixtieth of a second of [clip]
++/// besides their own, reading as they did. An energy move's body has a
++/// handful of keys (the coil, the thrust a seventh of a second on), and
++/// the way the hands go from one to the next is placed too: with no key
++/// between them the arms' turns were blended straight across, and the
++/// hand went up over the head and down through the face.
++void _energyKeys(AnimationClip clip, Iterable<Node> arm) {
++  final n = (clip.duration * 60).round();
++  for (final (i, c) in clip.channels.indexed.toList()) {
++    if (c.path != AnimPath.rotation || !arm.contains(c.target)) continue;
++    final times = <double>[...c.times];
++    for (var k = 0; k <= n; k++) {
++      final t = clip.duration * k / n;
++      if (times.every((o) => (o - t).abs() > 1e-3)) times.add(t);
++    }
++    times.sort();
++    final values = Float32List(times.length * 4);
++    for (final (k, t) in times.indexed) {
++      clip.apply(t);
++      final q = c.target.rotation;
++      values.setAll(k * 4, [q.x, q.y, q.z, q.w]);
++    }
++    clip.channels[i] = Channel(
++      c.target,
++      AnimPath.rotation,
++      Float32List.fromList(times),
++      values,
++    );
++  }
++}
++
+ /// The hands of an energy move ([mode], [keys]: moves_energy.dart's
+ /// energyHands). Cupped: the palms on either side of a ball at the
+ /// right hip, clear of the body's side there, facing each other across
+@@ -1773,6 +1805,11 @@ void _energy(
+   List<(double, double, double)> keys,
+ ) {
+   final hips = joints['hips'], chest = joints['chest'];
++  _energyKeys(clip, [
++    for (final s in mode == 'both' ? const ['L', 'R'] : const ['R'])
++      for (final part in const ['upperArm', 'lowerArm', 'hand'])
++        ?joints['$part$s'],
++  ]);
+   final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+   if (hips == null || chest == null || left == null || right == null) return;
+   toRest();
+@@ -1799,66 +1836,354 @@ void _energy(
+   final placed = [for (final k in keys) (k.$1, k.$2)];
+   final thrust = [for (final k in keys) (k.$1, k.$3)];
+   Vector3 square(Vector3 v, Vector3 to) => (v - to * v.dot(to)).normalized();
+-  for (var i = 0; i < count; i++) {
+-    final t = left.cu.times[i];
+-    final e = _eased(placed, t);
+-    if (e <= 0) continue;
+-    final u = _eased(thrust, t);
+-    clip.apply(t);
+-    final w = _worlds(root);
++  final used = mode == 'both' ? [left, right] : [right];
++  final times = right.cu.times;
++
++  // Where [arm] goes in the pose [w] at the time [t], the hand moved by
++  // [off] at the hip and before the chest and by [way] on the way there,
++  // the elbow swung [swing] round the line from the shoulder to the wrist
++  // (radians): the wrist, the hand's turn, the elbow's way and how far
++  // it is placed.
++  ({Vector3 wrist, Quaternion turn, Vector3 pole, double by}) plan(
++    _Arm arm,
++    Map<String, Matrix4> w,
++    double t,
++    Vector3 off,
++    Vector3 way,
++    double swing,
++  ) {
++    final e = _eased(placed, t), u = _eased(thrust, t);
+     final at = w[hips.name]!.getTranslation() + cup;
+     final sl = w[left.upper.name]!.getTranslation();
+     final sr = w[right.upper.name]!.getTranslation();
+     final before =
+         (sl + sr) * 0.5 + Vector3(0, -0.04 * reach, 0.92 * reach + thick);
+-    for (final arm in mode == 'both' ? [left, right] : [right]) {
+-      final s = arm.sign;
+-      // Cupped.
+-      final nc = mode == 'both'
+-          ? across * -s
+-          : Vector3(0.25, 0.75, 0.6).normalized();
+-      final pc = mode == 'both' ? at + across * (s * ball) : at - nc * ball;
+-      final poleC = arm == right
+-          ? Vector3(-0.45, -0.1, -0.9)
+-          : Vector3(0.75, -0.6, 0.3);
+-      // (the fingers run on from the fore arm, as near as the palm lets)
+-      arm.solve(w, pc - nc * thick, poleC, null);
+-      final fc = square(arm.foreWay, nc);
+-      // Thrust.
+-      final Vector3 np, fp, pp;
+-      if (mode == 'both') {
+-        np = Vector3(-s * 0.14, 0, 1).normalized();
+-        fp = square(Vector3(s * 0.6, 0.8, 0), np);
+-        pp = before + Vector3(s * 0.3 * long, 0, 0);
+-      } else if (mode == 'right') {
+-        np = Vector3(0, 0, 1);
+-        fp = Vector3(-0.2, 0.98, 0).normalized();
+-        pp =
+-            sr +
+-            Vector3(0.3 * (sl.x - sr.x), -0.03 * reach, 0.94 * reach + thick);
+-      } else {
+-        np = Vector3(0, -1, 0);
+-        fp = Vector3(0, 0, 1);
+-        pp = sr + Vector3(0.22 * (sl.x - sr.x), 0.0, 0.96 * reach + 0.5 * long);
++    final s = arm.sign;
++    // Cupped.
++    final nc = mode == 'both'
++        ? across * -s
++        : Vector3(0.25, 0.75, 0.6).normalized();
++    final pc = mode == 'both' ? at + across * (s * ball) : at - nc * ball;
++    final poleC = arm == right
++        ? Vector3(-0.45, -0.1, -0.9)
++        : Vector3(0.75, -0.6, 0.3);
++    // (the fingers run on from the fore arm, as near as the palm lets)
++    arm.solve(w, pc + off - nc * thick, poleC, null);
++    final fc = square(arm.foreWay, nc);
++    // Thrust.
++    final Vector3 np, fp, pp;
++    if (mode == 'both') {
++      np = Vector3(-s * 0.14, 0, 1).normalized();
++      fp = square(Vector3(s * 0.6, 0.8, 0), np);
++      pp = before + Vector3(s * 0.3 * long, 0, 0);
++    } else if (mode == 'right') {
++      np = Vector3(0, 0, 1);
++      fp = Vector3(-0.2, 0.98, 0).normalized();
++      pp =
++          sr +
++          Vector3(0.3 * (sl.x - sr.x), -0.03 * reach, 0.94 * reach + thick);
++    } else {
++      np = Vector3(0, -1, 0);
++      fp = Vector3(0, 0, 1);
++      pp = sr + Vector3(0.22 * (sl.x - sr.x), 0.0, 0.96 * reach + 0.5 * long);
++    }
++    final poleP = Vector3(s * 0.75, -0.65, 0);
++    // Between: round the front, not through the body.
++    final n = (nc * (1 - u) + np * u).normalized();
++    final f = square(fc * (1 - u) + fp * u, n);
++    final p =
++        pc * (1 - u) +
++        pp * u +
++        Vector3(-0.1, 0, 0.14) * (size * math.sin(math.pi * u)) +
++        off +
++        // (while the arm comes in from its keys only a part of this is
++        // felt: that much more of it)
++        way / math.max(e, 0.05);
++    final wrist = p - f * (0.5 * long) - n * thick;
++    final along = (wrist - w[arm.upper.name]!.getTranslation()).normalized();
++    return (
++      wrist: wrist,
++      turn: _frame(n * -s, -f, n.cross(f) * s),
++      pole: Quaternion.axisAngle(along, -s * swing)
++          .asRotationMatrix()
++          .transformed(poleC * (1 - u) + poleP * u),
++      by: e,
++    );
++  }
++
++  // Every pose first, the arms as keyed.
++  final poses = [
++    for (final t in times)
++      () {
++        clip.apply(t);
++        return _worlds(root);
++      }(),
++  ];
++  final body = EnergyBody(root, rest, size);
++  final posed = [for (final w in poses) body.posed(w)];
++  final foreR = {for (final a in used) a: a.thick(root, rest)};
++  const gap = 0.008;
++
++  // The arm's bones as the figure hangs at rest: not quite straight, so
++  // the elbow and wrist are read off them, as [_placeBy] lands them.
++  final bone = {
++    for (final a in used)
++      a: (
++        rest[a.lower.name]!.getTranslation() -
++            rest[a.upper.name]!.getTranslation(),
++        rest[a.hand.name]!.getTranslation() -
++            rest[a.lower.name]!.getTranslation(),
++      ),
++  };
++  (Vector3, Vector3, double) reached(
++    _Arm arm,
++    Map<String, Matrix4> w,
++    Vector3 wrist,
++    Vector3 pole,
++    Quaternion turn,
++  ) {
++    final (upper, fore) = bone[arm]!;
++    final shoulder = w[arm.upper.name]!.getTranslation();
++    var aim = wrist;
++    for (var k = 0; ; k++) {
++      final got = arm.solve(w, aim, pole, turn);
++      final elbow = shoulder + _rot(got.$1, upper);
++      final at = elbow + _rot(got.$2, fore);
++      if (k == 3) return (elbow, at, got.$4);
++      aim = aim + (wrist - at);
++    }
++  }
++
++  // How far short each arm falls, and how far its wrist bends, just as
++  // the move has it.
++  final plain = <int, List<(double, double)>>{};
++  for (var i = 0; i < times.length; i++) {
++    plain[i] = [
++      for (final arm in used)
++        () {
++          final zero = Vector3.zero();
++          final p = plan(arm, poses[i], times[i], zero, zero, 0);
++          final (_, at, bend) = reached(
++            arm,
++            poses[i],
++            p.wrist,
++            p.pole,
++            p.turn,
++          );
++          return ((p.wrist - at).length / size, bend);
++        }(),
++    ];
++  }
++
++  /// How badly the arms sit in the pose of key [i], each moved and swung
++  /// as [by] says: how deep they are in the body and in each other, how
++  /// far short of its place a wrist falls, how far a wrist bends.
++  double wrong(int i, List<(Vector3, Vector3, double)> by) {
++    final w = poses[i];
++    var sum = 0.0;
++    void deep(double d) {
++      final over = d / size + gap;
++      if (over > 0) sum += over * over;
++    }
++
++    final bones = <(Vector3, Vector3, Vector3)>[];
++    for (final (k, arm) in used.indexed) {
++      final p = plan(arm, w, times[i], by[k].$1, by[k].$2, by[k].$3);
++      final kw = w[arm.hand.name]!;
++      final kept = kw.getTranslation();
++      final shoulder = w[arm.upper.name]!.getTranslation();
++      final keyed =
++          w[arm.lower.name]!.getTranslation() - (shoulder + kept) * 0.5;
++      final wrist = kept + (p.wrist - kept) * p.by;
++      final pole = p.by >= 1
++          ? p.pole
++          : keyed.normalized() * (1 - p.by) + p.pole.normalized() * p.by;
++      final turn = p.by >= 1
++          ? p.turn
++          : _nlerpQ(_turn(kw) * arm.rh.conjugated(), p.turn, p.by);
++      final (elbow, at, bend) = reached(arm, w, wrist, pole, turn);
++      final tips = at + _rot(turn, Vector3(0, -long, 0));
++      bones.add((elbow, at, tips));
++      // (a palm thrust right out is a little past the arm's reach, and
++      // bent back: what counts is making that worse)
++      final short = (wrist - at).length / size;
++      final (short0, bend0) = plain[i]![k];
++      final less = short - short0;
++      if (less > 0) sum += less * less;
++      final over = bend - math.max(1.3, bend0);
++      if (over > 0) sum += over * over * 0.02;
++      final r = foreR[arm]!;
++      for (final q in const [0.05, 0.3, 0.55, 0.8]) {
++        deep(EnergyBody.depth(posed[i], elbow + (at - elbow) * q, r));
++      }
++      for (final q in const [0.1, 0.4, 0.7, 0.95]) {
++        deep(EnergyBody.depth(posed[i], at + (tips - at) * q, thick));
++      }
++    }
++    if (bones.length == 2) {
++      final (ae, aw, _) = bones[0];
++      final (be, bw, _) = bones[1];
++      deep(foreR[left]! + foreR[right]! - stretchGap(ae, aw, be, bw));
++    }
++    return sum;
++  }
++
++  /// The least of [cost] near [from], a step at a time, each value moved
++  /// by itself: always the same answer for the same pose.
++  List<double> least(List<double> from, double Function(List<double>) cost) {
++    var best = [...from];
++    var now = cost(best);
++    for (final step in const [0.12, 0.06, 0.03, 0.015, 0.008]) {
++      for (var turn = 0; turn < 4; turn++) {
++        var moved = false;
++        for (var k = 0; k < best.length; k++) {
++          // (a swing goes in radians, a move in metres of Juno's)
++          final by = from.length == 1 || k % 4 == 3 ? step * 4 : step;
++          for (final way in [by, -by]) {
++            final tried = [...best]..[k] += way;
++            final got = cost(tried);
++            if (got < now - 1e-9) {
++              best = tried;
++              now = got;
++              moved = true;
++              break;
++            }
++          }
++        }
++        if (!moved) break;
+       }
+-      final poleP = Vector3(s * 0.75, -0.65, 0);
+-      // Between: round the front, not through the body.
+-      final n = (nc * (1 - u) + np * u).normalized();
+-      final f = square(fc * (1 - u) + fp * u, n);
+-      final p =
+-          pc * (1 - u) +
+-          pp * u +
+-          Vector3(-0.1, 0, 0.14) * (size * math.sin(math.pi * u));
+-      final pole = poleC * (1 - u) + poleP * u;
+-      final turn = _frame(n * -s, -f, n.cross(f) * s);
++    }
++    return best;
++  }
++
++  // (x, y, z moved and the elbow's swing, an arm)
++  double effort(List<double> v) {
++    var sum = 0.0;
++    for (final (k, x) in v.indexed) {
++      sum += x * x * (k % 4 == 3 ? 0.0002 : 0.006);
++    }
++    return sum;
++  }
++
++  Vector3 moved(List<double> v, int k) =>
++      Vector3(v[k * 4], v[k * 4 + 1], v[k * 4 + 2]) * size;
++  final none = List<double>.filled(used.length * 4, 0);
++  if (energyDebug != null) {
++    for (final t in [keys.first.$1, keys.last.$1]) {
++      final i = times.indexWhere((x) => (x - t).abs() < 1e-3);
++      for (final arm in used) {
++        final z = Vector3.zero();
++        final p = plan(arm, poses[i], t, z, z, 0);
++        final (el, at, _) = reached(arm, poses[i], p.wrist, p.pole, p.turn);
++        energyDebug!('$t ${arm.side} by ${p.by} r ${foreR[arm]} elbow $el wrist $at ${[for (final q in [0.05, .3, .55, .8, 1.0]) (EnergyBody.depth(posed[i], el + (at - el) * q, foreR[arm]!) * 1000).round()]}');
++      }
++    }
++  }
++  int keyAt(double t) {
++    var best = 0;
++    for (var i = 0; i < times.length; i++) {
++      if ((times[i] - t).abs() < (times[best] - t).abs()) best = i;
++    }
++    return best;
++  }
++
++  // At each of the hold's own times (both hands move as one there, the
++  // ball between them), from that pose alone: a move that goes on from
++  // another's last pose finds the same place for its first.
++  final held = [
++    for (final (t, e, _) in keys)
++      if (e < 1)
++        none
++      else
++        () {
++          final i = keyAt(t);
++          List<double> spread(List<double> v) => [
++            for (var k = 0; k < used.length; k++) ...[
++              v[0],
++              v[1],
++              v[2],
++              v[k * 4 + 3],
++            ],
++          ];
++          return spread(
++            least(none, (v) {
++              final s = spread(v);
++              return wrong(i, [
++                    for (var k = 0; k < used.length; k++)
++                      (moved(s, k), Vector3.zero(), s[k * 4 + 3]),
++                  ]) +
++                  effort(v);
++            }),
++          );
++        }(),
++  ];
++  if (energyDebug != null) energyDebug!('held ${[for (final h in held) [for (final x in h) x.toStringAsFixed(2)]]}');
++  (int, double) spanAt(double t) {
++    for (var k = 1; k < keys.length; k++) {
++      if (t <= keys[k].$1) {
++        final a = keys[k - 1].$1, b = keys[k].$1;
++        return (k - 1, b > a ? ((t - a) / (b - a)).clamp(0.0, 1.0) : 1.0);
++      }
++    }
++    return (keys.length - 2, 1);
++  }
++
++  List<(Vector3, Vector3, double)> along(double t, List<double> way) {
++    final (k, x) = spanAt(t);
++    final s = x * x * (3 - 2 * x), hump = 16 * x * x * (1 - x) * (1 - x);
++    // (coming in from the keys or going back to them it is all the
++    // hold's own: how far the arm is placed does the rest)
++    final a = keys[k].$2 < 1 ? held[k + 1] : held[k];
++    final b = keys[k + 1].$2 < 1 ? held[k] : held[k + 1];
++    double mix(int c) => a[c] + (b[c] - a[c]) * s;
++    return [
++      for (var q = 0; q < used.length; q++)
++        (
++          Vector3(mix(q * 4), mix(q * 4 + 1), mix(q * 4 + 2)) * size,
++          moved(way, q) * hump,
++          mix(q * 4 + 3) + way[q * 4 + 3] * hump,
++        ),
++    ];
++  }
++
++  // Then the way from each to the next, by all the poses along it.
++  final ways = <List<double>>[];
++  for (var k = 0; k + 1 < keys.length; k++) {
++    final all = [
++      for (var i = 0; i < times.length; i++)
++        if (times[i] > keys[k].$1 && times[i] < keys[k + 1].$1) i,
++    ];
++    final skip = math.max(1, (all.length / 10).ceil());
++    final some = [for (var i = 0; i < all.length; i += skip) all[i]];
++    ways.add(
++      keys[k].$2 == 0 && keys[k + 1].$2 == 0 || some.isEmpty
++          ? none
++          : least(none, (v) {
++              var sum = effort(v);
++              for (final i in some) {
++                sum += wrong(i, along(times[i], v)) / some.length * 3;
++              }
++              return sum;
++            }),
++    );
++  }
++
++  for (var i = 0; i < times.length; i++) {
++    final t = times[i];
++    if (_eased(placed, t) <= 0) continue;
++    clip.apply(t);
++    final w = _worlds(root);
++    final by = along(t, ways[spanAt(t).$1]);
++    for (final (k, arm) in used.indexed) {
++      final p = plan(arm, w, t, by[k].$1, by[k].$2, by[k].$3);
+       _placeBy(
+         arm,
+         i,
+         w,
+-        p - f * (0.5 * long) - n * thick,
+-        turn,
+-        pole,
+-        e,
++        p.wrist,
++        p.turn,
++        p.pole,
++        p.by,
+         clip: clip,
+         root: root,
+       );

@@ -1,0 +1,36 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('pose', () async {
+    final res = <String, Object?>{};
+    for (final sex in RealisticSex.values) {
+      for (final (top, d) in [
+        ('dressed', RealisticDesign.dressed(sex: sex)),
+        ('tee', RealisticDesign(sex: sex, outfit: ROutfit.stripedTee)),
+        ('tank', RealisticDesign.fromJson({...RealisticDesign.dressed(sex: sex).toJson(), 'top': 'low_tank_ribbed'})),
+      ]) {
+        final j = d.toJson();
+        const ids = ['idle', 'poseArmsFolded', 'poseArmsFoldedMirror', 'emoUnimpressed', 'emoContempt', 'emoHollowDread', 'leanWall', 'talkCalm', 'laughAlong', 'wallClimb', 'ropeClimb', 'wipeBrow'];
+        final m = await loadGltfModel(realisticGlbJob((RealisticDesign.fromJson(j).toJson(), ids, false, 64)), name: 'x');
+        for (final id in ids) {
+          final c = m.animations[id]!; final l = <int>[];
+          for (var i = 0; i < 40; i++) {
+            c.apply(c.duration * i / 40);
+            final w = <String, Vector3>{};
+            m.node.visit(Matrix4.identity(), (x, a) => w[x.name] = a.getTranslation());
+            for (final b in ['lowerArmL', 'handL', 'lowerArmR', 'handR']) {
+              final p = w[b]!; l.addAll([for (final v in p.storage) (v * 1000).round()]);
+            }
+          }
+          res['${sex.name}|$top|$id'] = l;
+        }
+      }
+    }
+    File(const String.fromEnvironment('OUT')).writeAsStringSync(jsonEncode(res));
+  }, timeout: const Timeout(Duration(minutes: 9)));
+}

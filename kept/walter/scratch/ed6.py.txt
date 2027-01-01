@@ -1,0 +1,103 @@
+p='lib/src/moves/moves_climb.dart'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
+r("""  'rope' => (_n(-side * 0.45, 0, 1), _n(-side, 0, -0.45)),
+  _ => (_n(0, 1, 0.5)""","""  // (up along the fore arm as much as ahead: the wrist nearly straight)
+  'rope' => (_n(-side * 0.34, 0.75, 0.75), _n(-side, 0, -0.45)),
+  _ => (_n(0, 1, 0.5)""")
+r("""/// Where a hand or foot holds from its joint,""","""/// The way the elbow of an arm holding a rope or a wall points: down and
+/// out beside the body, never across it.
+Vector3? _elbowWay(String kind, String limb, double side) =>
+    !limb.startsWith('hand')
+    ? null
+    : switch (kind) {
+        'rope' => _n(side * 0.75, -1, 0.1),
+        'wall' => _n(side * 0.45, -1, -0.1),
+        _ => null,
+      };
+
+/// Where a hand or foot holds from its joint,""")
+a=s.index("/// Climbing a rope (loop): the legs stand up"); b=s.index("  return (\n    pose: _climbPose(\n      hips,\n      sp: sp,\n      cp: cp,\n      wl: _jointFor('rope'")
+s=s[:a]+"""/// Climbing a rope (loop): it starts hanging off long arms, leaning back,
+/// the knees drawn up and the rope pinched between the feet. The legs
+/// stand up on it as the arms pull, the elbows down at the sides, until
+/// the hands are at the chin; the right hand then goes up over the head,
+/// the left after it; and the body hangs again as the knees come up, the
+/// feet sliding up the rope. The rope runs straight up at [_ropeZ] ahead
+/// of the root.
+const _ropeD = 2.2, _ropeUp = 0.34, _ropeStand = 0.36;
+
+/// How fast the root climbs a rope (base figure, m/s).
+const _ropeSpeed = _ropeUp / _ropeD;
+
+/// The hips at the loop's start (base figure, metres over the root).
+const _ropeHips = 0.9;
+
+_Climb _ropeAt(double t) {
+  final p = t / _ropeD;
+  // Where things are in the world (the root going up [_ropeUp] a loop),
+  // then from the root.
+  double eased(double a, double b) => _ease((p - a) / (b - a));
+  double arc(double a, double b) =>
+      p < a || p > b ? 0 : math.sin(math.pi * (p - a) / (b - a));
+  final rise = _ropeUp * p;
+  // How far stood up on the feet: 0 hanging with the knees drawn up.
+  final up = eased(0, _ropeStand) * (1 - eased(0.64, 1));
+  final hips = (
+    0.0,
+    _ropeHips + _ropeUp * eased(0, _ropeStand) - rise,
+    0.02 - 0.02 * up,
+  );
+  final sp = -9.0 + 8.0 * up, cp = -5.0 + 4.0 * up;
+  // The fists: hanging, the left one the higher, both over the head; the
+  // right goes up past it once the legs have stood up, then the left past
+  // the right.
+  const top = _ropeHips + 0.325 + 0.37;
+  final ry = top - 0.12 + _ropeUp * eased(0.34, 0.52) - rise;
+  final ly = top + _ropeUp * eased(0.5, 0.68) - rise;
+  final aR = arc(0.34, 0.52), aL = arc(0.5, 0.68);
+  final gl = (0.05 * aL, ly, _ropeZ - 0.05 * aL);
+  final gr = (-0.05 * aR, ry, _ropeZ - 0.05 * aR);
+  // The feet pinch the rope under the knees, stood on as the legs
+  // straighten, then slid up it.
+  final fy = _ropeHips - 0.40 + _ropeUp * eased(0.62, 1) - rise;
+  final slide = arc(0.62, 1);
+  final fl = (0.012 + 0.03 * slide, fy, _ropeZ);
+  final fr = (-0.012 - 0.03 * slide, fy, _ropeZ);
+"""+s[b:]
+r("""      neck: -6,
+      head: -16,
+      knees: 10,""","""      neck: -4,
+      head: -12,
+      knees: 10,""")
+r("const _ropeZ = 0.18, _wallZ","const _ropeZ = 0.20, _wallZ")
+r("        final solved = _bend(w, ch, to);\n        if (solved == null) continue;","""        final solved = _bend(
+          w,
+          ch,
+          to,
+          pole: _elbowWay(fit.kind, e.key, e.key.endsWith('L') ? 1 : -1),
+        );
+        if (solved == null) continue;""")
+i=s.index("(Quaternion, Quaternion, Quaternion)? _bend("); t=s[i:]
+def q(a,b):
+    global t
+    assert t.count(a)==1,(t.count(a),a); t=t.replace(a,b)
+q("  Vector3 to,\n) {","  Vector3 to, {\n  Vector3? pole,\n}) {")
+q("  final want = was.abs() > 0.02 ? was.sign : sign;","  final want = pole == null && was.abs() > 0.02 ? was.sign : sign;")
+q("  axis.normalize();\n","""  axis.normalize();
+  if (pole != null) {
+    // (the joint in the middle on the pole's side of the line)
+    final way = pole - along * pole.dot(along);
+    if (way.length2 > 1e-6) axis = along.cross(way..normalize());
+  }
+""")
+s=s[:i]+t
+r("climbing a rope: the knees drawn up, the rope pinched between the\n//    feet, the legs stand up on it while the hands go up it hand over\n//    hand, one above the other on the one line;","climbing a rope: hanging off long arms, the knees drawn up, the\n//    rope pinched between the feet; the legs stand up on it as the arms\n//    pull, then the hands go up it one after the other;")
+r("the clip's extras","the clip's extras") if s.count("the clip's extras")==1 else None
+open(p,'w').write(s)
+p='lib/src/moves/moves_remix.dart'; s=open(p).read()
+r("    at: (0.012 * math.sin(2 * math.pi * p), _hipsUp, 0.0),","    at: (0.012 * math.sin(2 * math.pi * p), _hipsUp, _ladderBack),")
+r("const _ladderOff = 0.06;","const _ladderOff = 0.06;\n\n/// How far back from the root the hips are on a ladder: the arms reach\n/// ahead to the rungs, the elbows low.\nconst _ladderBack = -0.04;")
+r("    (0, 0), (1.1, 0), (1.5, 0.05), (1.8, 0.2), (2.2, 0.4), (2.6, onZ), //","    (0, _ladderBack), (0.7, 0), (1.1, 0), (1.5, 0.05), (1.8, 0.2), //\n    (2.2, 0.4), (2.6, onZ),")
+open(p,'w').write(s)

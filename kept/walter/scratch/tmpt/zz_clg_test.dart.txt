@@ -1,0 +1,76 @@
+// Climbs with what is climbed drawn, the figure going up: WHO, MOVE, OUT, FR frames, LOOPS
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as im;
+import 'zz_ten.dart';
+import 'zz_ten_test.dart' show design;
+const out = String.fromEnvironment('OUT'), who = String.fromEnvironment('WHO'), moves = String.fromEnvironment('MOVES');
+const fr = int.fromEnvironment('FR', defaultValue: 24), loops = int.fromEnvironment('LOOPS', defaultValue: 1);
+const w0 = 330, h0 = 440;
+int tint(String j) => j.startsWith('hand') ? 0xF2A070 : j.contains('Arm') ? 0xE8B898 : j.contains('Leg') ? 0x6F8FC8 : j.startsWith('foot') ? 0xD8D8D8 : j == 'hips' ? 0x7F9FD0 : j == 'head' || j == 'neck' ? 0xD8B8A0 : 0x9AC09A;
+void main() {
+  test('gif', () async {
+    for (final b in who.split(',')) {
+      final hd = Handed(realisticGlbJob((RealisticDesign.fromJson(design(b)).toJson(), moves.split(','), false, 64)));
+      for (final id in moves.split(',')) {
+        final ex = hd.ex[id]!; final climb = (ex['rootClimb'] as num?)?.toDouble() ?? 0;
+        final g = (ex['grip'] as Map?); final ladder = id.startsWith('ladder');
+        final gz = g == null ? 0.0 : ((g['at'] as List)[2] as num).toDouble();
+        final first = await hd.model(hd.at(id, 0)); final dur = first.animations[id]!.duration;
+        im.Image? anim; double? rungZ, rungY;
+        for (var f = 0; f < fr * loops; f++) {
+          final tt = dur * f / fr, t = tt % dur, y0 = climb * tt;
+          final m = await hd.model(hd.at(id, t)); m.animations[id]!.apply(math.min(t, dur - 1e-5));
+          final w = <Node, Matrix4>{}; m.node.visit(Matrix4.identity(), (n, x) => w[n] = x.clone());
+          final at = {for (final x in w.entries) x.key.name: x.value.getTranslation()};
+          final tris = <(Vector3, Vector3, Vector3, int)>[];
+          for (final n in w.keys) {
+            final s = n.skin, mesh = n.mesh; if (s == null || mesh == null) continue;
+            s.update(mesh, w[n]!, w); final p = mesh.positions;
+            Vector3 v(int i) => w[n]!.transformed3(Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]))..y += y0;
+            final per = s.jointIndices.length ~/ mesh.vertexCount;
+            String jn(int i) { var q = 0; for (var k = 1; k < per; k++) { if (s.weights[i * per + k] > s.weights[i * per + q]) q = k; } return s.joints[s.jointIndices[i * per + q]].name; }
+            final ix = mesh.indices;
+            for (var k = 0; k + 2 < ix.length; k += 3) { tris.add((v(ix[k]), v(ix[k + 1]), v(ix[k + 2]), tint(jn(ix[k])))); }
+          }
+          void bar(Vector3 a, Vector3 c, double r, int col) {
+            final d = (c - a)..normalize(); final u = (d.x.abs() > 0.8 ? Vector3(0, 1, 0) : Vector3(1, 0, 0)).cross(d)..normalize(); final v = d.cross(u);
+            for (var k = 0; k < 8; k++) { Vector3 o(int q) => u * (r * math.cos(q * math.pi / 4)) + v * (r * math.sin(q * math.pi / 4)); tris.add((a + o(k), a + o(k + 1), c + o(k), col)); tris.add((a + o(k + 1), c + o(k + 1), c + o(k), col)); }
+          }
+          if (g?['kind'] == 'rope') { for (var k = -4; k < 34; k++) { bar(Vector3(0, k * 0.1, gz), Vector3(0, k * 0.1 + 0.1, gz), 0.017, k.isEven ? 0xC8A468 : 0x9A7A48); } }
+          if (g?['kind'] == 'wall') { for (final x in [-0.6, -0.3, 0.0, 0.3, 0.6]) { bar(Vector3(x, -0.5, gz + 0.03), Vector3(x, 3.4, gz + 0.03), 0.012, 0x6A8A50); } }
+          if (ladder) { rungZ ??= at['handL']!.z + 0.05; rungY ??= at['handL']!.y + 0.06; final sz = at['handL']!.y / 1.48;
+            for (final x in [-0.27, 0.27]) { bar(Vector3(x, -0.5, rungZ), Vector3(x, 3.4, rungZ), 0.02, 0x8A6A40); }
+            for (var k = -9; k < 9; k++) { final y = rungY + k * climb * dur / 2; bar(Vector3(-0.27, y, rungZ), Vector3(0.27, y, rungZ), 0.014, 0xB08A50); } if (sz < 0) return; }
+          final sheet = im.Image(width: w0 * 4, height: h0)..clear(im.ColorRgb8(58, 63, 71));
+          final midY = (id == 'wallClimb' ? 0.95 : 1.05) + climb * dur * loops / 2;
+          for (final (i, (yaw, half, my)) in [(0.0, id == 'wallClimb' ? 1.5 : 1.12, midY), (math.pi / 2, id == 'wallClimb' ? 1.5 : 1.12, midY), (math.pi * 0.8, 1.12, midY), (0.6, 0.5, 1.4 + y0)].indexed) {
+            final right = Vector3(math.cos(yaw), 0, -math.sin(yaw)), to = Vector3(math.sin(yaw), 0, math.cos(yaw)), up = Vector3(0, 1, 0), mid = Vector3(0, my, 0.08);
+            final z = Float64List(w0 * h0)..fillRange(0, w0 * h0, -1e9); final sc = h0 / 2 / half;
+            for (final q in tris) {
+              final e = [for (final v in [q.$1, q.$2, q.$3]) () { final d = v - mid; return Vector3(w0 / 2 + d.dot(right) * sc, h0 / 2 - d.dot(up) * sc, d.dot(to)); }()];
+              final n = (q.$2 - q.$1).cross(q.$3 - q.$1)..normalize(); if (n.dot(to) <= 0) continue;
+              final l = 0.45 + 0.55 * math.max(0, n.dot((to + up * 0.6 - right * 0.4)..normalize()));
+              final a = e[0], c = e[1], cc = e[2]; final area = (c.x - a.x) * (cc.y - a.y) - (c.y - a.y) * (cc.x - a.x); if (area.abs() < 1e-9) continue;
+              for (var y = math.max(0, [a.y, c.y, cc.y].reduce(math.min).floor()); y <= math.min(h0 - 1, [a.y, c.y, cc.y].reduce(math.max).ceil()); y++) {
+                for (var x = math.max(0, [a.x, c.x, cc.x].reduce(math.min).floor()); x <= math.min(w0 - 1, [a.x, c.x, cc.x].reduce(math.max).ceil()); x++) {
+                  final u = ((c.x - x) * (cc.y - y) - (c.y - y) * (cc.x - x)) / area, v = ((cc.x - x) * (a.y - y) - (cc.y - y) * (a.x - x)) / area, ww = 1 - u - v;
+                  if (u < 0 || v < 0 || ww < 0) continue; final d = u * a.z + v * c.z + ww * cc.z; if (d <= z[y * w0 + x]) continue; z[y * w0 + x] = d;
+                  sheet.setPixelRgb(i * w0 + x, y, ((q.$4 >> 16) * l).round(), ((q.$4 >> 8 & 255) * l).round(), ((q.$4 & 255) * l).round());
+                }
+              }
+            }
+          }
+          sheet.frameDuration = (dur * 1000 / fr).round();
+          if (anim == null) { anim = sheet; } else { anim.addFrame(sheet); }
+        }
+        File('$out/${b}_$id.gif').writeAsBytesSync(im.encodeGif(anim!));
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 9)));
+}

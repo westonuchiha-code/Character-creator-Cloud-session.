@@ -1,0 +1,236 @@
+// Lying on the floor, not in it: the moves that lay the figure down were
+// posed by the skeleton alone, so the back, the hips and the heels sank
+// as deep as the body is thick there (3 to 5 cm on the base bodies, up
+// to 20 cm on a short wide one or under a padded vest).
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:engine3d/engine3d.dart';
+
+/// The moves that lie on the floor, or get up from it.
+const floorRested = {'lie', 'sleep', 'dead', 'koLying', 'getUp', 'revive'};
+
+/// Gives the hips' travel in [clip] a key every 60th of a second (the
+/// same path), so what is checked at its keys holds in between: legs
+/// folding from one posed key to the next swing lower than at either.
+/// Its number of keys (0: the hips do not travel).
+int denseHips(Map<String, Node> joints, AnimationClip clip) {
+  final i = clip.channels.indexWhere(
+    (c) => c.target == joints['hips'] && c.path == AnimPath.translation,
+  );
+  if (i < 0) return 0;
+  final was = clip.channels[i];
+  final t = was.times, v = was.values;
+  final n = math.max(1, (clip.duration * 60).ceil());
+  if (t.length < 2 || t.length > n) return t.length;
+  final times = Float32List(n + 1), values = Float32List((n + 1) * 3);
+  var k = 0;
+  for (var j = 0; j <= n; j++) {
+    final at = clip.duration * j / n;
+    times[j] = at;
+    while (k + 2 < t.length && t[k + 1] < at) {
+      k++;
+    }
+    final u = ((at - t[k]) / (t[k + 1] - t[k])).clamp(0.0, 1.0);
+    for (var x = 0; x < 3; x++) {
+      values[j * 3 + x] = v[k * 3 + x] + (v[k * 3 + 3 + x] - v[k * 3 + x]) * u;
+    }
+  }
+  clip.channels[i] = Channel(was.target, was.path, times, values);
+  return n + 1;
+}
+
+/// Lifts the hips of the figure under [root], key by key of [clip], as far as keeps its own skin (the stage's
+/// `skin:` parts: the body and what is worn on it, as made) out of the
+/// floor; never down. Hair, a hat, what is carried and hanging cloth are
+/// left to lie as they do. [legs]: only the legs, knees and thighs
+/// included, are looked at (the hands may be on the floor on purpose).
+void restOnFloor(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip, {
+  bool legs = false,
+}) {
+  final hips = joints['hips'];
+  if (hips == null) return;
+  Channel? travel;
+  for (final c in clip.channels) {
+    if (c.target == hips && c.path == AnimPath.translation) travel = c;
+  }
+  if (travel == null) return;
+  const left = {'skin:hair', 'skin:hat', 'skin:gear', 'skin:shade'};
+  final points = <(Node, int)>[];
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null || left.contains(child.name)) continue;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      var best = 0;
+      for (var k = 1; k < per; k++) {
+        if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
+      }
+      final j = skin.joints[skin.jointIndices[v * per + best]].name;
+      // (the body's own joints and the legs' bends, not a cloth bone)
+      if (legs && !j.contains('Leg') && !j.startsWith('foot')) continue;
+      if (joints.containsKey(j) || j.startsWith('bend_')) {
+        points.add((child, v));
+      }
+    }
+  }
+  if (points.isEmpty) return;
+  final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
+  final at = hips.position.clone();
+  // (every key the hips have: a loop's closing key too)
+  for (var i = 0; i < travel.times.length; i++) {
+    // (a loop wraps to its start at its end: stop just short)
+    clip.apply(math.min(travel.times[i], clip.duration - 1e-6));
+    updateSkins(root);
+    var low = 0.0;
+    for (final (node, v) in points) {
+      low = math.min(low, node.mesh!.positions[v * 3 + 1]);
+    }
+    travel.values[i * 3 + 1] -= low;
+  }
+  for (final e in was.entries) {
+    joints[e.key]!.rotation = e.value;
+  }
+  hips.position = at;
+}
+
+Map<String, Matrix4> _worlds(Node root) {
+  final out = <String, Matrix4>{};
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, w) {
+      if (n.name.isNotEmpty) out[n.name] = w.clone();
+    });
+  }
+  return out;
+}
+
+/// The outermost points of each shoe of the figure under [root] as it is made, in its foot
+/// joint's own space (empty: a figure without skin). The figure stands at
+/// rest; a shoe's own depth below the floor there is not counted.
+Map<String, List<Vector3>> _soles(Node root) {
+  final ways = [
+    for (final x in [-1.0, 0.0, 1.0])
+      for (final y in [-1.0, -0.5, 0.0, 0.5, 1.0])
+        for (final z in [-1.0, -0.5, 0.0, 0.5, 1.0])
+          if (x != 0 || y != 0 || z != 0) Vector3(x, y, z).normalized(),
+  ];
+  final rest = _worlds(root);
+  final found = <String, List<Vector3>>{};
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null || child.name != 'skin:body') continue;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      for (var k = 0; k < per; k++) {
+        if (skin.weights[v * per + k] < 0.6) continue;
+        final j = skin.jointIndices[v * per + k];
+        final name = skin.joints[j].name;
+        if (name != 'footL' && name != 'footR') continue;
+        (found[name] ??= []).add(
+          skin.inverseBind[j].transformed3(
+            Vector3(
+              skin.bindPositions[v * 3],
+              skin.bindPositions[v * 3 + 1],
+              skin.bindPositions[v * 3 + 2],
+            ),
+          ),
+        );
+      }
+    }
+  }
+  return {
+    for (final e in found.entries)
+      e.key: () {
+        final low = e.value
+            .map((p) => rest[e.key]!.transformed3(p.clone()).y)
+            .reduce(math.min);
+        final up = Matrix4.inverted(rest[e.key]!)
+            .rotated3(Vector3(0, math.max(0, -low), 0));
+        return {
+          for (final d in ways)
+            e.value.reduce((a, b) => a.dot(d) >= b.dot(d) ? a : b),
+        }.map((p) => p + up).toList();
+      }(),
+  };
+}
+
+/// Keeps the shoes of the figure under [root] (as made, any size) out of
+/// the floor in [clip]: a dipping foot is tipped at the ankle, as one
+/// stands on the floor, by up to [most] degrees; what that leaves lifts
+/// the hips. Call with the figure standing at rest.
+void feetOnFloor(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip, {
+  double most = 24,
+}) {
+  final soles = _soles(root);
+  final hips = joints['hips'];
+  if (soles.isEmpty || hips == null) return;
+  Channel? of(Node? n, AnimPath path) {
+    for (final c in clip.channels) {
+      if (c.target == n && c.path == path) return c;
+    }
+    return null;
+  }
+
+  final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
+  final at = hips.position.clone();
+  Vector3 lowest(Matrix4 w, List<Vector3> pts) => pts
+      .map((p) => w.transformed3(p.clone()))
+      .reduce((a, b) => a.y <= b.y ? a : b);
+  for (final e in soles.entries) {
+    final ch = of(joints[e.key], AnimPath.rotation);
+    if (ch == null) continue;
+    for (var i = 0; i < ch.times.length; i++) {
+      clip.apply(math.min(ch.times[i], clip.duration - 1e-6));
+      final world = _worlds(root)[e.key]!;
+      final ankle = world.getTranslation();
+      final turn = Quaternion.fromRotation(world.getRotation())..normalize();
+      final parent = turn * joints[e.key]!.rotation.conjugated();
+      var tip = Quaternion.identity(), left = most * math.pi / 180;
+      for (var pass = 0; pass < 6 && left > 1e-4; pass++) {
+        final w = Matrix4.compose(ankle, tip * turn, Vector3.all(1));
+        final p = lowest(w, e.value);
+        if (p.y >= -1e-4) break;
+        final arm = p - ankle;
+        final flat = math.sqrt(arm.x * arm.x + arm.z * arm.z);
+        // (straight under the ankle: no tipping helps)
+        if (flat < 0.35 * arm.length) break;
+        final a = math.min(left, -p.y / flat);
+        final axis = arm.cross(Vector3(0, 1, 0)).normalized();
+        tip = Quaternion.axisAngle(axis, a) * tip;
+        left -= a;
+      }
+      final q = (parent.conjugated() * tip * turn)..normalize();
+      final j = i * 4;
+      final same =
+          q.x * ch.values[j] +
+              q.y * ch.values[j + 1] +
+              q.z * ch.values[j + 2] +
+              q.w * ch.values[j + 3] >=
+          0;
+      final s = same ? 1.0 : -1.0;
+      ch.values.setAll(j, [q.x * s, q.y * s, q.z * s, q.w * s]);
+    }
+  }
+  final travel = of(hips, AnimPath.translation);
+  if (travel != null) {
+    for (var i = 0; i < travel.times.length; i++) {
+      clip.apply(math.min(travel.times[i], clip.duration - 1e-6));
+      final w = _worlds(root);
+      var low = 0.0;
+      for (final e in soles.entries) {
+        low = math.min(low, lowest(w[e.key]!, e.value).y);
+      }
+      travel.values[i * 3 + 1] -= low;
+    }
+  }
+  for (final e in was.entries) {
+    joints[e.key]!.rotation = e.value;
+  }
+  hips.position = at;
+}

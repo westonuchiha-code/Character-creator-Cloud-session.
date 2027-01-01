@@ -1,0 +1,16 @@
+import json,sys
+from PIL import Image, ImageDraw, ImageFont
+d=sys.argv[1]; cases=json.load(open(sys.argv[2])); per=int(sys.argv[3]) if len(sys.argv)>3 else 4
+font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',20)
+import os
+have=[c for c in cases if os.path.exists(f"{d}/{c['character']}_{c['move']}_{c['t']:.2f}.png")]
+for s in range(0,len(have),per):
+    part=have[s:s+per]
+    ims=[Image.open(f"{d}/{c['character']}_{c['move']}_{c['t']:.2f}.png") for c in part]
+    w=max(i.width for i in ims); h=ims[0].height+28
+    sheet=Image.new('RGB',(w,h*len(part)),(28,31,36)); dr=ImageDraw.Draw(sheet)
+    for k,(c,i) in enumerate(zip(part,ims)):
+        dr.text((6,k*h+3),f"#{s+k+1} {c['character']} · {c['move']} @ {c['t']}s · {c.get('kind','')} {c.get('mm','')} mm · {c.get('part','')} in {c.get('into','')} · on {c.get('on',c.get('overBase',''))}",fill=(242,242,244),font=font)
+        sheet.paste(i,(0,k*h+28))
+    sheet.save(f"{d}/sheet_{s//per+1:02d}.jpg",quality=88)
+print(len(have))

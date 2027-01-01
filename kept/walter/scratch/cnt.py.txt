@@ -1,0 +1,6 @@
+import json,glob,os
+S='/tmp/claude-0/s/179168794627/scratchpad/'
+def c(p):
+    d=json.load(open(p)); return d
+d=c(S+'fit6/juno.json'); print(type(d), list(d)[:4] if isinstance(d,dict) else d[0]); 
+v=d[list(d)[0]] if isinstance(d,dict) else d[0]; print(str(v)[:400])

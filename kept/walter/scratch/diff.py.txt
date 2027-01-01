@@ -1,0 +1,18 @@
+import json,struct,sys
+def tr(f):
+    b=open(f,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); B=b[28+n:]; o={}
+    def acc(i):
+        a=j['accessors'][i]; v=j['bufferViews'][a['bufferView']]; s=v.get('byteOffset',0)+a.get('byteOffset',0); w={'SCALAR':1,'VEC3':3,'VEC4':4}[a['type']]
+        ct=a.get('componentType'); f={5126:'f',5122:'h',5121:'B',5123:'H',5120:'b'}[ct]
+        return struct.unpack_from('<%d%s'%(a['count']*w,f),B,s)
+    for an in j['animations']:
+        o[an['name']]={(j['nodes'][c['target']['node']].get('name'),c['target']['path']):acc(an['samplers'][c['sampler']]['output']) for c in an['channels']}
+    return o
+a,b=tr(sys.argv[1]),tr(sys.argv[2])
+for k in b:
+    if k not in a: print('new',k); continue
+    ch=[]
+    for c in set(a[k])|set(b[k]):
+        x,y=a[k].get(c),b[k].get(c)
+        if x is None or y is None or len(x)!=len(y) or max(abs(p-q) for p,q in zip(x,y))>0.003: ch.append(c[0])
+    if ch: print(k,sorted(ch))

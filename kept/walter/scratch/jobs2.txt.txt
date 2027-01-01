@@ -1,0 +1,20 @@
+climb_moves||
+clip_smooth||
+glb_moves||
+move_fit_export||
+planted_moves||
+export_clips_match|--name=with a|gear
+gear_flag||
+realistic_floor||
+realistic_hand_shapes||
+realistic_legs||
+floor_rest||
+feet_floor||
+kneel_floor||
+gear_envelope||
+export_standard||
+exports||
+export_clips_match|--name=frame, |frames
+export_clips_match|--name=frame:|frame0
+export_clips_match|--name=Extreme|extreme
+moves_picker||

@@ -1,0 +1,35 @@
+import re
+p='lib/src/moves/hand_place.dart'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:70]); s=s.replace(a,b)
+r("""  // the left hand if [apart]; how far they are in each other then, and how
+  // far the right hand is off the arm it lies on.""","""  // the left hand if [apart], rising by [rise] more; how far they are in
+  // each other then, and how far the two hands are off the arms they lie
+  // on.""")
+r("    double on, {\n    required bool apart,","    double on, {\n    double rise = 0,\n    required bool apart,")
+r("final up = (over ? 0.05 : 0.03) * size;","final up = (over ? 0.05 + rise : 0.03) * size;")
+s=re.sub(r"      final ab = under - sl,?;?\s+(?:final )?h = wrist.*?off = \(h - \(sl \+ ab \* u\)\)\.length;\n", lambda m:"@@OFF@@", s, count=1, flags=re.S)
+r("""@@OFF@@""","""      for (final (h, a, b) in [
+        (wrist + fingers * (long * 0.5), sl, under),
+        (from + way * (long * 0.5), sr, elbow),
+      ]) {
+        final u = ((h - a).dot(b - a) / (b - a).length2).clamp(0.0, 1.0);
+        off += (h - (a + (b - a) * u)).length;
+      }
+""")
+s=re.sub(r"          for \(final apart in const \[false, true\]\) \{\s+final \(p, deep, off\) = laid\(.*?\);", lambda m:"@@LOOP@@", s, count=1, flags=re.S)
+r("""@@LOOP@@""","""          for (final (rise, apart) in const [
+            (0.0, false), (0.0, true), (0.03, false), (0.03, true), //
+            (0.06, false), (0.06, true),
+          ]) {
+            final (p, deep, off) = laid(
+              round,
+              lift,
+              on,
+              rise: rise,
+              apart: apart,
+            );""")
+s,n_=re.subn(r"0\.08 \* on\);","0.08 * on + 0.05 * rise);",s); assert n_==1
+r("for (final lift in const [0.2, 0.05, -0.1, -0.25, -0.4])","for (final lift in const [0.2, 0.05, -0.1, -0.25])")
+open(p,'w').write(s)

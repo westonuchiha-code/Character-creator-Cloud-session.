@@ -1,0 +1,97 @@
+// Moves on several bodies as drawn on the stage, the root going as a game would move it. WHO, MOVES, OUT, FR, LOOPS
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:character_creator/src/glb_moves.dart' show bakeGlbClip, clipUse, facetRig;
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'zz_ten.dart';
+import 'zz_ten_test.dart' show design;
+final env = Platform.environment; final out = env['OUT']!, moves_ = env['MOVES']!;
+final fr = int.parse(env['FR'] ?? '12'), loops = int.parse(env['LOOPS'] ?? '1'), px = int.parse(env['PX'] ?? '260');
+final views = env['VIEWS'] ?? '-35,-90';
+/// How a game moves the root here: x, y, z at t (base size), and the camera's half height and middle.
+(Vector3, double, double) path(String id, double t, double d, Map ex, double s) {
+  final v = Vector3.zero(); var half = 1.0, mid = 0.85;
+  double arc(double v0, double t) => v0 * t - 0.5 * 9.0 * t * t;
+  if (id == 'doubleJump' || id == 'secondHop') { v.y = 0.25 + (t < 0.1 ? 0 : arc(3.2, t - 0.1)); half = 1.15; mid = 1.2; }
+  if (id == 'longJump') { final j = ex['jump'] as Map; final a = (j['takeOff'] as num).toDouble(), b = (j['land'] as num).toDouble(); final air = ((t - a) / (b - a)).clamp(0.0, 1.0); v.z = -1.6 + 3.6 * s * (t - air * (b - a)) + (j['distance'] as num) * air * 0.75; half = 1.05; mid = 0.95; }
+  if (id.startsWith('wallSlide')) { v.y = 0.55 - 0.8 * t; half = 1.0; mid = 1.15; }
+  if (id.startsWith('wallKick')) { final k = (ex['kickAt'] as num).toDouble(); final q = math.max(0.0, t - k); v.y = 0.2 + arc(3.0, q); v.x = (id.endsWith('Left') ? -1 : 1) * 2.0 * q; half = 1.15; mid = 1.25; }
+  if (id == 'runTurn') { half = 1.05; }
+  if (id == 'swimOut') { return (v, 1.45 * s, 1.5 * s); }
+  if (id == 'swimForward' || id == 'swimUnder') { v.z = (ex['rootSpeed'] as num) * t / s; return (v * s, 0.95 * s, 1.1 * s); }
+  if (id.startsWith('ledge')) { return (v, 1.75 * s, 1.75 * s); }
+  if (id == 'glideHang') { v.y = .3; return (v * s, 1.1 * s, 1.25 * s); }
+  if (id == 'groundPoundStart') { v.y = .6; return (v * s, 1.2 * s, 1.2 * s); }
+  if (id == 'groundPoundFall') { v.y = .6 * (1 - t / d); return (v * s, 1.2 * s, 1.2 * s); }
+  if (id == 'groundPoundLand') { return (v * s, 1.2 * s, 1.2 * s); }
+  if (ex['edge'] != null) { half = 1.0; }
+  if (ex['rootSpeed'] != null && !id.startsWith('swim')) v.z = (ex['rootSpeed'] as num) * t / s;
+  if (id == 'crawl') { return (v * s, 0.75 * s, 0.45 * s); }
+  if (ex['rootSpeed'] != null && !id.startsWith('swim')) { half = 1.0; }
+  return (v * s, half * s, mid * s);
+}
+void run(int i) {
+  final all = env['WHO']!.split(','); if (i >= all.length) { test('none', () {}); return; }
+  final who = [for (var k = i; k < all.length; k += 4) all[k]].join(',');
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('pf', () async {
+    final r = Renderer(); Directory(out).createSync(recursive: true);
+    Node box(double x0, double x1, double y0, double y1, double z0, double z1, int col) => Node(name: 'box', mesh: boxMesh(x1 - x0, y1 - y0, z1 - z0), material: Surface(color: col, lit: false))..position = Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    for (final b in who.split(',')) {
+      final facet = {'juno': 0, 'kei': 1, 'bo': 2, 'bojeans': 2}[b];
+      Handed? hd; FacetCharacter? f; Character? c; double hipsY = 0.865;
+      if (facet != null) { f = await instantiateFacet(FacetModel.build(facetBaseDesigns[facet].toSpec(), FacetLook.ps1)); c = Character('human', f.root, f.joints, f.rest, f.hipsY, liftRef: FacetCharacter.liftRef); hipsY = f.hipsY; }
+      else { final d = RealisticDesign.fromJson(design(b)); hd = Handed(realisticGlbJob((d.toJson(), moves_.split(','), false, 128))); hipsY = RealisticBody.build(d).spec.hipsY; }
+      final s = hipsY / 0.865;
+      for (final id in moves_.split(',')) {
+        final Map ex; AnimationClip? clip; double dur;
+        if (c != null) { restPose(c); clip = buildClip(moveById(id)!, c); dur = clip.duration; restPose(c); ex = bakeGlbClip(id, c, use: clipUse(id)).extras; restPose(c); }
+        else { ex = hd!.ex[id]!; dur = (await hd.model(hd.at(id, 0))).animations[id]!.duration; }
+        if (i == 0) print('$id ${jsonEncode({for (final e in ex.entries) if (!const {'label','fps','hands','carry','moveId','loadout','weaponClass'}.contains(e.key)) e.key: e.value})}');
+        else print('$b $id ${jsonEncode(ex['fit'])} ${ex['grip']}');
+        final vs = views.split(',').map(double.parse).toList();
+        final n = fr * loops, rec = ui.PictureRecorder(), cv = ui.Canvas(rec);
+        for (var k = 0; k < n; k++) {
+          final tt = dur * k / fr, t = math.min(moveById(id)!.loop ? tt % dur : math.min(tt, dur), dur - 1e-5);
+          final Node node;
+          if (c != null) { restPose(c); clip!.apply(t); updateSkins(c.root); node = c.root; }
+          else { final m = await hd!.model(hd.at(id, t)); m.animations[id]!.apply(t); node = m.node; }
+          var (at, half, mid) = path(id, moveById(id)!.loop ? tt : t, dur, ex, s);
+          if (b == 'bo') { half *= 1.2; mid *= 1.14; }
+          final holder = Node(name: 'at', children: [node], position: at);
+          final g0 = ex['grip'] as Map?;
+          final scene = Scene(sky: 0xFF3A3F47, fogNear: 50, fogFar: 90)..root.add(holder);
+          scene.root.add(box(-3, 3, -0.06, -0.004, -3, 3, 0xFF6B7480)..layer = -1);
+          if (ex['edge'] != null) { scene.root.children.removeLast(); final e = ((ex['edge'] as Map)['at'] as List)[2] as num; final o = id == 'teeterFront'; scene.root.add(box(-3, 3, -0.8, -0.004, o ? -3 : e.toDouble(), o ? e.toDouble() : 3, 0xFF6B7480)..layer = -1); }
+          if (ex['waterline'] case final num q) { scene.root.children.removeLast(); scene.root.add(box(-3, 3, q - 0.004, q.toDouble(), -3, 5, 0xFF3F7FA8)..layer = -2);
+            if (id == 'swimOut') { final y = (ex['rootRise'] as num).toDouble(); scene.root.add(box(-3, 3, y - .5, y, 0.24 * s, 3, 0xFF6B7480)..layer = -1); } }
+          if (g0?['kind'] == 'ledge') { final a = (g0!['at'] as List).cast<num>(); scene.root.add(box(-3, 3, a[1] - 2.5, a[1].toDouble(), a[2].toDouble(), a[2] + 4.0, 0xFF6B7480)..layer = -1); }
+          if (g0?['kind'] == 'bar') { final a = (g0!['at'] as List).cast<num>(); scene.root.add(box(-.4, .4, at.y + a[1] - .012, at.y + a[1] + .012, at.z + a[2] - .012, at.z + a[2] + .012, 0xFFC8A468)); }
+          if ((at.z != 0 && ex['waterline'] == null) || id == 'runTurn') { for (var q = -8; q < 9; q++) scene.root.add(box(-3, 3, -0.003, 0.0, q * 0.8 - 0.04, q * 0.8 + 0.04, 0xFF8FA0B0)..layer = -1); }
+          final g = ex['grip'] as Map?;
+          if (g?['kind'] == 'sideWall') { final x = ((g!['at'] as List)[0] as num).toDouble(), o = x.sign; final w = box(math.min(x, x + o * 0.12), math.max(x, x + o * 0.12), 0, 3.2 * s, -0.7, 0.9, 0xFF8A7A66); w.layer = -1; scene.root.add(w); }
+          for (final (vi, yaw) in vs.indexed) {
+            final cam = Camera(yaw: yaw * math.pi / 180, pitch: -0.08, fov: 12);
+            cam.position = Vector3(at.x * 0.6, mid, at.z) - cam.forward * (half / math.tan(6 * math.pi / 180));
+            cv.save(); cv.translate((k * px).toDouble(), (vi * px).toDouble()); cv.clipRect(ui.Rect.fromLTWH(0, 0, px.toDouble(), px.toDouble()));
+            r.paint(cv, ui.Size(px.toDouble(), px.toDouble()), scene, cam, FacetLook.ps1.render.copyWith(fog: false));
+            cv.restore();
+          }
+          holder.children.clear(); 
+        }
+        final img = await rec.endRecording().toImage(px * n, px * vs.length);
+        File('$out/${b}_$id.png').writeAsBytesSync((await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
+        File('$out/${b}_$id.txt').writeAsStringSync('${dur / fr}');
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}
