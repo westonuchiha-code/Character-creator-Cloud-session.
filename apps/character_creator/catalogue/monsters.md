@@ -362,7 +362,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime: Colours > Colours
 
-- **Colours of your own**: Jelly, Deep colour, Eyes, Mouth, Teeth and fangs, Bones, Gold, Steel, Topping, Fat, Gums and tongue, Veins
+- **Colours of your own**: Jelly, Deep colour, Eyes, Mouth, Teeth and fangs, Bones, Gold, Steel, Topping, Fat, Veins, Gums and tongue
 
 ## Slime: Element > Colours
 
@@ -530,21 +530,21 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Fairy (`fairy`)
 
-- **Ready-made**: Butterfly Fairy, Root Fairy, Rotten Fairy, Coal Fairy
-- **Colourways**: Sherbet Meadow, Grave Moss, Forest Floor, Last Coal, Blue Morpho, Tangerine Dusk, Pond Light, Bone Lilac
+- **Ready-made**: Butterfly Fairy, Root Fairy, Rotten Fairy, Coal Fairy, Faun Fairy, Mantis Fairy, Bone Fairy
+- **Colourways**: Sherbet Meadow, Grave Moss, Forest Floor, Last Coal, Blue Morpho, Tangerine Dusk, Pond Light, Bone Lilac, Fox Hollow, Meadow Hunter, Magpie Grave
 - **Moves**: Hover `idle`, Battle hover `battleIdle`, Fly `fly`, Worn out `rest`, Claw dart `attack`, Spark burst `castMagic`, Hit `hit`, Guard `guard`, Dodge `dodge`, Knocked out `ko`, Victory `victory`
 
 ## Fairy: Head > Face
 
-- **Face** (`parts.face`): Fair `fair`, Sharp `sharp`, Hollow-cheeked `hollow`, Old crone `crone`
-- **Eyes** (`parts.eyes`): Natural `natural`, Burning `burning`, Milky `milky`, Black holes `black`
-- **Ears** (`parts.ears`): Pointed `pointed`, Long `long`, Round `round`
+- **Face** (`parts.face`): Fair `fair`, Sharp `sharp`, Hollow-cheeked `hollow`, Old crone `crone`, Hooked nose and chin `hag`, Muzzle `beast`, Skull `skull`, Mantis `mantis`
+- **Eyes** (`parts.eyes`): Natural `natural`, Burning `burning`, Milky `milky`, Black holes `black`, Moon eyes `moon`, Insect `insect`, Goat `goat`
+- **Ears** (`parts.ears`): Pointed `pointed`, Long `long`, Round `round`, Deer `deer`, Bat `bat`, Fins `fin`, None `none`
 - **Sliders**: Head size 85% to 115%
 
 ## Fairy: Head > Hair and horns
 
 - **Hair** (`parts.hair`): Bob `bob`, Long `long`, Ragged `ragged`, Twigs `twigs`, None `none`
-- **Feelers and horns** (`parts.crown`): None `none`, Feelers `feelers`, Bent feelers `bent`, Tall horns `horns`, Antlers `antlers`
+- **Feelers and horns** (`parts.crown`): None `none`, Feelers `feelers`, Bent feelers `bent`, Tall horns `horns`, Antlers `antlers`, Moth feathers `moth`, Curled horns `ram`, Four soft horns `stalks`
 - **Sliders**: Feeler and horn size 60% to 140%
 
 ## Fairy: Wings > Wings
@@ -560,9 +560,9 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Fairy: Body > Hands, legs and tail
 
-- **Hands** (`parts.hands`): Soft `soft`, Claws `claws`
-- **Legs** (`parts.legs`): Bare `bare`, Holed stockings `stockings`, Clawed feet `claws`, Trailing roots `roots`
-- **Tail** (`parts.tail`): None `none`, Lion `lion`, Whip `whip`
+- **Arms and hands** (`parts.hands`): Soft `soft` / Claws `claws` / Long, clawed `long` / Furred, clawed `fur` / Mantis hooks `mantis`
+- **Legs** (`parts.legs`): Bare `bare`, Holed stockings `stockings`, Clawed feet `claws`, Trailing roots `roots`, Faun `faun`, Bird `bird`, Insect `insect`
+- **Tail** (`parts.tail`): None `none`, Lion `lion`, Whip `whip`, Fox `fox`, Newt `newt`, Plumes `plume`
 
 ## Fairy: Body > Sizes
 
