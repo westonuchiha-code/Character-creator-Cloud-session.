@@ -13,6 +13,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
+import '../elements.dart';
 import '../registry.dart';
 import 'flesh.dart';
 import 'maw.dart' show mixWeights;
@@ -194,8 +195,8 @@ class SlimeSpec {
   late final List<SlimeEye> eyes;
 
   /// The mouth: its middle on the surface, the way it faces, its width.
-  late final Vector3 mouthAt, mouthNormal;
-  late final double mouthWidth, mouthT;
+  late Vector3 mouthAt, mouthNormal;
+  late double mouthWidth, mouthT;
 
   late final List<SlimeTendril> tendrilList;
 
@@ -342,8 +343,9 @@ class SlimeSpec {
 
     // The face.
     // (A puddle's face sits up on its top, where there is room for it.)
+    // (And behind a mouth that lies there.)
     faceT = shape == 'puddle'
-        ? 0.7 + 0.22 * (z('face') - 0.35) / 0.55
+        ? math.max(0.7 + 0.22 * (z('face') - 0.35) / 0.55, mawLies ? 0.95 : 0.0)
         : (isBlock ? math.min(z('face'), 0.72) : z('face'));
     eyeScale = z('eyeSize');
     eyeGap = z('eyeGap');
@@ -406,19 +408,6 @@ class SlimeSpec {
       default:
         pairAt(faceT, gapArc, er);
     }
-    // (Small enough to stay off the ground when it melts flat.)
-    eyes = [
-      for (final e in eyesOut)
-        SlimeEye(
-          e.at,
-          e.normal,
-          math.max(
-            e.radius * 0.4,
-            math.min(e.radius, e.at.y * 0.4 - 0.01 * height),
-          ),
-          second: e.second,
-        ),
-    ];
 
     // The mouth, under the eyes.
     final mouthDrop = (oneEye ? 0.34 : 0.26) * faceU;
@@ -445,6 +434,90 @@ class SlimeSpec {
     } else {
       mouthWidth = math.min(want, (mouthT - 0.08) * height / k);
     }
+
+    if (mouth != 'none' && eyeKind != 'many' && (!maw || oneEye)) {
+      // (A pair of eyes leaves a big mouth its room as it is.)
+      // (Under an eye, or a pair, as large as would come down over it: lower
+      // and smaller, and in the end the eyes smaller too, until they are
+      // clear.)
+      bool met([double far = 1.4]) =>
+          eyesOut.any((e) => mouthMeets(e.at, e.radius * far));
+      // (How much room one needs: more where the top leans over furthest. A
+      // line that is clear as it is, if only just, stays.)
+      final crest = shape == 'crest';
+      final room = crest
+          ? (oneEye ? 2.4 : 2.0)
+          : (maw || shape == 'pyramid' ? 1.8 : 1.4);
+      final near = jawed || maw || crest ? 1.0 : 0.85;
+      for (var i = 0; i < 60 && met(i == 0 ? near : room); i++) {
+        if (maw && i < 24) {
+          // (A big one is seated as its throat needs: it only gives a little.)
+          mouthWidth *= 0.98;
+        } else if (!maw && i < 36) {
+          mouthWidth *= 0.97;
+          mouthT = math.max(0.18, mouthT - 0.006);
+          mouthAt = onFront(mouthT, 0);
+          mouthNormal = normalAt(mouthT, 0);
+          mouthWidth = math.min(mouthWidth, (mouthT - 0.08) * height / k);
+        } else {
+          for (final (j, e) in eyesOut.indexed) {
+            eyesOut[j] = SlimeEye(
+              e.at,
+              e.normal,
+              e.radius * 0.95,
+              second: e.second,
+            );
+          }
+        }
+      }
+    }
+    if (eyeKind == 'many' && mouth != 'none') {
+      // (One that the mouth would come over, as wide as it opens and as flat
+      // as the body is pressed, sits elsewhere, as large as it was.)
+      var q = 60;
+      for (var i = 0; i < eyesOut.length; i++) {
+        final e = eyesOut[i];
+        if (!mouthMeets(e.at, e.radius * (maw ? 1.9 : 1.5))) continue;
+        // (Where there is no room for it in front, further round; then
+        // smaller.)
+        bool sits(int q, double size, double wide, double far) {
+          final t = 0.3 + 0.62 * slimeHash(q, 1, 77);
+          final a = (slimeHash(q, 2, 77) - 0.5) * wide;
+          final at = point(t, a);
+          if (mouthMeets(at, size * far) ||
+              _lightAt(at, size) ||
+              eyesOut.any(
+                (o) => o != e && (o.at - at).length < (o.radius + size) * 1.15,
+              )) {
+            return false;
+          }
+          eyesOut[i] = SlimeEye(at, normalAt(t, a), size, second: e.second);
+          return true;
+        }
+
+        var found = false;
+        for (; !found && q < 600; q++) {
+          found = sits(q, e.radius, 2.6, 2.3);
+        }
+        for (var k = 0; !found && k < 1200; k++) {
+          final size = e.radius * math.pow(0.85, k ~/ 300);
+          found = sits(600 + k, size, 4.4, 1.9);
+        }
+      }
+    }
+    // (Small enough to stay off the ground when it melts flat.)
+    eyes = [
+      for (final e in eyesOut)
+        SlimeEye(
+          e.at,
+          e.normal,
+          math.max(
+            e.radius * 0.4,
+            math.min(e.radius, e.at.y * 0.4 - 0.01 * height),
+          ),
+          second: e.second,
+        ),
+    ];
 
     // Tendrils.
     final tl = z('tendrilLength');
@@ -930,7 +1003,11 @@ class SlimeSpec {
     for (var i = 0; i < 160; i++) i / 160 * 0.99,
     for (var i = 0; i <= 80; i++) 1 - 0.01 * math.pow(1 - i / 80, 4),
   ];
-  late final List<double> _skin = () {
+  late final List<double> _skin = [for (final f in _far) f / _far.last];
+
+  /// How long its outline is from its foot to the middle of its top (metres).
+  double get _skinLong => _far.last;
+  late final List<double> _far = () {
     final far = [0.0];
     for (var i = 1; i < _skinTs.length; i++) {
       final (x0, y0) = outline(_skinTs[i - 1]);
@@ -939,7 +1016,7 @@ class SlimeSpec {
         far.last + math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)),
       );
     }
-    return [for (final f in far) f / far.last];
+    return far;
   }();
 
   /// Where its skin is at [t], angle [a], before its folds, for flesh.dart.
@@ -1024,16 +1101,29 @@ class SlimeSpec {
   var _mawSet = false;
 
   /// Half its width and half its height as it rests, over its lips (metres).
-  (double, double) get mawHalf => (mouthWidth / 2, mouthWidth * mouthHalfShare);
+  (double, double) get mawHalf =>
+      (mouthWidth / 2, mawLies ? _liesHalf : mouthWidth * mouthHalfShare);
+
+  /// Whether it lies open on top of a body too flat to have it in its front:
+  /// wide and low, and measured along the skin.
+  bool get mawLies => maw && shape == 'puddle';
+  late final double _liesHalf;
+
+  /// What its lips, its gums and its teeth are measured by: its width, or what
+  /// that would be were it as round as the rest (metres).
+  double get mawSize => mawLies ? _liesHalf / mouthHalfShare : mouthWidth;
 
   /// How deep its throat goes (a share of its width): less where something
   /// else is in there.
-  double get mawDepth =>
-      math.min(inside == 'none' ? 0.62 : 0.34, radius * 0.95 / mouthWidth);
+  double get mawDepth => mawLies
+      // (Down into it, not out through its foot.)
+      ? math.min(0.45, 0.8 * mouthT * height / mawSize)
+      : math.min(inside == 'none' ? 0.62 : 0.34, radius * 0.95 / mouthWidth);
 
   /// How high up it a maw's middle is: where, open wide, it fits between the
   /// ground and the eyes.
   double _mawHeight(double er) {
+    if (mawLies) return skinT(1 - 0.36);
     final (lo, hi) = _mawRoom(er);
     return lo + (hi - lo) * 0.69;
   }
@@ -1046,6 +1136,13 @@ class SlimeSpec {
   }
 
   void _seatMaw(double er, double size) {
+    if (mawLies) {
+      final much = math.min(1.0, 0.55 + 0.45 * size);
+      mouthWidth = 1.7 * radius * _profile(mouthT) * much;
+      _liesHalf = 0.17 * _skinLong * much;
+      _mawSet = true;
+      return;
+    }
     final (lo, hi) = _mawRoom(er);
     final room = (hi - lo) * height;
     final k = 2 * mouthHalfShare + jawShare * 1.2 + 0.06;
@@ -1062,15 +1159,20 @@ class SlimeSpec {
   }
 
   /// A place on its skin [x] metres across from the mouth's middle and [y] up.
-  (double, double) mawAt(double x, double y) =>
-      (mouthT + y / height, mawAngle(x));
+  (double, double) mawAt(double x, double y) => (
+    mawLies ? skinT(skinV(mouthT) - y / _skinLong) : mouthT + y / height,
+    mawAngle(x),
+  );
 
   /// A place on its skin in the mouth's own halves: 1 is its lips' edge.
   (double, double) mawXY(double t, double a) {
     final (hx, hy) = mawHalf;
     final r = math.max(radius * _profile(mouthT), 1e-6);
     final b = a.clamp(-1.5, 1.5);
-    return ((isBlock ? math.tan(b) : b) * r / hx, (t - mouthT) * height / hy);
+    final up = mawLies
+        ? (skinV(mouthT) - skinV(t)) * _skinLong
+        : (t - mouthT) * height;
+    return ((isBlock ? math.tan(b) : b) * r / hx, up / hy);
   }
 
   /// A mouth's corners: between an oval and a box.
@@ -1102,8 +1204,10 @@ class SlimeSpec {
     if (a.abs() > 1.4) return (t, a);
     final (x, y) = mawXY(t, a);
     final r = math.max(x.abs(), y.abs());
-    if (r >= 1.8) return (t, a);
-    final (x1, y1) = mawRound(x, y, 1 - _smooth(1.0, 1.8, r));
+    // (Where there is little room past it, only close by.)
+    final far = mawLies ? 1.35 : 1.8;
+    if (r >= far) return (t, a);
+    final (x1, y1) = mawRound(x, y, 1 - _smooth(1.0, far, r));
     final (hx, hy) = mawHalf;
     return mawAt(x1 * hx, y1 * hy);
   }
@@ -1118,10 +1222,94 @@ class SlimeSpec {
     }, _smooth(0.12, -0.55, y));
   }
 
+  /// Where an element's lights sit on it: the ways round and the heights.
+  static const lightRows = [0.98, 1.62, 2.26, 2.9];
+  static const lightUps = [0.86, 0.68, 0.5, 0.32, 0.15];
+  double get lightSize =>
+      0.075 * math.sqrt(radius * height) * (design.sizes['elementSize'] ?? 1.0);
+
+  /// Whether an eye of [r] at [p] would take the place of one.
+  bool _lightAt(Vector3 p, double r) =>
+      elementSeatGroups(design).contains('light') &&
+      lightRows.any(
+        (a) => lightUps.any(
+          (t) =>
+              (point(t, a) - p).length < r * 1.1 + lightSize * 1.5 ||
+              (point(t, -a) - p).length < r * 1.1 + lightSize * 1.5,
+        ),
+      );
+
+  /// Whether its mouth, painted on, has a jaw that drops.
+  bool get jawed => mouth == 'small' || mouth == 'gape' || mouth == 'fanged';
+
+  /// How far in the skin lies behind a mouth painted on it, at [t], angle [a]:
+  /// out of the way as it opens (metres).
+  double behindMouth(double t, double a) {
+    if (!jawed || a.abs() > 1.4) return 0;
+    final y = (t - mouthT) * height / (mouthWidth * mouthHalfShare);
+    final x = a * math.max(radiusAt(mouthT, 0), 1e-6) / (mouthWidth / 2);
+    final e = math.sqrt(x * x + y * y);
+    return 0.16 * mouthWidth * (1 - _smooth(0.55, 1.0, e));
+  }
+
+  /// Whether its mouth comes nearer than [r] to [p] (on its skin), from as wide
+  /// open as it goes to pressed flat.
+  bool mouthMeets(Vector3 p, double r) {
+    final (hx, hy) = maw
+        ? mawHalf
+        : (mouthWidth / 2, mouthWidth * (jawed ? mouthHalfShare : 0.17));
+    final drop = jawed || maw ? 1.2 * jawDrop : 0.0;
+    // (A big one looked at as closely as a small one, to the edge of its lips.)
+    final n = maw ? 9 : 4, lip = maw ? 1.2 : 1.0;
+    for (var i = -n; i <= n; i++) {
+      final q = i * i / (n * n);
+      // (Its corners go out to the sides as it is pressed.)
+      final x = 1.15 * i / n;
+      final e = maw ? hy * lip * mawEdge(i / n) : hy * math.sqrt(1 - q);
+      for (var j = 0; j <= 2 * n; j++) {
+        // (A closed one is no more than its line.)
+        final line = switch (mouth) {
+          'smile' => 0.25 * q - 0.13,
+          'frown' => 0.12 - 0.28 * q,
+          'cat' => 0.06 - 0.16 * j / (2 * n),
+          _ => null,
+        };
+        final y = line != null
+            ? line * mouthWidth
+            : e - (2 * e + drop) * j / (2 * n);
+        final (t, a) = maw
+            ? mawAt(x * hx, y)
+            : (
+                mouthT + y / height,
+                x * hx / math.max(radiusAt(mouthT, 0), 1e-6),
+              );
+        final v = p - point(t.clamp(0.0, 1.0), a);
+        // (Pressed flat, what is above it comes down to it.)
+        if (v.y > 0) v.y *= _pressed;
+        if (v.length < r) return true;
+      }
+    }
+    return false;
+  }
+
+  static const _pressed = 0.42;
+
   /// How its skin follows the skeleton at [t], angle [a], its chin drawn down
   /// after the jaw.
   Map<String, double> skinWeights(double t, double a) {
     final own = weightsAt(t, a);
+    if (jawed && a.abs() < 1.4) {
+      // (Its lower half the jaw's, and the chin under it drawn down between
+      // there and its foot; less past its corners.)
+      final y = (t - mouthT) * height / (mouthWidth * mouthHalfShare);
+      final x = a * math.max(radiusAt(mouthT, 0), 1e-6) / (mouthWidth / 2);
+      final lip = mouthT - mouthWidth * mouthHalfShare / height;
+      final down = y >= -1
+          ? _smooth(0.1, -0.02, y)
+          : ((t - 0.04) / (lip - 0.04)).clamp(0.0, 1.0);
+      final much = down * (1 - _smooth(1.2, 2.3, x.abs()));
+      return much <= 0 ? own : mixWeights(own, const {'jaw': 1.0}, much);
+    }
     if (!maw || a.abs() > 1.4) return own;
     final (x, y) = mawXY(t, a);
     final edge = math.max(x.abs(), y.abs());
@@ -1129,7 +1317,7 @@ class SlimeSpec {
     final (ex, ey) = mawRound(x / edge, y / edge);
     final (_, hy) = mawHalf;
     // (All of it at the lip, none at its foot.)
-    final lip = mouthT - hy / height;
+    final lip = mawLies ? mawAt(0, -hy).$1 : mouthT - hy / height;
     final down = y >= -1 ? 1.0 : _smooth(0.04, lip, t);
     final aside = 1 - _smooth(1.0, 2.1, x.abs());
     final much = _smooth(0.12, -0.55, ey) * down * aside;
@@ -1208,7 +1396,7 @@ class SlimeSpec {
     }
     n.normalize();
     // (A dished top faces up.)
-    if (isBlock && t > blockTop) return n.y < 0 ? -n : n;
+    if (isBlock && t > blockTop || mawLies) return n.y < 0 ? -n : n;
     // (Outward: away from the ring's middle.)
     final mid = centre(t) + Vector3(0, rise(t) * height, 0);
     if (n.dot(point(t, a) - mid) < 0) n = -n;
@@ -1295,8 +1483,12 @@ class SlimeSpec {
   };
 
   /// How far the jaw drops when wide open (metres).
-  double get jawDrop => mouthWidth * jawShare;
-  double get jawShare => maw ? 0.32 : 0.45;
+  double get jawDrop => (maw ? mawSize : mouthWidth) * jawShare;
+  double get jawShare => mawLies ? 0.22 : (maw ? 0.32 : 0.45);
+
+  /// Where the skin is that its jaw goes with (share up it): the mouth's
+  /// middle, or the lower lip of one that lies open.
+  late final double jawT = mawLies ? mawAt(0, -mawHalf.$2).$1 : mouthT;
 
   /// Joints at rest (body space).
   Vector3 get coreJoint => centre(coreT) + Vector3(0, coreT * height, 0);

@@ -32,6 +32,43 @@ MonsterDesign _slime(Map<String, String> parts, {double? end, String? like}) {
   );
 }
 
+/// Whether [p] is inside the closed skin [faces]: how much of the way round it
+/// they take up.
+bool _within(List<List<Vector3>> faces, Vector3 p) {
+  var sum = 0.0;
+  for (final f in faces) {
+    final a = f[0] - p, b = f[1] - p, c = f[2] - p;
+    final la = a.length, lb = b.length, lc = c.length;
+    sum += math.atan2(
+      a.dot(b.cross(c)),
+      la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb,
+    );
+  }
+  return sum.abs() > math.pi;
+}
+
+/// How far [p] is from the face [t].
+double _far(Vector3 p, List<Vector3> t) {
+  final n = (t[1] - t[0]).cross(t[2] - t[0]);
+  if (n.length > 1e-12) {
+    var on = true;
+    for (var q = 0; q < 3 && on; q++) {
+      final a = t[q], b = t[(q + 1) % 3];
+      on = (b - a).cross(p - a).dot(n) >= 0;
+    }
+    if (on) return (p - t[0]).dot(n).abs() / n.length;
+  }
+  var d = double.infinity;
+  for (var q = 0; q < 3; q++) {
+    final a = t[q], way = t[(q + 1) % 3] - a;
+    final k = way.length2 < 1e-16
+        ? 0.0
+        : ((p - a).dot(way) / way.length2).clamp(0.0, 1.0);
+    d = math.min(d, (p - a - way * k).length);
+  }
+  return d;
+}
+
 MonsterPiece _piece(MonsterModel m, String name) =>
     m.pieces.firstWhere((p) => p.name == name);
 
@@ -149,8 +186,16 @@ double _gape(MonsterModel m, SlimeSpec s, MonsterClip c, int i) {
     return best;
   }
 
-  return (got[near(hy)].y - got[near(-hy)].y) / s.mouthWidth;
+  final top = near(hy), low = near(-hy);
+  if (!s.mawLies) return (got[top].y - got[low].y) / s.mouthWidth;
+  // (One that lies open opens along its back as much as up.)
+  Vector3 rest(int q) => Vector3(pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]);
+  final way = (rest(top) - rest(low)).normalized();
+  return (got[top] - got[low]).dot(way) / s.mawSize;
 }
+
+/// (SHAPE=tower: only that one.)
+const _only = String.fromEnvironment('SHAPE');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -252,6 +297,235 @@ void main() {
               lessThan(1e-4),
               reason: '$shape $skin $id: a gap of $near',
             );
+          }
+        }
+      }
+    }
+  });
+
+  test('no see-through hole in the skin of one with a maw: every edge shared, '
+      'every face turned out; its mouth inside it and over the ground, in '
+      'every move', () {
+    for (final shape in _shapes) {
+      if (_only.isNotEmpty && _only != shape) continue;
+      for (final (skin, end) in const [
+        ('raw', null),
+        ('raw', 0.0),
+        ('raw', 1.0),
+        ('smooth', null),
+      ]) {
+        final m = buildMonsterModel(
+          _slime({
+            'shape': shape,
+            'surface': skin,
+            'mouth': 'maw',
+            'eyes': 'round',
+            'finish': 'solid',
+          }, end: end),
+          FacetLook.ps1,
+        );
+        final why = '$shape $skin $end';
+        final body = _piece(m, 'body'), mouth = _piece(m, 'mouth');
+        // Which corners are one place, over both pieces.
+        final all = <Vector3>[
+          for (final p in [body, mouth])
+            for (var i = 0; i < p.mesh.positions.length; i += 3)
+              Vector3(
+                    p.mesh.positions[i],
+                    p.mesh.positions[i + 1],
+                    p.mesh.positions[i + 2],
+                  ) +
+                  m.joint(p.joint).bind,
+        ];
+        final count = body.mesh.positions.length ~/ 3;
+        final cells = <(int, int, int), List<int>>{};
+        final same = List.generate(all.length, (i) => i);
+        for (var i = 0; i < all.length; i++) {
+          final p = all[i];
+          final x = (p.x * 1e3).floor(),
+              y = (p.y * 1e3).floor(),
+              z = (p.z * 1e3).floor();
+          search:
+          for (var a = x - 1; a <= x + 1; a++) {
+            for (var b = y - 1; b <= y + 1; b++) {
+              for (var c = z - 1; c <= z + 1; c++) {
+                for (final j in cells[(a, b, c)] ?? const <int>[]) {
+                  if ((p - all[j]).length < 2e-5) {
+                    same[i] = j;
+                    break search;
+                  }
+                }
+              }
+            }
+          }
+          if (same[i] == i) (cells[(x, y, z)] ??= []).add(i);
+        }
+        // Each edge, the way its face goes along it.
+        Set<(int, int)> edges(Mesh mesh, int from) => {
+          for (var i = 0; i < mesh.indices.length; i += 3)
+            for (var q = 0; q < 3; q++)
+              (
+                same[from + mesh.indices[i + q]],
+                same[from + mesh.indices[i + (q + 1) % 3]],
+              ),
+        }..removeWhere((e) => e.$1 == e.$2);
+        // (Two faces going the same way along one edge: one is inside out.)
+        final went = <(int, int)>{};
+        for (final (mesh, from) in [(body.mesh, 0), (mouth.mesh, count)]) {
+          for (var i = 0; i < mesh.indices.length; i += 3) {
+            final t = [
+              for (var q = 0; q < 3; q++) same[from + mesh.indices[i + q]],
+            ];
+            if (t.toSet().length < 3) continue;
+            for (var q = 0; q < 3; q++) {
+              expect(
+                went.add((t[q], t[(q + 1) % 3])),
+                isTrue,
+                reason: '$why: inside out at ${all[t[q]]}',
+              );
+            }
+          }
+        }
+        final skinEdges = edges(body.mesh, 0);
+        final lips = edges(mouth.mesh, count);
+        final lid = <(int, int)>[];
+        for (final (a, b) in skinEdges) {
+          if (skinEdges.contains((b, a))) continue;
+          // (The next face turned the other way would leave it alone too.)
+          expect(lips, contains((b, a)), reason: '$why: a hole at ${all[a]}');
+          lid.add((b, a));
+        }
+        expect(lid.length, greaterThanOrEqualTo(16), reason: why);
+        final corners = [
+          for (var i = count; i < all.length; i++)
+            if (same[i] == i) i,
+        ];
+        final wide = SlimeSpec(m.design).mouthWidth;
+        for (final c in m.clips) {
+          for (var f = 0; f < 5; f++) {
+            final world = _world(m, c, (c.times.length - 1) * f ~/ 4);
+            final at = [..._posed(m, world, body), ..._posed(m, world, mouth)];
+            final when = '$why ${c.id} $f';
+            // What is one place at rest is one place in every move.
+            var apart = 0.0, low = 0.0;
+            for (var i = 0; i < at.length; i++) {
+              low = math.min(low, at[i].y);
+              // (A tooth only touching the gum may leave it.)
+              if (same[i] == i || i >= count && same[i] >= count) continue;
+              apart = math.max(apart, (at[i] - at[same[i]]).length);
+            }
+            expect(apart, lessThan(2e-4), reason: when);
+            expect(low, greaterThan(-0.004), reason: '$when: in the ground');
+            // The skin, its mouth shut by a lid: what is out of it?
+            final mid =
+                lid.fold(Vector3.zero(), (v, e) => v + at[e.$1]) /
+                lid.length.toDouble();
+            final skinAt = <List<Vector3>>[
+              for (var i = 0; i < body.mesh.indices.length; i += 3)
+                [for (var q = 0; q < 3; q++) at[body.mesh.indices[i + q]]],
+              for (final (a, b) in lid) [at[a], at[b], mid],
+            ];
+            final own = body.mesh.indices.length ~/ 3;
+            var out = 0.0, stands = 0.0;
+            for (final i in corners) {
+              if (_within(skinAt, at[i])) continue;
+              double near(Iterable<List<Vector3>> of) =>
+                  of.map((t) => _far(at[i], t)).reduce(math.min);
+              final skin = near(skinAt.take(own));
+              final open = near(skinAt.skip(own));
+              // (Out in front of the open mouth is not out through the skin.)
+              open < skin
+                  ? stands = math.max(stands, open)
+                  : out = math.max(out, skin);
+            }
+            // (Or a millimetre, on the very smallest, a few centimetres across.)
+            expect(
+              out,
+              lessThan(math.max(0.05 * wide, 0.0012)),
+              reason: '$when: out of it',
+            );
+            expect(stands, lessThan(0.2 * wide), reason: '$when: sticks out');
+          }
+        }
+      }
+    }
+  });
+
+  test('its eyes stay round and whole in every move: no fold of its skin '
+      'cuts one, and its lid goes down into the skin all round', () {
+    var n = 0;
+    for (final shape in _shapes) {
+      for (final (kind, skin) in const [
+        ('round', 'brain'),
+        ('cyclops', 'meat'),
+        ('many', 'raw'),
+        ('many', 'brain'),
+      ]) {
+        final m = buildMonsterModel(
+          _slime({
+            'shape': shape,
+            'surface': skin,
+            'mouth': 'none',
+            'eyes': kind,
+            'finish': 'solid',
+          }, end: const [null, 0.0, 1.0][n++ % 3]),
+          FacetLook.ps1,
+        );
+        final why = '$shape $kind $skin';
+        final body = _piece(m, 'body'), eyes = _piece(m, 'eyes');
+        final uv = eyes.mesh.uvs, idx = eyes.mesh.indices;
+        // Each eye: the corners its picture is on, its pupil first.
+        bool ball(int i) {
+          return uv[i * 2] * 128 > 63.9 && uv[i * 2 + 1] * 128 < 16;
+        }
+
+        final balls = <List<int>>[];
+        for (var i = 0; i + 2 < idx.length; i += 3) {
+          final t = [for (var q = 0; q < 3; q++) idx[i + q]];
+          if (!t.every(ball)) continue;
+          final on = balls.where((b) => t.any(b.contains)).toList();
+          if (on.isEmpty) {
+            balls.add(t.toList());
+          } else {
+            on.first.addAll(t.where((c) => !on.first.contains(c)));
+          }
+        }
+        expect(balls, isNotEmpty, reason: why);
+        for (final c in m.clips) {
+          for (var f = 0; f < 5; f++) {
+            final world = _world(m, c, (c.times.length - 1) * f ~/ 4);
+            final skinAt = _posed(m, world, body);
+            final at = _posed(m, world, eyes);
+            final faces = [
+              for (var i = 0; i < body.mesh.indices.length; i += 3)
+                [for (var q = 0; q < 3; q++) skinAt[body.mesh.indices[i + q]]],
+            ];
+            expect(
+              at.map((p) => p.y).reduce(math.min),
+              greaterThan(0),
+              reason: '$why ${c.id} $f',
+            );
+            for (final b in balls) {
+              final mid = at[b.first];
+              final far = [for (final i in b) (at[i] - mid).length];
+              final r = far.reduce(math.max);
+              var cut = 0.0;
+              for (final i in b) {
+                if (!_within(faces, at[i])) continue;
+                cut = math.max(
+                  cut,
+                  faces.map((t) => _far(at[i], t)).reduce(math.min) / r,
+                );
+              }
+              final rim = [
+                for (final d in far)
+                  if (d > 0.8 * r) d / r,
+              ];
+              final when = '$why ${c.id} $f';
+              // (As deep as its lid stands over it.)
+              expect(cut, lessThan(0.12), reason: when);
+              expect(rim.reduce(math.min), greaterThan(0.98), reason: when);
+            }
           }
         }
       }

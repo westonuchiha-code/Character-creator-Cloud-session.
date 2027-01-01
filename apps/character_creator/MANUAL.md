@@ -4703,7 +4703,13 @@ slime, in any mix, and look best with the solid finish. The brain's folds and
 the meat's muscles are really cut in, and run on over every edge. The veins
 beat all the time, faster in a fight. The big mouth gapes in the aggressive
 move, and its lunge is a bite: wide open, shut on the blow, then a swallow. On
-a puddle it is small: there is little height for it.
+a puddle it lies open on top, wide and round, and bites upwards. Eyes on these
+bodies sit in a lid of their own and ride on the skin whole as it folds.
+
+Eyes and mouth keep clear of each other on every slime, also with the mouth at
+its widest: of many eyes, one that would be in its way sits elsewhere, and a
+pair or a big mouth gives a little. A small, gaping or fanged mouth opens along
+the skin and stays on the body in every move.
 
 The jelly cubes have flat bowed sides, a soft edge the light gathers in and a
 top that dishes in. They wobble like jelly: the foot holds, the top lags,

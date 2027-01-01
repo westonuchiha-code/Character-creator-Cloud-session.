@@ -45,10 +45,9 @@ class MawCut {
     int up,
   ) {
     final (x, y) = spec.mawHalf;
-    final side = spec.mawAngle(x), low = -y / spec.height, top = -low;
-    final wide = math.max(6, (around * 0.24).round()).isOdd
-        ? math.max(6, (around * 0.24).round()) + 1
-        : math.max(6, (around * 0.24).round());
+    final side = spec.mawAngle(x);
+    final cells = math.max(6, (around * (spec.mawLies ? 0.3 : 0.24)).round());
+    final wide = cells.isOdd ? cells + 1 : cells;
     final left = math.max(4, (around - wide) ~/ 2);
     final out = round(side, math.pi, left + 1);
     a0 = left;
@@ -59,7 +58,7 @@ class MawCut {
       ...out,
     ];
     final tall = math.max(4, (up * 0.28).round());
-    final tl = spec.mouthT + low, th = spec.mouthT + top;
+    final tl = spec.mawAt(0, -y).$1, th = spec.mawAt(0, y).$1;
     final far = tl + 1 - th;
     final under = math.max(3, ((up - tall) * tl / far * 1.1).round());
     final over = math.max(4, up - tall - under);
@@ -68,7 +67,7 @@ class MawCut {
       0.0,
       0.01,
       ...lowRings,
-      for (var i = 1; i < tall; i++) tl + (th - tl) * i / tall,
+      for (var i = 1; i < tall; i++) spec.mawAt(0, y * (2 * i / tall - 1)).$1,
       ...rings(th, 0.997, over + 1),
       if (spec.isFlesh && around >= 18) ...spec.crownRings,
     ];
@@ -116,10 +115,19 @@ const _lower = <_Tooth>[
   (0.755, 0.155, 0.7, 0.3),
 ];
 
+/// A row for a mouth twice as wide for its height: as many again on past it,
+/// smaller and blunter to its corners.
+List<_Tooth> _longRow(List<_Tooth> row) => [
+  for (final (at, wide, long, point) in row)
+    (at * 0.5, wide * 0.53, long, point),
+  for (final (at, wide, long, point) in row)
+    (0.475 + at * 0.46, wide * 0.5, long * (0.9 - 0.25 * at), point * 0.5),
+];
+
 /// The maw of [s] into [m] (a skinned piece), to meet the hole [cut] leaves.
 /// [fine]: how finely its teeth are cut (4 and up).
 void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
-  final mw = s.mouthWidth;
+  final mw = s.mawSize;
   final (hx, hy) = s.mawHalf;
   final n = s.mouthNormal;
   // A place in the mouth: ([x], [y]) metres from its middle on the skin, and
@@ -127,13 +135,31 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
   Vector3 on(double x, double y, double out, [double arch = 0]) {
     final (t, a) = s.mawAt(x, y);
     final back = arch * 0.3 * mw * math.pow(x / hx, 2);
-    return s.point(t, a) + s.normal(t, a) * (out - back);
+    final p = s.point(t, a) + s.normal(t, a) * (out - back);
+    // (A flat body's is no deeper than it is.)
+    if (s.mawLies) p.y = math.max(p.y, 0.04 * s.height);
+    return p;
   }
 
   const jaw = {'jaw': 1.0};
   // (What is in it goes with the skin in front of it, as high as it is.)
   Map<String, double> deep(Vector3 p) =>
       s.weightsAt((p.y / s.height).clamp(0.0, 1.0), 0);
+
+  // How what is at [p] under the skin at ([x], [y]) of the mouth goes: with the
+  // skin there, but in a flat body as what is as low as it does, so as it
+  // melts its gums never sink out through its foot. (Its jaw in one.)
+  Map<String, double> hung(Vector3 p, double x, double y) {
+    final own = s.mawWeights(x, y);
+    if (!s.mawLies) return own;
+    final (t, a) = s.mawAt(x * hx, y * hy);
+    final under = (1 - p.y / s.point(t, a).y).clamp(0.0, 1.0);
+    return mixWeights(
+      own,
+      s.weightsAt((p.y / s.height).clamp(0.0, 1.0), a),
+      under * (1 - (own['jaw'] ?? 0)),
+    );
+  }
 
   // Lip, gums and throat: rings in from the hole's edge.
   final rim = cut.rim;
@@ -148,7 +174,7 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
     (0.05, -0.07, 0.6, 0, SlimeTex.lip, 0.56),
     (0.12, -0.075, 1, 0, SlimeTex.lip, 0.84),
     if (fine > 4) (0.135, -0.15, 1, 0, SlimeTex.lip, 0.97),
-    (0.075, -0.42 * full, 0.6, 0.45, SlimeTex.mouth, 0.16),
+    (0.075, -math.max(0.42 * full, 0.17), 0.6, 0.45, SlimeTex.mouth, 0.16),
     (0.13, -1.0 * full, 0.2, 1, SlimeTex.mouth, 0.02),
   ];
   final pts = <List<Vector3>>[], ws = <List<Map<String, double>>>[];
@@ -157,11 +183,19 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
     pts.add([for (final (px, py) in rim) on(px * x, py * y, out * mw, arch)]);
     ws.add([
       for (final (i, (px, py)) in rim.indexed)
-        mixWeights(s.mawWeights(px, py), deep(pts.last[i]), 0.85 * back),
+        mixWeights(hung(pts.last[i], px, py), deep(pts.last[i]), 0.85 * back),
     ]);
   }
   final k = rim.length;
   final throat = on(0, 0, -full * mw);
+  // (Which way round its rim goes, seen from in front.)
+  var area = 0.0;
+  for (var i = 0; i < k; i++) {
+    final (x0, y0) = rim[i];
+    final (x1, y1) = rim[(i + 1) % k];
+    area += x0 * y1 - x1 * y0;
+  }
+  final turn = area < 0 ? -1.0 : 1.0;
   for (var r = 0; r + 1 < rings.length; r++) {
     final (_, _, _, _, tex0, v0) = rings[r];
     final (_, _, _, _, tex1, v1) = rings[r + 1];
@@ -177,18 +211,9 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
 
       final four = [pts[r][i], pts[r][i1], pts[r + 1][i1], pts[r + 1][i]];
       final mid = (four[0] + four[1] + four[2] + four[3]) / 4;
-      // (It faces the middle of the mouth, and out of it: a lip rolls.)
-      final way = four[1] - four[0];
-      final run = four[3] - four[0];
-      var face = run.cross(way);
-      final to = on(0, 0, 0.35 * mw) - mid;
-      final (px, py) = rim[i];
-      final away = r == 0
-          ? n * 0.6 + Vector3(px, py, 0)
-          : r == 1
-          ? n
-          : to;
-      if (face.dot(away) < 0) face = -face;
+      // (Each goes round the same way as the next, and as the skin does: a lip
+      // rolls, but none of it is ever inside out.)
+      final face = (four[2] - four[0]).cross(four[3] - four[1]) * turn;
       m.face(
         four,
         [
@@ -204,10 +229,11 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
   }
   for (var i = 0; i < k; i++) {
     final i1 = (i + 1) % k;
+    final a = pts.last[i], b = pts.last[i1], c = throat - n * (0.05 * mw);
     m.face(
-      [pts.last[i], pts.last[i1], throat - n * (0.05 * mw)],
+      [a, b, c],
       [for (var q = 0; q < 3; q++) SlimeTex.mouth.at(0.5, 0.02)],
-      inside: throat - n * mw,
+      inside: (a + b + c) / 3 - (b - a).cross(c - a).normalized() * (turn * mw),
       weights: [ws.last[i], ws.last[i1], deep(throat)],
     );
   }
@@ -218,7 +244,10 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
   for (final lower in const [false, true]) {
     final up = lower ? -1.0 : 1.0;
     for (final (q, (at, wide, long, point))
-        in (lower ? _lower : _upper).indexed) {
+        in (s.mawLies && fine > 4
+                ? _longRow(lower ? _lower : _upper)
+                : (lower ? _lower : _upper))
+            .indexed) {
       for (final side in const [1.0, -1.0]) {
         final seed = q * 2 + (side > 0 ? 1 : 0) + (lower ? 20 : 0);
         double off(int i) => slimeHash(seed, i, 88) - 0.5;
@@ -230,7 +259,7 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
         final thick = half * 0.62 + 0.012 * mw;
         final set = lower ? -0.115 * mw : -0.08 * mw;
         final lean = 0.12 * off(3) * half;
-        final weight = lower ? jaw : s.mawWeights(x / hx, 0.6);
+        final weight = lower ? jaw : hung(on(x, bed, set, 1), x / hx, 0.6);
         m.defaultWeights = weight;
         // Its crown: rings from the gum to its biting edge.
         final steps = fine >= 6
@@ -276,7 +305,10 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
         final tip =
             last.reduce((a, b) => a + b) / sides.toDouble() -
             Vector3(0, up * len * (1.0 - steps.last) * (1 + point), 0);
-        final mid = (rows.first[0] + rows.first[sides ~/ 2] + tip * 2) / 4;
+        // (Under a face from [a] to [b] and on to [c], nearer its edge: every
+        // one goes round it the same way.)
+        Vector3 behind(Vector3 a, Vector3 b, Vector3 c) =>
+            (a + b + c) / 3 + (b - a).cross(c - a).normalized() * (up * mw);
         for (var r = 0; r + 1 < rows.length; r++) {
           for (var j = 0; j < sides; j++) {
             final j1 = (j + 1) % sides;
@@ -288,7 +320,11 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
                 SlimeTex.teeth.at(steps[r + 1], math.min(1, (j + 1.5) / sides)),
                 SlimeTex.teeth.at(steps[r + 1], (j + 0.5) / sides),
               ],
-              inside: mid,
+              inside: behind(
+                rows[r][j],
+                rows[r][j1],
+                (rows[r + 1][j] + rows[r + 1][j1]) / 2,
+              ),
               sort: n * (0.1 * mw),
             );
           }
@@ -302,7 +338,7 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
               SlimeTex.teeth.at(steps.last, math.min(1, (j + 1.5) / sides)),
               SlimeTex.teeth.at(1, 0.5),
             ],
-            inside: mid,
+            inside: behind(last[j], last[j1], tip),
             sort: n * (0.1 * mw),
           );
         }
@@ -360,11 +396,16 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
       }
     }
     final end = rows.last, tip = middle(run.length - 1) + n * (0.03 * mw);
+    final ahead = tip - middle(run.length - 1);
+    final round = right.cross(ahead).dot(top) < 0 ? -1.0 : 1.0;
     for (var j = 0; j < sides; j++) {
+      final a = end[j], b = end[(j + 1) % sides];
       m.face(
-        [end[j], end[(j + 1) % sides], tip],
+        [a, b, tip],
         [for (var q = 0; q < 3; q++) SlimeTex.mouth.at(0.5, 0.96)],
-        inside: middle(run.length - 2),
+        inside:
+            (a + b + tip) / 3 -
+            (b - a).cross(tip - a).normalized() * (round * mw),
         weights: [w(4), w(4), w(4)],
       );
     }

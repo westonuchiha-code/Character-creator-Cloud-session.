@@ -128,6 +128,9 @@ typedef Muscle = ({int id, double gap, Vector3 grain});
 
 const _cell = 1.04;
 
+/// The lowest layer of muscles whose middles are all over the ground.
+const _ground = 3;
+
 /// The muscle at [p0].
 Muscle muscleAt(Vector3 p0) {
   // (The fat between them wanders.)
@@ -141,7 +144,9 @@ Muscle muscleAt(Vector3 p0) {
   var d1 = 1e9, d2 = 1e9, id = 0;
   var n1 = Vector3.zero(), n2 = Vector3.zero();
   for (var i = x0 - 1; i <= x0 + 1; i++) {
-    for (var j = y0 - 1; j <= y0 + 1; j++) {
+    // (None rooted under the ground: the tip of one would poke up through its
+    // foot, a little loop of fat round it.)
+    for (var j = math.max(y0 - 1, _ground); j <= y0 + 1; j++) {
       for (var k = z0 - 1; k <= z0 + 1; k++) {
         final dx = i + 0.15 + 0.7 * _hash(i, j, k, 51) - x;
         final dy = j + 0.15 + 0.7 * _hash(i, j, k, 52) - y;
