@@ -10,13 +10,17 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
+import '../rock.dart';
 import '../rock_body.dart';
 import 'moves.dart';
 import 'paint.dart';
 import 'rig.dart';
 import 'spec.dart';
+
+part 'stone_parts.dart';
 
 /// Its picture's page, in texels (its own in one corner).
 const _texels = 256.0;
@@ -24,12 +28,43 @@ const _texels = 256.0;
 /// One chunk of it: its stones (the first is the chunk, the rest grow on it:
 /// teeth), where its joint is, and whether it is the heart.
 class SlimeStone {
-  SlimeStone(this.joint, this.stone, this.at, {this.heart = false});
+  SlimeStone(
+    this.joint,
+    this.stone,
+    this.at, {
+    this.heart = false,
+    this.limb,
+    this.path = const [],
+    this.loose = false,
+  });
   final String joint;
   Stone stone;
   final Vector3 at;
   final bool heart;
-  final grown = <Stone>[];
+
+  /// What stands on it: teeth, horns, splinters. [snowy]: those that are
+  /// white.
+  final grown = <Stone>[], snowy = <Stone>[];
+
+  /// The room what is set in it takes (crystals, cubes), as stones.
+  final studs = <Stone>[];
+
+  /// The room of each eye that is set in it, as a stone: the rest keep off
+  /// that too.
+  final sight = <Stone>[];
+
+  /// Which tendril it is of, which joint of that it goes with, and which
+  /// chunk that grows from.
+  final (int, int, int)? limb;
+
+  /// The joints of that tendril, where its stones turn.
+  final List<Vector3> path;
+
+  /// Whether it only lies round the foot.
+  final bool loose;
+
+  /// All of it that stands in the way of the rest.
+  List<Stone> get solid => [stone, ...grown, ...studs];
 }
 
 /// See [StoneHeap.mouth].
@@ -43,10 +78,19 @@ typedef StoneMouth = ({
 
 /// The stones of a slime.
 class StoneHeap {
-  StoneHeap(this.spec, {this.plain = 0}) {
+  StoneHeap(this.spec, {this.plain = 0, this.wanted = const []}) {
     _cut();
   }
   final SlimeSpec spec;
+  late final SlimeRig _rig = SlimeRig(spec);
+
+  /// The crystals, geodes and cubes it is to have, where they would be on its
+  /// skin; and where those set in its stones are.
+  final List<RockSeat> wanted;
+  final seats = <RockSeat>[];
+
+  /// What there was no room for on it (the slot), and why.
+  final missing = <String, String>{};
 
   /// How much plainer each is cut.
   final int plain;
@@ -219,6 +263,15 @@ class StoneHeap {
     }
     if (mo != null && (s.maw || s.mouth == 'fanged')) _teeth(mo);
     _seatEyes();
+    if (spec.eyeKind == 'stalks') _stalks();
+    _grow(wanted);
+    for (final (i, at, n, r, _) in eyes) {
+      final room = eyeRoom(at, n, r);
+      final ball = cutStone(at + n * (0.4 * r), 8 * r, [
+        ...hullOf(room, Rubble(7).ways(20, 0)),
+      ]);
+      if (ball != null) chunks[i].sight.add(ball);
+    }
   }
 
   /// What the break of its mouth cuts off a stone that sits at [p].
@@ -277,7 +330,7 @@ class StoneHeap {
   /// Whether [s], to grow on [own], is clear of every other stone.
   bool _clear(Stone s, SlimeStone own) => chunks.every((o) {
     if (identical(o, own)) return true;
-    for (final q in [o.stone, ...o.grown]) {
+    for (final q in o.solid) {
       for (final (f, _) in s.faces) {
         for (var k = 0; k < f.length; k++) {
           for (final t in const [0.0, 0.25, 0.5, 0.75]) {
@@ -339,13 +392,30 @@ class StoneHeap {
             if (eyes.any((o) => (o.$2 - at).length < (o.$4 + r) * 1.3)) {
               continue;
             }
-            final cost = (at - e.at).length + 3.0 * (e.radius - r);
+            // (Not where the next stone leans in over it.)
+            final room = eyeRoom(at, cut.n, r, spare: 1.2);
+            if (chunks.any(
+              (o) =>
+                  !identical(o, c) &&
+                  room.any((p) => o.stone.out(p) < 0.02 * r),
+            )) {
+              continue;
+            }
+            // (A pair of them level.)
+            final level = s.eyes.length == 2 && eyes.length == 1
+                ? (at.y - eyes.first.$2.y).abs()
+                : 0.0;
+            final cost =
+                (at - e.at).length + 3.0 * (e.radius - r) + 1.5 * level;
             if (best == null || cost < best.$1) best = (cost, i, at, cut.n, r);
             break;
           }
         }
       }
-      if (best == null) continue;
+      if (best == null) {
+        missing['eyes'] = StoneParts._noRoom;
+        continue;
+      }
       final (_, i, at, n, r) = best;
       eyes.add((i, at, n, r, e.second));
       if (s.eyeKind == 'many') continue;
@@ -357,26 +427,31 @@ class StoneHeap {
           ? 0.0
           : at.x.sign * (s.eyeKind == 'angry' ? 0.45 : 0.22);
       final x = (up.cross(n) + up * lean).normalized(), y = n.cross(x);
+      // (Over the ball, never in it: broken off along it, leaning out.)
+      final over = (up * 0.88 + n * 0.47).normalized();
       // (As big as goes in, or further out.)
       for (var k = 1.0, done = false; !done && k > 0.5; k *= 0.85) {
         for (final (out, low) in const [
-          (0.15, 1.02),
-          (0.4, 0.95),
-          (0.6, 0.85),
-          (0.75, 0.72),
+          (0.3, 1.32),
+          (0.5, 1.22),
+          (0.7, 1.12),
+          (0.85, 1.05),
         ]) {
-          final ledge = _rub.chunk(
+          final lump = _rub.chunk(
             at + up * (r * low) + n * (r * out),
             x * (r * 1.3 * k),
             y * (r * 0.42 * k),
             n * (r * math.max(0.55, 0.8 - 0.2 * out)),
             cuts: 9,
-            // (Broken off along the cracks round its own stone.)
-            more: [
-              for (final c in chunks[i].stone.cuts)
-                if (c.inner) Cut(c.n, c.d - 0.3 * crack),
-            ],
           );
+          // (Broken off along the cracks round its own stone.)
+          final ledge = cutStone(_middle(lump), r * 6, [
+            for (final (_, c) in lump.faces) c,
+            Cut(-over, -over.dot(at) - r * 1.08),
+            for (final c in chunks[i].stone.cuts)
+              if (c.inner) Cut(c.n, c.d - 0.3 * crack),
+          ]);
+          if (ledge == null) continue;
           if (_clear(ledge, chunks[i])) {
             chunks[i].grown.add(ledge);
             done = true;
@@ -581,6 +656,10 @@ class StoneHeap {
   (Vector3, Quaternion) _wish(int i, SlimePose p, double w) {
     final s = spec, h = s.height, rr = s.radius;
     final c = chunks[i].at, heart = chunks[i].heart;
+    if (chunks[i].limb != null) {
+      final (x, q) = _wish(_before(i), p, w);
+      return _limbAt(i, p, x, q);
+    }
     final v = (c.y / h).clamp(0.0, 1.0);
     final x = c.x / rr, z = c.z / rr;
     final rn = math.min(1.3, math.sqrt(x * x + z * z));
@@ -590,6 +669,12 @@ class StoneHeap {
     // (A flat one's slabs have less to lift.)
     final flat = (h / (0.9 * rr)).clamp(0.3, 1.0);
     final open = (up + 0.9 * p.swell + 0.4 * p.neck) * flat;
+
+    if (chunks[i].loose) {
+      // (It stays on the ground, pushed out as the foot spreads.)
+      final k = 1 + 0.12 * open + 0.45 * down;
+      return (Vector3(c.x * k, c.y, c.z * k), Quaternion.identity());
+    }
 
     // (Opened out: every row off the one under it, and out to the sides, the
     // higher the more. Pressed down: they slide out over each other.)
@@ -699,7 +784,12 @@ class StoneHeap {
     final cost = List.filled(n, double.infinity), on = List.filled(n, -1);
     final done = <int>{}, out = <(int, int, double)>[];
     for (var i = 0; i < n; i++) {
-      if (_grounded[i]) cost[i] = 0;
+      // (A tendril's stones bear nothing.)
+      if (chunks[i].limb != null) {
+        done.add(i);
+      } else if (_grounded[i]) {
+        cost[i] = 0;
+      }
     }
     while (done.length < n) {
       var i = -1;
@@ -713,6 +803,7 @@ class StoneHeap {
         int? other;
         for (final k in done) {
           if (k == i || k == on[i] || apart[i][k] > 3 * crack) continue;
+          if (chunks[k].limb != null) continue;
           if (mo != null && _over(chunks[i].at) != _over(chunks[k].at)) {
             continue;
           }
@@ -737,6 +828,10 @@ class StoneHeap {
         }
       }
     }
+    // (Each of those goes on the one before it, the first on its own stone.)
+    for (final (i, c) in chunks.indexed) {
+      if (c.limb != null) out.add((i, _before(i), 0.3 * crack));
+    }
     return out;
   }();
 
@@ -754,7 +849,8 @@ class StoneHeap {
       for (final a in bodies)
         for (final b in bodies)
           if (!identical(a, b))
-            for (final hull in b.hulls) _Touch(a, b, hull),
+            for (final p in a.parts)
+              for (final q in b.parts) _Touch(a, p, b, q),
     ];
     final rests = [
       // (Only where it opens out and stays open: all else keeps together.)
@@ -763,14 +859,31 @@ class StoneHeap {
           (
             bodies[i],
             slack,
-            _Touch(bodies[i], bodies[on], bodies[on].hulls.first),
-            _Touch(bodies[on], bodies[i], bodies[i].hulls.first),
+            _Touch(
+              bodies[i],
+              bodies[i].parts.first,
+              bodies[on],
+              bodies[on].parts.first,
+            ),
+            _Touch(
+              bodies[on],
+              bodies[on].parts.first,
+              bodies[i],
+              bodies[i].parts.first,
+            ),
           ),
     ];
+    for (final (i, on, _)
+        in rests.isEmpty ? const <(int, int, double)>[] : _rests) {
+      bodies[i].slow |=
+          chunks[i].limb != null ||
+          mouth != null && _over(chunks[i].at) != _over(chunks[on].at);
+    }
     SlimePose pose(double t) => _pose(rig, mv, t, length);
     // (What it weighs: the top comes after the foot.)
     (Vector3, Quaternion) wish(int i, double t) {
-      final lag = 0.05 * (chunks[i].at.y / s.height);
+      final of = chunks[i].limb?.$3 ?? i;
+      final lag = 0.05 * (chunks[of].at.y / s.height);
       var at = t - lag;
       if (mv.loop) {
         at = at % length;
@@ -781,9 +894,12 @@ class StoneHeap {
       final turns = math.max(1, (length / 1.6).round());
       final (to, q) = _wish(i, p, 2 * math.pi * turns * at / length);
       final yaw = Quaternion.axisAngle(Vector3(0, 1, 0), p.yaw);
+      if (chunks[i].loose) {
+        return (_by(yaw, to) + Vector3(p.offset.x, 0, p.offset.z), yaw * q);
+      }
       final lift = mv.lift?.call(s, at / length) ?? 0;
       // (Opened out, those it stands on stay down and bear the rest.)
-      if (mv.id == 'threat' && _grounded[i]) {
+      if (mv.id == 'threat' && _grounded[i] && chunks[i].limb == null) {
         final c = chunks[i];
         to.y -= math.max(
           0,
@@ -807,7 +923,16 @@ class StoneHeap {
       // (Knocked out, nothing holds them up any more.)
       final hold = ko ? 1 - _ramp(t, 0.1 * length, 0.2 * length) : 1.0;
       for (final (i, b) in bodies.indexed) {
-        final (x, q) = wish(i, t);
+        // (A tendril's go with the stone it grows from, wherever that is.)
+        final limb = chunks[i].limb;
+        final (x, q) = limb == null
+            ? wish(i, t)
+            : _limbAt(
+                i,
+                pose(mv.loop ? t % length : t),
+                bodies[_before(i)].x.clone(),
+                bodies[_before(i)].q.clone(),
+              );
         b.pull(x, q, hold, dt, ko && t > 0.1 * length);
       }
       _settle(bodies, touches, dt, rests: hold > 0.98 ? rests : const []);
@@ -867,10 +992,10 @@ class StoneHeap {
     final last = out.length - 1;
     // (Which stretches still want a look: what is moved moves its neighbours'.)
     var look = {for (var k = 0; k < last; k++) k};
-    for (var round = 0; round < 6 && look.isNotEmpty; round++) {
+    for (var round = 0; round < 14 && look.isNotEmpty; round++) {
       final next = <int>{};
       for (final k in look) {
-        for (final part in const [0.5, 0.0]) {
+        for (final part in round < 2 ? const [0.5, 0.0] : _shares) {
           // (The keys themselves too, once they have been moved.)
           if (part == 0 && round == 0) continue;
           for (final (i, b) in bodies.indexed) {
@@ -887,15 +1012,20 @@ class StoneHeap {
           final from = [for (final b in bodies) (b.x.clone(), b.q.clone())];
           final near = [
             for (final t in touches)
-              if ((t.a.x - t.b.x).length2 < t.reach * t.reach) t,
+              if (t.near) t,
           ];
           var any = false;
-          for (var n = 0; n < 16; n++) {
-            var deep = 0.0;
+          var deep = 0.0;
+          for (var n = 0; n < 16 || n < 64 && deep > 3 * enough; n++) {
+            deep = 0.0;
             for (final t in near) {
               deep = math.max(deep, t.part());
             }
-            if (deep < enough) break;
+            var low = false;
+            for (final b in bodies) {
+              low |= b.sunk(0.003 * spec.height);
+            }
+            if (deep < enough && !low) break;
             any = true;
             for (final b in bodies) {
               b.ground(0.002 * spec.u);
@@ -925,6 +1055,8 @@ class StoneHeap {
     }
   }
 
+  static const _shares = [0.5, 0.25, 0.75, 0.0];
+
   static Quaternion _part(Quaternion q, double share) {
     final w = _way(q);
     final a = w.length;
@@ -943,23 +1075,35 @@ class StoneHeap {
   }) {
     final near = [
       for (final t in touches)
-        if ((t.a.x - t.b.x).length2 < t.reach * t.reach) t,
+        if (t.near) t,
     ];
     // (Until they only touch.)
     final enough = 0.0025 * math.min(spec.height, 2 * spec.radius);
-    for (var k = 0; k < 24; k++) {
-      var deep = 0.0;
+    // (A few times as often for the odd knot that will not part.)
+    var deep = 0.0;
+    for (var k = 0; k < 24 || k < 72 && deep > 3 * enough; k++) {
+      deep = 0.0;
       // (Drawn in first, a little at a time, then only kept apart: what is
       // in the way is not shoved off.)
-      for (final (b, slack, above, under) in k < 6 ? rests : rests.take(0)) {
+      // (A tendril's, and what bears all that is over its mouth, take longer.)
+      for (final (b, slack, above, under) in rests) {
+        if (k >= (b.slow ? 14 : 6)) continue;
         final (gap, way) = above.apart();
         final (back, other) = under.apart();
-        final far = math.max(gap, back);
+        var far = math.max(gap, back);
+        var to = gap > back ? way : -other;
+        if (b.slow && far <= slack * 1.5) {
+          // (Corner to corner they may be further off than any face of them.)
+          final (d1, n1) = above.closest();
+          final (d2, n2) = under.closest();
+          if (math.min(d1, d2) > slack * 1.5) {
+            far = math.min(d1, d2);
+            to = d1 < d2 ? n1 : -n2;
+          }
+        }
         if (far <= slack * 1.1) continue;
         // (Carried over, not thrown: it gains no speed by it.)
-        final over =
-            (gap > back ? way : -other) *
-            math.max((slack - far) * 0.5, -0.006 * spec.height);
+        final over = to * math.max((slack - far) * 0.5, -0.006 * spec.height);
         b.x += over;
         b._x += over;
         b.moves++;
@@ -1003,6 +1147,7 @@ class StoneHeap {
                     (1 - (far / near).clamp(0.0, 1.0));
               },
               sun: 0.78,
+              wears: c.snowy.contains(q) ? SlimeTex.snow : null,
               worn: (p) =>
                   // (The same rock inside, a little less light on it.)
                   (c.heart ? 0.82 : 0.8 + 0.2 * p.y / h) *
@@ -1044,7 +1189,15 @@ class StoneHeap {
     final p = rig.bind[j]!;
     var best = 0, far = double.infinity;
     for (final (i, c) in chunks.indexed) {
-      if (c.heart) continue;
+      if (RegExp(r'^tendril(\d)([abc])$').firstMatch(j) case final m?) {
+        // (A tendril's goes with its own stone.)
+        if (c.limb case (final n, final k, _)
+            when n == int.parse(m[1]!) - 1 && k <= 'abc'.indexOf(m[2]!)) {
+          best = i;
+          far = double.negativeInfinity;
+        }
+      }
+      if (c.heart || c.limb != null || c.loose) continue;
       final d = c.stone.out(p);
       if (d < far) (best, far) = (i, d);
     }
@@ -1106,8 +1259,9 @@ class StoneHeap {
         if (up == null) continue;
         final own = turns[j] ?? Quaternion.identity();
         final limb = RegExp(r'^tendril\d[bc]$').hasMatch(j);
-        final eye = SlimeRig.eyeJoints.contains(j);
-        if (limb) {
+        final eye = SlimeRig.eyeJoints.contains(j) && s.eyeKind != 'stalks';
+        final held = chunks[_carrier(rig, j)].limb != null;
+        if (limb && !held) {
           final (ux, uq) = world[up]!;
           final x = ux + _by(uq, rig.bind[j]! - rig.bind[up]!);
           to(j, up, x, uq * own);
@@ -1119,7 +1273,7 @@ class StoneHeap {
           j,
           up,
           x + _by(q, rig.bind[j]! - chunks[c].at),
-          eye || j.startsWith('tendril') ? q * own : q.clone(),
+          !held && (eye || j.startsWith('tendril')) ? q * own : q.clone(),
         );
       }
     }
@@ -1164,52 +1318,65 @@ Vector3 _way(Quaternion q0) {
 class _Body {
   /// [fine]: how close together the places it may touch at are.
   _Body(SlimeStone c, double fine) : heart = c.heart {
-    final corners = <Vector3>[], ends = <Vector3>[];
-    for (final (f, _) in [
-      for (final q in [c.stone, ...c.grown]) ...q.faces,
-    ]) {
-      for (var k = 0; k < f.length; k++) {
-        final a = f[k] - c.at, b = f[(k + 1) % f.length] - c.at;
-        if (!ends.any((q) => (q - a).length2 < 1e-12)) ends.add(a);
-        final n = ((b - a).length / fine).ceil().clamp(1, 8);
-        for (var j = 0; j < n; j++) {
-          final p = a + (b - a) * (j / n);
-          if (!corners.any((q) => (q - p).length2 < 1e-12)) corners.add(p);
-        }
-      }
-    }
     Float64List flat(List<Vector3> of) => Float64List.fromList([
       for (final p in of) ...[p.x, p.y, p.z],
     ]);
-    pts = flat(corners);
-    tips = flat(ends);
-    reach = ends.fold(0, (d, p) => math.max(d, p.length));
-    hulls = [
-      for (final q in [c.stone, ...c.grown])
-        Float64List.fromList([
-          for (final (_, k) in q.faces) ...[
-            k.n.x,
-            k.n.y,
-            k.n.z,
-            k.d - k.n.dot(c.at),
-          ],
-        ]),
-    ];
+    var all = <Vector3>[];
+    for (final q in [...c.solid, ...c.sight]) {
+      final corners = <Vector3>[], ends = <Vector3>[];
+      for (final (f, _) in q.faces) {
+        for (var k = 0; k < f.length; k++) {
+          final a = f[k] - c.at, b = f[(k + 1) % f.length] - c.at;
+          if (!ends.any((q) => (q - a).length2 < 1e-12)) ends.add(a);
+          final n = ((b - a).length / fine).ceil().clamp(1, 8);
+          for (var j = 0; j < n; j++) {
+            final p = a + (b - a) * (j / n);
+            if (!corners.any((q) => (q - p).length2 < 1e-12)) corners.add(p);
+          }
+        }
+      }
+      parts.add(
+        _Part(
+          flat(ends),
+          flat(corners),
+          Float64List.fromList([
+            for (final (_, k) in q.faces) ...[
+              k.n.x,
+              k.n.y,
+              k.n.z,
+              k.d - k.n.dot(c.at),
+            ],
+          ]),
+        ),
+      );
+      // (What stands on it weighs next to nothing.)
+      if (parts.length == 1) all = corners;
+    }
+    tips = Float64List.fromList([for (final p in parts) ...p.tips]);
+    for (var i = 0; i < tips.length; i += 3) {
+      reach = math.max(
+        reach,
+        Vector3(tips[i], tips[i + 1], tips[i + 2]).length,
+      );
+    }
     // (As heavy as it is big, near enough a ball to turn.)
     var mean = 0.0;
-    for (final p in corners) {
-      mean += p.length / corners.length;
+    for (final p in all) {
+      mean += p.length / all.length;
     }
     light = 1 / math.pow(mean, 3).toDouble();
     spins = light / (0.4 * mean * mean);
   }
   final bool heart;
 
-  /// Where it may touch another, and its corners alone.
-  late final Float64List pts, tips;
+  /// Whether it is long in coming to rest on what bears it.
+  var slow = false;
 
-  /// The faces of each stone of it.
-  late final List<Float64List> hulls;
+  /// All its corners.
+  late final Float64List tips;
+
+  /// The chunk, and each stone that stands on it.
+  final parts = <_Part>[];
   double reach = 0;
 
   /// One over its weight, and over how hard it is to turn.
@@ -1279,6 +1446,17 @@ class _Body {
     moves++;
   }
 
+  /// Whether any corner of it is more than [by] in the ground.
+  bool sunk(double by) {
+    if (x.y - reach > -by) return false;
+    turned();
+    for (var i = 0; i < tips.length; i += 3) {
+      final y = r[3] * tips[i] + r[4] * tips[i + 1] + r[5] * tips[i + 2];
+      if (x.y + y < -by) return true;
+    }
+    return false;
+  }
+
   /// Kept on the ground at [floor], and from sliding on it.
   void ground(double floor) {
     if (x.y - reach > floor) return;
@@ -1312,16 +1490,60 @@ class _Body {
   }
 }
 
-/// Where stone [a] may come into one stone ([faces]) of [b].
+/// One stone of a [_Body]: its corners, the places it may touch at, its faces
+/// (four numbers each), its middle and how far it reaches from that.
+class _Part {
+  _Part(this.tips, this.pts, this.faces) {
+    final n = tips.length ~/ 3;
+    for (var i = 0; i < tips.length; i += 3) {
+      middle.add(Vector3(tips[i], tips[i + 1], tips[i + 2]) / n.toDouble());
+    }
+    for (var i = 0; i < tips.length; i += 3) {
+      reach = math.max(
+        reach,
+        (Vector3(tips[i], tips[i + 1], tips[i + 2]) - middle).length,
+      );
+    }
+  }
+  final Float64List tips, pts, faces;
+  final middle = Vector3.zero();
+  double reach = 0;
+
+  /// Its middle in the world, and how often its body had been moved then.
+  double x = 0, y = 0, z = 0;
+  int _at = -1;
+  void place(_Body b) {
+    if (_at == b.moves) return;
+    _at = b.moves;
+    b.turned();
+    final r = b.r, m = middle;
+    x = b.x.x + r[0] * m.x + r[1] * m.y + r[2] * m.z;
+    y = b.x.y + r[3] * m.x + r[4] * m.y + r[5] * m.z;
+    z = b.x.z + r[6] * m.x + r[7] * m.y + r[8] * m.z;
+  }
+}
+
+/// Where a stone ([own]) of [a] may come into one ([other]) of [b].
 class _Touch {
-  _Touch(this.a, this.b, this.faces) : reach = a.reach + b.reach;
+  _Touch(this.a, this.own, this.b, this.other)
+    : faces = other.faces,
+      reach = (own.reach + other.reach) * 1.02;
   final _Body a, b;
+  final _Part own, other;
   final Float64List faces;
   final double reach;
 
+  /// Whether they are close enough to touch at all.
+  bool get near {
+    own.place(a);
+    other.place(b);
+    final x = own.x - other.x, y = own.y - other.y, z = own.z - other.z;
+    return x * x + y * y + z * z < reach * reach;
+  }
+
   /// The face of it that last had all of [a] in front of it, and how often
   /// both had been moved then.
-  int _between = 0, _am = -1, _bm = -1;
+  int _between = 0, _last = 0, _am = -1, _bm = -1;
 
   /// [a]'s turn as [b] sees it, row by row, and its middle.
   final _m = Float64List(9), _t = Float64List(3);
@@ -1348,7 +1570,23 @@ class _Touch {
     final y = _m[1] * nx + _m[4] * ny + _m[7] * nz;
     final z = _m[2] * nx + _m[5] * ny + _m[8] * nz;
     final d = faces[q + 3] - _t[0] * nx - _t[1] * ny - _t[2] * nz;
-    final c = a.tips;
+    final c = own.tips;
+    for (var i = 0; i < c.length; i += 3) {
+      if (c[i] * x + c[i + 1] * y + c[i + 2] * z < d) return false;
+    }
+    return true;
+  }
+
+  int _behindAt = 0;
+
+  /// Whether all of [other] is in front of [own]'s face at [q].
+  bool _behind(int q) {
+    final f = own.faces, c = other.tips;
+    final nx = f[q], ny = f[q + 1], nz = f[q + 2];
+    final x = _m[0] * nx + _m[1] * ny + _m[2] * nz;
+    final y = _m[3] * nx + _m[4] * ny + _m[5] * nz;
+    final z = _m[6] * nx + _m[7] * ny + _m[8] * nz;
+    final d = f[q + 3] + _t[0] * x + _t[1] * y + _t[2] * z;
     for (var i = 0; i < c.length; i += 3) {
       if (c[i] * x + c[i + 1] * y + c[i + 2] * z < d) return false;
     }
@@ -1359,7 +1597,7 @@ class _Touch {
   /// furthest from, and the way that faces (less than nothing: of none).
   (double, Vector3) apart() {
     _look();
-    final c = a.tips;
+    final c = own.tips;
     var far = double.negativeInfinity, by = 0;
     for (var q = 0; q < faces.length; q += 4) {
       final nx = faces[q], ny = faces[q + 1], nz = faces[q + 2];
@@ -1384,6 +1622,38 @@ class _Touch {
     );
   }
 
+  /// How near any place of [own] comes to the faces of [other], and the way
+  /// the one it is before faces.
+  (double, Vector3) closest() {
+    _look();
+    final pts = own.pts;
+    var least = double.infinity;
+    var at = 0;
+    for (var i = 0; i < pts.length; i += 3) {
+      final px = pts[i], py = pts[i + 1], pz = pts[i + 2];
+      final x = _m[0] * px + _m[1] * py + _m[2] * pz + _t[0];
+      final y = _m[3] * px + _m[4] * py + _m[5] * pz + _t[1];
+      final z = _m[6] * px + _m[7] * py + _m[8] * pz + _t[2];
+      var far = double.negativeInfinity;
+      var by = 0;
+      for (var q = 0; q < faces.length && far < least; q += 4) {
+        final d =
+            faces[q] * x + faces[q + 1] * y + faces[q + 2] * z - faces[q + 3];
+        if (d > far) (far, by) = (d, q);
+      }
+      if (far < least) (least, at) = (far, by);
+    }
+    final o = b.r, nx = faces[at], ny = faces[at + 1], nz = faces[at + 2];
+    return (
+      least,
+      Vector3(
+        o[0] * nx + o[1] * ny + o[2] * nz,
+        o[3] * nx + o[4] * ny + o[5] * nz,
+        o[6] * nx + o[7] * ny + o[8] * nz,
+      ),
+    );
+  }
+
   /// What of [a] is in it pushed out, and [b] off [a]: how deep the deepest
   /// was.
   double part() {
@@ -1396,14 +1666,34 @@ class _Touch {
         parted = true;
       }
     }
+    // (Or a face of its own may have all of the other in front of it.)
+    parted = parted || _behind(_behindAt);
+    for (var q = 0; !parted && q < own.faces.length; q += 4) {
+      if (_behind(q)) {
+        _behindAt = q;
+        parted = true;
+      }
+    }
     var deep = 0.0;
     if (!parted) {
-      final pts = a.pts;
+      final pts = own.pts, mid = other.middle;
+      final round = other.reach * other.reach;
       for (var i = 0; i < pts.length; i += 3) {
         final px = pts[i], py = pts[i + 1], pz = pts[i + 2];
         final x = _m[0] * px + _m[1] * py + _m[2] * pz + _t[0];
         final y = _m[3] * px + _m[4] * py + _m[5] * pz + _t[1];
         final z = _m[6] * px + _m[7] * py + _m[8] * pz + _t[2];
+        // (Most are well out of it: seen soonest from its middle, or from the
+        // face that the last one was outside.)
+        final mx = x - mid.x, my = y - mid.y, mz = z - mid.z;
+        if (mx * mx + my * my + mz * mz >= round) continue;
+        if (faces[_last] * x +
+                faces[_last + 1] * y +
+                faces[_last + 2] * z -
+                faces[_last + 3] >=
+            0) {
+          continue;
+        }
         var worst = double.negativeInfinity;
         var by = 0;
         for (var q = 0; q < faces.length; q += 4) {
@@ -1412,7 +1702,10 @@ class _Touch {
           if (d > worst) {
             worst = d;
             by = q;
-            if (d >= 0) break;
+            if (d >= 0) {
+              _last = q;
+              break;
+            }
           }
         }
         if (worst >= 0) continue;

@@ -18,7 +18,7 @@ import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
 import '../rock.dart';
-import '../rock_body.dart' show paintStoneBody;
+import '../rock_body.dart' show openedGeodes, paintStoneBody;
 import 'eye.dart';
 import 'maw.dart';
 import 'moves.dart';
@@ -426,36 +426,84 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
   return _model(s, rig, look, pieces, seats, lights, rocks);
 }
 
+/// The stones of [s], cut as plain as its triangles need: what its model is
+/// laid from and moved by.
+StoneHeap stoneHeap(SlimeSpec s, SlimeRig rig) {
+  final wanted = _rockSeats(s);
+  final shine = _elementSeats(s, rig);
+  // (What a living light has of triangles.)
+  final lit = shine.isEmpty
+      ? 0
+      : elementFlames(
+          s.design,
+          shine,
+        ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+  late StoneHeap heap;
+  for (var plain = 0; plain < 8; plain++) {
+    heap = StoneHeap(s, plain: plain, wanted: wanted);
+    final used = heap.pieces(rig).fold(lit, (n, p) => n + p.mesh.triangleCount);
+    // (What is set in it has its own room, as plain as that must be.)
+    if (used <= slimeBudget - (wanted.isEmpty ? 0 : 700)) break;
+  }
+  return heap;
+}
+
 /// One made out of stones.
 MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
   final u = s.u, fu = s.faceU;
-  late StoneHeap heap;
-  var pieces = <MonsterPiece>[];
-  for (var plain = 0; plain < 8; plain++) {
-    heap = StoneHeap(s, plain: plain);
-    pieces = heap.pieces(rig);
-    if (pieces.fold(0, (n, p) => n + p.mesh.triangleCount) <= slimeBudget) {
-      break;
-    }
+  final heap = stoneHeap(s, rig);
+  final pieces = heap.pieces(rig);
+  final seats = heap.onStone(_elementSeats(s, rig));
+  final lights = seats.isEmpty ? null : elementFlames(s.design, seats);
+  final lit = lights?.pieces.fold(0, (n, p) => n + p.mesh.triangleCount) ?? 0;
+  final geodes = openedGeodes([
+    for (final c in heap.chunks) (c.joint, c.stone),
+  ]);
+  var stones = const <RockSeat>[];
+  if (heap.wanted.isNotEmpty) {
+    final used = pieces.fold(lit, (n, p) => n + p.mesh.triangleCount);
+    final made = rockPieces(
+      [...geodes, ...heap.seats],
+      (j) => heap.chunks.firstWhere((c) => c.joint == j).at,
+      slimeBudget - used,
+    );
+    // (Their pictures stand in the quarter of its page that is free.)
+    moveUvs(made.pieces, 0, 0.5);
+    pieces.addAll(made.pieces);
+    stones = made.seats;
   }
   final scale = look.textureScale;
   final size = (slimePageTexels * scale).round();
+  final joints = heap.joints(rig);
+  var clips = [for (final mv in slimeMoves) heap.bake(rig, mv)];
+  if (lights != null) {
+    joints.addAll(lights.joints);
+    pieces.addAll(lights.pieces);
+    clips = burnClips(clips, joints, seats);
+  }
+  final page = paintSlimePage(s, scale);
+  final leftOut = heap.leftOut;
   final model = MonsterModel(
     design: s.design,
     look: look,
-    joints: heap.joints(rig),
+    joints: joints,
     pieces: pieces,
     page: paintStoneBody(
-      paintSlimePage(s, scale),
+      page,
       size,
       scale,
       s.colors['jelly']!,
+      rock: stones.isEmpty
+          ? null
+          : widenForRock(s.design, page, size, scale, own: s.colors['jelly']!),
     ),
     pageSize: size * 2,
+    glowPage: seats.isEmpty ? null : paintElementPage(s.design, scale),
+    glowPageSize: seats.isEmpty ? 0 : elementPageTexels * scale,
     effects: elementEffects(s.design, [
       ('core', 2.2 * math.max(s.radius, s.height)),
     ]),
-    clips: [for (final mv in slimeMoves) heap.bake(rig, mv)],
+    clips: clips,
     attach: [
       MonsterAttach('mouth', 'jaw', s.mouthNormal * (0.05 * fu)),
       MonsterAttach('core', 'inside', Vector3.zero()),
@@ -488,7 +536,9 @@ MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
     'bodyHeight': s.height,
     'width': hi.x - lo.x,
     'sizeClass': slimeSizeClass(s.height),
-    'element': elementFacts(s.design, const []),
+    'element': elementFacts(s.design, seats, rocks: stones),
+    // (What bare rock cannot have, or has no room for: why.)
+    if (leftOut.isNotEmpty) 'leftOut': leftOut,
   });
   return model;
 }

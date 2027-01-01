@@ -151,7 +151,7 @@ class _Swept {
 
   /// Whether any of them is before an eye as it stands idle ([eyeLane]).
   bool hides(Vector3 at, Vector3 n, double r) {
-    final lane = eyeLane(at, n, r);
+    final lane = eyeLane(at, n, r, ahead: rig.spec.eyesAhead);
     return _of.entries.any((e) {
       final back = _carriedIn(rig)[e.key]!.first;
       return lane.any((p) {
@@ -227,198 +227,6 @@ Map<String, Matrix4> _standing(ScorpionCrabRig rig) {
   };
 }
 
-/// Where a monster is looked at from: a little over it, from the front to
-/// both sides, and from behind.
-final _seenFrom = [
-  for (final (turn, up) in const [
-    (0.75, 0.35),
-    (-0.75, 0.35),
-    (math.pi, 0.35),
-    (math.pi - 0.55, 0.55),
-    (math.pi + 0.55, 0.55),
-  ])
-    Vector3(
-      math.sin(turn) * math.cos(up),
-      math.sin(up),
-      math.cos(turn) * math.cos(up),
-    ),
-];
-
-/// Which of [all]'s stones are geodes, and what is left of each: those with
-/// a side open to view, broken open about [r] wide on that side, until three
-/// show from everywhere it is looked at from ([_seenFrom]).
-List<(int, Stone)> _opening(
-  List<(String, Stone)> all,
-  Map<String, Matrix4> world,
-  double r,
-  double Function(String joint, Stone whole, Vector3 n) keep,
-) {
-  const most = 8, enough = 3;
-  final stand = [for (final (j, q) in all) q.moved(world[j]!)];
-  final balls = [
-    for (final q in stand)
-      () {
-        final c = q.corners.toList();
-        final m = c.reduce((a, b) => a + b) / c.length.toDouble();
-        return (m, c.fold(0.0, (d, p) => math.max(d, (p - m).length)));
-      }(),
-  ];
-
-  /// How much of a break [f] facing [n] in stone [i] shows along [way].
-  double shows(int i, List<Vector3> f, Vector3 n, Vector3 way) {
-    final facing = n.dot(way);
-    if (facing < 0.35) return 0;
-    final mid = f.reduce((a, b) => a + b) / f.length.toDouble();
-    final at = [
-      mid,
-      for (var k = 0; k < f.length; k++) ...[
-        mid + (f[k] - mid) * 0.75,
-        mid + ((f[k] + f[(k + 1) % f.length]) / 2 - mid) * 0.5,
-      ],
-    ];
-    var open = 0;
-    for (final p in at) {
-      final from = p + n * (0.02 * r);
-      var free = true;
-      for (final (k, (m, reach)) in balls.indexed) {
-        if (k == i) continue;
-        final to = m - from, along = to.dot(way);
-        if (along < -reach) continue;
-        if ((to - way * along).length2 > reach * reach) continue;
-        if (stand[k].holds(from) || (stand[k].leaves(from, way) ?? -1) > 0) {
-          free = false;
-          break;
-        }
-      }
-      if (free) open++;
-    }
-    return open / at.length * facing;
-  }
-
-  // (Every big side of a stone that nothing is right in front of.)
-  final tries = <(int, Stone, List<double>, double)>[];
-  for (final (i, (joint, whole)) in all.indexed) {
-    // (The ends that stones turn in stay whole.)
-    if (joint.startsWith('foot') || joint == 'tailTip') continue;
-    final turn = world[joint]!.getRotation();
-    final back = turn.transposed();
-    for (final (f, c) in whole.faces) {
-      if (c.inner) continue;
-      final mid = world[joint]!.transformed3(
-        f.reduce((a, b) => a + b) / f.length.toDouble(),
-      );
-      final flat = turn.transformed(c.n);
-      if (_seenFrom.every((w) => shows(i, [mid], flat, w) == 0)) {
-        continue;
-      }
-      // (Square to that side, or tipped to where it is looked at from.)
-      for (final to in [null, ..._seenFrom]) {
-        final n = to == null ? flat : (flat + to * 0.7).normalized();
-        if (to != null && flat.dot(to) < 0.3) continue;
-        final own = back.transformed(n);
-        // (As big as there is room for.)
-        Stone? made;
-        var size = r;
-        for (final k in const [1.0, 0.75, 0.55, 0.42]) {
-          made = brokenOpen(
-            whole,
-            own,
-            size = r * k,
-            keep: keep(joint, whole, own),
-          );
-          if (made != null && roomIn(openFace(made)!.$1, own) >= 0.8 * r * k) {
-            break;
-          }
-          made = null;
-        }
-        if (made == null) {
-          continue;
-        }
-        final (rim, _) = openFace(made)!;
-        final wide = roomIn(rim, own);
-        final there = [for (final p in rim) world[joint]!.transformed3(p)];
-        final seen = [for (final w in _seenFrom) shows(i, there, n, w)];
-        if (seen.every((v) => v < 0.3)) {
-          continue;
-        }
-        // (Hollow no further than to what is behind it there.)
-        final m = there.reduce((a, b) => a + b) / there.length.toDouble();
-        var deep = wide;
-        final far = 2 * wide;
-        final floor = [
-          m,
-          for (final f in const [0.4, 0.75])
-            for (final p in there) m + (p - m) * f,
-        ];
-        for (final (k, (c, reach)) in balls.indexed) {
-          if (k == i || (c - m).length > reach + far) continue;
-          for (final p in floor) {
-            final up = stand[k].leaves(p - n * far, n);
-            if (up == null || up < 0) continue;
-            // (What is only over it is not in it.)
-            if (up < far) {
-              deep = math.min(deep, far - up);
-            } else if (stand[k].holds(p)) {
-              deep = 0;
-            }
-          }
-          for (final p in stand[k].corners) {
-            final q = p - m, out = n.dot(q);
-            if (out > -wide &&
-                out < 0.15 * wide &&
-                (q - n * out).length < 0.75 * wide) {
-              deep = math.min(deep, -out);
-            }
-          }
-        }
-        if (deep < 0.22 * wide) {
-          continue;
-        }
-        if (deep < wide) {
-          made = brokenOpen(
-            whole,
-            own,
-            size,
-            keep: keep(joint, whole, own),
-            deep: deep,
-          )!;
-        }
-        tries.add((i, made, seen, math.min(wide, r * 1.1) / r));
-      }
-    }
-  }
-
-  // (The one that adds the most where fewest show yet, then the next.)
-  final out = <(int, Stone)>[], had = List.filled(_seenFrom.length, 0);
-  while (out.length < most && had.any((n) => n < enough)) {
-    (int, Stone, List<double>, double)? best;
-    var worth = 0.0;
-    for (final t in tries) {
-      if (out.any((o) => o.$1 == t.$1)) continue;
-      var v = 0.0;
-      for (final (k, s) in t.$3.indexed) {
-        if (had[k] >= enough || s < 0.3) continue;
-        // (Its front is what a player sees most.)
-        v += s * s * (enough - had[k]) * (k < 2 ? 2.2 : 1);
-      }
-      v *= t.$4 * t.$4;
-      // (Not all in one place.)
-      for (final o in out) {
-        final d = (balls[o.$1].$1 - balls[t.$1].$1).length;
-        if (d < 2.5 * r) v *= 0.35 + 0.65 * d / (2.5 * r);
-      }
-      if (v > worth) (best, worth) = (t, v);
-    }
-    if (best == null) break;
-    out.add((best.$1, best.$2));
-    for (final (k, s) in best.$3.indexed) {
-      // (A small one, or one on the slant, is not enough.)
-      if (s >= 0.4 && best.$4 >= 0.45) had[k]++;
-    }
-  }
-  return out;
-}
-
 /// Where slabs lie on a shell (along it, round it, how big), each over the
 /// one behind it.
 const _slabs = [
@@ -429,37 +237,6 @@ const _slabs = [
   (-0.05, -0.85, 0.058),
   (0.5, 0.0, 0.06),
 ];
-
-/// [seat] on the faces of [stones] instead of the smooth skin it was
-/// measured on, a little down in them.
-RockSeat seatOnStone(RockSeat seat, List<Stone> stones) {
-  final at = seat.on(0, 0, 0), r = seat.size;
-  final n = (seat.on(0, 0, r * 0.2) - at).normalized();
-  double? high(Vector3 p) {
-    double? out;
-    for (final q in stones) {
-      if (q.leaves(p, n) case final t?) out = math.max(out ?? t, t);
-    }
-    return out;
-  }
-
-  final mid = (high(at) ?? 0).clamp(-r * 1.5, r * 1.5).toDouble();
-  return RockSeat(
-    seat.kind,
-    seat.joint,
-    r,
-    (x, y, lift) {
-      // (Over a crack it stands as it would beside it.)
-      final p = seat.on(x, y, 0);
-      final h = (high(p) ?? mid).clamp(mid - r * 0.22, mid + r * 0.22);
-      return p + n * (h - r * 0.04 + lift);
-    },
-    seed: seat.seed,
-    long: seat.long,
-    small: seat.small,
-    flat: seat.flat,
-  );
-}
 
 /// Stone [i] of the stair [c] winds up in, [body] over: a block as wide as
 /// its step, from the middle out to a belly and a broken shoulder, the turn
@@ -1550,11 +1327,94 @@ StonesOf _stones(
   }
   for (final (on, at, n, r) in eyes) {
     for (final (i, (j, q)) in all.indexed) {
-      if (j == on) all[i] = (j, clearOfEye(q, at, n, r));
+      if (j == on) all[i] = (j, clearOfEye(q, at, n, r, ahead: s.eyesAhead));
     }
   }
+  // (Nor does a corner of an arm held still come up over its big eyes, from
+  // its front corners: that looks like a bite out of the eye.)
+  final big = eyes.fold(0.0, (m, e) => math.max(m, e.$4)) * 0.7;
+  for (final (on, at, n, r) in eyes) {
+    if (on != 'body' || r < big) continue;
+    for (final side in const [1.0, -1.0]) {
+      if (at.x * side < -1e-6) continue;
+      final lane = [
+        for (final yaw in const [0.45, 0.6, 0.75, 0.9])
+          for (final pitch in const [0.2, 0.3])
+            for (final x in const [-0.9, 0.0, 0.9])
+              for (final y in const [-0.8, -0.2])
+                for (var far = 1.5; far < 14; far += 0.8)
+                  () {
+                    final to = Vector3(
+                      math.sin(yaw) * side * math.cos(pitch),
+                      math.sin(pitch),
+                      math.cos(yaw) * math.cos(pitch),
+                    );
+                    final over = Vector3(0, 1, 0).cross(to)..normalize();
+                    return at +
+                        n * (r * 0.45) +
+                        (to * far + over * x + to.cross(over) * y) * r;
+                  }(),
+      ];
+      final arm = side > 0 ? 'armL' : 'armR';
+      final back = _carriedIn(rig)[arm]?.first;
+      if (back == null) continue;
+      final seen = [for (final p in lane) back.transformed3(p)];
+      for (final (i, (j, q)) in all.indexed) {
+        if (j != arm) continue;
+        final less = clearOfPoints(q, seen, 0);
+        double size(Stone s) => StoneSkin(s).area.fold(0.0, (a, b) => a + b);
+        // (Not if it is the thick of the arm that is before it.)
+        if (size(less) > size(q) * 0.7) all[i] = (j, less);
+      }
+    }
+  }
+  // (None grows back into an eye by it.)
+  Stone plainer(String j, Stone q, double by) {
+    final made = unlined(q, by);
+    if (identical(made, q)) return q;
+    return eyes.any(
+          (e) =>
+              e.$1 == j &&
+              [
+                ...eyeRoom(e.$2, e.$3, e.$4, spare: 1),
+                ...eyeLane(e.$2, e.$3, e.$4, ahead: s.eyesAhead),
+              ].any((p) => made.out(p) < math.min(0, q.out(p))),
+        )
+        ? q
+        : made;
+  }
+
   for (final (i, (j, q)) in all.indexed) {
-    all[i] = (j, unlined(q, 0.004 * u));
+    all[i] = (j, plainer(j, q, 0.004 * u));
+  }
+  // (Nor does one of an arm ever come into an eye, in any move.)
+  for (final (own, at, n, r) in eyes) {
+    final room = [...eyeRoom(at, n, r), at + n * (r * 0.5)];
+    final mine = _carriedIn(rig)[own];
+    for (final j in {for (final (j, _) in all) j}) {
+      if (!RegExp('^(arm|fore|hand|finger)').hasMatch(j)) continue;
+      final back = _carriedIn(rig)[j]!;
+      final to = [
+        for (var k = 0; k < back.length; k++)
+          mine == null
+              ? back[k]
+              : back[k] * Matrix4.inverted(mine[k]) as Matrix4,
+      ];
+      for (final (i, (on, q)) in all.indexed) {
+        if (on != j) continue;
+        final skin = StoneSkin(q);
+        final mid =
+            skin.places.fold(Vector3.zero(), (a, b) => a + b) /
+            skin.places.length.toDouble();
+        final met = [
+          for (final m in to)
+            if ((m.transformed3(at) - mid).length < skin.reach * 2 + r * 2)
+              for (final p in room)
+                if (m.transformed3(p) case final v when q.out(v) < 0) v,
+        ];
+        if (met.isNotEmpty) all[i] = (j, clearOfPoints(q, met, r * 0.05));
+      }
+    }
   }
 
   // Its geodes: each is one of these stones, broken open where it shows.
@@ -1562,7 +1422,7 @@ StonesOf _stones(
     final gone = <int>{};
     final r = geodes.first.size;
     final world = _standing(rig);
-    for (final (i, made) in _opening(
+    for (final (i, made) in openToView(
       all,
       world,
       r,
@@ -1702,7 +1562,7 @@ StonesOf _stones(
         ],
       );
       for (final (k, q) in made.indexed) {
-        all[at[k]] = (joint, unlined(q, 0.0012 * u));
+        all[at[k]] = (joint, plainer(joint, q, 0.0012 * u));
       }
     }
 

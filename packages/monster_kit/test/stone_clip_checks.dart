@@ -89,12 +89,14 @@ class _Solid {
   }
 }
 
-/// Walks [design] through every one of its moves, [every] keys at a time.
+/// Walks [design] through every one of its moves, [every] keys at a time
+/// ([eyesOnly]: looks at nothing but what comes in its eyes).
 StoneReport walkStones(
   MonsterDesign design, {
   int every = 1,
   String? move,
   int most = 3190,
+  bool eyesOnly = false,
 }) {
   final m = buildMonsterModel(design, FacetLook.clean);
   final spec = ScorpionCrabSpec(design), rig = ScorpionCrabRig(spec);
@@ -162,7 +164,7 @@ StoneReport walkStones(
       );
     }
 
-    for (var a = 0; a < n; a++) {
+    for (var a = 0; a < n && !eyesOnly; a++) {
       final s = solids[a], pos = placed[a];
       final near = [
         for (var b = 0; b < n; b++)
@@ -230,7 +232,10 @@ StoneReport walkStones(
     // Every eye: does anything stand in it?
     for (final (i, (j, at, way, r)) in seen.indexed) {
       final room = eyeRoom(at, way, r, spare: 1);
-      for (final (k, p) in [...room, ...eyeLane(at, way, r)].indexed) {
+      for (final (k, p) in [
+        ...room,
+        ...eyeLane(at, way, r, ahead: spec.eyesAhead),
+      ].indexed) {
         final q = world[j]!.transformed3(p - rig.bind[j]!);
         for (var b = 0; b < n; b++) {
           // (An arm may come between it and who looks; its own body may not.)

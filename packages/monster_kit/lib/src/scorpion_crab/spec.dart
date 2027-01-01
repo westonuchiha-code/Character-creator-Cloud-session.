@@ -316,9 +316,10 @@ class StoneCoil {
   final Vector3 foot, axis;
   final double wide0, high;
 
-  /// How many stones, what each takes of a turn, and how much narrower each
+  /// How many stones, what each takes of a turn (no whole number of them to a
+  /// turn: a joint over a joint would look sawn), and how much narrower each
   /// turn is.
-  static const stones = 18, step = math.pi / 3, shrink = 0.64;
+  static const stones = 19, step = 2 * math.pi / 6.5, shrink = 0.64;
 
   late final Vector3 _front = (Vector3(0, 0, 1) - axis * axis.z).normalized();
   late final Vector3 _side = axis.cross(_front);
@@ -1115,6 +1116,9 @@ class ScorpionCrabSpec {
     feelers = fl;
     whipTips = tips;
   }
+
+  /// Whether its eyes glare straight ahead.
+  bool get eyesAhead => eyeKind == 'glare' || eyeKind == 'single';
 
   /// The leg [suffix] names ('L1' its left front leg).
   LegSpec leg(String suffix) => legs.firstWhere((l) => l.suffix == suffix);

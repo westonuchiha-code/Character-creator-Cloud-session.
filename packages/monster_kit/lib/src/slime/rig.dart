@@ -407,6 +407,31 @@ class SlimeRig {
     return (0, curl * (w > 0 ? w : 0.6 * w));
   }
 
+  /// How each joint of tendril [i] turns in [p].
+  List<Quaternion> tendrilTurns(SlimePose p, int i) {
+    final t = spec.tendrilList[i];
+    final o = t.out;
+    // (Its lift turns it about the way across it; its sway about up.)
+    final across = _y.cross(o).normalized();
+    final front = o.z > 0.2 ? 1.0 : 0.0;
+    final side = o.x >= 0 ? 1.0 : -1.0;
+    final out = <Quaternion>[];
+    for (var k = 0; k < 3; k++) {
+      final wave = p.tendrilWave * math.sin(p.tendrilPhase - k * 1.1 - i);
+      final lift = k == 0
+          ? -p.tendrilLift - p.tendrilReach * front * 0.6
+          : -p.tendrilCurl * 0.5 - wave;
+      final sway = k == 0
+          ? -p.tendrilSway * side - p.tendrilReach * front * side * 0.5
+          : 0.0;
+      final (turn, dip) = i == 0 && p.whip != 0
+          ? _whip(t, k, p.whip)
+          : (0.0, 0.0);
+      out.add(_axis(_y, sway + turn) * _axis(across, lift + dip));
+    }
+    return out;
+  }
+
   /// Every joint's turn against its parent, and every place a joint
   /// moved to (against its parent; the root's in the world), for [p]:
   /// what a scene's nodes (or a clip's keys) take.
@@ -424,25 +449,8 @@ class SlimeRig {
       out[e] = _axis(_y, p.lookYaw) * _axis(_x, -p.lookPitch);
     }
     for (var i = 0; i < 6; i++) {
-      final t = spec.tendrilList[i];
-      final o = t.out;
-      // (Its lift turns it about the way across it; its sway about up.)
-      final across = _y.cross(o).normalized();
-      final front = o.z > 0.2 ? 1.0 : 0.0;
-      final names = tendrilJoints(i);
-      final side = o.x >= 0 ? 1.0 : -1.0;
-      for (var k = 0; k < 3; k++) {
-        final wave = p.tendrilWave * math.sin(p.tendrilPhase - k * 1.1 - i);
-        final lift = k == 0
-            ? -p.tendrilLift - p.tendrilReach * front * 0.6
-            : -p.tendrilCurl * 0.5 - wave;
-        final sway = k == 0
-            ? -p.tendrilSway * side - p.tendrilReach * front * side * 0.5
-            : 0.0;
-        final (turn, dip) = i == 0 && p.whip != 0
-            ? _whip(t, k, p.whip)
-            : (0.0, 0.0);
-        out[names[k]] = _axis(_y, sway + turn) * _axis(across, lift + dip);
+      for (final (k, q) in tendrilTurns(p, i).indexed) {
+        out[tendrilJoints(i)[k]] = q;
       }
     }
     final places = <String, Vector3>{};

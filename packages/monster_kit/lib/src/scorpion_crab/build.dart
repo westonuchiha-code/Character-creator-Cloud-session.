@@ -17,7 +17,8 @@ import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
 import '../rock.dart';
-import '../rock_body.dart' show openedGeodes, paintStoneBody, Stone;
+import '../rock_body.dart'
+    show openedGeodes, paintStoneBody, seatOnStone, Stone;
 import '../spider/spec.dart' show Lofted;
 import 'moves.dart';
 import 'paint.dart';
@@ -1289,21 +1290,34 @@ MonsterModel _build(
     final grows = const {'crystals', 'barnacles', 'coral'}.contains(s.plates);
     final wanted = _rockSeats(s, rig, body);
     final studded = wanted.any((r) => r.kind != 'slab');
+    // (What its element's weed and lights take, and one growth a plate.)
+    final lit = seats.isEmpty
+        ? 0
+        : elementFlames(
+            s.design,
+            seats,
+            weed: ScTex.weed,
+            weedTexels: scorpionCrabPageTexels,
+          ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+    final least = grows ? 50 * (1 + (s.backPlates.length + 1) ~/ 2) : 0;
     final (stone, each) = stoneParts(
       s,
       rig,
       most:
           stoneMost ??
           kept.fold(
-            wanted.any((r) => r.kind == 'geode')
-                ? 3170
-                : studded
-                ? 2250
-                : more
-                ? 2600
-                : grows
-                ? 2900
-                : 3190,
+            math.min(
+              wanted.any((r) => r.kind == 'geode')
+                  ? (grows ? 2780 : 3170)
+                  : studded
+                  ? 2250
+                  : more
+                  ? 2600
+                  : grows
+                  ? 2900
+                  : 3190,
+              3190 - lit - least,
+            ),
             (n, p) => n - p.mesh.triangleCount,
           ),
       seen: cut,
@@ -1312,12 +1326,20 @@ MonsterModel _build(
           if (r.kind == 'geode') r,
       ],
     );
+    // (And what its geodes take at the least.)
+    final hollow = grows && wanted.any((r) => r.kind == 'geode')
+        ? rockPieces(
+            openedGeodes(each),
+            (j) => rig.bind[j]!,
+            0,
+          ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount)
+        : 0;
     // (What grows on them has the room they leave, and so has what is set
     // in them.)
-    var room = [
-      ...stone,
-      ...kept,
-    ].fold(studded ? 3040 : 3190, (n, p) => n - p.mesh.triangleCount);
+    var room = [...stone, ...kept].fold(
+      math.min(studded ? 3040 : 3190, 3190 - lit - hollow),
+      (n, p) => n - p.mesh.triangleCount,
+    );
     List<Stone> of(String joint) => [
       for (final (j, q) in each)
         if (j == joint) q,
