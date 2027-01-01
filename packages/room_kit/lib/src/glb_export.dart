@@ -1164,6 +1164,12 @@ Uint8List exportRoomModelGlb(
           name.startsWith(castMaterial) ||
           name == shadowMaterial)
         'alphaMode': 'BLEND',
+      // (A mural: cut out where its wall shows.)
+      if (name.startsWith('tex:mural_') ||
+          name.startsWith('tex:rp_mural_')) ...{
+        'alphaMode': 'MASK',
+        'alphaCutoff': 0.5,
+      },
       // (A race track's see-through deck, as engine3d draws it.)
       if (name == trackClearMaterial)
         'extras': {

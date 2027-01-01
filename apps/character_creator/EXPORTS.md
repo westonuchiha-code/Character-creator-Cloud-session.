@@ -7444,11 +7444,12 @@ Each one:
 | `median` | the median's width at its start in metres (0-8; default 0, written only when not 0): a raised strip between the two ways, kerbed and paved like the pavements, `kerb` high |
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
-| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway}`, **Mountain roads** under Roads and traffic) |
+| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway, wallColour}`, **Mountain roads** under Roads and traffic) |
 | `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
 | `viaduct` | its bridges built as viaducts: `{barrierLamps, underLamps: true or false, light: amber, white, green, blue or pink, lit}` (missing: plain bridges; `lit` missing: its lamps are off) |
 | `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat. It breaks a section at a time: Guardrails that break |
 | `railGaps` | where its edge is open, no guardrail there and no parapet on a bridge: `[{from, to, side}]`, metres along it, `side` `left` or `right` (missing: both). At most 24 |
+| `murals` | pictures painted on its mountain walls: `[{from, to, side, high, up, art, colours, back}]`, metres along it (3-40 m long, 1.5-12 m high), see **Murals on a road's walls** under Roads and traffic. At most 16 |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind, beside}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used); `beside` (metres along that street, 0 to 80; missing: 0) how far it runs beside it before its own pieces begin: round its curves, up its climbs, leaning with its banking, on its bridges. Off a curve give it 12 or more |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
@@ -7643,6 +7644,7 @@ beside it. Over its rises and dips it runs in long smooth waves.
 | `rail` | whether a guardrail runs wherever the land drops more than about 1.3 m in 4 (the streets' own rail: in `rails` with the others) |
 | `side`, `high` | only when a hill is raised: `left` or `right` of the way the road is laid, and how far over the road (2-30 m); it tapers off at the ends of the pieces that raise it |
 | `colourway` | the rock's: `ntfRockFace`'s (`sandstone`, `slate`, `canyon`, `chalk`; missing: its own) |
+| `wallColour` | the paint on a `wall` (`#rrggbb`; missing: bare concrete); its coping a little lighter, its ends darker. It is in the wall's `COLOR_0` |
 
 In a street's road data: `hills`, its pieces' stretches (`from`, `to` and
 the values above), and `faces`, each run of rock or wall:
@@ -7663,6 +7665,40 @@ The land is kept 1.2 m behind a face. Checked by
 `packages/room_kit/test/road_hill_test.dart` (the exported file: the road
 clear right across, the drop solid down to the next leg, the land behind
 every face) and `world_region_test.dart` (the same in a part of a world).
+
+**Murals on a road's walls.** A street's `murals` are painted on its
+`wall` faces, following the wall round bends and up climbs: over the road,
+or on the wall that holds the road up, to be seen from the leg below. In
+its road data, `roads[].murals`, those that lie on a wall:
+
+| `murals` | |
+|---|---|
+| `node`, `index` | its mesh, `street_mural_<street>_<n>` (extras `street: mural`, `of`, `mural`), 3.5 cm off the wall; its place in the street's list |
+| `from`, `to`, `side` | along the street, `left` or `right` of the way it is laid |
+| `where` | `uphill` (faces the road) or `drop` (faces down the hill) |
+| `high`, `up` | how high it is, and how far its foot is over the road (at a `drop`: its top under the road's edge). A lower wall cuts it off under its coping |
+| `long` | its length along the wall itself (outside a bend longer than `to - from`) |
+| `line` | its foot, `[[x, y, z], ...]` for each stretch of it |
+| `art` | `zap`, `bam`, `neo`, `sk8` (graffiti), `skater`, `skyline`, `cats`, `flames`, `bolts`, `stars`, `stickers`, `drips` |
+| `colours` | `original`, `sunset`, `sea`, `acid` |
+| `back` | the coat rolled on under it (missing: the wall shows round it) |
+| `texture`, `textureSize` | its material's name and its picture's size: about 40 texels a metre, 640 at most on its longer side |
+
+Its picture is drawn at that size, big plain shapes, and is cut out
+(`alphaMode: MASK`): where it is clear the wall is seen. It reads left to
+right for who looks at the wall. The wall has no ribs behind it. Its
+`extras.depthBias` (0.4) is how many metres nearer to draw it in the depth
+test when corners are moved to whole pixels (the PS1 look), or the wall
+shows through it from afar; engine3d does so by itself. To take
+one off in a game hide its node; to put up another picture of your own give
+its material another texture (`u` runs along it 0 to 1, `v` down it). Its
+light is baked as the wall's is, by day and in the time-of-day files. One
+costs about 11 to 18 KB in the file, its picture and its mesh together. In
+a world each tile has its own piece of it, and the far tiles have painted
+walls and their murals too, as plain colours (they have no other road
+walls). Checked by `packages/room_kit/test/road_mural_test.dart` (the
+exported file and a world's tiles: on its wall everywhere, nothing before
+it, the right way round, whole).
 
 **Tunnels.** A piece with `tunnel: true` runs in one (never a `bridge` as
 well): straight or curved, climbing, falling or banked, as wide as its
@@ -10481,7 +10517,8 @@ clean, not in the PS1 look: its streets are far lighter.)
 
 - For the distance each tile has a far tile (`tiles/<col>_<row>.far.glb`, at
   most 1,500 triangles: the land with every point of the tile's edges, roads
-  as ribbons, buildings and trees as plain masses, lit windows) and every 4 x
+  as ribbons, buildings and trees as plain masses, lit windows; over that a
+  road's painted walls and murals) and every 4 x
   4 tiles a far block (`far/<col>_<row>.glb`, at most 2,000 triangles, the
   map's `farBlocks`); both have their times' files. The game chooses the
   distances.

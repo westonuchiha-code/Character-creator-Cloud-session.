@@ -110,6 +110,7 @@ part 'terrain_build.dart';
 part 'tunnel_build.dart';
 part 'viaduct_build.dart';
 part 'hill_build.dart';
+part 'mural_build.dart';
 part 'sky_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where

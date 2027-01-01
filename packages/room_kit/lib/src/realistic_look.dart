@@ -27,6 +27,7 @@ import 'realistic_pictures.dart'
         printedPicture,
         printedSize,
         vinylPicture;
+import 'mural_texture.dart';
 import 'skater_art.dart' show RoomTexture, roomTextures;
 import 'windows.dart' show windowGlassTexture;
 
@@ -627,6 +628,19 @@ RoomTexture? realisticTexture(String id) {
     );
   }
   if (!id.startsWith('rp_')) return null;
+  // (A mural: its own paint, faded.)
+  if (muralTexture(id.substring(3)) case final t?) {
+    return _made[id] = RoomTexture.derived(id, t, (px) {
+      final faded = <int, int>{};
+      for (var i = 0; i < px.length; i++) {
+        final c = px[i];
+        px[i] =
+            (c & 0xFF000000) |
+            (faded[c | 0xFF000000] ??= goodsColour(c | 0xFF000000)) & 0xFFFFFF;
+      }
+      return px;
+    });
+  }
   // (A tall window's glass: painted glass in both looks.)
   if (windowGlassTexture(id.substring(3)) case final glass?) return glass;
   final from = roomTextures[id.substring(3)];

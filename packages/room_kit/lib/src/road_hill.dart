@@ -59,6 +59,7 @@ class RoadHill {
     this.side = HillSide.land,
     this.high = 6,
     this.colourway,
+    this.wallColour,
   });
 
   /// What stands where the land is higher than the road, and where it is
@@ -79,6 +80,9 @@ class RoadHill {
   /// The rock's colourway (the catalogue's cut rock face's; null: its own).
   final String? colourway;
 
+  /// The paint on a retaining wall (null: bare concrete).
+  final int? wallColour;
+
   static const minSlope = 25.0, maxSlope = 60.0;
   static const minHigh = 2.0, maxHigh = 30.0;
 
@@ -92,6 +96,7 @@ class RoadHill {
     HillSide? side,
     double? high,
     String? Function()? colourway,
+    int? Function()? wallColour,
   }) => RoadHill(
     up: up ?? this.up,
     down: down ?? this.down,
@@ -100,6 +105,7 @@ class RoadHill {
     side: side ?? this.side,
     high: high ?? this.high,
     colourway: colourway == null ? this.colourway : colourway(),
+    wallColour: wallColour == null ? this.wallColour : wallColour(),
   );
 
   RoadHill get fitted => copyWith(
@@ -114,6 +120,7 @@ class RoadHill {
     'rail': rail,
     if (side != HillSide.land) ...{'side': side.name, 'high': high},
     'colourway': ?colourway,
+    if (wallColour != null) 'wallColour': colourHex(wallColour!),
   };
 
   static RoadHill? fromJson(Object? j) {
@@ -130,6 +137,7 @@ class RoadHill {
       ),
       high: numOf(j['high'])?.toDouble() ?? r.high,
       colourway: j['colourway'] is String ? j['colourway'] as String : null,
+      wallColour: colourFromHex(j['wallColour']),
     ).fitted;
   }
 
@@ -142,7 +150,8 @@ class RoadHill {
       other.rail == rail &&
       other.side == side &&
       (side == HillSide.land || other.high == high) &&
-      other.colourway == colourway;
+      other.colourway == colourway &&
+      other.wallColour == wallColour;
 
   @override
   int get hashCode => Object.hash(
@@ -153,6 +162,7 @@ class RoadHill {
     side,
     side == HillSide.land ? 0 : high,
     colourway,
+    wallColour,
   );
 }
 

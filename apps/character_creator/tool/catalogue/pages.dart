@@ -231,6 +231,29 @@ List<SeenRow> realisticRows() {
   );
 }
 
+/// A road under a retaining wall with a mural on it.
+RoomDesign _wallRoad() => repairRoom(
+  const RoomDesign(
+    name: 'Wall road',
+    width: 200,
+    depth: 200,
+    outdoor: true,
+    streets: [
+      RoomStreet(
+        id: 'street1',
+        points: [(100, 30)],
+        pieces: [
+          RoadPiece(
+            length: 60,
+            hill: RoadHill(up: HillFace.wall, side: HillSide.right, high: 8),
+          ),
+        ],
+        murals: [RoadMural(20, 32)],
+      ),
+    ],
+  ),
+);
+
 /// The Room Creator's rows, on a room, a yard and an area with each thing
 /// the ground carries. (Its objects, items and wrecks have lists of their
 /// own.)
@@ -250,6 +273,7 @@ List<SeenRow> roomRows() {
       closedInArea(),
       battlePlaces.first,
       ?sizes[mezzanineSample.name],
+      _wallRoad(),
       ?sizes['Platform hall'],
     ],
     load: c.load,

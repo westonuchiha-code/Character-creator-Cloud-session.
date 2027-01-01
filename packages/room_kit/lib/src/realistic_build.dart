@@ -266,6 +266,9 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
     return _as(p, mesh: softLight(mesh));
   }
   if (mesh == null || _keepsMaterial(p.material)) return _as(p);
+  if (p.material.startsWith('tex:mural_')) {
+    return _as(p, material: 'tex:rp_${p.material.substring(4)}');
+  }
   final cols = mesh.colors;
   if (p.material == 'backdrop' ||
       p.material == 'glass' ||

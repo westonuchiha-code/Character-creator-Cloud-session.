@@ -2,7 +2,7 @@
 /// versions"): a far tile for each tile, made from the tile's own built
 /// parts (its land on a coarse grid that keeps every point of the tile's
 /// edges, its roads as ribbons, its water, its buildings and trees as
-/// plain masses, its lit windows), and a far block for each square of
+/// plain masses, its lit windows, a mountain road's painted walls), and a far block for each square of
 /// tiles, coarser again, for the far distance.
 library;
 
@@ -16,6 +16,7 @@ import 'build.dart';
 import 'design.dart';
 import 'finishes.dart';
 import 'glb_export.dart' show glbTints;
+import 'skater_art.dart' show roomTexture;
 import 'world_cut.dart';
 
 /// A far tile's land has this many squares a side (8 m ones in a 96 m
@@ -1186,8 +1187,13 @@ FarTile buildFarTile({
   // (The ground: the land, and the streets laid in it.)
   final groundSoup = _Soup();
   final masses = <FarMass>[];
+  final walls = _Out();
   for (final p in parts) {
     if (!_shown(p)) continue;
+    if (p.extras['street'] == 'mural' || p.extras['painted'] == true) {
+      _paintedWall(p, id, walls);
+      continue;
+    }
     if (p.mesh != null && p.children.isEmpty && isLand(p)) {
       _gather(p, id, landSoup, means, (_) => true);
       _gather(p, id, groundSoup, means, (_) => true);
@@ -1538,6 +1544,9 @@ FarTile buildFarTile({
     m._into(out, id, 1);
   }
   final windows = _windows(keep, id, things - cost(keep));
+  // (A road's painted walls and their murals: a few big faces over its
+  // triangles.)
+  out.addAll(walls);
   return (
     parts: [
       RoomPart(
@@ -1775,6 +1784,75 @@ List<RoomPart> _windows(
         extras: {...extras, 'far': true},
       ),
   ];
+}
+
+/// A painted wall's big faces ([p]: a road's wall, or a mural on one) into
+/// [out], a mural's picture as its colours at each corner, half a square
+/// round it.
+void _paintedWall(RoomPart p, Matrix4 at, _Out out) {
+  if (!_shown(p)) return;
+  final here = at * Matrix4.compose(p.position, p.rotation, Vector3.all(1));
+  for (final c in p.children) {
+    _paintedWall(c, here, out);
+  }
+  final mesh = p.mesh;
+  if (mesh == null || !p.material.startsWith('tex:')) return;
+  final mural = p.extras['street'] == 'mural';
+  if (!mural && !p.material.endsWith('np_concrete')) return;
+  final t = roomTexture(p.material.substring(4));
+  if (t == null) return;
+  final px = t.pixels;
+  final mean = pictureMean(px) & 0xFFFFFF;
+  // (The wall behind a mural, its concrete's grain in its paint.)
+  final paint = colourFromHex(p.extras['wallColour']) ?? 0xFFC8C2B4;
+  var wall = 0xFF000000;
+  for (final s in const [0, 8, 16]) {
+    wall |= ((paint >> s & 0xFF) * 0.8).round() << s;
+  }
+  // (The picture round a corner, the wall where it shows through.)
+  int seen(double u, double v) {
+    final x = (u * t.w).round(), y = (v * t.h).round();
+    final r = t.h ~/ 5;
+    final near = Uint32List.fromList([
+      for (var j = math.max(0, y - r); j < math.min(t.h, y + r); j += 3)
+        for (var i = math.max(0, x - r); i < math.min(t.w, x + r); i += 3)
+          px[j * t.w + i] >>> 24 < 128 ? wall : px[j * t.w + i] | 0xFF000000,
+    ]);
+    return near.isEmpty ? wall & 0xFFFFFF : pictureMean(near) & 0xFFFFFF;
+  }
+
+  final turn = here.getRotation();
+  final pos = mesh.positions, nrm = mesh.normals;
+  for (var k = 0; k + 2 < mesh.indices.length; k += 3) {
+    final ix = [for (var c = 0; c < 3; c++) mesh.indices[k + c]];
+    final v = [
+      for (final i in ix)
+        here.transformed3(Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])),
+    ];
+    // (Ribs, copings and ends are too small to see.)
+    if (!mural && (v[1] - v[0]).cross(v[2] - v[0]).length < 2.5) continue;
+    final own = [
+      for (final (c, i) in ix.indexed)
+        () {
+          final n = turn.transformed(
+            Vector3(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]),
+          );
+          return (
+            out.vert(
+              v[c].x + (mural ? n.x * 0.15 : 0),
+              v[c].y,
+              v[c].z + (mural ? n.z * 0.15 : 0),
+              n,
+              mural
+                  ? 0xFFFFFF << 24 | seen(mesh.uvs[i * 2], mesh.uvs[i * 2 + 1])
+                  : mean << 24 | (mesh.colors?[i] ?? 0xFFFFFFFF) & 0xFFFFFF,
+            ),
+            n,
+          );
+        }(),
+    ];
+    out.tri(own[0].$1, own[1].$1, own[2].$1, own[0].$2);
+  }
 }
 
 /// The triangles the things of a far tile or block of [budget] may

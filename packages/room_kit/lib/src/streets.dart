@@ -483,6 +483,7 @@ class RoomStreet {
     this.slip,
     this.rails = StreetRails.none,
     this.railGaps = const [],
+    this.murals = const [],
     this.tunnel = const TunnelLook(),
     this.viaduct,
   });
@@ -544,6 +545,11 @@ class RoomStreet {
   /// bridge (at most [maxRailGaps]).
   final List<RailGap> railGaps;
   static const maxRailGaps = 24;
+
+  /// The pictures painted on its mountain walls (road_mural.dart; at most
+  /// [maxMurals]).
+  final List<RoadMural> murals;
+  static const maxMurals = 16;
 
   /// Its lengths from [from] to [to] metres along it that are no gap on
   /// one side of it.
@@ -663,6 +669,7 @@ class RoomStreet {
     RoadSlip? Function()? slip,
     StreetRails? rails,
     List<RailGap>? railGaps,
+    List<RoadMural>? murals,
     TunnelLook? tunnel,
     ViaductLook? Function()? viaduct,
   }) => RoomStreet(
@@ -685,6 +692,7 @@ class RoomStreet {
     slip: slip == null ? this.slip : slip(),
     rails: rails ?? this.rails,
     railGaps: railGaps ?? this.railGaps,
+    murals: murals ?? this.murals,
     tunnel: tunnel ?? this.tunnel,
     viaduct: viaduct == null ? this.viaduct : viaduct(),
   );
@@ -780,6 +788,7 @@ class RoomStreet {
       heading: ((heading / 15).round() * 15) % 360,
       pieces: [for (final p in pieces.take(maxPieces)) p.fitted],
       slip: () => sl,
+      murals: [for (final m in murals.take(maxMurals)) m.fitted],
       railGaps: railGaps.length > maxRailGaps
           ? railGaps.sublist(0, maxRailGaps)
           : null,
@@ -830,6 +839,7 @@ class RoomStreet {
     if (speed != null) 'speed': speed!.name,
     if (rails != StreetRails.none) 'rails': rails.name,
     if (railGaps.isNotEmpty) 'railGaps': [for (final g in railGaps) g.toJson()],
+    if (murals.isNotEmpty) 'murals': [for (final m in murals) m.toJson()],
     if (tunnel != const TunnelLook()) 'tunnel': tunnel.toJson(),
     if (viaduct case final v?) 'viaduct': v.toJson(),
     'points': [
@@ -868,6 +878,10 @@ class RoomStreet {
       heading: numOf(j['heading'])?.toInt() ?? 0,
       slip: RoadSlip.fromJson(j['slip']),
       rails: named(StreetRails.values, j['rails'], StreetRails.none),
+      murals: [
+        if (j['murals'] case final List all)
+          for (final m in all) ?RoadMural.fromJson(m),
+      ],
       railGaps: [
         if (j['railGaps'] case final List all)
           for (final g in all) ?RailGap.fromJson(g),
@@ -913,7 +927,8 @@ class RoomStreet {
         other.viaduct != viaduct ||
         other.points.length != points.length ||
         other.pieces.length != pieces.length ||
-        other.railGaps.length != railGaps.length) {
+        other.railGaps.length != railGaps.length ||
+        other.murals.length != murals.length) {
       return false;
     }
     for (var i = 0; i < points.length; i++) {
@@ -924,6 +939,9 @@ class RoomStreet {
     }
     for (var i = 0; i < railGaps.length; i++) {
       if (other.railGaps[i] != railGaps[i]) return false;
+    }
+    for (var i = 0; i < murals.length; i++) {
+      if (other.murals[i] != murals[i]) return false;
     }
     return true;
   }
@@ -949,7 +967,7 @@ class RoomStreet {
     tunnel,
     viaduct,
     Object.hashAll(points),
-    Object.hashAll([...pieces, ...railGaps]),
+    Object.hashAll([...pieces, ...railGaps, ...murals]),
   );
 }
 

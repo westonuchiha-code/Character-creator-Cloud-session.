@@ -626,6 +626,47 @@ List<RoomAt> placeBases() {
         ],
       ),
     ),
+    // (A climbing road under a retaining wall, a mural on it, then a banked
+    // bend.)
+    RoomAt(
+      RoomController(
+        emptyRoom(300).copyWith(
+          outdoor: true,
+          floor: 'phGrass',
+          streets: [
+            const RoomStreet(
+              id: 'street1',
+              points: [(150, 20)],
+              walk: 0,
+              pieces: [
+                RoadPiece(
+                  length: 60,
+                  rise: 4,
+                  hill: RoadHill(
+                    up: HillFace.wall,
+                    side: HillSide.right,
+                    high: 8,
+                  ),
+                ),
+                RoadPiece(
+                  kind: RoadPieceKind.curve,
+                  radius: 50,
+                  angle: 60,
+                  bank: 6,
+                  bankEase: 10,
+                  hill: RoadHill(
+                    up: HillFace.wall,
+                    side: HillSide.right,
+                    high: 8,
+                  ),
+                ),
+              ],
+              murals: [RoadMural(20, 32)],
+            ).fitted,
+          ],
+        ),
+      ).design,
+    ),
     // (A tall hall: a deck as high as they go.)
     RoomAt(
       emptyRoom(24, height: RoomDesign.maxHeight).copyWith(

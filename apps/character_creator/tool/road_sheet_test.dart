@@ -38,6 +38,9 @@
 //   MODE=viaduct: a long viaduct by night and day (road_viaduct.png).
 //   MODE=hillbends: the hill inside bends that fall, climb and lean
 //     (road_hill_bends.png).
+//   MODE=murals: murals on their walls (road_murals.png): outside a
+//     hairpin, along a straight, on a wall below the road.
+//   MODE=murals_far: a world's tile and its far version (road_murals_far.png)
 //   MODE=mountain: mountain roads (road_mountain.png): one cut into a
 //     hillside, and three legs above one another.
 //   MODE=mountainlooks: the same in every look: rock, walls and earth,
@@ -1317,6 +1320,217 @@ void main() {
       );
     }
     await _save(rec, w, (vh + 34) * rows.length, 'road_hill_bends.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('murals sheet', skip: !on('murals'), () async {
+    const w = 1400.0, vh = 460.0;
+    const g = RoomDesign(
+      name: 'Murals',
+      width: 360,
+      depth: 360,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    const wall = HillFace.wall, bend = RoadPieceKind.curve;
+    RoomDesign area(List<RoadPiece> pieces, List<RoadMural> murals) =>
+        g.copyWith(
+          terrain: () => RoomTerrain.flat(g),
+          streets: [
+            _road(
+              pieces,
+              lane: 3.75,
+              walk: 0,
+              centre: StreetLine.double,
+              edges: true,
+              start: (180, 60),
+            ).copyWith(murals: murals),
+          ],
+        );
+    const out = RoadHill(up: wall, side: HillSide.left, high: 8);
+    const legs = RoadHill(
+      up: wall,
+      side: HillSide.right,
+      high: 7,
+      wallColour: 0xFF3E8C94,
+    );
+    const step = RoadHill(down: wall);
+    final rows = [
+      (
+        'Outside a 17 m hairpin: an 8 m wall',
+        area(
+          const [
+            RoadPiece(length: 40, rise: 3, hill: out),
+            RoadPiece(
+              kind: bend,
+              radius: 17,
+              angle: 180,
+              rise: 3,
+              bank: 8,
+              hill: out,
+            ),
+            RoadPiece(length: 40, rise: 3, hill: out),
+          ],
+          const [
+            RoadMural(44, 60, right: false, high: 5.5, art: MuralArt.sk8),
+            RoadMural(
+              62,
+              80,
+              right: false,
+              high: 5.5,
+              art: MuralArt.cats,
+              colours: MuralColours.sunset,
+            ),
+          ],
+        ),
+        [(0.3, 0), (0.42, 0)],
+      ),
+      (
+        'A straight leg: a painted wall',
+        area(
+          const [
+            RoadPiece(length: 60, rise: 4, hill: legs),
+            RoadPiece(length: 60, rise: 4, hill: legs),
+          ],
+          const [
+            RoadMural(24, 44, high: 5, art: MuralArt.skater),
+            RoadMural(48, 62, high: 4.5, art: MuralArt.zap),
+            RoadMural(66, 84, high: 5, art: MuralArt.skyline),
+            RoadMural(88, 104, high: 4, up: 0, art: MuralArt.flames),
+          ],
+        ),
+        [(0.1, 0), (0.45, 0)],
+      ),
+      (
+        'A step: the wall that holds the road up, from below',
+        area(
+          const [
+            RoadPiece(length: 40, rise: 7, hill: step),
+            RoadPiece(length: 60, hill: step),
+            RoadPiece(length: 40, rise: -7, hill: step),
+          ],
+          const [
+            RoadMural(42, 58, high: 5, art: MuralArt.bam),
+            RoadMural(
+              62,
+              80,
+              high: 5,
+              art: MuralArt.stars,
+              colours: MuralColours.sea,
+            ),
+            RoadMural(84, 98, high: 5, art: MuralArt.drips),
+          ],
+        ),
+        [(0.5, 1), (0.36, 1)],
+      ),
+    ];
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * rows.length);
+    for (final (row, (name, d, views)) in rows.indexed) {
+      final (node, roads) = await _area(d, 'murals$row');
+      final s = _scene(d)..root.add(node);
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      final net = streetNetOf(d);
+      for (final (i, (at, how)) in views.indexed) {
+        final m = net.length(0) * at;
+        final (x, z, fx, fz) = net.frameAt(0, m);
+        final camera = how == 0
+            ? _seat(roads, _laneOf(roads, 'r_f0'), at)
+            // (On the ground below, a car's height up, looking along it.)
+            : _look(
+                Vector3(x - fz * 20 - fx * 8, 1.4, z + fx * 20 - fz * 8),
+                Vector3(x + fx * 5, 3.6, z + fz * 5),
+                62,
+              );
+        c.drawImage(
+          await _shot(s, camera, w / 2 - 4, vh),
+          ui.Offset(2 + i * w / 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+    }
+    await _save(rec, w, (vh + 34) * rows.length, 'road_murals.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('murals far sheet', skip: !on('murals_far'), () async {
+    const w = 1400.0, vh = 460.0;
+    const g = RoomDesign(
+      name: 'Murals far',
+      width: 384,
+      depth: 384,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    const h = RoadHill(up: HillFace.wall, side: HillSide.right, high: 8);
+    final d = g.copyWith(
+      terrain: () => RoomTerrain.flat(g),
+      streets: [
+        _road(
+          [
+            const RoadPiece(length: 60, hill: h),
+            RoadPiece(
+              length: 70,
+              hill: h.copyWith(wallColour: () => 0xFF3E8C94),
+            ),
+          ],
+          lane: 3.75,
+          walk: 0,
+          edges: true,
+          start: (200, 60),
+        ).copyWith(
+          murals: const [
+            RoadMural(10, 28, high: 6, art: MuralArt.cats),
+            RoadMural(36, 52, high: 6),
+            RoadMural(70, 90, high: 6, art: MuralArt.skyline),
+            RoadMural(98, 116, high: 6, art: MuralArt.flames),
+          ],
+        ),
+      ],
+    );
+    final files = <String, Uint8List>{};
+    final map = exportRoomWorld(
+      d,
+      times: const [],
+      write: (path, bytes) => files[path] = bytes,
+      read: (path) => files[path]!,
+    );
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 2);
+    for (final (col, far) in const [(0, false), (1, true)]) {
+      final s = _scene(d);
+      if (!far) s.root.add((await _area(d, 'murals_near')).$1);
+      for (final t in (map['tiles']! as List).cast<Map>()) {
+        if (!far) break;
+        final path = 'tiles/${t['id']}.far.glb';
+        final n = (await loadGltfModel(files[path]!, name: path)).node;
+        final [x, _, z] = (t['at'] as List).cast<num>();
+        n.position = Vector3(x.toDouble(), 0, z.toDouble());
+        s.root.add(n);
+      }
+      for (final (row, dist) in const [(0, 40.0), (1, 85.0)]) {
+        _text(
+          c,
+          '${far ? 'Its far version' : 'In full'}, ${dist.round()} m off',
+          10 + col * w / 2,
+          row * (vh + 34) + 8,
+          size: 17,
+        );
+        c.drawImage(
+          await _shot(
+            s,
+            _look(
+              Vector3(4 + dist, 6, -2),
+              Vector3(4, 4, -2),
+              row == 0 ? 80 : 60,
+            ),
+            w / 2 - 4,
+            vh,
+          ),
+          ui.Offset(2 + col * w / 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+    }
+    await _save(rec, w, (vh + 34) * 2, 'road_murals_far.png');
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('mountain roads sheet', skip: !on('mountain'), () async {
