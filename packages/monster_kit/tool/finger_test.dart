@@ -7,7 +7,10 @@
 // - all_mixes_c6f7a732.txt (sorted; moves too), for work on speed. It leaves
 //   out block/many/none, whose geodes changed in the next commit;
 // - build_times_c6f7a732.txt, ground_472124dc.txt: what time and ground
-//   measurements gave, the last for 83 of the mixes (stone_ground_test.dart).
+//   measurements gave, the last for 95 of the mixes (stone_ground_test.dart);
+// - ten_shapes_c6f7a732.txt: the ten again, later, with their moves. Two differ
+//   from what was approved, with as many triangles: the biggest dome and the
+//   biggest crest with fool's gold.
 import 'dart:io';
 
 import 'package:character_kit/facet.dart' show FacetLook;
