@@ -50,6 +50,8 @@ export 'landforms.dart';
 export 'limits.dart';
 export 'rails.dart';
 export 'road_data.dart';
+export 'road_crest.dart';
+export 'road_fork.dart';
 export 'road_hill.dart';
 export 'mural_art.dart' show MuralArt, MuralColours;
 export 'road_mural.dart';

@@ -2601,6 +2601,24 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
     left goes level in between. About 4 degrees suits a fast road, 8 to 12
     a race track. On short curves the lean takes up to half the curve to
     come in: make the curve longer or the ease shorter for the full bank.
+  - **Hairpins** (pieces): a curve with **Turn** 180, **Radius** 15, a
+    **Bank** of 6 to 12 and a **Climb** folds a road back above itself.
+    An area without a terrain gets one by itself as soon as a road climbs,
+    banks or tunnels.
+  - **Forks** (a road laid in pieces): under **Starts**, **Fork: splits
+    off** another road or **Fork: runs into** it. The two are one road at
+    first, then part at a small angle, so both sides are taken at speed.
+    Choose the side and where along the other road; give both the same
+    lanes and let the first piece curve away (a **Radius** of 100 to 200).
+    Curve the other road the opposite way there for a true Y. Up on a
+    bridge or a viaduct, make both roads' pieces bridges there.
+  - **Crests and jumps** (pieces): under **Hump**, a crest makes cars go
+    light, or fly at speed; a jump has a kicker and a long landing (the way
+    the road is laid, or **the way back**). **How high** goes up to 6 m; a
+    longer piece allows a higher one. The road is whole all along, so slow
+    traffic drives over. Give the piece a **Climb** below 0 to land lower
+    and hang longer. A 5 m jump 80 m long flies about 45 m at 90 km/h. Put
+    a straight after it to land on.
   - **Mountain roads** (pieces): under **Under it**, **A mountain road: cut
     into the hill, a drop below** cuts the piece into the hillside it runs
     through: rock close on the higher side, a guardrail and a steep slope

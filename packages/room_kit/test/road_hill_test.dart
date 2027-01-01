@@ -183,7 +183,7 @@ void main() {
           }
         }
       }
-      expect(seen, greaterThan(50));
+      expect(seen, greaterThan(100));
       // A rail along the drop, none against the rock.
       final rails = (r['rails'] as List).cast<Map>();
       expect(rails, isNotEmpty);

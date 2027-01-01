@@ -443,6 +443,7 @@ RoomModel buildRoomModel(
   bool allLooks = false,
   RoomRegion? region,
 }) {
+  d = withRoadLand(d);
   final m = _builtModel(
     d,
     cutaway: cutaway,

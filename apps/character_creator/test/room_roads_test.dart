@@ -123,6 +123,73 @@ void main() {
     expect(street(c).pieces[1].toJson().containsKey('bank'), isFalse);
   });
 
+  test('a fork: chosen, its side and place, in the export', () {
+    const pieces = [
+      RoadPiece(length: 60),
+      RoadPiece(kind: RoadPieceKind.curve, radius: 120, angle: -30),
+    ];
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(id: 'a', points: [(150, 10)], walk: 0, pieces: pieces),
+          RoomStreet(
+            id: 'r',
+            points: [(20, 10)],
+            walk: 0,
+            pieces: [
+              RoadPiece(kind: RoadPieceKind.curve, radius: 120, angle: 30),
+            ],
+          ),
+        ],
+      ),
+    );
+    RoomStreet it() => c.design.streets.last;
+    row<ChoiceRow>(
+      c,
+      'streetSlip:r',
+    ).choices.firstWhere((x) => x.label.startsWith('Fork: splits off')).pick();
+    expect(it().fork, const RoadFork(street: 'a'));
+    row<NumberRow>(c, 'streetForkAt:r').onChanged(58);
+    choice(c, 'streetForkSide:r', 'Left').pick();
+    expect(it().fork, const RoadFork(street: 'a', at: 58, right: false));
+    choice(c, 'streetForkSide:r', 'Right of the way that road is laid').pick();
+    final roads =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+            .cast<Map>();
+    expect((roads.last['fork'] as Map)['street'], 'a');
+    expect((roads.first['forks'] as List).single, containsPair('street', 'r'));
+    choice(c, 'streetSlip:r', 'From its own start').pick();
+    expect(it().fork, isNull);
+  });
+
+  test('a crest and a jump: chosen, their height, in the export', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'r',
+            points: [(150, 10)],
+            walk: 0,
+            pieces: [RoadPiece(length: 60)],
+          ),
+        ],
+      ),
+    );
+    choice(c, 'roadCrest:r:0', 'A jump, the way it is laid').pick();
+    final high = row<NumberRow>(c, 'crestHigh:r:0');
+    expect(high.max, closeTo(4.2, 1e-9));
+    high.onChanged(4);
+    expect(street(c).pieces.single.crest, const RoadCrest.jump(height: 4));
+    final r =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                .single
+            as Map;
+    final j = (r['crests'] as List).single as Map;
+    expect((j['kind'], j['height']), ('jump', 4));
+    choice(c, 'roadCrest:r:0', 'None').pick();
+    expect(street(c).pieces.single.toJson().containsKey('crest'), isFalse);
+  });
+
   test('a mountain road piece: its choices, saved and in the export', () {
     final c = RoomController(
       _area.copyWith(
@@ -234,51 +301,71 @@ void main() {
     expect(out(), isEmpty);
   });
 
-  test('all nine cars on the steepest bank: four wheels down, clear '
-      'underneath', () {
-    final d = _area.copyWith(
-      streets: [
-        const RoomStreet(
-          id: 'r',
-          points: [(150, 10)],
-          walk: 0,
-          pieces: [
-            RoadPiece(length: 15),
-            RoadPiece(
-              kind: RoadPieceKind.curve,
-              radius: 40,
-              angle: 90,
-              bank: 12,
-            ),
-            RoadPiece(length: 15),
-          ],
-        ).withLanes(forward: 1, backward: 1, lane: 3.5),
-      ],
-    );
-    final net = streetNetOf(d);
-    expect(carBodies, hasLength(9));
-    for (final b in carBodies) {
-      for (final o in const [-1.75, 1.75]) {
-        for (var s = 3.0; s < net.length(0) - 3; s += 0.5) {
-          double y(double ds, double dO) =>
-              streetSurfaceAt(d, net, 0, s + ds, o + dO);
-          final w = b.wheelbase / 2, f = b.trackF / 2, r = b.trackR / 2;
-          // (How far one wheel hangs with the other three down: under
-          // what any of their springs give.)
-          final front = (y(w, f) - y(w, -f)) / b.trackF;
-          final back = (y(-w, r) - y(-w, -r)) / b.trackR;
-          expect(
-            ((front - back) * b.trackF).abs(),
-            lessThan(0.09),
-            reason: '${b.id} at $s',
-          );
-          // (The road never rises to its belly between the wheels.)
-          final belly = (y(w, 0) + y(-w, 0)) / 2 + b.clearance;
-          expect(belly - y(0, 0), greaterThan(0.08), reason: '${b.id} at $s');
+  for (final (name, bend) in const [
+    (
+      'the steepest bank',
+      RoadPiece(kind: RoadPieceKind.curve, radius: 40, angle: 90, bank: 12),
+    ),
+    (
+      'a banked hairpin 15 m round, climbing',
+      RoadPiece(
+        kind: RoadPieceKind.curve,
+        radius: 15,
+        angle: -180,
+        bank: 9,
+        rise: 4,
+      ),
+    ),
+    ('a jump', RoadPiece(length: 60, crest: RoadCrest.jump(height: 4))),
+    ('a sharp little jump', RoadPiece(length: 20, crest: RoadCrest.jump())),
+    ('a big jump', RoadPiece(length: 100, crest: RoadCrest.jump(height: 6))),
+    (
+      'the shortest jump there is',
+      RoadPiece(length: 14, crest: RoadCrest.jump(height: 6)),
+    ),
+    ('a crest', RoadPiece(length: 30, crest: RoadCrest(height: 6))),
+    ('a short crest', RoadPiece(length: 14, crest: RoadCrest(height: 6))),
+  ]) {
+    test('all nine cars on $name: four wheels down, clear underneath', () {
+      final d = _area.copyWith(
+        streets: [
+          RoomStreet(
+            id: 'r',
+            points: const [(100, 10)],
+            walk: 0,
+            pieces: [
+              RoadPiece(length: 15, rise: bend.rise / 4),
+              bend.fitted,
+              RoadPiece(length: 15, rise: bend.rise / 4),
+            ],
+          ).withLanes(forward: 1, backward: 1, lane: 3.5),
+        ],
+      );
+      final net = streetNetOf(d);
+      expect(carBodies, hasLength(9));
+      for (final b in carBodies) {
+        for (final o in const [-1.75, 1.75]) {
+          for (var s = 3.0; s < net.length(0) - 3; s += 0.5) {
+            double y(double ds, double dO) =>
+                streetSurfaceAt(d, net, 0, s + ds, o + dO);
+            final w = b.wheelbase / 2, f = b.trackF / 2, r = b.trackR / 2;
+            // (How far one wheel hangs with the other three down: under
+            // what any of their springs give.)
+            final front = (y(w, f) - y(w, -f)) / b.trackF;
+            final back = (y(-w, r) - y(-w, -r)) / b.trackR;
+            expect(
+              ((front - back) * b.trackF).abs(),
+              lessThan(0.09),
+              reason: '${b.id} at $s',
+            );
+            // (The road never rises to its belly between the wheels.)
+            final belly = (y(w, 0) + y(-w, 0)) / 2 + b.clearance;
+            expect(belly - y(0, 0), greaterThan(0.08), reason: '${b.id} at $s');
+          }
         }
       }
-    }
-  });
+    });
+  }
 
   test('a piece in a tunnel, its mouths and lamps; every car body passes '
       'under its lamps; in the .glb', () {

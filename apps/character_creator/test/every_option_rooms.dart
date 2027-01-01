@@ -799,6 +799,41 @@ List<RoomAt> placeBases() {
           field.copyWith(terrain: () => RoomTerrain.flat(field), arenas: [a]),
         );
       }(),
+    // (A mountain road: a hill cut into on its left, a drop with a rail
+    // on its right, a banked bend, then a viaduct high over the land, a gap
+    // in its barriers.)
+    RoomAt(
+      RoomController(
+        emptyRoom(300).copyWith(
+          outdoor: true,
+          floor: 'phGrass',
+          streets: [
+            const RoomStreet(
+              id: 'street1',
+              points: [(200, 20)],
+              pieces: [
+                RoadPiece(
+                  length: 60,
+                  rise: 8,
+                  hill: RoadHill(side: HillSide.left),
+                ),
+                RoadPiece(
+                  kind: RoadPieceKind.curve,
+                  radius: 50,
+                  angle: 60,
+                  bank: 6,
+                  bankEase: 10,
+                  hill: RoadHill(side: HillSide.left),
+                ),
+                RoadPiece(length: 60, bridge: true),
+              ],
+              viaduct: ViaductLook(),
+              railGaps: [RailGap(130, 140)],
+            ).fitted,
+          ],
+        ),
+      ).design,
+    ),
     // (A track that climbs and comes down again, its sides unlike.)
     RoomAt(
       area(80).copyWith(

@@ -7591,12 +7591,13 @@ Each one:
 | `median` | the median's width at its start in metres (0-8; default 0, written only when not 0): a raised strip between the two ways, kerbed and paved like the pavements, `kerb` high |
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
-| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway, wallColour}`, **Mountain roads** under Roads and traffic) |
+| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway, wallColour}`, **Mountain roads** under Roads and traffic); optional `crest` (a hump: `{kind, height, back}`, **Crests and jumps** there) |
 | `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
 | `viaduct` | its bridges built as viaducts: `{barrierLamps, underLamps: true or false, light: amber, white, green, blue or pink, lit}` (missing: plain bridges; `lit` missing: its lamps are off) |
 | `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat. It breaks a section at a time: Guardrails that break |
 | `railGaps` | where its edge is open, no guardrail there and no parapet on a bridge: `[{from, to, side}]`, metres along it, `side` `left` or `right` (missing: both). At most 24 |
 | `murals` | pictures painted on its mountain walls: `[{from, to, side, high, up, art, colours, back}]`, metres along it (3-40 m long, 1.5-12 m high), see **Murals on a road's walls** under Roads and traffic. At most 16 |
+| `fork` | (only when laid in pieces, not with `slip`) it splits off or runs into another street: `{street, at, side, kind}`, **Forks** under Roads and traffic; its own `points` and `heading` are not used |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind, beside}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used); `beside` (metres along that street, 0 to 80; missing: 0) how far it runs beside it before its own pieces begin: round its curves, up its climbs, leaning with its banking, on its bridges. Off a curve give it 12 or more |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
@@ -7775,6 +7776,73 @@ out over 15 m and its slope carried on. On a bridge, or running onto or
 off one, the two decks are one while the roads touch, joined by a strip
 of deck as they part, with no parapet or rail between; each has its own
 again once the decks are apart (`bridges` lists the slip road's stretch).
+
+**Hairpins.** Any width of road (8 to 22 m) turns 180 degrees round a 15 m
+`radius`, banked and climbing at once (`road_hairpin_test.dart`: its road in
+the exported file stays within 7 cm of the shape its data tells, all across;
+the nine car bodies keep four wheels down on it).
+
+A road that climbs, leans, tunnels or has a `hill` in an area with no
+`terrain` gets one made from the ground there, so there is always land under
+and beside it.
+
+**An example to copy.** `packages/room_kit/example/race_roads.dart` is two
+mountain roads laid in code: a climb, a banked 15 m hairpin back above
+itself, a fork and a jump, with how a map's road becomes a street
+(`race_roads_example_test.dart` builds it).
+
+**Forks.** A street laid in pieces with a `fork` splits off another one, or
+runs into it, at a small angle and full speed, at any width (8 to 22 m
+checked): `{street, at, side, kind}`: that street's `id`, metres along it,
+the side it parts to (`right` or `left` of the way that street is laid) and
+`split` (laid on the same way from there) or `merge` (laid back from where
+the two are one, its traffic driving towards it). Its start and heading come
+from that street: it begins inside it, edge on edge, and its own pieces
+curve it away. Curve the street the other way there for a Y that is as fast
+either side. A fork can fork again. Until their edges part the two are one
+road: the street's surface, lines and grade, one kerb or rail round both, a
+broken line across the mouth, a median open there; then the fork eases to
+its own climb. In a fork's road data:
+
+| `fork` | as in the design, with |
+|---|---|
+| `over`, `along` | how many metres of it are one road with its street, and that stretch along the street (from, to) |
+| `nose` | the point where the two part, for a sign or a crash cushion |
+
+Its street has `forks`: `{street, side, kind, from, to}` for each, and the
+lanes are linked as a slip road's are: `divergesFrom` / `divergesAt` or
+`mergesInto` / `mergesAt` on the fork's, `exits` / `entries` on the
+street's (`s` to `to`: change over anywhere between). `begins` or `ends` is
+`fork`. Marks: `forkNeverParts`, `forkWider` (wider than its street where it
+starts), `forkSteep` (over 23 in 100 getting back to its own climb),
+`forkOffLand` (in a tunnel, or only one of the two on a bridge there). On a
+bridge or a viaduct the two decks are one, open to each other until they
+part, with a wall round both (`road_walls_joined_test.dart`). Checked by
+`packages/room_kit/test/road_fork_test.dart` (the exported file: no hole,
+step or kink on slopes, climbs, banks and mountain roads).
+
+**Crests and jumps.** A piece with a `crest` has a hump in it, on top of
+its own climb: `{kind: crest | jump, height, back}`. The road is whole all
+along, land under it: a slow car drives over, a fast one flies. A jump is
+a kicker (the first 35%), a rounded lip and a long landing falling away;
+`back: true` turns it round for traffic coming back. On a piece that falls
+(`rise` below 0) the flight is longer. `height` is 0.4-6 m, kept to 7% of a
+jump's length and 8% of a crest's, less on pieces under about 30 m
+(`RoadCrest.maxHeightFor`), so all nine car bodies clear the lip and the
+landing. The piece is 14 m or longer; a jump only on a straight, neither
+in a tunnel. In a street's road data:
+
+| `crests` | |
+|---|---|
+| `kind`, `from`, `to`, `height` | which, and its stretch along the street |
+| `ways` | how it is taken: a crest `forward` and `backward`, a jump only the way it faces |
+| `way`, `direction`, `lip`, `lipAt`, `angle` | the way along the street, its world direction, where the road bends away the sharpest (along the street, and the point), the steepest climb before it (degrees) |
+| `airKmh` | a car faster than this goes light over it, and a little faster leaves the road |
+| `flights` | at 12-42 m/s (43-151 km/h), those that fly: `speed`, `speedKmh`, `leaves` and `lands` (along the street), `at` (the landing point), `distance`, `airtime`, `height` (the most over the road under it), `impact` (how fast it meets the ground, m/s square to it: 2-5 is soft, past 10 hard), `onRoad` (missing `lands`: beside the road), `offArea: true` (it leaves the area first) |
+
+The flights are a point's, with no air drag and gravity 9.81; a game with
+its own gravity or lift works out its own from the surface. Checked by
+`packages/room_kit/test/road_crest_test.dart` (the exported file).
 
 **Mountain roads.** A piece with a `hill` lies in a hillside. Where the
 land beside it is higher it is cut back close to the road's edge; where it

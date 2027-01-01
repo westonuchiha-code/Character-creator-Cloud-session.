@@ -2947,7 +2947,7 @@ List<PageRow> _roadPieceRows(
     ),
   );
   final (px, pz) = s.points.first;
-  final slip = s.slip;
+  final slip = s.slip, fork = s.fork;
   // (Streets a slip road may join: the others, not slip roads themselves.)
   final hosts = [
     for (final o in d.streets)
@@ -2957,6 +2957,9 @@ List<PageRow> _roadPieceRows(
   final host = slip == null
       ? -1
       : net.streets.indexWhere((o) => o.id == slip.street);
+  final forkHost = fork == null
+      ? -1
+      : net.streets.indexWhere((o) => o.id == fork.street);
   // (Off a curve it runs beside the road at first, unless told how far.)
   RoadSlip fit(RoadSlip v) {
     final t = net.streets.indexWhere((o) => o.id == v.street);
@@ -2971,8 +2974,8 @@ List<PageRow> _roadPieceRows(
     ChoiceRow('Starts', [
       Choice(
         'From its own start',
-        selected: slip == null,
-        pick: () => set(s.copyWith(slip: () => null).fitted),
+        selected: slip == null && fork == null,
+        pick: () => set(s.copyWith(slip: () => null, fork: () => null).fitted),
       ),
       for (final o in hosts)
         for (final kind in SlipKind.values)
@@ -2983,6 +2986,7 @@ List<PageRow> _roadPieceRows(
             pick: () => set(
               s
                   .copyWith(
+                    fork: () => null,
                     slip: () => fit(
                       (slip ?? RoadSlip(street: o.id)).copyWith(
                         street: o.id,
@@ -2993,7 +2997,57 @@ List<PageRow> _roadPieceRows(
                   .fitted,
             ),
           ),
+      for (final o in hosts)
+        for (final kind in ForkKind.values)
+          Choice(
+            '${kind == ForkKind.split ? 'Fork: splits off' : 'Fork: runs into'} '
+            '${_streetName(d, o)}',
+            selected: fork?.street == o.id && fork?.kind == kind,
+            pick: () => set(
+              s
+                  .copyWith(
+                    slip: () => null,
+                    fork: () => (fork ?? RoadFork(street: o.id)).copyWith(
+                      street: o.id,
+                      kind: kind,
+                    ),
+                  )
+                  .fitted,
+            ),
+          ),
     ], id: 'streetSlip:${s.id}'),
+    if (fork != null) ...[
+      NoteRow(
+        fork.kind == ForkKind.split
+            ? 'It starts in that road, edge on edge and the same way; its '
+                  'first piece curves it away. Give it the same lanes, and '
+                  'curve that road the other way there for a Y both sides '
+                  'take at speed.'
+            : 'Laid back from where the two are one road: its first piece '
+                  'curves it away from there, and traffic on it drives '
+                  'towards that road.',
+      ),
+      ChoiceRow('Parts to the', [
+        for (final right in const [true, false])
+          Choice(
+            right ? 'Right of the way that road is laid' : 'Left',
+            selected: fork.right == right,
+            pick: () =>
+                set(s.copyWith(fork: () => fork.copyWith(right: right))),
+          ),
+      ], id: 'streetForkSide:${s.id}'),
+      if (forkHost >= 0)
+        NumberRow(
+          'Where along it',
+          id: 'streetForkAt:${s.id}',
+          value: fork.at.clamp(0.0, net.length(forkHost)),
+          min: 0,
+          max: math.max(1, net.length(forkHost)),
+          steps: math.max(1, net.length(forkHost).round()),
+          format: _metres,
+          onChanged: (v) => set(s.copyWith(fork: () => fork.copyWith(at: v))),
+        ),
+    ],
     if (slip != null) ...[
       NoteRow(
         slip.kind == SlipKind.off
@@ -3042,7 +3096,7 @@ List<PageRow> _roadPieceRows(
             set(s.copyWith(slip: () => slip.copyWith(beside: v < 1 ? 0 : v))),
       ),
     ],
-    if (slip == null) ...[
+    if (slip == null && fork == null) ...[
       NumberRow(
         'Start across',
         id: 'streetX:${s.id}:0',
@@ -3087,7 +3141,8 @@ List<PageRow> _roadPieceRows(
         '${p.bank > 0 ? ' · banked ${deg(p.bank)}' : ''}'
         '${p.bridge ? ' · bridge' : ''}'
         '${p.tunnel ? ' · tunnel' : ''}'
-        '${p.hill != null ? ' · mountain road' : ''}',
+        '${p.hill != null ? ' · mountain road' : ''}'
+        '${p.crest != null ? ' · ${p.crest!.kind.label.toLowerCase()}' : ''}',
       ),
       ChoiceRow('Kind', [
         for (final v in RoadPieceKind.values)
@@ -3220,6 +3275,41 @@ List<PageRow> _roadPieceRows(
           pick: () => setPiece(k, p.copyWith(bridge: false, tunnel: true)),
         ),
       ], id: 'roadBridge:${s.id}:$k'),
+      if (!p.tunnel && p.lengthM >= RoadCrest.minLength) ...[
+        ChoiceRow('Hump', [
+          Choice(
+            'None',
+            selected: p.crest == null,
+            pick: () => setPiece(k, p.copyWith(crest: () => null)),
+          ),
+          for (final (label, c) in const [
+            ('A crest: cars go light over it', RoadCrest()),
+            ('A jump, the way it is laid', RoadCrest.jump()),
+            ('A jump, the way back', RoadCrest.jump(back: true)),
+          ])
+            if (!curve || c.kind == CrestKind.crest)
+              Choice(
+                label,
+                selected: p.crest?.kind == c.kind && p.crest?.back == c.back,
+                pick: () => setPiece(k, p.copyWith(crest: () => c)),
+              ),
+        ], id: 'roadCrest:${s.id}:$k'),
+        if (p.crest case final c?)
+          NumberRow(
+            'How high',
+            id: 'crestHigh:${s.id}:$k',
+            value: c.height,
+            min: RoadCrest.minHeight,
+            max: math.max(
+              RoadCrest.minHeight + 0.1,
+              RoadCrest.maxHeightFor(c.kind, p.lengthM),
+            ),
+            steps: 28,
+            format: _metres,
+            onChanged: (v) =>
+                setPiece(k, p.copyWith(crest: () => c.copyWith(height: v))),
+          ),
+      ],
       if (p.hill case final h?)
         ..._hillRows(
           '${s.id}:$k',

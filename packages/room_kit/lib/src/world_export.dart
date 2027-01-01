@@ -94,6 +94,10 @@ Map<String, Object?> exportRoomWorld(
   bool merge = true,
 }) {
   if (!d.outdoor) throw ArgumentError('a world is an outdoor area');
+  // (Its roads' land once, for every tile, time and list alike; the design
+  // file is the area as it was given.)
+  final given = d;
+  d = withRoadLand(d);
   final grid = WorldGrid(d.widthM, d.depthM, tileSize.toDouble());
   final pictures = _Pictures(write);
   final say = progress ?? (_) {};
@@ -656,7 +660,7 @@ Map<String, Object?> exportRoomWorld(
   };
   write(
     '$mapName.design.json',
-    Uint8List.fromList(utf8.encode(jsonEncode(d.toJson()))),
+    Uint8List.fromList(utf8.encode(jsonEncode(given.toJson()))),
   );
   write(
     '$mapName.world.json',

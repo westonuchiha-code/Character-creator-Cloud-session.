@@ -13,6 +13,8 @@ class RoadFaces {
   /// every one but upright ones).
   RoadFaces(Node root, bool Function(String) name, {double flat = 0.3}) {
     void walk(Node n, Matrix4 parent) {
+      // (The broken rails' pieces, hidden till a game puts them somewhere.)
+      if (n.name == 'rail_pieces') return;
       final world = parent * n.local;
       final m = n.mesh;
       if (m != null && name(n.name)) {
