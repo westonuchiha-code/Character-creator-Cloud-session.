@@ -207,6 +207,7 @@ const slimeElementSlots = [
   MonsterSlot('elementSkin', 'Element skin', [
     MonsterOption('none', 'None'),
     MonsterOption('electricNerves', 'Electric: glowing nerves in the jelly'),
+    MonsterOption('rockMade', 'Rock: made out of stones'),
     ...rockSkins,
   ], area: 'element'),
   MonsterSlot('elementParts', 'Element parts', [

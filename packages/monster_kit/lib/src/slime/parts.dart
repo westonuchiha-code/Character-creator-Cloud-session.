@@ -912,6 +912,22 @@ final slimePresets = <MonsterDesign>[
       'bone': 0xFFF4E0A0,
     },
   ),
+  // Made of broken rock through and through.
+  _preset(
+    'Stone Cube',
+    'Tar Pit',
+    {
+      'shape': 'block',
+      'eyes': 'angry',
+      'mouth': 'fanged',
+      'finish': 'solid',
+      'inside': 'none',
+      'base': 'none',
+      'elementSkin': 'rockMade',
+    },
+    {'size': 0.8},
+    {'jelly': 0xFF7C766C, 'deep': 0xFF3A3632},
+  ),
   // Stone ones: a block of rock broken open on its crystals, and quartz
   // grown through black jelly.
   _preset(

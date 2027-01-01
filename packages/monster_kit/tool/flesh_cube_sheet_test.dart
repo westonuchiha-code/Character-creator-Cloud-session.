@@ -5,6 +5,8 @@
 //                   pictures a second
 //   big_<name>.png  one large still of each of WHO
 //   views.png       the first of WHO large: corner, top, low on its front
+//   sides.png       the first of WHO large, from four sides
+//   seams.png       it close up, at rest and mid-threat, from two corners
 //   bases.png       PARTS (slot=option,...) on every shape (or SHAPES, large),
 //                   at rest and in BASE_MOVE (threat) at BASE_MS
 //
@@ -265,6 +267,44 @@ void main() {
         '$out/bases.png',
       );
     }
+    for (final (name, much, shots) in const [
+      (
+        'sides',
+        1.0,
+        [
+          ('idle', 0.0, 0.5, -0.2),
+          ('idle', 0.0, 2.07, -0.2),
+          ('idle', 0.0, 3.64, -0.2),
+          ('idle', 0.0, 5.21, -0.2),
+        ],
+      ),
+      (
+        'seams',
+        0.5,
+        [
+          ('idle', 0.0, 0.5, -0.1),
+          ('threat', 0.4, 0.5, -0.1),
+          ('idle', 0.0, 2.3, -0.35),
+          ('threat', 0.4, 2.3, -0.35),
+        ],
+      ),
+    ]) {
+      if (!modes.contains(name)) continue;
+      const w = 900.0, h = 820.0;
+      final m = cast.first, rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      for (final (c, (move, at, yaw, pitch)) in shots.indexed) {
+        m.pose(move, at);
+        await _draw(
+          canvas,
+          ui.Rect.fromLTWH(c % 2 * w, c ~/ 2 * h, w, h),
+          [m.root],
+          _shot(middle(m), span(m) * much, pitch, yaw),
+          span(m) * 0.15,
+        );
+      }
+      await _save(rec, 2 * w, 2 * h, '$out/$name.png');
+    }
     if (modes.contains('film')) {
       Directory('$out/film').createSync(recursive: true);
       var n = 0;
@@ -272,7 +312,7 @@ void main() {
         final secs = [for (final m in cast) m.model.clip(id)!.duration]
             .reduce(math.max);
         for (var f = 0; f < secs * fps; f++, n++) {
-          const w = 480.0, h = 440.0;
+          const w = 640.0, h = 560.0;
           final rec = ui.PictureRecorder();
           final canvas = ui.Canvas(rec);
           for (final (c, m) in cast.indexed) {
@@ -288,7 +328,7 @@ void main() {
               [m.root],
               _shot(
                 middle(m) + Vector3(0, 0.1 * m.model.bounds.$2.y, 0),
-                span(m) * 1.22,
+                span(m) * 1.4,
                 -0.16,
                 0.5,
               ),

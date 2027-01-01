@@ -18,6 +18,7 @@ import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
 import '../rock.dart';
+import '../rock_body.dart' show paintStoneBody;
 import 'eye.dart';
 import 'maw.dart';
 import 'moves.dart';
@@ -26,6 +27,7 @@ import 'relics.dart';
 import 'rig.dart';
 import 'round.dart';
 import 'spec.dart';
+import 'stone.dart';
 import 'veins.dart';
 
 /// A ball (an ellipsoid of radii [rx], [ry], [rz] turned by [turn]) at
@@ -400,6 +402,7 @@ void _fleshBody(
 MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
   final s = SlimeSpec(d);
   final rig = SlimeRig(s);
+  if (s.stony) return _stoneModel(s, rig, look);
   final seats = _elementSeats(s, rig);
   final rocks = _rockSeats(s);
   final lights = seats.isEmpty ? null : elementFlames(s.design, seats);
@@ -422,6 +425,82 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
   }
   return _model(s, rig, look, pieces, seats, lights, rocks);
 }
+
+/// One made out of stones.
+MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
+  final u = s.u, fu = s.faceU;
+  late StoneHeap heap;
+  var pieces = <MonsterPiece>[];
+  for (var plain = 0; plain < 8; plain++) {
+    heap = StoneHeap(s, plain: plain);
+    pieces = heap.pieces(rig);
+    if (pieces.fold(0, (n, p) => n + p.mesh.triangleCount) <= slimeBudget) {
+      break;
+    }
+  }
+  final scale = look.textureScale;
+  final size = (slimePageTexels * scale).round();
+  final model = MonsterModel(
+    design: s.design,
+    look: look,
+    joints: heap.joints(rig),
+    pieces: pieces,
+    page: paintStoneBody(
+      paintSlimePage(s, scale),
+      size,
+      scale,
+      s.colors['jelly']!,
+    ),
+    pageSize: size * 2,
+    effects: elementEffects(s.design, [
+      ('core', 2.2 * math.max(s.radius, s.height)),
+    ]),
+    clips: [for (final mv in slimeMoves) heap.bake(rig, mv)],
+    attach: [
+      MonsterAttach('mouth', 'jaw', s.mouthNormal * (0.05 * fu)),
+      MonsterAttach('core', 'inside', Vector3.zero()),
+      MonsterAttach(
+        'head_top',
+        'crown',
+        s.topAt - s.crownJoint + Vector3(0, 0.02 * u, 0),
+      ),
+      MonsterAttach('back', 'sideB', Vector3.zero()),
+      if (s.lashes)
+        MonsterAttach(
+          'lash',
+          SlimeRig.tendrilJoints(0).last,
+          s.tendrilList[0].points[3] - s.tendrilList[0].points[2],
+        )
+      else
+        MonsterAttach('lash', 'sideF', Vector3.zero()),
+    ],
+    facts: {},
+  );
+  final (lo, hi) = elementBodyBounds(model);
+  model.facts.addAll({
+    'rig': 'slime',
+    'shape': s.shape,
+    'madeOf': 'stone',
+    'stones': heap.outer.length,
+    'tendrils': s.tendrils,
+    if (s.maw) 'maw': true,
+    'height': hi.y,
+    'bodyHeight': s.height,
+    'width': hi.x - lo.x,
+    'sizeClass': slimeSizeClass(s.height),
+    'element': elementFacts(s.design, const []),
+  });
+  return model;
+}
+
+/// What size a game would call one [h] high.
+String slimeSizeClass(double h) => h < 0.25
+    ? 'tiny'
+    : h < 0.6
+    ? 'small'
+    : h < 1.3
+    ? 'medium'
+    : 'large';
 
 /// Its body and everything on and in it, cut as fine as [cut].
 List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
@@ -1694,13 +1773,7 @@ MonsterModel _model(
     'height': hi.y,
     'bodyHeight': h,
     'width': hi.x - lo.x,
-    'sizeClass': h < 0.25
-        ? 'tiny'
-        : h < 0.6
-        ? 'small'
-        : h < 1.3
-        ? 'medium'
-        : 'large',
+    'sizeClass': slimeSizeClass(h),
     if (hasElement(s.design))
       'element': elementFacts(s.design, seats, rocks: stones),
   });

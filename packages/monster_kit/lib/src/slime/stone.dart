@@ -1,0 +1,1211 @@
+/// A slime made out of stones: its shape broken into big chunks of rock that
+/// fit each other, each whole and on a joint of its own, a dark heart behind
+/// the cracks. It moves as a heap of stones does: a move tells every stone
+/// where to go, and they get there with weight, shoving and grinding on each
+/// other and on the ground, none of them through another ([StoneHeap]).
+library;
+
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:engine3d/engine3d.dart';
+
+import '../mesher.dart';
+import '../model.dart';
+import '../rock_body.dart';
+import 'moves.dart';
+import 'paint.dart';
+import 'rig.dart';
+import 'spec.dart';
+
+/// Its picture's page, in texels (its own in one corner).
+const _texels = 256.0;
+
+/// One chunk of it: its stones (the first is the chunk, the rest grow on it:
+/// teeth), where its joint is, and whether it is the heart.
+class SlimeStone {
+  SlimeStone(this.joint, this.stone, this.at, {this.heart = false});
+  final String joint;
+  Stone stone;
+  final Vector3 at;
+  final bool heart;
+  final grown = <Stone>[];
+}
+
+/// See [StoneHeap.mouth].
+typedef StoneMouth = ({
+  double y,
+  double wide,
+  double gap,
+  double back,
+  double front,
+});
+
+/// The stones of a slime.
+class StoneHeap {
+  StoneHeap(this.spec, {this.plain = 0}) {
+    _cut();
+  }
+  final SlimeSpec spec;
+
+  /// How much plainer each is cut.
+  final int plain;
+  final chunks = <SlimeStone>[];
+
+  /// Its eyes: which chunk, where, which way, how big.
+  final eyes = <(int, Vector3, Vector3, double, bool)>[];
+
+  /// Its mouth, a break right through it that its top hinges up from at the
+  /// back: how high, half how wide, how far its upper lip stands off it, how
+  /// far in it goes and how far out (null: none).
+  StoneMouth? mouth;
+
+  /// The break itself: the same for what is over it and under it.
+  late final Vector3 _split = Vector3(0.05, 1, -0.06)..normalize();
+  bool _over(Vector3 p) => _split.dot(p - Vector3(0, mouth!.y, 0)) > 0;
+  late final Rubble _rub = Rubble(23, plain: plain);
+
+  /// How wide a crack stands between two stones.
+  late final double crack = 0.011 * math.min(spec.height, spec.radius * 2);
+
+  List<SlimeStone> get outer => [
+    for (final c in chunks)
+      if (!c.heart) c,
+  ];
+
+  bool get _cube => const {'cube', 'block', 'squishy'}.contains(spec.shape);
+
+  // ---------------------------------------------------------------- cutting
+  void _cut() {
+    final s = spec, h = s.height;
+    final r = math.Random(71);
+    double rnd(num a, num b) => a + (b - a) * r.nextDouble();
+    final mid = s.centre(0.45) + Vector3(0, 0.45 * h, 0);
+
+    if (s.mouth != 'none') {
+      final open = s.jawed || s.maw;
+      final y = (_cube ? 0.36 : (h < 0.5 * s.radius ? 0.5 : 0.42)) * h;
+      final front = s.point(y / h, 0).z;
+      final big = s.maw ? 0.8 : (s.mouth == 'small' ? 0.3 : 0.56);
+      mouth = (
+        y: y,
+        wide:
+            (big * s.mouthSize).clamp(0.2, 0.85) *
+            s.radiusAt(y / h, math.pi / 2),
+        gap: h * (s.maw ? 0.15 : (open ? 0.115 : 0.035)),
+        back: front * (s.maw ? 0.05 : 0.25),
+        front: front,
+      );
+    }
+
+    // Where the stones sit, and how much each pushes the others off.
+    final sites = <(Vector3, double)>[];
+    if (_cube) {
+      final e = _extent();
+      // (Three a side, none of them even, big ones beside small.)
+      for (var x = -1; x <= 1; x++) {
+        for (var y = -1; y <= 1; y++) {
+          for (var z = -1; z <= 1; z++) {
+            if (x == 0 && y == 0 && z == 0) continue;
+            sites.add((
+              Vector3(
+                e.x * (x * 0.64 + rnd(-0.17, 0.17)),
+                h * (0.5 + y * 0.32 + rnd(-0.085, 0.085)),
+                e.z * (z * 0.64 + rnd(-0.17, 0.17)),
+              ),
+              rnd(-1, 1) * 0.055 * e.x * e.x,
+            ));
+          }
+        }
+      }
+      // (And smaller ones wedged in between, along its edges.)
+      for (var k = 0; k < 7; k++) {
+        final a = rnd(-math.pi, math.pi), x = math.sin(a), z = math.cos(a);
+        final m = math.max(x.abs(), z.abs());
+        sites.add((
+          Vector3(
+            e.x * 0.9 * x / m,
+            h * ((k.isEven ? 0.34 : 0.66) + rnd(-0.03, 0.03)),
+            e.z * 0.9 * z / m,
+          ),
+          -0.02 * e.x * e.x,
+        ));
+      }
+      sites.insert(0, (Vector3(0, h * 0.5, 0), 0));
+    } else {
+      // (As far apart as they go, in the body under its skin.)
+      final n = h < 0.5 * s.radius ? 20 : 25;
+      final wish = <Vector3>[];
+      for (var i = 0; i < 900; i++) {
+        final t = math.pow(rnd(0, 1), 1.1).toDouble() * 0.95 + 0.03;
+        final a = rnd(-math.pi, math.pi);
+        final c = s.centre(t) + Vector3(0, math.min(t, 0.8) * h, 0);
+        wish.add(c + (s.point(t, a) - c) * 0.66);
+      }
+      final heart = s.centre(0.35) + Vector3(0, 0.35 * h, 0);
+      sites.add((heart, 0));
+      while (sites.length <= n) {
+        Vector3? best;
+        var far = -1.0;
+        for (final w in wish) {
+          var d = double.infinity;
+          for (final (p, _) in sites) {
+            d = math.min(d, (p - w).length);
+          }
+          // (Not quite the furthest: uneven.)
+          d *= rnd(0.72, 1);
+          if (d > far) (best, far) = (w, d);
+        }
+        sites.add((best!, 0));
+      }
+    }
+
+    final mo = mouth;
+    if (mo != null) {
+      // (None sits across the break.)
+      for (final (i, (p, w)) in sites.indexed) {
+        if (i == 0) continue;
+        final d = _split.dot(p - Vector3(0, mo.y, 0)), least = 0.07 * h;
+        if (d.abs() < least) {
+          sites[i] = (p + _split * ((d < 0 ? -least : least) - d), w);
+        }
+      }
+    }
+
+    // Each, and what bounds it.
+    final double size = 4 * math.max<double>(h, s.radius * 2);
+    final made = <(Stone, bool)>[];
+    for (var i = 0; i < sites.length; i++) {
+      final (p, w) = sites[i];
+      final proud = rnd(-0.03, 0.022) * math.min(h, s.radius);
+      final cuts = <Cut>[
+        for (final (j, (q, v)) in sites.indexed)
+          if (i != j)
+            () {
+              final way = q - p, l = way.length;
+              final n = way / l;
+              return Cut(
+                n,
+                n.dot((p + q) / 2) + (w - v) / (2 * l) - crack / 2,
+                inner: true,
+              );
+            }(),
+        for (final c in _skin(p))
+          () {
+            // (No two broken quite the same way.)
+            final n =
+                (c.n +
+                        (c.n.y < -0.9
+                            ? Vector3.zero()
+                            : Vector3(
+                                rnd(-0.075, 0.075),
+                                rnd(-0.075, 0.075),
+                                rnd(-0.075, 0.075),
+                              )))
+                    .normalized();
+            final on = p + c.n * (c.d - c.n.dot(p));
+            return Cut(n, n.dot(on) + (c.n.y < -0.9 ? 0 : proud));
+          }(),
+        if (mo != null && i > 0) ..._lips(p, mo),
+      ];
+      final stone = cutStone(mid, size, cuts);
+      if (stone == null) continue;
+      made.add((i == 0 ? stone : _chipped(stone, mid, size, rnd), i == 0));
+    }
+
+    var n = 0;
+    for (final (q, isHeart) in made) {
+      chunks.add(SlimeStone('stone${++n}', q, _middle(q), heart: isHeart));
+    }
+    if (mo != null && (s.maw || s.mouth == 'fanged')) _teeth(mo);
+    _seatEyes();
+  }
+
+  /// What the break of its mouth cuts off a stone that sits at [p].
+  List<Cut> _lips(Vector3 p, StoneMouth mo) {
+    final at = Vector3(0, mo.y, 0), over = _over(p), way = over ? -1.0 : 1.0;
+    return [
+      Cut(_split * way, _split.dot(at) * way - crack / 2),
+      // (Broken away further toward the front: its lips.)
+      if (p.x.abs() < mo.wide && p.z > mo.back)
+        () {
+          final up = mo.gap * (over ? 1 : -0.6);
+          final a = Vector3(0, mo.y - _split.z / _split.y * mo.back, mo.back);
+          final b = Vector3(0, mo.y + up, mo.front);
+          final n = Vector3(1, 0, 0).cross(b - a)..normalize();
+          if (n.y * way < 0) n.negate();
+          return Cut(n, n.dot(a));
+        }(),
+    ];
+  }
+
+  /// Splinters of stone along both its lips, each between two across from it.
+  void _teeth(StoneMouth mo) {
+    final n = spec.maw ? 6 : 4, step = 2 * mo.wide * 0.86 / n;
+    for (final over in [true, false]) {
+      for (var k = 0; k < (over ? n : n - 1); k++) {
+        final x0 = (k - (over ? n - 1 : n - 2) / 2) * step;
+        final r = step * (over ? 0.25 : 0.2);
+        final root = _root(mo, x0, step, r, over);
+        if (root == null) continue;
+        final (c, on) = root;
+        if ((on.y - mo.y).abs() < 0.1 * mo.gap) continue;
+        final long = mo.gap * (0.8 + 0.3 * slimeHash(k, 3, 5));
+        final tip = Vector3(
+          on.x,
+          mo.y + (over ? -0.3 : 0.55) * long,
+          on.z + 0.12 * r,
+        );
+        // (As long as goes in clear of every other stone.)
+        for (var far = 1.0; far > 0.4; far -= 0.15) {
+          final made = _rub.shard(
+            on,
+            on + (tip - on) * far,
+            r * math.sqrt(far),
+            back: 0.6,
+            sides: 4,
+          );
+          if (_clear(made, c)) {
+            c.grown.add(made);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  /// Whether [s], to grow on [own], is clear of every other stone.
+  bool _clear(Stone s, SlimeStone own) => chunks.every((o) {
+    if (identical(o, own)) return true;
+    for (final q in [o.stone, ...o.grown]) {
+      for (final (f, _) in s.faces) {
+        for (var k = 0; k < f.length; k++) {
+          for (final t in const [0.0, 0.25, 0.5, 0.75]) {
+            final p = f[k] + (f[(k + 1) % f.length] - f[k]) * t;
+            if (q.out(p) < 0.004 * spec.height) return false;
+          }
+        }
+      }
+      for (final p in q.corners) {
+        if (s.out(p) < 0) return false;
+      }
+    }
+    return true;
+  });
+
+  /// Where on a lip (the upper: [over]) a tooth [r] thick near [x0] has its
+  /// whole root in one stone.
+  (SlimeStone, Vector3)? _root(
+    StoneMouth mo,
+    double x0,
+    double step,
+    double r,
+    bool over,
+  ) {
+    final up = Vector3(0, over ? 1 : -1, 0), far = 4 * spec.height;
+    for (final dx in const [0.0, 0.1, -0.1, 0.2, -0.2]) {
+      for (final z in const [0.9, 0.82, 0.74, 0.66]) {
+        final from = Vector3(x0 + dx * step, mo.y, mo.front * z);
+        for (final c in outer) {
+          if (_over(c.at) != over) continue;
+          final gone = c.stone.leaves(from + up * far, -up);
+          if (gone == null || gone > far) continue;
+          final on = from + up * (far - gone);
+          if ([
+            for (final (a, b) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+              on + up * (r * 0.9) + Vector3(a * r, 0, b * r),
+          ].every(c.stone.holds)) {
+            return (c, on);
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Each eye on a flat of one stone with room for the whole of it, as near
+  /// where it would be as there is, a ledge of stone over it.
+  void _seatEyes() {
+    final s = spec;
+    for (final e in s.eyes) {
+      (double, int, Vector3, Vector3, double)? best;
+      for (final (i, c) in chunks.indexed) {
+        if (c.heart || mouth != null && !_over(c.at)) continue;
+        for (final (f, cut) in c.stone.faces) {
+          if (cut.inner || cut.n.dot(e.normal) < 0.55) continue;
+          for (var r = e.radius; r > e.radius * 0.45; r *= 0.9) {
+            final at = _inside(f, cut.n, e.at, r * 1.12);
+            if (at == null) continue;
+            if (eyes.any((o) => (o.$2 - at).length < (o.$4 + r) * 1.3)) {
+              continue;
+            }
+            final cost = (at - e.at).length + 3.0 * (e.radius - r);
+            if (best == null || cost < best.$1) best = (cost, i, at, cut.n, r);
+            break;
+          }
+        }
+      }
+      if (best == null) continue;
+      final (_, i, at, n, r) = best;
+      eyes.add((i, at, n, r, e.second));
+      if (s.eyeKind == 'many') continue;
+      var up = Vector3(0, 1, 0) - n * n.y;
+      if (up.length < 0.1) up = Vector3(0, 0, -1);
+      up.normalize();
+      // (Lower toward the middle: a frown.)
+      final lean = at.x.abs() < 0.1 * s.radius
+          ? 0.0
+          : at.x.sign * (s.eyeKind == 'angry' ? 0.45 : 0.22);
+      final x = (up.cross(n) + up * lean).normalized(), y = n.cross(x);
+      // (As big as goes in, or further out.)
+      for (var k = 1.0, done = false; !done && k > 0.5; k *= 0.85) {
+        for (final (out, low) in const [
+          (0.15, 1.02),
+          (0.4, 0.95),
+          (0.6, 0.85),
+          (0.75, 0.72),
+        ]) {
+          final ledge = _rub.chunk(
+            at + up * (r * low) + n * (r * out),
+            x * (r * 1.3 * k),
+            y * (r * 0.42 * k),
+            n * (r * math.max(0.55, 0.8 - 0.2 * out)),
+            cuts: 9,
+            // (Broken off along the cracks round its own stone.)
+            more: [
+              for (final c in chunks[i].stone.cuts)
+                if (c.inner) Cut(c.n, c.d - 0.3 * crack),
+            ],
+          );
+          if (_clear(ledge, chunks[i])) {
+            chunks[i].grown.add(ledge);
+            done = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  /// The place in the flat [f] (square to [n]) nearest [p] that is [r] from
+  /// all its edges, or null.
+  static Vector3? _inside(List<Vector3> f, Vector3 n, Vector3 p, double r) {
+    final mid = f.reduce((a, b) => a + b) / f.length.toDouble();
+    final edges = <Cut>[];
+    for (var k = 0; k < f.length; k++) {
+      final a = f[k], d = f[(k + 1) % f.length] - a;
+      if (d.length2 < 1e-12) continue;
+      final out = d.cross(n)..normalize();
+      if (out.dot(mid - a) > 0) out.negate();
+      edges.add(Cut(out, out.dot(a) - r));
+    }
+    final at = p - n * n.dot(p - mid);
+    for (var k = 0; k < 60; k++) {
+      var worst = 0.0;
+      for (final e in edges) {
+        final d = e.n.dot(at) - e.d;
+        if (d > 0) at.sub(e.n * d);
+        worst = math.max(worst, d);
+      }
+      if (worst < 1e-5) return at;
+    }
+    return null;
+  }
+
+  /// Half how wide, and how deep, a cube is.
+  Vector3 _extent() {
+    var x = 0.0, z = 0.0;
+    for (var k = 0; k < 60; k++) {
+      final p = spec.point(0.5, k * math.pi / 12);
+      x = math.max(x, p.x.abs());
+      z = math.max(z, p.z.abs());
+    }
+    return Vector3(x, spec.height, z);
+  }
+
+  /// The flat faces the body has near [p].
+  List<Cut> _skin(Vector3 p) {
+    final s = spec, h = s.height;
+    if (_cube) {
+      final e = _extent();
+      final round = s.shape == 'block' ? 0.0 : 1.0;
+      return [
+        for (final double w in const [1.0, -1.0]) ...[
+          Cut(Vector3(w, 0, 0), e.x),
+          Cut(Vector3(0, 0, w), e.z),
+        ],
+        Cut(Vector3(0, 1, 0), h),
+        Cut(Vector3(0, -1, 0), 0),
+        if (round > 0)
+          for (final w in const [1.0, -1.0])
+            for (final v in const [1.0, -1.0]) ...[
+              () {
+                final n = Vector3(w, 0, v)..normalize();
+                return Cut(n, (e.x + e.z) / math.sqrt2 * 0.86);
+              }(),
+              () {
+                final n = v > 0 ? Vector3(w, 1, 0) : Vector3(0, 1, w);
+                n.normalize();
+                return Cut(
+                  n,
+                  n.dot(
+                        Vector3(e.x, h, e.z)..multiply(
+                          Vector3(w * (v > 0 ? 1 : 0), 1, v > 0 ? 0 : w),
+                        ),
+                      ) -
+                      0.16 * e.x,
+                );
+              }(),
+            ],
+      ];
+    }
+    final t = (p.y / h).clamp(0.02, 0.97);
+    final c = s.centre(t);
+    final a = math.atan2(p.x - c.x, p.z - c.z);
+    return [
+      for (final (dt, da) in const [
+        (0.0, 0.0), (0.0, 0.42), (0.0, -0.42), (0.16, 0.0), (-0.16, 0.0), //
+        (0.3, 0.3), (-0.3, -0.3),
+      ])
+        () {
+          final q = (t + dt).clamp(0.05, 0.985);
+          final n = s.normal(q, a + da), on = s.point(q, a + da);
+          return Cut(n, n.dot(on));
+        }(),
+      // (And none runs out past the whole of it, to a spike.)
+      ..._bounds,
+      Cut(Vector3(0, -1, 0), 0),
+    ];
+  }
+
+  /// What holds all of its shape in, its top broken off flat.
+  late final List<Cut> _bounds = hullOf(
+    [
+      for (var i = 0; i <= 12; i++)
+        for (var k = 0; k < 16; k++) spec.point(0.97 * i / 12, k * math.pi / 8),
+    ],
+    [
+      Vector3(0.1, 1, 0.14).normalized(),
+      for (final (y, n) in const [(0.9, 5), (0.35, 7)])
+        for (var k = 0; k < n; k++)
+          Vector3(
+            math.sin(k * 2 * math.pi / n + y),
+            y,
+            math.cos(k * 2 * math.pi / n + y),
+          ).normalized(),
+    ],
+  );
+
+  static Vector3 _middle(Stone q) {
+    final c = q.corners.toList();
+    return c.reduce((a, b) => a + b) / c.length.toDouble();
+  }
+
+  /// [q] with its furthest corners broken off.
+  Stone _chipped(
+    Stone q,
+    Vector3 about,
+    double size,
+    double Function(num, num) rnd,
+  ) {
+    var out = q;
+    for (var k = plain ~/ 2; k < 4; k++) {
+      final m = _middle(out);
+      final tips = <Vector3>[];
+      for (final c in out.corners) {
+        if (!tips.any((t) => (t - c).length < 1e-6 * size)) tips.add(c);
+      }
+      // (A sharp one: the one furthest out, give or take.)
+      final reach = tips.fold<double>(0, (d, c) => math.max(d, (c - m).length));
+      final wild = {for (final c in tips) c: (c - m).length * rnd(0.72, 1)};
+      tips.sort((a, b) => wild[b]!.compareTo(wild[a]!));
+      final tip = tips.first;
+      final n =
+          ((tip - m).normalized() +
+                  Vector3(rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3)))
+              .normalized();
+      final cut = Cut(n, n.dot(tip) - reach * rnd(0.09, 0.26));
+      final made = cutStone(about, size, [
+        for (final (_, c) in out.faces) c,
+        cut,
+      ]);
+      if (made != null) out = made;
+    }
+    return out;
+  }
+
+  // ----------------------------------------------------------------- moving
+  /// [mv]'s pose, [t] seconds in: the slimes' own, but for what stone does
+  /// its own way.
+  SlimePose _pose(SlimeRig rig, SlimeMove mv, double t, double length) {
+    final p = mv.pose(rig, t, length), k = t / length, w = 2 * math.pi * k;
+    if (mv.id == 'threat') {
+      // (Reared up and back, its stones apart and its mouth wide, grinding.)
+      return SlimePose(
+        squash: -0.3 - 0.07 * math.sin(w),
+        swell: 0.06 + 0.04 * math.sin(w),
+        pitch: -0.2 + 0.05 * math.sin(w),
+        twist: 0.05 * math.sin(w),
+        tilt: p.tilt * 0.5,
+        jaw: 0.95 + 0.2 * math.sin(w),
+        wobble: 0.02,
+        wobblePhase: w * 3,
+        tendrilLift: p.tendrilLift,
+        tendrilSway: p.tendrilSway,
+        tendrilWave: p.tendrilWave,
+        tendrilPhase: p.tendrilPhase,
+        tendrilReach: p.tendrilReach,
+      );
+    }
+    if (mv.id == 'attack') {
+      // (Heaved up over what is in front of it, mouth open, and down on it
+      // with all its weight; it shudders apart and draws together.)
+      final down = _ramp(k, 0.1, 0.16) * (1 - _ramp(k, 0.14, 0.24));
+      final up = _ramp(k, 0.12, 0.33) * (1 - _ramp(k, 0.36, 0.45));
+      final hit = _ramp(k, 0.38, 0.45) * (1 - _ramp(k, 0.62, 0.95));
+      return SlimePose(
+        offset: Vector3(0, 0, (0.45 * hit - 0.15 * up) * spec.radius),
+        squash: 0.12 * down - 0.42 * up + 0.5 * hit,
+        pitch: -0.55 * up + 0.5 * hit,
+        nod: -0.15 * up + 0.3 * hit,
+        jaw: 1.15 * up + 0.1,
+        tendrilLift: p.tendrilLift,
+        tendrilReach: p.tendrilReach,
+      );
+    }
+    return p;
+  }
+
+  /// Where a move's pose [p] wants chunk [i]: its middle, and its turn (the
+  /// body's own space; [t] seconds in).
+  (Vector3, Quaternion) _wish(int i, SlimePose p, double w) {
+    final s = spec, h = s.height, rr = s.radius;
+    final c = chunks[i].at, heart = chunks[i].heart;
+    final v = (c.y / h).clamp(0.0, 1.0);
+    final x = c.x / rr, z = c.z / rr;
+    final rn = math.min(1.3, math.sqrt(x * x + z * z));
+    double own(int k) => slimeHash(i, k, 91) * 2 - 1;
+    final sq = p.squash.clamp(-0.45, 0.7);
+    final up = math.max(0.0, -sq), down = math.max(0.0, sq);
+    // (A flat one's slabs have less to lift.)
+    final flat = (h / (0.9 * rr)).clamp(0.3, 1.0);
+    final open = (up + 0.9 * p.swell + 0.4 * p.neck) * flat;
+
+    // (Opened out: every row off the one under it, and out to the sides, the
+    // higher the more. Pressed down: they slide out over each other.)
+    final wide =
+        1 + open * (0.12 + 0.5 * v) + down * (0.4 + 0.5 * v) - 0.3 * p.neck * v;
+    final tall = 1 + 1.0 * up + 0.7 * p.swell - 0.3 * down;
+    // (What is over its mouth rises off that, not off the ground: its top
+    // stays borne by the stones at its back.)
+    final mo = mouth;
+    final from = mo == null || tall < 1 ? 0.0 : math.min(mo.y, c.y);
+    final to = Vector3(
+      c.x * wide,
+      from + (c.y - from) * (heart ? math.min(1, tall) : tall),
+      c.z * wide,
+    );
+    final room = s.heapRoom;
+    to.y += room * (p.heap * 0.5 * v + p.lump * 0.5 * math.max(0, z));
+    // Leaning, its foot where it is.
+    final lean = v * (0.55 + 0.45 * v);
+    to
+      ..x += h * lean * 0.8 * (p.roll + 0.6 * p.tilt)
+      ..z += h * lean * 0.8 * (p.pitch + 0.6 * p.nod);
+    to.z += rr * p.reach * math.max(0.0, z) * (1 - (v - 0.45).abs());
+    to
+      ..y += p.neck * 0.5 * h * v * v
+      ..x += p.wave * 0.5 * h * v * v;
+    // (Shifting on each other all the time, each at its own pace.)
+    final jig = p.jiggle;
+    to
+      ..x +=
+          rr * x * (-jig) * 0.5 + 0.004 * h * own(1) * math.sin(w + own(2) * 3)
+      ..z += rr * z * jig * 0.5 + 0.004 * h * own(3) * math.sin(w + own(4) * 3)
+      ..y += 0.006 * h * v * (1 + math.sin(w + own(5) * 3));
+    final gape = mo == null || heart || !_over(c)
+        ? 0.0
+        : -(spec.maw ? 0.55 : 0.46) * p.jaw.clamp(0.0, 1.2) * flat;
+    final lid = Quaternion.axisAngle(Vector3(1, 0, 0), gape);
+    if (gape != 0) {
+      final pin = Vector3(0, mo!.y * math.min(1, tall), -0.95 * mo.front);
+      to.setFrom(pin + _by(lid, to - pin));
+      // (Its weight, on the stones under it.)
+      to.y -= 0.09 * h * p.jaw.clamp(0.0, 1.0);
+    }
+    if (heart) return (to, Quaternion.axisAngle(Vector3(0, 1, 0), p.twist * v));
+
+    final turn = Quaternion.axisAngle(Vector3(0, 1, 0), p.twist * v * 1.1);
+    // (Its mouth open, they hold together more: its top goes up as one.)
+    final free = mo == null ? 1.0 : 1 - 0.85 * p.jaw.clamp(0.0, 1.0);
+    final tipOut = (open * 0.75 * free + down * 0.25) * (0.15 + v) * rn;
+    final over = Vector3(z, 0, -x);
+    var q = Quaternion.identity();
+    if (over.length > 0.05) {
+      q = Quaternion.axisAngle(over.normalized(), tipOut) * q;
+    }
+    final rough = Vector3(own(6), own(7), own(8));
+    if (rough.length > 0.01) {
+      q =
+          Quaternion.axisAngle(
+            rough.normalized(),
+            (open * 0.5 * (0.3 + 0.7 * free) + down * 0.3) * own(9) +
+                0.012 * math.sin(w + own(10) * 3),
+          ) *
+          q;
+    }
+    q =
+        Quaternion.axisAngle(Vector3(1, 0, 0), v * 0.5 * (p.pitch + p.nod)) *
+        Quaternion.axisAngle(Vector3(0, 0, 1), -v * 0.5 * (p.roll + p.tilt)) *
+        q;
+    final at = _by(turn, to);
+    return (at, turn * lid * q);
+  }
+
+  /// Every chunk's place and turn (in the world) at each of a move's [keys]
+  /// keys.
+  List<List<(Vector3, Quaternion)>> walk(SlimeRig rig, SlimeMove mv, int keys) {
+    final s = spec, length = mv.duration(s);
+    final ko = mv.id == 'ko';
+    const steps = 4;
+    final dt = length / ((keys - 1) * steps);
+    final bodies = [
+      for (final c in chunks) _Body(c, 0.06 * math.min(s.height, 2 * s.radius)),
+    ];
+    final touches = [
+      for (final a in bodies)
+        for (final b in bodies)
+          if (!identical(a, b))
+            for (final hull in b.hulls) _Touch(a, b, hull),
+    ];
+    SlimePose pose(double t) => _pose(rig, mv, t, length);
+    // (What it weighs: the top comes after the foot.)
+    (Vector3, Quaternion) wish(int i, double t) {
+      final lag = 0.05 * (chunks[i].at.y / s.height);
+      var at = t - lag;
+      if (mv.loop) {
+        at = at % length;
+      } else {
+        at = math.max(0.0, at);
+      }
+      final p = pose(at);
+      final turns = math.max(1, (length / 1.6).round());
+      final (to, q) = _wish(i, p, 2 * math.pi * turns * at / length);
+      final yaw = Quaternion.axisAngle(Vector3(0, 1, 0), p.yaw);
+      final lift = mv.lift?.call(s, at / length) ?? 0;
+      return (_by(yaw, to) + p.offset + Vector3(0, lift, 0), yaw * q);
+    }
+
+    void put(double t) {
+      for (final (i, b) in bodies.indexed) {
+        final (x, q) = wish(i, t);
+        b.start(x, q);
+      }
+    }
+
+    void step(double t) {
+      // (Knocked out, nothing holds them up any more.)
+      final hold = ko ? 1 - _ramp(t, 0.1 * length, 0.2 * length) : 1.0;
+      for (final (i, b) in bodies.indexed) {
+        final (x, q) = wish(i, t);
+        b.pull(x, q, hold, dt, ko && t > 0.1 * length);
+      }
+      _settle(bodies, touches, dt);
+    }
+
+    List<(Vector3, Quaternion)> now() => [
+      for (final b in bodies) (b.x.clone(), b.q.clone()),
+    ];
+    put(0);
+    // (Let go of from where it stands; a loop goes round once first.)
+    if (mv.loop) {
+      for (var k = 0; k < (keys - 1) * steps; k++) {
+        step((k + 1) * dt);
+      }
+    } else {
+      for (var k = 0; k < 40; k++) {
+        step(0);
+      }
+    }
+    final out = [now()];
+    for (var k = 1; k < keys; k++) {
+      for (var j = 1; j <= steps; j++) {
+        step(((k - 1) * steps + j) * dt);
+      }
+      out.add(now());
+    }
+    if (mv.loop) {
+      // (What is left of a difference between its ends, shared out.)
+      for (var i = 0; i < chunks.length; i++) {
+        final d = out.first[i].$1 - out.last[i].$1;
+        final a = out.first[i].$2, b = out.last[i].$2;
+        final turn = a * b.conjugated();
+        for (var k = 1; k < keys; k++) {
+          final share = k / (keys - 1);
+          final (x, q) = out[k][i];
+          out[k][i] = (
+            x + d * share,
+            k == keys - 1 ? a.clone() : _part(turn, share) * q,
+          );
+        }
+      }
+    }
+    return out;
+  }
+
+  static Quaternion _part(Quaternion q, double share) {
+    final w = _way(q);
+    final a = w.length;
+    return a < 1e-9
+        ? Quaternion.identity()
+        : Quaternion.axisAngle(w / a, a * share);
+  }
+
+  /// One step's shoving: none through another, none into the ground.
+  void _settle(List<_Body> all, List<_Touch> touches, double dt) {
+    final near = [
+      for (final t in touches)
+        if ((t.a.x - t.b.x).length2 < t.reach * t.reach) t,
+    ];
+    // (Until they only touch.)
+    final enough = 0.0025 * math.min(spec.height, 2 * spec.radius);
+    for (var k = 0; k < 24; k++) {
+      var deep = 0.0;
+      for (final t in near) {
+        deep = math.max(deep, t.part());
+      }
+      for (final b in all) {
+        b.ground(0.002 * spec.u);
+      }
+      if (deep < enough) break;
+    }
+    for (final b in all) {
+      b.moved(dt);
+    }
+  }
+
+  // --------------------------------------------------------------- building
+  /// Its pieces, each on its joint.
+  List<MonsterPiece> pieces(SlimeRig rig) {
+    final u = spec.u, h = spec.height;
+    final near = 0.03 * math.min(h, spec.radius * 2);
+    return [
+      for (final c in chunks)
+        () {
+          final m = Mesher(c.at, texels: _texels);
+          for (final q in [c.stone, ...c.grown]) {
+            _rub.lay(
+              m,
+              q,
+              unit: math.min(h, spec.radius * 2) * 0.9,
+              // (Dark down the cracks.)
+              touching: (p) {
+                var far = double.infinity;
+                for (final o in chunks) {
+                  if (identical(o, c)) continue;
+                  far = math.min(far, o.stone.out(p));
+                }
+                return 0.8 * (1 - (far / near).clamp(0.0, 1.0));
+              },
+              worn: (p) =>
+                  (c.heart ? 0.5 : 0.8 + 0.2 * p.y / h) *
+                  (identical(q, c.stone) ? _throat(p) : 1.1),
+            );
+          }
+          for (final (i, at, n, r, second) in eyes) {
+            if (!identical(chunks[i], c)) continue;
+            eyeDome(m, at, n, r, second ? SlimeTex.eye2 : SlimeTex.eye);
+          }
+          return MonsterPiece(c.joint, c.joint, m.build());
+        }(),
+    ].where((p) => p.mesh.triangleCount > 0 && u > 0).toList();
+  }
+
+  /// How much light gets into its mouth, at [p].
+  double _throat(Vector3 p) {
+    final mo = mouth;
+    if (mo == null || p.z <= 0 || p.x.abs() > mo.wide * 1.2) return 1;
+    if ((p.y - mo.y).abs() > mo.gap * 1.1) return 1;
+    final deep = (mo.front * 0.97 - p.z) / (mo.front - mo.back);
+    return 1 - 0.75 * (deep * 1.6).clamp(0.0, 1.0);
+  }
+
+  /// Its skeleton's joints: [rig]'s, and one a stone.
+  List<MonsterJoint> joints(SlimeRig rig) => [
+    for (final j in rig.joints) MonsterJoint(j, rig.parent[j], rig.bind[j]!),
+    for (final c in chunks) MonsterJoint(c.joint, 'body', c.at),
+  ];
+
+  /// Which stone carries each of [rig]'s joints.
+  late final _carries = <String, int>{};
+  int _carrier(SlimeRig rig, String j) => _carries[j] ??= () {
+    if (const {'core', 'inside'}.contains(j)) return 0;
+    final p = rig.bind[j]!;
+    var best = 0, far = double.infinity;
+    for (final (i, c) in chunks.indexed) {
+      if (c.heart) continue;
+      final d = c.stone.out(p);
+      if (d < far) (best, far) = (i, d);
+    }
+    return best;
+  }();
+
+  /// [mv] as a clip.
+  MonsterClip bake(SlimeRig rig, SlimeMove mv) {
+    final s = spec, duration = mv.duration(s);
+    final n = (duration * monsterClipFps).ceil();
+    final heaps = walk(rig, mv, n + 1);
+    final all = joints(rig);
+    final times = Float32List(n + 1);
+    final rot = {for (final j in all) j.name: Float32List((n + 1) * 4)};
+    final moved = <String, Float32List>{};
+    final place = Float32List((n + 1) * 3);
+    final prev = <String, Quaternion>{};
+    for (var i = 0; i <= n; i++) {
+      final t = math.min(duration, i * duration / n);
+      times[i] = t;
+      final at = mv.loop && i == n ? 0.0 : t;
+      final pose = _pose(rig, mv, at, duration);
+      final (_, turns) = rig.local(pose);
+      final root = Vector3(
+        pose.offset.x,
+        mv.lift?.call(s, at / duration) ?? 0,
+        pose.offset.z,
+      );
+      final spin = Quaternion.axisAngle(Vector3(0, 1, 0), pose.yaw);
+      final world = <String, (Vector3, Quaternion)>{'body': (root, spin)};
+      void key(String j, Vector3 x, Quaternion q0) {
+        final q = q0.normalized();
+        final p = prev[j];
+        if (p != null && p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
+          q.setValues(-q.x, -q.y, -q.z, -q.w);
+        }
+        prev[j] = q;
+        rot[j]!.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+        (j == 'body'
+                ? place
+                : moved.putIfAbsent(j, () => Float32List((n + 1) * 3)))
+            .setAll(i * 3, [x.x, x.y, x.z]);
+      }
+
+      /// [j]'s keys for it to be at [x], turned [q] (world).
+      void to(String j, String up, Vector3 x, Quaternion q) {
+        world[j] = (x, q);
+        final (ux, uq) = world[up]!;
+        final back = uq.conjugated();
+        key(j, _by(back, x - ux), back * q);
+      }
+
+      key('body', root, spin);
+      for (final (k, c) in chunks.indexed) {
+        to(c.joint, 'body', heaps[i][k].$1, heaps[i][k].$2);
+      }
+      for (final j in rig.joints) {
+        final up = rig.parent[j];
+        if (up == null) continue;
+        final own = turns[j] ?? Quaternion.identity();
+        final limb = RegExp(r'^tendril\d[bc]$').hasMatch(j);
+        final eye = SlimeRig.eyeJoints.contains(j);
+        if (limb) {
+          final (ux, uq) = world[up]!;
+          final x = ux + _by(uq, rig.bind[j]! - rig.bind[up]!);
+          to(j, up, x, uq * own);
+          continue;
+        }
+        final c = _carrier(rig, j);
+        final (x, q) = heaps[i][c];
+        to(
+          j,
+          up,
+          x + _by(q, rig.bind[j]! - chunks[c].at),
+          eye || j.startsWith('tendril') ? q * own : q.clone(),
+        );
+      }
+    }
+    final (speed, offset) = slimeRoot(s, mv.id);
+    return MonsterClip(
+      id: mv.id,
+      label: mv.label,
+      duration: duration,
+      loop: mv.loop,
+      group: mv.group,
+      times: times,
+      rotations: rot,
+      rootPlace: place,
+      places: moved,
+      scales: const {},
+      events: [
+        for (final (k, what, where) in mv.events) (k * duration, what, where),
+      ],
+      rootSpeed: speed,
+      rootOffset: offset,
+    );
+  }
+}
+
+/// [v] turned as [q]'s matrix turns it ([Quaternion.rotated] goes the other
+/// way).
+Vector3 _by(Quaternion q, Vector3 v) => q.conjugated().rotated(v);
+
+double _ramp(double x, double a, double b) {
+  final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
+  return t * t * (3 - 2 * t);
+}
+
+/// A turn as the way it turns about, as long as it turns (radians).
+Vector3 _way(Quaternion q0) {
+  final q = q0.w < 0 ? Quaternion(-q0.x, -q0.y, -q0.z, -q0.w) : q0;
+  final v = Vector3(q.x, q.y, q.z), l = v.length;
+  return l < 1e-9 ? v * 2.0 : v * (2 * math.atan2(l, q.w) / l);
+}
+
+/// A stone that moves: whole, with weight.
+class _Body {
+  /// [fine]: how close together the places it may touch at are.
+  _Body(SlimeStone c, double fine) : heart = c.heart {
+    final corners = <Vector3>[], ends = <Vector3>[];
+    for (final (f, _) in [
+      for (final q in [c.stone, ...c.grown]) ...q.faces,
+    ]) {
+      for (var k = 0; k < f.length; k++) {
+        final a = f[k] - c.at, b = f[(k + 1) % f.length] - c.at;
+        if (!ends.any((q) => (q - a).length2 < 1e-12)) ends.add(a);
+        final n = ((b - a).length / fine).ceil().clamp(1, 8);
+        for (var j = 0; j < n; j++) {
+          final p = a + (b - a) * (j / n);
+          if (!corners.any((q) => (q - p).length2 < 1e-12)) corners.add(p);
+        }
+      }
+    }
+    Float64List flat(List<Vector3> of) => Float64List.fromList([
+      for (final p in of) ...[p.x, p.y, p.z],
+    ]);
+    pts = flat(corners);
+    tips = flat(ends);
+    reach = ends.fold(0, (d, p) => math.max(d, p.length));
+    hulls = [
+      for (final q in [c.stone, ...c.grown])
+        Float64List.fromList([
+          for (final (_, k) in q.faces) ...[
+            k.n.x,
+            k.n.y,
+            k.n.z,
+            k.d - k.n.dot(c.at),
+          ],
+        ]),
+    ];
+    // (As heavy as it is big, near enough a ball to turn.)
+    var mean = 0.0;
+    for (final p in corners) {
+      mean += p.length / corners.length;
+    }
+    light = 1 / math.pow(mean, 3).toDouble();
+    spins = light / (0.4 * mean * mean);
+  }
+  final bool heart;
+
+  /// Where it may touch another, and its corners alone.
+  late final Float64List pts, tips;
+
+  /// The faces of each stone of it.
+  late final List<Float64List> hulls;
+  double reach = 0;
+
+  /// One over its weight, and over how hard it is to turn.
+  late final double light, spins;
+  Vector3 x = Vector3.zero(), v = Vector3.zero(), w = Vector3.zero();
+  Quaternion q = Quaternion.identity();
+  Vector3 _x = Vector3.zero();
+  Quaternion _q = Quaternion.identity();
+
+  /// Its turn as a matrix, row by row; how often it has been moved.
+  final r = Float64List(9);
+  int moves = 0;
+  var _stale = true;
+
+  void start(Vector3 at, Quaternion turn) {
+    x = at.clone();
+    q = turn.clone();
+    v.setZero();
+    w.setZero();
+    _stale = true;
+  }
+
+  void turned() {
+    if (!_stale) return;
+    _stale = false;
+    final a = q.x, b = q.y, c = q.z, d = q.w;
+    r
+      ..[0] = 1 - 2 * (b * b + c * c)
+      ..[1] = 2 * (a * b - c * d)
+      ..[2] = 2 * (a * c + b * d)
+      ..[3] = 2 * (a * b + c * d)
+      ..[4] = 1 - 2 * (a * a + c * c)
+      ..[5] = 2 * (b * c - a * d)
+      ..[6] = 2 * (a * c - b * d)
+      ..[7] = 2 * (b * c + a * d)
+      ..[8] = 1 - 2 * (a * a + b * b);
+  }
+
+  /// A step on: pulled toward [to], [turn] as hard as [hold], falling where
+  /// it is not held.
+  void pull(Vector3 to, Quaternion turn, double hold, double dt, bool loose) {
+    const fast = 21.0, die = 0.85;
+    final k = fast * fast * hold, c = 2 * die * fast * hold;
+    v += ((to - x) * k - v * c) * dt;
+    w += (_way(turn * q.conjugated()) * k - w * c) * dt;
+    if (loose) v.y -= 9.8 * (1 - hold) * dt;
+    _x = x.clone();
+    _q = q.clone();
+    x += v * dt;
+    moves++;
+    _spin(w * dt);
+  }
+
+  void _spin(Vector3 by) {
+    final a = by.length;
+    if (a < 1e-12) return;
+    q = (Quaternion.axisAngle(by / a, a) * q)..normalize();
+    _stale = true;
+  }
+
+  /// How easily it gives along [n] when pushed at [at] (from its middle).
+  double gives(Vector3 at, Vector3 n) => light + at.cross(n).length2 * spins;
+
+  void nudge(Vector3 at, Vector3 push) {
+    x += push * light;
+    _spin(at.cross(push) * spins);
+    moves++;
+  }
+
+  /// Kept on the ground at [floor], and from sliding on it.
+  void ground(double floor) {
+    if (x.y - reach > floor) return;
+    turned();
+    for (var i = 0; i < tips.length; i += 3) {
+      final p = Vector3(
+        r[0] * tips[i] + r[1] * tips[i + 1] + r[2] * tips[i + 2],
+        r[3] * tips[i] + r[4] * tips[i + 1] + r[5] * tips[i + 2],
+        r[6] * tips[i] + r[7] * tips[i + 1] + r[8] * tips[i + 2],
+      );
+      final deep = floor - x.y - p.y;
+      if (deep <= 0) continue;
+      final up = Vector3(0, 1, 0);
+      nudge(p, up * (deep / gives(p, up)));
+      final slip = (x - _x)..y = 0;
+      final l = slip.length;
+      if (l > 1e-9) x -= slip * math.min(1.0, 0.5 * deep / l);
+      turned();
+    }
+  }
+
+  void moved(double dt) {
+    v = (x - _x) / dt;
+    w = _way(q * _q.conjugated()) / dt;
+    // (Stone on stone: it rubs, and is soon still.)
+    v *= 0.995;
+    w *= 0.985;
+    // (Heavy: it rolls over, it never whirls.)
+    final fast = w.length;
+    if (fast > 4.5) w *= 4.5 / fast;
+  }
+}
+
+/// Where stone [a] may come into one stone ([faces]) of [b].
+class _Touch {
+  _Touch(this.a, this.b, this.faces) : reach = a.reach + b.reach;
+  final _Body a, b;
+  final Float64List faces;
+  final double reach;
+
+  /// The face of it that last had all of [a] in front of it, and how often
+  /// both had been moved then.
+  int _between = 0, _am = -1, _bm = -1;
+
+  /// [a]'s turn as [b] sees it, row by row, and its middle.
+  final _m = Float64List(9), _t = Float64List(3);
+
+  void _look() {
+    a.turned();
+    b.turned();
+    final p = a.r, o = b.r;
+    for (var i = 0; i < 3; i++) {
+      for (var j = 0; j < 3; j++) {
+        _m[i * 3 + j] = o[i] * p[j] + o[3 + i] * p[3 + j] + o[6 + i] * p[6 + j];
+      }
+    }
+    final x = a.x.x - b.x.x, y = a.x.y - b.x.y, z = a.x.z - b.x.z;
+    for (var i = 0; i < 3; i++) {
+      _t[i] = o[i] * x + o[3 + i] * y + o[6 + i] * z;
+    }
+  }
+
+  /// Whether all of [a] is in front of the face at [q].
+  bool _clear(int q) {
+    final nx = faces[q], ny = faces[q + 1], nz = faces[q + 2];
+    final x = _m[0] * nx + _m[3] * ny + _m[6] * nz;
+    final y = _m[1] * nx + _m[4] * ny + _m[7] * nz;
+    final z = _m[2] * nx + _m[5] * ny + _m[8] * nz;
+    final d = faces[q + 3] - _t[0] * nx - _t[1] * ny - _t[2] * nz;
+    final c = a.tips;
+    for (var i = 0; i < c.length; i += 3) {
+      if (c[i] * x + c[i + 1] * y + c[i + 2] * z < d) return false;
+    }
+    return true;
+  }
+
+  /// What of [a] is in it pushed out, and [b] off [a]: how deep the deepest
+  /// was.
+  double part() {
+    if (_am == a.moves && _bm == b.moves) return 0;
+    _look();
+    var parted = _clear(_between);
+    for (var q = 0; !parted && q < faces.length; q += 4) {
+      if (_clear(q)) {
+        _between = q;
+        parted = true;
+      }
+    }
+    var deep = 0.0;
+    if (!parted) {
+      final pts = a.pts;
+      for (var i = 0; i < pts.length; i += 3) {
+        final px = pts[i], py = pts[i + 1], pz = pts[i + 2];
+        final x = _m[0] * px + _m[1] * py + _m[2] * pz + _t[0];
+        final y = _m[3] * px + _m[4] * py + _m[5] * pz + _t[1];
+        final z = _m[6] * px + _m[7] * py + _m[8] * pz + _t[2];
+        var worst = double.negativeInfinity;
+        var by = 0;
+        for (var q = 0; q < faces.length; q += 4) {
+          final d =
+              faces[q] * x + faces[q + 1] * y + faces[q + 2] * z - faces[q + 3];
+          if (d > worst) {
+            worst = d;
+            by = q;
+            if (d >= 0) break;
+          }
+        }
+        if (worst >= 0) continue;
+        deep = math.max(deep, -worst);
+        final o = b.r;
+        Vector3 out(double x, double y, double z) => Vector3(
+          o[0] * x + o[1] * y + o[2] * z,
+          o[3] * x + o[4] * y + o[5] * z,
+          o[6] * x + o[7] * y + o[8] * z,
+        );
+        final way = out(faces[by], faces[by + 1], faces[by + 2]);
+        final rb = out(x, y, z), ra = rb - (a.x - b.x);
+        final push =
+            way * (-worst * 0.85 / (a.gives(ra, way) + b.gives(rb, way)));
+        a.nudge(ra, push);
+        b.nudge(rb, -push);
+        _look();
+      }
+    }
+    if (deep == 0) {
+      _am = a.moves;
+      _bm = b.moves;
+    }
+    return deep;
+  }
+}

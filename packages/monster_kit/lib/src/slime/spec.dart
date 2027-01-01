@@ -132,6 +132,12 @@ class SlimeSpec {
   (double, double) outline(double t) =>
       (radius * _profile(t), rise(t) * height);
 
+  /// How big its mouth is set.
+  late final double mouthSize;
+
+  /// Whether it is made out of stones (stone.dart).
+  bool get stony => design.parts['elementSkin'] == 'rockMade';
+
   /// Whether it is a jelly cube: flat sides, a rounded edge, a top that
   /// dishes in.
   bool get isBlock => shape == 'block' || _plump;
@@ -264,6 +270,7 @@ class SlimeSpec {
     String p(String id) => t.slot(id)!.valueIn(d);
     double z(String id) => t.slider(id)!.valueIn(d);
     shape = p('shape');
+    mouthSize = z('mouthSize');
     surface = p('surface');
     finish = p('finish');
     base = p('base');
