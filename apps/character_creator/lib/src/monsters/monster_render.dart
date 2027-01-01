@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
 
 import '../graphics_safety.dart';
+import 'monster_worker.dart';
 
 /// What a monster may draw on the preview (its triangle tally's budget):
 /// a battle's enemy, a few on screen at once.
@@ -578,14 +579,24 @@ class MonsterFactory {
   static String keyOf(MonsterDesign d, FacetLook look) =>
       '${look.name}|${jsonEncode(MonsterKit.repair(d).toJson()..remove('name'))}';
 
-  Future<MonsterModel> build(MonsterDesign d, FacetLook look) {
+  // One for the monster being made and one for its options' pictures, so
+  // neither waits for the other. (Kept as long as the app runs.)
+  static final _makers = [
+    for (var i = 0; i < 2; i++) MonsterWorker(buildMonsterJob),
+  ];
+
+  Future<MonsterModel> build(
+    MonsterDesign d,
+    FacetLook look, {
+    bool thumb = false,
+  }) {
     final key = keyOf(d, look);
     final have = _recent.remove(key);
     if (have != null) return _recent[key] = have;
     final job = (d.toJson(), look.index);
     final f = inline
         ? Future.sync(() => buildMonsterJob(job))
-        : runInBackground(buildMonsterJob, job);
+        : _makers[thumb ? 1 : 0].run(job);
     _recent[key] = f;
     f.catchError((Object _) {
       _recent.remove(key);
@@ -685,7 +696,7 @@ class MonsterThumbs {
   }
 
   Future<ui.Image> _render(_Job j) async {
-    final model = await factory.build(j.design, j.look);
+    final model = await factory.build(j.design, j.look, thumb: true);
     await GraphicsSafety.beforeThumb();
     return GraphicsSafety.gpuWork(() => _draw(j, model));
   }

@@ -15,6 +15,7 @@ import 'package:character_kit/realistic.dart' show PAtlas, PRect;
 import 'package:engine3d/engine3d.dart';
 import 'package:room_kit/room_kit.dart' show naturePhotoTile;
 
+import 'figure.dart' show keepLast;
 import 'rig.dart';
 import 'shape.dart' show FairyShape, fairyArmShapes, fairyFaceShapes;
 
@@ -1173,7 +1174,36 @@ class FairyPaint {
 
   // --------------------------------------------------------------- wings
 
+  static final _wings = <String, Uint32List>{};
+
+  /// One wing's picture, kept while nothing that it shows is changed.
   void _wing(TexRect r, bool hind) {
+    final x0 = (r.x * _k).round(), y0 = (r.y * _k).round();
+    final w = (r.w * _k).round(), h = (r.h * _k).round();
+    final made = keepLast(
+      _wings,
+      '$hind $w ${spec.wings} ${spec.torn} ${_c('wing')} ${_c('wingGlow')} '
+      '${_c('wingEdge')}',
+      () {
+        _paintWing(r, hind);
+        return Uint32List.fromList([
+          for (var j = 0; j < h; j++)
+            ...Uint32List.sublistView(
+              page,
+              (y0 + j) * size + x0,
+              (y0 + j) * size + x0 + w,
+            ),
+        ]);
+      },
+      most: 8,
+    );
+    for (var j = 0; j < h; j++) {
+      final at = (y0 + j) * size + x0;
+      page.setRange(at, at + w, made, j * w);
+    }
+  }
+
+  void _paintWing(TexRect r, bool hind) {
     final (x0, y0, side) = hind ? fairyHindBox : fairyWingBox;
     _fill(r, (u, v) {
       final x = x0 + u * side, y = y0 + (1 - v) * side;

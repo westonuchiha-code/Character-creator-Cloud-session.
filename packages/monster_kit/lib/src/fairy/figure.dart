@@ -11,6 +11,22 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 
+/// What [kept] has for [key], or [make]s it; the [most] last asked for
+/// are kept.
+T keepLast<T>(
+  Map<String, T> kept,
+  String key,
+  T Function() make, {
+  int most = 10,
+}) {
+  final v = kept.remove(key) ?? make();
+  kept[key] = v;
+  while (kept.length > most) {
+    kept.remove(kept.keys.first);
+  }
+  return v;
+}
+
 /// One skinned mesh of the figure: corners with their places on the
 /// picture (0-1 of [FairyFigure]'s own), as character_kit has them.
 class FigureMesh {
@@ -101,10 +117,27 @@ class FairyFigure {
   );
 
   static final _thin = <String, (List<int>, List<int>?)>{};
+  static final _built = <String, FairyFigure>{};
 
   /// [head]: which of the women's faces; [hair]: a low-poly hair's id;
-  /// [hand]: the shape both hands keep.
+  /// [hand]: the shape both hands keep. The last few are kept: most
+  /// choices leave her figure as it was.
   static FairyFigure build({
+    required int head,
+    required String hair,
+    required String hand,
+    Proportions proportions = const Proportions(),
+  }) {
+    final p = proportions;
+    return keepLast(
+      _built,
+      '$head $hair $hand ${p.head} ${p.legs} ${p.build}',
+      () => _build(head: head, hair: hair, hand: hand, proportions: p),
+      most: 6,
+    );
+  }
+
+  static FairyFigure _build({
     required int head,
     required String hair,
     required String hand,
@@ -185,12 +218,12 @@ class FairyFigure {
     return most < 0.95 ? 3 : 1.5;
   }
 
-  static final _skins = <String, (int, Uint8List)>{};
-  static final _hairs = <String, (int, Uint8List)>{};
+  static final _skins = <String, Uint8List>{};
+  static final _hairs = <String, Uint8List>{};
 
   /// Her skin's picture (RGBA, [size] a side): the leotard on it is the
   /// builder's to paint over.
-  Uint8List skin(int size) => _keep(
+  Uint8List skin(int size) => keepLast(
     _skins,
     '${_b.design.face.key} ${_b.design.clothes['hair']} $size',
     () => Ps2Picture.of(_b.ps2!, _b.design.face, size: size).rgba,
@@ -198,23 +231,11 @@ class FairyFigure {
 
   Uint8List? hairPicture(int size) => hair == null
       ? null
-      : _keep(
+      : keepLast(
           _hairs,
           '${_b.design.clothes['hair']} $size',
           () => LowHeadPicture.of(_b.ps2!, RPage.hair, _b.design.face).at(size),
         );
-
-  static Uint8List _keep(
-    Map<String, (int, Uint8List)> kept,
-    String key,
-    Uint8List Function() make,
-  ) {
-    if (kept[key] case (_, final p)?) return p;
-    if (kept.length > 9) kept.remove(kept.keys.first);
-    final p = make();
-    kept[key] = (0, p);
-    return p;
-  }
 
   /// Where her irises are on the skin's picture (0-1: across, down, how
   /// far out), the one further left first. Kept here for the faces she
