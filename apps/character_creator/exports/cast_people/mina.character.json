@@ -11,8 +11,8 @@
     "shoulders": 1.0,
     "build": 0.94
   },
-  "hair": "low_hair_shoulder_fringe",
-  "top": "low_knit_crew",
+  "hair": "low_hair_short_fringe_waves",
+  "top": "low_blouse_ribbon",
   "bottom": "low_skirt_pleat_wide",
   "socks": "low_sock_crew",
   "shoes": "low_shoe_maryjane",
@@ -23,12 +23,13 @@
   },
   "colors": {
     "hair": 4280949788,
-    "top": 4293965984,
-    "under": 4294504676,
+    "top": 4294500560,
+    "under": 4291340432,
     "bottom": 4282014282,
     "sock": 4294504676,
     "shoe": 4284097584,
-    "sole": 4280947736
+    "sole": 4280947736,
+    "accent": 4282014282
   },
   "outfit": "cropTank",
   "face": {

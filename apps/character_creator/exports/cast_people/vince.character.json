@@ -11,7 +11,7 @@
     "shoulders": 1.0,
     "build": 1.0
   },
-  "hair": "low_hair_plain_short_top",
+  "hair": "low_hair_bleached_spikes",
   "top": "low_shirt_open",
   "bottom": "low_jeans_pinroll",
   "shoes": "low_shoe_court",
@@ -31,7 +31,9 @@
     "belt": 4280097567,
     "beltMetal": 4292073437,
     "frameMetal": 4290297032,
-    "lens": 4283047984
+    "lens": 4283047984,
+    "hairRoots": 4280556056,
+    "hairLight": 4283053616
   },
   "outfit": "hoodie",
   "face": {

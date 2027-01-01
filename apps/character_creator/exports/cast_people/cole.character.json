@@ -11,7 +11,7 @@
     "shoulders": 1.0,
     "build": 1.0
   },
-  "hair": "low_hair_solid_choppy",
+  "hair": "low_hair_soft_mullet",
   "top": "low_shirt_check_short",
   "bottom": "low_cargos_twill",
   "shoes": "low_boot_work",
@@ -21,7 +21,7 @@
     "neck": "none"
   },
   "colors": {
-    "hair": 4289757256,
+    "hair": 4289231428,
     "top": 4282010252,
     "accent": 4293425232,
     "trim": 4294236304,
@@ -29,7 +29,8 @@
     "bottom": 4284103244,
     "bottomTrim": 4282132020,
     "bottomMetal": 4291340392,
-    "shoe": 4289226810
+    "shoe": 4289226810,
+    "hairLight": 4291864680
   },
   "outfit": "hoodie",
   "face": {

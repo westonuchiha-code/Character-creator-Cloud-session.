@@ -11,27 +11,27 @@
     "shoulders": 1.0,
     "build": 0.93
   },
-  "hair": "low_hair_shag",
-  "head": "low_hat_newsboy",
+  "hair": "low_hair_split_shag",
+  "head": "low_hat_beret",
   "top": "low_long_roll",
-  "bottom": "low_skirt_box_pleat",
+  "bottom": "low_dress_pinafore",
   "shoes": "low_boot_knee",
   "accessories": {
-    "waist": "low_belt_web",
+    "waist": "none",
     "wrists": "none",
     "neck": "none"
   },
   "colors": {
     "hair": 4293447616,
     "hat": 4284096044,
-    "top": 4284096044,
+    "top": 4291340448,
     "bottom": 4281088564,
     "bottomMetal": 4291340392,
     "shoe": 4280556576,
     "shoePanel": 4282002480,
-    "belt": 4280032288,
-    "belt2": 4280032288,
-    "beltMetal": 4291340392
+    "hairLight": 4293447616,
+    "hatAccent": 4281995288,
+    "hatTrim": 4291340392
   },
   "outfit": "cropTank",
   "face": {

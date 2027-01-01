@@ -11,12 +11,13 @@
     "shoulders": 1.0,
     "build": 1.0
   },
-  "hair": "low_hair_ponytail",
-  "top": "low_jacket_suit",
+  "hair": "low_hair_low_bunches",
+  "top": "low_jacket_fitted",
   "bottom": "low_skirt_box_pleat",
   "socks": "low_sock_tube",
-  "shoes": "low_shoe_pump",
+  "shoes": "low_shoe_loafer",
   "accessories": {
+    "face": "low_glasses_round_thick",
     "wrists": "none",
     "waist": "none",
     "neck": "none"
@@ -24,16 +25,17 @@
   "colors": {
     "hair": 4283050522,
     "top": 4280965712,
-    "accent": 4280965712,
     "trim": 4292915280,
-    "outer": 4293951584,
-    "under": 4294503640,
     "bottom": 4293435450,
     "bottomMetal": 4286204442,
     "sock": 4294503640,
     "sockShade": 4280965712,
-    "shoe": 4280950820,
-    "sole": 4279899158
+    "shoe": 4284097584,
+    "sole": 4279899158,
+    "frame": 4281997856,
+    "frame2": 4281997856,
+    "lens": 4294112502,
+    "shoePanel": 4281996832
   },
   "outfit": "cropTank",
   "face": {

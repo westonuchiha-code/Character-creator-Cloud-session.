@@ -11,7 +11,7 @@
     "shoulders": 1.0,
     "build": 0.96
   },
-  "hair": "low_hair_big_waves",
+  "hair": "low_hair_collar_waves",
   "top": "low_polo_long",
   "bottom": "low_trousers_pleated",
   "shoes": "low_shoe_pump",
@@ -22,7 +22,7 @@
   },
   "colors": {
     "hair": 4282131992,
-    "hairLight": 4286206000,
+    "hairLight": 4287257656,
     "top": 4293974184,
     "accent": 4293974184,
     "under": 4290283594,

@@ -11,22 +11,22 @@
     "shoulders": 0.95,
     "build": 0.95
   },
-  "hair": "low_hair_big_waves",
-  "top": "low_cardigan_diamond",
+  "hair": "low_hair_blown_out",
+  "top": "low_cardigan_ringed",
   "bottom": "low_khakis_loose",
   "shoes": "low_shoe_canvas",
   "accessories": {
     "wrists": "none",
-    "waist": "none"
+    "waist": "none",
+    "neck": "none"
   },
   "colors": {
     "hair": 4285416486,
     "hairLight": 4288310334,
     "top": 4281305724,
-    "accent": 4281305724,
-    "trim": 4281305724,
-    "outer": 4281305724,
-    "under": 4284100181,
+    "accent": 4284100181,
+    "outer": 4284100181,
+    "trim": 4293970016,
     "bottom": 4290284106,
     "bottomMetal": 4283053088,
     "shoe": 4291843644

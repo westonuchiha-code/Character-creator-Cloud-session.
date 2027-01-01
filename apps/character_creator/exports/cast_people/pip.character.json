@@ -15,18 +15,18 @@
     "belly": 0.15,
     "hips": 0.2
   },
-  "hair": "low_hair_long_waves",
-  "top": "low_cardigan_sleeveless",
-  "bottom": "low_flares_check",
+  "hair": "low_hair_long_fade",
+  "top": "low_cardigan_open_knit",
+  "bottom": "low_trousers_plaid_huge",
   "shoes": "low_shoe_clog",
   "accessories": {
-    "face": "low_glasses_half_rim",
+    "face": "low_glasses_round_thick",
     "neck": "low_neck_long_beads",
     "wrists": "none",
     "waist": "none"
   },
   "colors": {
-    "hair": 4291312234,
+    "hair": 4287240778,
     "top": 4282006170,
     "under": 4294240984,
     "bottom": 4293972064,
@@ -34,10 +34,15 @@
     "bottomMetal": 4280978058,
     "frame": 4284139744,
     "frameMetal": 4284139744,
-    "lens": 4293457144,
+    "lens": 4293981944,
     "shoe": 4287253036,
     "shoePanel": 4284099610,
-    "necklace": 4280987808
+    "necklace": 4280987808,
+    "hairLight": 4292360826,
+    "hairThird": 4293950106,
+    "hairFourth": 4294492360,
+    "accent": 4284139680,
+    "frame2": 4284139744
   },
   "outfit": "cropTank",
   "face": {

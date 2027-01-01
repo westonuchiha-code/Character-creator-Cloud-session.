@@ -11,26 +11,28 @@
     "shoulders": 1.0,
     "build": 1.0
   },
-  "hair": "low_hair_ringlets",
+  "hair": "low_hair_loose_big_curls",
   "top": "low_crop_long_stripe",
   "bottom": "low_jeans_seventies",
   "shoes": "low_shoe_hightop",
   "accessories": {
-    "face": "low_glasses_wire_round",
+    "face": "low_glasses_round_thick",
     "wrists": "none",
     "waist": "none",
     "neck": "none"
   },
   "colors": {
-    "hair": 4289744938,
+    "hair": 4289219110,
     "top": 4294503632,
     "accent": 4280979552,
     "bottom": 4291324554,
     "bottomMetal": 4293445728,
     "frameMetal": 4280032290,
-    "lens": 4292930284,
+    "lens": 4294112502,
     "shoe": 4293967936,
-    "shoePanel": 4280979552
+    "shoePanel": 4280979552,
+    "frame": 4280032290,
+    "frame2": 4280032290
   },
   "outfit": "cropTank",
   "face": {

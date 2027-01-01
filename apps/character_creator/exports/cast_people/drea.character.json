@@ -11,7 +11,7 @@
     "shoulders": 1.0,
     "build": 1.0
   },
-  "hair": "low_hair_solid_long_fringe",
+  "hair": "low_hair_rock_layers",
   "top": "low_knit_crew",
   "bottom": "low_jeans_flared",
   "shoes": "low_boot_heeled",
@@ -34,6 +34,7 @@
   "face": {
     "head": 14,
     "age": 0.1,
-    "tone": 14
+    "tone": 14,
+    "brows": 5
   }
 }

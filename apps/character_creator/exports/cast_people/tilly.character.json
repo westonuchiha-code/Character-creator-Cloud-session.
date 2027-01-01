@@ -14,7 +14,7 @@
   "tweaks": {
     "hips": 0.15
   },
-  "hair": "low_hair_long_waves",
+  "hair": "low_hair_side_curls",
   "top": "low_polo_long",
   "bottom": "low_cargos_twill",
   "shoes": "low_shoe_sneaker",
@@ -24,7 +24,7 @@
     "neck": "none"
   },
   "colors": {
-    "hair": 4290284112,
+    "hair": 4289231944,
     "top": 4284131472,
     "accent": 4294240976,
     "under": 4294240976,
@@ -32,7 +32,8 @@
     "bottomTrim": 4283052582,
     "shoe": 4293978328,
     "shoePanel": 4292900954,
-    "wrist": 4292900954
+    "wrist": 4292900954,
+    "hairLight": 4292655228
   },
   "outfit": "cropTank",
   "face": {

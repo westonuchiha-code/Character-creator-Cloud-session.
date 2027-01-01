@@ -11,13 +11,13 @@
     "shoulders": 1.0,
     "build": 1.0
   },
-  "hair": "low_hair_low_bunches",
+  "hair": "low_hair_shag_braids",
   "top": "low_tee_bib",
   "bottom": "low_shorts_long",
   "socks": "low_sock_argyle",
   "shoes": "low_shoe_maryjane",
   "accessories": {
-    "face": "low_glasses_half_rim",
+    "face": "low_glasses_square_huge",
     "wrists": "none",
     "waist": "none",
     "neck": "none"
@@ -29,7 +29,7 @@
     "bottom": 4286196804,
     "bottomMetal": 4292391008,
     "frame": 4280949796,
-    "frameMetal": 4280949796,
+    "frameMetal": 4292391008,
     "lens": 4293981428,
     "sock": 4293977288,
     "sockShade": 4283062976,

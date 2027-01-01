@@ -11,9 +11,9 @@
     "shoulders": 1.0,
     "build": 1.07
   },
-  "stubble": 0.6,
-  "hair": "low_hair_plain_short_top",
-  "top": "low_long_wide_stripe",
+  "stubble": 1.0,
+  "hair": "low_hair_afro_short",
+  "top": "low_rugby",
   "bottom": "low_jeans_straight",
   "shoes": "low_shoe_chunky",
   "accessories": {
@@ -28,11 +28,15 @@
     "bottom": 4287146184,
     "shoe": 4294242536,
     "shoePanel": 4293970088,
-    "shoeHeel": 4284097640
+    "shoeHeel": 4284097640,
+    "outer": 4294504672,
+    "under": 4284097640
   },
   "outfit": "hoodie",
   "face": {
     "head": 22,
-    "age": 0.0
+    "age": 0.15,
+    "beard": "circle",
+    "moustache": true
   }
 }

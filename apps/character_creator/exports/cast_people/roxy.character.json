@@ -11,8 +11,8 @@
     "shoulders": 1.0,
     "build": 0.96
   },
-  "hair": "low_hair_ponytail",
-  "top": "low_vest_knit",
+  "hair": "low_hair_messy_updo",
+  "top": "low_vest_fringe",
   "bottom": "low_jeans_shredded",
   "shoes": "low_boot_buckled",
   "accessories": {
@@ -23,7 +23,6 @@
   "colors": {
     "hair": 4292373020,
     "top": 4280558636,
-    "under": 4287241802,
     "bottom": 4282006084,
     "shoe": 4280558636,
     "shoePanel": 4287241802,

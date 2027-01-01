@@ -4,7 +4,7 @@
   "model": "realistic",
   "name": "Vex",
   "body": "female",
-  "hair": "low_hair_block_bob",
+  "hair": "low_hair_two_tone_bob",
   "top": "low_crop_net",
   "bottom": "low_trousers_strapped",
   "shoes": "low_boot_buckled",
@@ -14,7 +14,7 @@
     "waist": "low_belt_hip_chains"
   },
   "colors": {
-    "hair": 4286196432,
+    "hair": 4281996400,
     "top": 4280032290,
     "accent": 4289257520,
     "trim": 4293456080,
@@ -27,7 +27,8 @@
     "wrist": 4280097567,
     "wristMetal": 4292073437,
     "belt": 4280097567,
-    "beltMetal": 4292073437
+    "beltMetal": 4292073437,
+    "hairLight": 4287249120
   },
   "outfit": "cropTank",
   "face": {

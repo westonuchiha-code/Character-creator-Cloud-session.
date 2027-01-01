@@ -11,27 +11,31 @@
     "shoulders": 1.0,
     "build": 1.0
   },
-  "hair": "low_hair_long_waves",
-  "head": "low_hat_crochet",
+  "hair": "low_hair_blown_out",
+  "head": "low_hat_bucket",
   "top": "low_halter_vee",
   "bottom": "low_skirt_mini_plain",
   "shoes": "low_shoe_flipflop",
   "accessories": {
     "wrists": "low_wrist_bangles",
-    "waist": "none",
+    "waist": "low_waist_satchel",
     "neck": "none"
   },
   "colors": {
-    "hair": 4291469410,
-    "hat": 4293953626,
-    "hatAccent": 4294504668,
-    "hatTrim": 4293971530,
+    "hair": 4290810968,
+    "hat": 4293953624,
+    "hatAccent": 4280982164,
     "top": 4293953626,
     "bottom": 4294241496,
     "shoe": 4280982170,
     "sole": 4293974176,
     "wristMetal": 4293310272,
-    "wrist": 4280982170
+    "wrist": 4280982170,
+    "hairLight": 4293709978,
+    "bag": 4294504668,
+    "bag2": 4293977288,
+    "belt": 4292923304,
+    "bagMetal": 4293310272
   },
   "outfit": "cropTank",
   "face": {

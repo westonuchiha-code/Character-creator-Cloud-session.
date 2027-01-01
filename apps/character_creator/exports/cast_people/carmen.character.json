@@ -11,8 +11,8 @@
     "shoulders": 1.0,
     "build": 1.0
   },
-  "hair": "low_hair_chin_flick",
-  "head": "low_hat_bucket",
+  "hair": "low_hair_bob_behind_ear",
+  "head": "low_hat_leopard",
   "top": "low_jacket_denim",
   "bottom": "low_jeans_barrel",
   "shoes": "low_shoe_hightop",
@@ -25,7 +25,7 @@
   "colors": {
     "hair": 4287247392,
     "hat": 4293976256,
-    "hatAccent": 4293417004,
+    "hatAccent": 4280949788,
     "top": 4281093296,
     "accent": 4293961786,
     "trim": 4293970016,
@@ -37,7 +37,8 @@
     "frameMetal": 4293970016,
     "lens": 4281084984,
     "shoe": 4281093296,
-    "shoePanel": 4293970016
+    "shoePanel": 4293970016,
+    "hatTrim": 4293417004
   },
   "outfit": "cropTank",
   "face": {

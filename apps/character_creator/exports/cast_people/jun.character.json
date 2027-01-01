@@ -11,10 +11,10 @@
     "shoulders": 1.0,
     "build": 0.95
   },
-  "hair": "low_hair_plain_short_top",
-  "top": "low_cardigan_diamond",
+  "hair": "low_hair_pompadour_line",
+  "top": "low_cardigan_ringed",
   "bottom": "low_jeans_skinny",
-  "shoes": "low_shoe_moccasin",
+  "shoes": "low_shoe_loafer",
   "accessories": {
     "wrists": "none",
     "waist": "none",
@@ -22,14 +22,13 @@
   },
   "colors": {
     "hair": 4279637018,
-    "top": 4281088614,
-    "accent": 4292913208,
-    "trim": 4292913208,
-    "outer": 4292370492,
-    "under": 4294242274,
+    "top": 4292913208,
+    "accent": 4281088614,
+    "trim": 4294242274,
+    "outer": 4281088614,
     "bottom": 4284096052,
     "bottomMetal": 4292395152,
-    "shoe": 4290808400,
+    "shoe": 4290282058,
     "shoePanel": 4287257136
   },
   "outfit": "hoodie",

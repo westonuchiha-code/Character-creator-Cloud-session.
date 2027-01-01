@@ -11,8 +11,8 @@
     "shoulders": 1.0,
     "build": 1.0
   },
-  "hair": "low_hair_shoulder_fringe",
-  "top": "low_sweat_crop",
+  "hair": "low_hair_two_tone_bob",
+  "top": "low_jumper_shirt",
   "bottom": "low_jeans_black",
   "shoes": "low_shoe_canvas",
   "accessories": {
@@ -24,14 +24,14 @@
   "colors": {
     "hair": 4279505432,
     "top": 4287249072,
-    "accent": 4293972048,
-    "trim": 4294504672,
     "bottom": 4280953402,
     "bottomTrim": 4284111474,
     "frame": 4293974240,
     "lens": 4293191916,
     "shoe": 4293972048,
-    "shoePanel": 4287249072
+    "shoePanel": 4287249072,
+    "hairLight": 4279505432,
+    "under": 4294504672
   },
   "outfit": "cropTank",
   "face": {

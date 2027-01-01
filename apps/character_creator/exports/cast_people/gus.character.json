@@ -17,14 +17,14 @@
     "legWidth": 0.4
   },
   "stubble": 0.3,
-  "hair": "low_hair_block_part",
+  "hair": "low_hair_slicked_back",
   "top": "low_polo_long",
   "bottom": "none",
   "underpants": "low_under_boxers_plaid",
   "socks": "low_sock_crew",
   "shoes": "low_shoe_moccasin",
   "accessories": {
-    "face": "low_glasses_wire_round",
+    "face": "low_glasses_round_thick",
     "wrists": "none",
     "waist": "none",
     "neck": "none"
@@ -35,10 +35,12 @@
     "accent": 4281307034,
     "under": 4294108872,
     "frameMetal": 4280032290,
-    "lens": 4292864234,
+    "lens": 4294112502,
     "sock": 4294101066,
     "shoe": 4287253036,
-    "shoePanel": 4284100124
+    "shoePanel": 4284100124,
+    "frame": 4280032290,
+    "frame2": 4280032290
   },
   "outfit": "hoodie",
   "face": {

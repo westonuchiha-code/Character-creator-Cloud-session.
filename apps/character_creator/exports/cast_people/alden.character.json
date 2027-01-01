@@ -15,7 +15,7 @@
     "belly": 0.15
   },
   "stubble": 1.0,
-  "hair": "low_hair_long_waves",
+  "hair": "low_hair_grey_sage",
   "top": "low_cardigan_sleeveless",
   "bottom": "low_khakis_loose",
   "shoes": "low_boot_harness",
@@ -25,14 +25,15 @@
     "waist": "none"
   },
   "colors": {
-    "hair": 4290032302,
+    "hair": 4287532168,
     "top": 4284115584,
     "under": 4287257148,
     "bottom": 4283056696,
     "bottomMetal": 4287265370,
     "shoe": 4284103720,
     "shoePanel": 4282000408,
-    "necklace": 4291327036
+    "necklace": 4291327036,
+    "hairLight": 4291413694
   },
   "outfit": "hoodie",
   "face": {
