@@ -505,7 +505,12 @@ final List<MonsterCategory> fairyCategories = [
 
 /// Whether a fairy's colour [channel] shows on her as she is.
 bool _fairyShows(MonsterCtx c, String channel) => switch (channel) {
-  'hair' => _has(c, 'hair') || c.d.parts['tail'] == 'lion',
+  'hair' =>
+    _has(c, 'hair') ||
+        const {'lion', 'fox', 'plume'}.contains(c.d.parts['tail']) ||
+        c.d.parts['hands'] == 'fur' ||
+        c.d.parts['face'] == 'beast' ||
+        const {'faun', 'bird'}.contains(c.d.parts['legs']),
   _ => true,
 };
 

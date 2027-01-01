@@ -4,7 +4,8 @@
 //                side, back and her face
 //   scale.png    WHO in the air beside a grown woman
 //   <move>.png   each of WHO through MOVE, FPS pictures a second
-//   film/        MOVE frame by frame
+//   parts.png    PARTS ('slot=option+slot=option@shot', by commas; shots
+//                face, full, legs, arms, back, side) on the start fairy
 //
 //   OUT=/some/dir MODE=views,scale WHO='Coal Fairy' \
 //     flutter test --enable-impeller --enable-flutter-gpu \
@@ -140,6 +141,63 @@ void main() {
       final l = FontLoader('words')
         ..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
       await l.load();
+    }
+    if (modes.contains('parts')) {
+      const w = 560.0, h = 620.0;
+      final list = env['PARTS']!.split(',');
+      final per = int.parse(env['PER'] ?? '5');
+      final rows = (list.length / per).ceil();
+      final rec = ui.PictureRecorder();
+      final c = ui.Canvas(rec);
+      for (final (i, one) in list.indexed) {
+        final [what, shot] = one.split('@');
+        final d =
+            (env['ON'] == null
+                    ? t.start
+                    : t.presets.firstWhere((p) => p.name == env['ON']))
+                .copyWith();
+        final m = await instantiateMonster(
+          buildMonsterModel(
+            MonsterKit.repair(
+              d.copyWith(
+                parts: {
+                  ...d.parts,
+                  for (final o in what.split('+'))
+                    o.split('=').first: o.split('=').last,
+                },
+              ),
+            ),
+            FacetLook.clean,
+          ),
+        );
+        m.pose(env['POSE'] ?? 'idle', double.parse(env['AT'] ?? '0.5'));
+        final u = m.model.facts['bodyHeight']! as double;
+        final mid = m.joints['body']!.position;
+        final (at, span, pitch, yaw) = switch (shot) {
+          'face' => (Vector3(0, 0.38, 0.02), 0.34, -0.02, 0.5),
+          'profile' => (Vector3(0, 0.38, 0.05), 0.34, 0.0, math.pi / 2 - 0.1),
+          'head' => (Vector3(0, 0.43, 0), 0.5, -0.05, 0.4),
+          'legs' => (Vector3(0, -0.25, 0), 0.72, -0.05, 0.9),
+          'arms' => (Vector3(0, 0.12, 0.05), 0.85, -0.02, 0.35),
+          'back' => (Vector3(0, -0.15, 0), 1.1, -0.15, math.pi - 0.5),
+          'side' => (Vector3(0, -0.15, -0.1), 1.1, -0.05, math.pi / 2),
+          _ => (Vector3(0, 0, 0), 1.35, -0.08, 0.6),
+        };
+        _draw(c, ui.Rect.fromLTWH(i % per * w, i ~/ per * h, w, h), [
+          m.root,
+        ], _shot(mid + at * u, span * u, pitch, yaw));
+        _words(
+          c,
+          '${what.split('+').map((o) => '${t.slot(o.split('=').first)!.label}: '
+              '${t.slot(o.split('=').first)!.options.firstWhere((q) => q.id == o.split('=').last).label}').join(', ')}'
+          '  (${m.model.triangles})',
+          i % per * w + 10,
+          i ~/ per * h + 8,
+          18,
+        );
+      }
+      await _save(rec, per * w, rows * h, '$out/${env['NAME'] ?? 'parts'}.png');
+      return;
     }
     final cast = <Monster>[];
     for (final d in t.presets.where((d) => who?.contains(d.name) ?? true)) {

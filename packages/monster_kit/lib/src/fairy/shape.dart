@@ -188,8 +188,8 @@ class FairyShape {
     switch (s.face) {
       case 'hag':
         // A nose hooked down toward a chin that turns up to meet it.
-        push(0, 0.47, 0.07, 0.1, out: 0.13);
-        push(0, 0.33, 0.085, 0.09, out: 0.34, up: -0.13);
+        push(0, 0.46, 0.07, 0.09, out: 0.2);
+        push(0, 0.33, 0.08, 0.08, out: 0.24, up: -0.2);
         push(0, 0.01, 0.12, 0.09, out: 0.24, up: 0.03);
         push(0, 0.17, 0.16, 0.05, out: -0.07);
         push(0.25, 0.2, 0.09, 0.1, out: -0.08, wide: -0.03);
@@ -197,9 +197,10 @@ class FairyShape {
         push(0.17, 0.71, 0.13, 0.06, out: 0.07);
       case 'beast':
         // A short muzzle, her nose at its end.
-        push(0, 0.28, 0.17, 0.13, out: 0.3, up: 0.02);
-        push(0, 0.47, 0.1, 0.11, out: 0.13);
-        push(0, 0.02, 0.14, 0.09, out: 0.1, up: 0.07);
+        push(0, 0.17, 0.17, 0.1, out: 0.24, up: 0.01);
+        push(0, 0.35, 0.13, 0.1, out: 0.13, up: 0.07);
+        push(0, 0.5, 0.1, 0.08, out: 0.1);
+        push(0, 0.02, 0.14, 0.08, out: 0.12, up: 0.08);
         push(0.27, 0.2, 0.1, 0.13, out: -0.05, wide: -0.04);
         push(0.26, 0.5, 0.1, 0.08, out: 0.03, wide: 0.05);
         push(0.17, 0.72, 0.12, 0.06, out: 0.04, up: 0.03);
@@ -323,6 +324,9 @@ class FairyShape {
     // (Her thighs part as they thicken: each about its own middle.)
     return to + (p - on) * legRound(t) - Vector3(0, p.y < a ? p.y - a : 0, 0);
   }
+
+  /// The middle of her reshaped leg [t] down it.
+  Vector3 legMiddle(double t, String side) => _legLine(math.min(t, 2), side).$2;
 
   /// How thick her leg is against her own at [t] down it.
   double legRound(double t) => _along(legShape!.round, t);

@@ -13,6 +13,7 @@ import '../design.dart';
 import '../mesher.dart';
 import '../model.dart';
 import 'figure.dart';
+import 'grown.dart';
 import 'moves.dart';
 import 'paint.dart';
 import 'rig.dart';
@@ -25,7 +26,7 @@ MonsterModel buildFairyModel(MonsterDesign design, FacetLook look) {
   final pieces = b.pieces();
   final low = _Low(rig, pieces);
   final k = s.k;
-  final bind = s.figure.bind;
+  final bind = s.shape.bind;
   final head = bind['head']!;
   final (tipL, _) = b.fingers('L');
   final palm = (bind['handL']! * 0.45 + tipL.first * 0.55) - bind['handL']!;
@@ -94,16 +95,17 @@ class _FairyBuilder {
   static String _joint(int j) => j == 0 ? 'body' : facetJoints[j];
 
   List<MonsterPiece> pieces() => [
-    _figure('body', _clawed(f.body), FairyTex.body),
+    _figure('body', _clawed(s.shape.body), FairyTex.body),
     if (s.hasHair) _figure('hair', _hairShape(f.hair!), FairyTex.hair),
     ..._wings(),
     _skirt(),
-    _ears(),
+    ?_ears(),
     ?_crown(),
     if (s.hair == 'twigs') _twigs(),
     ?_claws(),
     if (s.legs == 'roots') _roots(),
     ?_tail(),
+    ...FairyGrown(s, rig).pieces(),
   ];
 
   Mesher _m(String joint) =>
@@ -186,9 +188,9 @@ class _FairyBuilder {
   /// The ends of her fingers on [side], and the way they point.
   (List<Vector3>, Vector3) fingers(String side) {
     final hand = facetJoints.indexOf('hand$side');
-    final wrist = f.bind['hand$side']!;
-    final d = (wrist - f.bind['lowerArm$side']!).normalized();
-    final m = _clawed(f.body);
+    final bind = s.shape.bind, wrist = bind['hand$side']!;
+    final d = (wrist - bind['lowerArm$side']!).normalized();
+    final m = _clawed(s.shape.body);
     final at =
         <(double, Vector3)>[
           for (final i in m.idx.toSet())
@@ -227,9 +229,12 @@ class _FairyBuilder {
   }
 
   MonsterPiece? _claws() {
-    if (s.hands != 'claws' && s.legs != 'claws') return null;
+    final clawed = const {'claws', 'long', 'fur'}.contains(s.hands);
+    if (!clawed && s.legs != 'claws') return null;
     final m = _m('body');
-    if (s.hands == 'claws') {
+    if (clawed) {
+      // (A beast's are short and thick.)
+      final (long, fat) = s.hands == 'fur' ? (0.7, 1.3) : (1.0, 1.0);
       for (final side in const ['L', 'R']) {
         final (tips, d) = fingers(side);
         m.defaultWeights = {'hand$side': 1};
@@ -238,10 +243,10 @@ class _FairyBuilder {
             m,
             [
               (t - d * 0.014) * k,
-              (t + d * 0.016) * k,
-              (t + d * 0.05 + Vector3(0, -0.012, 0.006)) * k,
+              (t + d * (0.016 * long)) * k,
+              (t + d * (0.05 * long) + Vector3(0, -0.012, 0.006)) * k,
             ],
-            [0.0068 * k, 0.0058 * k, 0],
+            [0.0068 * fat * k, 0.0058 * fat * k, 0],
             Vector3(0, 0, 1),
             3,
             FairyTex.claw,
@@ -386,7 +391,8 @@ class _FairyBuilder {
 
   // ---------------------------------------------------------- ears, crown
 
-  MonsterPiece _ears() {
+  MonsterPiece? _ears() {
+    if (!const {'pointed', 'long', 'round'}.contains(s.ears)) return null;
     final m = _m('head')..defaultWeights = {'head': 1};
     final head = f.bind['head']!;
     final size = f.top - head.y;
@@ -441,7 +447,9 @@ class _FairyBuilder {
   }
 
   MonsterPiece? _crown() {
-    if (s.crown == 'none') return null;
+    if (!const {'feelers', 'bent', 'horns', 'antlers'}.contains(s.crown)) {
+      return null;
+    }
     final m = _m('head');
     final z = f.bind['head']!.z, top = f.top;
     final big = s.crownSize;
@@ -670,7 +678,11 @@ class _FairyBuilder {
           }
           final out = 1 + (flare - 1) * t;
           final ease = 0.009 + 0.012 * t;
-          final mid = (front + back) / 2, deep = (front - back) / 2;
+          // (An animal's thighs go forward, and wider.)
+          final (on, more) = s.shape.underSkirt(y);
+          w *= more;
+          final mid = (front + back) / 2 + on;
+          final deep = (front - back) / 2 * more;
           return [
             for (var i = 0; i <= cols; i++)
               () {
@@ -788,7 +800,7 @@ class _FairyBuilder {
   }
 
   MonsterPiece? _tail() {
-    if (s.tail == 'none') return null;
+    if (s.tail != 'lion' && s.tail != 'whip') return null;
     final m = _m('body');
     final a = rig.bind['tail1']! / k;
     final path = [
@@ -950,6 +962,7 @@ MonsterClip _bake(FairyRig rig, FairyMove mv, _Low low) {
     final t = mv.duration * i / n;
     times[i] = t;
     final pose = mv.pose(mv.loop && i == n ? 0 : t);
+    if (s.swayTail) _wave(pose, mv, t);
     // Never through the ground; on it when she lies there.
     if (mv.id == 'ko') {
       final lo = low.of(rig.world(pose)) - 0.002 * s.height;
@@ -986,4 +999,21 @@ MonsterClip _bake(FairyRig rig, FairyMove mv, _Low low) {
     // (She flies about four of her heights a second.)
     rootSpeed: mv.id == 'fly' ? 4.2 * s.height : null,
   );
+}
+
+/// Her new tails swing in every move: a wave running down them, whole
+/// turns in a loop, rising from nothing and back in the others, and dying
+/// away as she falls.
+void _wave(FairyPose p, FairyMove mv, double t) {
+  final x = t / mv.duration;
+  final turns = math.max(1, (mv.duration / 1.1).round());
+  final a = 2 * math.pi * turns * x;
+  final big = mv.loop
+      ? 1.0
+      : mv.id == 'ko'
+      ? math.sin(math.pi * math.min(1, x / 0.82))
+      : math.sin(math.pi * x);
+  p.tailWave = [
+    for (var i = 0; i < 3; i++) (0.14 + 0.07 * i) * big * math.sin(a - 0.8 * i),
+  ];
 }
