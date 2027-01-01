@@ -78,6 +78,68 @@ int _srgb(double x) {
 Map _map(Object? v) => v is Map ? v : const {};
 int _int(Object? v, [int def = 0]) => v is num ? v.toInt() : def;
 
+/// The numbers of an accessor, read from the file's bytes one by one in
+/// full (normalised integers become 0..1, or -1..1).
+class _Numbers {
+  _Numbers(
+    this.data, {
+    required this.type,
+    required int count,
+    required this.comps,
+    required this.each,
+    required this.base,
+    required this.stride,
+    required this.normalized,
+  }) : length = count * comps {
+    // (A list that runs past the file's data: a broken file, refused
+    // whether or not the list turns out to be of use.)
+    final d = data;
+    if (d == null || length <= 0) return;
+    final end = base + (count - 1) * stride + comps * each;
+    RangeError.checkValueInInterval(end, 0, d.lengthInBytes, 'accessor');
+  }
+
+  /// Null: an accessor without data, all zeros.
+  final ByteData? data;
+  final int type, comps, each, base, stride;
+  final bool normalized;
+  final int length;
+
+  double operator [](int k) {
+    RangeError.checkValidIndex(k, this, null, length);
+    final d = data;
+    if (d == null) return 0;
+    return _at(d, base + k ~/ comps * stride + k % comps * each);
+  }
+
+  /// All of them into [out] from [to] on.
+  void into(Float32List out, int to) {
+    final d = data;
+    if (d == null) return;
+    for (var k = 0, row = base; k < length; row += stride) {
+      for (var c = 0; c < comps; c++, k++) {
+        out[to + k] = _at(d, row + c * each);
+      }
+    }
+  }
+
+  double _at(ByteData d, int o) => switch (type) {
+    5126 => d.getFloat32(o, Endian.little),
+    5125 => d.getUint32(o, Endian.little).toDouble(),
+    5123 =>
+      normalized
+          ? d.getUint16(o, Endian.little) / 65535
+          : d.getUint16(o, Endian.little).toDouble(),
+    5122 =>
+      normalized
+          ? math.max(-1.0, d.getInt16(o, Endian.little) / 32767)
+          : d.getInt16(o, Endian.little).toDouble(),
+    5121 => normalized ? d.getUint8(o) / 255 : d.getUint8(o).toDouble(),
+    _ =>
+      normalized ? math.max(-1.0, d.getInt8(o) / 127) : d.getInt8(o).toDouble(),
+  };
+}
+
 class _Gltf {
   _Gltf(this.j, this.bin);
   final Map<String, Object?> j;
@@ -86,7 +148,7 @@ class _Gltf {
   final _images = <int, ui.Image?>{};
   final _materials = <int, Surface>{};
   final _nodes = <int, Node>{};
-  final _skinData = <Node, (List<int>, List<double>)>{};
+  final _skinData = <Node, (Uint16List, Float32List)>{};
   final _pendingSkins = <(Node, int)>[];
 
   Uint8List _buffer(int i) => _buffers[i] ??= () {
@@ -121,48 +183,38 @@ class _Gltf {
     'MAT4': 16,
   };
 
-  /// An accessor as numbers (normalised integers become 0..1).
-  List<double> _read(int i) {
+  /// An accessor's numbers, read from the file as they are asked for.
+  _Numbers _numbers(int i) {
     final a = _map(_list(j['accessors'])[i]);
-    final count = _int(a['count']),
-        comps = _size[a['type']] ?? 1,
-        type = _int(a['componentType']);
-    final out = List<double>.filled(count * comps, 0);
-    if (a['bufferView'] == null) {
-      return out;
-    }
-    final viewInfo = _map(_list(j['bufferViews'])[_int(a['bufferView'])]);
-    final data = ByteData.sublistView(_view(_int(a['bufferView'])));
-    final csize = switch (type) {
+    final comps = _size[a['type']] ?? 1, type = _int(a['componentType']);
+    final each = switch (type) {
       5120 || 5121 => 1,
       5122 || 5123 => 2,
       _ => 4,
     };
-    final stride = _int(viewInfo['byteStride'], comps * csize);
-    final base = _int(a['byteOffset']);
-    final norm = a['normalized'] == true;
-    for (var e = 0; e < count; e++) {
-      for (var c = 0; c < comps; c++) {
-        final o = base + e * stride + c * csize;
-        out[e * comps + c] = switch (type) {
-          5126 => data.getFloat32(o, Endian.little),
-          5125 => data.getUint32(o, Endian.little).toDouble(),
-          5123 =>
-            norm
-                ? data.getUint16(o, Endian.little) / 65535
-                : data.getUint16(o, Endian.little).toDouble(),
-          5122 =>
-            norm
-                ? math.max(-1.0, data.getInt16(o, Endian.little) / 32767)
-                : data.getInt16(o, Endian.little).toDouble(),
-          5121 => norm ? data.getUint8(o) / 255 : data.getUint8(o).toDouble(),
-          _ =>
-            norm
-                ? math.max(-1.0, data.getInt8(o) / 127)
-                : data.getInt8(o).toDouble(),
-        };
-      }
-    }
+    final v = a['bufferView'];
+    return _Numbers(
+      v == null ? null : ByteData.sublistView(_view(_int(v))),
+      type: type,
+      count: _int(a['count']),
+      comps: comps,
+      each: each,
+      base: _int(a['byteOffset']),
+      stride: v == null
+          ? 0
+          : _int(
+              _map(_list(j['bufferViews'])[_int(v)])['byteStride'],
+              comps * each,
+            ),
+      normalized: a['normalized'] == true,
+    );
+  }
+
+  /// An accessor as 4-byte numbers, as meshes and clips keep them.
+  Float32List _read(int i) {
+    final n = _numbers(i);
+    final out = Float32List(n.length);
+    n.into(out, 0);
     return out;
   }
 
@@ -255,74 +307,92 @@ class _Gltf {
 
   Future<Node?> _mesh(int i) async {
     final mesh = _map(_list(j['meshes'])[i]);
-    final pos = <double>[], nor = <double>[], uv = <double>[];
-    final idx = <int>[];
+    // (Triangles only. How much there is in all first: everything is then
+    // read straight into the mesh's own lists.)
+    final prims = [
+      for (final p in _list(mesh['primitives']).map(_map))
+        if (_int(p['mode'], 4) == 4 &&
+            _map(p['attributes'])['POSITION'] != null)
+          p,
+    ];
+    if (prims.isEmpty) {
+      return null;
+    }
+    final corners = [
+      for (final p in prims) _numbers(_int(_map(p['attributes'])['POSITION'])),
+    ];
+    final ids = [
+      for (final p in prims)
+        p['indices'] != null ? _numbers(_int(p['indices'])) : null,
+    ];
+    var numbers = 0, vertices = 0, indices = 0;
+    for (var k = 0; k < prims.length; k++) {
+      final n = corners[k].length ~/ 3;
+      numbers += corners[k].length;
+      vertices += n;
+      indices += ids[k]?.length ?? n;
+    }
+    final pos = Float32List(numbers), nor = Float32List(vertices * 3);
+    final uv = Float32List(vertices * 2);
+    final idx = Uint32List(indices);
     final parts = <(int, int, Surface)>[];
-    final joints = <int>[], weights = <double>[];
-    final colors = <int>[];
-    var skinned = false, coloured = false;
-    for (final prim in _list(mesh['primitives'])) {
-      final p = _map(prim);
-      if (_int(p['mode'], 4) != 4) continue; // triangles only
+    Uint16List? joints;
+    Float32List? weights;
+    Uint32List? colors;
+    // (Where the next part's positions, vertices and indices go.)
+    var atPos = 0, at = 0, atIdx = 0;
+    for (final (k, p) in prims.indexed) {
       final attrs = _map(p['attributes']);
-      if (attrs['POSITION'] == null) {
-        continue;
-      }
-      final ps = _read(_int(attrs['POSITION']));
-      final n = ps.length ~/ 3;
+      final ps = corners[k], ix = ids[k];
+      final n = ps.length ~/ 3, count = ix?.length ?? n;
       if (attrs['JOINTS_0'] != null && attrs['WEIGHTS_0'] != null) {
-        final js = _read(_int(attrs['JOINTS_0'])),
-            ws = _read(_int(attrs['WEIGHTS_0']));
+        final js = _numbers(_int(attrs['JOINTS_0'])),
+            ws = _numbers(_int(attrs['WEIGHTS_0']));
         if (js.length == n * 4 && ws.length == n * 4) {
-          skinned = true;
-          joints.addAll(js.map((e) => e.toInt()));
-          weights.addAll(ws);
-        } else {
-          joints.addAll(List.filled(n * 4, 0));
-          weights.addAll(List.filled(n * 4, 0.0));
+          final to = joints ??= Uint16List(vertices * 4);
+          for (var v = 0; v < n * 4; v++) {
+            to[at * 4 + v] = js[v].toInt().clamp(0, 65535);
+          }
+          ws.into(weights ??= Float32List(vertices * 4), at * 4);
         }
-      } else {
-        joints.addAll(List.filled(n * 4, 0));
-        weights.addAll(List.filled(n * 4, 0.0));
       }
       // COLOR_0 (linear, as glTF has it): multiplied with the material,
       // as engine3d's own vertex colours (ARGB, sRGB) are.
       final cs = attrs['COLOR_0'] != null
-          ? _read(_int(attrs['COLOR_0']))
+          ? _numbers(_int(attrs['COLOR_0']))
           : null;
       final cc = cs == null || n == 0 ? 0 : cs.length ~/ n;
       if (cs != null && (cc == 3 || cc == 4)) {
-        coloured = true;
+        final to = colors ??= Uint32List(vertices)
+          ..fillRange(0, vertices, 0xFFFFFFFF);
         for (var v = 0; v < n; v++) {
           final a = cc == 4
               ? (cs[v * 4 + 3].clamp(0.0, 1.0) * 255).round()
               : 255;
-          colors.add(
-            a << 24 |
-                _srgb(cs[v * cc]) << 16 |
-                _srgb(cs[v * cc + 1]) << 8 |
-                _srgb(cs[v * cc + 2]),
-          );
+          to[at + v] =
+              a << 24 |
+              _srgb(cs[v * cc]) << 16 |
+              _srgb(cs[v * cc + 1]) << 8 |
+              _srgb(cs[v * cc + 2]);
         }
-      } else {
-        colors.addAll(List.filled(n, 0xFFFFFFFF));
       }
-      final ns = attrs['NORMAL'] != null ? _read(_int(attrs['NORMAL'])) : null;
-      final ts = attrs['TEXCOORD_0'] != null
-          ? _read(_int(attrs['TEXCOORD_0']))
+      ps.into(pos, atPos);
+      final base = atPos ~/ 3;
+      for (var t = 0; t < count; t++) {
+        idx[atIdx + t] = (ix == null ? t : ix[t].toInt()) + base;
+      }
+      final ns = attrs['NORMAL'] != null
+          ? _numbers(_int(attrs['NORMAL']))
           : null;
-      final ids = p['indices'] != null
-          ? _read(_int(p['indices'])).map((e) => e.toInt()).toList()
-          : List.generate(n, (k) => k);
-      final base = pos.length ~/ 3, start = idx.length ~/ 3;
-      pos.addAll(ps);
       if (ns != null && ns.length == n * 3) {
-        nor.addAll(ns);
+        ns.into(nor, at * 3);
       } else {
-        // No normals: average the faces around each vertex.
-        final acc = List<double>.filled(n * 3, 0);
-        for (var t = 0; t + 2 < ids.length; t += 3) {
-          final a = ids[t], b = ids[t + 1], c = ids[t + 2];
+        // No normals: average the faces around each vertex (with the
+        // file's numbers in full).
+        final acc = Float64List(n * 3);
+        int id(int t) => ix == null ? t : ix[t].toInt();
+        for (var t = 0; t + 2 < count; t += 3) {
+          final a = id(t), b = id(t + 1), c = id(t + 2);
           final e1 = Vector3(
             ps[b * 3] - ps[a * 3],
             ps[b * 3 + 1] - ps[a * 3 + 1],
@@ -346,41 +416,41 @@ class _Gltf {
                 acc[v * 3 + 1] * acc[v * 3 + 1] +
                 acc[v * 3 + 2] * acc[v * 3 + 2],
           );
-          nor.addAll(
-            l == 0
-                ? [0, 1, 0]
-                : [acc[v * 3] / l, acc[v * 3 + 1] / l, acc[v * 3 + 2] / l],
-          );
+          for (var c = 0; c < 3; c++) {
+            nor[(at + v) * 3 + c] = l == 0
+                ? (c == 1 ? 1 : 0)
+                : acc[v * 3 + c] / l;
+          }
         }
       }
-      uv.addAll(
-        ts != null && ts.length == n * 2 ? ts : List.filled(n * 2, 0.0),
-      );
-      idx.addAll([for (final k in ids) k + base]);
+      final ts = attrs['TEXCOORD_0'] != null
+          ? _numbers(_int(attrs['TEXCOORD_0']))
+          : null;
+      if (ts != null && ts.length == n * 2) ts.into(uv, at * 2);
       parts.add((
-        start,
-        ids.length ~/ 3,
+        atIdx ~/ 3,
+        count ~/ 3,
         await _material(p['material'] == null ? null : _int(p['material'])),
       ));
-    }
-    if (parts.isEmpty) {
-      return null;
+      atPos += ps.length;
+      at += n;
+      atIdx += count;
     }
     final node = Node(
       name: (mesh['name'] as String?) ?? 'mesh',
       mesh: Mesh(
-        positions: Float32List.fromList(pos),
-        normals: Float32List.fromList(nor),
-        uvs: Float32List.fromList(uv),
-        indices: Uint32List.fromList(idx),
-        colors: coloured ? Uint32List.fromList(colors) : null,
+        positions: pos,
+        normals: nor,
+        uvs: uv,
+        indices: idx,
+        colors: colors,
       ),
       material: parts.first.$3,
     );
     if (parts.length > 1) {
       node.parts = parts;
     }
-    if (skinned) {
+    if (joints != null && weights != null) {
       _skinData[node] = (joints, weights);
     }
     return node;
@@ -476,12 +546,12 @@ class _Gltf {
           _nodes[_int(ji)] ?? Node(name: 'missing'),
       ];
       final ibm = skin['inverseBindMatrices'] != null
-          ? _read(_int(skin['inverseBindMatrices']))
+          ? _numbers(_int(skin['inverseBindMatrices']))
           : null;
       final inverse = [
         for (var b = 0; b < jointNodes.length; b++)
           ibm != null && ibm.length >= (b + 1) * 16
-              ? Matrix4.fromList(ibm.sublist(b * 16, b * 16 + 16))
+              ? Matrix4.fromList([for (var k = 0; k < 16; k++) ibm[b * 16 + k]])
               : Matrix4.identity(),
       ];
       final (js, ws) = _skinData[meshNode]!;
@@ -491,7 +561,7 @@ class _Gltf {
         jointIndices: Uint16List.fromList([
           for (final x in js) x.clamp(0, math.max(0, jointNodes.length - 1)),
         ]),
-        weights: Float32List.fromList(ws),
+        weights: ws,
         mesh: meshNode.mesh!,
       );
     }
@@ -525,22 +595,20 @@ class _Gltf {
         final interp = smp['interpolation'] as String? ?? 'LINEAR';
         if (interp == 'CUBICSPLINE') {
           // In-tangent, value, out-tangent per key: keep the values.
-          values = [
-            for (var k = 0; k < times.length; k++)
-              ...values.sublist((k * 3 + 1) * w, (k * 3 + 2) * w),
-          ];
+          final keys = Float32List(times.length * w);
+          for (var k = 0; k < times.length; k++) {
+            keys.setAll(
+              k * w,
+              values.sublist((k * 3 + 1) * w, (k * 3 + 2) * w),
+            );
+          }
+          values = keys;
         }
         if (values.length < times.length * w) {
           continue;
         }
         channels.add(
-          Channel(
-            node,
-            path,
-            Float32List.fromList(times),
-            Float32List.fromList(values),
-            step: interp == 'STEP',
-          ),
+          Channel(node, path, times, values, step: interp == 'STEP'),
         );
       }
       if (channels.isEmpty) {
