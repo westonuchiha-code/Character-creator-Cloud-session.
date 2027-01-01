@@ -164,6 +164,7 @@ abstract final class ColorChannel {
     accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
     blush, line, sock, sockShade, outer, outerShade, trim, trimShade, //
     hat, hatShade, metal, metalShade, hatAccent, hatAccentShade, hatTrim,
+    beard, beardTie,
     hairRoots, jewel, jewel2, jewel3,
     ...gear,
     ...shoeTrim,

@@ -29,6 +29,7 @@ LowPart _beard(
   paint: LowBeardPaint(look),
   // (Until one is chosen it is the hair's own colour.)
   own: {ColorChannel.beard: 0xFF33201A, ColorChannel.beardTie: ?tie},
+  names: const {ColorChannel.beardTie: 'Ties'},
   colorways: _ways,
 );
 
@@ -38,7 +39,7 @@ final lowBeards = <LowPart>[
     'Short full beard',
     const LowBeard(
       end: [0, -0.07, 25, -0.05, 45, -0.015, 70, 0.03, 90, 0.12],
-      full: [0, 0.011, 30, 0.01, 60, 0.007, 80, 0.005, 90, 0.002],
+      full: [0, 0.012, 30, 0.012, 60, 0.011, 80, 0.007, 90, 0.002],
       wide: [-0.3, 0.05, 0, 0.066],
       down: 2,
       cut: 0.1,

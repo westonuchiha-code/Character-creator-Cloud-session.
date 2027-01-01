@@ -260,13 +260,9 @@ class RealisticDesign {
   /// of its own round the mouth, and the moustache in the beard's colour.
   RFaceLook get paintedFace {
     final w = wear;
-    if (w?.at(PartSlot.beard) == null) return face;
-    return face.grown(
-      w!.colors[ColorChannel.beard] ??
-          w.colors[ColorChannel.hair] ??
-          w.hair.own[ColorChannel.hair] ??
-          0xFF332016,
-    );
+    final beard = w?.at(PartSlot.beard);
+    if (beard == null) return face;
+    return face.grown(w!.colorOf(beard, ColorChannel.beard));
   }
 
   /// The low-poly look: the whole figure dressed in this outfit, one

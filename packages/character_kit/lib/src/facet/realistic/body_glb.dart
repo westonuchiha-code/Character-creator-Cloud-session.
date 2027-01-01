@@ -1116,8 +1116,7 @@ RealisticBodyExport exportRealisticBody(
                   p.slot == PartSlot.waist && !low.gear.containsKey(p.slot))
                 'covered': true,
               'colors': {
-                for (final ch in p.channels)
-                  ch: _hex(low.wear.colors[ch] ?? p.own[ch]!),
+                for (final ch in p.channels) ch: _hex(low.wear.colorOf(p, ch)),
               },
             },
         ],

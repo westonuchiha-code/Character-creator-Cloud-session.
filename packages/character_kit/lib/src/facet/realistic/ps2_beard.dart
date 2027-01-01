@@ -124,10 +124,88 @@ extension Ps2Beard on Ps2Model {
 
   // The joints it follows: the head to well under the chin, then the chest
   // it lies on.
+  /// Moves the beard's corners out to where the head as it is drawn, flat
+  /// from corner to corner, is nowhere through it. (Each is off the head's
+  /// round shape already, but an angular jaw has its corners between the
+  /// beard's.) Its edge is left: there it grows out of the cheek.
+  void _offJaw(List<V3> front, int cols, int rows, List<V3> placed) {
+    final head = sheets.firstWhere((s) => s.name == 'head');
+    final top = front.fold(-1e9, (m, p) => math.max(m, p.$2));
+    final t = triangles(head, placed);
+    final skin = [
+      for (var i = 0; i < t.length; i += 3)
+        [for (var n = 0; n < 3; n++) placed[head.ids[t[i + n]]]],
+    ].where((a) => a.any((p) => p.$2 < top)).toList();
+    // How far out the head is on the way from its middle through [p].
+    double? out(V3 p, double l) {
+      final dx = p.$1 / l, dz = (p.$3 - f.headZ) / l;
+      double? best;
+      for (final a in skin) {
+        // (Across the way out, and up.)
+        double s(V3 q) => q.$1 * dz - (q.$3 - f.headZ) * dx;
+        double r(V3 q) => q.$1 * dx + (q.$3 - f.headZ) * dz;
+        final s0 = s(a[0]), s1 = s(a[1]), s2 = s(a[2]);
+        if (s0 > 0 && s1 > 0 && s2 > 0 || s0 < 0 && s1 < 0 && s2 < 0) continue;
+        final y0 = a[0].$2 - p.$2, y1 = a[1].$2 - p.$2, y2 = a[2].$2 - p.$2;
+        final d = (y1 - y2) * (s0 - s2) + (s2 - s1) * (y0 - y2);
+        if (d.abs() < 1e-12) continue;
+        final u = ((y1 - y2) * -s2 + (s2 - s1) * -y2) / d;
+        final v = ((y2 - y0) * -s2 + (s0 - s2) * -y2) / d;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        final at = r(a[0]) * u + r(a[1]) * v + r(a[2]) * (1 - u - v);
+        if (at > 0 && (best == null || at > best)) best = at;
+      }
+      return best;
+    }
+
+    const cuts = 4;
+    final gap = 0.001 * _size;
+    for (var pass = 0; pass < 4; pass++) {
+      final more = List<double>.filled(front.length, 0);
+      for (var i = 0; i < rows; i++) {
+        for (var j = 0; j + 1 < cols; j++) {
+          final a = i * cols + j, b = a + cols;
+          for (final c in [
+            [a, b, b + 1],
+            [a, b + 1, a + 1],
+          ]) {
+            for (var m = 0; m <= cuts; m++) {
+              for (var n = 0; n + m <= cuts; n++) {
+                final w = [m / cuts, n / cuts, 1 - (m + n) / cuts];
+                var p = (0.0, 0.0, 0.0), edge = 0.0;
+                for (var q = 0; q < 3; q++) {
+                  if (c[q] < cols) edge += w[q];
+                  p = _add(p, _mul(front[c[q]], w[q]));
+                }
+                if (edge > 0.5) continue;
+                final z = p.$3 - f.headZ;
+                final l = math.sqrt(p.$1 * p.$1 + z * z);
+                if (l < 1e-6) continue;
+                final need = (out(p, l) ?? 0) + gap - l;
+                if (need <= 0) continue;
+                for (var q = 0; q < 3; q++) {
+                  if (w[q] > 0 && c[q] >= cols)
+                    more[c[q]] = math.max(more[c[q]], need);
+                }
+              }
+            }
+          }
+        }
+      }
+      if (more.every((m) => m == 0)) break;
+      for (final (c, m) in more.indexed) {
+        if (m == 0) continue;
+        final p = front[c], z = p.$3 - f.headZ;
+        final l = math.sqrt(p.$1 * p.$1 + z * z);
+        front[c] = (p.$1 * (l + m) / l, p.$2, f.headZ + z * (l + m) / l);
+      }
+    }
+  }
+
   int _beardCorner(V3 p) {
     final h = _heightOf(p);
-    final head = rSmooth(-0.85, -0.14, h);
-    final body = rSmooth(-0.3, -0.75, h);
+    final head = rSmooth(-0.6, -0.12, h);
+    final body = rSmooth(-0.16, -0.45, h);
     final spine = rSmooth(f.chestY, f.spineY, p.$2);
     final rest = 1 - head;
     return _c(p, {
@@ -165,7 +243,7 @@ extension Ps2Beard on Ps2Model {
       for (final d in LowBeard.columns.reversed) -d,
       ...LowBeard.columns.skip(1),
     ];
-    const up = 4;
+    const up = 5;
     final cols = degs.length, rows = up + b.down;
     const jaw = 0.02;
     final chin = _headAt(0, jaw, rTab(b.full, 0) * z).$3 + b.out * z;
@@ -214,10 +292,15 @@ extension Ps2Beard on Ps2Model {
             p.$3 + b.wave * z * own * rSmooth(-0.1, -0.3, h),
           );
         }
-        if (h < 0) p = _overChest(p, 0.018 * z, worn);
+        // (Further off it where the head pushes it down on the chest.)
+        if (h < 0) {
+          final off = 0.018 + 0.014 * rBell(h + 0.5, 0.3);
+          p = _overChest(p, off * z, worn);
+        }
         front.add(p);
       }
     }
+    _offJaw(front, cols, rows, placed);
     // Its picture: across by how wide it is, down by how long.
     double across(int j) {
       var w = 0.0;

@@ -32,6 +32,7 @@ typedef RealisticWearPage = ({String label, PartSlot? slot, Framing framing});
 const realisticWearPages = <RealisticWearPage>[
   (label: 'Outfit', slot: null, framing: Framing.full),
   (label: 'Hair', slot: PartSlot.hair, framing: Framing.head),
+  (label: 'Beards', slot: PartSlot.beard, framing: Framing.head),
   (label: 'Hats', slot: PartSlot.head, framing: Framing.head),
   (label: 'Glasses', slot: PartSlot.face, framing: Framing.head),
   (label: 'Top', slot: PartSlot.top, framing: Framing.torso),
@@ -217,7 +218,12 @@ class RealisticWearCtx extends PageCtx<RealisticDesign> {
       );
 
   @override
-  int? ownColour(FacetPart part, String ch) => (part as LowPart).own[ch];
+  int? ownColour(FacetPart part, String ch) =>
+      // (A beard is in the hair's colour until it has one.)
+      (ch == ColorChannel.beard
+          ? d.colors[ColorChannel.hair] ?? _wear.hair.own[ColorChannel.hair]
+          : null) ??
+      (part as LowPart).own[ch];
   @override
   String colourName(FacetPart part, String ch) =>
       (part as LowPart).names[ch] ?? partChannelLabel(part, ch);

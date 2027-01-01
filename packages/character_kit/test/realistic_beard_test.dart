@@ -1,0 +1,252 @@
+// The realistic people's shaped beards: in the exported file on both
+// bodies, over everything worn on the chest, clear of the mouth, and in the
+// hair's colour or one of their own.
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, Object?> _json(Uint8List glb) {
+  final n = ByteData.sublistView(glb).getUint32(12, Endian.little);
+  return jsonDecode(utf8.decode(glb.sublist(20, 20 + n)))
+      as Map<String, Object?>;
+}
+
+final _beards = FacetParts.lowIn(PartSlot.beard);
+
+/// Every place any mouth there is, of a mood or a word, is drawn: to the
+/// side of the face's middle and over the chin (shares of the head's
+/// height).
+final _mouths = () {
+  final p = RFacePainter.of(RFaceLook.man, RealisticSex.male);
+  const n = RFacePainter.size;
+  final at = <(int, int)>{};
+  for (final set in RMouthSet.values) {
+    if (set == RMouthSet.own) continue;
+    final px = p.atlas(mouths: set);
+    for (var y = 0; y < n * 4; y++) {
+      for (var x = 0; x < n * 4; x++) {
+        if (px[(y * n * 4 + x) * 4 + 3] > 100 && x.isEven && y.isEven) {
+          at.add((x % n, y % n));
+        }
+      }
+    }
+  }
+  return [
+    for (final (x, y) in at)
+      (
+        (x + 0.5 - RFaceMap.midX) / RFaceMap.scale,
+        (RFaceMap.chinY - y - 0.5) / RFaceMap.scale,
+      ),
+  ];
+}();
+
+RealisticDesign _on(
+  RealisticSex sex,
+  String beard, {
+  Map<String, String> worn = const {},
+  Map<String, int> colors = const {},
+  Proportions size = const Proportions(),
+  RFaceLook? face,
+}) => RealisticDesign(
+  sex: sex,
+  outfit: ROutfit.of(sex),
+  proportions: size,
+  colors: colors,
+  face: face,
+  clothes: {'beard': beard, ...worn},
+);
+
+/// The front of [part] at [x], [y], and how much it faces the front there
+/// (1 straight at it, 0 side on), or null.
+(double, double)? _front(RPart part, double x, double y) {
+  (double, double)? best;
+  final p = part.pos;
+  for (var i = 0; i < part.idx.length; i += 3) {
+    final a = part.idx[i] * 3, b = part.idx[i + 1] * 3, c = part.idx[i + 2] * 3;
+    final d =
+        (p[b + 1] - p[c + 1]) * (p[a] - p[c]) +
+        (p[c] - p[b]) * (p[a + 1] - p[c + 1]);
+    if (d.abs() < 1e-10) continue;
+    final u =
+        ((p[b + 1] - p[c + 1]) * (x - p[c]) + (p[c] - p[b]) * (y - p[c + 1])) /
+        d;
+    final v =
+        ((p[c + 1] - p[a + 1]) * (x - p[c]) + (p[a] - p[c]) * (y - p[c + 1])) /
+        d;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    final z = p[a + 2] * u + p[b + 2] * v + p[c + 2] * (1 - u - v);
+    if (best != null && z <= best.$1) continue;
+    (double, double, double) side(int q) =>
+        (p[q] - p[a], p[q + 1] - p[a + 1], p[q + 2] - p[a + 2]);
+    final m = side(b), n = side(c);
+    final nx = m.$2 * n.$3 - m.$3 * n.$2, ny = m.$3 * n.$1 - m.$1 * n.$3;
+    final nz = m.$1 * n.$2 - m.$2 * n.$1;
+    best = (z, nz.abs() / math.sqrt(nx * nx + ny * ny + nz * nz));
+  }
+  return best;
+}
+
+/// How far what it wears comes out through the front of its beard (metres).
+double _through(RealisticDesign d) {
+  final body = RealisticBody.build(d), low = body.ps2!;
+  final gear = body.headgear;
+  final beard = gear.firstWhere((p) => p.page == RPage.beard);
+  final rest = [
+    low.part(d.spec, hands: false, shape: d.shape, tweaks: d.tweaks),
+    for (final p in gear)
+      if (p.slot == 'neck') p,
+  ];
+  var x1 = 0.0, y0 = 1e9, y1 = -1e9;
+  for (var i = 0; i < beard.count; i++) {
+    x1 = math.max(x1, beard.pos[i * 3].abs());
+    y0 = math.min(y0, beard.pos[i * 3 + 1]);
+    y1 = math.max(y1, beard.pos[i * 3 + 1]);
+  }
+  // (Under the chin: over it the beard grows out of the face.)
+  final top = y0 + (y1 - y0) * 0.55;
+  var worst = 0.0;
+  for (var y = y0 + 0.01; y < top; y += 0.012) {
+    for (var x = -x1; x <= x1; x += 0.012) {
+      final b = _front(beard, x, y);
+      if (b == null) continue;
+      for (final p in rest) {
+        final z = _front(p, x, y);
+        // (Square to it: a cheek runs nearly straight back.)
+        if (z != null) worst = math.max(worst, (z.$1 - b.$1) * z.$2);
+      }
+    }
+  }
+  return worst;
+}
+
+void main() {
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: every beard is in the exported file', () {
+      expect(_beards, isNotEmpty);
+      for (final p in _beards) {
+        for (final own in const [null, 0xFF8B8C8E]) {
+          final d = _on(
+            sex,
+            p.id,
+            colors: {ColorChannel.hair: 0xFFB0562A, ColorChannel.beard: ?own},
+          );
+          final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+          final back = realisticGlbDesign(glb)!;
+          expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
+          expect(back.wear!.at(PartSlot.beard), same(p));
+
+          final j = _json(glb);
+          final nodes = (j['nodes']! as List).cast<Map>();
+          final node = nodes.singleWhere(
+            (n) => (n['extras'] as Map?)?['wear'] == p.id,
+          );
+          expect(node['name'], 'beard');
+          expect((node['extras'] as Map)['slot'], 'beard');
+          expect(node['skin'], isNotNull);
+          final mesh = (j['meshes']! as List)[node['mesh'] as int] as Map;
+          final prim = (mesh['primitives'] as List).first as Map;
+          final mat = (j['materials']! as List)[prim['material'] as int] as Map;
+          expect(mat['name'], 'beard');
+          expect(mat['alphaMode'], 'MASK');
+          expect(
+            (j['images']! as List).cast<Map>().map((i) => i['name']),
+            contains('beard'),
+          );
+          final clothes = ((j['extras']! as Map)['clothes'] as List)
+              .cast<Map>()
+              .singleWhere((c) => c['slot'] == 'beard');
+          expect(
+            '${(clothes['colors'] as Map)['beard']}'.toUpperCase(),
+            contains(own == null ? 'B0562A' : '8B8C8E'),
+          );
+          final part = RealisticBody.build(d).headgear
+              .firstWhere((q) => q.page == RPage.beard);
+          expect(part.triangles, lessThanOrEqualTo(700), reason: p.id);
+        }
+      }
+    });
+
+    test('${sex.label}: nothing worn comes through a beard', () {
+      final bad = <String>[];
+      for (final b in _beards) {
+        for (final (slot, id) in [
+          for (final slot in const [PartSlot.top, PartSlot.neck])
+            for (final p in FacetParts.lowIn(slot)) (slot.name, p.id),
+        ]) {
+          final out = _through(_on(sex, b.id, worn: {slot: id}));
+          if (out > 0.002) bad.add('${b.id} $id ${(out * 1000).round()} mm');
+        }
+      }
+      expect(bad, isEmpty);
+    });
+
+    test('${sex.label}: on every head and size, and clear of the mouth', () {
+      final bad = <String>[];
+      for (final b in _beards) {
+        for (final (why, d) in [
+          for (var head = 0; head < 40; head++)
+            ('head $head', _on(sex, b.id, face: RFaceLook(head: head))),
+          for (final (h, k) in const [(0.6, 1.3), (0.75, 1.15), (1.15, 0.95)])
+            (
+              'size $h',
+              _on(
+                sex,
+                b.id,
+                size: Proportions(height: h, head: k),
+              ),
+            ),
+        ]) {
+          final out = _through(d);
+          if (out > 0.002) bad.add('${b.id} $why ${(out * 1000).round()} mm');
+          final body = RealisticBody.build(d), low = body.ps2!;
+          final beard = body.headgear.firstWhere((p) => p.page == RPage.beard);
+          // (Where every face and every word of its mouth is drawn.)
+          final (at, _) = low.place(d.spec);
+          final head = low.sheets.firstWhere((s) => s.name == 'head');
+          double y(int row) => at[head.at(row, Ps2Model.headCols ~/ 2)].$2;
+          final chin = y(1), up = y(4) - chin; // (.26 of the head's height.)
+          final k = up / 0.26;
+          for (final (x, h) in _mouths) {
+            if (_front(beard, x * k, chin + h * k) != null) {
+              bad.add('${b.id} $why over the mouth at $x $h');
+              break;
+            }
+          }
+        }
+      }
+      expect(bad, isEmpty);
+    });
+  }
+
+  test('a moustache goes with it, in its colour, and the face is as saved', () {
+    final grey = _on(
+      RealisticSex.male,
+      'low_beard_long',
+      colors: {ColorChannel.beard: 0xFFB9BABC},
+      face: RFaceLook.man.copyWith(moustache: true, beard: RBeard.circle),
+    );
+    expect(grey.paintedFace.roots, 0xFFB9BABC);
+    expect(grey.paintedFace.moustache, isTrue);
+    expect(grey.face.toJson(), isNot(contains('roots')));
+    expect(RealisticDesign.fromJson(grey.toJson()).face.key, grey.face.key);
+    // Its brown is grey in the picture, and is gone with no moustache.
+    List<int> lip(RealisticDesign d) {
+      final p = RFacePainter.of(d.paintedFace, d.sex);
+      final px = p.picture(RFaceParts.rest);
+      final o = (112 * RFacePainter.size + 80) * 4;
+      return px.sublist(o, o + 3);
+    }
+
+    final on = lip(grey);
+    expect((on[0] - on[2]).abs(), lessThan(25));
+    final none = lip(grey.copyWith(face: grey.face.copyWith(moustache: false)));
+    expect(none[0] - none[2], greaterThan(30));
+    // And without the beard the face is painted as it always was.
+    final bare = grey.copyWith(clothes: const {});
+    expect(bare.paintedFace.key, bare.face.key);
+  });
+}

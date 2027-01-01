@@ -26,10 +26,8 @@ class LowBeardPaint extends LowPaint {
 
 extension _BeardPaint on _Ps2Painter {
   /// The beard's colour: its own, or the hair's until one is chosen.
-  _Rgb get beardBrown => switch (m.wear.colors[ColorChannel.beard]) {
-    final int c => _rgb(c),
-    null => hairBrown,
-  };
+  _Rgb get beardBrown =>
+      _rgb(m.wear.colorOf(m.wear.at(PartSlot.beard)!, ColorChannel.beard));
 
   // Its roots over the skin [c] of the head at [deg], [h]; [inFace]: how
   // much of the face's own picture (which has them round the mouth) there

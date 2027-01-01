@@ -175,6 +175,15 @@ class LowWear {
   LowPart get shoes => parts[PartSlot.shoes]!;
   LowPart get hair => parts[PartSlot.hair]!;
 
+  /// The colour [ch] of [part] as worn: the one chosen, or its own. (A
+  /// beard's is the hair's until it has one.)
+  int colorOf(LowPart part, String ch) =>
+      colors[ch] ??
+      (ch == ColorChannel.beard
+          ? colors[ColorChannel.hair] ?? hair.own[ColorChannel.hair]
+          : null) ??
+      part.own[ch]!;
+
   /// The changed colours of what is worn (the others are kept for parts
   /// that use them).
   Map<String, int> get used => {

@@ -5,6 +5,7 @@
 //     tool/realistic_beard_sheet_test.dart --dart-define=OUT=/some/dir \
 //     [--dart-define=BEARDS=low_beard_long,...] [--dart-define=BODIES=male]
 //     [--dart-define=HAIR=low_hair_...] [--dart-define=WEAR=top:id,head:id]
+//     (more of them, a ';' between: a row each)
 //     [--dart-define=MOUSTACHE=false] [--dart-define=COLOR=FF8B8C8E]
 //     [--dart-define=FACE=33] (the whole head) [--dart-define=AGE=0.9]
 //     [--dart-define=HEIGHT=0.7] [--dart-define=HEAD=1.2] (a child's size)
@@ -36,7 +37,7 @@ const _height = String.fromEnvironment('HEIGHT', defaultValue: '1');
 const _more = bool.fromEnvironment('MORE');
 const _head = String.fromEnvironment('HEAD', defaultValue: '1');
 
-RealisticDesign _design((String, RealisticSex) a) {
+RealisticDesign _design((String, RealisticSex, String) a) {
   final own = a.$2 == RealisticSex.male ? RFaceLook.man : RFaceLook.woman;
   return RealisticDesign(
     sex: a.$2,
@@ -54,13 +55,13 @@ RealisticDesign _design((String, RealisticSex) a) {
     clothes: {
       'beard': a.$1,
       if (_hair.isNotEmpty) 'hair': _hair,
-      for (final w in _wear.split(','))
+      for (final w in a.$3.split(','))
         if (w.contains(':')) w.split(':').first: w.split(':').last,
     },
   );
 }
 
-Uint8List _export((String, RealisticSex) a) =>
+Uint8List _export((String, RealisticSex, String) a) =>
     exportRealisticBody(_design(a), picture: 512, faces: false).glb;
 
 void _text(ui.Canvas c, String t, double x, double y, double w, double size) {
@@ -97,7 +98,8 @@ void main() {
     final only = _beards.isEmpty ? null : _beards.split(',').toSet();
     final all = [
       for (final p in FacetParts.lowIn(PartSlot.beard))
-        if (only?.contains(p.id) ?? true) p,
+        if (only?.contains(p.id) ?? true)
+          for (final wear in _wear.split(';')) (p, wear),
     ];
     final sexes = [
       for (final s in RealisticSex.values.reversed)
@@ -123,8 +125,8 @@ void main() {
           ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
           ui.Paint()..color = const ui.Color(0xFF1C1F24),
         );
-      for (final (i, p) in all.indexed) {
-        final a = (p.id, sex), y0 = gap + i * (h + 44).toDouble();
+      for (final (i, (p, wear)) in all.indexed) {
+        final a = (p.id, sex, wear), y0 = gap + i * (h + 44).toDouble();
         final model = await loadGltfModel(
           await compute(_export, a),
           name: p.id,
@@ -162,7 +164,7 @@ void main() {
           );
         }
         r.clearCache();
-        _text(c, p.label, 0, y0 + h + 6, width.toDouble(), 24);
+        _text(c, '${p.label}  $wear', 0, y0 + h + 6, width.toDouble(), 24);
       }
       final img = await rec.endRecording().toImage(width, height);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
