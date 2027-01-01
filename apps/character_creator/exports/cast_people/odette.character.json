@@ -1,0 +1,42 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Odette",
+  "body": "female",
+  "proportions": {
+    "height": 1.01,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.96
+  },
+  "hair": "low_hair_victory_rolls",
+  "top": "low_knit_arch",
+  "bottom": "low_flares_eyelet",
+  "shoes": "low_shoe_pump",
+  "accessories": {
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4285153328,
+    "top": 4293977812,
+    "bottom": 4287275208,
+    "bottomMetal": 4293449888,
+    "shoe": 4287275208,
+    "sole": 4284107322,
+    "accent": 4285151834
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 3,
+    "age": 0.1,
+    "tone": 12,
+    "nose": 6,
+    "eyes": 18,
+    "lips": 14,
+    "brows": 6
+  }
+}

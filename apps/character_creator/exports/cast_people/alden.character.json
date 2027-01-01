@@ -1,0 +1,50 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Alden",
+  "body": "male",
+  "proportions": {
+    "height": 1.03,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.96
+  },
+  "tweaks": {
+    "belly": 0.15
+  },
+  "stubble": 1.0,
+  "hair": "low_hair_man_waves_braid",
+  "beard": "low_beard_wavy",
+  "top": "low_cardigan_sleeveless",
+  "bottom": "low_khakis_loose",
+  "shoes": "low_boot_harness",
+  "accessories": {
+    "neck": "low_neck_long_beads",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4287532168,
+    "top": 4284115584,
+    "under": 4287257148,
+    "bottom": 4283056696,
+    "bottomMetal": 4287265370,
+    "shoe": 4284103720,
+    "shoePanel": 4282000408,
+    "necklace": 4291327036,
+    "hairLight": 4292137160
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 34,
+    "age": 1.0,
+    "tone": 37,
+    "nose": 34,
+    "eyes": 28,
+    "lips": 32,
+    "brows": 32,
+    "moustache": true
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Drea",
+  "body": "female",
+  "proportions": {
+    "height": 1.03,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_rock_layers",
+  "top": "low_knit_crew",
+  "bottom": "low_jeans_flared",
+  "shoes": "low_boot_heeled",
+  "accessories": {
+    "ears": "low_ear_chunky_hoops",
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4279636506,
+    "top": 4280257162,
+    "under": 4280257162,
+    "bottom": 4284103288,
+    "shoe": 4280031264,
+    "shoePanel": 4282003520,
+    "earMetal": 4292073437
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 18,
+    "age": 0.0,
+    "tone": 9,
+    "nose": 13,
+    "eyes": 6,
+    "lips": 9,
+    "brows": 2
+  }
+}

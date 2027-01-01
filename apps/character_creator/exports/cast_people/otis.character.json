@@ -1,0 +1,52 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Otis",
+  "body": "male",
+  "proportions": {
+    "height": 1.03,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.04,
+    "build": 1.1
+  },
+  "tweaks": {
+    "belly": 0.2,
+    "muscle": 0.2
+  },
+  "hair": "low_hair_shaved",
+  "top": "low_tee_ball",
+  "bottom": "low_trousers_camo",
+  "shoes": "low_shoe_runner",
+  "accessories": {
+    "wrists": "low_wrist_watch_beads",
+    "neck": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4279504910,
+    "top": 4290269228,
+    "accent": 4290269228,
+    "trim": 4290269228,
+    "bottom": 4287269466,
+    "bottomMetal": 4282002980,
+    "wristMetal": 4280953392,
+    "wrist": 4279900704,
+    "wrist2": 4280953392,
+    "shoe": 4293452522,
+    "shoePanel": 4290816208,
+    "shoeHeel": 4290269228,
+    "bottomTrim": 4283061816
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 21,
+    "age": 0.4,
+    "tone": 25,
+    "nose": 16,
+    "eyes": 14,
+    "lips": 34,
+    "brows": 24
+  }
+}

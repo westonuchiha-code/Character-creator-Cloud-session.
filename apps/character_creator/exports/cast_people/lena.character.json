@@ -1,0 +1,43 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Lena",
+  "body": "female",
+  "proportions": {
+    "height": 1.0,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.94
+  },
+  "hair": "low_hair_solid_long_middle",
+  "top": "low_crop_shiny",
+  "bottom": "low_jeans_skinny",
+  "shoes": "low_shoe_court",
+  "accessories": {
+    "wrists": "low_wrist_band",
+    "neck": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4291337312,
+    "top": 4284127936,
+    "bottom": 4280957546,
+    "bottomMetal": 4290814048,
+    "shoe": 4294243052,
+    "shoePanel": 4293423162,
+    "shoeHeel": 4293423162,
+    "wrist": 4293423162
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 1,
+    "age": 0.0,
+    "tone": 22,
+    "nose": 4,
+    "eyes": 7,
+    "lips": 4,
+    "brows": 37
+  }
+}

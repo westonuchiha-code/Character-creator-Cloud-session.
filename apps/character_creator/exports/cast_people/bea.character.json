@@ -1,0 +1,50 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Bea",
+  "body": "female",
+  "proportions": {
+    "height": 0.98,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_half_up_curls",
+  "top": "low_vest_knit",
+  "bottom": "low_jeans_bootcut",
+  "shoes": "low_shoe_moccasin",
+  "accessories": {
+    "face": "low_glasses_cat",
+    "waist": "low_waist_satchel",
+    "neck": "none",
+    "wrists": "none"
+  },
+  "colors": {
+    "hair": 4289751608,
+    "top": 4282006128,
+    "under": 4292389008,
+    "bottom": 4284104752,
+    "bottomTrim": 4292391040,
+    "bottomMetal": 4290811992,
+    "frameMetal": 4287253036,
+    "lens": 4294243564,
+    "shoe": 4287257144,
+    "shoePanel": 4284102688,
+    "bag": 4291338336,
+    "bag2": 4292392056,
+    "belt": 4287261242,
+    "bagMetal": 4291403856
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 3,
+    "age": 0.0,
+    "tone": 6,
+    "nose": 26,
+    "eyes": 12,
+    "lips": 6,
+    "brows": 6
+  }
+}

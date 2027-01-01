@@ -1,0 +1,48 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Kofi",
+  "body": "male",
+  "proportions": {
+    "height": 1.06,
+    "head": 1.0,
+    "legs": 1.04,
+    "shoulders": 1.0,
+    "build": 0.94
+  },
+  "hair": "low_hair_solid_buzz",
+  "top": "low_jacket_suit_bare",
+  "bottom": "low_trousers_pleated",
+  "shoes": "low_shoe_moccasin",
+  "accessories": {
+    "face": "low_glasses_shades",
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4279636239,
+    "top": 4280964804,
+    "trim": 4293970016,
+    "outer": 4293439546,
+    "under": 4279904858,
+    "bottom": 4280964804,
+    "bottomMetal": 4293970016,
+    "frame": 4294243052,
+    "frameMetal": 4293970016,
+    "lens": 4280690222,
+    "shoe": 4280949816,
+    "shoePanel": 4279898148
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 32,
+    "age": 0.1,
+    "tone": 31,
+    "nose": 33,
+    "eyes": 36,
+    "lips": 33,
+    "brows": 35
+  }
+}

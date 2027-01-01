@@ -109,10 +109,8 @@ const _size = {
     return (glb: exportFacetGlb(model, faces: false), tall: d.toSpec().height);
   }
   final d =
-      RealisticDesign.dressed(
-            sex: who.contains('woman')
-                ? RealisticSex.female
-                : RealisticSex.male,
+      mainPerson(
+            who.contains('woman') ? RealisticSex.female : RealisticSex.male,
           )
           .copyWith(
             proportions: Proportions(height: k),

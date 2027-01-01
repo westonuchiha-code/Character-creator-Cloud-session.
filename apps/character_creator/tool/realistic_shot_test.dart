@@ -72,7 +72,7 @@ void main() {
       RealisticShot view = RealisticShot.body,
       String? wear,
       bool grid = false,
-      bool marksGrid = false,
+      String? open,
       bool ready = false,
     }) async {
       if (_only.isNotEmpty && !name.contains(_only)) return;
@@ -110,13 +110,13 @@ void main() {
       } else {
         s.moveTo(row);
       }
-      if (marksGrid) {
+      if (open != null) {
         await t.pump();
         final rows = s.nav.rows();
         s.nav.activate(
           s.context,
           rows,
-          rows.indexWhere((r) => r.label == 'Mark'),
+          rows.indexWhere((r) => r.label == open),
         );
         await t.pump();
         // (The marks' pictures are read off the test's clock.)
@@ -167,6 +167,25 @@ void main() {
       });
     }
 
+    for (final (name, size, ratio, pad, open) in const [
+      ('face_page_tv', Size(1280, 720), 1.5, PadKind.xbox, null),
+      ('face_page_tv_eyes', Size(1280, 720), 1.5, PadKind.xbox, 'Eye shape'),
+      ('face_page_tv_nose', Size(1280, 720), 1.5, PadKind.xbox, 'Nose'),
+      ('face_page_tv_heads', Size(1280, 720), 1.5, PadKind.xbox, 'Face'),
+      ('face_page_retroid', Size(451, 393), 2.75, PadKind.xbox, null),
+      ('face_page_phone', Size(390, 844), 2.0, null, 'Lips'),
+    ]) {
+      await shot(
+        name,
+        size,
+        ratio,
+        pad: pad,
+        design: mainMan(),
+        page: realisticPages.indexOf('Face'),
+        view: RealisticShot.face,
+        open: open,
+      );
+    }
     const man = RealisticDesign(name: 'Man');
     const woman = RealisticDesign(name: 'Woman', sex: RealisticSex.female);
     final her = RealisticDesign.dressed(sex: RealisticSex.female);
@@ -215,7 +234,7 @@ void main() {
       'clothes_phone',
       const Size(390, 844),
       2,
-      design: RealisticDesign.dressed(),
+      design: mainMan(),
       wear: 'Top',
       grid: true,
     );
@@ -317,7 +336,7 @@ void main() {
         pad: pad,
         design: marked,
         page: realisticPages.indexOf('Skin marks'),
-        marksGrid: true,
+        open: 'Mark',
       );
     }
     await shot('realistic_phone_body', const Size(390, 844), 2, design: man);

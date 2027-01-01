@@ -27,6 +27,7 @@ import 'low_parts.dart';
 import 'low_skirt.dart' show LowSkirt, LowSkirtBody;
 import 'ps2_paint.dart' show LowTopPaint;
 
+part 'ps2_beard.dart';
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
 part 'ps2_bags.dart';
@@ -35,6 +36,7 @@ part 'ps2_tied.dart';
 part 'ps2_gear.dart';
 part 'ps2_glasses.dart';
 part 'ps2_hair.dart';
+part 'ps2_hair_pieces.dart';
 part 'ps2_hat_pieces.dart';
 part 'ps2_hands.dart';
 part 'ps2_block_hair.dart';
@@ -213,6 +215,11 @@ class Ps2Model {
   /// The hair and the hat that are pieces of their own, each on a picture
   /// of its own ([HAtlas], `ps2_hair.dart`).
   final hairSheets = <PSheet>[], hatSheets = <PSheet>[];
+
+  /// The beard that is a piece of its own ([BeardAtlas], `ps2_beard.dart`),
+  /// and how long its front is from edge to end (metres).
+  final beardSheets = <PSheet>[];
+  double beardLong = 0;
 
   /// The columns of a block of hair ([LowBlock]), as its picture has them
   /// from left to right: degrees round the head, and whether its end
@@ -1379,7 +1386,9 @@ class Ps2Model {
         }
       }
       _hat(h);
+      _heldIn(h);
     }
+    if (hairSheets.isNotEmpty) _carriedByClothes();
     if (glasses case final g?) _glasses(g);
     for (final e in wear.parts.entries) {
       if (e.value.cut case final LowGearCut c) {
@@ -1389,6 +1398,7 @@ class Ps2Model {
         gearSheets.clear();
       }
     }
+    if (beard case final b?) _beard(b);
   }
 
   // The bare scalp: the skull's own shape on up from the head's last row,
@@ -1694,6 +1704,7 @@ class Ps2Model {
     return [
       ...sheets,
       ...hairSheets,
+      ...beardSheets,
       ...hatSheets,
       ...glassSheets,
       ...lensSheets,
@@ -1750,6 +1761,7 @@ class Ps2Model {
       at.add(p);
     }
     _blendThighs(at);
+    if (hairSheets.isNotEmpty) _overClothes(at);
     return (at, normalsAt(at));
   }
 
@@ -1759,6 +1771,7 @@ class Ps2Model {
     for (final s in [
       ...sheets,
       ...hairSheets,
+      ...beardSheets,
       ...hatSheets,
       ...glassSheets,
       ...lensSheets,
@@ -1942,6 +1955,7 @@ class Ps2Model {
     if (hairSheets.isEmpty &&
         hatSheets.isEmpty &&
         glassSheets.isEmpty &&
+        beardSheets.isEmpty &&
         gear.isEmpty) {
       return const [];
     }
@@ -1949,6 +1963,7 @@ class Ps2Model {
     return [
       for (final (name, slot, page, all) in [
         ('hair', PartSlot.hair, RPage.hair, hairSheets),
+        ('beard', PartSlot.beard, RPage.beard, beardSheets),
         ('hat', PartSlot.head, RPage.hat, hatSheets),
         ('glasses', PartSlot.face, RPage.frame, glassSheets),
         ('glasses_lens', PartSlot.face, RPage.lens, lensSheets),

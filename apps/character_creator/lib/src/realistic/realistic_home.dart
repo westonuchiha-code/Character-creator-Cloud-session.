@@ -26,6 +26,7 @@ import 'package:character_kit/facet.dart'
         bodyUseExtras,
         clipsSidecarSuffix,
         glbClipsSidecarBytes,
+        PartSlot,
         gunInfo,
         npcBodyNote;
 import 'package:character_kit/realistic.dart';
@@ -53,6 +54,7 @@ import '../weapons/weapon_controller.dart' show WeaponLibrary, weaponFromBytes;
 import '../weapons/weapon_render.dart' show WeaponThumbs;
 import '../widgets.dart' show compactUi;
 import 'realistic_jobs.dart';
+import 'realistic_face.dart';
 import 'realistic_marks.dart';
 import 'realistic_stage.dart';
 import 'realistic_wear.dart';
@@ -183,7 +185,7 @@ class RealisticHome extends StatefulWidget {
 }
 
 class RealisticHomeState extends State<RealisticHome> {
-  late RealisticDesign design = widget.start ?? RealisticDesign.dressed();
+  late RealisticDesign design = widget.start ?? mainMan();
   int page = 0, at = 0;
   String message = '';
   bool busy = false;
@@ -230,8 +232,23 @@ class RealisticHomeState extends State<RealisticHome> {
   /// detailed body has no closed hands).
   bool get onGear => realisticPages[page] == 'Gear' && design.outfit != null;
 
+  /// Whether the Face page is on show (realistic_face.dart).
+  bool get onFace => realisticPages[page] == 'Face';
+
+  /// The Face page's: the face and what is in it, by their pictures, then
+  /// the beard's and the others'.
+  List<PageRow> facePageRows() => [
+    ...realisticFaceRows(
+      design: design,
+      onSet: set,
+      onPreview: (d) => setState(() => _preview = d),
+    ),
+    for (final r in _faceRows())
+      StepRow(r.label, shown: r.value!, onStep: r.onStep!),
+  ];
+
   /// Whether the page on show is one of rows and grids ([nav]).
-  bool get _onPanel => onClothes || onMarks || onGear;
+  bool get _onPanel => onClothes || onMarks || onGear || onFace;
 
   RealisticWearCtx get _wearCtx => RealisticWearCtx(
     design: () => design,
@@ -244,9 +261,12 @@ class RealisticHomeState extends State<RealisticHome> {
   List<PageRow> wearRows() =>
       realisticWearRows(_wearCtx, realisticWearPages[wearPage]);
 
-  /// The rows of the page on show: the marks', the gear's or the clothes'.
+  /// The rows of the page on show: the marks', the face's, the gear's or
+  /// the clothes'.
   List<PageRow> panelRows() => onMarks
       ? marks.rows()
+      : onFace
+      ? facePageRows()
       : onGear
       ? carriedRows()
       : wearRows();
@@ -327,7 +347,7 @@ class RealisticHomeState extends State<RealisticHome> {
   int _seenPage = -1;
   SkinMarkArea? _seenArea;
   RealisticDesign get seen {
-    if (onGear) return _preview ?? design;
+    if (onGear || onFace) return _preview ?? design;
     if (!_onPanel) return design;
     final of = _preview ?? design;
     final area = onMarks ? marks.areaOf(of) : null;
@@ -538,8 +558,8 @@ class RealisticHomeState extends State<RealisticHome> {
         icon: Icons.face_6_outlined,
       ),
       RealisticRow(
-        'Eyes',
-        value: () => f.iris?.label ?? 'Their own',
+        'Creature eyes',
+        value: () => f.iris?.label ?? 'None',
         onStep: eyes,
         run: () async => eyes(1),
         icon: Icons.visibility_outlined,
@@ -953,6 +973,7 @@ class RealisticHomeState extends State<RealisticHome> {
     } else {
       cam.close = null;
       if (onGear) nav.showPage('realistic/gear');
+      if (onFace) nav.showPage('realistic/face');
     }
     if (!onMarks) cam.aside = 0;
     // (A phone held upright: the preview above the rows, not squeezed
@@ -1000,6 +1021,15 @@ class RealisticHomeState extends State<RealisticHome> {
         // (the note on a far-stretched body, by its size sliders)
         if (page == 0 && bodyUseExtras(design.toJson()) != null)
           Text(npcBodyNote, style: Cc.label(big ? 16 : 12, color: Cc.dim)),
+        // (the note on a beard arms go through, on the Beards page)
+        if (onClothes &&
+            realisticWearPages[wearPage].slot == PartSlot.beard &&
+            beardInTheWay(design.wear?.at(PartSlot.beard)))
+          Text(
+            beardFitNote,
+            key: const Key('beardFitNote'),
+            style: Cc.label(big ? 16 : 12, color: Cc.dim),
+          ),
         Text(
           busy ? 'Working…' : message,
           key: const Key('realisticMessage'),
@@ -1013,7 +1043,7 @@ class RealisticHomeState extends State<RealisticHome> {
         ? rowList
         : !clothes
         ? RowPanel(
-            key: ValueKey(onMarks ? 'realistic/marks' : 'realistic/gear'),
+            key: ValueKey(nav.page),
             nav: nav,
             rows: nav.rows(),
             showCursor: widget.pad != null,

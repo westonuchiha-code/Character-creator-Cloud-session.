@@ -1,0 +1,50 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Tasha",
+  "body": "female",
+  "proportions": {
+    "height": 0.96,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "tweaks": {
+    "hips": 0.35,
+    "legWidth": 0.15
+  },
+  "hair": "low_hair_high_puff",
+  "top": "low_sweat_crop",
+  "bottom": "low_trousers_sweat",
+  "shoes": "low_shoe_runner",
+  "accessories": {
+    "neck": "low_neck_layered_fine",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4280161812,
+    "top": 4293944380,
+    "accent": 4294957450,
+    "trim": 4287244860,
+    "bottom": 4293944380,
+    "bottomMetal": 4294957450,
+    "shoe": 4293452020,
+    "shoePanel": 4288314568,
+    "shoeHeel": 4283051640,
+    "necklace": 4293048394,
+    "pendant": 4293048394
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 5,
+    "age": 0.1,
+    "tone": 16,
+    "nose": 7,
+    "eyes": 5,
+    "lips": 19,
+    "brows": 7
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Mina",
+  "body": "female",
+  "proportions": {
+    "height": 0.97,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.94
+  },
+  "hair": "low_hair_short_fringe_waves",
+  "top": "low_blouse_ribbon",
+  "bottom": "low_skirt_pinstripe",
+  "socks": "low_sock_crew",
+  "shoes": "low_shoe_maryjane",
+  "accessories": {
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4280949788,
+    "top": 4294500560,
+    "under": 4291340432,
+    "bottom": 4282014282,
+    "sock": 4294504676,
+    "shoe": 4284097584,
+    "sole": 4280947736,
+    "accent": 4282014282,
+    "bottomTrim": 4293965984
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 16,
+    "age": 0.0,
+    "tone": 12,
+    "nose": 13,
+    "eyes": 9,
+    "lips": 12,
+    "brows": 6
+  }
+}

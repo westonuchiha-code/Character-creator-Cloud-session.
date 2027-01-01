@@ -1,0 +1,47 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Brock",
+  "body": "male",
+  "proportions": {
+    "height": 1.01,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.06,
+    "build": 1.0
+  },
+  "tweaks": {
+    "armWidth": 0.4,
+    "muscle": 0.7
+  },
+  "hair": "low_hair_plain_buzz",
+  "top": "low_hoodie_sleeveless",
+  "bottom": "low_trousers_sweat",
+  "shoes": "low_shoe_skate",
+  "accessories": {
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4289234520,
+    "top": 4292364852,
+    "bottom": 4281352286,
+    "bottomMetal": 4293445728,
+    "shoe": 4281352286,
+    "shoePanel": 4292364852,
+    "accent": 4281352286,
+    "outer": 4293978328
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 20,
+    "age": 0.0,
+    "tone": 20,
+    "nose": 38,
+    "eyes": 12,
+    "lips": 37,
+    "brows": 13
+  }
+}

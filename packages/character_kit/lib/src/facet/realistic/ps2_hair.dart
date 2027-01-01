@@ -297,7 +297,499 @@ extension Ps2Hair on Ps2Model {
     final on = rSmooth(held - (_thick(deg) ? 0.2 : 0.185) - slow, held, h);
     if (h > 0.9) h = math.min(1.03, 0.9 + (h - 0.9) * _lerp(1, 0.6, on));
     final m = to(_hatRoom(deg, h), on);
-    return (p.$1 * m, f.chinY + h * k, _skullMid + z * m);
+    return _offBack(p, (p.$1 * m, f.chinY + h * k, _skullMid + z * m));
+  }
+
+  // [p], hair drawn in from [was] under a hat: behind, still clear of what is
+  // worn on the back (a hood, a collar), eased out to it from above.
+  V3 _offBack(V3 was, V3 p) {
+    final h = _heightOf(p);
+    if (h > 0.3 || p.$3 > f.headZ || p.$3 <= was.$3) return p;
+    var z = p.$3;
+    for (var i = -8; i <= 8; i++) {
+      final b = _bodyZ(p.$1, f.chinY + (h + i * 0.05) * f.headH, front: false);
+      if (b == null) continue;
+      z = math.min(z, b - 0.01 * _size + 0.8 * (i * 0.05).abs() * f.headH);
+    }
+    // (Below the hat's edge only: in the hat there is no room for it.)
+    final line = hatLine(math.atan2(p.$1, p.$3 - _skullMid) * 180 / math.pi);
+    final on = rSmooth(line - 0.02, line - 0.1, h);
+    return (p.$1, p.$2, _lerp(p.$3, math.max(z, was.$3), on));
+  }
+
+  // Hair lying on what is worn on the back (a hood, a collar) is carried by
+  // it: tied to the head alone it would be pressed in through it each time
+  // the head tips back.
+  void _carriedByClothes() {
+    final ids = {for (final s in hairSheets) ...s.ids};
+    // (Only hair that hangs on down the back: a bob, ending by the collar,
+    // swings with the head.)
+    var end = 1.0;
+    for (final id in ids) {
+      final p = corners[id].at;
+      if (p.$3 > f.headZ - 0.03 || p.$1.abs() > 0.06) continue;
+      end = math.min(end, _heightOf(p));
+    }
+    final hangs = rSmooth(-0.275, -0.29, end);
+    // How much of it is carried at [p], of all the head holds there.
+    double carried(V3 p, double far, double close, double high, double low) {
+      final h = _heightOf(p);
+      if (h > high || p.$3 > f.headZ - 0.03) return 0;
+      // (Just over the rim of it too, less the higher it is.)
+      var near = 0.0;
+      for (var d = 0; d <= 8; d++) {
+        final z = _bodyZ(p.$1, p.$2 - 0.01 * d * _size, front: false);
+        if (z == null) continue;
+        near = math.max(near, (1 - 0.08 * d) * rSmooth(far, close, z - p.$3));
+      }
+      return near * rSmooth(high, low, h);
+    }
+
+    final on = <int, double>{};
+    for (final s in hairSheets) {
+      if (!s.name.startsWith('piece') && s.name != 'tail') continue;
+      // (A braid or a tail hangs free: a whole ring of it goes as one, and
+      // it gives a little at a time along it.)
+      final rings = [
+        for (var i = 0; i < s.rows; i++)
+          () {
+            var at = (0.0, 0.0, 0.0);
+            for (var j = 0; j < s.cols; j++) {
+              at = _add(at, _mul(corners[s.at(i, j)].at, 1 / s.cols));
+            }
+            return (
+              at,
+              carried(at, 0.15, 0.08, 0.35, 0.0) *
+                  rSmooth(0.19, 0.15, at.$1.abs()),
+            );
+          }(),
+      ];
+      // (Long enough to lie on the back.)
+      final own = rSmooth(
+        -0.2,
+        -0.3,
+        rings.map((r) => _heightOf(r.$1)).reduce(math.min),
+      );
+      for (final (i, (at, _)) in rings.indexed) {
+        var sum = 0.0, all = 0.0;
+        for (final (p, c) in rings) {
+          final w = rSmooth(0.2 * _size, 0, (p.$2 - at.$2).abs());
+          sum += c * w;
+          all += w;
+        }
+        for (var j = 0; j < s.cols; j++) {
+          on[s.at(i, j)] = own * sum / all;
+        }
+      }
+    }
+    for (final id in ids) {
+      final c = corners[id], p = c.at;
+      final held = (c.weight[FJ.head] ?? 0) + (c.weight[FJ.neck] ?? 0);
+      if (held <= 0) continue;
+      final by =
+          on[id] ??
+          (hangs == 0
+              ? 0
+              : hangs *
+                    carried(p, 0.18, 0.09, 0.45, 0.15) *
+                    rSmooth(0.13, 0.1, p.$1.abs()));
+      if (by <= 0) continue;
+      c.weight = {
+        for (final e in c.weight.entries)
+          e.key: e.key == FJ.head || e.key == FJ.neck
+              ? e.value * (1 - by)
+              : e.value,
+      };
+      for (final e in _trunkWeight(p.$2).entries) {
+        c.weight[e.key] = (c.weight[e.key] ?? 0) + held * by * e.value;
+      }
+    }
+  }
+
+  // Long hair laid over what is worn on the back (a hood, a collar, a
+  // thick jacket): wherever it would go in under the cloth it is moved out
+  // to lie on it, whole rows of it, so it never comes out again below. Not
+  // over the shoulders, where it rests, nor up in a hat. [at]: the figure as
+  // it is made to its size and its sliders, so it is right on every one of
+  // them (where a corner is on it is told by the figure's own base, [was]).
+  void _overClothes(List<V3> at) {
+    V3 was(int id) => corners[id].at;
+    final from = [for (final p in at) p.$3];
+    bool behind(int id) =>
+        was(id).$3 < f.headZ - 0.03 && was(id).$1.abs() < 0.115;
+    // (By height, 2 cm a shelf.)
+    final back = <int, List<(V3, V3, V3)>>{};
+    int shelf(double y) => (y * 50).floor();
+    for (final s in sheets) {
+      if (!const {'trunk', 'arm', 'neck'}.contains(s.name)) continue;
+      final t = triangles(s, at);
+      for (var i = 0; i < t.length; i += 3) {
+        final ids = [for (var k = 0; k < 3; k++) s.ids[t[i + k]]];
+        if (ids.any((id) => was(id).$3 < f.headZ)) {
+          final (a, b, c) = (at[ids[0]], at[ids[1]], at[ids[2]]);
+          final low = shelf(math.min(a.$2, math.min(b.$2, c.$2)));
+          final high = shelf(math.max(a.$2, math.max(b.$2, c.$2)));
+          for (var y = low; y <= high; y++) {
+            (back[y] ??= []).add((a, b, c));
+          }
+        }
+      }
+    }
+    double? cloth(double x, double y) {
+      double? best;
+      for (final (a, b, c) in back[shelf(y)] ?? const <(V3, V3, V3)>[]) {
+        if (y > a.$2 && y > b.$2 && y > c.$2) continue;
+        if (y < a.$2 && y < b.$2 && y < c.$2) continue;
+        final d = (b.$2 - c.$2) * (a.$1 - c.$1) + (c.$1 - b.$1) * (a.$2 - c.$2);
+        if (d.abs() < 1e-10) continue;
+        final u = ((b.$2 - c.$2) * (x - c.$1) + (c.$1 - b.$1) * (y - c.$2)) / d;
+        final v = ((c.$2 - a.$2) * (x - c.$1) + (a.$1 - c.$1) * (y - c.$2)) / d;
+        if (u < -0.001 || v < -0.001 || u + v > 1.001) continue;
+        final z = a.$3 * u + b.$3 * v + c.$3 * (1 - u - v);
+        if (best == null || z < best) best = z;
+      }
+      return best;
+    }
+
+    // (Corners in one place move as one: the hair and its inside.)
+    (int, int, int) place(V3 p) =>
+        ((p.$1 * 5000).round(), (p.$2 * 5000).round(), (p.$3 * 5000).round());
+    final group = <(int, int, int), List<int>>{};
+    for (final s in hairSheets) {
+      for (final id in s.ids.toSet()) {
+        final g = group[place(at[id])] ??= [];
+        if (!g.contains(id)) g.add(id);
+      }
+    }
+    final same = <int, List<int>>{
+      for (final g in group.values)
+        for (final id in g) id: g,
+    };
+    // How free a corner is to move: not in the hat, nor over the shoulder.
+    double free(V3 p) {
+      final h = _heightOf(p);
+      var on = rSmooth(0.35, 0.2, h) * rSmooth(0.115, 0.09, p.$1.abs());
+      if (hat case final s? when s.band == 0 && !s.cups) {
+        final line = hatLine(
+          math.atan2(p.$1, p.$3 - _skullMid) * 180 / math.pi,
+        );
+        on *= rSmooth(line, line - 0.03, h);
+      }
+      return on;
+    }
+
+    // The hair that hangs behind, a triangle at a time.
+    Iterable<(int, int, int)> hanging() sync* {
+      for (final s in hairSheets) {
+        if (s.name == 'plainInner' || s.name == 'lining') continue;
+        final t = triangles(s, at);
+        for (var i = 0; i < t.length; i += 3) {
+          final (a, b, c) = (s.ids[t[i]], s.ids[t[i + 1]], s.ids[t[i + 2]]);
+          if (!behind(a) || !behind(b) || !behind(c)) continue;
+          final low = [a, b, c].map((id) => _heightOf(was(id)));
+          if (low.reduce(math.min) < 0.3) yield (a, b, c);
+        }
+      }
+    }
+
+    // (The first row below what is held in the hat goes round the rim of a
+    // hood for both.)
+    final held = <int, bool>{};
+    bool stuck(int id) => held[id] ??= free(was(id)) < 0.5;
+    final first = <int>{
+      for (final (a, b, c) in hanging())
+        if (stuck(a) || stuck(b) || stuck(c))
+          for (final id in [a, b, c]) ...same[id]!,
+    };
+    const n = 6;
+    Set<int>? moved;
+    for (var pass = 0; pass < 12; pass++) {
+      final by = <int, double>{};
+      for (final (a, b, c) in hanging()) {
+        if (moved != null &&
+            !moved.contains(a) &&
+            !moved.contains(b) &&
+            !moved.contains(c)) {
+          continue;
+        }
+        final (p, q, r) = (at[a], at[b], at[c]);
+        // (All over it, close together: a hood's rim and its corners are
+        // thin.)
+        for (var i = 0; i <= n; i++) {
+          for (var j = 0; i + j <= n; j++) {
+            final (u, v, w) = (i / n, j / n, (n - i - j) / n);
+            final o = _add(_add(_mul(p, u), _mul(q, v)), _mul(r, w));
+            final z = cloth(o.$1, o.$2);
+            if (z == null) continue;
+            final over = o.$3 - (z - 0.008 * _size);
+            // (Far in front of it: that is hair down the other side.)
+            if (over <= 0.0005 || over > 0.17) continue;
+            for (final (id, k) in [(a, u), (b, v), (c, w)]) {
+              if (k == 0) continue;
+              final to = over * (k == 1 ? 1 : 0.7);
+              for (final m in same[id]!) {
+                by[m] = math.max(by[m] ?? 0, to);
+              }
+            }
+          }
+        }
+      }
+      if (by.isEmpty) break;
+      final now = moved = <int>{};
+      for (final MapEntry(key: id, value: over) in by.entries) {
+        if (now.contains(id)) continue;
+        final p = at[id];
+        final on = same[id]!.map((m) => free(was(m))).reduce(math.min);
+        if (on <= 0) continue;
+        // (Never more than a finger off what is under it: no wing of hair.
+        // Just over a rim: off that rim.)
+        var under = cloth(p.$1, p.$2);
+        for (var d = 1; d <= 5 && under == null; d++) {
+          under = cloth(p.$1, p.$2 - 0.015 * d * _size);
+        }
+        if (under == null) continue;
+        final most = (first.contains(id) ? 0.055 : 0.035) * _size;
+        // (Nor far from where it hung: hair beside the neck stays there.)
+        final roam = _lerp(0.05, 0.15, rSmooth(0.085, 0.055, was(id).$1.abs()));
+        final to = math.max(
+          p.$3 - over * on,
+          math.max(under - most, from[id] - roam * _size),
+        );
+        if (to > p.$3 - 0.0002) continue;
+        now.addAll(same[id]!);
+        for (final m in same[id]!) {
+          at[m] = (p.$1, p.$2, to);
+        }
+      }
+      if (now.isEmpty) break;
+    }
+    _besideCollar(at, same);
+  }
+
+  // Beside the neck the rim of a hood or a collar stands up through the hair
+  // from below: there it is moved out sideways over it. [same]: the corners
+  // in one place with each.
+  void _besideCollar(List<V3> at, Map<int, List<int>> same) {
+    bool near(int id) {
+      final p = corners[id].at, h = _heightOf(p);
+      return h < 0.2 && h > -0.6 && (p.$3 - f.headZ).abs() < 0.11 * _size;
+    }
+
+    final rim = <(V3, V3, V3)>[];
+    for (final s in sheets) {
+      if (s.name != 'trunk' && s.name != 'neck') continue;
+      final t = triangles(s, at);
+      for (var i = 0; i < t.length; i += 3) {
+        final ids = [for (var k = 0; k < 3; k++) s.ids[t[i + k]]];
+        if (!ids.any(near)) continue;
+        final (p, q, r) = (at[ids[0]], at[ids[1]], at[ids[2]]);
+        // (Only what stands up: the slope of a shoulder is no rim.)
+        final side =
+            (q.$2 - p.$2) * (r.$3 - p.$3) - (q.$3 - p.$3) * (r.$2 - p.$2);
+        final up =
+            (q.$3 - p.$3) * (r.$1 - p.$1) - (q.$1 - p.$1) * (r.$3 - p.$3);
+        if (side.abs() > up.abs() * 1.5) rim.add((p, q, r));
+      }
+    }
+    double? out(double y, double z, double side) {
+      double? x;
+      for (final (p, q, r) in rim) {
+        if (y > p.$2 && y > q.$2 && y > r.$2) continue;
+        if (y < p.$2 && y < q.$2 && y < r.$2) continue;
+        if ((p.$1 + q.$1 + r.$1) * side <= 0) continue;
+        final d = (q.$2 - p.$2) * (r.$3 - p.$3) - (r.$2 - p.$2) * (q.$3 - p.$3);
+        if (d.abs() < 1e-10) continue;
+        final u = ((q.$2 - y) * (r.$3 - z) - (r.$2 - y) * (q.$3 - z)) / d;
+        final v = ((r.$2 - y) * (p.$3 - z) - (p.$2 - y) * (r.$3 - z)) / d;
+        if (u < -0.001 || v < -0.001 || u + v > 1.001) continue;
+        final o = (p.$1 * u + q.$1 * v + r.$1 * (1 - u - v)) * side;
+        if (x == null || o > x) x = o;
+      }
+      return x;
+    }
+
+    // (Above the shoulder only: lower down it rests on that.)
+    double free(int id) {
+      final p = corners[id].at, h = _heightOf(p);
+      final up = rSmooth(-0.28, -0.16, h);
+      if (hat case final s? when s.band == 0 && !s.cups) {
+        final line = hatLine(
+          math.atan2(p.$1, p.$3 - _skullMid) * 180 / math.pi,
+        );
+        return up * rSmooth(line, line - 0.03, h);
+      }
+      return up * rSmooth(0.35, 0.2, h);
+    }
+
+    final faces = [
+      for (final s in hairSheets)
+        if (s.name != 'plainInner' && s.name != 'lining')
+          for (final t in [triangles(s, at)])
+            for (var i = 0; i < t.length; i += 3)
+              if ([for (var k = 0; k < 3; k++) s.ids[t[i + k]]] case final ids
+                  when ids.any(near))
+                ids,
+    ];
+    final from = <int, double>{};
+    const n = 5;
+    for (var pass = 0; pass < 6; pass++) {
+      final by = <int, double>{};
+      for (final ids in faces) {
+        final p = [for (final id in ids) at[id]];
+        final side = p[0].$1 + p[1].$1 + p[2].$1 > 0 ? 1.0 : -1.0;
+        for (var i = 0; i <= n; i++) {
+          for (var j = 0; i + j <= n; j++) {
+            final k = [i / n, j / n, (n - i - j) / n];
+            final o = _add(
+              _add(_mul(p[0], k[0]), _mul(p[1], k[1])),
+              _mul(p[2], k[2]),
+            );
+            if (o.$1 * side < 0.045 * _size) continue;
+            final x = out(o.$2, o.$3, side);
+            if (x == null) continue;
+            final over = x + 0.005 * _size - o.$1 * side;
+            // (Further in: that is hair on the other side of the rim, or the
+            // shoulder it rests on.)
+            if (over <= 0.0005 || over > 0.03 * _size) continue;
+            for (var c = 0; c < 3; c++) {
+              if (k[c] == 0) continue;
+              final to = over * (k[c] == 1 ? 1 : 0.7);
+              for (final m in same[ids[c]]!) {
+                by[m] = math.max(by[m] ?? 0, to);
+              }
+            }
+          }
+        }
+      }
+      var moved = false;
+      for (final MapEntry(key: id, value: over) in by.entries) {
+        final p = at[id], side = p.$1 > 0 ? 1.0 : -1.0;
+        final first = from[id] ??= p.$1 * side;
+        final on = same[id]!.map(free).reduce(math.min);
+        final to = math.min(p.$1 * side + over * on, first + 0.035 * _size);
+        if (to < p.$1 * side + 0.0002) continue;
+        moved = true;
+        at[id] = (to * side, p.$2, p.$3);
+      }
+      if (!moved) break;
+    }
+  }
+
+  // The last of it, with the hat made: hair that still goes through its
+  // crown or its brim (a long stretch from what is held flat to what hangs
+  // free, across the edge) is drawn in to the head, a little at a time and
+  // only as far as it must be, what is beside it following.
+  void _heldIn(LowHat s) {
+    if (s.band > 0 || s.cups || s.helmet) return;
+    final at = [for (final c in corners) c.at];
+    final cloth = <(V3, V3, V3)>[];
+    for (final h in hatSheets) {
+      if (h.name.startsWith('piece') || h.name == 'knot') continue;
+      final t = triangles(h, at);
+      for (var i = 0; i < t.length; i += 3) {
+        // (Not its inner edge, against the head.)
+        if (h.name == 'crown' &&
+            [for (var k = 0; k < 3; k++) h.rowP[t[i + k] ~/ h.cols]]
+                .any((r) => r < -2)) {
+          continue;
+        }
+        cloth.add((at[h.ids[t[i]]], at[h.ids[t[i + 1]]], at[h.ids[t[i + 2]]]));
+      }
+    }
+    if (cloth.isEmpty) return;
+    double low(double Function(V3) of, (V3, V3, V3) t) =>
+        math.min(of(t.$1), math.min(of(t.$2), of(t.$3)));
+    double high(double Function(V3) of, (V3, V3, V3) t) =>
+        math.max(of(t.$1), math.max(of(t.$2), of(t.$3)));
+    final box = [
+      for (final t in cloth)
+        (
+          low((v) => v.$1, t),
+          high((v) => v.$1, t),
+          low((v) => v.$2, t),
+          high((v) => v.$2, t),
+          low((v) => v.$3, t),
+          high((v) => v.$3, t),
+        ),
+    ];
+    final edges = <(int, int)>{};
+    for (final h in [
+      ...sheets.where((s) => const {'cap', 'pony'}.contains(s.name)),
+      ...hairSheets,
+    ]) {
+      final t = triangles(h, at);
+      for (var i = 0; i < t.length; i++) {
+        final a = h.ids[t[i]], b = h.ids[t[i % 3 == 2 ? i - 2 : i + 1]];
+        edges.add(a < b ? (a, b) : (b, a));
+      }
+    }
+    final beside = <int, Set<int>>{};
+    for (final (a, b) in edges) {
+      (beside[a] ??= {}).add(b);
+      (beside[b] ??= {}).add(a);
+    }
+    // How far [p] to [q] goes in through a face of the hat (its shorter end).
+    double through(V3 p, V3 q) {
+      var worst = 0.0;
+      final way = _sub(q, p);
+      for (final (i, (a, b, c)) in cloth.indexed) {
+        final (x0, x1, y0, y1, z0, z1) = box[i];
+        if (p.$2 < y0 && q.$2 < y0 || p.$2 > y1 && q.$2 > y1) continue;
+        if (p.$1 < x0 && q.$1 < x0 || p.$1 > x1 && q.$1 > x1) continue;
+        if (p.$3 < z0 && q.$3 < z0 || p.$3 > z1 && q.$3 > z1) continue;
+        final e1 = _sub(b, a), e2 = _sub(c, a), h = _cross(way, e2);
+        final det = _dot(e1, h);
+        if (det.abs() < 1e-12) continue;
+        final o = _sub(p, a), u = _dot(o, h) / det;
+        if (u < 0 || u > 1) continue;
+        final k = _cross(o, e1), v = _dot(way, k) / det;
+        if (v < 0 || u + v > 1) continue;
+        final t = _dot(e2, k) / det;
+        if (t <= 0 || t >= 1) continue;
+        final n = _cross(e1, e2);
+        worst = math.max(
+          worst,
+          math.min(t, 1 - t) * _dot(way, n).abs() / math.sqrt(_dot(n, n)),
+        );
+      }
+      return worst;
+    }
+
+    V3 drawn(V3 p, double by, double more, bool free) {
+      final h = _heightOf(p), z = p.$3 - _skullMid;
+      // (Not where it lies on the back and the shoulders.)
+      if (h < -0.3) return p;
+      final r = math.sqrt(p.$1 * p.$1 + z * z);
+      final room = _hatRoom(math.atan2(p.$1, z) * 180 / math.pi, h) - more;
+      if (r <= room) return p;
+      final m = _lerp(1, room / r, by);
+      final to = (p.$1 * m, p.$2, _skullMid + z * m);
+      // (Where there is room for only one of them, the hat goes first.)
+      return free ? _offBack(p, to) : to;
+    }
+
+    for (var pass = 0; pass < 16; pass++) {
+      final by = <int, double>{};
+      for (final (a, b) in edges) {
+        if (through(at[a], at[b]) <= 0.002) continue;
+        for (final c in [a, b]) {
+          by[c] = 0.3;
+          for (final n in beside[c]!) {
+            by[n] = math.max(by[n] ?? 0, 0.12);
+          }
+        }
+      }
+      if (by.isEmpty) break;
+      for (final e in by.entries) {
+        at[e.key] = corners[e.key].at = drawn(
+          at[e.key],
+          e.value,
+          // (A hat that sits closer than hair lies: flat on the skin.)
+          pass < 9 ? 0 : 0.005,
+          pass < 5,
+        );
+      }
+    }
   }
 
   // How far below the hat's edge its brim hangs [deg] round.
@@ -336,6 +828,9 @@ extension Ps2Hair on Ps2Model {
   bool _thick(double deg) {
     final s = hair.shape;
     if (s == null) return hair.ends != null;
+    if (s.plain case LowPlain(block: != null, :final full)) {
+      return hat!.band == 0 || LowHair._tab(full, deg) > 0.045;
+    }
     return s.puff != null || LowHair._tab(s.full, deg) > 0.045;
   }
 

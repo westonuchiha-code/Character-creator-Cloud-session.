@@ -1,0 +1,43 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Levi",
+  "body": "male",
+  "proportions": {
+    "height": 1.05,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.94
+  },
+  "hair": "low_hair_afro_line_up",
+  "top": "low_long_wide_stripe",
+  "bottom": "low_jeans_cargo_baggy",
+  "shoes": "low_shoe_court",
+  "accessories": {
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4279504910,
+    "top": 4282026624,
+    "accent": 4285147722,
+    "bottom": 4283071116,
+    "bottomMetal": 4293979878,
+    "shoe": 4293978844,
+    "shoePanel": 4285147722,
+    "shoeHeel": 4285147722
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 32,
+    "age": 0.0,
+    "tone": 10,
+    "nose": 15,
+    "eyes": 35,
+    "lips": 35,
+    "brows": 28
+  }
+}

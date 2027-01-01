@@ -13,7 +13,7 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/non_anime');
 
 void main() {
   for (final (name, d) in [
-    ('him', RealisticDesign.dressed()),
+    ('him', mainMan()),
     ('her', RealisticDesign.dressed(sex: RealisticSex.female)),
     ('striped', const RealisticDesign(outfit: ROutfit.stripedTee)),
     (

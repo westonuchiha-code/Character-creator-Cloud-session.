@@ -461,6 +461,32 @@ final lowGlasses = <LowPart>[
     const {ColorChannel.frame2: 'Lower half', ColorChannel.frameMetal: 'Studs'},
   ),
   _glasses(
+    'low_glasses_round_bridge',
+    'Round glasses, metal bridge',
+    const LowGlasses(
+      wide: 0.228,
+      high: 0.205,
+      apart: 0.164,
+      y: 0.518,
+      square: 2,
+      rim: 0.022,
+      deep: 0.018,
+      bridge: 0.565,
+      thick: 0.012,
+      arm: 0.026,
+    ),
+    const LowGlassesLook(wireBridge: true, lens: 0.05, fade: 0),
+    const {_frame: 0xFF2A2020, _metal: 0xFFB8AA9C, _lens: 0xFFF2F4F6},
+    const [
+      Colorway('Bottle green and gold', {
+        _frame: 0xFF1E5A44, _metal: 0xFFE2B84A, //
+      }),
+      Colorway('Brick and copper', {_frame: 0xFFB8442C, _metal: 0xFFD08A5C}),
+      Colorway('Violet and silver', {_frame: 0xFF5A3A9C, _metal: 0xFFD4D8E0}),
+    ],
+    const {_metal: 'Bridge'},
+  ),
+  _glasses(
     'low_glasses_goggles_brass',
     'Brass goggles',
     const LowGlasses(

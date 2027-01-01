@@ -14,6 +14,7 @@ class LowGlassesLook {
     this.spotted = false,
     this.spiral = false,
     this.faded = false,
+    this.wireBridge = false,
   });
 
   /// The frame is wire or metal; patterned like tortoiseshell; its lower
@@ -30,6 +31,9 @@ class LowGlassesLook {
   /// The frame printed as a leopard's coat; joke lenses with a spiral on
   /// them; the frame's second colour coming in from below.
   final bool spotted, spiral, faded;
+
+  /// A metal bridge between plastic rims, held by two studs a side.
+  final bool wireBridge;
 }
 
 class LowGlassesPaint extends LowPaint {
@@ -96,6 +100,10 @@ extension _GlassesPaint on _Ps2Painter {
       c = _mix(c, of(ColorChannel.frameMetal), low);
       metal = low > 0.5;
     }
+    if (look.wireBridge && name == 'bridge') {
+      c = of(ColorChannel.frameMetal);
+      metal = true;
+    }
     var l = 0.86;
     switch (name) {
       case 'rim':
@@ -113,6 +121,16 @@ extension _GlassesPaint on _Ps2Painter {
             of(look.metal ? ColorChannel.frame : ColorChannel.frameMetal),
             on,
           );
+          l += 0.15 * on;
+        }
+        if (look.wireBridge && p.rowP > 1) {
+          // (On the rim's front by the nose, one over the other.)
+          final d = math.min(
+            _Ps2Painter._wrap(p.col - 158).abs(),
+            _Ps2Painter._wrap(p.col - 178).abs(),
+          );
+          final on = 1 - rSmooth(3.5, 5.5, d);
+          c = _mix(c, of(ColorChannel.frameMetal), on);
           l += 0.15 * on;
         }
       case 'arm':

@@ -245,7 +245,7 @@ void main() {
       const w = 220.0, across = 7;
       for (final sex in RealisticSex.values) {
         final c = await read(
-          RealisticDesign.dressed(sex: sex),
+          mainPerson(sex),
           file: 'nonanime_ps2_faces_${sex.name}',
         );
         final names = [

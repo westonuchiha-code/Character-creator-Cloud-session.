@@ -1,0 +1,47 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Anand",
+  "body": "male",
+  "proportions": {
+    "height": 0.99,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.04
+  },
+  "tweaks": {
+    "belly": 0.25
+  },
+  "stubble": 0.3,
+  "hair": "low_hair_shaved",
+  "top": "low_shirt_kurta",
+  "bottom": "low_jeans_bootcut",
+  "shoes": "low_shoe_loafer",
+  "accessories": {
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4279702031,
+    "top": 4283079306,
+    "accent": 4293967968,
+    "under": 4293977296,
+    "bottom": 4281287266,
+    "shoe": 4286200868,
+    "shoePanel": 4283311124
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 39,
+    "age": 0.45,
+    "tone": 39,
+    "nose": 30,
+    "eyes": 33,
+    "lips": 36,
+    "brows": 28,
+    "beard": "goatee"
+  }
+}

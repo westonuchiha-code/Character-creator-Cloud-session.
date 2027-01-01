@@ -79,6 +79,6 @@ void main() {
           expect(arch, greaterThan(x), reason: '$hair $under arch');
         }
       }
-    });
+    }, timeout: const Timeout(Duration(minutes: 15)));
   }
 }

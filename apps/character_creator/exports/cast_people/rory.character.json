@@ -1,0 +1,44 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Rory",
+  "body": "male",
+  "proportions": {
+    "height": 1.0,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 0.96,
+    "build": 0.92
+  },
+  "hair": "low_hair_plain_short_top",
+  "top": "low_vest_crop",
+  "bottom": "low_jeans_straight",
+  "shoes": "low_boot_heeled",
+  "accessories": {
+    "neck": "low_neck_orchid_choker",
+    "waist": "low_chain_short_double",
+    "wrists": "none"
+  },
+  "colors": {
+    "hair": 4288339144,
+    "top": 4287396024,
+    "bottom": 4289249496,
+    "shoe": 4282001994,
+    "shoePanel": 4284105840,
+    "necklace": 4291840106,
+    "pendant": 4293963968,
+    "beltMetal": 4292073437,
+    "metal": 4290259546
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 37,
+    "age": 0.0,
+    "tone": 17,
+    "nose": 36,
+    "eyes": 38,
+    "lips": 40,
+    "brows": 37
+  }
+}

@@ -870,8 +870,12 @@ void main() {
           p.slot.name: p.id,
         },
       );
-      Uint8List painted(RealisticDesign d, [int size = 128]) {
+      Uint8List painted(RealisticDesign d, {String? ch, int size = 128}) {
         final body = RealisticBody.build(d);
+        // (What is shaved is painted on the head's own skin.)
+        if (ch == ColorChannel.hairRoots) {
+          return Ps2Picture.of(body.ps2!, d.face, size: 256).rgba;
+        }
         for (final part in body.headgear) {
           if (part.slot != p.slot.name) continue;
           return LowHeadPicture.of(body.ps2!, part.page, d.face).at(256);
@@ -888,11 +892,15 @@ void main() {
 
       final own = Uint8List.fromList(painted(base));
       for (final ch in p.channels) {
+        final was = ch == ColorChannel.hairRoots ? painted(base, ch: ch) : own;
         final green = base.copyWith(colors: {ch: 0xFF00FF40});
         // (Small things, a shirt's buttons, only show in the sharp picture.)
-        if (!listEquals(painted(green), own)) continue;
+        if (!listEquals(painted(green, ch: ch), was)) continue;
         expect(
-          listEquals(painted(green, 512), painted(base, 512)),
+          listEquals(
+            painted(green, ch: ch, size: 512),
+            painted(base, ch: ch, size: 512),
+          ),
           isFalse,
           reason: '${p.id} $ch',
         );

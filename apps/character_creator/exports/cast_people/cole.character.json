@@ -1,0 +1,45 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Cole",
+  "body": "male",
+  "proportions": {
+    "height": 1.02,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_soft_mullet",
+  "top": "low_shirt_check_short",
+  "bottom": "low_cargos_twill",
+  "shoes": "low_boot_work",
+  "accessories": {
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4289231428,
+    "top": 4282010252,
+    "accent": 4293425232,
+    "trim": 4294236304,
+    "under": 4294242272,
+    "bottom": 4284103244,
+    "bottomTrim": 4282132020,
+    "bottomMetal": 4291340392,
+    "shoe": 4289226810,
+    "hairLight": 4291864680
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 37,
+    "age": 0.0,
+    "tone": 23,
+    "nose": 22,
+    "eyes": 12,
+    "lips": 26,
+    "brows": 9
+  }
+}

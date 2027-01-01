@@ -1,0 +1,42 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Saskia",
+  "body": "female",
+  "proportions": {
+    "height": 1.05,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.97
+  },
+  "hair": "low_hair_long_straight",
+  "top": "low_cardigan_open_knit",
+  "bottom": "low_jeans_straight",
+  "shoes": "low_shoe_court",
+  "accessories": {
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4292921488,
+    "top": 4293435512,
+    "under": 4280961626,
+    "bottom": 4287148240,
+    "bottomMetal": 4290353760,
+    "shoe": 4294243052,
+    "accent": 4287248970
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 0,
+    "age": 0.0,
+    "tone": 17,
+    "nose": 6,
+    "eyes": 12,
+    "lips": 0,
+    "brows": 12
+  }
+}

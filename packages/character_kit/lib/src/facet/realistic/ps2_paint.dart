@@ -24,6 +24,7 @@ import 'ps2_shape.dart';
 import 'skin_mark_places.dart';
 
 part 'ps2_bag_paint.dart';
+part 'ps2_beard_paint.dart';
 part 'ps2_bib_paint.dart';
 part 'ps2_coat_paint.dart';
 part 'ps2_more_paint.dart';
@@ -1295,7 +1296,9 @@ class _Ps2Painter {
         final k =
             0.4 *
             rSmooth(0.02, 0.13, own - px[i + 1] / px[i]) *
-            rBell(tx - 80.0, 22);
+            rBell(tx - 80.0, 22) *
+            // (A ginger moustache is redder than the skin too.)
+            (1 - face.hairAt(tx, ty, px[i], px[i + 1], px[i + 2]));
         if (k <= 0) continue;
         for (final (ch, to) in const [(0, 168.0), (1, 76.0), (2, 78.0)]) {
           out[i + ch] = (px[i + ch] + (to - px[i + ch]) * k).round();
@@ -1387,11 +1390,19 @@ class _Ps2Painter {
       if (f.female) {
         // (Softer in the cheek and jaw.)
         final cheek =
-            rBell(hx.abs() - 0.19, 0.11) * rBell(h - 0.26, 0.16) * 0.8;
+            rBell(hx.abs() - 0.19, 0.11) *
+            rBell(h - 0.26, 0.16) *
+            0.8 *
+            (1 -
+                face.hairAt(
+                  tx.round().clamp(0, 159),
+                  ty.round().clamp(0, 159),
+                ));
         fc = _mix(fc, skinLit(l + 0.03), cheek);
       }
       c = _mix(c, fc, seen);
     }
+    c = beardRoots(c, deg, h, hx, seen, l);
     // The ear's soft shade on the head behind it.
     final ex = (ad - 108) / 13, ey = (h - 0.43) / 0.13;
     final er = math.sqrt(ex * ex + ey * ey);

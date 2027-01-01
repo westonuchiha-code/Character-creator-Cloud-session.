@@ -23,6 +23,20 @@ const realisticEyeNames = [
   'skeptical', 'squeezed',
 ];
 
+/// What eyes with a blink and glances of their own have beside the 16
+/// ([RFaceLook.eyesMove]), numbered on from them: the four slanting
+/// glances (as they lie in the picture, like the sheet's) and the lids
+/// on their way down.
+const realisticEyeMoves = [
+  'lookUpLeft', 'lookUpRight', 'lookDownLeft', 'lookDownRight', //
+  'blink1', 'blink2', 'blink3',
+];
+
+/// The name of eyes [index], of the 16 or beside them.
+String realisticEyeName(int index) => index < realisticEyeNames.length
+    ? realisticEyeNames[index]
+    : realisticEyeMoves[index - realisticEyeNames.length];
+
 /// The 16 expression mouths, in the sheet's order.
 const realisticMouthNames = [
   'relaxed', 'smile', 'grin', 'laugh', 'frown', 'clench', 'shout', 'scream', //
@@ -120,7 +134,8 @@ class RFaceParts {
     this.shade = 0,
   });
 
-  /// The character's right and left eye: one of [realisticEyeNames], or
+  /// The character's right and left eye: one of [realisticEyeNames] (or
+  /// on from them of [realisticEyeMoves], where the face has them), or
   /// -1 for the face's own eyes at rest. (The same in both: that whole
   /// tile, so the wink and the skeptical look are as drawn.)
   final int eyeR, eyeL;
@@ -173,14 +188,15 @@ class RFaceParts {
   static String _b(BrowState b) => '${b.raise}/${b.tilt}/${b.arch}';
 
   /// The nearest tiles to [s] (any face of the shared face system).
-  factory RFaceParts.of(FaceState s) {
+  /// ([moves]: for eyes with a blink and glances of their own.)
+  factory RFaceParts.of(FaceState s, {bool moves = false}) {
     double q(double v) => (v * 4).round() / 4;
     BrowState brow(BrowState b) =>
         BrowState(raise: q(b.raise), tilt: q(b.tilt), arch: q(b.arch));
     final (set, mouth, flip) = _mouth(s);
     return RFaceParts(
-      eyeR: _eye(s.eyeR, s.browR, s.gazeX, s.gazeY),
-      eyeL: _eye(s.eyeL, s.browL, s.gazeX, s.gazeY),
+      eyeR: _eye(s.eyeR, s.browR, s.gazeX, s.gazeY, moves),
+      eyeL: _eye(s.eyeL, s.browL, s.gazeX, s.gazeY, moves),
       mouthSet: set,
       mouth: mouth,
       mouthFlip: flip,
@@ -193,7 +209,7 @@ class RFaceParts {
     );
   }
 
-  static int _eye(EyeState e, BrowState b, double gx, double gy) {
+  static int _eye(EyeState e, BrowState b, double gx, double gy, bool moves) {
     switch (e.swap) {
       case EyeSwap.cross:
         return 15;
@@ -210,13 +226,20 @@ class RFaceParts {
     if (e.spiral >= 0.5) return 15;
     if (e.happy >= 0.5) return 2;
     if (e.open <= 0.2) return 12;
-    if (e.open < 0.75) return e.smile >= 0.5 || e.lower >= 0.4 ? 1 : 13;
+    if (e.open < 0.75) {
+      if (e.smile >= 0.5 || e.lower >= 0.4) return 1;
+      if (!moves) return 13;
+      return e.open < 0.4 ? 22 : (e.open < 0.6 ? 21 : 20);
+    }
     if (e.open >= 1.08) return e.pupil < 0.7 ? 7 : 6;
     if (e.lidIn >= 0.2 && e.lidIn >= e.lidOut) return 4;
     if (e.lidOut >= 0.2) return 5;
     if (e.smile >= 0.5 || e.lower >= 0.4) return 1;
     if (b.tilt >= 0.7) return 4;
     if (b.tilt <= -0.7) return 5;
+    if (moves && gx.abs() >= 0.5 && gy.abs() >= 0.5) {
+      return 16 + (gy > 0 ? 2 : 0) + (gx > 0 ? 1 : 0);
+    }
     if (gx.abs() >= 0.5 || gy.abs() >= 0.5) {
       // (Toward the character's left is to the picture's right.)
       if (gx.abs() >= gy.abs()) return gx > 0 ? 9 : 8;
@@ -628,6 +651,86 @@ class RFacePainter {
     return ((pr / w, pg / w, pb / w), (ur / w, ug / w, ub / w));
   }
 
+  // The lips [part], brought to this face's skin as [toned], with their
+  // own colour back ([share] of it): as much redder than the skin of the
+  // face [under] as they were than the skin they were drawn on. (Toned
+  // as skin is, lips are taken for more of it and come out its colour.)
+  static RTile _lipsKept(
+    RTile part,
+    RTile toned,
+    RTile under, {
+    double share = 1,
+  }) {
+    final skins = _edge(part, under);
+    if (skins == null || share <= 0) return toned;
+    final (ref, _) = skins;
+    final lr = _lum(ref.$1, ref.$2, ref.$3);
+    // (Their hue against their skin's, all but how light it is, and how
+    // much of a lip each place is; a little spread, so a glint in them
+    // is lip as well.)
+    final hue = RTile(_n, _n);
+    for (var i = 0; i < _n * _n; i++) {
+      if (part.px[i * 4 + 3] <= 0) continue;
+      final l = _lum(part.px[i * 4], part.px[i * 4 + 1], part.px[i * 4 + 2]);
+      if (l < 0.02) continue;
+      final r = part.px[i * 4] / ref.$1 * lr / l;
+      final g = part.px[i * 4 + 1] / ref.$2 * lr / l;
+      final b = part.px[i * 4 + 2] / ref.$3 * lr / l;
+      // (Redder than it, or, in a brown or a grey skin, pinker.)
+      final w = rSmooth(1.02, 1.1, math.max(r, b) / math.max(g, 1e-3));
+      hue.px[i * 4] = r * w;
+      hue.px[i * 4 + 1] = g * w;
+      hue.px[i * 4 + 2] = b * w;
+      hue.px[i * 4 + 3] = w;
+    }
+    final soft = _blurred(hue, 2);
+    final out = toned.copy();
+    for (var i = 0; i < _n * _n; i++) {
+      if (part.px[i * 4 + 3] <= 0) continue;
+      final lu = math.max(
+        _lum(under.px[i * 4], under.px[i * 4 + 1], under.px[i * 4 + 2]),
+        1e-3,
+      );
+      final lo = _lum(out.px[i * 4], out.px[i * 4 + 1], out.px[i * 4 + 2]);
+      // (No pale line round them: nothing there is lighter than the
+      // skin.)
+      if (lo > lu) {
+        final k = 1 + (lu / lo - 1) * share;
+        for (var c = 0; c < 3; c++) {
+          out.px[i * 4 + c] *= k;
+        }
+      }
+      final a = soft.px[i * 4 + 3];
+      if (a < 0.02) continue;
+      // (A speck of it alone is the skin's, not a lip's.)
+      final w =
+          math.max(
+            hue.px[i * 4 + 3] * rSmooth(0.35, 0.55, a),
+            rSmooth(0.45, 0.65, a),
+          ) *
+          share;
+      // (Lips are never lighter than the skin they are in, nor is the
+      // dark between a dark skin's as black on a pale one.)
+      final q = math.min(lo / lu, 1.2);
+      final l =
+          lu * (q < 0.7 ? 0.7 * math.pow(q / 0.7, 0.8) : 0.7 + 0.5 * (q - 0.7));
+      // (Their hue: never less red than this, or a brown skin's are
+      // lost in a paler one; and a dark skin's are bluer than it, which
+      // on a pale one would be mauve.)
+      final h = [
+        math.max(soft.px[i * 4] / a, 1.12),
+        math.min(soft.px[i * 4 + 1] / a, 0.94),
+        (soft.px[i * 4 + 2] / a).clamp(0.8, 0.95),
+      ];
+      for (var c = 0; c < 3; c++) {
+        final want = under.px[i * 4 + c] / lu * h[c] * l;
+        out.px[i * 4 + c] = (out.px[i * 4 + c] + (want - out.px[i * 4 + c]) * w)
+            .clamp(0.0, 1.0);
+      }
+    }
+    return out;
+  }
+
   // [part] with its skin brought to the tone of [under] where it lies
   // (measured on its soft edge: the part fades into the face without a
   // patch); what is not skin in it (the white of an eye, a lip) keeps
@@ -1011,7 +1114,7 @@ class RFacePainter {
     _under = front.copy();
     // A part of the sheets is in its own tone's skin: to this one's.
     ((double, double, double), (double, double, double)) tones(int part) => (
-      RFaceArt.swatch(part),
+      RFaceArt.partSkin(part),
       look.skin == null ? skin : RFaceArt.swatch(look.skin!),
     );
     // A whole head has its own eyes, brows and mouth painted in: what
@@ -1043,6 +1146,10 @@ class RFacePainter {
     }
     _beard = _beardLayer(look.beard);
     if (look.moustache) _moustache = RFaceArt.of(RFaceSheet.moustache, 0);
+    if (look.roots case final c?) {
+      _beard = _rooted(_beard, c);
+      if (_moustache case final t?) _moustache = _inColour(t, c);
+    }
     // (What the expression parts are measured against: the skin with
     // nothing of the head's own in their place.)
     final clear = _under.copy();
@@ -1054,7 +1161,13 @@ class RFacePainter {
     if (eyes != null) {
       final t = RFaceArt.of(RFaceSheet.eyes, eyes);
       if (head != null) _over(_under, _noEyes!);
-      _ownEyes = _toned(t, clear, tones: tones(eyes));
+      _eyeTones = tones(eyes);
+      _ownEyes = _toned(
+        t,
+        clear,
+        tones: _eyeTones,
+        weights: look.eyesMove ? _eyeSkin(t, _eyeTones!.$1) : null,
+      );
       _irisOwn = _iris(t);
     } else {
       _ownEyes = RTile(_n, _n);
@@ -1062,11 +1175,18 @@ class RFacePainter {
     final lips = look.part(look.lips);
     if (lips != null) {
       if (head != null) _over(_under, _noMouth!);
-      _ownLips = _toned(
-        RFaceArt.of(RFaceSheet.lips, lips),
+      final t = RFaceArt.of(RFaceSheet.lips, lips);
+      _ownLips = _lipsKept(
+        t,
+        _toned(t, clear, least: 0.55, tones: tones(lips)),
         clear,
-        least: 0.55,
-        tones: tones(lips),
+        // (A man's are quiet, near his skin's own colour; the last ones
+        // are drawn as quiet as that.)
+        share: sex == RealisticSex.female
+            ? 1
+            : lips < RFaceArt.tones
+            ? 0.5
+            : 0,
       );
       _lipOwn = _lipColour(_ownLips);
     } else {
@@ -1320,6 +1440,62 @@ class RFacePainter {
 
   late final ((double, double, double), (double, double, double)) _eyeEdge;
 
+  // The tone the face's own eyes are drawn in, and the skin's.
+  ((double, double, double), (double, double, double))? _eyeTones;
+
+  // How much each place of the eyes [t], drawn in [ref]'s skin, is skin:
+  // not the white of the eye, far greyer than any skin (a glance shows
+  // much of it, and it must not take the skin's colour).
+  static Float32List _eyeSkin(RTile t, (double, double, double) ref) {
+    final out = Float32List(_n * _n);
+    final rl = _lum(ref.$1, ref.$2, ref.$3);
+    for (var i = 0; i < _n * _n; i++) {
+      if (t.px[i * 4 + 3] <= 0) continue;
+      final r = t.px[i * 4], g = t.px[i * 4 + 1], b = t.px[i * 4 + 2];
+      final hi = math.max(r, math.max(g, b)), lo = math.min(r, math.min(g, b));
+      out[i] =
+          _skinness(r, g, b, ref) *
+          rSmooth(0.3, 0.6, _lum(r, g, b) / rl) *
+          // (Above its middle a light place is the lid's own shine.)
+          (i ~/ _n < 71 ? 1 : rSmooth(0.3, 0.38, (hi - lo) / (hi + 1e-3)));
+    }
+    return out;
+  }
+
+  // The face's own eyes' picture of eyes [index], where they have one
+  // (else null: the sheet's): at rest, glancing, winking, drowsy, shut
+  // and on the way there. ([half]: halfway to them. A glance has no
+  // halfway: eyes jump.)
+  RTile? _movingEyes(int index, bool half) {
+    final part = look.part(look.eyes)!;
+    RTile m(int i) => RFaceArt.movingEyes(part, i);
+    final rest = RFaceArt.of(RFaceSheet.eyes, part);
+    switch (index) {
+      case 0:
+        return rest;
+      case 3:
+        // (The eye to the picture's right shuts, as on the sheet.)
+        final t = rest.copy(), shut = m(half ? 1 : 3);
+        for (var y = 0; y < _n; y++) {
+          for (var o = (y * _n + _n ~/ 2) * 4; o < (y + 1) * _n * 4; o++) {
+            t.px[o] = shut.px[o];
+          }
+        }
+        return t;
+      case 8 || 9 || 10 || 11:
+        return m(const [7, 8, 5, 10][index - 8]);
+      case 12:
+        return m(half ? 1 : 3);
+      case 13:
+        return m(half ? 0 : 1);
+      case 16 || 17 || 18 || 19:
+        return m(const [4, 6, 9, 11][index - 16]);
+      case 20 || 21 || 22:
+        return half && index == 20 ? rest : m(index - 20 - (half ? 1 : 0));
+    }
+    return null;
+  }
+
   RFaceSheet _eyeSheet(bool half) => sex == RealisticSex.male
       ? (half ? RFaceSheet.menEyesHalf : RFaceSheet.menEyes)
       : (half ? RFaceSheet.labEyesHalf : RFaceSheet.labEyes);
@@ -1335,6 +1511,15 @@ class RFacePainter {
     if (painted != null) return _creatureEyes(painted, index, half);
     final machine = look.iris?.machine;
     if (machine != null) return RFaceArt.robotEyes(machine, index);
+    final own = look.eyesMove ? _movingEyes(index, half) : null;
+    if (own != null) {
+      return _toned(
+        own,
+        _clear,
+        tones: _eyeTones,
+        weights: _eyeSkin(own, _eyeTones!.$1),
+      );
+    }
     final src = RFaceArt.of(_eyeSheet(half), index);
     final t = _toned(src, _clear, edge: _eyeEdge);
     // (In the head's own sockets' shade: the skin and the lids wholly,
@@ -1848,6 +2033,24 @@ class RFacePainter {
     }
   }
 
+  /// How much of a place of the face is hair painted on it (a moustache, a
+  /// beard or its roots), 0-1. With its colour there ([r], [g], [b], 0-255):
+  /// only where that is the hair's, not lips or teeth drawn over it.
+  double hairAt(int x, int y, [int? r, int? g, int? b]) {
+    final i = (y * _n + x) * 4;
+    final over = _moustache?.px[i + 3] ?? 0;
+    final t = _beard;
+    var under = t?.px[i + 3] ?? 0;
+    if (t != null && under > 0 && r != null && g != null && b != null) {
+      final off =
+          (r / 255 - t.px[i]).abs() +
+          (g / 255 - t.px[i + 1]).abs() +
+          (b / 255 - t.px[i + 2]).abs();
+      under *= rSmooth(0.35, 0.12, off);
+    }
+    return math.max(over, under);
+  }
+
   RTile _compose(RFaceParts p) {
     final t = _under.copy();
     final set = p.mouthSet;
@@ -1877,7 +2080,8 @@ class RFacePainter {
       _pictures.putIfAbsent(parts.key, () => _bytes(_compose(parts)));
 
   /// The face's picture showing [state]: the nearest tiles to it.
-  Uint8List paint(FaceState state) => picture(RFaceParts.of(state));
+  Uint8List paint(FaceState state) =>
+      picture(RFaceParts.of(state, moves: look.eyesMove));
 
   // ---- the layers on their own (for a game that lays them itself)
 
@@ -1959,12 +2163,13 @@ class RFacePainter {
   /// A sheet of 16 tiles (4 x 4, each [size] square, see-through round
   /// the parts) in this face's own colours: the eyes
   /// ([realisticEyeNames]) or one of the mouth sets.
-  /// ([half]: halfway to them, for a man.)
-  Uint8List atlas({RMouthSet? mouths, bool half = false}) {
+  /// ([half]: halfway to them, for a man. [more]: the eyes beside the
+  /// 16, [realisticEyeMoves], the tiles after them empty.)
+  Uint8List atlas({RMouthSet? mouths, bool half = false, bool more = false}) {
     final out = Uint8List(_n * 4 * _n * 4 * 4);
-    for (var k = 0; k < 16; k++) {
+    for (var k = 0; k < (more ? realisticEyeMoves.length : 16); k++) {
       final t = mouths == null
-          ? eyes(k, half: half)
+          ? eyes(more ? k + 16 : k, half: half)
           : mouth(mouths, k, half: half);
       final x0 = k % 4 * _n, y0 = k ~/ 4 * _n;
       for (var y = 0; y < _n; y++) {
@@ -2048,21 +2253,85 @@ class RFacePainter {
     return t;
   }
 
+  // [t]'s hair in the colour [c], its own light and dark kept.
+  static RTile _inColour(RTile t, int c) {
+    final out = t.copy();
+    double of(int o) => 0.3 * t.px[o] + 0.59 * t.px[o + 1] + 0.11 * t.px[o + 2];
+    var sum = 0.0, w = 0.0;
+    for (var i = 0; i < t.w * t.h * 4; i += 4) {
+      sum += of(i) * t.px[i + 3];
+      w += t.px[i + 3];
+    }
+    final mean = math.max(0.01, sum / math.max(0.01, w));
+    for (var i = 0; i < t.w * t.h * 4; i += 4) {
+      // (A pale one is not blown out: its light is drawn in.)
+      final k = 0.74 * math.pow(of(i) / mean, 0.6);
+      for (var ch = 0; ch < 3; ch++) {
+        out.px[i + ch] = ((c >> (16 - 8 * ch) & 255) / 255 * k).clamp(0.0, 1.0);
+      }
+    }
+    return out;
+  }
+
+  // The roots, in the colour [c], of a beard that is a piece of its own,
+  // where the mouth moves: under the lip and beside it, up to where a
+  // moustache ends (round that the head's own picture has them). [on]: a
+  // painted beard under them.
+  static RTile _rooted(RTile? on, int c) {
+    final t = on == null ? RTile(_n, _n) : _inColour(on, c);
+    for (var y = 108; y < _n; y++) {
+      for (var x = 48; x < 112; x++) {
+        final px = x + 0.5, py = y + 0.5;
+        final hx = (px - RFaceMap.midX).abs() / RFaceMap.scale;
+        final h = (RFaceMap.chinY - py) / RFaceMap.scale;
+        final hairs = _vnoise(px * 1.7, py * 0.55);
+        final top = rTab(const [
+          0, 0.165, 0.03, 0.155, 0.055, 0.12, 0.11, 0.12, 0.14, 0.16, //
+          0.165, 0.235, 0.2, 0.25,
+        ], hx);
+        final a =
+            rSmooth(top + 0.02, top - 0.02, h + 0.025 * (hairs - 0.5)) *
+            rSmooth(0.195, 0.17, hx) *
+            0.92;
+        final o = (y * _n + x) * 4;
+        if (a <= math.max(0.01, t.px[o + 3])) continue;
+        final k = 0.62 + 0.45 * _vnoise(px * 2.3 + 40, py * 0.7 + 9);
+        for (var ch = 0; ch < 3; ch++) {
+          t.px[o + ch] = (c >> (16 - 8 * ch) & 255) / 255 * k;
+        }
+        t.px[o + 3] = a;
+      }
+    }
+    return t;
+  }
+
   // The beard on [on] (a face with its mouth already on it): not over
   // the lips, the teeth or an open mouth (what there is not the plain
   // skin).
   void _beardOn(RTile on) {
     final b = _beard!;
+    // (A place inside the mouth is mouth whatever its colour: a tongue
+    // or a lip near the skin's own has no hairs on it.)
+    final mouth = RTile(_n, _n);
+    for (var y = 100; y < _n; y++) {
+      for (var x = 40; x < _n - 40; x++) {
+        final o = (y * _n + x) * 4;
+        var d = 0.0;
+        for (var c = 0; c < 3; c++) {
+          d +=
+              (on.px[o + c] - _clear.px[o + c]).abs() /
+              (_clear.px[o + c] + 0.05);
+        }
+        mouth.px[o + 3] = rSmooth(0.25, 0.55, d);
+      }
+    }
+    final round = _blurred(mouth, 2);
     for (var i = 0; i < _n * _n; i++) {
       var a = b.px[i * 4 + 3];
       if (a <= 0) continue;
-      var d = 0.0;
-      for (var c = 0; c < 3; c++) {
-        d +=
-            (on.px[i * 4 + c] - _clear.px[i * 4 + c]).abs() /
-            (_clear.px[i * 4 + c] + 0.05);
-      }
-      a *= 1 - rSmooth(0.25, 0.55, d);
+      a *=
+          1 -
+          math.max(mouth.px[i * 4 + 3], rSmooth(0.4, 0.6, round.px[i * 4 + 3]));
       if (a <= 0) continue;
       for (var c = 0; c < 3; c++) {
         on.px[i * 4 + c] += (b.px[i * 4 + c] - on.px[i * 4 + c]) * a;

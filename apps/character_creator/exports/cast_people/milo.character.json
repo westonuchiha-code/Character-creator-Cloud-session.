@@ -1,0 +1,50 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Milo",
+  "body": "male",
+  "proportions": {
+    "height": 1.01,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.95
+  },
+  "hair": "low_hair_rock_layers",
+  "top": "low_flannel_open",
+  "bottom": "low_jeans_shredded",
+  "shoes": "low_boot_buckled",
+  "accessories": {
+    "face": "low_glasses_round_bridge",
+    "neck": "none",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4281999896,
+    "frame": 4280950816,
+    "frameMetal": 4290292380,
+    "lens": 4294112502,
+    "top": 4280167988,
+    "accent": 4279505946,
+    "trim": 4286197338,
+    "under": 4279900190,
+    "bottom": 4280032033,
+    "bottomMetal": 4289235034,
+    "shoe": 4280031774,
+    "shoePanel": 4282001974,
+    "sole": 4279505428,
+    "shoeShade": 4290297030
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 24,
+    "age": 0.0,
+    "tone": 14,
+    "nose": 41,
+    "eyes": 41,
+    "lips": 41,
+    "brows": 41
+  }
+}

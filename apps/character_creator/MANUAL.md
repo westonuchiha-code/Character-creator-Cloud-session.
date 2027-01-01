@@ -6272,11 +6272,31 @@ A chooses, B closes):
   smooth stomach, +100 a hard six-pack. **Muscle tone** does the same for
   the chest, back, arms and legs. **Shoulder height** slopes the shoulders
   down (-100) or squares them (+100).
-- **Face** (the view goes to the face): **Beard** (None, Goatee, Circle
+- **Face** (the view goes to the face): **Face** picks the whole face it
+  starts from (20 women's, 20 men's, any of them on either body). Then
+  change what you like in it: **Skin tone** (41), **Eye shape**,
+  **Eyebrows**, **Nose** and **Lips** (42 each). Left and right go through
+  them one by one; A or a tap opens them all as pictures, on your
+  character's own skin, and shows each on the character before you choose.
+  **Face's own** puts a part back to the one the face came with. Any part
+  fits any face and skin tone. Eye shape 42 has its own blink, in five
+  steps, and looks eight ways. **Beard** (None, Goatee, Circle
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
-  moustache joins round the mouth. Any head can have them.
-  **Eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
+  moustache joins round the mouth. Any head can have them. For a full or
+  long beard see **Beards** with the clothes: **Short full, Big full, Long,
+  Long with one braid, Sharp pointed, Square-cut, Round curly, Very long
+  wavy, Forked, Long with two braids, Long with three ties**, and on the
+  chin alone **Long goatee** and **Chin braid**: real shapes that hang from
+  the jaw over whatever is worn. Each goes with the moustache or
+  without, on either body, any head and any size. A beard is in the hair's
+  colour until you pick one for it (grey and white are among its ready
+  colours), and the moustache takes the beard's colour; the ties of
+  the braided and tied ones have a colour too.
+  A few moves (arms crossed, drinking, hugging yourself) go through the
+  bigger beards: the page says so under the character, and the exported
+  file marks each such move for the game.
+  **Creature eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
   Lens implant, Titanium implant...) and **Teeth** a creature's mouth
   (Vampire fangs, Shark teeth, Serpent fangs and tongue, Orc tusks, Steel
   teeth); **Their own** puts them back. They blink, talk and show every mood
@@ -6323,6 +6343,24 @@ A chooses, B closes):
   eight colours, and streaked ones have the streaks as a colour of their own.
   They hang over the clothes and follow the head, and the ends lie on the
   chest and back.
+  Then over a hundred more, each with its name under its picture: pixies, bobs,
+  long waves and layers, mullets, curtains, big teased hair, bowls, round and
+  parted afros, flat tops, fades with a shaved line, undercuts, mohawks and
+  spikes; and tied hair: braids (tight, loose, wide, crossed, four-coloured),
+  cornrows, buns, puffs, bunches, twists, locs, bubble braids, rolls, horns
+  and a tall twisted cone.
+  - **Colours** on these go further. Two-tone, streaked and fading hair has a
+    **Second colour** (up to four in all); a cut with shaved sides may have
+    the **Shaved part** in its own colour; beads, bows, flowers, clips and
+    chains are **Worn in it**. The ready-made colourways recolour the hair
+    and leave what is worn in it.
+  - Under a hat the hair on top lies flat, what stands up (a bun, a spike) is
+    left out, and braids and long ends come out below its edge. A headband
+    keeps all of it: the buns stay up, and very thick hair goes over the band
+    behind.
+  - Long hair lies over whatever is on the back: a hood, a collar, a thick
+    jacket, on every size of body, with a hat on or off. It is laid afresh
+    each time the top, the hat or the body changes.
   **Hats** (39, or None): four beanies, a flat-peak and a curved-peak cap, a
   cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
   over the head or as a wide headband, a sweatband, a soft headband and ear defenders. Any
@@ -6340,12 +6378,13 @@ A chooses, B closes):
   jester with bells, watermelon, frog, taco, a cap with a fish through it, a
   propeller cap, a toadstool and a tall striped hat. (Shades pushed up on the
   head clash with the motocross helmet.)
-  **Glasses** (14, or None): big round sunglasses, half-rim glasses with nearly
+  **Glasses** (19, or None): big round sunglasses, half-rim glasses with nearly
   clear lenses, big square aviators, round wire sunglasses, plastic shades,
   the same in see-through plastic, metal wrap sunglasses, shooting glasses with a
   yellow lens, shades pushed up on the head, metal cat-eyes, leopard frames,
-  huge square ones, round ones with thick frames, and joke goggles with
-  spirals. The lenses are see-through, and frame, metal and lens each have
+  huge square ones, round ones with thick frames, round ones with a
+  metal bridge, joke goggles with spirals, brass goggles (worn, or pushed up),
+  small round copper ones and a clear tinted shield. The lenses are see-through, and frame, metal and lens each have
   a colour of their own. They fit both bodies with any hair and any hat;
   pushed up they lie on whatever is on the head, and in tall hair with short
   sides they stick in the hair.
@@ -6358,7 +6397,7 @@ A chooses, B closes):
   dotted one with their point in front), each in two versions: worn **over** the top
   or jacket, or **tucked in** under it. They fit round any collar or hood; a scarf takes the
   necklace's place while it is on. **Ears** (2, or None): lightning bolts
-  and chunky hoops; long hair hides them as it would. **Wrist** (11, or None):
+  and chunky hoops; where hair covers the ear they hang under it, seen only where it opens. **Wrist** (11, or None):
   leather gloves (on under any sleeve; one thing at the wrists at a time),
   a wristband, a watch with beads, two sweatbands, a stack of bangles, fine
   bracelets, a spiked leather cuff, checked arm warmers, a bandana tied on, a bandage
@@ -6603,8 +6642,15 @@ A chooses, B closes):
   realistic characters load here: a Character Creator character is refused
   with a message); **Export 3D model (.glb)** (every game move baked for
   this body, with its clips sidecar); **Export 3D model, all moves (.glb)**
-  (the dances too); **New character** (the low-poly figure in its body's
-  outfit).
+  (the dances too); **New character** (a plain one: the low-poly figure in its body's
+  outfit). The creator opens on the main man (`milo` of the ready-made
+  people below), who also stands in for the man in our pictures and films.
+
+**48 ready-made people** (townsfolk, trainers, passers-by; no story, only
+a working name, each
+with a face nobody else has) are saved characters in `exports/cast_people`, one
+`<name>.character.json` each. Put one in the Asset Locker, load it here,
+change anything you like, and export it as any other character.
 
 What the file holds, for game makers: EXPORTS.md, "Character
 (non-anime)".

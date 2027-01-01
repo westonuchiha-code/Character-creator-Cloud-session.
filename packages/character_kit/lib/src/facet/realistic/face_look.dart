@@ -118,6 +118,7 @@ class RFaceLook {
     this.beard = RBeard.none,
     this.moustache = false,
     this.glasses = false,
+    this.roots,
   });
 
   /// The bodies' own faces: young whole heads, as the bodies are young.
@@ -149,10 +150,18 @@ class RFaceLook {
   /// 1), or null.
   final int? tone;
 
-  /// The parts in place of the start's own (each 0..[RFaceArt.tones] -
-  /// 1 of its sheet), or null. [ears]: on a whole head, the ears of
+  /// The parts in place of the start's own (each 0..[RFaceArt.parts] -
+  /// 1), or null. [ears]: on a whole head, the ears of
   /// another head (0..[RFaceArt.heads] - 1).
   final int? nose, eyes, ears, lips, brows;
+
+  /// Whether its eyes blink and glance with pictures of their own
+  /// (eyes that came with them, [RFaceArt.eyesMove]; a fantasy iris is
+  /// laid in the sheet's eyes).
+  bool get eyesMove {
+    final e = part(eyes);
+    return e != null && iris == null && RFaceArt.eyesMove(e);
+  }
 
   /// The fantasy iris its eyes have, or null: their own.
   final RIris? iris;
@@ -161,6 +170,32 @@ class RFaceLook {
   final RTeeth? teeth;
   final RBeard beard;
   final bool moustache, glasses;
+
+  /// The colour (ARGB) of the beard worn over it as a piece of its own
+  /// (`low_beards.dart`), or null: its roots are painted round the mouth
+  /// and the moustache is in its colour. Not the face's own: it comes from
+  /// what is worn, and is not saved with it.
+  final int? roots;
+
+  /// This face under a beard of its own in the colour [color].
+  RFaceLook grown(int color) => RFaceLook(
+    head: head,
+    face: face,
+    shape: shape,
+    age: age,
+    tone: tone,
+    nose: nose,
+    eyes: eyes,
+    ears: ears,
+    lips: lips,
+    brows: brows,
+    iris: iris,
+    teeth: teeth,
+    beard: beard,
+    moustache: moustache,
+    glasses: glasses,
+    roots: color,
+  );
 
   /// The tone of the skin tones' sheet the skin is nearest (a bare
   /// face's own, or the tone chosen), or null: a whole head's own.
@@ -205,7 +240,8 @@ class RFaceLook {
 
   String get key =>
       '$head,$face,$shape,${age.toStringAsFixed(2)},$tone,$nose,$eyes,$ears,$lips,$brows,'
-      '${beard.index}${moustache ? 1 : 0}${glasses ? 1 : 0},${iris?.name},${teeth?.name}';
+      '${beard.index}${moustache ? 1 : 0}${glasses ? 1 : 0},${iris?.name},${teeth?.name}'
+      '${roots == null ? '' : ',$roots'}';
 
   Map<String, Object?> toJson() => {
     'head': ?head,
@@ -227,7 +263,8 @@ class RFaceLook {
 
   factory RFaceLook.fromJson(Object? j, {RFaceLook or = man}) {
     if (j is! Map) return or;
-    int? n(String k, [int count = RFaceArt.tones]) {
+    int? n(String k, [int? most]) {
+      final count = most ?? RFaceArt.tones;
       final v = j[k];
       return v is num ? v.round().clamp(0, count - 1) : null;
     }
@@ -244,14 +281,14 @@ class RFaceLook {
           : or.shape,
       age: j['age'] is num ? (j['age'] as num).toDouble().clamp(0.0, 1.0) : 0.2,
       tone: n('tone'),
-      nose: n('nose'),
-      eyes: n('eyes'),
+      nose: n('nose', RFaceArt.parts),
+      eyes: n('eyes', RFaceArt.parts),
       ears: n(
         'ears',
         head == null && face != null ? RFaceArt.tones : RFaceArt.heads,
       ),
-      lips: n('lips'),
-      brows: n('brows'),
+      lips: n('lips', RFaceArt.parts),
+      brows: n('brows', RFaceArt.parts),
       iris: RIris.of(j['iris']),
       teeth: RTeeth.of(j['teeth']),
       beard: RBeard.of(j['beard']),

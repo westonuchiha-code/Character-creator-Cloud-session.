@@ -1,0 +1,48 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Vera",
+  "body": "female",
+  "proportions": {
+    "height": 1.05,
+    "head": 1.0,
+    "legs": 1.03,
+    "shoulders": 1.0,
+    "build": 0.96
+  },
+  "hair": "low_hair_long_fade",
+  "top": "low_shirt_rolled",
+  "bottom": "low_trousers_pleated",
+  "shoes": "low_shoe_pump",
+  "accessories": {
+    "neck": "low_neck_layered_fine",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4281211922,
+    "hairLight": 4283051548,
+    "top": 4293974184,
+    "accent": 4294503632,
+    "under": 4290283594,
+    "bottom": 4293445768,
+    "bottomMetal": 4290283594,
+    "shoe": 4289218604,
+    "sole": 4284097560,
+    "necklace": 4292388928,
+    "pendant": 4292388928,
+    "hairThird": 4285417000,
+    "hairFourth": 4287520824
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 17,
+    "age": 0.0,
+    "tone": 14,
+    "nose": 11,
+    "eyes": 13,
+    "lips": 8,
+    "brows": 7
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Echo",
+  "body": "female",
+  "proportions": {
+    "height": 0.97,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.95
+  },
+  "hair": "low_hair_block_bob",
+  "head": "low_hat_bucket",
+  "top": "low_jacket_wind",
+  "bottom": "low_skirt_satin_flare",
+  "socks": "low_sock_thigh",
+  "shoes": "low_shoe_puffy",
+  "accessories": {
+    "wrists": "low_wrist_band",
+    "neck": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4280031782,
+    "hat": 4282010288,
+    "hatAccent": 4293951680,
+    "top": 4282010288,
+    "accent": 4293951680,
+    "trim": 4286238944,
+    "bottom": 4290820336,
+    "sock": 4294242552,
+    "sockShade": 4293947452,
+    "shoe": 4282010288,
+    "shoePanel": 4293951680,
+    "shoeHeel": 4286238944,
+    "wrist": 4293951680
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 7,
+    "age": 0.0,
+    "tone": 38,
+    "nose": 12,
+    "eyes": 8,
+    "lips": 2,
+    "brows": 22
+  }
+}

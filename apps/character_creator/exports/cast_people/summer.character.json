@@ -1,0 +1,50 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Summer",
+  "body": "female",
+  "proportions": {
+    "height": 1.01,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.0
+  },
+  "hair": "low_hair_blown_out",
+  "head": "low_hat_bucket",
+  "top": "low_halter_vee",
+  "bottom": "low_skirt_mini_plain",
+  "shoes": "low_shoe_flipflop",
+  "accessories": {
+    "wrists": "low_wrist_bangles",
+    "waist": "low_waist_satchel",
+    "neck": "none"
+  },
+  "colors": {
+    "hair": 4290810968,
+    "hat": 4293953624,
+    "hatAccent": 4280982164,
+    "top": 4293953626,
+    "bottom": 4294241496,
+    "shoe": 4280982170,
+    "sole": 4293974176,
+    "wristMetal": 4293310272,
+    "wrist": 4280982170,
+    "hairLight": 4293709978,
+    "bag": 4294504668,
+    "bag2": 4293977288,
+    "belt": 4292923304,
+    "bagMetal": 4293310272
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 0,
+    "age": 0.0,
+    "tone": 22,
+    "nose": 2,
+    "eyes": 26,
+    "lips": 14,
+    "brows": 13
+  }
+}

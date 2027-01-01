@@ -10,6 +10,7 @@ import 'package:character_creator/src/glb_moves.dart' show gameClips;
 import 'package:character_creator/src/held_props.dart';
 import 'package:character_creator/src/moves/moves.dart' show Move, moves;
 import 'package:character_creator/src/moves_picker.dart';
+import 'package:character_creator/src/realistic/realistic_face.dart';
 import 'package:character_creator/src/realistic/realistic_wear.dart';
 import 'package:character_creator/src/realistic/shooters.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
@@ -160,9 +161,18 @@ Sheet _nonAnime() {
     '${[...BodyTweaks.labels.values, ...RBodyShape.labels.values].join(', ')}',
   );
   s.head('Face');
+  s.line(
+    '**Face**: ${RFaceArt.women} women\'s and '
+    '${RFaceArt.heads - RFaceArt.women} men\'s whole faces (`face.head` '
+    '0 to ${RFaceArt.heads - 1}, the women first), on either body',
+  );
+  s.line('**Skin tone**: ${RFaceArt.tones}, or the face\'s own');
+  for (final p in RFacePart.values) {
+    s.line('**${p.label}**: ${RFaceArt.parts}, or the face\'s own');
+  }
   s.together('Beard', RBeard.values.map((x) => (x.label, x.name)));
   s.line('**Moustache**: on or off');
-  s.together('Eyes', RIris.values.map((x) => (x.label, x.name)));
+  s.together('Creature eyes', RIris.values.map((x) => (x.label, x.name)));
   s.together('Teeth', RTeeth.values.map((x) => (x.label, x.name)));
   final n = _facetNames(FacetParts.lowIn);
   s.pages(

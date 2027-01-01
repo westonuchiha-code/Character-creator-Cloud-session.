@@ -115,6 +115,12 @@ void main() {
       expect(identical(stage.built, page.seen), isTrue);
     }
 
+    // (It opens on the main man; these pages are tried on a plain new
+    // character, whose clothes are in their own colours.)
+    expect(page.shown.toJson(), mainMan().toJson());
+    page.set(RealisticDesign.dressed());
+    await tester.pump();
+
     // The preview is the exported file read back: it carries the design.
     await shown();
     expect(
@@ -184,6 +190,9 @@ void main() {
     await pad(PadButton.r1);
     expect(realisticPages[page.page], 'Face');
     expect(page.cam.shot, RealisticShot.face);
+    while (page.nav.current?.label != 'Beard') {
+      await pad(PadButton.down);
+    }
     expect(page.shown.face.beard, RBeard.none);
     for (final b in [...RBeard.values.skip(1), RBeard.none]) {
       await pad(PadButton.right);
@@ -242,6 +251,20 @@ void main() {
     for (final (n, wear) in realisticWearPages.indexed) {
       expect(page.wearPage, n);
       final slot = wear.slot;
+      if (slot == PartSlot.beard) {
+        // (The note on a beard that arms go through: a long one's only.)
+        final bare = page.shown;
+        for (final (id, said) in const [
+          ('low_beard_short', findsNothing),
+          ('low_beard_long', findsOneWidget),
+        ]) {
+          page.set(bare.copyWith(clothes: {...bare.clothes, 'beard': id}));
+          await tester.pump();
+          expect(find.byKey(const Key('beardFitNote')), said, reason: id);
+        }
+        page.set(bare);
+        await tester.pump();
+      }
       final rows = page.wearRows();
       if (slot != null) {
         final names = [

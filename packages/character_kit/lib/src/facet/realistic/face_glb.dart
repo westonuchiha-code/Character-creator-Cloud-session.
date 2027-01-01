@@ -30,18 +30,23 @@ final List<(String, RFaceParts)> realisticFaceSets = [
 ];
 
 /// Every face picture of [look] by name, in the order an export writes
-/// them, each as what it shows: `face_neutral` first, the named faces,
+/// them ([moves]: for a face whose eyes blink and glance with pictures
+/// of their own, [RFaceLook.eyesMove]), each as what it shows: `face_neutral` first, the named faces,
 /// the moods of [sets] ([moodFaceSet]), then [realisticFaceSets].
 List<(String, RFaceParts)> realisticFaceList([
   FaceSets sets = FaceSets.standard,
   MoodFaceSet? moods,
   RealisticSex sex = RealisticSex.female,
+  bool moves = false,
 ]) => [
   for (final f in facetFaceOrder)
-    ('face_${f.name}', RFaceParts.of(faceStateOf(f))),
+    ('face_${f.name}', RFaceParts.of(faceStateOf(f), moves: moves)),
   for (final (n, s) in (moods ?? moodFaceSet(sets)).pictures)
-    (n, _moodParts(n, s, sex)),
+    (n, _moodParts(n, s, sex, moves)),
   ...realisticFaceSets,
+  if (moves)
+    for (final (i, n) in realisticEyeMoves.indexed)
+      ('eyes_$n', RFaceParts(eyeR: i + 16, eyeL: i + 16)),
   if (RFaceParts.hasHalves(sex)) ...[
     for (final (i, n) in realisticEyeNames.indexed)
       ('eyes_$n@50', RFaceParts(eyeR: i, eyeL: i, eyesHalf: true)),
@@ -57,8 +62,8 @@ List<(String, RFaceParts)> realisticFaceList([
 // with halfway pictures has the mood's own eyes and mouth halfway there
 // (the nearest whole tile would jump from rest straight to the full
 // expression), its brows at that strength.
-RFaceParts _moodParts(String name, FaceState s, RealisticSex sex) {
-  final p = RFaceParts.of(s.quantised);
+RFaceParts _moodParts(String name, FaceState s, RealisticSex sex, bool moves) {
+  final p = RFaceParts.of(s.quantised, moves: moves);
   final part = RegExp(r'^mood_([A-Za-z]+)@\d+(.*)$').firstMatch(name);
   if (part == null || !RFaceParts.hasHalves(sex)) return p;
   final (mood, moving) = (part[1]!, part[2]!);
@@ -66,6 +71,7 @@ RFaceParts _moodParts(String name, FaceState s, RealisticSex sex) {
   if (moving.startsWith('_blink') || moving.startsWith('_lids')) return p;
   final full = RFaceParts.of(
     FaceState.mood(Mood.values.byName(mood), 1).quantised,
+    moves: moves,
   );
   return p.halfwayTo(full, mouth: moving.isEmpty);
 }
@@ -79,7 +85,12 @@ List<(String, Uint8List)> realisticFacePictures(
 ]) {
   final p = RFacePainter.of(look, sex);
   return [
-    for (final (n, parts) in realisticFaceList(sets, null, p.sex))
+    for (final (n, parts) in realisticFaceList(
+      sets,
+      null,
+      p.sex,
+      look.eyesMove,
+    ))
       (n, p.picture(parts)),
   ];
 }
@@ -89,8 +100,13 @@ List<(String, Uint8List)> realisticFacePictures(
 /// sounds, and how they chain (the owner's key).
 Map<String, Object?> realisticFaceSetsJson([
   RealisticSex sex = RealisticSex.female,
+  bool moves = false,
 ]) => {
-  'eyes': {for (final n in realisticEyeNames) n: 'eyes_$n'},
+  'eyes': {
+    for (final n in realisticEyeNames) n: 'eyes_$n',
+    if (moves)
+      for (final n in realisticEyeMoves) n: 'eyes_$n',
+  },
   'mouths': {for (final n in realisticMouthNames) n: 'mouth_$n'},
   'speech': {
     'en': [
@@ -130,18 +146,23 @@ Map<String, Object?> realisticFaceSetsJson([
   // A blink through the lids' own pictures.
   'blinkChain': [
     'eyes_neutral',
-    'eyes_drowsy',
+    if (moves) ...['eyes_blink1', 'eyes_blink2', 'eyes_blink3'],
+    if (!moves) 'eyes_drowsy',
     'eyes_closed',
-    'eyes_drowsy',
+    if (moves) ...['eyes_blink3', 'eyes_blink2', 'eyes_blink1'],
+    if (!moves) 'eyes_drowsy',
     'eyes_neutral',
   ],
 };
 
 /// Which eyes and mouth [state] is shown with (by the sets' names): for
 /// a game that lays the layers itself.
-Map<String, Object?> realisticFacePartsJson(FaceState state) {
-  final p = RFaceParts.of(state);
-  String eye(int i) => i < 0 ? 'own' : realisticEyeNames[i];
+Map<String, Object?> realisticFacePartsJson(
+  FaceState state, {
+  bool moves = false,
+}) {
+  final p = RFaceParts.of(state, moves: moves);
+  String eye(int i) => i < 0 ? 'own' : realisticEyeName(i);
   return {
     'eyeR': eye(p.eyeR),
     'eyeL': eye(p.eyeL),

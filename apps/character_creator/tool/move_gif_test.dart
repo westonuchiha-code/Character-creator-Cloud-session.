@@ -65,7 +65,7 @@ const sets = {
 };
 
 final _realistic = <String, RealisticDesign>{
-  'man': RealisticDesign.dressed(),
+  'man': mainMan(),
   'woman': RealisticDesign.dressed(sex: RealisticSex.female),
   'teeMan': const RealisticDesign(outfit: ROutfit.stripedTee, stubble: 0.7),
   'teeWoman': const RealisticDesign(

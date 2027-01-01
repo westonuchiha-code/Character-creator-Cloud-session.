@@ -1,0 +1,49 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Jamal",
+  "body": "male",
+  "proportions": {
+    "height": 1.03,
+    "head": 1.0,
+    "legs": 1.05,
+    "shoulders": 1.0,
+    "build": 0.94
+  },
+  "hair": "low_hair_flat_top",
+  "top": "low_shirt_leaves",
+  "bottom": "low_khakis_loose",
+  "shoes": "low_shoe_court",
+  "accessories": {
+    "face": "low_glasses_clear",
+    "wrists": "low_wrist_watch_beads",
+    "neck": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4279702031,
+    "top": 4280823882,
+    "accent": 4280033846,
+    "trim": 4293421706,
+    "under": 4293978328,
+    "bottom": 4293187776,
+    "bottomMetal": 4287265370,
+    "frame": 4293455600,
+    "lens": 4291353824,
+    "shoe": 4294242534,
+    "shoePanel": 4293421706,
+    "shoeHeel": 4293421706,
+    "sole": 4290279488
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 30,
+    "age": 0.0,
+    "tone": 7,
+    "nose": 27,
+    "eyes": 11,
+    "lips": 39,
+    "brows": 28
+  }
+}

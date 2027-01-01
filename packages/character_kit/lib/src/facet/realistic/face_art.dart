@@ -17,6 +17,7 @@ import 'face_heads_front.g.dart';
 import 'face_heads_side.g.dart';
 import 'face_lab.g.dart';
 import 'face_lab_men.g.dart';
+import 'face_more.g.dart';
 import 'face_parts.g.dart';
 
 /// The sheets.
@@ -108,6 +109,34 @@ abstract final class RFaceArt {
   /// How many skin tones (and faces, noses, eyes, ears, lips, brows).
   static const tones = 41;
 
+  /// How many noses, eyes, lips and brows there are: the sheets', one a
+  /// skin tone, then the ones sent on their own.
+  static final parts = tones + rFaceMoreParts.length;
+
+  /// The skin part [i] is drawn in.
+  static (double, double, double) partSkin(int i) =>
+      i < tones ? swatch(i) : rFaceMoreSkins[i - tones];
+
+  /// Whether eyes [part] came with their own blink and glances.
+  static bool eyesMove(int part) =>
+      part >= tones && rFaceMoreParts[part - tones].containsKey('eyesMoving');
+
+  /// Picture [index] of eyes [part]'s own moving ones ([eyesMove]): the
+  /// lids coming down (0 a little, 1 half, 2 nearly), 3 shut, then the
+  /// glances as they lie in the picture, row by row (4 up and left, 5
+  /// up, 6 up and right, 7 left, 8 right, 9 down and left, 10 down, 11
+  /// down and right).
+  static RTile movingEyes(int part, int index) => _moving.putIfAbsent(part, () {
+    final im = img
+        .decodePng(base64.decode(rFaceMoreParts[part - tones]['eyesMoving']!))!
+        .convert(numChannels: 4);
+    return [
+      for (var i = 0; i < 12; i++)
+        _read(im, i % 4 * tile, i ~/ 4 * tile, tile, tile),
+    ];
+  })[index];
+  static final _moving = <int, List<RTile>>{};
+
   /// How many whole heads: the women, then the men.
   static const heads = 40, women = 20;
 
@@ -177,6 +206,19 @@ abstract final class RFaceArt {
   /// Tile [index] of [sheet] (not to be written on: [RTile.copy] first).
   static RTile of(RFaceSheet sheet, int index) =>
       _tiles.putIfAbsent((sheet, index), () {
+        final more = switch (sheet) {
+          RFaceSheet.noses => 'nose',
+          RFaceSheet.eyes => 'eyes',
+          RFaceSheet.lips => 'lips',
+          RFaceSheet.brows => 'brows',
+          _ => null,
+        };
+        if (more != null && index >= tones) {
+          final one = img
+              .decodePng(base64.decode(rFaceMoreParts[index - tones][more]!))!
+              .convert(numChannels: 4);
+          return _read(one, 0, 0, tile, tile);
+        }
         final im = _sheets.putIfAbsent(
           sheet,
           () => img

@@ -200,12 +200,7 @@ void main() {
       expect(await GpuRenderer.prepare(), isTrue);
       final r = GpuRenderer();
       Directory(_out).createSync(recursive: true);
-      final glb = realisticGlbJob((
-        RealisticDesign.dressed().toJson(),
-        const [],
-        false,
-        512,
-      ));
+      final glb = realisticGlbJob((mainMan().toJson(), const [], false, 512));
       const w = 1100, h = 900;
       final cam = Camera(yaw: s.yaw, pitch: s.pitch, fov: 50, near: 0.05);
       cam.position = s.look - cam.forward * s.dist;

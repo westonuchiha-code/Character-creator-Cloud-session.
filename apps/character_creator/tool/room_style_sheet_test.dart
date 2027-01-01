@@ -87,7 +87,7 @@ void main() {
       'yard',
       'Loading yard',
       loadingYardArea,
-      RealisticDesign.dressed(),
+      mainMan(),
       stand: Vector3(0.4, 0, 1.9),
       facing: 20,
       look: Vector3(1.6, 1.35, -1.5),
@@ -105,7 +105,7 @@ void main() {
         d.name.toLowerCase().replaceAll(' ', '_'),
         d.name,
         d,
-        RealisticDesign.dressed(),
+        mainMan(),
         stand: Vector3(
           d.width * RoomDesign.cell * 0.12,
           0,

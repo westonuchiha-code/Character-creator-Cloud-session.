@@ -1,0 +1,51 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Dex",
+  "body": "male",
+  "proportions": {
+    "height": 1.02,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 0.96
+  },
+  "hair": "low_hair_solid_buzz",
+  "head": "low_hat_bucket",
+  "top": "low_jacket_suit",
+  "bottom": "low_trousers_pleated",
+  "shoes": "low_shoe_court",
+  "accessories": {
+    "neck": "low_neck_flower_cord",
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4279899154,
+    "top": 4287243328,
+    "accent": 4287243328,
+    "trim": 4293443696,
+    "outer": 4286367976,
+    "under": 4286367976,
+    "bottom": 4287243328,
+    "bottomMetal": 4293443696,
+    "hat": 4292911152,
+    "hatAccent": 4287243328,
+    "shoe": 4294044118,
+    "shoePanel": 4286367976,
+    "shoeHeel": 4286367976,
+    "pendant": 4294369866,
+    "metal": 4292887598
+  },
+  "outfit": "hoodie",
+  "face": {
+    "head": 22,
+    "age": 0.0,
+    "tone": 25,
+    "nose": 21,
+    "eyes": 29,
+    "lips": 16,
+    "brows": 23
+  }
+}

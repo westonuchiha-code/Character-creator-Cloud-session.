@@ -1,0 +1,47 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Tilly",
+  "body": "female",
+  "proportions": {
+    "height": 0.97,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 1.0,
+    "build": 1.03
+  },
+  "tweaks": {
+    "hips": 0.15
+  },
+  "hair": "low_hair_side_curls",
+  "top": "low_tee_striped_short",
+  "bottom": "low_cargos_twill",
+  "shoes": "low_shoe_sneaker",
+  "accessories": {
+    "wrists": "low_wrist_band",
+    "neck": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4289231944,
+    "top": 4284131472,
+    "accent": 4294240976,
+    "bottom": 4285155896,
+    "bottomTrim": 4283052582,
+    "shoe": 4293978328,
+    "shoePanel": 4292900954,
+    "wrist": 4292900954,
+    "hairLight": 4292655228
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 15,
+    "age": 0.0,
+    "tone": 0,
+    "nose": 2,
+    "eyes": 17,
+    "lips": 13,
+    "brows": 9
+  }
+}

@@ -103,7 +103,7 @@ RealisticDesign _body(String who) => who == 'woman'
           shoulderHeight: 0.45,
         ),
       )
-    : RealisticDesign.dressed(sex: RealisticSex.male).copyWith(
+    : mainMan().copyWith(
         proportions: Proportions(
           legs: 0.98,
           shoulders: 1.02,
