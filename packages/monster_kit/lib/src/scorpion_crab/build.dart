@@ -38,10 +38,37 @@ MonsterModel buildScorpionCrabModel(
     if (!m.pieces.any((p) => p.name.startsWith('arc'))) break;
     m = _build(d, look, moves, spare);
   }
+  // (One made of stones is cut plainer by what its effects take.)
+  for (var over = 0; over < 2 && m.triangles >= 3200; over++) {
+    if (d.parts['elementSkin'] != 'rockMade') break;
+    m = _build(
+      d,
+      look,
+      moves,
+      0,
+      stoneMost: 3190 - (m.triangles - _stoneTriangles(m)) - over * 150,
+    );
+  }
   return m;
 }
 
-MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
+/// How much of [m] is its stones.
+int _stoneTriangles(MonsterModel m) => m.pieces
+    .where(
+      (p) =>
+          !p.glow &&
+          p.name != 'tailGlobe' &&
+          !RegExp(r'^(weed|vine|bristle)\d+$').hasMatch(p.name),
+    )
+    .fold<int>(0, (n, p) => n + p.mesh.triangleCount);
+
+MonsterModel _build(
+  MonsterDesign d,
+  FacetLook look,
+  bool moves,
+  int spare, {
+  int? stoneMost,
+}) {
   final s = ScorpionCrabSpec(d);
   final rig = ScorpionCrabRig(s);
   final u = s.u;
@@ -1245,9 +1272,28 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
   }
   // (Made of stones: none of the rest of it is there.)
   if (made) {
+    // (But an element's own glass and light, that stone carries as well.)
+    final kept = [
+      for (final p in pieces)
+        if (p.name == 'tailGlobe' || (p.glow && p.name != 'tailBulb')) p,
+    ];
+    shrinkUvs(kept);
+    final more = [
+      'elementParts',
+      'elementEffect',
+    ].any((k) => (s.design.parts[k] ?? 'none') != 'none');
     pieces
       ..clear()
-      ..addAll(stoneBody(s, rig));
+      ..addAll(
+        stoneBody(
+          s,
+          rig,
+          most:
+              stoneMost ??
+              kept.fold(more ? 2600 : 3190, (n, p) => n - p.mesh.triangleCount),
+        ),
+      )
+      ..addAll(kept);
   }
   final low = _lowPoints(pieces);
   var clips = <MonsterClip>[

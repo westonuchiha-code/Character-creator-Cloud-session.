@@ -21,7 +21,9 @@ MonsterDesign _at(
 
 List<String> _rocks(MonsterType t, String slot) => [
   for (final o in t.slot(slot)!.options)
-    if (o.id.startsWith('rock')) o.id,
+    // (One made out of stones is all stone: nothing grows on it, and
+    // stone_clip_test.dart is its own.)
+    if (o.id.startsWith('rock') && o.id != 'rockMade') o.id,
 ];
 
 bool _stone(MonsterPiece p) =>
@@ -80,6 +82,8 @@ void main() {
     expect(parts.toSet(), _kinds.keys.toSet());
     for (final part in parts) {
       for (final base in t.presets) {
+        // (One made out of stones is stone already: none grow on it.)
+        if (base.parts['elementSkin'] == 'rockMade') continue;
         _check(_at(base, {'elementParts': part}), '${base.name} $part');
       }
       // (A little one, a huge one; small stones and big.)

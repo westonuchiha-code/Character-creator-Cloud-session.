@@ -7,6 +7,9 @@
 //     tool/rock_sheet_test.dart --dart-define=OUT=/some/dir \
 //     --dart-define=TYPE=scorpionCrab --dart-define=WHO='Geode Crab' \
 //     --dart-define=MODE=stills,film --dart-define=MOVES=idle,attack,ko
+//   joints.png      MODE=joints: each of JOINTS close up, one above the other
+//                   standing and as far as MOVES ever bend it
+//   close/f_<n>.png MODE=close: the same joints all through the first of MOVES
 // BIG=2 draws every picture twice as big.
 // SET=slot:option;slot:option puts those parts on them instead.
 import 'dart:io';
@@ -151,6 +154,11 @@ void main() {
   const moves = String.fromEnvironment('MOVES', defaultValue: 'idle,attack,ko');
   const mode = String.fromEnvironment('MODE', defaultValue: 'stills');
 
+  const joints = String.fromEnvironment(
+    'JOINTS',
+    defaultValue: 'thighL2,shinL2,fingerL,handL,tail3,back,body',
+  );
+
   test('rock sheets', () async {
     await GpuRenderer.prepare();
     final kind = MonsterKit.of(type)!;
@@ -206,12 +214,96 @@ void main() {
           (_frame(all, 2.6, -0.6, w / h)),
           (_frame(near(['body', 'root']), 0.5, -0.75, w / h, 1.25)),
           (_frame(near(['tailTip', 'handL', 'body']), 1.0, -0.3, w / h, 1.35)),
+          (_frame(all, 0.0, -0.2, w / h)),
         ];
         for (final (c, cam) in shots.indexed) {
           await _draw(canvas, ui.Rect.fromLTWH(c * w, r * h, w, h), m, cam);
         }
       }
-      await _save(rec, 5 * w, cast.length * h, '$out/stills.png');
+      await _save(rec, 6 * w, cast.length * h, '$out/stills.png');
+    }
+    // A joint close up: what hangs on it and what it hangs on, [r] round it.
+    List<Vector3> about(Monster m, String joint, double r) {
+      final world = <Node, Matrix4>{};
+      m.root.visit(Matrix4.identity(), (n, w) => world[n] = w.clone());
+      final c = world[m.joints[joint]!]!.getTranslation();
+      return [
+        for (final x in const [-1.0, 1.0])
+          for (final y in const [-1.0, 1.0])
+            for (final z in const [-1.0, 1.0]) c + Vector3(x, y, z) * (r * 0.6),
+      ];
+    }
+
+    // (Where each is looked at from: yaw, pitch, how much round it.)
+    (double, double, double) view(String j) => switch (j) {
+      _ when j.startsWith('thigh') => (1.2, -0.75, 0.24),
+      _ when j.startsWith('shin') => (1.0, -0.45, 0.24),
+      _ when j.startsWith('finger') => (0.35, -0.8, 0.2),
+      _ when j.startsWith('hand') => (0.8, -0.6, 0.25),
+      _ when j.startsWith('tail') => (1.45, -0.1, 0.27),
+      'back' => (2.5, -0.8, 0.28),
+      _ => (0.0, -0.35, 0.2),
+    };
+    if (mode.contains('joints')) {
+      const w = 420.0 * _big;
+      final rec = ui.PictureRecorder(), canvas = ui.Canvas(rec);
+      final names = joints.split(',');
+      for (final m in cast) {
+        final (_, hi) = m.model.bounds;
+        for (final (c, j) in names.indexed) {
+          var bent = ('idle', 0.0), most = -1.0;
+          for (final id in moves.split(',')) {
+            final clip = m.model.clip(id)!, r = clip.rotations[j]!;
+            for (var k = 0; k < clip.times.length; k++) {
+              final a = 1 - r[k * 4 + 3].abs();
+              if (a > most) {
+                most = a;
+                bent = (id, clip.times[k]);
+              }
+            }
+          }
+          // ignore: avoid_print
+          print('$j bends most in ${bent.$1} at ${bent.$2}');
+          for (final (row, at) in [('idle', 0.4), bent].indexed) {
+            m.pose(at.$1, at.$2);
+            final (yaw, pitch, size) = view(j);
+            await _draw(
+              canvas,
+              ui.Rect.fromLTWH(c * w, row * w, w, w),
+              m,
+              _frame(about(m, j, size * 1.1 * hi.z), yaw, pitch, 1),
+            );
+          }
+        }
+      }
+      await _save(rec, names.length * w, 2 * w, '$out/joints.png');
+    }
+    if (mode.contains('close')) {
+      const w = 420.0 * _big;
+      final m = cast.first, id = moves.split(',').first;
+      final clip = m.model.clip(id)!, names = joints.split(',');
+      final (_, hi) = m.model.bounds;
+      final frames = (clip.duration * (clip.loop ? 2 : 1) * 15).ceil();
+      for (var f = 0; f < frames; f++) {
+        final t = f / 15;
+        m.pose(id, clip.loop ? t % clip.duration : math.min(t, clip.duration));
+        final rec = ui.PictureRecorder(), canvas = ui.Canvas(rec);
+        for (final (c, j) in names.indexed) {
+          final (yaw, pitch, size) = view(j);
+          await _draw(
+            canvas,
+            ui.Rect.fromLTWH(c % 2 * w, c ~/ 2 * w, w, w),
+            m,
+            _frame(about(m, j, size * 1.1 * hi.z), yaw, pitch, 1),
+          );
+        }
+        await _save(
+          rec,
+          2 * w,
+          (names.length + 1) ~/ 2 * w,
+          '$out/close/f_${f.toString().padLeft(3, '0')}.png',
+        );
+      }
     }
     if (mode.contains('film')) {
       const w = 600.0 * _big, h = 500.0 * _big;

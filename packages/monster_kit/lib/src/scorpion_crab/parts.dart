@@ -1012,7 +1012,7 @@ final scorpionCrabPresets = <MonsterDesign>[
     'Storm Scorpion',
     'Obsidian Ruby',
     {
-      'claws': 'pincer',
+      'claws': 'crusher',
       'pattern': 'plain',
       'plates': 'ridged',
       'legMarks': 'plain',

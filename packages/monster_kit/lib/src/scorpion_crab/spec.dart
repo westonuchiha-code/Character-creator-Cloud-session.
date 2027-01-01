@@ -131,7 +131,12 @@ class ClawSpec {
     required this.fingerRadius,
     required this.upright,
     required this.rest,
+    this.armOut,
   });
+
+  /// The furthest out its arm swings while it is low (null: as far as a
+  /// move says): what stands beside it has no more room.
+  final double? armOut;
   final int side;
   final Vector3 shoulder;
   final double armLength, foreLength, palmLength, fingerLength;
@@ -214,7 +219,9 @@ class ClawSpec {
   /// tipped over the top would swing its hand across).
   ClawAngles safe(ClawAngles a, double gap, {double? low}) {
     const step = 6 * _deg;
-    var out = a;
+    var out = armOut == null
+        ? a
+        : a.copyWith(armYaw: math.min(a.armYaw, armOut!));
     for (var k = 0; k < 90; k++) {
       var inner = double.infinity, lo = double.infinity;
       for (final (p, r) in handSamples(out)) {
@@ -238,7 +245,7 @@ class ClawSpec {
           foreYaw: out.foreYaw + step,
           handYaw: out.handYaw + step,
         );
-      } else if (out.armYaw < 120 * _deg) {
+      } else if (out.armYaw < (armOut ?? 120 * _deg)) {
         out = out.copyWith(
           armYaw: out.armYaw + step,
           foreYaw: out.foreYaw + step,
@@ -360,6 +367,12 @@ class ScorpionCrabSpec {
   late final double height;
   late final Map<String, int> colors;
 
+  /// Made out of stones: thicker than its own shapes all over.
+  bool get stony => design.parts['elementSkin'] == 'rockMade';
+
+  /// How far each hand keeps from the middle, of its size.
+  double get handGap => stony ? 0.035 : 0.015;
+
   int get pairs => legs.length ~/ 2;
   String get tailParent => backJoint == null ? 'body' : 'back';
 
@@ -449,7 +462,8 @@ class ScorpionCrabSpec {
     };
     shell = Lofted(
       centre: Vector3.zero(),
-      length: sl * u * sk,
+      // (One of stones needs its limbs' roots further apart.)
+      length: (stony ? math.max(sl, 0.4) : sl) * u * sk,
       width: sw * u * sk,
       height: sh * u * sk,
       e: se,
@@ -640,22 +654,35 @@ class ScorpionCrabSpec {
     };
     final base = u * 0.62 * z('legLength') * lenK * math.sqrt(sk);
     final thick = u * 0.028 * z('legThickness') * thickK * math.sqrt(sk);
-    final (yaw0, yaw1, tilt, reach, hFactor) = switch (stance) {
+    var (yaw0, yaw1, tilt, reach, hFactor) = switch (stance) {
       'sideways' => (72.0, 116.0, 0.5, 0.8, 0.26),
       'tall' => (62.0, 122.0, 0.25, 0.62, 0.42),
       'low' => (52.0, 132.0, 0.9, 0.94, 0.12),
       _ => (40.0, 140.0, 0.6, 0.78, 0.22),
     };
+    // (Made of stones it is thicker all over: its legs stand spread out
+    // evenly, each with room to swing past the next, its arms and its back.)
+    if (stony) {
+      yaw0 = math.max(yaw0, 67);
+      yaw1 = math.max(yaw1, 135);
+    }
+    final (hip0, hip1) = stony ? (0.46, -0.76) : (0.3, -0.65);
+    final room = stony
+        ? shell.length / 2 * (hip0 - hip1) / math.max(1, n - 1) * 0.43
+        : double.infinity;
     final legList = <LegSpec>[];
     for (var i = 0; i < n; i++) {
       final f = n == 1 ? 0.5 : i / (n - 1);
       final m = 0.92 + 0.12 * math.sin(math.pi * f) - 0.06 * f;
-      final r = thick * (legType == 'paddle' && i == n - 1 ? 1.15 : 1);
+      final r = math.min(
+        room,
+        thick * (legType == 'paddle' && i == n - 1 ? 1.15 : 1),
+      );
       final total = base * m;
       for (final side in const [1, -1]) {
-        final along = 0.3 - 0.95 * f;
+        final along = hip0 + (hip1 - hip0) * f;
         final hip = shell.point(along, side * (math.pi / 2 + 0.5));
-        hip.x -= side * r * 0.4;
+        hip.x += side * r * (stony ? 0.25 : -0.4);
         legList.add(
           LegSpec(
             pair: i,
@@ -687,16 +714,19 @@ class ScorpionCrabSpec {
       lowest = math.min(lowest, b.lowest);
     }
     for (var i = 0; i < spiralPath.length; i++) {
-      lowest = math.min(lowest, spiralPath[i].y - spiralRadii[i]);
+      lowest = math.min(
+        lowest,
+        spiralPath[i].y - spiralRadii[i] * (stony ? 1.45 : 1),
+      );
     }
     // (Thick legs' knuckles at the hips and a thick tail's root too.)
     for (final l in legs) {
-      lowest = math.min(lowest, l.hip.y - l.radius * 1.2);
+      lowest = math.min(lowest, l.hip.y - l.radius * (stony ? 1.45 : 1.2));
     }
     if (tailKind != 'none') {
       lowest = math.min(
         lowest,
-        tailRoot.y - 0.042 * u * z('tailThickness') * 1.25,
+        tailRoot.y - 0.042 * u * z('tailThickness') * (stony ? 1.6 : 1.25),
       );
     }
     height = math.max(shortest * hFactor, -lowest + 0.05 * u);
@@ -737,7 +767,10 @@ class ScorpionCrabSpec {
           }
         }
         final armR = 0.03 * u * math.sqrt(sk) * math.sqrt(math.max(k, 0.5));
-        final shoulder = shell.point(0.62, side * (math.pi / 2 + 0.55));
+        final shoulder = shell.point(
+          stony ? 0.84 : 0.62,
+          side * (math.pi / 2 + 0.55),
+        );
         shoulder.x -= side * armR * 0.5;
         final hold = switch (clawHold) {
           'folded' => const ClawAngles.deg(62, -4, 0, -6, -62, -10),
@@ -759,8 +792,9 @@ class ScorpionCrabSpec {
             _ => true,
           },
           rest: hold,
+          armOut: stony ? 42 * _deg : null,
         );
-        c.rest = c.safe(hold, 0.015 * u, low: ground);
+        c.rest = c.safe(hold, handGap * u, low: ground);
         clawList.add(c);
       }
     }
