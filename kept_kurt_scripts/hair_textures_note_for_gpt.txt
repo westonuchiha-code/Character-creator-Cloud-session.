@@ -1,0 +1,146 @@
+HAIR TEXTURES: PLEASE REPAINT THESE BETTER
+==========================================
+These are the hair pictures of realistic 3D people in a game with an early
+PlayStation 2 look. 105 pictures, 1024 x 1024 PNG, one per haircut
+(list at the bottom). Each is wrapped round a simple 3D hair shape.
+
+WHAT I WANT
+- The same pictures, but painted much better: crisp, believable strands that
+  run together in locks, soft shine across the round of the head, darker
+  between the locks, darker at the roots and tips.
+- Realistic people, never anime. No thick clay-like chunks, no flat blobs, no
+  blurry noise, no lots of thin separate strips.
+- KEEP THEM GREY. The game adds the hair colour itself (black, blond, pink,
+  two-tone, faded ends...). Only light and dark count. Mid grey about (128)
+  for the main hair, near white only for the shine, near black only in
+  the deepest gaps.
+
+THE LAYOUT (see LAYOUT_GUIDE.png) MUST STAY EXACTLY THE SAME
+- Top part (from the top down to 62% of the height): the hair round the whole
+  head, laid out flat. Top edge = roots and parting. Bottom edge = tips.
+  The middle is over the face, the left and right edges are the back of the
+  head: those two edges meet, so they must match each other without a seam.
+  Fill this part completely with hair, right to its edges.
+- Strands must run the same way as in my picture (straight, wavy, curly,
+  swept to a side, in rows). The way they run is the haircut.
+- Bottom part: eight upright boxes. Slots 1 to 7 are the extra pieces: braids,
+  buns, twists, puffs, ringlets, clips. Root at the top, tip at the bottom.
+  The list says what is in each slot used. A slot not named is
+  unused: leave it as it is.
+- Last box at the bottom right ("inside"): leave it as it is.
+- Do not move, resize, crop or rotate anything. Keep see-through parts
+  see-through. No text, no faces, no heads, no backgrounds, no logos.
+- Skin-coloured lines are partings. Leave them where they are.
+
+HOW TO SEND THEM BACK
+- PNG, 1024 x 1024, with see-through parts.
+- SAME FILE NAMES.
+- All in one zip (not links). Batches of 10 are fine: say which are done.
+- Begin with 3 and show them to me before doing the rest.
+
+THE LIST: file name | haircut | what is in slots 1, 2, 3...
+low_hair_swept_pixie.png | Sleek pixie, swept to one side | no extra pieces
+low_hair_collar_waves.png | Collarbone waves, light ends | no extra pieces
+low_hair_over_eye.png | Shoulder waves over one eye | no extra pieces
+low_hair_short_fringe_waves.png | Waves, short choppy fringe | no extra pieces
+low_hair_bob_behind_ear.png | Side-parted bob, behind one ear | no extra pieces
+low_hair_side_curls.png | Loose curls, side parting | no extra pieces
+low_hair_big_fringe_waves.png | Long big waves, fringe | no extra pieces
+low_hair_long_fade.png | Very long waves, fading colours | no extra pieces
+low_hair_windblown_bob.png | Windblown short bob | no extra pieces
+low_hair_two_tone_bob.png | Bob, light fringe, dark behind | no extra pieces
+low_hair_long_lilac.png | Long curls, dark roots | no extra pieces
+low_hair_two_tight_braids.png | Two tight long braids | braid, braid
+low_hair_butterfly_braids.png | Two loose braids, butterfly clips | braid, strands, smooth
+low_hair_shag_braids.png | Shaggy fringe, two braids | braid
+low_hair_wide_braid.png | One wide braid down the back | braid, strands
+low_hair_puff_chain.png | Cornrows into a chain of puffs | coils, coils
+low_hair_messy_updo.png | Messy updo, thin braid across | bun, braid, strands
+low_hair_fringe_tied_back.png | Short blunt fringe, tied back | bun, strands
+low_hair_high_puff.png | High puff, sleek sides | coils
+low_hair_two_puffs.png | Two high puffs, thin twists in front | coils, twist
+low_hair_rolled_twist.png | Twist over the brow, low bun | twist, twist
+low_hair_top_bun.png | Top bun | bun
+low_hair_three_buns.png | Braided buns, two thin braids | braid, braid, smooth
+low_hair_rows_low_bun.png | Cornrows, low bun, waved strands | braid, strands
+low_hair_loose_big_curls.png | Big loose curls | no extra pieces
+low_hair_curls_fringe.png | Round curls, curly fringe | no extra pieces
+low_hair_afro_line_up.png | Round afro, lined up | no extra pieces
+low_hair_afro_parted.png | Wide afro, middle parting | no extra pieces
+low_hair_afro_huge.png | Very big afro, copper lights | no extra pieces
+low_hair_flat_top_high.png | High flat top, faded sides | no extra pieces
+low_hair_flat_top.png | Flat top | no extra pieces
+low_hair_spiral_twists.png | Spiral twists to one side | ringlet
+low_hair_quiff_shaved.png | Brushed-up quiff, shaved sides | no extra pieces
+low_hair_mohawk_spikes.png | Mohawk in spikes, coloured | strands
+low_hair_sun_spikes.png | Long spikes all round | strands
+low_hair_two_horns.png | Two tall horns, braid between | strands, braid
+low_hair_great_horn.png | One great curved horn | strands
+low_hair_crescents.png | Two raised crescents | coils
+low_hair_undercut_sweep.png | Long sweep, one side shaved | no extra pieces
+low_hair_flower_pinned.png | Long waves, one side pinned by a flower | smooth, smooth
+low_hair_bubble_strands.png | Long waves, two thin bubble braids | strands
+low_hair_colour_rings.png | Long waves in rings of colour | no extra pieces
+low_hair_shaggy_mullet.png | Shaggy mullet | no extra pieces
+low_hair_split_shag.png | Shag, split in two colours | no extra pieces
+low_hair_soft_mullet.png | Soft long mullet, fringe in the eyes | no extra pieces
+low_hair_rock_layers.png | Long layered rock hair | no extra pieces
+low_hair_blown_out.png | Big blown-out waves, off the face | no extra pieces
+low_hair_grey_sage.png | Long grey waves, swept back | no extra pieces
+low_hair_wrapped_strands.png | Long and loose, two wrapped strands | braid, smooth
+low_hair_curtains_chin.png | Chin-length curtains | no extra pieces
+low_hair_teased_blond.png | Big teased hair, choppy fringe | no extra pieces
+low_hair_puffed_sides.png | Middle parting, ends puffed out | no extra pieces
+low_hair_flick_mullet.png | Mullet, ends flicked out | no extra pieces
+low_hair_bowl_long_behind.png | Round bowl, shaved sides, long behind | no extra pieces
+low_hair_bowl_pointed.png | Bowl cut, pointed fringe, shaved sides | no extra pieces
+low_hair_choppy_mullet.png | Choppy short fringe, long behind | no extra pieces
+low_hair_kid_mullet.png | Short mullet, shaved temples | no extra pieces
+low_hair_shaved_front.png | Shaved front, long behind | strands
+low_hair_curled_front.png | Long curled front over a fade | no extra pieces
+low_hair_pompadour_line.png | Pompadour, shaved line | no extra pieces
+low_hair_slicked_back.png | Slicked straight back | no extra pieces
+low_hair_bats_nest.png | Bat's nest | no extra pieces
+low_hair_mane.png | Lion's mane | no extra pieces
+low_hair_half_up_curls.png | Half up, curls to the shoulders | twist
+low_hair_flower_braids.png | High curls, two braids, flowers | curls, braid, smooth, smooth
+low_hair_back_puff.png | Big puff behind, parted rows | coils, braid, smooth
+low_hair_puff_crossed.png | High puff, crossed braids in front | coils, braid, smooth
+low_hair_side_twist.png | Big twist down one side | twist
+low_hair_rows_chains.png | Wavy cornrows ending in chains | braid, chain
+low_hair_coiled_braids.png | Braids coiled flat round the head | twist
+low_hair_spike_crown.png | Crown of braided spikes | twist, strands, smooth
+low_hair_four_colour_braids.png | Thick braids in four colours, a stick through | braid, braid, smooth
+low_hair_rolled_curls_bow.png | Long rolled curls, bow on top | smooth
+low_hair_buns_thin_braids.png | Two braided buns, long thin braids | braid, braid, smooth
+low_hair_man_waves_braid.png | Long waves, sides back, thin braid | braid
+low_hair_bead_braids.png | Parted, braids with beads | braid, smooth, smooth
+low_hair_puffs_bows.png | Two puffs with bows | coils, smooth
+low_hair_small_buns.png | Parted, six small buns | bun, smooth, smooth
+low_hair_puff_ribbon.png | Puff behind with a ribbon | coils, smooth
+low_hair_ringlet_frame.png | Smooth fringe, big rolled ringlets | ringlet, ringlet
+low_hair_bubbles_all_round.png | Bubble braids standing out all round | strands
+low_hair_two_fans.png | Two fans standing up, a roll over one eye | strands, twist
+low_hair_tall_spikes_braids.png | Tall thin spikes, small braids | strands, braid, smooth
+low_hair_rat_tail_mohawk.png | Short mohawk, rat's tail | strands, braid
+low_hair_mohawk_fringe.png | Spiky mohawk, short fringe, bow | strands, smooth
+low_hair_short_spiky_mohawk.png | Short spiky mohawk, dyed fringe | strands
+low_hair_hooked_spikes.png | Hooked spikes over a fade | strands
+low_hair_flame.png | Flame, one tall curl of hair | strands
+low_hair_twisted_cone.png | Twisted cone | twist
+low_hair_piled_ringlets.png | Ringlets piled high | curls
+low_hair_curly_clouds.png | Two big clouds of curls | curls
+low_hair_frizzy_buns_pins.png | Two frizzy buns with safety pins | coils, smooth
+low_hair_light_bunches.png | Light bunches, dark streak, star clip | bun, strands, smooth
+low_hair_spiky_bunches.png | Short fringe, two spiky bunches | strands
+low_hair_curly_bunches.png | Curly bunches, sleek front, thin braids | curls, braid
+low_hair_split_bunches.png | Fringe and teased bunches, split colours | strands, strands
+low_hair_deathhawk.png | Teased mohawk, shaved sides, long points | strands
+low_hair_loose_locs.png | Loose locs | twist
+low_hair_locs_tied_up.png | Locs tied up | twist
+low_hair_bleached_spikes.png | Short bleached spikes | strands
+low_hair_tall_wave.png | Tall wave, combed up | strands
+low_hair_quiff_curl.png | Tall quiff, one curl in front | strands, ringlet
+low_hair_big_swoop.png | Big swoop to one side | strands
+low_hair_victory_rolls.png | Two rolls on top, long behind | twist
+low_hair_flat_top_tower.png | Flat top, sky high | no extra pieces
