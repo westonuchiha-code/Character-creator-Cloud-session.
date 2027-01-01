@@ -1239,10 +1239,10 @@ class ClothRig {
     // top: no link longer than its own length (cloth may bunch up, it
     // does not stretch), out of the shapes, the floor and a seat.
     final last = [
-      for (final ch in on) [for (final h in ch) h * _lastHold],
+      for (final ch in on) [for (final h in ch) h * (_exp == 'B' || _exp == 'A' || _exp == 'H' ? 1.0 : _lastHold)],
     ];
-    for (var pass = 0; pass < 3; pass++) {
-      _pullAcross(g, p, n, last, runs);
+    for (var pass = 0; pass < (_exp == 'A' ? 6 : 3); pass++) {
+      _pullAcross(g, p, n, last, runs, torn: _exp == 'B');
       for (var c = 0; c < g.chains; c++) {
         for (var k = 1; k <= g.rows; k++) {
           final prev = p[c][k - 1];
@@ -1415,8 +1415,9 @@ class ClothRig {
     List<List<Vector3>> p,
     int n,
     List<List<double>> on,
-    List<List<Vector3?>> runs,
-  ) {
+    List<List<Vector3?>> runs, {
+    bool torn = false,
+  }) {
     for (var c = 0; c < n; c++) {
       final c1 = (c + 1) % g.chains;
       for (var k = 1; k <= g.rows; k++) {
@@ -1425,12 +1426,15 @@ class ClothRig {
         final l = d.length;
         final most = g.across[c][k] * _stretch;
         if (l > most && l > 1e-9) {
+          final give = torn
+              ? 1 - 0.2 * _smooth((l / g.across[c][k] - 2) / 1)
+              : 1.0;
           _pull(
             a,
             b,
             d * ((l - most) / l),
-            on[c][k],
-            on[c1][k],
+            on[c][k] * give,
+            on[c1][k] * give,
             runs[c][k],
             runs[c1][k],
           );
@@ -1669,6 +1673,7 @@ const _leadNear = 0.05;
 /// little less than in the relaxation, so the cloth either side is drawn
 /// back to it and no edge is torn across a raised knee.
 const _lastHold = 0.8;
+const _exp = String.fromEnvironment('CLOTH_EXP');
 
 /// The hips' height (of their height standing) below which cloth that
 /// nothing holds up comes down ([ClothRig._lowness]): all of it by
