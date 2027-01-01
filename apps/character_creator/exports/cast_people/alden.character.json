@@ -16,6 +16,7 @@
   },
   "stubble": 1.0,
   "hair": "low_hair_man_waves_braid",
+  "beard": "low_beard_wavy",
   "top": "low_cardigan_sleeveless",
   "bottom": "low_khakis_loose",
   "shoes": "low_boot_harness",
@@ -44,7 +45,6 @@
     "eyes": 28,
     "lips": 32,
     "brows": 32,
-    "beard": "circle",
     "moustache": true
   }
 }

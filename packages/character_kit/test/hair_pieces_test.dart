@@ -37,6 +37,50 @@ void main() {
     expect(ids.toSet().length, ids.length);
   });
 
+  test('curls are never stripes across, in fair hair too', () {
+    // (Stripes: down the picture light and dark come again evenly.)
+    for (final id in ['low_hair_curly_bunches', 'low_hair_curly_clouds']) {
+      final body = RealisticBody.build(
+        RealisticDesign(
+          sex: RealisticSex.female,
+          outfit: ROutfit.of(RealisticSex.female),
+          clothes: {'hair': id},
+          colors: const {'hair': 0xFFE2C48A},
+        ),
+      );
+      const n = 512;
+      final px = LowHeadPicture.of(
+        body.ps2!,
+        RPage.hair,
+        body.design.face,
+      ).at(n);
+      // (The first upright piece of the picture, away from its edges, a
+      // column at a time: how like itself it is some way further down.)
+      var again = 0.0, columns = 0;
+      for (var x = 12; x < 52; x += 4, columns++) {
+        final v = [
+          for (var y = (0.68 * n).round(); y < (0.96 * n).round(); y++)
+            px[(y * n + x) * 4 + 1].toDouble(),
+        ];
+        final mid = v.reduce((a, b) => a + b) / v.length;
+        double like(int by) {
+          var s = 0.0, p = 0.0, q = 0.0;
+          for (var i = 0; i + by < v.length; i++) {
+            final a = v[i] - mid, b = v[i + by] - mid;
+            s += a * b;
+            p += a * a;
+            q += b * b;
+          }
+          return s / math.sqrt(p * q + 1e-9);
+        }
+
+        again += [for (var by = 8; by < v.length ~/ 2; by++) like(by)]
+            .reduce(math.max);
+      }
+      expect(again / columns, lessThan(0.6), reason: id);
+    }
+  });
+
   test('a painted picture put in its place shows, pieces and all', () {
     // (What is painted better elsewhere: a grey picture the same way laid
     // out, coloured here.)
@@ -128,6 +172,65 @@ void main() {
     }
     expect(open, isEmpty);
   }, timeout: const Timeout(Duration(minutes: 15)));
+
+  test('a choppy or shaggy fringe is never cut in one straight line', () {
+    final flat = <String>[];
+    for (final sex in RealisticSex.values) {
+      for (final id in const [
+        'low_hair_choppy_mullet',
+        'low_hair_kid_mullet',
+        'low_hair_shaggy_mullet',
+        'low_hair_split_shag',
+        'low_hair_flick_mullet',
+        'low_hair_shag_braids',
+        'low_hair_bats_nest',
+        'low_hair_short_fringe_waves',
+      ]) {
+        final low = RealisticBody.build(
+          RealisticDesign(
+            sex: sex,
+            outfit: ROutfit.of(sex),
+            clothes: {'hair': id},
+          ),
+        ).ps2!;
+        final at = [for (final c in low.corners) c.at], f = low.f;
+        // The fringe's lower edge, every 3 mm over 8 cm of forehead.
+        final edge = <double>[];
+        for (var x = -0.04; x <= 0.0401; x += 0.003) {
+          var y = 9.0;
+          for (final s in low.hairSheets) {
+            if (s.name.endsWith('Inner') || s.name == 'lining') continue;
+            final t = low.triangles(s, at);
+            for (var i = 0; i < t.length; i += 3) {
+              final p = [for (var k = 0; k < 3; k++) at[s.ids[t[i + k]]]];
+              if (p.any((q) => q.$3 < f.headZ)) continue;
+              for (var k = 0; k < 3; k++) {
+                final a = p[k], b = p[(k + 1) % 3];
+                if ((a.$1 - x) * (b.$1 - x) > 0 || a.$1 == b.$1) continue;
+                final on = (x - a.$1) / (b.$1 - a.$1);
+                y = math.min(y, a.$2 + (b.$2 - a.$2) * on);
+              }
+            }
+          }
+          if (y < 9) edge.add(y);
+        }
+        // Each time it turns up or down by 3 mm or more.
+        var turns = 0, way = 0;
+        var from = edge.first;
+        for (final y in edge) {
+          if (way <= 0 && y > from + 0.003 || way >= 0 && y < from - 0.003) {
+            way = y > from ? 1 : -1;
+            turns++;
+            from = y;
+          } else if (way > 0 ? y > from : way < 0 && y < from) {
+            from = y;
+          }
+        }
+        if (turns < 3) flat.add('$id on ${sex.label}: $turns');
+      }
+    }
+    expect(flat, isEmpty);
+  });
 }
 
 /// How many ways out of the head there are, 6 degrees apart, that meet no

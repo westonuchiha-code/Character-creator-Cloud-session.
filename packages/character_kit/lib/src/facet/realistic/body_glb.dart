@@ -29,6 +29,7 @@ import '../mesh.dart' show facetJoints;
 import '../move_fit_markers.dart' show bodyUseExtras, bodyUseProfile;
 import '../parts.dart' show ColorChannel, PartSlot;
 import '../spec.dart';
+import 'beard_fit.dart';
 import 'body_bends.dart';
 import 'body_figure.dart';
 import 'face_art.dart';
@@ -280,7 +281,7 @@ RealisticBodyExport exportRealisticBody(
   Map<String, Object?> clipSet = const {},
 }) {
   final body = RealisticBody.build(design);
-  final s = body.spec;
+  final s = body.spec, look = design.paintedFace;
   // The low-poly figure: one piece, one small picture.
   final low = body.ps2;
   // (Under clear plastic: the figure as it is beneath it.)
@@ -289,7 +290,7 @@ RealisticBodyExport exportRealisticBody(
   Ps2Picture paintLow({bool openJacket = false, bool openShoe = false}) =>
       Ps2Picture.of(
         inside!,
-        design.face,
+        look,
         size: picture >= 512 ? 512 : 256,
         abs: design.shape.abs,
         tone: design.shape.tone,
@@ -367,17 +368,12 @@ RealisticBodyExport exportRealisticBody(
     };
   // ---- the face's pictures: the face at rest, then every other, each
   // its own image and texture (ones that come out the same share one).
-  final painter = RFacePainter.of(design.face, design.sex);
+  final painter = RFacePainter.of(look, design.sex);
   // (The low-poly figure's are the same faces, laid round its own head
   // as its picture is: a small piece of it.)
   final laid = low == null
       ? null
-      : Ps2FacePictures.of(
-          low,
-          design.face,
-          size: lowPicture!.size,
-          marks: marks,
-        );
+      : Ps2FacePictures.of(low, look, size: lowPicture!.size, marks: marks);
   final side = laid?.side ?? RFacePainter.size;
   final faceTextures = <String, int>{};
   final moodSet = faces ? moodFaceSet(faceSets) : null;
@@ -489,7 +485,7 @@ RealisticBodyExport exportRealisticBody(
     final open = picture == null && (skirt.part.paint as LowSkirtPaint).open;
     final film = picture == null && (skirt.part.paint as LowSkirtPaint).clear;
     final p = picture == null
-        ? LowSkirtPicture.of(low!, skirt, design.face, size: lowPicture!.size)
+        ? LowSkirtPicture.of(low!, skirt, look, size: lowPicture!.size)
         : LowPanelPicture.skirt(
             skirt,
             picture,
@@ -609,13 +605,13 @@ RealisticBodyExport exportRealisticBody(
         continue;
       }
     }
-    final pic = LowHeadPicture.of(low!, p.page, design.face, gear: on);
+    final pic = LowHeadPicture.of(low!, p.page, look, gear: on);
     final called = p.page == RPage.gear
         ? 'gear${on == 0 ? '' : '${on + 1}'}'
         : p.name;
     final glass = p.page == RPage.frame || p.page == RPage.lens;
-    // (Glasses: small, a quarter of the figure's picture.)
-    final size = lowPicture!.size ~/ (glass ? 2 : 1);
+    // (Glasses and a beard: small, a quarter of the figure's picture.)
+    final size = lowPicture!.size ~/ (glass || p.page == RPage.beard ? 2 : 1);
     headMaterial[p] = materials.length;
     if (p.page != RPage.lens) {
       images.add({
@@ -629,7 +625,11 @@ RealisticBodyExport exportRealisticBody(
       });
     }
     final made = material(called, images.length - 1, cut: pic.open);
-    if (glass || p.page == RPage.gear) made['doubleSided'] = true;
+    // (A beard: where its far edge stands off the chin its inside is seen,
+    // not what is behind the character.)
+    if (glass || p.page == RPage.gear || p.page == RPage.beard) {
+      made['doubleSided'] = true;
+    }
     if (pic.film) clearFilm(made)['doubleSided'] = true;
     if (pic.cover < 1) {
       (made['pbrMetallicRoughness']! as Map)['baseColorFactor'] = [
@@ -814,6 +814,7 @@ RealisticBodyExport exportRealisticBody(
             RPage.shoe => shoeMaterial,
             RPage.film => filmMaterial,
             RPage.hair ||
+            RPage.beard ||
             RPage.hat ||
             RPage.frame ||
             RPage.lens ||
@@ -1033,6 +1034,20 @@ RealisticBodyExport exportRealisticBody(
   // ---- the moves
   final animations = <Map<String, Object?>>[];
   final keys = ClipKeys(bin, everyKey: everyKey);
+  // (Which of them put an arm through its beard: EXPORTS.md, Fit markers.)
+  final beardFit = clips.isEmpty
+      ? null
+      : BeardFit.of(body, [
+          for (final h in hands)
+            if (h.shape.name == 'open') h.part,
+        ]);
+  final clipExtras = {
+    for (final c in clips)
+      c.name: {
+        ...c.extras,
+        if (beardFit != null) 'beardFit': beardFit.measure(c),
+      },
+  };
   for (final c in clips) {
     final samplers = <Map<String, Object?>>[];
     final channels = <Map<String, Object?>>[];
@@ -1103,7 +1118,7 @@ RealisticBodyExport exportRealisticBody(
       'name': c.name,
       'samplers': samplers,
       'channels': channels,
-      'extras': c.extras,
+      'extras': clipExtras[c.name],
     });
   }
 
@@ -1185,8 +1200,7 @@ RealisticBodyExport exportRealisticBody(
                   p.slot == PartSlot.waist && !low.gear.containsKey(p.slot))
                 'covered': true,
               'colors': {
-                for (final ch in p.channels)
-                  ch: _hex(low.wear.colors[ch] ?? p.own[ch]!),
+                for (final ch in p.channels) ch: _hex(low.wear.colorOf(p, ch)),
               },
             },
         ],
@@ -1243,8 +1257,9 @@ RealisticBodyExport exportRealisticBody(
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
-      // (What the body is meant for, and which moves its clothes do not
-      // suit: EXPORTS.md, Fit markers.)
+      // (What the body is meant for, which moves its clothes do not suit,
+      // and which put an arm through the beard it wears: EXPORTS.md, Fit
+      // markers.)
       if ({
             bodyUseProfile: ?bodyUseExtras(design.toJson()),
             clothesFitProfile: ?clothesFitExtras(
@@ -1252,6 +1267,14 @@ RealisticBodyExport exportRealisticBody(
               design.sex.name,
               [for (final c in clips) c.name],
             ),
+            if (beardFit != null)
+              beardFitProfile: BeardFit.fileExtras(
+                body.ps2!.wear.at(PartSlot.beard)!.id,
+                {
+                  for (final e in clipExtras.entries)
+                    e.key: e.value['beardFit']! as Map<String, Object?>,
+                },
+              ),
           }
           case final Map<String, Object?> fits when fits.isNotEmpty)
         'fitMarkers': fits,
@@ -1334,7 +1357,7 @@ RealisticBodyExport exportRealisticBody(
       'textureSize': lowPicture?.width ?? pics!.size,
       'paintedLight': paintedLight,
       'animationFps': 30,
-      if (clips.isNotEmpty) 'clips': {for (final c in clips) c.name: c.extras},
+      if (clips.isNotEmpty) 'clips': clipExtras,
       if (clipSet.isNotEmpty) 'clipSet': clipSet,
       'design': design.toJson(),
     },

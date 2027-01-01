@@ -13,6 +13,7 @@
   },
   "stubble": 0.9,
   "hair": "low_hair_plain_pixie",
+  "beard": "low_beard_short",
   "top": "low_tee_striped_short",
   "bottom": "low_trousers_pleated",
   "shoes": "low_boot_work",
@@ -40,7 +41,6 @@
     "eyes": 24,
     "lips": 24,
     "brows": 24,
-    "beard": "goatee",
     "moustache": true
   }
 }

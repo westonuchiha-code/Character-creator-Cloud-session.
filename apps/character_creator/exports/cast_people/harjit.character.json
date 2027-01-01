@@ -13,6 +13,7 @@
   },
   "stubble": 1.0,
   "hair": "low_hair_solid_buzz",
+  "beard": "low_beard_short",
   "head": "low_hat_turban",
   "top": "low_hoodie_raglan",
   "bottom": "low_jeans_relaxed",
@@ -43,7 +44,6 @@
     "eyes": 30,
     "lips": 30,
     "brows": 36,
-    "beard": "circle",
     "moustache": true
   }
 }

@@ -55,6 +55,7 @@ enum RPage {
   accessory,
   skirt,
   hair,
+  beard,
   hat,
   frame,
   lens,

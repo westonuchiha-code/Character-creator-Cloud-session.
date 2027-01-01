@@ -26,6 +26,7 @@ import 'package:character_kit/facet.dart'
         bodyUseExtras,
         clipsSidecarSuffix,
         glbClipsSidecarBytes,
+        PartSlot,
         gunInfo,
         npcBodyNote;
 import 'package:character_kit/realistic.dart';
@@ -1020,6 +1021,15 @@ class RealisticHomeState extends State<RealisticHome> {
         // (the note on a far-stretched body, by its size sliders)
         if (page == 0 && bodyUseExtras(design.toJson()) != null)
           Text(npcBodyNote, style: Cc.label(big ? 16 : 12, color: Cc.dim)),
+        // (the note on a beard arms go through, on the Beards page)
+        if (onClothes &&
+            realisticWearPages[wearPage].slot == PartSlot.beard &&
+            beardInTheWay(design.wear?.at(PartSlot.beard)))
+          Text(
+            beardFitNote,
+            key: const Key('beardFitNote'),
+            style: Cc.label(big ? 16 : 12, color: Cc.dim),
+          ),
         Text(
           busy ? 'Working…' : message,
           key: const Key('realisticMessage'),

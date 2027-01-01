@@ -442,10 +442,43 @@ extension Ps2HairPieces on Ps2Model {
     _pieceSheet(t.slot, rings, stiff: true);
   }
 
+  // How far out the hair made so far comes at [skin], going [out] from it
+  // to [far] at most.
+  double _hairUnder(V3 skin, V3 out, double far) {
+    final at = [for (final c in corners) c.at];
+    var best = 0.0;
+    for (final s in hairSheets) {
+      final t = triangles(s, at);
+      for (var i = 0; i < t.length; i += 3) {
+        final a = at[s.ids[t[i]]];
+        final e1 = _sub(at[s.ids[t[i + 1]]], a);
+        final e2 = _sub(at[s.ids[t[i + 2]]], a);
+        final h = _cross(out, e2), det = _dot(e1, h);
+        if (det.abs() < 1e-12) continue;
+        final o = _sub(skin, a), u = _dot(o, h) / det;
+        if (u < 0 || u > 1) continue;
+        final k = _cross(o, e1), v = _dot(out, k) / det;
+        if (v < 0 || u + v > 1) continue;
+        final d = _dot(e2, k) / det;
+        if (d <= far) best = math.max(best, d);
+      }
+    }
+    return best;
+  }
+
   void _ball(LowBall b, double side, int seed) {
     final z = _size;
     final (skin, out) = _spot(b.deg * side, b.h);
-    final c = _add(_add(skin, _mul(out, b.off * z)), (0, b.up * z, 0));
+    var c = _add(_add(skin, _mul(out, b.off * z)), (0, b.up * z, 0));
+    // (A clip, a bead, a flower sits on the hair that is under it, however
+    // flat that lies there: never in the air beside it.)
+    final small = math.max(b.wide, b.high) <= 0.027 && b.deep <= 0.0105;
+    if (small && b.slot > 0) {
+      final on = _hairUnder(skin, out, _dot(_sub(c, skin), out));
+      final most = on + 0.5 * b.deep * z;
+      final over = _dot(_sub(c, skin), out) - most;
+      if (over > 0) c = _sub(c, _mul(out, over));
+    }
     final rnd = math.Random(seed * 7 + 3);
     final way = b.deg * side * math.pi / 180;
     final rings = <List<V3>>[

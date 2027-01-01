@@ -6276,7 +6276,19 @@ A chooses, B closes):
   steps, and looks eight ways. **Beard** (None, Goatee, Circle
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
-  moustache joins round the mouth. Any head can have them.
+  moustache joins round the mouth. Any head can have them. For a full or
+  long beard see **Beards** with the clothes: **Short full, Big full, Long,
+  Long with one braid, Sharp pointed, Square-cut, Round curly, Very long
+  wavy, Forked, Long with two braids, Long with three ties**, and on the
+  chin alone **Long goatee** and **Chin braid**: real shapes that hang from
+  the jaw over whatever is worn. Each goes with the moustache or
+  without, on either body, any head and any size. A beard is in the hair's
+  colour until you pick one for it (grey and white are among its ready
+  colours), and the moustache takes the beard's colour; the ties of
+  the braided and tied ones have a colour too.
+  A few moves (arms crossed, drinking, hugging yourself) go through the
+  bigger beards: the page says so under the character, and the exported
+  file marks each such move for the game.
   **Creature eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
   Lens implant, Titanium implant...) and **Teeth** a creature's mouth
   (Vampire fangs, Shark teeth, Serpent fangs and tongue, Orc tusks, Steel
@@ -6339,6 +6351,9 @@ A chooses, B closes):
     left out, and braids and long ends come out below its edge. A headband
     keeps all of it: the buns stay up, and very thick hair goes over the band
     behind.
+  - Long hair lies over whatever is on the back: a hood, a collar, a thick
+    jacket, on every size of body, with a hat on or off. It is laid afresh
+    each time the top, the hat or the body changes.
   **Hats** (39, or None): four beanies, a flat-peak and a curved-peak cap, a
   cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
   over the head or as a wide headband, a sweatband, a soft headband and ear defenders. Any
@@ -6375,7 +6390,7 @@ A chooses, B closes):
   dotted one with their point in front), each in two versions: worn **over** the top
   or jacket, or **tucked in** under it. They fit round any collar or hood; a scarf takes the
   necklace's place while it is on. **Ears** (2, or None): lightning bolts
-  and chunky hoops; long hair hides them as it would. **Wrist** (11, or None):
+  and chunky hoops; where hair covers the ear they hang under it, seen only where it opens. **Wrist** (11, or None):
   leather gloves (on under any sleeve; one thing at the wrists at a time),
   a wristband, a watch with beads, two sweatbands, a stack of bangles, fine
   bracelets, a spiked leather cuff, checked arm warmers, a bandana tied on, a bandage

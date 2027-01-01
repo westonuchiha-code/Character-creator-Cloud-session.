@@ -428,6 +428,7 @@ extension Ps2Gear on Ps2Model {
     final s = _size;
     final lobe = _earAt(-0.055, 0.312, 0.016);
     for (final side in const [1, -1]) {
+      final first = corners.length, sheet = gearSheets.length;
       int c(V3 p) => _c(
         (p.$1 * side, p.$2, p.$3),
         const {FJ.head: 1},
@@ -492,6 +493,106 @@ extension Ps2Gear on Ps2Model {
             rowP: [for (var j = 0; j <= n; j++) j / n],
             into: gearSheets,
           );
+      }
+      _underHair(gearSheets.sublist(sheet), first, side, lobe);
+    }
+  }
+
+  /// An earring under hair that hangs over the ear ([hung]: its sheets, all
+  /// its corners from [first] on): it hangs flat between the neck and the
+  /// hair, where it would stand out through it in pieces.
+  void _underHair(List<PSheet> hung, int first, int side, V3 lobe) {
+    // The faces of [over] on this side, near the earring.
+    List<(V3, V3, V3)> near(Iterable<PSheet> over) {
+      final at = [for (final c in corners) c.at];
+      final low = lobe.$2 - 0.12 * _size, high = lobe.$2 + 0.02 * _size;
+      return [
+        for (final s in over)
+          for (final t in [triangles(s, at)])
+            for (var i = 0; i < t.length; i += 3)
+              if ((at[s.ids[t[i]]], at[s.ids[t[i + 1]]], at[s.ids[t[i + 2]]])
+                  case final w
+                  when (w.$1.$1 + w.$2.$1 + w.$3.$1) * side > 0 &&
+                      math.min(w.$1.$2, math.min(w.$2.$2, w.$3.$2)) < high &&
+                      math.max(w.$1.$2, math.max(w.$2.$2, w.$3.$2)) > low)
+                w,
+      ];
+    }
+
+    // How far out they stand at a height and depth.
+    double? out(List<(V3, V3, V3)> over, double y, double z) {
+      double? x;
+      for (final (p, q, r) in over) {
+        final area =
+            (q.$2 - p.$2) * (r.$3 - p.$3) - (r.$2 - p.$2) * (q.$3 - p.$3);
+        if (area.abs() < 1e-12) continue;
+        final u = ((q.$2 - y) * (r.$3 - z) - (r.$2 - y) * (q.$3 - z)) / area;
+        final v = ((r.$2 - y) * (p.$3 - z) - (p.$2 - y) * (r.$3 - z)) / area;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        final at = (p.$1 * u + q.$1 * v + r.$1 * (1 - u - v)) * side;
+        if (x == null || at > x) x = at;
+      }
+      return x;
+    }
+
+    final hair = near(hairSheets);
+    if (hair.isEmpty) return;
+    // How far each of some points on it stands out past the hair there.
+    List<double?> past() => [
+      for (final s in hung)
+        for (final t in [
+          triangles(s, [for (final c in corners) c.at]),
+        ])
+          for (var i = 0; i < t.length; i += 3)
+            for (final (a, b) in const [
+              (1.0, 0.0),
+              (0.0, 1.0),
+              (0.0, 0.0),
+              (0.3, 0.3),
+              (0.5, 0.25),
+              (0.25, 0.5),
+            ])
+              () {
+                final q = _add(
+                  _add(
+                    _mul(corners[s.ids[t[i]]].at, a),
+                    _mul(corners[s.ids[t[i + 1]]].at, b),
+                  ),
+                  _mul(corners[s.ids[t[i + 2]]].at, 1 - a - b),
+                );
+                final x = out(hair, q.$2, q.$3);
+                return x == null ? null : q.$1 * side - x;
+              }(),
+    ];
+    // (Worn outside hair that only comes near it, or lies close behind.)
+    final now = past();
+    if (now.where((d) => d != null && d < 0).length < 0.3 * now.length) return;
+    final skin = near(
+      sheets.where((s) => s.name == 'head' || s.name == 'neck'),
+    );
+    V3 to(int i, double x) => (x * side, corners[i].at.$2, corners[i].at.$3);
+    for (var i = first; i < corners.length; i++) {
+      final x = corners[i].at.$1 * side;
+      corners[i].at = to(i, lobe.$1 + (x - lobe.$1) * 0.4);
+    }
+    // (All of it in by as much as the worst of it needs.)
+    final by = past().fold(
+      0.0,
+      (by, d) => d == null ? by : math.max(by, d + 0.004 * _size),
+    );
+    for (var i = first; i < corners.length; i++) {
+      final p = corners[i].at, x = p.$1 * side - by;
+      final on = out(skin, p.$2, p.$3), over = out(hair, p.$2, p.$3);
+      var to = on == null ? x : math.max(x, on + 0.001 * _size);
+      // (Hair lying on the neck itself: under it all the same.)
+      if (over != null) to = math.min(to, over - 0.001 * _size);
+      corners[i].at = (to * side, p.$2, p.$3);
+    }
+    // (And what still touches a strand between its corners.)
+    final still = past().fold(0.0, (a, d) => d == null ? a : math.max(a, d));
+    if (still > 0) {
+      for (var i = first; i < corners.length; i++) {
+        corners[i].at = to(i, corners[i].at.$1 * side - still);
       }
     }
   }

@@ -1146,6 +1146,10 @@ class RFacePainter {
     }
     _beard = _beardLayer(look.beard);
     if (look.moustache) _moustache = RFaceArt.of(RFaceSheet.moustache, 0);
+    if (look.roots case final c?) {
+      _beard = _rooted(_beard, c);
+      if (_moustache case final t?) _moustache = _inColour(t, c);
+    }
     // (What the expression parts are measured against: the skin with
     // nothing of the head's own in their place.)
     final clear = _under.copy();
@@ -2029,6 +2033,24 @@ class RFacePainter {
     }
   }
 
+  /// How much of a place of the face is hair painted on it (a moustache, a
+  /// beard or its roots), 0-1. With its colour there ([r], [g], [b], 0-255):
+  /// only where that is the hair's, not lips or teeth drawn over it.
+  double hairAt(int x, int y, [int? r, int? g, int? b]) {
+    final i = (y * _n + x) * 4;
+    final over = _moustache?.px[i + 3] ?? 0;
+    final t = _beard;
+    var under = t?.px[i + 3] ?? 0;
+    if (t != null && under > 0 && r != null && g != null && b != null) {
+      final off =
+          (r / 255 - t.px[i]).abs() +
+          (g / 255 - t.px[i + 1]).abs() +
+          (b / 255 - t.px[i + 2]).abs();
+      under *= rSmooth(0.35, 0.12, off);
+    }
+    return math.max(over, under);
+  }
+
   RTile _compose(RFaceParts p) {
     final t = _under.copy();
     final set = p.mouthSet;
@@ -2225,6 +2247,58 @@ class RFacePainter {
         t.px[o] = (mr * k).clamp(0.0, 1.0);
         t.px[o + 1] = (mg * k).clamp(0.0, 1.0);
         t.px[o + 2] = (mb * k).clamp(0.0, 1.0);
+        t.px[o + 3] = a;
+      }
+    }
+    return t;
+  }
+
+  // [t]'s hair in the colour [c], its own light and dark kept.
+  static RTile _inColour(RTile t, int c) {
+    final out = t.copy();
+    double of(int o) => 0.3 * t.px[o] + 0.59 * t.px[o + 1] + 0.11 * t.px[o + 2];
+    var sum = 0.0, w = 0.0;
+    for (var i = 0; i < t.w * t.h * 4; i += 4) {
+      sum += of(i) * t.px[i + 3];
+      w += t.px[i + 3];
+    }
+    final mean = math.max(0.01, sum / math.max(0.01, w));
+    for (var i = 0; i < t.w * t.h * 4; i += 4) {
+      // (A pale one is not blown out: its light is drawn in.)
+      final k = 0.74 * math.pow(of(i) / mean, 0.6);
+      for (var ch = 0; ch < 3; ch++) {
+        out.px[i + ch] = ((c >> (16 - 8 * ch) & 255) / 255 * k).clamp(0.0, 1.0);
+      }
+    }
+    return out;
+  }
+
+  // The roots, in the colour [c], of a beard that is a piece of its own,
+  // where the mouth moves: under the lip and beside it, up to where a
+  // moustache ends (round that the head's own picture has them). [on]: a
+  // painted beard under them.
+  static RTile _rooted(RTile? on, int c) {
+    final t = on == null ? RTile(_n, _n) : _inColour(on, c);
+    for (var y = 108; y < _n; y++) {
+      for (var x = 48; x < 112; x++) {
+        final px = x + 0.5, py = y + 0.5;
+        final hx = (px - RFaceMap.midX).abs() / RFaceMap.scale;
+        final h = (RFaceMap.chinY - py) / RFaceMap.scale;
+        final hairs = _vnoise(px * 1.7, py * 0.55);
+        final top = rTab(const [
+          0, 0.165, 0.03, 0.155, 0.055, 0.12, 0.11, 0.12, 0.14, 0.16, //
+          0.165, 0.235, 0.2, 0.25,
+        ], hx);
+        final a =
+            rSmooth(top + 0.02, top - 0.02, h + 0.025 * (hairs - 0.5)) *
+            rSmooth(0.195, 0.17, hx) *
+            0.92;
+        final o = (y * _n + x) * 4;
+        if (a <= math.max(0.01, t.px[o + 3])) continue;
+        final k = 0.62 + 0.45 * _vnoise(px * 2.3 + 40, py * 0.7 + 9);
+        for (var ch = 0; ch < 3; ch++) {
+          t.px[o + ch] = (c >> (16 - 8 * ch) & 255) / 255 * k;
+        }
         t.px[o + 3] = a;
       }
     }

@@ -285,7 +285,9 @@ class LowHeadPicture {
   bool get _gear => page == RPage.gear;
   bool get _glass => page == RPage.frame || page == RPage.lens;
 
-  PartSlot get _slot => _gear
+  PartSlot get _slot => page == RPage.beard
+      ? PartSlot.beard
+      : _gear
       ? _o.m.gear.keys.first
       : _hair
       ? PartSlot.hair
@@ -304,7 +306,10 @@ class LowHeadPicture {
 
   /// Whether some of it is cut away (its picture has holes).
   bool get open =>
-      _gear || film || _hair && (_plain || _o.hairPaint.look!.cut > 0);
+      page == RPage.beard ||
+      _gear ||
+      film ||
+      _hair && (_plain || _o.hairPaint.look!.cut > 0);
 
   /// Whether it is a clear hat: how much of it shows is its alpha.
   bool get film =>
@@ -327,6 +332,7 @@ class LowHeadPicture {
 
   Uint8List _paint(int size) {
     if (_plain) return _o.plainPicture(size);
+    if (page == RPage.beard) return _o.beardPicture(size);
     final px = Float32List(size * size * 4);
     const n = _Ps2Painter.sub * _Ps2Painter.sub;
     final all = _hair

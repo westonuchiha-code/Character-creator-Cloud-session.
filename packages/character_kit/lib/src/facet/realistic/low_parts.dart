@@ -7,6 +7,7 @@
 // `ps2_wear_paint.dart`). A new garment is one of each and a line here.
 import '../parts.dart';
 import 'body_spec.dart';
+import 'low_beards.dart';
 import 'low_glasses.dart';
 import 'low_hairs.dart';
 import 'low_more_tops.dart';
@@ -122,6 +123,7 @@ class LowWear {
   /// The slots there are parts for, as a creator lists them.
   static const slots = [
     PartSlot.hair,
+    PartSlot.beard,
     PartSlot.head,
     PartSlot.face,
     PartSlot.top,
@@ -184,7 +186,28 @@ class LowWear {
     _ => null,
   };
   LowPart get shoes => parts[PartSlot.shoes]!;
-  LowPart get hair => parts[PartSlot.hair]!;
+
+  /// (A hat goes on in place of a beanie that is worn as hair: under one
+  /// open at the top, a headband or ear defenders, the cropped head the
+  /// beanie was on is there.)
+  LowPart get hair {
+    final worn = parts[PartSlot.hair]!;
+    if (!identical(worn.cut, LowHairCut.beanie)) return worn;
+    return switch (parts[PartSlot.head]?.cut) {
+      LowHatCut(:final shape) when shape.band > 0 || shape.cups =>
+        FacetParts.lowPart(PartSlot.hair, 'low_hair_shaved')!,
+      _ => worn,
+    };
+  }
+
+  /// The colour [ch] of [part] as worn: the one chosen, or its own. (A
+  /// beard's is the hair's until it has one.)
+  int colorOf(LowPart part, String ch) =>
+      colors[ch] ??
+      (ch == ColorChannel.beard
+          ? colors[ColorChannel.hair] ?? hair.own[ColorChannel.hair]
+          : null) ??
+      part.own[ch]!;
 
   LowWear._on(this.parts, this.colors, this._finer);
 
@@ -495,6 +518,7 @@ final lowParts = <LowPart>[
   ),
   ...lowHairs,
   ...lowPlainHairs,
+  ...lowBeards,
   ...lowHats,
   ...lowGlasses,
   ...lowTops,

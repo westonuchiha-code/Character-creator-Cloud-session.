@@ -97,8 +97,6 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Long box braids `low_hair_box_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Short crop `low_hair_soft_crop`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Parted, to the shoulders `low_hair_soft_bob`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
-- Short and messy `low_hair_pieces_messy`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
-- Long, swept fringe `low_hair_pieces_long`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Curtains `low_hair_cards_curtains`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Layered, to the shoulders `low_hair_cards_layered`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Blocky, side parting `low_hair_block_part`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
@@ -116,6 +114,8 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Medium, parted, over the ears `low_hair_plain_medium`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Close crop, on the head `low_hair_plain_buzz`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Sleek pixie, swept to one side `low_hair_swept_pixie`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Short and messy `low_hair_pieces_messy`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long, swept fringe `low_hair_pieces_long`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Collarbone waves, light ends `low_hair_collar_waves`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Shoulder waves over one eye `low_hair_over_eye`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Waves, short choppy fringe `low_hair_short_fringe_waves`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
@@ -224,6 +224,28 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Long, middle parting (2) `low_hair_solid_long_middle`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Short and choppy, loose fringe (3) `low_hair_solid_choppy`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Close crop, on the head (2) `low_hair_solid_buzz`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+
+## Clothes > Beards
+
+- **Colours of your own**: Beard, Ties
+- **Also**: Reset colours
+
+### Clothes > Beards: Beards (`beard`)
+
+- None
+- Short full beard `low_beard_short`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Big full beard `low_beard_big`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Long beard `low_beard_long`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Long beard, one braid `low_beard_braided`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Sharp pointed beard `low_beard_pointed`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Square-cut beard `low_beard_square`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Round curly beard `low_beard_curly`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Very long wavy beard `low_beard_wavy`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Forked beard `low_beard_forked`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Long beard, two braids `low_beard_two_braids`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Long beard, three ties `low_beard_tied`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Long goatee `low_beard_goatee`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
+- Chin braid `low_beard_chin_braid`: Jet, Chestnut, Copper, Straw, Steel grey, White, Electric blue
 
 ## Clothes > Hats
 

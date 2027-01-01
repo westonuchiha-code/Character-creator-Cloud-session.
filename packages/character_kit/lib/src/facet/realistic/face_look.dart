@@ -118,6 +118,7 @@ class RFaceLook {
     this.beard = RBeard.none,
     this.moustache = false,
     this.glasses = false,
+    this.roots,
   });
 
   /// The bodies' own faces: young whole heads, as the bodies are young.
@@ -170,6 +171,32 @@ class RFaceLook {
   final RBeard beard;
   final bool moustache, glasses;
 
+  /// The colour (ARGB) of the beard worn over it as a piece of its own
+  /// (`low_beards.dart`), or null: its roots are painted round the mouth
+  /// and the moustache is in its colour. Not the face's own: it comes from
+  /// what is worn, and is not saved with it.
+  final int? roots;
+
+  /// This face under a beard of its own in the colour [color].
+  RFaceLook grown(int color) => RFaceLook(
+    head: head,
+    face: face,
+    shape: shape,
+    age: age,
+    tone: tone,
+    nose: nose,
+    eyes: eyes,
+    ears: ears,
+    lips: lips,
+    brows: brows,
+    iris: iris,
+    teeth: teeth,
+    beard: beard,
+    moustache: moustache,
+    glasses: glasses,
+    roots: color,
+  );
+
   /// The tone of the skin tones' sheet the skin is nearest (a bare
   /// face's own, or the tone chosen), or null: a whole head's own.
   int? get skin => tone ?? (head == null ? face : null);
@@ -213,7 +240,8 @@ class RFaceLook {
 
   String get key =>
       '$head,$face,$shape,${age.toStringAsFixed(2)},$tone,$nose,$eyes,$ears,$lips,$brows,'
-      '${beard.index}${moustache ? 1 : 0}${glasses ? 1 : 0},${iris?.name},${teeth?.name}';
+      '${beard.index}${moustache ? 1 : 0}${glasses ? 1 : 0},${iris?.name},${teeth?.name}'
+      '${roots == null ? '' : ',$roots'}';
 
   Map<String, Object?> toJson() => {
     'head': ?head,

@@ -81,13 +81,17 @@ extension Ps2BlockHair on Ps2Model {
   // edge is; null where it has no hat over it or ends under it.
   double? _hatEdge(List<V3> w, List<double> run) {
     if (hat == null || hat!.band > 0) return null;
-    for (var i = 1; i < w.length; i++) {
+    // (Each place against the edge where it is: that climbs and falls round
+    // the head, and a path that runs along it could slip by between two.)
+    var above = false;
+    for (var i = 0; i < w.length; i++) {
       final az = math.atan2(w[i].$1, w[i].$3 - f.headZ) * 180 / math.pi;
-      final to = hatLine(az) - 0.03;
-      final h0 = _heightOf(w[i - 1]), h1 = _heightOf(w[i]);
-      if (h0 < to || h1 >= to) continue;
-      return (run[i - 1] + (run[i] - run[i - 1]) * (h0 - to) / (h0 - h1)) /
-          run.last;
+      final to = hatLine(az) - 0.03, h1 = _heightOf(w[i]);
+      if (h1 >= to) above = true;
+      if (!above || h1 >= to) continue;
+      final h0 = _heightOf(w[i - 1]);
+      final t = ((h0 - to) / math.max(1e-6, h0 - h1)).clamp(0.0, 1.0);
+      return (run[i - 1] + (run[i] - run[i - 1]) * t) / run.last;
     }
     return null;
   }
@@ -200,6 +204,24 @@ extension Ps2BlockHair on Ps2Model {
           edges.nonNulls.reduce((a, b) => a + b) / edges.nonNulls.length;
       edgeRow = (mean * rows).round().clamp(2, rows - 2);
     }
+    // (Where hair that ends under the hat is beside hair that hangs far out
+    // of it, the two part: what joined them ran slantwise through the hat.)
+    double over(int j) {
+      final p = paths[j].last;
+      final az = math.atan2(p.$1, p.$3 - f.headZ) * 180 / math.pi;
+      return _heightOf(p) - hatLine(az);
+    }
+
+    bool parts(int j) {
+      if (edgeRow == 0) return false;
+      for (final (a, b) in [(j, j + 1), (j + 1, j)]) {
+        if (edges[a] == null && edges[b] != null) {
+          return over(a) > -0.03 && over(b) < -0.35;
+        }
+      }
+      return false;
+    }
+
     for (var j = 0; j < cols; j++) {
       final w = paths[j], run = runs(w);
       final (close, from) = closeOf(all[j]);
@@ -356,19 +378,33 @@ extension Ps2BlockHair on Ps2Model {
           )
           ..uv = uv
           ..mid = mid;
-    if (gap != null) base.hole = (i, j) => j == gap;
+    final parted = {
+      for (var j = 0; j + 1 < cols; j++)
+        if (j != gap && parts(j)) j,
+    };
+    if (gap != null || parted.isNotEmpty) {
+      base.hole = (i, j) => j == gap || i >= edgeRow && parted.contains(j);
+    }
     hairColumns
       ..clear()
       ..addAll([for (final c in all) (c.$1, closeOf(c).$1 >= 1)]);
     hairSheets.add(base);
     // ---- its edge, turned in to the head: all the way round its lower
     // edge, and up both sides of the parting where it opens.
+    // (And where it parts under a hat, along the side of what hangs out.)
+    Iterable<int> end(int j) => [
+      if (parted.contains(j - 1) && edges[j] != null)
+        for (var i = edgeRow; i < rows; i++) i * cols + j,
+      rows * cols + j,
+      if (parted.contains(j) && edges[j] != null)
+        for (var i = rows - 1; i >= edgeRow; i--) i * cols + j,
+    ];
     final rim = <int>[
       if (gap != null)
         for (var i = 0; i < rows; i++) i * cols + gap + 1,
-      for (var j = (gap ?? -1) + 1; j < cols; j++) rows * cols + j,
+      for (var j = (gap ?? -1) + 1; j < cols; j++) ...end(j),
       if (gap != null) ...[
-        for (var j = 1; j <= gap; j++) rows * cols + j,
+        for (var j = 1; j <= gap; j++) ...end(j),
         for (var i = rows - 1; i >= 0; i--) i * cols + gap,
       ],
     ];
@@ -378,7 +414,7 @@ extension Ps2BlockHair on Ps2Model {
     int inFrom(int c) {
       final i = c ~/ cols, j = c % cols;
       if (i == rows) return c - cols;
-      return j == gap ? c - 1 : c + 1;
+      return j == gap || parted.contains(j) ? c - 1 : c + 1;
     }
 
     final onSkin = <bool>[], buried = <bool>[];
@@ -405,17 +441,28 @@ extension Ps2BlockHair on Ps2Model {
         final inAt = _add(p, _mul(_unit(_sub(axis, p)), b.edge * _size));
         final az = math.atan2(p.$1, p.$3 - f.headZ) * 180 / math.pi;
         rowsOf[1].add(inAt);
-        // (Up from its edge, never down: from a fringe over the brow a
-        // straight bar of it hung across the forehead.)
-        if (h > 0.57) {
-          rowsOf[2].add(_skinUnder(_add(p, (0, 0.03 * k, 0)), 0.014));
-        } else {
-          var up = (math.max(h, 0) + 0.3).clamp(0.3, 0.6);
-          // (Under a hat that comes down to the neck, no further than it.)
-          final line = hatLine(az);
-          if (line < 0.35) up = math.min(up, math.max(0.03, line - 0.05));
-          rowsOf[2].add(_headAt(az, up, -0.006));
-        }
+        var up = (math.max(h, 0) + 0.3).clamp(0.3, 0.6);
+        // (Under a hat that comes down to the neck, no further than it.)
+        final line = hatLine(az);
+        if (line < 0.35) up = math.min(up, math.max(0.03, line - 0.05));
+        rowsOf[2].add(
+          // (Up from its edge, never down: from a fringe over the brow a
+          // straight bar of it hung across the forehead.)
+          h > 0.57
+              ? _skinUnder(_add(p, (0, 0.03 * k, 0)), 0.014)
+              // (Well in to the head beside the face: the head as drawn is
+              // flatter than it is round, and the end of long hair showed on
+              // the cheek.)
+              : _headAt(
+                  az,
+                  up,
+                  -_lerp(
+                    0.006,
+                    0.05,
+                    rSmooth(110, 62, az.abs()) * rSmooth(-0.15, -0.35, h),
+                  ),
+                ),
+        );
       }
     }
     // Which way round it faces out: away from the hair it is the edge of.

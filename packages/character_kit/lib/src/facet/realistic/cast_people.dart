@@ -197,7 +197,7 @@ RealisticDesign _dex() => RealisticDesign.dressed(name: 'Dex').copyWith(
 
 /// Strong and easy-going: long waves, sides back, thin braid; ribbed high-
 /// neck tank; straight jeans; moccasins; dog tags and a long chain; bandana
-/// tied on the wrist.
+/// tied on the wrist; short full beard.
 RealisticDesign _rafe() => RealisticDesign.dressed(name: 'Rafe').copyWith(
   face: const RFaceLook(
     head: 33,
@@ -207,7 +207,6 @@ RealisticDesign _rafe() => RealisticDesign.dressed(name: 'Rafe').copyWith(
     lips: 22,
     brows: 33,
     age: 0.3,
-    beard: RBeard.circle,
     moustache: true,
   ),
   stubble: 1,
@@ -215,6 +214,7 @@ RealisticDesign _rafe() => RealisticDesign.dressed(name: 'Rafe').copyWith(
   tweaks: const BodyTweaks(armWidth: 0.3, muscle: 0.5),
   clothes: const {
     'hair': 'low_hair_man_waves_braid',
+    'beard': 'low_beard_short',
     'top': 'low_tank_ribbed',
     'bottom': 'low_jeans_straight',
     'shoes': 'low_shoe_moccasin',
@@ -549,7 +549,7 @@ RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
 );
 
 /// Easy-going, short beard: pixie; striped tee, short sleeves; pleated
-/// tapered trousers; work boots.
+/// tapered trousers; work boots; short full beard.
 RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
   face: const RFaceLook(
     head: 23,
@@ -559,13 +559,13 @@ RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
     lips: 24,
     brows: 24,
     age: 0.3,
-    beard: RBeard.goatee,
     moustache: true,
   ),
   proportions: const Proportions(height: 1.03),
   stubble: 0.9,
   clothes: const {
     'hair': 'low_hair_plain_pixie',
+    'beard': 'low_beard_short',
     'top': 'low_tee_striped_short',
     'bottom': 'low_trousers_pleated',
     'shoes': 'low_boot_work',
@@ -587,7 +587,7 @@ RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
 
 /// A full short beard, a tied headcloth, a two-colour hoodie, relaxed jeans
 /// and runners.: close crop, on the head; turban; raglan hoodie; faded
-/// relaxed jeans; mesh runners.
+/// relaxed jeans; mesh runners; short full beard.
 RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
   face: const RFaceLook(
     head: 25,
@@ -597,13 +597,13 @@ RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
     lips: 30,
     brows: 36,
     age: 0.1,
-    beard: RBeard.circle,
     moustache: true,
   ),
   proportions: const Proportions(height: 1.02),
   stubble: 1,
   clothes: const {
     'hair': 'low_hair_solid_buzz',
+    'beard': 'low_beard_short',
     'head': 'low_hat_turban',
     'top': 'low_hoodie_raglan',
     'bottom': 'low_jeans_relaxed',
@@ -664,7 +664,7 @@ RealisticDesign _anand() => RealisticDesign.dressed(name: 'Anand').copyWith(
 );
 
 /// Big, bearded and friendly: short crop; long-sleeved striped polo; straight
-/// jeans; work boots.
+/// jeans; work boots; short full beard.
 RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
   face: const RFaceLook(
     head: 31,
@@ -674,7 +674,6 @@ RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
     lips: 26,
     brows: 38,
     age: 0.3,
-    beard: RBeard.circle,
     moustache: true,
   ),
   proportions: const Proportions(height: 1.05, build: 1.1),
@@ -682,6 +681,7 @@ RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
   stubble: 1,
   clothes: const {
     'hair': 'low_hair_soft_crop',
+    'beard': 'low_beard_short',
     'top': 'low_polo_long',
     'bottom': 'low_jeans_straight',
     'shoes': 'low_boot_work',
@@ -737,7 +737,8 @@ RealisticDesign _toby() => RealisticDesign.dressed(name: 'Toby').copyWith(
   },
 );
 
-/// Broad and warm: short afro; rugby shirt; straight jeans; chunky trainers.
+/// Broad and warm: short afro; rugby shirt; straight jeans; chunky trainers;
+/// short full beard.
 RealisticDesign _marcus() => RealisticDesign.dressed(name: 'Marcus').copyWith(
   face: const RFaceLook(
     head: 22,
@@ -747,12 +748,12 @@ RealisticDesign _marcus() => RealisticDesign.dressed(name: 'Marcus').copyWith(
     lips: 31,
     brows: 33,
     age: 0.15,
-    beard: RBeard.circle,
   ),
   proportions: const Proportions(height: 1.04, build: 1.07),
   stubble: 1,
   clothes: const {
     'hair': 'low_hair_afro_short',
+    'beard': 'low_beard_short',
     'top': 'low_rugby',
     'bottom': 'low_jeans_straight',
     'shoes': 'low_shoe_chunky',
@@ -888,7 +889,8 @@ RealisticDesign _levi() => RealisticDesign.dressed(name: 'Levi').copyWith(
 );
 
 /// Old and weathered: long waves, sides back, thin braid; long sleeveless
-/// cardigan; loose khakis; harness boots; long string of beads.
+/// cardigan; loose khakis; harness boots; long string of beads; very long
+/// wavy beard.
 RealisticDesign _alden() => RealisticDesign.dressed(name: 'Alden').copyWith(
   face: const RFaceLook(
     head: 34,
@@ -898,7 +900,6 @@ RealisticDesign _alden() => RealisticDesign.dressed(name: 'Alden').copyWith(
     lips: 32,
     brows: 32,
     age: 1,
-    beard: RBeard.circle,
     moustache: true,
   ),
   proportions: const Proportions(height: 1.03, build: 0.96),
@@ -906,6 +907,7 @@ RealisticDesign _alden() => RealisticDesign.dressed(name: 'Alden').copyWith(
   stubble: 1,
   clothes: const {
     'hair': 'low_hair_man_waves_braid',
+    'beard': 'low_beard_wavy',
     'top': 'low_cardigan_sleeveless',
     'bottom': 'low_khakis_loose',
     'shoes': 'low_boot_harness',

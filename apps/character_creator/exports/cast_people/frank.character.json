@@ -17,6 +17,7 @@
   },
   "stubble": 1.0,
   "hair": "low_hair_soft_crop",
+  "beard": "low_beard_short",
   "top": "low_polo_long",
   "bottom": "low_jeans_straight",
   "shoes": "low_boot_work",
@@ -45,7 +46,6 @@
     "eyes": 24,
     "lips": 26,
     "brows": 38,
-    "beard": "circle",
     "moustache": true
   }
 }
