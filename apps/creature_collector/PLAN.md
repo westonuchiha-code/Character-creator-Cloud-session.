@@ -213,6 +213,8 @@ Later, not now: other Wardens, the gym.
 - `ko` of the Fire Cat and the Burning Panther ends lying in the air (its
   middle 18 and 85 cm up): to be mended where they are made.
 - The rival's fight is fought in the lab, in the clear floor by the door.
+- Camera, small: walking close by a house a low roof edge passes over your head for
+  a moment; it is very close for an instant as you come in at the shop's door.
 - Something to catch with: it flies, opens, takes the monster in, shakes, holds
   or breaks open. Nothing in the creators opens round a monster.
 
