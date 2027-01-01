@@ -7,7 +7,10 @@ part of 'ps2_shape.dart';
 /// shows, lying round the neck. In an open jacket or a V neck it goes in
 /// where that closes.
 class LowTieCut extends LowGearCut {
-  const LowTieCut({this.wide = 0.05});
+  const LowTieCut({this.wide = 0.05, this.bow = false});
+
+  /// Tied in a bow in place of hanging down.
+  final bool bow;
 
   /// How wide it is at its widest (metres on her figure).
   final double wide;
@@ -66,6 +69,7 @@ extension Ps2Tailored on Ps2Model {
         ),
       ]);
     }
+    if (cut.bow) return _bowTie(on);
     final y0 = f.neckY - 0.046 * s, y1 = y0 - 0.018 * s;
     // (Down to the waist, or to where what it is worn in closes over it.)
     var y2 = _waistTop - 0.012 * s;
@@ -144,6 +148,66 @@ extension Ps2Tailored on Ps2Model {
       ],
       colP: const [-1, -0.55, 0.55, 1],
       rowP: const [0, 0.14, 0.82, 1],
+      into: gearSheets,
+    ).built = true;
+  }
+
+  void _bowTie(List<(int, int, int)> on) {
+    final s = _size, y0 = f.neckY - 0.052 * s;
+    final mid = _meet(on, (0, y0, 0.8), (0, 0, -1));
+    if (mid == null) return;
+    // (As far out as what it lies on is behind any of it.)
+    var z = mid.$1.$3;
+    for (final x in const [-0.03, 0.03]) {
+      for (final y in const [-0.018, 0.0, 0.018]) {
+        final hit = _meet(on, (x * s, y0 + y * s, 0.8), (0, 0, -1));
+        if (hit != null) z = math.max(z, hit.$1.$3);
+      }
+    }
+    z += 0.004 * s;
+    const us = [-1.0, -0.62, -0.1, 0.1, 0.62, 1.0];
+    V3 at(double u, double v) {
+      final a = u.abs();
+      final high = a < 0.2 ? 0.007 : (a < 0.8 ? 0.0195 : 0.023);
+      final out =
+          (a < 0.2 ? 0.003 : (a < 0.8 ? 0.011 : 0.002)) + (v == 0 ? 0.004 : 0);
+      return (u * 0.056 * s, y0 + v * high * s, z + out * s);
+    }
+
+    _sheet(
+      'tieBow',
+      TieAtlas.bow,
+      [
+        for (final v in const [1.0, 0.0, -1.0])
+          [for (final u in us) _like(mid.$3, at(u, v))],
+      ],
+      colP: us,
+      rowP: const [-1, 0, 1],
+      into: gearSheets,
+    ).built = true;
+    _sheet(
+      'tieKnot',
+      TieAtlas.knot,
+      [
+        for (final (v, o) in const [
+          (1.0, 0.3),
+          (0.6, 1.0),
+          (-0.6, 1.0),
+          (-1.0, 0.3),
+        ])
+          [
+            for (final (u, d) in const [
+              (-1.0, 0.0), (-0.55, 1.0), (0.55, 1.0), (1.0, 0.0), //
+            ])
+              _like(mid.$3, (
+                u * 0.0105 * s,
+                y0 + v * 0.0115 * s,
+                z + (0.004 + 0.009 * o * d) * s,
+              )),
+          ],
+      ],
+      colP: const [-1, -0.55, 0.55, 1],
+      rowP: const [0, 0.2, 0.8, 1],
       into: gearSheets,
     ).built = true;
   }
@@ -283,4 +347,5 @@ abstract final class TieAtlas {
   // (The loop round the neck is `WAtlas.chain(0)`.)
   static const blade = PRect(0, 32, 96, 480);
   static const knot = PRect(128, 32, 96, 96);
+  static const bow = PRect(240, 32, 256, 112);
 }

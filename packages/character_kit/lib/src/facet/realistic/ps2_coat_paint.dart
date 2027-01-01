@@ -17,7 +17,11 @@ class LowInner {
     this.tank = false,
     this.sleeves = 0,
     this.collar = false,
+    this.bare = false,
   });
+
+  /// Nothing under it on a man, his chest bare; on a woman this top.
+  final bool bare;
 
   /// A shirt's, buttoned up: its collar's points, its buttons.
   final bool collar;
@@ -82,6 +86,7 @@ extension _CoatPaint on _Ps2Painter {
     final ch = f.chestY;
     // (The jacket's shade on it.)
     final shade = 0.05 + 0.3 * rSmooth(0.026 * s, 0, into);
+    if (inner.bare && !f.female) return _mul(_behindFringe(p), 1 - shade);
     final x = ax / s;
     final line = _upTo(inner.neck + inner.round * x * x * 9);
     if (p.y > line) {
@@ -340,7 +345,11 @@ extension _CoatPaint on _Ps2Painter {
     // his right and straight down.
     const low = -0.055, edge = 0.058;
     final to = -p.x / s;
-    if (v < low) {
+    final bare = w.over?.bare ?? false;
+    if (bare) {
+      // (Hanging open: its edges turned in, two buttons on the one.)
+      l += 0.1 * rBell(d - 0.003, 0.003) - 0.1 * rSmooth(0.02, 0.006, d);
+    } else if (v < low) {
       final at = edge * rSmooth(low, low - 0.05, v);
       final e = to - at;
       l += line(e, 0.3);
@@ -348,12 +357,16 @@ extension _CoatPaint on _Ps2Painter {
       l += 0.05 * rBell(e + 0.006, 0.004);
     }
     // Two rows of buttons, the top pair wider apart and only for show.
-    for (final (bx, by) in const [
-      (0.072, low - 0.012),
-      (0.05, low - 0.077),
-      (0.05, low - 0.142),
+    for (final (bx, by) in [
+      if (!bare) ...const [
+        (0.072, low - 0.012),
+        (0.05, low - 0.077),
+        (0.05, low - 0.142),
+      ] else if (p.x > 0) ...const [(0.014, low - 0.04), (0.014, low - 0.115)],
     ]) {
-      final r = math.sqrt(math.pow(x - bx, 2) + math.pow(v - by, 2));
+      final r = math.sqrt(
+        math.pow((bare ? d : x) - bx, 2) + math.pow(v - by, 2),
+      );
       if (r < 0.0085) {
         return (_topColour(ColorChannel.trim), 1.12 - 32 * r);
       }
@@ -361,29 +374,34 @@ extension _CoatPaint on _Ps2Painter {
     }
     // The lapels: from where it closes up to a peak on the chest, the
     // collar's end over it.
-    final lapel = _poly(
-      const [
-        0,
-        low,
-        0.066,
-        0.02,
-        0.122,
-        0.093,
-        0.088,
-        0.088,
-        0.082,
-        0.19,
-        0,
-        0.19, //
-      ],
-      x,
-      v,
-    );
-    final collar = _poly(
-      const [0.083, 0.097, 0.106, 0.115, 0.1, 0.19, 0, 0.19, 0, 0.14],
-      x,
-      v,
-    );
+    final lapel = bare
+        ? _poly(
+            const [
+              0, low - 0.015, 0.034, 0.03, 0.054, 0.083, 0.03, 0.091, //
+              0.03, 0.19, 0, 0.19,
+            ],
+            d,
+            v,
+          )
+        : _poly(
+            const [
+              0, low, 0.066, 0.02, 0.122, 0.093, 0.088, 0.088, //
+              0.082, 0.19, 0, 0.19,
+            ],
+            x,
+            v,
+          );
+    final collar = bare
+        ? _poly(
+            const [0.028, 0.099, 0.05, 0.108, 0.046, 0.19, 0, 0.19, 0, 0.14],
+            d,
+            v,
+          )
+        : _poly(
+            const [0.083, 0.097, 0.106, 0.115, 0.1, 0.19, 0, 0.19, 0, 0.14],
+            x,
+            v,
+          );
     if (lapel < 0 || collar < 0) {
       final near = math.min(lapel, collar);
       l += 0.15 + 0.2 * rBell(near + 0.0035, 0.0022);

@@ -23,6 +23,10 @@ enum LowTopTrim {
   /// pockets, its edges bound.
   blazer,
 
+  /// Worked in thread in the second colour: a band down from the neck with
+  /// small buttons, its collar's edge, its hem and the slits at its sides.
+  threadwork,
+
   /// Lapels along its opening ([LowTopLook.vee]).
   lapels,
 
@@ -369,6 +373,9 @@ extension _PhotoPaint on _Ps2Painter {
       case LowTopWeave.gingham:
         final a = (u / at) % 2.0 < 1, b = (v / at) % 2.0 < 1;
         return a && b ? inks[1] : (a || b ? _mix(main, inks[1], 0.5) : main);
+      case LowTopWeave.pins:
+        final t = ((u / at) % 1.0 - 0.5).abs() * at;
+        return _mix(main, inks[1], 0.9 * rSmooth(0.0034, 0.0014, t));
       case LowTopWeave.pinstripes:
         final t = ((u / at) % 1.0 - 0.5).abs();
         return _mix(main, inks[1], rSmooth(0.24, 0.18, t));
@@ -639,6 +646,35 @@ extension _PhotoPaint on _Ps2Painter {
         final ax = c.x.abs(), ay = c.y.abs();
         final d = math.max(ax, ax * 0.5 + ay * 0.866);
         return _mix(inks[1], main, rSmooth(0.56, 0.74, d));
+      case LowTopWeave.crochet:
+        final i = (u / at).floor(), j = (v / at).floor();
+        final x = (u / at - i - 0.5) * 2, y = (v / at - j - 0.5) * 2;
+        final r = math.sqrt(x * x + y * y);
+        final edge = math.max(x.abs(), y.abs());
+        // (Round in its middle, square further out.)
+        final out = r + (edge - r) * rSmooth(0.35, 0.8, r);
+        final ring = out < 0.24
+            ? 0
+            : out < 0.52
+            ? 1
+            : out < 0.84
+            ? 2
+            : 3;
+        final on = [inks[1], inks[2], (i + j).isEven ? inks[1] : inks[2], main];
+        final turn = math.atan2(y, x) / (2 * math.pi);
+        final beads = const [1, 8, 12, 24][ring];
+        final gap = (turn * beads + 0.5) % 1.0 - 0.5;
+        final mid = const [0.0, 0.38, 0.68, 0.94][ring];
+        final hole = ring == 0 || ring == 3
+            ? 0.0
+            : rSmooth(0.2, 0.06, gap.abs()) *
+                  rSmooth(0.15, 0.08, (out - mid).abs());
+        final seam =
+            0.24 * rBell(out - 0.24, 0.03) +
+            0.24 * rBell(out - 0.52, 0.03) +
+            0.3 * rBell(out - 0.84, 0.03) +
+            0.2 * rSmooth(0.96, 1, edge);
+        return _mix(_mul(on[ring], 1 - seam), _mul(inks[3], 0.85), hole);
       case LowTopWeave.washed:
         final n = _fbm(u / at + 5, v / at) + 0.4 * (_fbm(u * 90, v * 90) - 0.5);
         return _mix(main, inks[1], rSmooth(0.42, 0.68, n));
@@ -658,6 +694,7 @@ extension _PhotoPaint on _Ps2Painter {
   // Whether its collar is shut (a tie or a bow in it, a shirt under it).
   bool _shut(LowTopLook w) =>
       w.vee != null ||
+      m.wear.at(PartSlot.neck)?.cut is LowTieCut ||
       w.trims.any(
         const {
           LowTopTrim.tie,
@@ -745,6 +782,7 @@ extension _PhotoPaint on _Ps2Painter {
     double line(double d, [double deep = 0.18]) => _photoLine(d, deep);
     if (_punkSewn(w, p, c, l, u, up) case final on?) (c, l) = on;
     if (_harnessSewn(w, p, c, l, u, up) case final on?) (c, l) = on;
+    if (has(LowTopTrim.threadwork)) (c, l) = _threadwork(p, c, l, v, hem);
     // The collar's points (as `_topAt` turns them down).
     final wing = cut.neck == LowNeck.collar && front
         ? _poly(

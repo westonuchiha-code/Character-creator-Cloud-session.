@@ -47,6 +47,26 @@ extension _TailoredPaint on _Ps2Painter {
         true,
       );
     }
+    if (name == 'tieBow') {
+      // Two loops, gathered in at the knot.
+      final a = p.col.abs(), fan = p.rowP * (0.3 + 0.7 * a);
+      var l = 1.0 - 0.42 * rSmooth(0.45, 0.12, a) + 0.1 * rBell(a - 0.7, 0.16);
+      l -= 0.16 * rBell((fan.abs() - 0.2).abs(), 0.05) * rSmooth(0.8, 0.3, a);
+      l -= 0.2 * rSmooth(0.86, 1, math.max(a, p.rowP.abs()));
+      final u = p.x / s, y = p.y / s;
+      final c = switch (stuff) {
+        LowTieStuff.plain => main,
+        LowTieStuff.stripes =>
+          ((u + 0.5 * y) / 0.014) % 1.0 < 0.4 ? second : main,
+        LowTieStuff.dots => () {
+          final j = (y / 0.0115).floor();
+          final a = (u / 0.0115 + 0.5 * (j % 2)) % 1.0 - 0.5;
+          final b = y / 0.0115 - j - 0.5;
+          return a * a + b * b < 0.07 ? second : main;
+        }(),
+      };
+      return (_mul(c, l), true);
+    }
     final knot = name == 'tieKnot', x = p.col, v = p.rowP;
     final wide = knot
         ? 0.0175
@@ -159,18 +179,26 @@ extension _TailoredPaint on _Ps2Painter {
     double line(double d, [double deep = 0.18]) =>
         _Ps2Painter.crease(d.abs() * s, 0.0026, deep);
     final piping = _topColour(ColorChannel.accent);
+    // How much of the piping is here, [d] from its middle: two texels wide
+    // and soft at its sides, so a slanting edge has no steps.
+    final base = l;
+    var piped = 0.0;
+    void pipe(double d) =>
+        piped = math.max(piped, rSmooth(0.0066, 0.0018, d.abs()));
     final hem = (_topHemY - _upTo(0)) / s;
     const low = -0.055;
     final d = x - _coatGap(p) / s;
     if (v < low) {
       // (Her left over her right, rounded away at the hem.)
-      final to = -sx;
-      final away = 0.055 * math.pow(rSmooth(hem + 0.085, hem, v), 2);
-      final e = to - 0.014 * rSmooth(low, low - 0.02, v) + away;
-      if (e.abs() < 0.0032) return (piping, l + 0.05);
+      double edge(double v) =>
+          0.014 * rSmooth(low, low - 0.02, v) -
+          0.055 * math.pow(rSmooth(hem + 0.085, hem, v), 2);
+      final lean = (edge(v + 0.002) - edge(v - 0.002)) / 0.004;
+      final e = (-sx - edge(v)) / math.sqrt(1 + lean * lean);
+      pipe(e);
       l -= 0.26 * rSmooth(0.014, 0, e) * (e > 0 ? 1 : 0);
       for (final by in const [low - 0.018, low - 0.095]) {
-        final r = math.sqrt(sx * sx + math.pow(v - by, 2));
+        final r = math.sqrt(math.pow(sx - 0.009, 2) + math.pow(v - by, 2));
         if (r < 0.0092) {
           return (_topColour(ColorChannel.trim), 1.14 - 34 * r);
         }
@@ -202,11 +230,13 @@ extension _TailoredPaint on _Ps2Painter {
     );
     if (lapel < 0 || collar < 0) {
       final near = math.min(lapel, collar);
-      if (near > -0.0042) return (piping, l + 0.1);
+      pipe(near + 0.004);
       l += 0.13 + 0.08 * rBell(d - 0.012, 0.01) - 0.1 * rSmooth(0.006, 0, d);
       l += line(v - 0.109 - 0.12 * (x - 0.05), 0.3) * (x > 0.045 ? 1 : 0);
     } else {
-      l -= 0.3 * rSmooth(0.016, 0, math.min(lapel, collar));
+      final near = math.min(lapel, collar);
+      pipe(near + 0.004);
+      l -= 0.3 * rSmooth(0.016, 0, near);
     }
     // Pockets sewn on: one at the chest on her left, two at the hips.
     final h = (f.hipsY - _upTo(0)) / s - 0.012;
@@ -219,6 +249,48 @@ extension _TailoredPaint on _Ps2Painter {
       }
       l += line(box, 0.2);
       if (box > 0) l -= 0.14 * rSmooth(0.008, 0, box);
+    }
+    if (piped > 0) {
+      double mix(double a, double b) => a + (b - a) * piped;
+      c = (mix(c.$1, piping.$1), mix(c.$2, piping.$2), mix(c.$3, piping.$3));
+      l = mix(l, base + 0.1);
+    }
+    return (c, l);
+  }
+
+  // A kurta's: a worked band down the front, its hem and its side slits.
+  (_Rgb, double) _threadwork(_At p, _Rgb c, double l, double v, double hem) {
+    final sx = p.x / s, x = sx.abs(), thread = _topColour(ColorChannel.accent);
+    // Small diamonds in a row along [a], [b] from the middle of it.
+    bool worked(double a, double b, double half) {
+      final t = ((a / 0.017) % 1.0 - 0.5).abs() * 2;
+      final d = b.abs() / half;
+      return d > 0.78 && d < 1 || (t + d * 1.3 - 0.75).abs() < 0.2 && d < 0.78;
+    }
+
+    const low = -0.035, half = 0.02;
+    if (p.nz > 0 && v > low && x < half) {
+      l += 0.03;
+      final b = ((v - low) / 0.04) % 1.0 - 0.5;
+      final r = math.sqrt(sx * sx + b * b * 0.0016);
+      if (r < 0.0052) return (_topColour(ColorChannel.under), 1.1 - 30 * r);
+      if (r < 0.008) return (c, l - 0.16);
+      if (worked(v, sx, half) || v < low + 0.006) return (thread, l + 0.04);
+    } else if (p.nz > 0 && v > low - 0.01 && x < half + 0.01) {
+      l -= 0.12 * rSmooth(half + 0.01, half, x) * rSmooth(low - 0.01, low, v);
+    }
+    final over = v - hem;
+    if (over > 0.008 &&
+        over < 0.03 &&
+        worked(sx + p.z / s, over - 0.019, 0.011)) {
+      return (thread, l + 0.02);
+    }
+    // (Slit up each side.)
+    if (over < 0.075 && p.nz.abs() < 0.9) {
+      final z = (p.z / s).abs();
+      if (z < 0.0028) return (c, l - 0.5);
+      if (z < 0.009) l += 0.06;
+      if ((z - 0.011).abs() < 0.0018) return (thread, l);
     }
     return (c, l);
   }

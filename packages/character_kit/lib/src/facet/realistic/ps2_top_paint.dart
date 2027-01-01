@@ -120,6 +120,10 @@ enum LowTopWeave {
   honeycomb,
   washed,
   eyes,
+
+  /// Crocheted squares: rounds of three colours, holes between the
+  /// stitches, a plain top (the fourth colour) seen through them.
+  crochet,
 }
 
 /// The one big picture on its chest (all our own).
