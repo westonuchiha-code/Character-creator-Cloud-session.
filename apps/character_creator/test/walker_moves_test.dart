@@ -157,66 +157,82 @@ void main() {
     ),
     ('a woman', {'body': 'female', 'outfit': 'cropTank'}),
   ]) {
-    test('$name: one hand in the pocket, its fingers out of sight', () async {
-      const id = 'walkPocket';
-      final glb = realisticGlbJob((
-        {'kind': 'character', 'model': 'realistic', 'name': name, ...who},
-        const [id],
-        false,
-        64,
-      ));
-      final m = await loadGltfModel(glb);
-      final clip = m.animations[id]!;
-      for (var i = 0; i < 10; i++) {
-        clip.apply(clip.duration * i / 10);
-        updateSkins(m.node);
-        final hand = <Vector3>[];
-        final faces = <(Vector3, Vector3, Vector3)>[];
-        m.node.visit(Matrix4.identity(), (n, world) {
-          final mesh = n.mesh;
-          if (mesh == null) return;
-          final p = mesh.positions;
-          Vector3 at(int v) =>
-              world.transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]));
-          if (n.name == 'mesh_hand_R_open') {
-            hand.addAll([for (var v = 0; v < mesh.vertexCount; v++) at(v)]);
-          } else if (!n.name.startsWith('mesh_hand_')) {
-            final ix = mesh.indices;
-            for (var t = 0; t < ix.length; t += 3) {
-              faces.add((at(ix[t]), at(ix[t + 1]), at(ix[t + 2])));
+    for (final (id, sides) in const [
+      ('walkPocket', ['R']),
+      ('walkPockets', ['L', 'R']),
+    ]) {
+      test('$name, $id: in the pocket, the fingers out of sight', () async {
+        final glb = realisticGlbJob((
+          {'kind': 'character', 'model': 'realistic', 'name': name, ...who},
+          [id],
+          false,
+          64,
+        ));
+        final m = await loadGltfModel(glb);
+        final clip = m.animations[id]!;
+        for (var i = 0; i < 10; i++) {
+          clip.apply(clip.duration * i / 10);
+          updateSkins(m.node);
+          for (final side in sides) {
+            final hand = <Vector3>[];
+            final own = side == 'L' ? 1.0 : -1.0;
+            final faces = <(Vector3, Vector3, Vector3)>[];
+            m.node.visit(Matrix4.identity(), (n, world) {
+              final mesh = n.mesh;
+              if (mesh == null) return;
+              final p = mesh.positions;
+              Vector3 at(int v) => world.transformed3(
+                Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]),
+              );
+              if (n.name == 'mesh_hand_${side}_open') {
+                hand.addAll([for (var v = 0; v < mesh.vertexCount; v++) at(v)]);
+              } else if (!n.name.startsWith('mesh_hand_')) {
+                final ix = mesh.indices;
+                for (var t = 0; t < ix.length; t += 3) {
+                  faces.add((at(ix[t]), at(ix[t + 1]), at(ix[t + 2])));
+                }
+              }
+            });
+            expect(hand, isNotEmpty);
+            // How far out the clothes come in front of [p] (way 2) or beside it
+            // on the hand's own side (way 0).
+            double cloth(Vector3 p, int way) {
+              final a = way == 2 ? 0 : 2, s = way == 2 ? 1.0 : own;
+              var out = double.negativeInfinity;
+              for (final (f, g, h) in faces) {
+                final gx = g[a] - f[a], gy = g.y - f.y;
+                final hx = h[a] - f[a], hy = h.y - f.y;
+                final d = gx * hy - gy * hx;
+                if (d.abs() < 1e-12) continue;
+                final x = p[a] - f[a], y = p.y - f.y;
+                final u = (x * hy - y * hx) / d, w = (gx * y - gy * x) / d;
+                if (u < 0 || w < 0 || u + w > 1) continue;
+                out = math.max(
+                  out,
+                  s * (f[way] + u * (g[way] - f[way]) + w * (h[way] - f[way])),
+                );
+              }
+              return out;
+            }
+
+            final ys = [for (final p in hand) p.y]..sort();
+            final into = ys.first + (ys.last - ys.first) * 0.4;
+            for (final p in hand.where((p) => p.y < into)) {
+              expect(
+                cloth(p, 2) - p.z,
+                greaterThan(0),
+                reason: '$side front, at $i',
+              );
+              expect(
+                cloth(p, 0) - own * p.x,
+                greaterThan(-0.002),
+                reason: '$side side, $i',
+              );
             }
           }
-        });
-        expect(hand, isNotEmpty);
-        // How far out the clothes come in front of [p] (way 2) or beside it
-        // on the right (way 0).
-        double cloth(Vector3 p, int way) {
-          final a = way == 2 ? 0 : 2, s = way == 2 ? 1.0 : -1.0;
-          var out = double.negativeInfinity;
-          for (final (f, g, h) in faces) {
-            final gx = g[a] - f[a], gy = g.y - f.y;
-            final hx = h[a] - f[a], hy = h.y - f.y;
-            final d = gx * hy - gy * hx;
-            if (d.abs() < 1e-12) continue;
-            final x = p[a] - f[a], y = p.y - f.y;
-            final u = (x * hy - y * hx) / d, w = (gx * y - gy * x) / d;
-            if (u < 0 || w < 0 || u + w > 1) continue;
-            out = math.max(
-              out,
-              s * (f[way] + u * (g[way] - f[way]) + w * (h[way] - f[way])),
-            );
-          }
-          return out;
         }
-
-        final ys = [for (final p in hand) p.y]..sort();
-        final into = ys.first + (ys.last - ys.first) * 0.4;
-        for (final p in hand.where((p) => p.y < into)) {
-          expect(cloth(p, 2) - p.z, greaterThan(0), reason: 'front, at $i');
-          expect(cloth(p, 0) + p.x, greaterThan(-0.002), reason: 'side, $i');
-        }
-      }
-    }, timeout: const Timeout(Duration(minutes: 5)));
+      }, timeout: const Timeout(Duration(minutes: 5)));
+    }
   }
 
   for (final d in [junoDesign, keiDesign]) {

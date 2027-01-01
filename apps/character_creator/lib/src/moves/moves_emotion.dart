@@ -206,8 +206,8 @@ final emotionTouch = <String, List<EmotionTouch>>{
   ],
   // (moves_walks.dart)
   'walkPockets': const [
-    EmotionTouch('L', Spot.pocket, lift: -0.045, across: -0.18),
-    EmotionTouch('R', Spot.pocket, lift: -0.045, across: -0.18),
+    EmotionTouch('L', Spot.pocket, lift: -0.045, across: -0.18, tuck: true),
+    EmotionTouch('R', Spot.pocket, lift: -0.045, across: -0.18, tuck: true),
   ],
   'walkCatwalk': const [
     EmotionTouch('L', Spot.hip),

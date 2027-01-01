@@ -1200,7 +1200,7 @@ for different people, each with its own `rootSpeed`:
 | `walkStooped` | bent and tired, trudging |
 | `walkElegant` | tall and unhurried, the hips swaying, the chin up |
 | `walkCatwalk` | a strut along one line, both hands on this character's own hips |
-| `walkPockets` | both hands at the pockets, the head down |
+| `walkPockets` | both hands in the pockets, the head down (on the hips where there is no pocket free, as `walkPocket`) |
 | `walkTalk` | talking with the hands |
 | `walkHelmet` | sure of himself, a helmet (or a bucket) hanging from the right hand, clear of the leg: `held` (`item` `helmet`, `hand` `right`, `attach` `grip_R`); the game hangs its own there, or plays it with none |
 | `walkArmsOut` | playing at aeroplanes: the arms out wide, tipping from side to side |
@@ -10904,7 +10904,8 @@ them:
 - What is measured: the character's own skinned triangles (body,
   clothes, hair, hat, a bag on the trunk) at eight moments of the clip.
   Codes: `armInTrunk` (a fore arm or hand in the hips, spine or chest),
-  (a hand in the trousers' pocket on purpose, `walkPocket`, is not one),
+  (a hand in the trousers' pocket on purpose, `walkPocket` and
+  `walkPockets`, is not one),
   `armInHead`, `armInLeg` (in a thigh or shin), `legInLeg` (a shin or
   foot in the other leg), `handInHand` (a hand or fore arm in the other),
   `underFloor` (anything of the body under the floor), `hairInBody` (the
