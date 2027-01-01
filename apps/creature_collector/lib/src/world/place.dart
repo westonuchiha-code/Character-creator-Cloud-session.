@@ -64,6 +64,8 @@ class Place {
   Place._(
     this.id,
     this.solids,
+    this.leaves,
+    this.trees,
     this.things,
     this.spots,
     this.waters,
@@ -81,7 +83,25 @@ class Place {
 
   factory Place.read(String id, Uint8List bytes) {
     final glb = GlbFile.parse(bytes);
-    final solids = Solids()..most = _walked[id];
+    final solids = Solids()..most = _walked[id], leaves = Solids();
+    final trees = <String>[];
+    // (A camera is never higher over a tree's foot than this.)
+    const high = 5.5;
+    void branches(int node, double foot) {
+      if (glb.hidden(node)) return;
+      if (glb.nameOf(node).endsWith('needle')) {
+        final (w, d) = _walked[id] ?? (double.infinity, double.infinity);
+        glb.forEachTriangle(node, (_, ax, ay, az, bx, by, bz, cx, cy, cz) {
+          if (math.min(ay, math.min(by, cy)) > foot + high) return;
+          if (ax.abs() > w + 5 || az.abs() > d + 5) return;
+          leaves.add(ax, ay, az, bx, by, bz, cx, cy, cz);
+        });
+      }
+      for (final c in glb.childrenOf(node)) {
+        branches(c, foot);
+      }
+    }
+
     final things = <Thing>[];
     final spots = <Spot>[];
     final waters = <Water>[];
@@ -198,6 +218,12 @@ class Place {
           tall.add((x, z, ((e['footprint']! as List)[0]! as num) / 4));
         }
         final own = e['solids'];
+        if (own is List) {
+          leaves.part = trees.length;
+          final had = leaves.count;
+          branches(node, glb.worldMatrices[node][13]);
+          if (leaves.count > had) trees.add(name);
+        }
         if (own is List || e['walkThrough'] == true) {
           final m = glb.worldMatrices[node];
           final box = [
@@ -288,7 +314,18 @@ class Place {
     }
     _woods(glb.extras, solids);
     final banks = Bank.of(glb.extras, solids);
-    return Place._(id, solids, things, spots, waters, tall, glb.extras, banks);
+    return Place._(
+      id,
+      solids,
+      leaves,
+      trees,
+      things,
+      spots,
+      waters,
+      tall,
+      glb.extras,
+      banks,
+    );
   }
 
   /// A wall of trees holds one back all along its foot, not only where its
@@ -321,6 +358,13 @@ class Place {
 
   final String id;
   final Solids solids;
+
+  /// The trees' branches: one walks through them, but a camera among them sees
+  /// nothing else.
+  final Solids leaves;
+
+  /// The names of the trees, by [leaves]' parts.
+  final List<String> trees;
   final List<Thing> things;
   final List<Spot> spots;
 

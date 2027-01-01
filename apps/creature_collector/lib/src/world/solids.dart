@@ -289,15 +289,17 @@ class Solids {
     return out;
   }
 
-  /// How much of the way from a to b is clear (1: all of it).
+  /// How much of the way from a to b is clear (1: all of it). Into [parts] go
+  /// those that stand in it.
   double clear(
     double ax,
     double ay,
     double az,
     double bx,
     double by,
-    double bz,
-  ) {
+    double bz, [
+    Set<int>? parts,
+  ]) {
     final dx = bx - ax, dy = by - ay, dz = bz - az;
     var best = 1.0;
     for (final m in moving) {
@@ -317,7 +319,7 @@ class Solids {
               _n[m + 1] * (_t[o + 1] - ay) +
               _n[m + 2] * (_t[o + 2] - az)) /
           d;
-      if (s < 0 || s >= best) continue;
+      if (s < 0 || s >= (parts == null ? best : 1)) continue;
       final x = ax + dx * s, y = ay + dy * s, z = az + dz * s;
       var inside = true;
       for (var e = 0; e < 3 && inside; e++) {
@@ -331,7 +333,9 @@ class Solids {
             (ex * wy - ey * wx) * _n[m + 2];
         if (side < -1e-9) inside = false;
       }
-      if (inside) best = s;
+      if (!inside) continue;
+      best = math.min(best, s);
+      parts?.add(_parts[t]);
     }
     return best;
   }

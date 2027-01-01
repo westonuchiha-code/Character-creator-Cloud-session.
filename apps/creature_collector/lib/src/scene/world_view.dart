@@ -277,10 +277,84 @@ class WorldView {
     _ring();
     _startle();
     _follow(dt);
+    _branches(dt);
     _lights();
     _clockHands();
     _seen(camera);
     _effects.advance(dt, camera);
+  }
+
+  /// The trees that are without their branches now, and for how long nothing
+  /// of those has been in the way.
+  final _bare = <int, double>{};
+  Iterable<int> get bare => _bare.keys;
+  final _needles = <(String, int), List<Node>>{};
+
+  /// Where you stand under a tree yourself there is no place for the camera
+  /// without branches right before it, or before you: that tree is without
+  /// them for as long.
+  void _branches(double dt) {
+    final p = _shown!;
+    if (p.trees.isEmpty) return;
+    final from = camera.position, far = walking.distance - 0.3;
+    final up = math.tan(camera.fov * math.pi / 360);
+    final right = Vector3(math.cos(camera.yaw), 0, -math.sin(camera.yaw));
+    final on = Vector3(
+      -math.sin(camera.yaw) * math.cos(camera.pitch),
+      math.sin(camera.pitch),
+      -math.cos(camera.yaw) * math.cos(camera.pitch),
+    );
+    final top = right.cross(on);
+    final hits = <int, int>{}, one = <int>{};
+    void look(Vector3 to, int counts) {
+      one.clear();
+      p.leaves.clear(from.x, from.y, from.z, to.x, to.y, to.z, one);
+      for (final t in one) {
+        hits[t] = (hits[t] ?? 0) + counts;
+      }
+    }
+
+    for (final x in const [-0.9, -0.45, 0.0, 0.45, 0.9]) {
+      for (final y in const [-0.7, 0.0, 0.7]) {
+        look(from + (on + right * (x * up * aspect) + top * (y * up)) * far, 1);
+      }
+    }
+    final you = world.you;
+    for (final high in const [1.5, 0.9]) {
+      look(Vector3(you.x, you.y + high, you.z), 3);
+    }
+    for (final MapEntry(key: t, value: n) in hits.entries) {
+      if (n >= 3 || _bare.containsKey(t)) _bare[t] = 0;
+    }
+    for (final t in [..._bare.keys]) {
+      final gone = _bare[t] = _bare[t]! + dt;
+      if (gone > 0.6) _bare.remove(t);
+      _branched(p.id, t, gone > 0.6);
+    }
+  }
+
+  void _branched(String place, int tree, bool has) {
+    final all = _needles[(place, tree)] ??= () {
+      final found = <Node>[];
+      void walk(Node n) {
+        if (!n.visible && !n.name.startsWith('obj_')) return;
+        if (n.name.endsWith('needle')) found.add(n);
+        n.children.forEach(walk);
+      }
+
+      walk(_rooms[place]!.find(world.places[place]!.trees[tree])!);
+      return found;
+    }();
+    for (final n in all) {
+      n.visible = has;
+    }
+  }
+
+  void _allBranches() {
+    for (final t in _bare.keys) {
+      _branched(_shown!.id, t, true);
+    }
+    _bare.clear();
   }
 
   void _shows(Node n, bool shown) {
@@ -533,14 +607,17 @@ class WorldView {
       (x, z),
       high: y,
       air: scene,
-      look: (camera) => _seen(
-        camera,
-        round: [
-          for (final (dx, dz) in const [(0.0, 0.0), (0.9, 0.7), (-0.9, -0.7)])
-            Vector3(x + dx, y + 0.3, z + dz),
-        ],
-        clear: (x, z),
-      ),
+      look: (camera) {
+        _allBranches();
+        _seen(
+          camera,
+          round: [
+            for (final (dx, dz) in const [(0.0, 0.0), (0.9, 0.7), (-0.9, -0.7)])
+              Vector3(x + dx, y + 0.3, z + dz),
+          ],
+          clear: (x, z),
+        );
+      },
     );
   }
 
@@ -554,7 +631,10 @@ class WorldView {
   }
 
   void _show(Place p) {
-    if (_shown case final old?) scene.root.children.remove(_rooms[old.id]);
+    if (_shown case final old?) {
+      _allBranches();
+      scene.root.children.remove(_rooms[old.id]);
+    }
     final node = _rooms[p.id]!;
     scene.root.add(node);
     _shown = p;
@@ -575,6 +655,7 @@ class WorldView {
       Vector3(you.x, you.y, you.z),
       you.facing,
       big: _big,
+      leaves: p.outdoor ? p.leaves : null,
       // Out of a door: from the street, the house behind you.
       before:
           p.outdoor &&

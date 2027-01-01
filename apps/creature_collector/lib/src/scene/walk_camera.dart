@@ -33,6 +33,11 @@ class WalkCamera {
 
   late Solids _solids;
 
+  /// The trees' branches: it keeps before them, but never nearer to you for
+  /// them than [_nearest] (one may stand among them).
+  Solids? _leaves;
+  static const _nearest = 1.5, _offLeaves = 0.35;
+
   /// Half the room's width and depth (null: out of doors).
   (double, double)? _room;
 
@@ -56,8 +61,10 @@ class WalkCamera {
     double facing, {
     double big = 0,
     bool before = false,
+    Solids? leaves,
   }) {
     _solids = solids;
+    _leaves = leaves;
     _room = room;
     pitch = tilt;
     _back = _usual(big);
@@ -84,7 +91,7 @@ class WalkCamera {
       -1.6,
     ]) {
       yaw = wrap(behind + off);
-      final open = _open(_mid, 0);
+      final open = math.min(_open(_mid, 0), _clearOfLeaves(_mid, 0));
       var worth = open - off.abs() * 0.2;
       // (Indoors, not with a wall, a curtain or a shelf against the lens.)
       if (room != null) {
@@ -228,23 +235,31 @@ class WalkCamera {
     }
     if (under && lift < 0.35 && pitch - 0.35 > -0.95) lift = 0.35;
     // Round, where it is still close and one side is better.
-    if (dt > 0 && best < 0.5 && _sinceLook > leftAlone && speed > 0.3) {
+    final among = _clearOfLeaves(_mid, lift);
+    if (dt > 0 &&
+        (best < 0.5 || among < 0.85) &&
+        _sinceLook > leftAlone &&
+        speed > 0.3) {
       final was = yaw;
       double side(double by) {
         yaw = was + by;
-        final open = _open(_mid, lift);
+        final open = math.min(_open(_mid, lift), _clearOfLeaves(_mid, lift));
         yaw = was;
         return open;
       }
 
       final left = side(-0.5), right = side(0.5);
-      if (math.max(left, right) > best + 0.15) {
+      if (math.max(left, right) > math.min(best, among) + 0.15) {
         yaw = wrap(yaw + (right > left ? 1 : -1) * 0.9 * dt);
       }
     }
     _lift = dt == 0 ? lift : _lift + (lift - _lift) * ease(5);
     final open = _open(_mid, _lift);
+    _leafy = dt == 0
+        ? among
+        : _leafy + (among - _leafy) * ease(among < _leafy ? 8 : 2.5);
     _far = open < _far || dt == 0 ? open : _far + (open - _far) * ease(2.5);
+    _far = math.min(_far, _leafy);
     // (It eases after you: where you are this moment it must see you too.)
     // (Who talk are both seen from between them.)
     final you = _talk == null ? at + Vector3(0, aim, 0) : _mid;
@@ -456,4 +471,27 @@ class WalkCamera {
     }
     return ((open * far - room) / _back).clamp(0.03, 1.0);
   }
+
+  /// The same for branches, or how near it goes for them if they are nearer.
+  double _clearOfLeaves(Vector3 from, double lift) {
+    final leaves = _leaves;
+    if (leaves == null || _back <= _nearest) return 1;
+    final on = _away(lift);
+    final right = Vector3(math.cos(yaw), 0, -math.sin(yaw));
+    final up = on.cross(right), far = _back + _offLeaves;
+    var free = 1.0;
+    for (final (a, b) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final to =
+          from + on * far + right * (a * _offLeaves) + up * (b * _offLeaves);
+      free = math.min(
+        free,
+        leaves.clear(from.x, from.y, from.z, to.x, to.y, to.z),
+      );
+    }
+    return math.max(_nearest, free * far - _offLeaves) / _back;
+  }
+
+  /// How near it is for the branches' sake: it eases in for them, and looks
+  /// for a side without them, where a wall stops it at once.
+  double _leafy = 1;
 }

@@ -48,12 +48,17 @@ speaks.
    you and the house; a stick held through the door keeps you going the same
    way until it is round behind you. The stick all the way runs. A wall in the
    way brings it in; nothing is left out of the picture for it but the grass
-   right before it. The one that follows is at your side (`Follower.beside`),
+   right before it and the branches of a tree you stand under. The one that follows is at your side (`Follower.beside`),
    and the camera stands further off for a big one. Who speaks, or what you look at, is seen over your shoulder.
    Who talks to you is seen from the best of 192 places round the two of you
    (`_between`): both in the picture, above the words, nothing before them. In a
    room it keeps 65 cm off walls, curtains and shelves beside it (`_besides`),
    and never goes out by an open door.
+   Out of doors it knows the trees' branches (`Place.leaves`; one still walks
+   through them): it keeps before them and looks for a side without them. Where
+   you stand under a tree yourself, that tree is without its branches for as
+   long (`WorldView._branches`). `test/branches_test.dart` measures it on the
+   road and in both towns.
 
 10. Saving. **Done.** Your own menu (the top button, Start, M or Escape), Save,
    yes or no; one save. Opening the game: Continue or New game (no save yet:
