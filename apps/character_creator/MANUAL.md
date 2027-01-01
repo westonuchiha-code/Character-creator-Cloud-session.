@@ -6364,7 +6364,7 @@ A chooses, B closes):
   two thick chains, a choker with a drop, a long string of beads and fine
   chains in layers. They lie on whatever top is worn, over any chest, and come
   out from under a collar or a hood. **Ears** (2, or None): lightning bolts
-  and chunky hoops; long hair hides them as it would. **Wrist** (11, or None):
+  and chunky hoops; where hair covers the ear they hang under it, seen only where it opens. **Wrist** (11, or None):
   leather gloves (on under any sleeve; one thing at the wrists at a time),
   a wristband, a watch with beads, two sweatbands, a stack of bangles, fine
   bracelets, a spiked leather cuff, checked arm warmers, a bandana tied on, a bandage
