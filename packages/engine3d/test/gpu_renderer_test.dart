@@ -597,6 +597,69 @@ void main() {
     gpu.dispose();
   });
 
+  test('only a mesh with a skin keeps copies of its corners; one that gets '
+      'its skin later moves all the same', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    final (arm, clip) = _bendingTube();
+    final tube = arm.children.firstWhere((n) => n.mesh != null);
+    final skin = tube.skin!;
+    final box = boxMesh(0.4, 0.4, 0.4);
+    final scene = Scene(sky: 0xFF202020, fogNear: 50, fogFar: 60)
+      ..root.add(arm)
+      ..root.add(
+        Node(
+          mesh: box,
+          material: Surface(color: 0xFF40C040),
+          position: Vector3(-0.9, 0.5, 0),
+        ),
+      );
+    final cam = Camera(fov: 50)..position = Vector3(0, 0.9, 4);
+    final n = tube.mesh!.vertexCount;
+    // Both stand still: nothing is kept, on screen or in a picture apart.
+    tube.skin = null;
+    final gpu = GpuRenderer();
+    await _pixels(gpu, scene, cam, RenderOptions.clean);
+    (await gpu.renderImage(
+      scene,
+      cam,
+      RenderOptions.clean,
+      width: 64,
+      height: 48,
+    )).dispose();
+    expect(GpuRenderer.copyBytes(tube.mesh!), 0);
+    expect(GpuRenderer.copyBytes(box), 0);
+    // It gets its skin: drawn as it stands, moving, still again and in a
+    // picture apart, as with the Classic renderer.
+    tube.skin = skin;
+    await _sameAsClassic(scene, cam, 'skinned later, not moved yet');
+    for (final t in [0.2, 0.45]) {
+      clip.apply(t);
+      await _sameAsClassic(scene, cam, 'skinned later, at $t');
+      await _sameAsClassic(scene, cam, 'skinned later, held at $t');
+    }
+    // (Corners of 12 numbers, and 3 + 3 to compare, 4 bytes each.)
+    expect(GpuRenderer.copyBytes(tube.mesh!), n * 18 * 4);
+    expect(GpuRenderer.copyBytes(box), 0);
+    clip.apply(0.5);
+    final apart = await gpu.renderImage(
+      scene,
+      cam,
+      RenderOptions.clean,
+      width: 160,
+      height: 120,
+    );
+    final a = (await apart.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    apart.dispose();
+    final b = await _pixels(Renderer(), scene, cam, RenderOptions.clean);
+    final (mean, far) = _diff(a.buffer.asUint8List(), b);
+    expect(mean, lessThan(12));
+    expect(far, lessThan(0.06));
+    gpu.dispose();
+  });
+
   test(
     'ground on layers -1/-2 under a low camera: no gaps, road on top',
     () async {

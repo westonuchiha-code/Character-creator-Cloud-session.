@@ -118,6 +118,11 @@ class GpuRenderer extends Renderer {
   @visibleForTesting
   static bool mergeClear = true;
 
+  /// The bytes of its own copies a mesh on the card keeps in the app's
+  /// memory (null: it is not on the card).
+  @visibleForTesting
+  static int? copyBytes(Mesh mesh) => _core?.meshes[mesh]?.copyBytes;
+
   final _frame = _FrameState();
 
   /// Times this renderer sent a skinned mesh's corners to the card again
@@ -691,10 +696,16 @@ class _GpuMesh {
   /// Skinned meshes: the corners last sent (and their positions and
   /// normals, to compare), whether they went with a frame's passing data
   /// (else they lie in [vertices]), and the frame they were last looked
-  /// at.
+  /// at. A mesh drawn without a skin keeps none of these copies (null).
   Float32List? last, lastPositions, lastNormals;
   bool passing = false;
   int frame = -1;
+
+  int get copyBytes => [
+    last,
+    lastPositions,
+    lastNormals,
+  ].fold(0, (n, list) => n + (list?.lengthInBytes ?? 0));
 
   static Float32List interleave(Mesh mesh) {
     final n = mesh.vertexCount;
@@ -724,7 +735,9 @@ class _GpuMesh {
     return out;
   }
 
-  static _GpuMesh upload(gpu.GpuContext ctx, Mesh mesh) {
+  /// Puts [mesh] on the card. [moves]: a skin moves it, so what was sent
+  /// is kept to compare ([refresh]).
+  static _GpuMesh upload(gpu.GpuContext ctx, Mesh mesh, {required bool moves}) {
     final data = interleave(mesh);
     final v = ctx.createDeviceBufferWithCopy(ByteData.sublistView(data));
     final wide = mesh.vertexCount > 65535;
@@ -734,17 +747,23 @@ class _GpuMesh {
     // (Index data padded to 4 bytes.)
     final bytes = ByteData((ix.lengthInBytes + 3) & ~3);
     bytes.buffer.asUint8List().setAll(0, ix.buffer.asUint8List());
-    return _GpuMesh(v, ctx.createDeviceBufferWithCopy(bytes), wide)
-      ..last = data
-      ..lastPositions = Float32List.fromList(mesh.positions)
-      ..lastNormals = Float32List.fromList(mesh.normals);
+    final gm = _GpuMesh(v, ctx.createDeviceBufferWithCopy(bytes), wide);
+    if (moves) gm._keep(mesh, data);
+    return gm;
+  }
+
+  void _keep(Mesh mesh, Float32List data) {
+    last = data;
+    lastPositions = Float32List.fromList(mesh.positions);
+    lastNormals = Float32List.fromList(mesh.normals);
   }
 
   /// A skinned mesh after its bones moved: its corners go to the card
   /// again only if they changed. While they keep changing they ride
   /// with the frame's passing data ([host]); once they hold still they
   /// are put in a buffer of their own. [keep]: straight into one (a
-  /// picture drawn apart from the frames on screen).
+  /// picture drawn apart from the frames on screen); so does a mesh that
+  /// got its skin after it was put on the card, the first time.
   /// True when they were sent again.
   bool refresh(
     gpu.GpuContext ctx,
@@ -763,11 +782,10 @@ class _GpuMesh {
       if (passing) _own(ctx, last!);
       return false;
     }
+    final first = last == null;
     final data = interleave(mesh);
-    lastPositions = Float32List.fromList(mesh.positions);
-    lastNormals = Float32List.fromList(mesh.normals);
-    last = data;
-    if (keep) {
+    _keep(mesh, data);
+    if (keep || first) {
       _own(ctx, data);
     } else {
       view = host.emplace(ByteData.sublistView(data));
@@ -1333,8 +1351,11 @@ class _FrameState {
       final mesh = d.node.mesh!;
       var gm = core.meshes[mesh];
       if (gm == null) {
-        gm = core.meshes[mesh] = _GpuMesh.upload(core.ctx, mesh)
-          ..frame = frameNo;
+        gm = core.meshes[mesh] = _GpuMesh.upload(
+          core.ctx,
+          mesh,
+          moves: d.node.skin != null,
+        )..frame = frameNo;
       } else if (d.node.skin != null) {
         if (gm.refresh(core.ctx, host, mesh, frameNo, keep: keep)) uploads++;
       }
