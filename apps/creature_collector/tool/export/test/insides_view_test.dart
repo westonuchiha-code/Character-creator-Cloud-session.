@@ -108,6 +108,15 @@ final _rooms = <String, (RoomDesign Function(), List<(Vector3, Vector3)>)>{
       (Vector3(0, 14, 0.02), Vector3(0, 0, 0)),
     ],
   ),
+  'ochre': (
+    ochreHouse,
+    [
+      (Vector3(0.3, 2.2, 3.8), Vector3(0.2, 1.1, -2.0)),
+      (Vector3(-2.0, 2.2, 2.8), Vector3(4.2, 1.2, -2.0)),
+      (Vector3(1.6, 2.2, 2.6), Vector3(-4.4, 0.8, -0.8)),
+      (Vector3(0, 13, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
   'store': (
     cornerStore,
     [

@@ -55,6 +55,10 @@ const _named = <String, List<String>>{
     'counter', 'shelves_1', 'shelves_2', 'cooler_1', 'cooler_2', //
     'magazines', 'notice_board',
   ],
+  'ochre_house': [
+    'bed_1', 'bed_2', 'table', 'table_chair_1', 'sofa', 'stove', //
+    'sink', 'fridge', 'radio', 'clock', 'bookshelf_1',
+  ],
   'heal_inside': [
     'counter_1', 'counter_2', 'counter_3', 'healing_machine', //
     'healing_tank_1', 'healing_tank_2', 'terminal', 'bench', //
@@ -71,6 +75,7 @@ const _people = {
   'neighbour_house': 1,
   'heal_inside': 4,
   'store_inside': 2,
+  'ochre_house': 2,
 };
 
 void main() {
@@ -95,7 +100,7 @@ void main() {
     // (The second town's, as they are made.)
     expect({
       for (final b in town2.buildings) ...b.rooms.values,
-    }, containsAll([healInside().name, cornerStore().name]));
+    }, containsAll([healInside().name, cornerStore().name, ochreHouse().name]));
     for (final make in insides.values) {
       final outs = make().marks.where((m) => m.kind == MarkKind.exit);
       expect(outs, isNotEmpty);
@@ -145,7 +150,12 @@ void main() {
         expect(r.objects.length, d.objects.length);
         expect(r.openings.length, d.openings.length);
         expect(r.marks.length, d.marks.length);
-        final floors = ['home', 'couple', 'rival'].any(name.startsWith);
+        final floors = [
+          'home',
+          'couple',
+          'rival',
+          'ochre',
+        ].any(name.startsWith);
         expect(r.decks.length + r.pits.length, floors ? 1 : 0);
         for (final k in r.decks) {
           expect(k.stairs, hasLength(1));

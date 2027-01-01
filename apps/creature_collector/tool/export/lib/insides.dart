@@ -32,13 +32,14 @@ class _Set {
     String? way,
     bool alt = false,
     String? value,
+    int level = 0,
   }) {
     if (mirror) {
       final t = roomObjectType(type)!;
       x = d.width - x - (turn.isEven ? t.w : t.d);
       if (turn.isOdd) turn = 4 - turn;
     }
-    final (next, why) = placeObject(d, type, x, z, turn, id: id);
+    final (next, why) = placeObject(d, type, x, z, turn, id: id, level: level);
     if (next == null) throw StateError('$id ($type) at $x, $z: $why');
     d = next.copyWith(
       objects: [
@@ -687,6 +688,111 @@ RoomDesign healInside() {
   );
 }
 
+/// The second town's ochre house, the toadstool: one tall round-cornered
+/// room, and the room sat on top of it a sleeping loft up its own stairs,
+/// boxed in under it as in the first town's houses.
+RoomDesign ochreHouse() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFB08A6A);
+  final s = _Set(
+    RoomDesign(
+      name: 'The ochre house',
+      width: 20,
+      depth: 16,
+      height: 4.8,
+      floor: 'phBoardFloor',
+      walls: 'stripes',
+      ceiling: 'beams',
+      style: RoomStyle.realistic,
+      cut: {
+        for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
+          (x, 15 - z),
+          (19 - x, 15 - z),
+        },
+      },
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 9,
+          style: 'plank',
+        ),
+        // (As in the town, where each stands on the round wall outside.)
+        _window('window_front_1', RoomWall.front, 5, curtains),
+        _window('window_front_2', RoomWall.front, 12, curtains),
+        _window('window_back_1', RoomWall.back, 1, curtains),
+        _window('window_back_2', RoomWall.back, 5, curtains),
+        // (Up in the loft.)
+        RoomOpening(
+          id: 'window_back_3',
+          kind: OpeningKind.window,
+          wall: RoomWall.back,
+          at: 15,
+          width: 3,
+          style: 'slider',
+          pane: curtains,
+          level: 1,
+        ),
+        _window('window_left_1', RoomWall.left, 5, curtains),
+        _window('window_left_2', RoomWall.left, 11, curtains),
+        _window('window_right_1', RoomWall.right, 6, curtains),
+        _window('window_right_2', RoomWall.right, 11, curtains),
+      ],
+      decks: const [
+        RoomDeck(
+          id: 'loft',
+          x: 14,
+          z: 0,
+          width: 6,
+          depth: 5,
+          height: 2.4,
+          solid: true,
+          rail: 'banister',
+          trim: 0xFF5A4030,
+          stairs: [RoomStair(id: 'stairs_up', side: RoomWall.left, width: 2)],
+        ),
+      ],
+    ),
+  );
+  s
+    // The kitchen, beside the loft.
+    ..put('fridge', 'reFridge', 18, 9, 3, way: 'harvestGold')
+    ..put('sink', 'reSink', 18, 5, 3, way: 'green')
+    ..put('stove', 'reStove', 18, 7, 3, way: 'avocado')
+    ..put('kettle', 'ktKettle', 18, 7, 3, way: 'cherryCola')
+    // The table.
+    ..put('table', 'reTable', 8, 7, 0, way: 'pine')
+    ..put('table_chair_1', 'reChair', 9, 6, 0, way: 'oldGreen')
+    ..put('table_chair_2', 'reChair', 8, 9, 2, way: 'oldGreen')
+    ..put('table_chair_3', 'reChair', 10, 9, 2, way: 'oldGreen')
+    ..put('mug', 'mug', 9, 7, 0)
+    // The sofa under its window, the shelves.
+    ..put('sofa', 'reSofa', 0, 5, 1, way: 'mustard')
+    ..put('sofa_rug', 'rug', 2, 5, 1, way: 'rustSky')
+    ..put('floor_lamp', 'reFloorLamp', 0, 4, 0, way: 'greenShade')
+    ..put('bookshelf_1', 'shelf', 3, 15, 2)
+    ..put('bookshelf_2', 'shelf', 15, 15, 2)
+    ..put('sideboard', 'hmDresser', 0, 9, 1, way: 'cherryBrass')
+    ..put('radio', 'vtValveRadio', 0, 9, 1, way: 'blondeOak')
+    ..put('plant_1', 'rePlant', 0, 13, 0, way: 'greenPot')
+    ..put('plant_2', 'rePlant', 19, 13, 0, way: 'whitePot')
+    ..put('clock', 'hmWallClock', 0, 9, 1)
+    ..put('lamp', 'skPendant', 9, 11, 0, way: 'mustardPanel')
+    // Up in the loft: two beds.
+    ..put('bed_1', 'inBed', 16, 0, 3, way: 'mustard', level: 1)
+    ..put('bedside', 'inBedside', 19, 2, 3, way: 'mustard', level: 1)
+    ..put('bed_2', 'inBed', 16, 3, 3, way: 'mint', level: 1);
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, 0, 3, facing: 180),
+      RoomMark(MarkKind.exit, 0, 3.7, to: 'Second town'),
+      // (One sitting at the table, one by the sofa.)
+      RoomMark(MarkKind.npc, -0.25, -0.75),
+      RoomMark(MarkKind.npc, -2.75, 1.75, facing: 60),
+    ],
+  );
+}
+
 /// The colour of the rival's curtains, the same from outside
 /// (blocks.dart).
 const _rivalCloth = 0xFF5A4A58;
@@ -1147,4 +1253,5 @@ final insides = <String, RoomDesign Function()>{
   'neighbour_house': neighbourHouse,
   'heal_inside': healInside,
   'store_inside': cornerStore,
+  'ochre_house': ochreHouse,
 };
