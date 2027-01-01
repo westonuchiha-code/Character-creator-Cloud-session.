@@ -3,9 +3,11 @@
 //   stills.png      front corner, side, back from above, and two close-ups
 //   film/f_<n>.png  WHO playing MOVES side by side, 15 pictures a second
 //
-//   flutter test tool/rock_sheet_test.dart --dart-define=OUT=/some/dir \
+//   flutter test --enable-impeller --enable-flutter-gpu \
+//     tool/rock_sheet_test.dart --dart-define=OUT=/some/dir \
 //     --dart-define=TYPE=scorpionCrab --dart-define=WHO='Geode Crab' \
 //     --dart-define=MODE=stills,film --dart-define=MOVES=idle,attack,ko
+// BIG=2 draws every picture twice as big.
 // SET=slot:option;slot:option puts those parts on them instead.
 import 'dart:io';
 import 'dart:math' as math;
@@ -13,10 +15,14 @@ import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
 
 const _fov = 24.0;
+
+/// How many times as big as a sheet's pictures they are drawn (BIG=2).
+const _big = int.fromEnvironment('BIG', defaultValue: 1);
 
 /// Every corner of [m] as it is posed now.
 List<Vector3> _points(Monster m, [bool Function(MonsterPiece p)? which]) {
@@ -79,13 +85,15 @@ Camera _frame(
   return cam;
 }
 
-void _draw(
+final _renderer = GpuRenderer();
+
+Future<void> _draw(
   ui.Canvas canvas,
   ui.Rect at,
   Monster m,
   Camera cam, {
   double along = 0,
-}) {
+}) async {
   final (lo, hi) = m.model.bounds;
   final step = math.max(hi.x - lo.x, hi.z - lo.z) * 0.2;
   final scene = Scene(sky: 0xFF24222A, fogNear: 200, fogFar: 400);
@@ -107,16 +115,17 @@ void _draw(
       )..position.setValues(0, 0, 2 * step * k - along % (2 * step)),
     );
   }
-  final renderer = Renderer();
-  canvas
-    ..save()
-    ..translate(at.left, at.top)
-    ..clipRect(ui.Rect.fromLTWH(0, 0, at.width, at.height));
   m.faceEffects(cam);
   scene.root.add(m.root);
-  renderer.paint(canvas, at.size, scene, cam, RenderOptions.clean);
-  canvas.restore();
-  renderer.clearCache();
+  final img = await _renderer.renderImage(
+    scene,
+    cam,
+    RenderOptions.clean,
+    width: at.width.round(),
+    height: at.height.round(),
+  );
+  canvas.drawImage(img, at.topLeft, ui.Paint());
+  img.dispose();
 }
 
 Future<void> _save(
@@ -143,6 +152,7 @@ void main() {
   const mode = String.fromEnvironment('MODE', defaultValue: 'stills');
 
   test('rock sheets', () async {
+    await GpuRenderer.prepare();
     final kind = MonsterKit.of(type)!;
     final swaps = set.isEmpty ? const [''] : set.split('|');
     final cast = [
@@ -173,7 +183,7 @@ void main() {
       print('${m.model.design.name}: ${m.model.triangles} triangles');
     }
     if (mode.contains('stills')) {
-      const w = 760.0, h = 620.0;
+      const w = 760.0 * _big, h = 620.0 * _big;
       final rec = ui.PictureRecorder(), canvas = ui.Canvas(rec);
       for (final (r, m) in cast.indexed) {
         m.pose('idle', 0.4);
@@ -198,13 +208,13 @@ void main() {
           (_frame(near(['tailTip', 'handL', 'body']), 1.0, -0.3, w / h, 1.35)),
         ];
         for (final (c, cam) in shots.indexed) {
-          _draw(canvas, ui.Rect.fromLTWH(c * w, r * h, w, h), m, cam);
+          await _draw(canvas, ui.Rect.fromLTWH(c * w, r * h, w, h), m, cam);
         }
       }
       await _save(rec, 5 * w, cast.length * h, '$out/stills.png');
     }
     if (mode.contains('film')) {
-      const w = 600.0, h = 500.0;
+      const w = 600.0 * _big, h = 500.0 * _big;
       var n = 0;
       for (final id in moves.split(',')) {
         double at(Monster m, double t) {
@@ -243,7 +253,7 @@ void main() {
             m
               ..pose(id, at(m, f / 15))
               ..playEffects(n / 15);
-            _draw(canvas, ui.Rect.fromLTWH(c * w, 0, w, h), m, cams[c]);
+            await _draw(canvas, ui.Rect.fromLTWH(c * w, 0, w, h), m, cams[c]);
           }
           await _save(
             rec,

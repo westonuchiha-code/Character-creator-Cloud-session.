@@ -987,12 +987,32 @@ final scorpionCrabPresets = <MonsterDesign>[
     {'clawSize': 1.3},
   ),
 
+  // Not a scorpion in armour: a heap of stones that got up as one.
+  _preset(
+    'Stone Scorpion',
+    'Obsidian Ruby',
+    {
+      'claws': 'pincer',
+      'pattern': 'plain',
+      'plates': 'smooth',
+      'legMarks': 'plain',
+      'elementSkin': 'rockMade',
+    },
+    {
+      'clawSize': 1.45,
+      'size': 1.2,
+      'tailThickness': 1.25,
+      'legThickness': 1.15,
+    },
+    {'shell': 0xFFBDB2A2, 'eyes': 0xFF140E0A},
+  ),
+
   // It makes its own lightning.
   _preset(
     'Storm Scorpion',
     'Obsidian Ruby',
     {
-      'claws': 'crusher',
+      'claws': 'pincer',
       'pattern': 'plain',
       'plates': 'ridged',
       'legMarks': 'plain',

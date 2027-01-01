@@ -17,11 +17,13 @@ import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
 import '../rock.dart';
+import '../rock_body.dart' show paintStoneBody;
 import '../spider/spec.dart' show Lofted;
 import 'moves.dart';
 import 'paint.dart';
 import 'rig.dart';
 import 'spec.dart';
+import 'stone.dart';
 
 /// [d] as plain data (pure: run it with `runInBackground`). Without
 /// [moves] its clips are left out (quick fitting checks).
@@ -143,7 +145,8 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
     }
   }
 
-  final rocks = _rockSeats(s, rig, body);
+  final made = s.design.parts['elementSkin'] == 'rockMade';
+  final rocks = made ? const <RockSeat>[] : _rockSeats(s, rig, body);
 
   /// Whether a stone stands at [p] (the shell's own growths leave it room).
   bool taken(Vector3 p) => rocks.any(
@@ -1240,6 +1243,12 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
     pieces.addAll(made.pieces);
     stones = made.seats;
   }
+  // (Made of stones: none of the rest of it is there.)
+  if (made) {
+    pieces
+      ..clear()
+      ..addAll(stoneBody(s, rig));
+  }
   final low = _lowPoints(pieces);
   var clips = <MonsterClip>[
     if (moves)
@@ -1293,6 +1302,8 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
                 ? _sting(s, rig, body)!.$2
                 : elementSeatGroups(s.design).contains('point')
                 ? _crystalSting(s, rig, body)!.$3
+                : made && tail.points.length > 6
+                ? stoneSting(tail) + body
                 : tail.points.last + body) -
             rig.bind[last]!,
       ),
@@ -1346,6 +1357,11 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
     _elementPatches(s),
   );
   final lit = pieces.any((p) => p.glow);
+  if (made) {
+    page = paintStoneBody(page, size, scale, s.colors['shell']!);
+    glowMap = widenGlow(glowMap, size);
+    size *= 2;
+  }
   if (rocks.isNotEmpty) {
     page = widenForRock(s.design, page, size, scale, own: s.colors['shell']!);
     glowMap = widenGlow(glowMap, size);

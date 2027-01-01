@@ -765,7 +765,7 @@ int rockSkin(
 
 /// [px] ([size] square, black where [clear] says it is a picture of light)
 /// in the corner of a page twice as wide and high.
-Uint32List _widen(Uint32List px, int size) {
+Uint32List widenPage(Uint32List px, int size) {
   final out = Uint32List(size * size * 4)
     ..fillRange(0, size * size * 4, _black);
   for (var y = 0; y < size; y++) {
@@ -783,14 +783,14 @@ Uint32List widenForRock(
   int scale, {
   required int own,
 }) {
-  final out = _widen(px, size);
+  final out = widenPage(px, size);
   _paintRock(d, out, size * 2, scale, own);
   return out;
 }
 
 /// A picture of what glows, to go with [widenForRock]'s page.
 Uint32List? widenGlow(Uint32List? glow, int size) =>
-    glow == null ? null : _widen(glow, size);
+    glow == null ? null : widenPage(glow, size);
 
 /// [pieces]' places in the picture on a page twice as wide, but for the
 /// rock's own (made for it) and what lights itself (another picture).

@@ -79,13 +79,15 @@ class Mesher {
   /// A flat face through [pts] (texels [uv] of the page), facing away
   /// from [inside]; it sorts as if [sort] further along it (world). A
   /// skinned piece's corners follow [weights] (joint name to weight, one
-  /// map a corner; none: [joint]).
+  /// map a corner; none: [joint]). [light]: how light each corner is, for
+  /// the light that is baked into every face.
   void face(
     List<Vector3> pts,
     List<(double, double)> uv, {
     required Vector3 inside,
     Vector3? sort,
     List<Map<String, double>>? weights,
+    List<double>? light,
   }) {
     final n = Vector3.zero(), mid = Vector3.zero();
     for (var i = 0; i < pts.length; i++) {
@@ -110,7 +112,10 @@ class Mesher {
       _p.addAll([q.x, q.y, q.z]);
       _n.addAll([n.x, n.y, n.z]);
       _uv.addAll([uv[i].$1 / texels, uv[i].$2 / texels]);
-      _c.add(0xFF000000 | (shade << 16) | (shade << 8) | shade);
+      final c = light == null
+          ? shade
+          : (light[i].clamp(0.0, 1.0) * 255).round();
+      _c.add(0xFF000000 | (c << 16) | (c << 8) | c);
       if (skinned) _weigh(weights?[i] ?? defaultWeights);
     }
     for (var k = 1; k + 1 < pts.length; k++) {

@@ -162,6 +162,7 @@ const scorpionCrabElementSlots = [
     MonsterOption('waterRipple', 'Water: light rippling through it'),
     MonsterOption('electricBands', 'Electric: lightning colours'),
     MonsterOption('electricSeams', 'Electric: current alight in its joints'),
+    MonsterOption('rockMade', 'Rock: made out of stones'),
     ...rockSkins,
   ], area: 'element'),
   MonsterSlot('elementParts', 'Element parts', [
