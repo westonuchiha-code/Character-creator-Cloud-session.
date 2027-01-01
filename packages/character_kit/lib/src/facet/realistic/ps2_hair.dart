@@ -300,6 +300,120 @@ extension Ps2Hair on Ps2Model {
     return (p.$1 * m, f.chinY + h * k, _skullMid + z * m);
   }
 
+  // The last of it, with the hat made: hair that still goes through its
+  // crown or its brim (a long stretch from what is held flat to what hangs
+  // free, across the edge) is drawn in to the head, a little at a time and
+  // only as far as it must be, what is beside it following.
+  void _heldIn(LowHat s) {
+    if (s.band > 0 || s.cups || s.helmet) return;
+    final at = [for (final c in corners) c.at];
+    final cloth = <(V3, V3, V3)>[];
+    for (final h in hatSheets) {
+      if (h.name.startsWith('piece') || h.name == 'knot') continue;
+      final t = triangles(h, at);
+      for (var i = 0; i < t.length; i += 3) {
+        // (Not its inner edge, against the head.)
+        if (h.name == 'crown' &&
+            [for (var k = 0; k < 3; k++) h.rowP[t[i + k] ~/ h.cols]]
+                .any((r) => r < -2)) {
+          continue;
+        }
+        cloth.add((at[h.ids[t[i]]], at[h.ids[t[i + 1]]], at[h.ids[t[i + 2]]]));
+      }
+    }
+    if (cloth.isEmpty) return;
+    double low(double Function(V3) of, (V3, V3, V3) t) =>
+        math.min(of(t.$1), math.min(of(t.$2), of(t.$3)));
+    double high(double Function(V3) of, (V3, V3, V3) t) =>
+        math.max(of(t.$1), math.max(of(t.$2), of(t.$3)));
+    final box = [
+      for (final t in cloth)
+        (
+          low((v) => v.$1, t),
+          high((v) => v.$1, t),
+          low((v) => v.$2, t),
+          high((v) => v.$2, t),
+          low((v) => v.$3, t),
+          high((v) => v.$3, t),
+        ),
+    ];
+    final edges = <(int, int)>{};
+    for (final h in [
+      ...sheets.where((s) => const {'cap', 'pony'}.contains(s.name)),
+      ...hairSheets,
+    ]) {
+      final t = triangles(h, at);
+      for (var i = 0; i < t.length; i++) {
+        final a = h.ids[t[i]], b = h.ids[t[i % 3 == 2 ? i - 2 : i + 1]];
+        edges.add(a < b ? (a, b) : (b, a));
+      }
+    }
+    final beside = <int, Set<int>>{};
+    for (final (a, b) in edges) {
+      (beside[a] ??= {}).add(b);
+      (beside[b] ??= {}).add(a);
+    }
+    // How far [p] to [q] goes in through a face of the hat (its shorter end).
+    double through(V3 p, V3 q) {
+      var worst = 0.0;
+      final way = _sub(q, p);
+      for (final (i, (a, b, c)) in cloth.indexed) {
+        final (x0, x1, y0, y1, z0, z1) = box[i];
+        if (p.$2 < y0 && q.$2 < y0 || p.$2 > y1 && q.$2 > y1) continue;
+        if (p.$1 < x0 && q.$1 < x0 || p.$1 > x1 && q.$1 > x1) continue;
+        if (p.$3 < z0 && q.$3 < z0 || p.$3 > z1 && q.$3 > z1) continue;
+        final e1 = _sub(b, a), e2 = _sub(c, a), h = _cross(way, e2);
+        final det = _dot(e1, h);
+        if (det.abs() < 1e-12) continue;
+        final o = _sub(p, a), u = _dot(o, h) / det;
+        if (u < 0 || u > 1) continue;
+        final k = _cross(o, e1), v = _dot(way, k) / det;
+        if (v < 0 || u + v > 1) continue;
+        final t = _dot(e2, k) / det;
+        if (t <= 0 || t >= 1) continue;
+        final n = _cross(e1, e2);
+        worst = math.max(
+          worst,
+          math.min(t, 1 - t) * _dot(way, n).abs() / math.sqrt(_dot(n, n)),
+        );
+      }
+      return worst;
+    }
+
+    V3 drawn(V3 p, double by, double more) {
+      final h = _heightOf(p), z = p.$3 - _skullMid;
+      // (Not where it lies on the back and the shoulders.)
+      if (h < -0.3) return p;
+      final r = math.sqrt(p.$1 * p.$1 + z * z);
+      final room = _hatRoom(math.atan2(p.$1, z) * 180 / math.pi, h) - more;
+      if (r <= room) return p;
+      final m = _lerp(1, room / r, by);
+      return (p.$1 * m, p.$2, _skullMid + z * m);
+    }
+
+    for (var pass = 0; pass < 16; pass++) {
+      final by = <int, double>{};
+      for (final (a, b) in edges) {
+        if (through(at[a], at[b]) <= 0.002) continue;
+        for (final c in [a, b]) {
+          by[c] = 0.3;
+          for (final n in beside[c]!) {
+            by[n] = math.max(by[n] ?? 0, 0.12);
+          }
+        }
+      }
+      if (by.isEmpty) break;
+      for (final e in by.entries) {
+        at[e.key] = corners[e.key].at = drawn(
+          at[e.key],
+          e.value,
+          // (A hat that sits closer than hair lies: flat on the skin.)
+          pass < 9 ? 0 : 0.005,
+        );
+      }
+    }
+  }
+
   // How far below the hat's edge its brim hangs [deg] round.
   double _droop(double deg) {
     final b = hat!.brim;

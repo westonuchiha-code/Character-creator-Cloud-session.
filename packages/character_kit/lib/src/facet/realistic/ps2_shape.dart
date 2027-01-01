@@ -1346,6 +1346,7 @@ class Ps2Model {
         }
       }
       _hat(h);
+      _heldIn(h);
     }
     if (glasses case final g?) _glasses(g);
     for (final e in wear.parts.entries) {
