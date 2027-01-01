@@ -1,0 +1,119 @@
+813837 ms pyramid/angry/maw
+41601 ms cube/angry/smile
+38125 ms puddle/sleepy/maw
+36313 ms block/many/none
+35948 ms pyramid/bloodshot/cat
+29378 ms squishy/dots/small
+29063 ms mound/beady/none
+27816 ms crest/bloodshot/none
+26736 ms cube/many/fanged
+25533 ms cube/cyclops/frown
+24912 ms tower/sleepy/smile
+24825 ms squishy/cyclops/none
+22535 ms tower/stalks/none
+22164 ms jelly/dots/maw
+21853 ms cube/round/maw
+20300 ms tower/bloodshot/fanged
+19190 ms tower/glow/small
+18224 ms block/angry/small
+18082 ms squishy/angry/gape
+18033 ms cube/stalks/maw
+17456 ms block/dots/smile
+16042 ms block/cyclops/fanged
+15768 ms dome/bloodshot/none
+15531 ms squishy/stalks/cat
+15411 ms pyramid/stalks/frown
+14739 ms mound/round/small
+14557 ms mound/many/cat
+14460 ms squishy/many/smile
+14415 ms squishy/beady/maw
+14388 ms block/none/smile
+14233 ms block/sleepy/cat
+14058 ms jelly/stalks/fanged
+13124 ms block/bloodshot/maw
+12732 ms squishy/none/small
+12508 ms dome/beady/fanged
+12184 ms cube/dots/none
+11761 ms crest/sleepy/small
+11520 ms jelly/sleepy/none
+11419 ms pyramid/dots/gape
+11118 ms squishy/glow/fanged
+10717 ms puddle/many/frown
+10446 ms jelly/none/maw
+10329 ms dome/round/smile
+10034 ms elementSkin=rockMade squishy max
+9983 ms tower/many/maw
+9876 ms block/glow/frown
+9724 ms squishy/sleepy/frown
+9697 ms crest/glow/gape
+9693 ms elementSkin=rockMade cube max
+9634 ms dome/sleepy/small
+9623 ms pyramid/sleepy/fanged
+9460 ms dome/stalks/smile
+9316 ms pyramid/round/frown
+9254 ms tower/beady/frown
+9198 ms jelly/round/fanged
+9088 ms jelly/bloodshot/frown
+9059 ms crest/none/cat
+8963 ms jelly/glow/smile
+8828 ms pyramid/glow/none
+8535 ms Stone Cube
+8500 ms elementSkin=rockMade block max
+7891 ms cube/bloodshot/gape
+7888 ms cube/glow/cat
+7834 ms squishy/round/cat
+7646 ms cube/none/none
+7473 ms cube/beady/small
+7439 ms jelly/many/gape
+7318 ms dome/glow/gape
+7158 ms mound/dots/frown
+7148 ms mound/sleepy/gape
+7078 ms block/beady/gape
+7072 ms crest/beady/fanged
+6974 ms dome/dots/cat
+6859 ms tower/angry/cat
+6838 ms elementSkin=rockMade dome max
+6766 ms dome/angry/frown
+6722 ms crest/angry/frown
+6433 ms crest/stalks/smile
+6273 ms puddle/angry/none
+6243 ms jelly/beady/cat
+6137 ms tower/round/none
+5972 ms crest/cyclops/maw
+5950 ms mound/glow/maw
+5950 ms crest/round/smile
+5928 ms puddle/cyclops/cat
+5732 ms dome/cyclops/maw
+5713 ms puddle/round/gape
+5687 ms pyramid/many/small
+5674 ms mound/stalks/small
+5565 ms jelly/cyclops/small
+5376 ms mound/angry/fanged
+5183 ms elementSkin=rockMade block min
+5076 ms elementSkin=rockMade crest max
+5073 ms elementSkin=rockMade jelly min
+5023 ms elementSkin=rockMade squishy min
+4945 ms pyramid/cyclops/smile
+4936 ms mound/bloodshot/smile
+4722 ms elementSkin=rockMade tower max
+4696 ms elementSkin=rockMade jelly max
+4617 ms elementSkin=rockMade cube min
+4576 ms dome/none/cat
+4491 ms pyramid/none/gape
+4081 ms elementSkin=rockMade pyramid max
+4042 ms elementSkin=rockMade mound max
+3994 ms mound/none/frown
+3899 ms tower/cyclops/gape
+3864 ms crest/dots/cat
+3808 ms puddle/bloodshot/small
+3801 ms puddle/stalks/gape
+3738 ms elementSkin=rockMade crest min
+3571 ms elementSkin=rockMade tower min
+3550 ms elementSkin=rockMade puddle min
+3197 ms elementSkin=rockMade pyramid min
+3044 ms puddle/dots/fanged
+2903 ms elementSkin=rockMade puddle max
+2789 ms puddle/none/fanged
+2782 ms elementSkin=rockMade mound min
+2650 ms puddle/beady/smile
+2646 ms elementSkin=rockMade dome min

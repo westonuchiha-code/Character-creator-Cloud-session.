@@ -1,5 +1,13 @@
 // A fingerprint of stone slimes, triangle for triangle (and of their moves
 // apart), to tell whether a change left them as they were.
+// OUT=file; PART= and OF= share it out; SET=all: every mix of the sweep, else
+// the ten shapes five ways each. What to compare it with is in fingerprints/:
+// - ten_shapes_3106b59d.txt: the look that was approved. Its moves have been
+//   mended since: compare without them (sed 's/ moves .*//');
+// - all_mixes_c6f7a732.txt (sorted; moves too), for work on speed. It leaves
+//   out block/many/none, whose geodes changed in the next commit;
+// - build_times_c6f7a732.txt, ground_472124dc.txt: what time and ground
+//   measurements gave, the last for 83 of the mixes (stone_ground_test.dart).
 import 'dart:io';
 
 import 'package:character_kit/facet.dart' show FacetLook;
