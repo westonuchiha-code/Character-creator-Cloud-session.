@@ -60,8 +60,11 @@ class _Monsters extends MonsterFactory {
   _Monsters(this.gate) : super(inline: true, keep: 0);
   final _Gate gate;
   @override
-  Future<MonsterModel> build(MonsterDesign d, FacetLook look) =>
-      gate.build(d, () => super.build(d, look));
+  Future<MonsterModel> build(
+    MonsterDesign d,
+    FacetLook look, {
+    bool thumb = false,
+  }) => gate.build(d, () => super.build(d, look));
 }
 
 class _Rides extends RideFactory {

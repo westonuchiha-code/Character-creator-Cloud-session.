@@ -16,6 +16,7 @@ import 'package:character_kit/facet.dart'
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
+import 'package:monster_kit/src/fairy/figure.dart' show keepLast;
 
 import 'pet_checks.dart' show clipWorld, vertices;
 
@@ -345,6 +346,17 @@ void main() {
       expect(m.clip('fly')!.rootSpeed, greaterThan(0));
     }
   }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('only the last few things made for her are kept', () {
+    final kept = <String, int>{};
+    for (var i = 0; i < 500; i++) {
+      keepLast(kept, '${i % 3 == 0 ? 0 : i}', () => i, most: 6);
+      expect(kept.length, lessThanOrEqualTo(6));
+    }
+    // (What is asked for again and again stays.)
+    expect(kept['0'], 0);
+    expect(keepLast(kept, '499', () => -1, most: 6), 499);
+  });
 
   test('every option of every slot shows: no two build the same fairy', () {
     for (final s in t.slots) {

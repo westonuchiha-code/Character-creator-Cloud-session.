@@ -227,6 +227,9 @@ class FairyFigure {
     _skins,
     '${_b.design.face.key} ${_b.design.clothes['hair']} $size',
     () => Ps2Picture.of(_b.ps2!, _b.design.face, size: size).rgba,
+    // (Every one she can have, each slow to paint: four heads, with hair
+    // or without, in both sizes. About 10 MB.)
+    most: 16,
   );
 
   Uint8List? hairPicture(int size) => hair == null

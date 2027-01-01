@@ -579,11 +579,19 @@ class MonsterFactory {
   static String keyOf(MonsterDesign d, FacetLook look) =>
       '${look.name}|${jsonEncode(MonsterKit.repair(d).toJson()..remove('name'))}';
 
-  // One for the monster being made and one for its options' pictures, so
-  // neither waits for the other. (Kept as long as the app runs.)
-  static final _makers = [
+  /// The background builders: one for the monster being made and one for
+  /// its options' pictures, so neither waits for the other.
+  late final makers = [
     for (var i = 0; i < 2; i++) MonsterWorker(buildMonsterJob),
   ];
+
+  /// Whether the page is open: its builders stay while it is, and end
+  /// once they have nothing left to do when it is not.
+  set open(bool on) {
+    for (final m in makers) {
+      m.stay = on;
+    }
+  }
 
   Future<MonsterModel> build(
     MonsterDesign d,
@@ -596,7 +604,7 @@ class MonsterFactory {
     final job = (d.toJson(), look.index);
     final f = inline
         ? Future.sync(() => buildMonsterJob(job))
-        : _makers[thumb ? 1 : 0].run(job);
+        : makers[thumb ? 1 : 0].run(job);
     _recent[key] = f;
     f.catchError((Object _) {
       _recent.remove(key);
