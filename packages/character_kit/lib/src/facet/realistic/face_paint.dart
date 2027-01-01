@@ -651,6 +651,63 @@ class RFacePainter {
     return ((pr / w, pg / w, pb / w), (ur / w, ug / w, ub / w));
   }
 
+  // The lips [part], brought to this face's skin as [toned], with their
+  // own colour back ([share] of it): as much redder than the skin of the
+  // face [under] as they were than the skin they were drawn on. (Toned
+  // as skin is, lips are taken for more of it and come out its colour.)
+  static RTile _lipsKept(
+    RTile part,
+    RTile toned,
+    RTile under, {
+    double share = 1,
+  }) {
+    final skins = _edge(part, under);
+    if (skins == null || share <= 0) return toned;
+    final (ref, _) = skins;
+    final lr = _lum(ref.$1, ref.$2, ref.$3);
+    // (Their hue against their skin's, all but how light it is, and how
+    // much of a lip each place is; a little spread, so a glint in them
+    // is lip as well.)
+    final hue = RTile(_n, _n);
+    for (var i = 0; i < _n * _n; i++) {
+      if (part.px[i * 4 + 3] <= 0) continue;
+      final l = _lum(part.px[i * 4], part.px[i * 4 + 1], part.px[i * 4 + 2]);
+      if (l < 0.02) continue;
+      final r = part.px[i * 4] / ref.$1 * lr / l;
+      final g = part.px[i * 4 + 1] / ref.$2 * lr / l;
+      final b = part.px[i * 4 + 2] / ref.$3 * lr / l;
+      final w = rSmooth(1.02, 1.1, r / math.max(g, 1e-3));
+      hue.px[i * 4] = r * w;
+      hue.px[i * 4 + 1] = g * w;
+      hue.px[i * 4 + 2] = b * w;
+      hue.px[i * 4 + 3] = w;
+    }
+    final soft = _blurred(hue, 2);
+    final out = toned.copy();
+    for (var i = 0; i < _n * _n; i++) {
+      final a = soft.px[i * 4 + 3];
+      if (part.px[i * 4 + 3] <= 0 || a < 0.02) continue;
+      final w = math.max(hue.px[i * 4 + 3], rSmooth(0.3, 0.6, a)) * share;
+      final lu = math.max(
+        _lum(under.px[i * 4], under.px[i * 4 + 1], under.px[i * 4 + 2]),
+        1e-3,
+      );
+      // (Lips are never lighter than the skin they are in.)
+      final lo = _lum(out.px[i * 4], out.px[i * 4 + 1], out.px[i * 4 + 2]);
+      final l = lo < lu * 0.7 ? lo : lu * (0.7 + 0.35 * (lo / lu - 0.7));
+      for (var c = 0; c < 3; c++) {
+        // (A dark skin's lips are bluer than it: on a pale one they
+        // would be mauve.)
+        final h = soft.px[i * 4 + c] / a;
+        final want =
+            under.px[i * 4 + c] / lu * (c == 2 ? math.min(h, 0.95) : h) * l;
+        out.px[i * 4 + c] = (out.px[i * 4 + c] + (want - out.px[i * 4 + c]) * w)
+            .clamp(0.0, 1.0);
+      }
+    }
+    return out;
+  }
+
   // [part] with its skin brought to the tone of [under] where it lies
   // (measured on its soft edge: the part fades into the face without a
   // patch); what is not skin in it (the white of an eye, a lip) keeps
@@ -1091,11 +1148,18 @@ class RFacePainter {
     final lips = look.part(look.lips);
     if (lips != null) {
       if (head != null) _over(_under, _noMouth!);
-      _ownLips = _toned(
-        RFaceArt.of(RFaceSheet.lips, lips),
+      final t = RFaceArt.of(RFaceSheet.lips, lips);
+      _ownLips = _lipsKept(
+        t,
+        _toned(t, clear, least: 0.55, tones: tones(lips)),
         clear,
-        least: 0.55,
-        tones: tones(lips),
+        // (A man's are quiet, near his skin's own colour; the last ones
+        // are drawn as quiet as that.)
+        share: sex == RealisticSex.female
+            ? 1
+            : lips < RFaceArt.tones
+            ? 0.5
+            : 0,
       );
       _lipOwn = _lipColour(_ownLips);
     } else {
@@ -2149,16 +2213,28 @@ class RFacePainter {
   // skin).
   void _beardOn(RTile on) {
     final b = _beard!;
+    // (A place inside the mouth is mouth whatever its colour: a tongue
+    // or a lip near the skin's own has no hairs on it.)
+    final mouth = RTile(_n, _n);
+    for (var y = 100; y < _n; y++) {
+      for (var x = 40; x < _n - 40; x++) {
+        final o = (y * _n + x) * 4;
+        var d = 0.0;
+        for (var c = 0; c < 3; c++) {
+          d +=
+              (on.px[o + c] - _clear.px[o + c]).abs() /
+              (_clear.px[o + c] + 0.05);
+        }
+        mouth.px[o + 3] = rSmooth(0.25, 0.55, d);
+      }
+    }
+    final round = _blurred(mouth, 2);
     for (var i = 0; i < _n * _n; i++) {
       var a = b.px[i * 4 + 3];
       if (a <= 0) continue;
-      var d = 0.0;
-      for (var c = 0; c < 3; c++) {
-        d +=
-            (on.px[i * 4 + c] - _clear.px[i * 4 + c]).abs() /
-            (_clear.px[i * 4 + c] + 0.05);
-      }
-      a *= 1 - rSmooth(0.25, 0.55, d);
+      a *=
+          1 -
+          math.max(mouth.px[i * 4 + 3], rSmooth(0.4, 0.6, round.px[i * 4 + 3]));
       if (a <= 0) continue;
       for (var c = 0; c < 3; c++) {
         on.px[i * 4 + c] += (b.px[i * 4 + c] - on.px[i * 4 + c]) * a;

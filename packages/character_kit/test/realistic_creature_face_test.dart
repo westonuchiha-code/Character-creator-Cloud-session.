@@ -141,6 +141,8 @@ void main() {
     // man's and a woman's own head, a dark head, a bare face, a head
     // with its tone and parts changed and a beard, and the irises and
     // robot eyes that are not painted ones.)
+    // (Since then picked lips keep their own colour and no beard hair
+    // lies on a tongue: 'bare' and 'changed' are of that.)
     final looks = <(String, RFaceLook, RealisticSex, String)>[
       ('man', RFaceLook.man, _m, 'c1a9319140e744b'),
       ('woman', RFaceLook.woman, _f, '6ac555141cce5fc6'),
@@ -149,7 +151,7 @@ void main() {
         'bare',
         const RFaceLook(face: 12, shape: 3, age: 0.6),
         _f,
-        '3c692855d5a3159',
+        '2657811adff1fbbb',
       ),
       (
         'changed',
@@ -164,7 +166,7 @@ void main() {
           moustache: true,
         ),
         _m,
-        '2dfbfd7704261855',
+        '3dc2a78510ad09eb',
       ),
       (
         'goat',
