@@ -247,7 +247,8 @@ void jumpOverFloor(
   }
   for (var i = 0; i <= n; i++) {
     var up = raise[i];
-    if (i > top && times[i] < apex) {
+    // (while it still stands it stays on the floor)
+    if (i > top && times[i] > push - 0.1 && times[i] < apex) {
       final u = 1 - math.max(0, times[i] - off) / (apex - off);
       up = math.max(up, raise[top] * u * u * (3 - 2 * u));
     }

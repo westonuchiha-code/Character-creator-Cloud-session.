@@ -1,0 +1,32 @@
+{
+  "format": "synth-sound/1",
+  "name": "Never tuned",
+  "about": "An upright whose every key has gone its own way",
+  "kind": "Keys",
+  "voice": {"volume": -5.5, "notes": 16},
+  "string": {"level": 0.9, "ring": 4, "bright": 0.5, "hard": 0.55, "place": 0.12, "body": 0.6, "stiff": 0.25},
+  "osc1": {"level": 0},
+  "scale": {"tuning": "own", "own1": -8, "own2": 14, "own3": -22, "own4": 9, "own5": -15, "own6": 18, "own7": -5, "own8": -19, "own9": 23, "own10": -11, "own11": 16, "own12": -25},
+  "filter": {"type": "smooth_low", "cutoff": 5000, "envelope": 0},
+  "amp": {"attack": 0.001, "decay": 4, "sustain": 0.6, "release": 0.18},
+  "room": {"mix": 0.12, "time": 0.9},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
+    {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},
+    {"note": "C4", "at": 0.04, "for": 1.8, "velocity": 0.6},
+    {"note": "F4", "at": 0.06, "for": 1.8, "velocity": 0.6},
+    {"note": "E4", "at": 0.9, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.2, "for": 0.3, "velocity": 0.8},
+    {"note": "A4", "at": 1.5, "for": 0.5, "velocity": 0.95},
+    {"note": "G2", "at": 2.1, "for": 1.9, "velocity": 0.75},
+    {"note": "F3", "at": 2.12, "for": 1.9, "velocity": 0.75},
+    {"note": "B3", "at": 2.14, "for": 1.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.16, "for": 1.9, "velocity": 0.75},
+    {"note": "C5", "at": 2.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 3.1, "for": 0.9, "velocity": 1}
+  ]
+}

@@ -43,6 +43,7 @@ class AreaLimits {
   late final int streets = _count(maxStreets, 1200);
   late final int buildings = _count(maxBuildings, 4000);
   late final int tracks = _count(maxTracks, 24);
+  late final int arenas = _count(maxArenas, 24);
   late final int landforms = _count(maxLandforms, 800);
   late final int fenceRuns = _count(maxFenceRuns, 2000);
   late final int closures = _count(maxClosures, 800);

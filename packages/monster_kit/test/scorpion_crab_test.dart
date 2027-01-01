@@ -36,7 +36,14 @@ Map<String, Matrix4> clipWorld(MonsterModel m, MonsterClip c, int i) {
             c.rootPlace[i * 3 + 2],
           )
         : j.bind - bind[up]!;
-    final local = Matrix4.compose(pos, q, Vector3.all(1));
+    // (Weed gathers up as it reaches the ground.)
+    final by = c.scales[j.name];
+    final k = by == null || by.length == 3 ? 0 : i * 3;
+    final local = Matrix4.compose(
+      pos,
+      q,
+      by == null ? Vector3.all(1) : Vector3(by[k], by[k + 1], by[k + 2]),
+    );
     out[j.name] = up == null ? local : out[up]! * local;
   }
   return out;
@@ -123,12 +130,17 @@ Uint8List _bin(Uint8List glb) {
   return glb.sublist(20 + len + 8);
 }
 
-/// What a .glb draws: its meshes, pictures, clips and materials (all but
-/// its notes, which always hold the design).
+/// What a .glb shows: its meshes, pictures, clips and materials, and the
+/// effects that stay on it (not its other notes, which always hold the
+/// design).
 Uint8List _content(Uint8List glb) {
-  final json = Map<String, Object?>.of(glbJson(glb)!.cast<String, Object?>())
-    ..remove('extras');
-  return Uint8List.fromList([...utf8.encode(jsonEncode(json)), ..._bin(glb)]);
+  final json = Map<String, Object?>.of(glbJson(glb)!.cast<String, Object?>());
+  final effects = (json.remove('extras') as Map)['effects'];
+  return Uint8List.fromList([
+    ...utf8.encode(jsonEncode(json)),
+    ...utf8.encode(jsonEncode(effects)),
+    ..._bin(glb),
+  ]);
 }
 
 bool _same(Uint8List a, Uint8List b) {
@@ -490,6 +502,8 @@ void main() {
       expect(g.animations.keys.toSet(), names.toSet());
       var tris = 0;
       void count(Node n) {
+        // (Its shadow is hidden, and no part of it.)
+        if (!n.visible) return;
         tris += n.mesh?.triangleCount ?? 0;
         n.children.forEach(count);
       }

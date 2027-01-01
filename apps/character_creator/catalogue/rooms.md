@@ -21,12 +21,15 @@ Ready-made rooms and areas, objects by page, finishes, buildings, dungeons, then
 - Beach town: outdoors, 50 x 50 m
 - Snowy mountain town: outdoors, 35 x 35 m
 - Track kit circuit: outdoors, 100 x 100 m
+- Sky track: outdoors, 100 x 100 m
 - Road network: outdoors, 100 x 100 m
 - Interchange: outdoors, 100 x 100 m
 - Town streets: outdoors, 100 x 100 m
 - Cedar pass: outdoors, 100 x 100 m
 - The works: outdoors, 100 x 100 m
 - The scrapyard: outdoors, 64 x 64 m
+- Banger ground: outdoors, 100 x 100 m
+- Drained pool: outdoors, 100 x 100 m
 - The desert road: outdoors, 64 x 48 m
 - The town street: outdoors, 64 x 48 m
 - The great hall: indoors, 40 x 34 m
@@ -53,6 +56,9 @@ Ready-made rooms and areas, objects by page, finishes, buildings, dungeons, then
 - Reception room: indoors, 11 x 8 m
 - Loading yard: outdoors, 24 x 18 m
 - Dockside: outdoors, 28 x 20 m
+- Sunken hall: indoors, 16 x 20 m
+- Castle yard: a walled yard, 18 x 22 m
+- Platform hall: indoors, 24 x 15 m
 
 ## Ready-made whole places (`roomBuildings`)
 
@@ -69,13 +75,20 @@ An object lists its own below; (world) means its first look and three or four of
 
 - **Colourway**: Bubblegum chrome `bubblegum`, Mall teal `mallTeal`, Tangerine dream `tangerine`, Lime vinyl `limeVinyl`, Grape soda `grapeSoda`, Rust and sky `rustSky`, Cherry cola `cherryCola`, Electric cyan `cyanNavy`, Mustard wood-panel `mustardPanel`
 
+## Object styles
+
+An object is made in the cartoon style (for the anime characters) unless its line says realistic (for the non-anime ones). An exported object's `style` says which, and `otherStyles` names the same thing in another style.
+
+- **Style**: Cartoon `cartoon`, Realistic `realistic`
+- **In the realistic style**: Old tube TV `reTubeTv`, Old gas stove `reStove`, Old fridge `reFridge`, Iron bed `reBed`, Sewing machine table `reSewing`, Wooden chair `reChair`, Old table lamp `reTableLamp`, Wooden table `reTable`, Old kitchen sink `reSink`, Old sofa `reSofa`, Old armchair `reArmchair`, Mirror wardrobe `reWardrobe`, Parlour plant `rePlant`, Old standard lamp `reFloorLamp`, Specimen tank `reTank`, Instrument desk `reLabDesk`, Diesel generator `reGenerator`, Small wire cage `reCage`, Rat cage `reRatCage`, Old store shelves `reShelves`, Wooden magazine rack `reMagRack`, Old shop counter `reCheckout`, Old fruit crate `reCrate`
+
 ## Objects: Furniture
 
 - Table `table`: 1.5 x 1 x 0.76 m; (world)
 - Desk `desk`: 1.5 x 1 x 0.76 m; (world)
 - Bed `bed`: 1.5 x 2 x 0.9 m; (world)
 - Front desk `counter`: 2 x 1 x 1.05 m; (world)
-- Skater bed `skBed`: 1 x 2 x 0.86 m; (world)
+- Skater bed `skBed`: 1 x 2 x 0.86 m; more looks lime canvas pillow; (world)
 - Door desk `skDoorDesk`: 2 x 1 x 0.8 m; (world)
 - Yellow cafe table `ktTable`: 1 x 1 x 0.76 m; (world)
 - Workbench `grWorkbench`: 2 x 1 x 1.71 m; (world)
@@ -83,6 +96,9 @@ An object lists its own below; (world) means its first look and three or four of
 - Low wooden coffee table `hmCoffeeWood`: 1.5 x 1 x 0.4 m; colours Black ash, red legs / Limed oak, teal legs / Cherry and mustard / Walnut
 - Laminate block coffee table `hmCoffeeBlock`: 1.5 x 1 x 0.4 m; colours Pink top, teal drum / Mint and grape / Black and gold / Putty
 - Radiator with pipes `hmRadiator`: 1 x 0.5 x 0.71 m; colours Pillar-box red, Cobalt and brass, Mint and copper
+- Iron bed `reBed`: realistic style; its cartoon one `bed`; 1.5 x 2 x 1.14 m; colours White iron, green wool / Hospital grey / Oxblood wool
+- Sewing machine table `reSewing`: realistic style; 1 x 0.5 x 1.06 m; colours Dark oak, grey cloth / Green machine / Cream machine, blue cloth
+- Wooden table `reTable`: realistic style; its cartoon one `table`; 1.5 x 1 x 0.76 m; colours Dark oak / Pine, white legs / Pine, green legs
 
 ## Objects: Seats
 
@@ -104,6 +120,9 @@ An object lists its own below; (world) means its first look and three or four of
 - Blue wooden chair `ktWoodChair`: 0.5 x 0.5 x 0.86 m; (world)
 - Taped sofa `grSofa`: 2 x 1 x 0.89 m; (world)
 - Throne `hlThrone`: 1 x 1 x 1.8 m; colours Silver and blue, Ebony and violet, Jade and gold, Rose and cream
+- Wooden chair `reChair`: realistic style; its cartoon one `chair`; 0.5 x 0.5 x 0.9 m; colours Dark oak, Pine, Old green paint
+- Old sofa `reSofa`: realistic style; its cartoon one `sofa`; 2 x 1 x 0.87 m; colours Moss, Oxblood, Slate, Mustard
+- Old armchair `reArmchair`: realistic style; its cartoon one `armchair`; 1 x 1 x 0.87 m; colours Moss, Oxblood, Slate, Mustard
 
 ## Objects: Lights
 
@@ -112,36 +131,40 @@ An object lists its own below; (world) means its first look and three or four of
 - Pendant lamp `skPendant`: 0.5 x 0.5 x 0.55 m; on the ceiling; (world)
 - Cone lamp `skConeLamp`: 0.5 x 0.5 x 0.34 m; (world)
 - Party lights `grLights`: 2.5 x 0.5 x 2.55 m; on the wall; (world)
+- Old table lamp `reTableLamp`: realistic style; its cartoon one `tableLamp`; 0.5 x 0.5 x 0.43 m; colours Brown glaze / Cream, green shade / Black, faded red shade
+- Old standard lamp `reFloorLamp`: realistic style; its cartoon one `floorLamp`; 0.5 x 0.5 x 1.5 m; colours Black, cream shade / Green shade / Faded red shade
 
 ## Objects: Plants
 
 - Potted plant `plant`: 0.5 x 0.5 x 1.1 m; (world)
 - Small plant `smallPlant`: 0.5 x 0.5 x 0.35 m; (world)
 - Leafy plant `skPlant`: 0.5 x 0.5 x 0.32 m; (world)
+- Parlour plant `rePlant`: realistic style; its cartoon one `plant`; 0.5 x 0.5 x 0.85 m; colours White pot / Green pot, dark leaves / Black pot, dying
 
 ## Objects: Storage
 
 - Bookshelf `shelf`: 1 x 0.5 x 1.8 m; (world)
 - TV stand `tvStand`: 1.5 x 0.5 x 0.5 m; (world)
-- Crate `crate`: 0.5 x 0.5 x 0.48 m; (world)
+- Crate `crate`: 0.5 x 0.5 x 0.48 m; breaks; (world)
 - Wardrobe `wardrobe`: 1 x 0.5 x 1.9 m; (world)
-- Pink crate `skCratePink`: 0.5 x 0.5 x 0.36 m; (world)
-- Lime crate `skCrateLime`: 0.5 x 0.5 x 0.36 m; (world)
-- Purple crate `skCratePurple`: 0.5 x 0.5 x 0.36 m; (world)
+- Pink crate `skCratePink`: 0.5 x 0.5 x 0.36 m; breaks; (world)
+- Lime crate `skCrateLime`: 0.5 x 0.5 x 0.36 m; breaks; (world)
+- Purple crate `skCratePurple`: 0.5 x 0.5 x 0.36 m; breaks; (world)
 - Cubby bookcase `skBookcase`: 0.5 x 0.5 x 0.78 m; (world)
 - Storage box `skBox`: 0.5 x 0.5 x 0.3 m; (world)
 - Painted lockers `grLockers`: 1.5 x 0.5 x 1.78 m; (world)
 - CD tower `agCdTower`: 0.5 x 0.5 x 0.26 m; colours Tomato and cream, Cobalt and yellow, Mint and purple
 - CD drawers `agCdDrawers`: 0.5 x 0.5 x 0.16 m; colours Tomato and cream, Cobalt and yellow, Mint and purple
-- Carton of tapes `sgTapeBox`: 0.5 x 0.5 x 0.12 m; colours Painted pink carton / Blue carton, white boxes / Green carton, red boxes / Grey board
-- Twin CD tower `sgCdTower`: 0.5 x 0.5 x 0.94 m; colours Red tower / White tower, blue trays / Chrome, pink trays / Walnut
-- Corner CD rack `sgCdCorner`: 0.5 x 0.5 x 0.45 m; colours Black ash, red cap / Pine, teal cap / Cherry wood, cream cap / Oak
-- Spiral CD tower `sgCdSpiral`: 0.5 x 0.5 x 0.57 m; colours Mint wire / Yellow wire, blue trays / Purple wire, white trays / Chrome wire
-- Curved acrylic CD rack `sgCdAcrylic`: 0.5 x 0.5 x 0.58 m; colours Pink acrylic / Blue acrylic, white trays / Green acrylic / Clear
-- Clear bin of records `vrRecordBin`: 0.5 x 0.5 x 0.32 m; looks LUNAR, DUB CLUB; colours Pink bin, Lime bin, Blue bin, Smoke
-- Wire record stand `vrRecordStand`: 0.5 x 0.5 x 0.44 m; looks LUNAR, DUB CLUB; colours Gold wire, Red wire, Mint wire, White wire
+- Carton of tapes `sgTapeBox`: 0.5 x 0.5 x 0.12 m; more looks Other tapes; colours Painted pink carton / Blue carton, white boxes / Green carton, red boxes / Grey board
+- Twin CD tower `sgCdTower`: 0.5 x 0.5 x 0.94 m; more looks Other CDs; colours Red tower / White tower, blue trays / Chrome, pink trays / Walnut
+- Corner CD rack `sgCdCorner`: 0.5 x 0.5 x 0.45 m; more looks Other CDs; colours Black ash, red cap / Pine, teal cap / Cherry wood, cream cap / Oak
+- Spiral CD tower `sgCdSpiral`: 0.5 x 0.5 x 0.57 m; more looks Other CDs; colours Mint wire / Yellow wire, blue trays / Purple wire, white trays / Chrome wire
+- Curved acrylic CD rack `sgCdAcrylic`: 0.5 x 0.5 x 0.58 m; more looks Other CDs; colours Pink acrylic / Blue acrylic, white trays / Green acrylic / Clear
+- Clear bin of records `vrRecordBin`: 0.5 x 0.5 x 0.32 m; more looks ROBOT FUNK, LUNAR, DUB CLUB; colours Pink bin, Lime bin, Blue bin, Smoke
+- Wire record stand `vrRecordStand`: 0.5 x 0.5 x 0.44 m; more looks ROBOT FUNK, LUNAR, DUB CLUB; colours Gold wire, Red wire, Mint wire, White wire
 - Nightstand `hmNightstand`: 0.5 x 0.5 x 0.56 m; colours Black ash, red drawer / White and lilac / Teal and mustard
 - Dresser `hmDresser`: 1 x 0.5 x 0.8 m; colours Pine and white, Cherry and brass, Grey and lime
+- Mirror wardrobe `reWardrobe`: realistic style; its cartoon one `wardrobe`; 1 x 0.5 x 1.88 m; colours Dark oak, Pine, Old white paint
 
 ## Objects: Floor
 
@@ -176,29 +199,30 @@ An object lists its own below; (world) means its first look and three or four of
 - Double tape deck `agHifiTape`: 0.5 x 0.5 x 0.12 m; colours Black and red, Champagne and teal, Cobalt and lime, Graphite and copper
 - Hi-fi stack `agHifiStack`: 0.5 x 0.5 x 0.49 m; colours Black and red, Champagne and teal, Cobalt and lime, Graphite and copper
 - Mini hi-fi system `agHifiMini`: 1 x 0.5 x 0.3 m; colours Black and red, Champagne and teal, Cobalt and lime, Graphite and copper
-- 5.25 inch disk drive `sgDrive525`: 0.5 x 0.5 x 0.08 m; colours Cherry red / Mint, navy band / Black, orange band / Office grey
-- Cartridge drive `sgCartDrive`: 0.5 x 0.5 x 0.06 m; colours Teal, coral bezel / Purple, lime bezel / Yellow, black bezel / Office grey
+- 5.25 inch disk drive `sgDrive525`: 0.5 x 0.5 x 0.08 m; more looks Other badge and disk; colours Cherry red / Mint, navy band / Black, orange band / Office grey
+- Cartridge drive `sgCartDrive`: 0.5 x 0.5 x 0.06 m; more looks Other badge; colours Teal, coral bezel / Purple, lime bezel / Yellow, black bezel / Office grey
 - Home computer `sgComputer`: 0.5 x 0.5 x 0.07 m; colours Black, red keys / White, teal keys / Orange, cream keys / Office grey
-- Home computer monitor `sgMonitor`: 0.5 x 0.5 x 0.27 m; colours Black cabinet / White, teal well / Orange cabinet / Office grey
-- Data recorder `sgDataRecorder`: 0.5 x 0.5 x 0.05 m; colours Black, red keys / White, teal keys / Orange, cream keys / Office grey
-- Turntable `vrTurntable`: 0.5 x 0.5 x 0.47 m; colours Gloss black, chrome / Clear red plinth, gold arm / White, mint plate / Orange, black plate
-- Clear acrylic turntable `vrAcrylicDeck`: 0.5 x 0.5 x 0.12 m; colours Amber acrylic, gold / Pink acrylic, chrome / Blue acrylic, black feet / Smoke
-- Cordless phone `ctCordless`: 0.5 x 0.5 x 0.09 m; colours Clear ice, lilac keys / Clear watermelon / Lemon and cobalt
+- Home computer monitor `sgMonitor`: 0.5 x 0.5 x 0.35 m; more looks Game on screen; colours Black cabinet / White, teal well / Orange cabinet / Office grey
+- Data recorder `sgDataRecorder`: 0.5 x 0.5 x 0.05 m; more looks Other tape; colours Black, red keys / White, teal keys / Orange, cream keys / Office grey
+- Turntable `vrTurntable`: 0.5 x 0.5 x 0.47 m; more looks Other record; colours Gloss black, chrome / Clear red plinth, gold arm / White, mint plate / Orange, black plate
+- Clear acrylic turntable `vrAcrylicDeck`: 0.5 x 0.5 x 0.12 m; more looks Other record; colours Amber acrylic, gold / Pink acrylic, chrome / Blue acrylic, black feet / Smoke
+- Cordless phone `ctCordless`: 0.5 x 0.5 x 0.09 m; more looks Other screen; colours Clear ice, lilac keys / Clear watermelon / Lemon and cobalt
 - Slim corded phone `ctSlimPhone`: 0.5 x 0.5 x 0.07 m; colours Clear blueberry / Clear lime, pink cord / Mint and cherry
-- Pager `ctPager`: 0.5 x 0.5 x 0.05 m; colours Clear grape, Clear lime, Clear smoke, Hot pink and black
-- Small TV with its remote `ctTv`: 0.5 x 0.5 x 0.29 m; looks Colour bars; colours Clear lime, Clear blueberry, Cherry and cream
-- Portable word processor `ctWordPro`: 0.5 x 0.5 x 0.06 m; colours Clear smoke, mint keys / Clear ice, periwinkle keys / Sunset and lilac
-- All-in-one computer `ctAllInOne`: 0.5 x 0.5 x 0.35 m; colours Clear blueberry, Clear lime, Clear grape, Tangerine and white
+- Pager `ctPager`: 0.5 x 0.5 x 0.05 m; more looks Other screen; colours Clear grape, Clear lime, Clear smoke, Hot pink and black
+- Small TV with its remote `ctTv`: 0.5 x 0.5 x 0.29 m; more looks Snow, Colour bars; colours Clear lime, Clear blueberry, Cherry and cream
+- Portable word processor `ctWordPro`: 0.5 x 0.5 x 0.06 m; more looks To-do list; colours Clear smoke, mint keys / Clear ice, periwinkle keys / Sunset and lilac
+- All-in-one computer `ctAllInOne`: 0.5 x 0.5 x 0.35 m; more looks Game; colours Clear blueberry, Clear lime, Clear grape, Tangerine and white
 - Pair of clear speakers `ctSpeakers`: 0.5 x 0.5 x 0.21 m; colours Clear ice, Clear smoke, Clear blueberry, Cherry and black
-- LED clock radio `vtClockRadio`: 0.5 x 0.5 x 0.08 m; colours Clear smoke, red keys / Clear grape / Avocado and orange
-- Valve oscilloscope `vtScope`: 0.5 x 0.5 x 0.34 m; looks Loop figure; colours Hammertone green, Signal orange, Lab blue and yellow, Battleship grey
-- Bench oscilloscope `vtScopeBench`: 0.5 x 0.5 x 0.16 m; looks Loop figure; colours Teal and mustard, Lilac and charcoal, Red and white
-- Valve radio `vtValveRadio`: 0.5 x 0.5 x 0.25 m; colours Red lacquer, Jade and ivory, Midnight and gold, Blonde oak
-- Multimeter with test leads `vtMeter`: 0.5 x 0.5 x 0.24 m; colours Safety yellow, Mint and slate, Brick and cream
-- Reel-to-reel tape deck `vtReelDeck`: 0.5 x 0.5 x 0.45 m; colours All silver, Cobalt and silver, Oxblood and brass
-- Transistor radio `vtTransistor`: 0.5 x 0.5 x 0.29 m; colours Clear ice, gold grille / Clear lime / Navy and pink
+- LED clock radio `vtClockRadio`: 0.5 x 0.5 x 0.08 m; more looks Alarm set; colours Clear smoke, red keys / Clear grape / Avocado and orange
+- Valve oscilloscope `vtScope`: 0.5 x 0.5 x 0.34 m; more looks Square wave, Loop figure; colours Hammertone green, Signal orange, Lab blue and yellow, Battleship grey
+- Bench oscilloscope `vtScopeBench`: 0.5 x 0.5 x 0.16 m; more looks Square wave, Loop figure; colours Teal and mustard, Lilac and charcoal, Red and white
+- Valve radio `vtValveRadio`: 0.5 x 0.5 x 0.25 m; more looks Dial lit; colours Red lacquer, Jade and ivory, Midnight and gold, Blonde oak
+- Multimeter with test leads `vtMeter`: 0.5 x 0.5 x 0.24 m; more looks Needle up; colours Safety yellow, Mint and slate, Brick and cream
+- Reel-to-reel tape deck `vtReelDeck`: 0.5 x 0.5 x 0.45 m; more looks Peaking; colours All silver, Cobalt and silver, Oxblood and brass
+- Transistor radio `vtTransistor`: 0.5 x 0.5 x 0.29 m; more looks FM dial; colours Clear ice, gold grille / Clear lime / Navy and pink
 - Pedestal fan `hmFanPedestal`: 0.5 x 0.5 x 1.23 m; colours Clear ice / Clear lime, smoke blades / Black and red / Peach and teal
 - Box fan `hmFanBox`: 0.5 x 0.5 x 0.58 m; colours Lilac and yellow, Orange and navy, Almond
+- Old tube TV `reTubeTv`: realistic style; its cartoon one `tv`; 1 x 0.5 x 0.51 m; states off, on, static; colours Black and silver, Pale oak, Faded red
 
 ## Objects: Small things
 
@@ -214,35 +238,35 @@ An object lists its own below; (world) means its first look and three or four of
 - Tall handheld `hhTall`: 0.5 x 0.5 x 0.03 m; colours Tangerine and plum / Lime and navy / Cherry and aqua / Clear lime, pink buttons
 - Tall handheld on a stand `hhTallStand`: 0.5 x 0.5 x 0.15 m; colours Tangerine and plum / Lime and navy / Cherry and aqua / Clear lime, pink buttons
 - Tall handheld, carded `hhTallCard`: 0.5 x 0.5 x 0.22 m; colours Tangerine and plum / Lime and navy / Cherry and aqua / Clear lime, pink buttons
-- Banknote `mnBill`: 0.5 x 0.5 x 0.01 m; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
-- Fanned banknotes `mnFan`: 0.5 x 0.5 x 0.01 m; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
-- Loose stack of notes `mnLoose`: 0.5 x 0.5 x 0.03 m; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
-- Banded bundle of notes `mnBundle`: 0.5 x 0.5 x 0.01 m; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
-- Brick of bundles `mnBrick`: 0.5 x 0.5 x 0.07 m; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
-- Pile of bundles `mnPile`: 0.5 x 0.5 x 0.04 m; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
-- Coin stack `mnCoins`: 0.5 x 0.5 x 0.02 m; colours Silver, Copper, Rose gold
-- Coin tower `mnTower`: 0.5 x 0.5 x 0.08 m; colours All gold, Silver and copper, Coppers
+- Banknote `mnBill`: 0.5 x 0.5 x 0.01 m; more looks crest note; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
+- Fanned banknotes `mnFan`: 0.5 x 0.5 x 0.01 m; more looks crest notes; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
+- Loose stack of notes `mnLoose`: 0.5 x 0.5 x 0.03 m; more looks crest notes; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
+- Banded bundle of notes `mnBundle`: 0.5 x 0.5 x 0.01 m; more looks crest notes; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
+- Brick of bundles `mnBrick`: 0.5 x 0.5 x 0.07 m; more looks crest notes; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
+- Pile of bundles `mnPile`: 0.5 x 0.5 x 0.04 m; more looks crest notes; colours Sky blue, magenta band / Pink, lime band / Violet, yellow band / Beige, brick band
+- Coin stack `mnCoins`: 0.5 x 0.5 x 0.02 m; more looks profile coins; colours Silver, Copper, Rose gold
+- Coin tower `mnTower`: 0.5 x 0.5 x 0.08 m; more looks profile coins; colours All gold, Silver and copper, Coppers
 - Chocolate sandwich biscuit `ckSandwich`: 0.5 x 0.5 x 0.01 m; colours Dark chocolate cream, Vanilla cream, Strawberry cream
 - Chocolate plate biscuit `ckPlate`: 0.5 x 0.5 x 0.01 m; colours Dark chocolate, White chocolate, Ruby chocolate
 - Chocolate chip cookie `ckChip`: 0.5 x 0.5 x 0.02 m; colours Dark chips, White chips, Double chocolate
 - Chocolate biscuit cake `ckFridgeCake`: 0.5 x 0.5 x 0.07 m; colours Milk chocolate, White chocolate, Ruby chocolate
 - Chocolate-coated biscuit `ckCoated`: 0.5 x 0.5 x 0.01 m; colours Dark chocolate, White chocolate, Ruby chocolate
-- Cheese wheel, wedge cut out `chWheelCut`: 0.5 x 0.5 x 0.1 m; looks Red wax, Woven rind, Pepper flecked, Hard cheese drum; colours Green wax, Wine purple, Ash grey, Gold wax
-- Cheese wedge `chWedge`: 0.5 x 0.5 x 0.1 m; looks Red wax, Woven rind, Pepper flecked, Hard cheese drum; colours Green wax, Wine purple, Ash grey, Gold wax
-- Cheese wheel `chWheel`: 0.5 x 0.5 x 0.1 m; looks Red wax, Woven rind, Pepper flecked, Hard cheese drum; colours Green wax, Wine purple, Ash grey, Gold wax
-- Cheese wheel on its edge `chWheelEdge`: 0.5 x 0.5 x 0.25 m; looks Red wax, Woven rind, Pepper flecked, Hard cheese drum; colours Green wax, Wine purple, Ash grey, Gold wax
-- Candy bar `cnBar`: 0.5 x 0.5 x 0.01 m; looks Krakl, Polar
-- Boxed candy bar `cnBoxBar`: 0.5 x 0.5 x 0.02 m; looks Toffee Train, Mint Dream
-- Opened candy bar `cnOpenBar`: 0.5 x 0.5 x 0.01 m; looks Krakl, Polar
-- Sweet tin `cnTin`: 0.5 x 0.5 x 0.08 m; looks Fizz Pebbles, Cherry Chomp
-- Counter box of candy bars `cnDisplay`: 0.5 x 0.5 x 0.16 m; looks Krakl, Polar
-- Ice cream pint `cnPint`: 0.5 x 0.5 x 0.1 m; looks Fudge Brownie, Lemon Sherbet, Cosmic Crunch
-- Ice cream pint, opened `cnPintOpen`: 0.5 x 0.5 x 0.09 m; looks Fudge Brownie, Lemon Sherbet, Cosmic Crunch
-- Vape box with a window `vpWindowBox`: 0.5 x 0.5 x 0.11 m; looks Berry Bandit Blackberry, Melon Mob Watermelon; colours Hot pink, lime inside / Cobalt, orange inside / Acid green, violet inside / Kraft, cream inside
-- Vape foil pouch `vpPouch`: 0.5 x 0.5 x 0.15 m; looks Daily Cartridge, Cloud Pal Blue Razz; colours Gold foil, Rose foil, Violet foil, Matte black
-- Vape tube `vpTube`: 0.5 x 0.5 x 0.11 m; looks Cloud Pal Blue Razz, Zappo Mango Blast; colours Clear smoke, white cap / Clear grape, lime cap / Black, gold cap / Bone, grey cap
-- Tall vape box `vpTallBox`: 0.5 x 0.5 x 0.15 m; looks Zappo Mango Blast, Berry Bandit Blackberry; colours Hot pink, Cobalt, Kraft
-- Cartridge stand `vpStand`: 0.5 x 0.5 x 0.11 m; looks Home Base, Night Shift; colours Cobalt, Black, Bone
+- Cheese wheel, wedge cut out `chWheelCut`: 0.5 x 0.5 x 0.1 m; more looks Black wax, Red wax, Woven rind, Pepper flecked, Hard cheese drum; colours Green wax, Wine purple, Ash grey, Gold wax
+- Cheese wedge `chWedge`: 0.5 x 0.5 x 0.1 m; more looks Black wax, Red wax, Woven rind, Pepper flecked, Hard cheese drum; colours Green wax, Wine purple, Ash grey, Gold wax
+- Cheese wheel `chWheel`: 0.5 x 0.5 x 0.1 m; more looks Black wax, Red wax, Woven rind, Pepper flecked, Hard cheese drum; colours Green wax, Wine purple, Ash grey, Gold wax
+- Cheese wheel on its edge `chWheelEdge`: 0.5 x 0.5 x 0.25 m; more looks Black wax, Red wax, Woven rind, Pepper flecked, Hard cheese drum; colours Green wax, Wine purple, Ash grey, Gold wax
+- Candy bar `cnBar`: 0.5 x 0.5 x 0.01 m; more looks Moon Chew, Krakl, Polar
+- Boxed candy bar `cnBoxBar`: 0.5 x 0.5 x 0.02 m; more looks Double Dark, Toffee Train, Mint Dream
+- Opened candy bar `cnOpenBar`: 0.5 x 0.5 x 0.01 m; more looks Moon Chew, Krakl, Polar
+- Sweet tin `cnTin`: 0.5 x 0.5 x 0.08 m; more looks Mint Riot, Fizz Pebbles, Cherry Chomp
+- Counter box of candy bars `cnDisplay`: 0.5 x 0.5 x 0.16 m; more looks Moon Chew, Krakl, Polar
+- Ice cream pint `cnPint`: 0.5 x 0.5 x 0.1 m; more looks Berry Swirl, Fudge Brownie, Lemon Sherbet, Cosmic Crunch
+- Ice cream pint, opened `cnPintOpen`: 0.5 x 0.5 x 0.09 m; more looks Berry Swirl, Fudge Brownie, Lemon Sherbet, Cosmic Crunch
+- Vape box with a window `vpWindowBox`: 0.5 x 0.5 x 0.11 m; more looks Ghoul Sour Apple, Berry Bandit Blackberry, Melon Mob Watermelon; colours Hot pink, lime inside / Cobalt, orange inside / Acid green, violet inside / Kraft, cream inside
+- Vape foil pouch `vpPouch`: 0.5 x 0.5 x 0.15 m; more looks Sunny Orange Soda, Daily Cartridge, Cloud Pal Blue Razz; colours Gold foil, Rose foil, Violet foil, Matte black
+- Vape tube `vpTube`: 0.5 x 0.5 x 0.11 m; more looks Ghoul Sour Apple, Cloud Pal Blue Razz, Zappo Mango Blast; colours Clear smoke, white cap / Clear grape, lime cap / Black, gold cap / Bone, grey cap
+- Tall vape box `vpTallBox`: 0.5 x 0.5 x 0.15 m; more looks Cloud Pal Blue Razz, Zappo Mango Blast, Berry Bandit Blackberry; colours Hot pink, Cobalt, Kraft
+- Cartridge stand `vpStand`: 0.5 x 0.5 x 0.11 m; more looks The Vault, Home Base, Night Shift; colours Cobalt, Black, Bone
 - Curry bread `bkCurryBread`: 0.5 x 0.5 x 0.05 m
 - Sausage danish `bkSausageDanish`: 0.5 x 0.5 x 0.04 m
 - Cheese bun `bkCheeseBun`: 0.5 x 0.5 x 0.04 m
@@ -268,98 +292,98 @@ An object lists its own below; (world) means its first look and three or four of
 - Bakery tray `bkTray`: 0.5 x 0.5 x 0.02 m
 - Cooling rack `bkRack`: 0.5 x 0.5 x 0.02 m
 - Price card on a stand `bkPriceTag`: 0.5 x 0.5 x 0.09 m; colours Kraft, Black, Pink
-- Hamburg steak plate `fdHamburg`: 0.5 x 0.5 x 0.07 m; looks Pineapple, Cheese sticks, Curry, Menchi katsu, White plate, vegetables; colours Dark walnut, Pale birch, Red lacquer, Teal glaze
-- Set meal tray `fdSetTray`: 0.5 x 0.5 x 0.08 m; colours Vermilion, Wood brown, Jade, Cream
+- Hamburg steak plate `fdHamburg`: 0.5 x 0.5 x 0.07 m; more looks Fried egg, Pineapple, Cheese sticks, Curry, Menchi katsu, White plate, vegetables; colours Dark walnut, Pale birch, Red lacquer, Teal glaze
+- Set meal tray `fdSetTray`: 0.5 x 0.5 x 0.08 m; more looks Tempura; colours Vermilion, Wood brown, Jade, Cream
 - Miso soup `fdMiso`: 0.5 x 0.5 x 0.07 m; colours Red lacquer, Wood, White china, Indigo
-- Donburi bowl `fdDonburi`: 0.5 x 0.5 x 0.1 m; colours Indigo glaze, Celadon, Rust glaze, Black glaze
-- Noodle bowl `fdNoodles`: 0.5 x 0.5 x 0.09 m; looks Zaru soba; colours Red, Navy, Black, Mint
-- Bento `fdBento`: 0.5 x 0.5 x 0.04 m; colours Red lacquer, Bubblegum pink, Lime, Sky blue
-- Burger `fdBurger`: 0.5 x 0.5 x 0.09 m; looks Fried filling, Hot dog
-- Fast-food tray `fdFastTray`: 0.5 x 0.5 x 0.25 m; colours Red, Teal, Grape, Orange
-- Fries bowl `fdFries`: 0.5 x 0.5 x 0.05 m; colours Dark walnut, Pale birch, Red lacquer, Teal glaze
+- Donburi bowl `fdDonburi`: 0.5 x 0.5 x 0.1 m; more looks Tendon; colours Indigo glaze, Celadon, Rust glaze, Black glaze
+- Noodle bowl `fdNoodles`: 0.5 x 0.5 x 0.09 m; more looks Soba in broth, Zaru soba; colours Red, Navy, Black, Mint
+- Bento `fdBento`: 0.5 x 0.5 x 0.04 m; more looks Sushi and teriyaki; colours Red lacquer, Bubblegum pink, Lime, Sky blue
+- Burger `fdBurger`: 0.5 x 0.5 x 0.09 m; more looks Bacon and egg, Fried filling, Hot dog
+- Fast-food tray `fdFastTray`: 0.5 x 0.5 x 0.25 m; more looks Onion rings; colours Red, Teal, Grape, Orange
+- Fries bowl `fdFries`: 0.5 x 0.5 x 0.05 m; more looks Fried chicken and fries; colours Dark walnut, Pale birch, Red lacquer, Teal glaze
 - Cheese toast plate `fdToast`: 0.5 x 0.5 x 0.07 m; colours Dark walnut, Pale birch, Red lacquer, Teal glaze
-- Drink `fdDrink`: 0.5 x 0.5 x 0.24 m; looks Paper cup; colours Blue glass, Amber glass, Pink glass, Green glass
-- Mixing bowl `fdMixBowl`: 0.5 x 0.5 x 0.09 m; colours Copper, White enamel, Red enamel, Mint enamel
-- Frying pan `fdPan`: 0.5 x 0.5 x 0.11 m; looks Sauce; colours Red pan, clear lid / Steel pan, blue lid / Cream pan, amber lid / Teal pan, smoke lid
-- Menu, open `fdMenu`: 0.5 x 0.5 x 0.01 m
-- Cigarette `tbCig`: 0.5 x 0.5 x 0.01 m; colours Black paper, gold tip / Pink paper, mint tip / Sky blue paper, white tip / Lilac paper, cork tip
-- Burning cigarette `tbCigLit`: 0.5 x 0.5 x 0.01 m; colours Black paper, gold tip / Pink paper, mint tip / Sky blue paper, white tip / Lilac paper, cork tip
-- Cigarette butt `tbCigButt`: 0.5 x 0.5 x 0.01 m; colours Black paper, gold tip / Pink paper, mint tip / Sky blue paper, white tip / Lilac paper, cork tip
-- Cigar `tbCigar`: 0.5 x 0.5 x 0.02 m; colours Maduro, gold band / Candela green, blue band / Claro, purple band / Rosado, green band
-- Burning cigar `tbCigarLit`: 0.5 x 0.5 x 0.02 m; colours Maduro, gold band / Candela green, blue band / Claro, purple band / Rosado, green band
-- Half-smoked cigar `tbCigarHalf`: 0.5 x 0.5 x 0.02 m; colours Maduro, gold band / Candela green, blue band / Claro, purple band / Rosado, green band
-- Soft pack `tbSoftPack`: 0.5 x 0.5 x 0.09 m; colours Teal, Violet, Slate
-- Open flip-top pack `tbFlipTop`: 0.5 x 0.5 x 0.1 m; colours Teal, Violet, Slate
-- Carton of cigarettes `tbCarton`: 0.5 x 0.5 x 0.05 m; colours Teal, Violet, Slate
-- Cigarette case `tbCase`: 0.5 x 0.5 x 0.07 m; colours Gold, Rose gold, Red enamel, Gunmetal
-- Cigar tube `tbTube`: 0.5 x 0.5 x 0.02 m; colours Black, silver cap / Cobalt, silver cap / Tangerine, gold cap / Brushed, gunmetal cap
-- Cigar box `tbCigarBox`: 0.5 x 0.5 x 0.18 m; colours Ebony, gold label / Teal lacquer, orange label / Oxblood, green label / Pale ash, blue label
-- Cigar gift box `tbGiftBox`: 0.5 x 0.5 x 0.03 m; colours Midnight, gold drawer / Emerald, black drawer / Fuchsia, white drawer / Kraft, brown drawer
-- Soda can `sdCan`: 0.5 x 0.5 x 0.12 m; colours Lime, gold metal / Teal, copper metal / Graphite
-- Open soda can `sdCanOpen`: 0.5 x 0.5 x 0.13 m; colours Lime, gold metal / Teal, copper metal / Graphite
-- Crushed soda can `sdCanCrushed`: 0.5 x 0.5 x 0.07 m; colours Lime, gold metal / Teal, copper metal / Graphite
-- Tall soda can `sdCanTall`: 0.5 x 0.5 x 0.17 m; colours Lime, gold metal / Teal, copper metal / Graphite
-- Six-pack of soda `sdSixPack`: 0.5 x 0.5 x 0.12 m; colours Lime, gold metal / Teal, copper metal / Graphite
-- 12-pack of soda `sdCase`: 0.5 x 0.5 x 0.14 m; colours Lime, Teal, Kraft
-- Glass soda bottle `sdGlass`: 0.5 x 0.5 x 0.23 m; colours Cherry red, teal label / Limeade, violet label / Blue raspberry, orange label / Root beer, cream label
-- Soda bottle `sdBottle`: 0.5 x 0.5 x 0.21 m; colours Lemon-lime, green label / Orange, blue label / Cream soda, silver label
-- Two-litre soda bottle `sdBottle2L`: 0.5 x 0.5 x 0.33 m; colours Lemon-lime, green label / Orange, blue label / Cream soda, silver label
-- Audio cassette `tpCassette`: 0.5 x 0.5 x 0.01 m; looks Painted: Memphis squiggles, Painted: bold flowers, Painted: stripes and zigzags, Painted: cartoon face; colours Mint shell, pink label / Clear blue shell, lime label / Chalk
-- Cassette in its box `tpCassetteBox`: 0.5 x 0.5 x 0.02 m; colours Pink box, white tape / Aqua box, orange card / Lemon box, violet card / Smoke
-- VHS tape `tpVhs`: 0.5 x 0.5 x 0.03 m; colours Red shell, yellow labels / Teal shell, pink labels / Clear ice shell, blue labels / Grey
-- VHS tape in its case `tpVhsSleeve`: 0.5 x 0.5 x 0.03 m; colours Magenta case / Teal case, white tape / Orange case, blue tape / Kraft
-- CD `tpCd`: 0.5 x 0.5 x 0. m; colours Cobalt, Lime, Coral, Silver
-- Open CD case `tpJewelCase`: 0.5 x 0.5 x 0.05 m; colours Blue tray, coral print / Pink tray, aqua print / Green tray, violet print / Smoke
-- Slim CD case `tpSlimCase`: 0.5 x 0.5 x 0.01 m; colours Aqua base, orange disc / Lime base, violet disc / Orange base, blue disc / Smoke
-- CD wallet `tpCdWallet`: 0.5 x 0.5 x 0.02 m; colours Purple nylon, lime discs / Red nylon, aqua discs / Teal nylon, pink discs / Denim
-- Stack of CDs `tpCdStack`: 0.5 x 0.5 x 0.05 m; colours Blue trays, coral prints / Pink trays, aqua prints / Green trays, violet prints / Smoke
-- Disposable lighter `ltDisposable`: 0.5 x 0.5 x 0.08 m; colours Lime, violet button / Tangerine, teal button / Clear pink, yellow button / Graphite, grey button
-- Slim flint lighter `ltSlim`: 0.5 x 0.5 x 0.08 m; colours Peach, gold top / Sky, rose gold top / Clear lemon, black top / Sand, pewter top
-- Jumbo clear lighter `ltJumbo`: 0.5 x 0.5 x 0.1 m; colours Clear lime, red button / Clear pink, white button / Clear violet, yellow button / Smoke, black button
-- Flip-top lighter `ltFlip`: 0.5 x 0.5 x 0.06 m; colours Gold, Candy red, Lagoon enamel, Matte black
-- Lit flip-top lighter `ltFlipLit`: 0.5 x 0.5 x 0.08 m; colours Gold, Candy red, Lagoon enamel, Matte black
-- Engraved flip-top lighter `ltFlipEngraved`: 0.5 x 0.5 x 0.06 m; colours Antique brass, Copper, Emerald, Black ice
-- Lighter gift tin `ltTin`: 0.5 x 0.5 x 0.02 m; colours Gold, Red, Royal blue, Pewter
-- Arc lighter `ltArc`: 0.5 x 0.5 x 0.09 m; colours Violet, Rose gold, Acid green, Gunmetal
-- Trench lighter `ltTrench`: 0.5 x 0.5 x 0.08 m; colours Copper, green glass / Nickel, blue glass / Black, red glass / Olive drab, amber glass
+- Drink `fdDrink`: 0.5 x 0.5 x 0.24 m; more looks Iced coffee, Paper cup; colours Blue glass, Amber glass, Pink glass, Green glass
+- Mixing bowl `fdMixBowl`: 0.5 x 0.5 x 0.09 m; more looks Minced pork; colours Copper, White enamel, Red enamel, Mint enamel
+- Frying pan `fdPan`: 0.5 x 0.5 x 0.11 m; more looks Onions, Sauce; colours Red pan, clear lid / Steel pan, blue lid / Cream pan, amber lid / Teal pan, smoke lid
+- Menu, open `fdMenu`: 0.5 x 0.5 x 0.01 m; more looks Pages 3-4
+- Cigarette `tbCig`: 0.5 x 0.5 x 0.01 m; more looks white tip; colours Black paper, gold tip / Pink paper, mint tip / Sky blue paper, white tip / Lilac paper, cork tip
+- Burning cigarette `tbCigLit`: 0.5 x 0.5 x 0.01 m; more looks white tip; colours Black paper, gold tip / Pink paper, mint tip / Sky blue paper, white tip / Lilac paper, cork tip
+- Cigarette butt `tbCigButt`: 0.5 x 0.5 x 0.01 m; more looks white tip; colours Black paper, gold tip / Pink paper, mint tip / Sky blue paper, white tip / Lilac paper, cork tip
+- Cigar `tbCigar`: 0.5 x 0.5 x 0.02 m; more looks CAYO band; colours Maduro, gold band / Candela green, blue band / Claro, purple band / Rosado, green band
+- Burning cigar `tbCigarLit`: 0.5 x 0.5 x 0.02 m; more looks CAYO band; colours Maduro, gold band / Candela green, blue band / Claro, purple band / Rosado, green band
+- Half-smoked cigar `tbCigarHalf`: 0.5 x 0.5 x 0.02 m; more looks CAYO band; colours Maduro, gold band / Candela green, blue band / Claro, purple band / Rosado, green band
+- Soft pack `tbSoftPack`: 0.5 x 0.5 x 0.09 m; more looks VIREO pack; colours Teal, Violet, Slate
+- Open flip-top pack `tbFlipTop`: 0.5 x 0.5 x 0.1 m; more looks VIREO pack; colours Teal, Violet, Slate
+- Carton of cigarettes `tbCarton`: 0.5 x 0.5 x 0.05 m; more looks VIREO carton; colours Teal, Violet, Slate
+- Cigarette case `tbCase`: 0.5 x 0.5 x 0.07 m; more looks crest case; colours Gold, Rose gold, Red enamel, Gunmetal
+- Cigar tube `tbTube`: 0.5 x 0.5 x 0.02 m; more looks CAYO tube; colours Black, silver cap / Cobalt, silver cap / Tangerine, gold cap / Brushed, gunmetal cap
+- Cigar box `tbCigarBox`: 0.5 x 0.5 x 0.18 m; more looks CAYO box; colours Ebony, gold label / Teal lacquer, orange label / Oxblood, green label / Pale ash, blue label
+- Cigar gift box `tbGiftBox`: 0.5 x 0.5 x 0.03 m; more looks CAYO box; colours Midnight, gold drawer / Emerald, black drawer / Fuchsia, white drawer / Kraft, brown drawer
+- Soda can `sdCan`: 0.5 x 0.5 x 0.12 m; more looks FRUZZ can; colours Lime, gold metal / Teal, copper metal / Graphite
+- Open soda can `sdCanOpen`: 0.5 x 0.5 x 0.13 m; more looks FRUZZ can; colours Lime, gold metal / Teal, copper metal / Graphite
+- Crushed soda can `sdCanCrushed`: 0.5 x 0.5 x 0.07 m; more looks FRUZZ can; colours Lime, gold metal / Teal, copper metal / Graphite
+- Tall soda can `sdCanTall`: 0.5 x 0.5 x 0.17 m; more looks FRUZZ can; colours Lime, gold metal / Teal, copper metal / Graphite
+- Six-pack of soda `sdSixPack`: 0.5 x 0.5 x 0.12 m; more looks FRUZZ cans; colours Lime, gold metal / Teal, copper metal / Graphite
+- 12-pack of soda `sdCase`: 0.5 x 0.5 x 0.14 m; more looks HAVOX box; colours Lime, Teal, Kraft
+- Glass soda bottle `sdGlass`: 0.5 x 0.5 x 0.23 m; more looks HAVOX label; breaks; colours Cherry red, teal label / Limeade, violet label / Blue raspberry, orange label / Root beer, cream label
+- Soda bottle `sdBottle`: 0.5 x 0.5 x 0.21 m; more looks BLITZO label; colours Lemon-lime, green label / Orange, blue label / Cream soda, silver label
+- Two-litre soda bottle `sdBottle2L`: 0.5 x 0.5 x 0.33 m; more looks FRUZZ label; colours Lemon-lime, green label / Orange, blue label / Cream soda, silver label
+- Audio cassette `tpCassette`: 0.5 x 0.5 x 0.01 m; more looks Printed label, Painted: Memphis squiggles, Painted: bold flowers, Painted: stripes and zigzags, Painted: cartoon face; colours Mint shell, pink label / Clear blue shell, lime label / Chalk
+- Cassette in its box `tpCassetteBox`: 0.5 x 0.5 x 0.02 m; more looks Hand-written card; colours Pink box, white tape / Aqua box, orange card / Lemon box, violet card / Smoke
+- VHS tape `tpVhs`: 0.5 x 0.5 x 0.03 m; more looks Printed labels; colours Red shell, yellow labels / Teal shell, pink labels / Clear ice shell, blue labels / Grey
+- VHS tape in its case `tpVhsSleeve`: 0.5 x 0.5 x 0.03 m; more looks Memphis print; colours Magenta case / Teal case, white tape / Orange case, blue tape / Kraft
+- CD `tpCd`: 0.5 x 0.5 x 0. m; more looks LAVA CLUB disc; colours Cobalt, Lime, Coral, Silver
+- Open CD case `tpJewelCase`: 0.5 x 0.5 x 0.05 m; more looks LAVA CLUB; colours Blue tray, coral print / Pink tray, aqua print / Green tray, violet print / Smoke
+- Slim CD case `tpSlimCase`: 0.5 x 0.5 x 0.01 m; more looks NEON DRIFT disc; colours Aqua base, orange disc / Lime base, violet disc / Orange base, blue disc / Smoke
+- CD wallet `tpCdWallet`: 0.5 x 0.5 x 0.02 m; more looks Other discs; colours Purple nylon, lime discs / Red nylon, aqua discs / Teal nylon, pink discs / Denim
+- Stack of CDs `tpCdStack`: 0.5 x 0.5 x 0.05 m; more looks Other albums; colours Blue trays, coral prints / Pink trays, aqua prints / Green trays, violet prints / Smoke
+- Disposable lighter `ltDisposable`: 0.5 x 0.5 x 0.08 m; more looks flames print; colours Lime, violet button / Tangerine, teal button / Clear pink, yellow button / Graphite, grey button
+- Slim flint lighter `ltSlim`: 0.5 x 0.5 x 0.08 m; more looks flowers print; colours Peach, gold top / Sky, rose gold top / Clear lemon, black top / Sand, pewter top
+- Jumbo clear lighter `ltJumbo`: 0.5 x 0.5 x 0.1 m; more looks dotted hood; colours Clear lime, red button / Clear pink, white button / Clear violet, yellow button / Smoke, black button
+- Flip-top lighter `ltFlip`: 0.5 x 0.5 x 0.06 m; more looks polished case; colours Gold, Candy red, Lagoon enamel, Matte black
+- Lit flip-top lighter `ltFlipLit`: 0.5 x 0.5 x 0.08 m; more looks polished case; colours Gold, Candy red, Lagoon enamel, Matte black
+- Engraved flip-top lighter `ltFlipEngraved`: 0.5 x 0.5 x 0.06 m; more looks waves; colours Antique brass, Copper, Emerald, Black ice
+- Lighter gift tin `ltTin`: 0.5 x 0.5 x 0.02 m; more looks waves; colours Gold, Red, Royal blue, Pewter
+- Arc lighter `ltArc`: 0.5 x 0.5 x 0.09 m; more looks fan engraving; colours Violet, Rose gold, Acid green, Gunmetal
+- Trench lighter `ltTrench`: 0.5 x 0.5 x 0.08 m; more looks round grille; colours Copper, green glass / Nickel, blue glass / Black, red glass / Olive drab, amber glass
 - Pen lighter `ltPen`: 0.5 x 0.5 x 0.09 m; colours Chrome, Copper, Magenta, Dark bronze
-- Torch lighter and box `ltTorch`: 0.5 x 0.5 x 0.12 m; colours Cobalt, chrome tank / Lime, black tank / Sunflower, gold tank / Stealth grey, gunmetal tank
+- Torch lighter and box `ltTorch`: 0.5 x 0.5 x 0.12 m; more looks ZENITH box; colours Cobalt, chrome tank / Lime, black tank / Sunflower, gold tank / Stealth grey, gunmetal tank
 - Glass ashtray `atGlassRound`: 0.5 x 0.5 x 0.04 m; colours Cobalt glass, Rose glass, Vaseline yellow, Smoked glass
-- Used glass ashtray `atGlassRoundUsed`: 0.5 x 0.5 x 0.04 m; colours Cobalt glass, Rose glass, Vaseline yellow, Smoked glass
+- Used glass ashtray `atGlassRoundUsed`: 0.5 x 0.5 x 0.04 m; more looks white tips; colours Cobalt glass, Rose glass, Vaseline yellow, Smoked glass
 - Square glass ashtray `atGlassSquare`: 0.5 x 0.5 x 0.03 m; colours Amber glass, Ruby glass, Aqua glass, Violet glass
 - Bubble glass ashtray `atBubble`: 0.5 x 0.5 x 0.03 m; colours Avocado glass, Cobalt glass, Amethyst glass
-- Glazed ashtray `atCeramic`: 0.5 x 0.5 x 0.03 m; colours Turquoise drip, Persimmon drip, Lilac drip, Oatmeal drip
-- Used glazed ashtray `atCeramicUsed`: 0.5 x 0.5 x 0.03 m; colours Turquoise drip, Persimmon drip, Lilac drip, Oatmeal drip
-- Oval ceramic ashtray `atOval`: 0.5 x 0.5 x 0.04 m; colours Harvest orange, Sky blue, Mustard, Chocolate
+- Glazed ashtray `atCeramic`: 0.5 x 0.5 x 0.03 m; more looks combed glaze; colours Turquoise drip, Persimmon drip, Lilac drip, Oatmeal drip
+- Used glazed ashtray `atCeramicUsed`: 0.5 x 0.5 x 0.03 m; more looks combed glaze; colours Turquoise drip, Persimmon drip, Lilac drip, Oatmeal drip
+- Oval ceramic ashtray `atOval`: 0.5 x 0.5 x 0.04 m; more looks speckled glaze; colours Harvest orange, Sky blue, Mustard, Chocolate
 - Tin ashtray `atTin`: 0.5 x 0.5 x 0.02 m; colours Red enamel, Gold, Teal enamel, Black enamel
-- Arcade ashtray `atArcade`: 0.5 x 0.5 x 0.03 m; colours Blue, Lime, Purple, Black
-- Arcade ashtrays, stacked `atArcadeStack`: 0.5 x 0.5 x 0.07 m; colours Blue, Lime, Purple, Black
-- Used arcade ashtray `atArcadeUsed`: 0.5 x 0.5 x 0.04 m; colours Blue, Lime, Purple, Black
-- Old console ashtray `atConsole`: 0.5 x 0.5 x 0.12 m; colours Grape, black handle / Orange, grey handle / Seafoam, purple handle / Platinum, black handle
-- 8 inch floppy disk `sgFloppy8`: 0.5 x 0.5 x 0. m; colours Teal sleeve, pink label / Red sleeve, lemon label / Violet sleeve, lime label / Manila
-- 5.25 inch floppy disk `sgFloppy525`: 0.5 x 0.5 x 0. m; colours Orange sleeve, sky label / Green sleeve, coral label / Pink sleeve, navy label / Grey
-- 3.5 inch floppy disk `sgFloppy35`: 0.5 x 0.5 x 0. m; colours Mint shell, gold shutter / Clear purple, lime label / Office beige
-- See-through 3.5 inch floppy `sgFloppy35Clear`: 0.5 x 0.5 x 0. m; colours Clear grape / Clear lime, pink label / Clear smoke
-- Box of floppy disks `sgFloppyBox`: 0.5 x 0.5 x 0.04 m; colours Magenta box, black disk / Lime box, blue disk / Orange box, white disk / Kraft
-- Small disc in its shell `sgMiniDisc`: 0.5 x 0.5 x 0.01 m; colours Clear blue, yellow label / Clear green, pink label / Clear violet, gold shutter / Smoke
-- Game disk card `sgDiskCard`: 0.5 x 0.5 x 0.01 m; colours Sky shell / Coral shell, gold shutter / Clear aqua, coral art / Grey
-- Thin game card `sgGameCard`: 0.5 x 0.5 x 0. m; colours Clear lime card, pink art / Red card / Teal card, orange art / Cream
-- Big disk cartridge `sgBigCart`: 0.5 x 0.5 x 0.01 m; colours Navy shell, lime label / Red shell, gold shutter / Clear blue shell, violet label / Graphite
-- Tape data cartridge `sgDataTape`: 0.5 x 0.5 x 0.02 m; colours Orange shell, teal label / Blue shell, pink label / Clear orange shell / Grey
-- Mini cassettes `sgMicroCassettes`: 0.5 x 0.5 x 0.01 m; colours Red shell, clear pink / White shell, clear aqua / Clear lime and clear amber / Smoke
+- Arcade ashtray `atArcade`: 0.5 x 0.5 x 0.03 m; more looks KOMETRA print; colours Blue, Lime, Purple, Black
+- Arcade ashtrays, stacked `atArcadeStack`: 0.5 x 0.5 x 0.07 m; more looks KOMETRA print; colours Blue, Lime, Purple, Black
+- Used arcade ashtray `atArcadeUsed`: 0.5 x 0.5 x 0.04 m; more looks KOMETRA print; colours Blue, Lime, Purple, Black
+- Old console ashtray `atConsole`: 0.5 x 0.5 x 0.12 m; more looks white tips; colours Grape, black handle / Orange, grey handle / Seafoam, purple handle / Platinum, black handle
+- 8 inch floppy disk `sgFloppy8`: 0.5 x 0.5 x 0. m; more looks Printed label; colours Teal sleeve, pink label / Red sleeve, lemon label / Violet sleeve, lime label / Manila
+- 5.25 inch floppy disk `sgFloppy525`: 0.5 x 0.5 x 0. m; more looks Printed label; colours Orange sleeve, sky label / Green sleeve, coral label / Pink sleeve, navy label / Grey
+- 3.5 inch floppy disk `sgFloppy35`: 0.5 x 0.5 x 0. m; more looks Hand-written label; colours Mint shell, gold shutter / Clear purple, lime label / Office beige
+- See-through 3.5 inch floppy `sgFloppy35Clear`: 0.5 x 0.5 x 0. m; more looks Hand-written label; colours Clear grape / Clear lime, pink label / Clear smoke
+- Box of floppy disks `sgFloppyBox`: 0.5 x 0.5 x 0.04 m; more looks Other print; colours Magenta box, black disk / Lime box, blue disk / Orange box, white disk / Kraft
+- Small disc in its shell `sgMiniDisc`: 0.5 x 0.5 x 0.01 m; more looks Printed label; colours Clear blue, yellow label / Clear green, pink label / Clear violet, gold shutter / Smoke
+- Game disk card `sgDiskCard`: 0.5 x 0.5 x 0.01 m; more looks PIXEL PIRATE; colours Sky shell / Coral shell, gold shutter / Clear aqua, coral art / Grey
+- Thin game card `sgGameCard`: 0.5 x 0.5 x 0. m; more looks TURBO KART; colours Clear lime card, pink art / Red card / Teal card, orange art / Cream
+- Big disk cartridge `sgBigCart`: 0.5 x 0.5 x 0.01 m; more looks Hand-written label; colours Navy shell, lime label / Red shell, gold shutter / Clear blue shell, violet label / Graphite
+- Tape data cartridge `sgDataTape`: 0.5 x 0.5 x 0.02 m; more looks Hand-written label; colours Orange shell, teal label / Blue shell, pink label / Clear orange shell / Grey
+- Mini cassettes `sgMicroCassettes`: 0.5 x 0.5 x 0.01 m; more looks Other labels; colours Red shell, clear pink / White shell, clear aqua / Clear lime and clear amber / Smoke
 - Open tape reel `sgTapeReel`: 0.5 x 0.5 x 0.01 m; colours Blue reel / Red reel, black hub / Green reel, orange hub / Smoke
-- Bare hard drive `sgHardDrive`: 0.5 x 0.5 x 0.03 m; colours Gold lid, red board / Black lid, blue board / Blue lid, purple board / Steel
-- 12 inch record `vrRecord`: 0.5 x 0.5 x 0. m; looks Marble, Splatter, Half and half, Glitter; colours Red vinyl, cream label / Clear orange, white label / Clear blue, yellow label / Bone white, black label
-- Record in its cover `vrRecordSleeve`: 0.5 x 0.5 x 0. m; looks LUNAR, DUB CLUB; colours Blue cover, red vinyl / Green cover, orange vinyl / Violet cover, white vinyl / Kraft
-- 7 inch single in its sleeve `vrSingle`: 0.5 x 0.5 x 0. m; looks Hand-written sleeve; colours Pink sleeve, lime label / Sky sleeve, red label / Black sleeve, gold label / Kraft
-- Paper inner sleeve with a record `vrInnerPaper`: 0.5 x 0.5 x 0.01 m; colours Pink paper, red vinyl / Blue paper, yellow vinyl / Black paper, white vinyl / Kraft
-- Clear inner sleeve with a record `vrInnerPoly`: 0.5 x 0.5 x 0.01 m; colours Pink poly, blue vinyl / Mint poly, red vinyl / Amber poly, violet vinyl / Smoke
-- Disposable camera `ctDisposable`: 0.5 x 0.5 x 0.06 m; colours Clear ice, Clear watermelon, Teal and pink
+- Bare hard drive `sgHardDrive`: 0.5 x 0.5 x 0.03 m; more looks Masking-tape label; colours Gold lid, red board / Black lid, blue board / Blue lid, purple board / Steel
+- 12 inch record `vrRecord`: 0.5 x 0.5 x 0. m; more looks Other label, Marble, Splatter, Half and half, Glitter; colours Red vinyl, cream label / Clear orange, white label / Clear blue, yellow label / Bone white, black label
+- Record in its cover `vrRecordSleeve`: 0.5 x 0.5 x 0. m; more looks ROBOT FUNK, LUNAR, DUB CLUB; colours Blue cover, red vinyl / Green cover, orange vinyl / Violet cover, white vinyl / Kraft
+- 7 inch single in its sleeve `vrSingle`: 0.5 x 0.5 x 0. m; more looks Striped sleeve, Hand-written sleeve; colours Pink sleeve, lime label / Sky sleeve, red label / Black sleeve, gold label / Kraft
+- Paper inner sleeve with a record `vrInnerPaper`: 0.5 x 0.5 x 0.01 m; more looks Other record; colours Pink paper, red vinyl / Blue paper, yellow vinyl / Black paper, white vinyl / Kraft
+- Clear inner sleeve with a record `vrInnerPoly`: 0.5 x 0.5 x 0.01 m; more looks Other record; colours Pink poly, blue vinyl / Mint poly, red vinyl / Amber poly, violet vinyl / Smoke
+- Disposable camera `ctDisposable`: 0.5 x 0.5 x 0.06 m; more looks PARTY wrapper; colours Clear ice, Clear watermelon, Teal and pink
 - Compact camera `ctCompact`: 0.5 x 0.5 x 0.07 m; colours Clear blueberry, Clear smoke, Lilac and lime, Champagne
 - Computer mouse `ctMouse`: 0.5 x 0.5 x 0.03 m; colours Clear grape, Clear lime, Clear ice
 - Game controller `ctPad`: 0.5 x 0.5 x 0.04 m; colours Clear grape, Clear watermelon, Clear smoke, Jungle green
 - Game controller with sticks `ctPadSticks`: 0.5 x 0.5 x 0.05 m; colours Clear grape, Clear watermelon, Clear smoke, Jungle green
-- Cassette player with headphones `ctWalkman`: 0.5 x 0.5 x 0.11 m; colours Clear ice, orange foam / Clear watermelon / Yellow and black
+- Cassette player with headphones `ctWalkman`: 0.5 x 0.5 x 0.11 m; more looks Other tape; colours Clear ice, orange foam / Clear watermelon / Yellow and black
 - Tray of valves and parts `vtValveTray`: 0.5 x 0.5 x 0.14 m; colours Navy felt / Mustard felt, teal tray / Violet felt, black tray
 
 ## Objects: Clothes
@@ -390,11 +414,11 @@ An object lists its own below; (world) means its first look and three or four of
 - Jar shelves `ktJarShelves`: 1 x 0.5 x 1.97 m; on the wall; (world)
 - Hanging planter `ktPlanter`: 0.5 x 0.5 x 2.08 m; on the wall; (world)
 - Mural `grMural`: 3 x 0.5 x 2.65 m; on the wall
-- Wall clock `hmWallClock`: 0.5 x 0.5 x 1.96 m; on the wall; colours Clear ice, chrome ring / Clear tangerine / Cobalt and lemon / Mint and black
+- Wall clock `hmWallClock`: 0.5 x 0.5 x 1.96 m; on the wall; more looks Plain face; colours Clear ice, chrome ring / Clear tangerine / Cobalt and lemon / Mint and black
 - Round wall mirror `hmMirrorRound`: 1 x 0.5 x 1.8 m; on the wall; colours Chrome, Pink lacquer, Black gloss, Bleached wood
 - Tall arched mirror `hmMirrorTall`: 1 x 0.5 x 1.88 m; on the wall; colours White and silver, Plum and gold, Coral and blue
-- Curtains, closed `hmCurtainsShut`: 1.5 x 0.5 x 2.24 m; on the wall; colours Cobalt on chrome, Lime on black, Grape and gold, Oatmeal on wood
-- Curtains, tied back `hmCurtainsOpen`: 1.5 x 0.5 x 2.24 m; on the wall; colours Cobalt on chrome, Lime on black, Grape and gold, Oatmeal on wood
+- Curtains, closed `hmCurtainsShut`: 1.5 x 0.5 x 2.24 m; on the wall; more looks Tonal print; colours Cobalt on chrome, Lime on black, Grape and gold, Oatmeal on wood
+- Curtains, tied back `hmCurtainsOpen`: 1.5 x 0.5 x 2.24 m; on the wall; more looks Tonal print; colours Cobalt on chrome, Lime on black, Grape and gold, Oatmeal on wood
 
 ## Objects: Kitchen
 
@@ -402,9 +426,13 @@ An object lists its own below; (world) means its first look and three or four of
 - Range `ktRange`: 1 x 1 x 0.96 m; (world)
 - Kettle `ktKettle`: 0.5 x 0.5 x 0.28 m; (world)
 - Sink cabinet `ktSink`: 1 x 1 x 1.12 m; (world)
-- Microwave `hmMicrowave`: 0.5 x 0.5 x 0.27 m; colours Black and chrome, Red and cream, Almond
+- Microwave `hmMicrowave`: 0.5 x 0.5 x 0.27 m; more looks Cooking; colours Black and chrome, Red and cream, Almond
+- Toaster `hmToaster`: 0.5 x 0.5 x 0.24 m; more looks Toast popped up, Empty; colours Tomato red, Aqua and tangerine, Almond
 - Kitchenette: mint `apKitchenette`: 2 x 1 x 2.1 m; (world)
 - Kitchenette: wood `apKitchenetteWood`: 2 x 1 x 2.1 m; (world)
+- Old gas stove `reStove`: realistic style; its cartoon one `ktRange`; 1 x 1 x 1.11 m; colours Avocado, Harvest gold, Pale mint, Charcoal
+- Old fridge `reFridge`: realistic style; its cartoon one `ktFridge`; 1 x 1 x 1.56 m; colours Avocado, Harvest gold, Pale mint, Powder blue
+- Old kitchen sink `reSink`: realistic style; its cartoon one `ktSink`; 1 x 1 x 1.14 m; colours Green frame, rust cloth / Grey enamel, blue cloth / Brown frame, cream cloth
 
 ## Objects: Games
 
@@ -425,10 +453,10 @@ An object lists its own below; (world) means its first look and three or four of
 - Cubicle panels, corner `ofCubicleCorner`: 1.5 x 1.5 x 1.4 m; colours Cobalt and sunflower, Tomato and mint, Grape and lime, Mauve and dove grey
 - Meeting table `ofMeetingTable`: 2.5 x 1.5 x 0.75 m; colours Black ash, teal inlay / White lacquer, red edge / Jade and gold / Pale oak and navy
 - Meeting table with chairs `ofMeetingSet`: 2.5 x 2.5 x 1 m; colours Black ash, pink chairs / White lacquer, red edge / Jade and gold / Pale oak and navy
-- Whiteboard `ofWhiteboard`: 2 x 0.5 x 2.02 m; on the wall; looks Bar chart, Brainstorm; colours Red caps, yellow eraser / Brass frame, teal caps / Black frame, lime caps / White and dove grey
-- Whiteboard on a stand `ofWhiteboardStand`: 2 x 1 x 1.89 m; looks Bar chart, Brainstorm; colours Red caps, yellow eraser / Brass frame, teal caps / Black frame, lime caps / White and dove grey
+- Whiteboard `ofWhiteboard`: 2 x 0.5 x 2.02 m; on the wall; more looks Flow chart, Bar chart, Brainstorm; colours Red caps, yellow eraser / Brass frame, teal caps / Black frame, lime caps / White and dove grey
+- Whiteboard on a stand `ofWhiteboardStand`: 2 x 1 x 1.89 m; more looks Flow chart, Bar chart, Brainstorm; colours Red caps, yellow eraser / Brass frame, teal caps / Black frame, lime caps / White and dove grey
 - Water cooler `ofWaterCooler`: 0.5 x 0.5 x 1.41 m; colours Clear ice, Clear grape, Teal and black, Coral and grape
-- Photocopier `ofCopier`: 1 x 1 x 0.94 m; colours Charcoal, red stripe / Mint and tangerine / Lilac and navy
+- Photocopier `ofCopier`: 1 x 1 x 0.94 m; more looks Out of paper; colours Charcoal, red stripe / Mint and tangerine / Lilac and navy
 - Reception desk `ofReception`: 2 x 1 x 1.13 m; colours White and teal, Rose and charcoal, Black and gold, Beech and grey
 - Reception desk, corner `ofReceptionCorner`: 2 x 1.5 x 1.13 m; colours White and teal, Rose and charcoal, Black and gold, Beech and grey
 - Filing cabinet `apFiler`: 0.5 x 0.5 x 1.32 m; (world)
@@ -446,12 +474,16 @@ An object lists its own below; (world) means its first look and three or four of
 - Wire display rack `twMagRack`: 1 x 0.5 x 1.9 m; colours Chrome wire, Pink wire, Black wire, Gold wire
 - Crystal ball `avCrystalBall`: 0.5 x 0.5 x 1.2 m; colours Walnut and blue, Ebony and red, Birch and teal, Honey and black
 - Round counter `avRoundCounter`: 3 x 3 x 2.6 m; colours Blue and white, Green and gold, Plum and pink, Yellow and teal
-- Crate of fruit `hlFruitCrate`: 1 x 1 x 0.4 m; colours Blue crate, berries / White crate, citrus / Pink crate, melons / Black crate, plums
+- Crate of fruit `hlFruitCrate`: 1 x 1 x 0.4 m; breaks; colours Blue crate, berries / White crate, citrus / Pink crate, melons / Black crate, plums
 - Map board `hlMapBoard`: 1.5 x 0.5 x 1.62 m; colours Sunset sea, Night chart, Parchment, Candy isles
+- Old store shelves `reShelves`: realistic style; its cartoon one `twGondola`; 1.5 x 0.5 x 1.72 m; colours Cream, dark boards / Grey, pale boards / Maroon
+- Wooden magazine rack `reMagRack`: realistic style; its cartoon one `twMagRack`; 1 x 0.5 x 1.64 m; colours Black paint, Pine, Old green paint
+- Old shop counter `reCheckout`: realistic style; its cartoon one `twCheckout`; 2 x 1 x 1.43 m; colours Dark oak, nickel / Green paint, red register / Cream paint, green register
+- Old fruit crate `reCrate`: realistic style; its cartoon one `hlFruitCrate`; 1 x 1 x 0.34 m; colours Green apples, Oranges, Plums
 
 ## Objects: Mall
 
-- Shop shutter `twShutter`: 4 x 0.5 x 2.56 m; on the wall; colours Yellow, green seams / Teal, pink housing / Grape and orange / Faded grey
+- Shop shutter `twShutter`: 4 x 0.5 x 2.56 m; on the wall; more looks Half open; colours Yellow, green seams / Teal, pink housing / Grape and orange / Faded grey
 - Chrome pillar `twPillar`: 1.5 x 1.5 x 2.6 m; colours Gold and black / Pink chrome / Chrome, teal ring / Brushed steel
 - Mall bench `twMallBench`: 2 x 0.5 x 0.4 m; colours Pink stone, dark slats / Black stone, teal slats / Sandstone, orange slats / Concrete and pine
 - Mall bin `twMallBin`: 0.5 x 0.5 x 0.94 m; colours Red and black, Lime and grape, Brass and black, Park green
@@ -476,27 +508,27 @@ An object lists its own below; (world) means its first look and three or four of
 - Bill changer `acBillChanger`: 1 x 0.5 x 1.16 m; colours Grape and gold, Lime and chrome, Coral and steel, Navy
 - Bin with a tray top `acTrayBin`: 1 x 1 x 1.07 m; colours Mint and chrome, Black and gold, Walnut
 - Brick pillar `acBrickPillar`: 1 x 1 x 1.66 m; colours Lilac paint, cream cap / Teal glaze, yellow cap / Whitewash, slate cap / Charcoal
-- Arcade light-gun cabinet: blank `acGunPlainBlank`: 1 x 1 x 1.92 m; colours Navy, magenta gun / Red, lime gun / Purple, orange gun / Grey, blue gun
+- Arcade light-gun cabinet: blank `acGunPlainBlank`: 1 x 1 x 1.92 m; more looks attract; colours Navy, magenta gun / Red, lime gun / Purple, orange gun / Grey, blue gun
 - Claw machine, big glass: blank `acClawGlassBlank`: 1 x 1 x 1.96 m; colours Yellow and blue, Mint and grape, Black and lime, Cream and teal
-- Arcade wide upright: blank `acUprightWideBlank`: 1 x 1 x 1.92 m; colours Red, cream edge / Purple, lime edge / Teal, pink edge / Walnut, black edge
-- Arcade off-road driver: blank `acOffroadBlank`: 1 x 2 x 2.12 m; colours Lime, grape pads / Blue, yellow pads / Pink, teal pads / Black, grey pads
-- Arcade tall gun cabinet: blank `acGunTallBlank`: 1 x 1 x 2.19 m; colours Teal, coral gun / Red, lime gun / Black, pink gun / Walnut, orange gun
+- Arcade wide upright: blank `acUprightWideBlank`: 1 x 1 x 1.92 m; more looks attract; colours Red, cream edge / Purple, lime edge / Teal, pink edge / Walnut, black edge
+- Arcade off-road driver: blank `acOffroadBlank`: 1 x 2 x 2.12 m; more looks attract; colours Lime, grape pads / Blue, yellow pads / Pink, teal pads / Black, grey pads
+- Arcade tall gun cabinet: blank `acGunTallBlank`: 1 x 1 x 2.19 m; more looks attract; colours Teal, coral gun / Red, lime gun / Black, pink gun / Walnut, orange gun
 - Candy crane: blank `acClawCandyBlank`: 1 x 1 x 1.64 m; colours Pink and teal, Lime and grape, Red and cream, Steel and navy
 - Prize cabinet: blank `acClawSquatBlank`: 1 x 1 x 1.58 m; colours Orange and navy, Mint and pink, Blue and yellow, Cream and brown
 - Claw machine, two bays: blank `acClawTwinBlank`: 1.5 x 1 x 1.96 m; colours Coral and teal, Grape and lime, White and red, Grey and blue
-- Arcade small upright: blank `acUprightSlimBlank`: 1 x 1 x 1.69 m; colours Yellow, black edge / Mint, grape edge / Blue, pink edge / Oak, black edge
-- Arcade low sit-down cabinet: blank `acCandyCabBlank`: 1 x 1.5 x 1.57 m; colours Pink, lime stool / Cream, orange stool / Yellow, blue stool / Grey, black stool
-- Arcade stand-up driver: blank `acUprightDriverBlank`: 1 x 1 x 1.87 m; colours Red, white edge / Purple, orange edge / Lime, black edge / Navy, grey edge
-- Arcade bucket-seat driver: blank `acBucketDriverBlank`: 1 x 2 x 1.96 m; colours Teal, pink seat / White, red seat / Grape, lime seat / Grey, black seat
-- Arcade twin racer: blank `acTwinRacerBlank`: 1.5 x 3 x 1.82 m; colours Lime, purple pods / Orange, teal pods / Pink, yellow pods / Grey, silver pods
-- Arcade cockpit sim: blank `acCockpitSimBlank`: 2 x 2.5 x 2.06 m; colours Blue, orange frame / Red, white frame / Teal, lime frame / Grey, steel frame
-- Arcade car-back racer: roadster, Tangerine, blank `acCarBackTangerineBlank`: 1.5 x 3 x 1.82 m
-- Arcade car-back racer: roadster, Lilac, blank `acCarBackLilacBlank`: 1.5 x 3 x 1.82 m
-- Arcade car-back racer: roadster, Coral, blank `acCarBackCoralBlank`: 1.5 x 3 x 1.82 m
-- Arcade car-back racer: hot hatch, Grape, blank `acCarBackHatchGrapeBlank`: 1.5 x 3 x 1.82 m
-- Arcade car-back racer: hot hatch, Night, blank `acCarBackHatchNightBlank`: 1.5 x 3 x 1.82 m
-- Arcade car-back racer: coupe, Lemon, blank `acCarBackCoupeLemonBlank`: 1.5 x 3 x 1.82 m
-- Arcade car-back racer: coupe, Mint, blank `acCarBackCoupeMintBlank`: 1.5 x 3 x 1.82 m
+- Arcade small upright: blank `acUprightSlimBlank`: 1 x 1 x 1.69 m; more looks attract; colours Yellow, black edge / Mint, grape edge / Blue, pink edge / Oak, black edge
+- Arcade low sit-down cabinet: blank `acCandyCabBlank`: 1 x 1.5 x 1.57 m; more looks attract; colours Pink, lime stool / Cream, orange stool / Yellow, blue stool / Grey, black stool
+- Arcade stand-up driver: blank `acUprightDriverBlank`: 1 x 1 x 1.87 m; more looks attract; colours Red, white edge / Purple, orange edge / Lime, black edge / Navy, grey edge
+- Arcade bucket-seat driver: blank `acBucketDriverBlank`: 1 x 2 x 1.96 m; more looks attract; colours Teal, pink seat / White, red seat / Grape, lime seat / Grey, black seat
+- Arcade twin racer: blank `acTwinRacerBlank`: 1.5 x 3 x 1.82 m; more looks attract; colours Lime, purple pods / Orange, teal pods / Pink, yellow pods / Grey, silver pods
+- Arcade cockpit sim: blank `acCockpitSimBlank`: 2 x 2.5 x 2.06 m; more looks attract; colours Blue, orange frame / Red, white frame / Teal, lime frame / Grey, steel frame
+- Arcade car-back racer: roadster, Tangerine, blank `acCarBackTangerineBlank`: 1.5 x 3 x 1.82 m; more looks attract
+- Arcade car-back racer: roadster, Lilac, blank `acCarBackLilacBlank`: 1.5 x 3 x 1.82 m; more looks attract
+- Arcade car-back racer: roadster, Coral, blank `acCarBackCoralBlank`: 1.5 x 3 x 1.82 m; more looks attract
+- Arcade car-back racer: hot hatch, Grape, blank `acCarBackHatchGrapeBlank`: 1.5 x 3 x 1.82 m; more looks attract
+- Arcade car-back racer: hot hatch, Night, blank `acCarBackHatchNightBlank`: 1.5 x 3 x 1.82 m; more looks attract
+- Arcade car-back racer: coupe, Lemon, blank `acCarBackCoupeLemonBlank`: 1.5 x 3 x 1.82 m; more looks attract
+- Arcade car-back racer: coupe, Mint, blank `acCarBackCoupeMintBlank`: 1.5 x 3 x 1.82 m; more looks attract
 - Kiddie ride: roadster, Tangerine `acKiddieTangerine`: 1 x 2 x 0.8 m
 - Kiddie ride: roadster, Lilac `acKiddieLilac`: 1 x 2 x 0.8 m
 - Kiddie ride: roadster, Coral `acKiddieCoral`: 1 x 2 x 0.8 m
@@ -566,32 +598,32 @@ An object lists its own below; (world) means its first look and three or four of
 
 ## Objects: Trees
 
-- Round tree `ntTreeRound`: 1 x 1 x 3.8 m; colours Ember fall, Blossom, Ginkgo gold, Jacaranda
-- Spreading tree `ntTreeSpread`: 1 x 1 x 3.6 m; colours Summer green, Ember fall, Ginkgo gold, Jacaranda
-- Tall tree `ntTreeTall`: 1 x 1 x 5.6 m; colours Summer green, Ember fall, Blossom, Jacaranda
-- Pine `ntTreePine`: 1 x 1 x 4.7 m; colours Blue spruce, Gold larch, Frosted mint, Midnight indigo
-- Cypress `ntTreeCypress`: 1 x 1 x 4.9 m; colours Blue spruce, Gold larch, Frosted mint, Midnight indigo
-- Palm `ntTreePalm`: 1 x 1 x 4.9 m; colours Sunset, Lagoon, Neon, Dry season
-- Tall palm `ntPalmTall`: 1 x 1 x 7.8 m; colours Miami mint, Sunset strip, Midnight, Dry season
-- Leaning palm `ntPalmLean`: 1 x 1 x 5.85 m; colours Lagoon, Sunset, Dry season
-- Twin palm `ntPalmTwin`: 1 x 1 x 5.3 m; colours Lime, Grape soda, Sunset, Dry season
+- Round tree `ntTreeRound`: 1 x 1 x 3.8 m; more looks Photo; colours Ember fall, Blossom, Ginkgo gold, Jacaranda
+- Spreading tree `ntTreeSpread`: 1 x 1 x 3.6 m; more looks Photo; colours Summer green, Ember fall, Ginkgo gold, Jacaranda
+- Tall tree `ntTreeTall`: 1 x 1 x 5.6 m; more looks Photo; colours Summer green, Ember fall, Blossom, Jacaranda
+- Pine `ntTreePine`: 1 x 1 x 4.7 m; more looks Photo; colours Blue spruce, Gold larch, Frosted mint, Midnight indigo
+- Cypress `ntTreeCypress`: 1 x 1 x 4.9 m; more looks Photo; colours Blue spruce, Gold larch, Frosted mint, Midnight indigo
+- Palm `ntTreePalm`: 1 x 1 x 4.9 m; more looks Photo; colours Sunset, Lagoon, Neon, Dry season
+- Tall palm `ntPalmTall`: 1 x 1 x 7.8 m; more looks Photo; colours Miami mint, Sunset strip, Midnight, Dry season
+- Leaning palm `ntPalmLean`: 1 x 1 x 5.85 m; more looks Photo; colours Lagoon, Sunset, Dry season
+- Twin palm `ntPalmTwin`: 1 x 1 x 5.3 m; more looks Photo; colours Lime, Grape soda, Sunset, Dry season
 
 ## Objects: Bushes
 
-- Round bush `ntBushRound`: 1.5 x 1.5 x 1 m; colours Ember fall, Azalea, Hydrangea, Gold tip
-- Wide bush `ntBushWide`: 2 x 1.5 x 0.82 m; colours Ember fall, Azalea, Hydrangea, Gold tip
-- Hedge `ntHedge`: 1 x 0.5 x 1.02 m; colours Ember fall, Azalea, Hydrangea, Gold tip
-- Berry bush `ntBushBerry`: 1 x 1 x 1.25 m; colours Blueberry, Ember fall, Snowberry, Gold tip
-- Cone shrub `ntBushCone`: 1 x 1 x 1.7 m; colours Blue spruce, Gold larch, Frosted mint, Midnight indigo
+- Round bush `ntBushRound`: 1.5 x 1.5 x 1 m; more looks Photo; colours Ember fall, Azalea, Hydrangea, Gold tip
+- Wide bush `ntBushWide`: 2 x 1.5 x 0.82 m; more looks Photo; colours Ember fall, Azalea, Hydrangea, Gold tip
+- Hedge `ntHedge`: 1 x 0.5 x 1.02 m; more looks Photo; colours Ember fall, Azalea, Hydrangea, Gold tip
+- Berry bush `ntBushBerry`: 1 x 1 x 1.25 m; more looks Photo; colours Blueberry, Ember fall, Snowberry, Gold tip
+- Cone shrub `ntBushCone`: 1 x 1 x 1.7 m; more looks Photo; colours Blue spruce, Gold larch, Frosted mint, Midnight indigo
 
 ## Objects: Rocks
 
-- Stone `ntRockSmall`: 0.5 x 0.5 x 0.28 m; colours Sandstone, Blue slate, Rose quartz, Basalt
-- Boulder `ntRockBoulder`: 1 x 1 x 0.8 m; colours Sandstone, Blue slate, Rose quartz, Basalt
-- Flat rock `ntRockFlat`: 1.5 x 1 x 0.36 m; colours Sandstone, Blue slate, Rose quartz, Basalt
-- Standing stone `ntRockTall`: 1 x 1 x 1.72 m; colours Sandstone, Blue slate, Rose quartz, Basalt
-- Rock pile `ntRockPile`: 1.5 x 1.5 x 0.56 m; colours Sandstone, Blue slate, Rose quartz, Basalt
-- Mossy boulder `ntRockMossy`: 1.5 x 1.5 x 0.84 m; colours Sandstone, Blue slate, Rose quartz, Basalt
+- Stone `ntRockSmall`: 0.5 x 0.5 x 0.28 m; more looks Photo; colours Sandstone, Blue slate, Rose quartz, Basalt
+- Boulder `ntRockBoulder`: 1 x 1 x 0.8 m; more looks Photo; colours Sandstone, Blue slate, Rose quartz, Basalt
+- Flat rock `ntRockFlat`: 1.5 x 1 x 0.36 m; more looks Photo; colours Sandstone, Blue slate, Rose quartz, Basalt
+- Standing stone `ntRockTall`: 1 x 1 x 1.72 m; more looks Photo; colours Sandstone, Blue slate, Rose quartz, Basalt
+- Rock pile `ntRockPile`: 1.5 x 1.5 x 0.56 m; more looks Photo; colours Sandstone, Blue slate, Rose quartz, Basalt
+- Mossy boulder `ntRockMossy`: 1.5 x 1.5 x 0.84 m; more looks Photo; colours Sandstone, Blue slate, Rose quartz, Basalt
 
 ## Objects: Grass
 
@@ -607,24 +639,24 @@ An object lists its own below; (world) means its first look and three or four of
 - Daisies `ntDaisies`: 0.5 x 0.5 x 0.42 m; colours Cosmos, Sky blue, Lilac
 - Sunflower `ntSunflower`: 0.5 x 0.5 x 1.62 m; colours Red velvet, Lemon ice, Peach, Moonflower
 - Flower spikes `ntFlowerSpikes`: 0.5 x 0.5 x 0.78 m; colours Foxglove pink, Salvia blue, Butter, Coral
-- Flowering mound `ntFlowerMound`: 1 x 1 x 0.24 m; colours Sunny, Ocean, Grape, Snow
+- Flowering mound `ntFlowerMound`: 1 x 1 x 0.24 m; more looks Photo; colours Sunny, Ocean, Grape, Snow
 
 ## Objects: Wasteland
 
-- Rock mound `wlMound`: 4 x 3 x 1.5 m; colours Pale ochre, Dusk violet, Green copper, Burnt black
-- Butte rock `wlButte`: 4 x 3.5 x 3 m; colours Pale ochre, Dusk violet, Green copper, Burnt black
-- Scattered stones `wlStones`: 2 x 2 x 0.27 m; colours Pale ochre, Dusk violet, Green copper, Burnt black
-- Desert shrub `wlShrub`: 1 x 1 x 0.65 m; colours Blue agave, Lime yucca, Plum blades, Sun-dried
-- Dry bush `wlDryBush`: 1.5 x 1.5 x 0.5 m; colours Ash grey, Rust red, Straw gold, Burnt
-- Ruin wall `wlRuinWall`: 3 x 1.5 x 1.34 m; colours Red brick dust, Mustard paint, Faded rose, Soot and violet
-- Ruin frame `wlRuinFrame`: 2.5 x 1.5 x 2.2 m; colours Red brick dust, Mustard paint, Faded rose, Soot and violet
-- Fallen slab `wlRuinSlab`: 2.5 x 1.5 x 0.72 m; colours Red brick dust, Mustard paint, Faded rose, Soot and violet
+- Rock mound `wlMound`: 4 x 3 x 1.5 m; more looks Photo; colours Pale ochre, Dusk violet, Green copper, Burnt black
+- Butte rock `wlButte`: 4 x 3.5 x 3 m; more looks Photo; colours Pale ochre, Dusk violet, Green copper, Burnt black
+- Scattered stones `wlStones`: 2 x 2 x 0.27 m; more looks Photo; colours Pale ochre, Dusk violet, Green copper, Burnt black
+- Desert shrub `wlShrub`: 1 x 1 x 0.65 m; more looks Photo; colours Blue agave, Lime yucca, Plum blades, Sun-dried
+- Dry bush `wlDryBush`: 1.5 x 1.5 x 0.5 m; more looks Photo; colours Ash grey, Rust red, Straw gold, Burnt
+- Ruin wall `wlRuinWall`: 3 x 1.5 x 1.34 m; more looks Photo; colours Red brick dust, Mustard paint, Faded rose, Soot and violet
+- Ruin frame `wlRuinFrame`: 2.5 x 1.5 x 2.2 m; more looks Photo; colours Red brick dust, Mustard paint, Faded rose, Soot and violet
+- Fallen slab `wlRuinSlab`: 2.5 x 1.5 x 0.72 m; more looks Photo; colours Red brick dust, Mustard paint, Faded rose, Soot and violet
 
 ## Objects: Camp
 
 - Steel drum `wcDrum`: 1 x 1 x 0.89 m; colours Rust red, Sun yellow, Plum, Lime
 - Drum table `wcDrumTable`: 1 x 1 x 0.94 m; colours Rust red, Sun yellow, Plum, Lime
-- Crate table `wcCrateTable`: 1.5 x 1 x 0.6 m; colours Flour white, Rice blue, Feed green, Rose
+- Crate table `wcCrateTable`: 1.5 x 1 x 0.6 m; breaks; colours Flour white, Rice blue, Feed green, Rose
 - Heap of sacks `wcSacks`: 1.5 x 1.5 x 0.67 m; colours Flour white, Rice blue, Feed green, Rose
 - Sandbag wall `wcSandbags`: 2 x 0.5 x 0.68 m; colours Flour white, Rice blue, Feed green, Rose
 - Stack of tyres `wcTyres`: 1 x 1 x 0.84 m; colours White top, Red top, Aqua top, Pink top
@@ -632,7 +664,7 @@ An object lists its own below; (world) means its first look and three or four of
 
 ## Objects: Village
 
-- Wooden barrel `vgBarrel`: 1 x 1 x 0.9 m; colours Wine red, Sea green, Ink blue, Tarred black
+- Wooden barrel `vgBarrel`: 1 x 1 x 0.9 m; breaks; colours Wine red, Sea green, Ink blue, Tarred black
 - Crossroads signpost `vgSignpost`: 1.5 x 1.5 x 2.3 m; colours Wine red, Sea green, Ink blue, Tarred black
 - Hanging sign `vgHangSign`: 1.5 x 0.5 x 2.5 m; colours Wine red, Sea green, Ink blue, Tarred black
 - Notice board `vgNotice`: 1.5 x 0.5 x 1.5 m; colours Wine red, Sea green, Ink blue, Tarred black
@@ -652,7 +684,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Hand cart `avCart`: 1.5 x 3 x 0.86 m; colours Painted blue, Painted green, Painted red, Tarred black
 - Banner `avBanner`: 1 x 0.5 x 3.22 m; colours Blue and white, Green and gold, Plum and pink, Yellow and teal
 - Flower gate `hlFlowerGate`: 2.5 x 0.5 x 2.48 m; colours Black stone, Sandstone, Jade, Rose marble
-- Tall urn `hlUrn`: 0.5 x 0.5 x 0.92 m; colours Ruby and black, Jade and silver, Violet and copper, White and blue
+- Tall urn `hlUrn`: 0.5 x 0.5 x 0.92 m; breaks; colours Ruby and black, Jade and silver, Violet and copper, White and blue
 
 ## Objects: Dungeon
 
@@ -673,34 +705,34 @@ An object lists its own below; (world) means its first look and three or four of
 - Sewage water `dgSewage`: 4 x 2 x 0.02 m; (world)
 - Sewer channel `dgChannel`: 4 x 2 x 0.2 m; (world)
 - Press machine `dgPress`: 1.5 x 1.5 x 2.2 m; (world)
-- Loaded pallet `dgPallet`: 1 x 1 x 1.05 m; (world)
+- Loaded pallet `dgPallet`: 1 x 1 x 1.05 m; breaks; (world)
 - Steel girder `dgGirder`: 0.5 x 0.5 x 3.4 m; (world)
 - Control panel `dgPanel`: 1 x 0.5 x 1.7 m; on the wall; (world)
 - Conveyor `dgConveyor`: 3 x 1 x 1.1 m; (world)
-- Wall lever `dwWallLever`: 0.5 x 0.5 x 1.6 m; on the wall; looks Sewer finish, Factory finish; (world)
-- Floor lever `dwFloorLever`: 0.5 x 0.5 x 1 m; looks Sewer finish, Factory finish; (world)
-- Pressure plate `dwPlate`: 1 x 1 x 0.1 m; looks Sewer finish, Factory finish; (world)
-- Crystal switch `dwCrystalSwitch`: 0.5 x 0.5 x 1.15 m; looks Sewer finish, Factory finish; (world)
-- Push block `dwPushBlock`: 1 x 1 x 1 m; looks Sewer finish, Factory finish; (world)
-- Push crate `dwPushCrate`: 1 x 1 x 1 m; looks Sewer finish, Factory finish; (world)
-- Portcullis `dwPortcullis`: 1.5 x 0.5 x 2.45 m; states closed, open; looks Sewer finish, Factory finish; (world)
-- Cell door `dwCellDoor`: 1.5 x 0.5 x 2.25 m; states closed, open, locked; looks Sewer finish, Factory finish; (world)
-- Sliding stone door `dwStoneDoor`: 1.5 x 0.5 x 2.45 m; states closed, open; looks Sewer finish, Factory finish; (world)
-- Floor hatch `dwHatch`: 1 x 1 x 0.12 m; states closed, open; looks Sewer finish, Factory finish; (world)
-- Wall ladder `dwLadder`: 0.5 x 0.5 x 2.6 m; on the wall; looks Sewer finish, Factory finish; (world)
-- Moving platform `dwPlatform`: 1 x 1 x 0.36 m; states low, high; looks Sewer finish, Factory finish; (world)
-- Cracked wall `dwCrackedWall`: 1.5 x 0.5 x 2.15 m; states whole, broken; looks Sewer finish, Factory finish; (world)
-- Spike floor `dwSpikes`: 1 x 1 x 0.6 m; states up, down; looks Sewer finish, Factory finish; (world)
-- Swinging blade `dwBlade`: 2 x 1 x 2.75 m; states still, swinging; looks Sewer finish, Factory finish; (world)
-- Dart slot `dwDartSlot`: 0.5 x 0.5 x 1.45 m; on the wall; states ready, fired; looks Sewer finish, Factory finish; (world)
-- Flame jet `dwFlameJet`: 0.5 x 0.5 x 1.7 m; states off, on; looks Sewer finish, Factory finish; (world)
-- Crumbling tile `dwCrumbleTile`: 1 x 1 x 0.1 m; states whole, shaking, fallen; looks Sewer finish, Factory finish; (world)
-- Warp plate `dwWarpPlate`: 1 x 1 x 0.3 m; looks Sewer finish, Factory finish; (world)
-- Wall torch `dwTorch`: 0.5 x 0.5 x 2.2 m; on the wall; looks Sewer finish, Factory finish; (world)
-- Brazier `dwBrazier`: 1 x 1 x 1.55 m; looks Sewer finish, Factory finish; (world)
-- Hanging cage `dwCage`: 1 x 1 x 2.2 m; on the ceiling; states up, down; looks Sewer finish, Factory finish; (world)
-- Chain winch `dwWinch`: 1 x 0.5 x 1.6 m; states stopped, turning; looks Sewer finish, Factory finish; (world)
-- Item altar `dwAltar`: 1 x 1 x 1 m; states empty, holding; looks Sewer finish, Factory finish; (world)
+- Wall lever `dwWallLever`: 0.5 x 0.5 x 1.6 m; on the wall; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Floor lever `dwFloorLever`: 0.5 x 0.5 x 1 m; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Pressure plate `dwPlate`: 1 x 1 x 0.1 m; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Crystal switch `dwCrystalSwitch`: 0.5 x 0.5 x 1.15 m; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Push block `dwPushBlock`: 1 x 1 x 1 m; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Push crate `dwPushCrate`: 1 x 1 x 1 m; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Portcullis `dwPortcullis`: 1.5 x 0.5 x 2.45 m; states closed, open; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Cell door `dwCellDoor`: 1.5 x 0.5 x 2.25 m; states closed, open, locked; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Sliding stone door `dwStoneDoor`: 1.5 x 0.5 x 2.45 m; states closed, open; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Floor hatch `dwHatch`: 1 x 1 x 0.12 m; states closed, open; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Wall ladder `dwLadder`: 0.5 x 0.5 x 2.6 m; on the wall; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Moving platform `dwPlatform`: 1 x 1 x 0.36 m; states low, high; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Cracked wall `dwCrackedWall`: 1.5 x 0.5 x 2.15 m; states whole, broken; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Spike floor `dwSpikes`: 1 x 1 x 0.6 m; states up, down; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Swinging blade `dwBlade`: 2 x 1 x 2.75 m; states still, swinging; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Dart slot `dwDartSlot`: 0.5 x 0.5 x 1.45 m; on the wall; states ready, fired; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Flame jet `dwFlameJet`: 0.5 x 0.5 x 1.7 m; states off, on; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Crumbling tile `dwCrumbleTile`: 1 x 1 x 0.1 m; states whole, shaking, fallen; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Warp plate `dwWarpPlate`: 1 x 1 x 0.3 m; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Wall torch `dwTorch`: 0.5 x 0.5 x 2.2 m; on the wall; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Brazier `dwBrazier`: 1 x 1 x 1.55 m; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Hanging cage `dwCage`: 1 x 1 x 2.2 m; on the ceiling; states up, down; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Chain winch `dwWinch`: 1 x 0.5 x 1.6 m; states stopped, turning; more looks Ruin finish, Sewer finish, Factory finish; (world)
+- Item altar `dwAltar`: 1 x 1 x 1 m; states empty, holding; more looks Ruin finish, Sewer finish, Factory finish; (world)
 
 ## Objects: Bar
 
@@ -708,7 +740,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Bar stool `tvStool`: 0.5 x 0.5 x 0.77 m; colours Teal, Mustard and steel, Grape and copper, Black and chrome
 - Back-bar shelf `tvShelf`: 2 x 0.5 x 2 m; colours Teal, blue and pink glass / Plum, gold and aqua glass / Steel, red and clear glass / Black, lime and violet glass
 - Music box `tvMusicBox`: 1 x 0.5 x 1.48 m; colours Aqua and chrome, Gold and black, Violet and brass, Cream and copper
-- Huddle of bottles `tvBottles`: 0.5 x 0.5 x 0.3 m; colours Blue and pink glass, Gold and aqua glass, Red and clear glass, Lime and violet glass
+- Huddle of bottles `tvBottles`: 0.5 x 0.5 x 0.3 m; breaks; colours Blue and pink glass, Gold and aqua glass, Red and clear glass, Lime and violet glass
 
 ## Objects: Shore
 
@@ -740,6 +772,12 @@ An object lists its own below; (world) means its first look and three or four of
 - Tank machine `lbTank`: 3 x 1.5 x 1.75 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
 - Generator bank `lbGenerators`: 2.5 x 1 x 1.91 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
 - Control desk `lbDesk`: 2 x 1 x 1.52 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
+- Power core `lbPowerCore`: 1 x 1 x 1.24 m; breaks; colours Hot pink and cobalt, Violet and lemon, Aqua and coral, Bone and red
+- Specimen tank `reTank`: realistic style; its cartoon one `lbTank`; 1 x 1 x 2.28 m; colours Black steel, amber water / White enamel, cold blue water / Olive steel, red water
+- Instrument desk `reLabDesk`: realistic style; its cartoon one `lbDesk`; 2 x 1 x 1.17 m; colours Black, brown top / Cream, green top / Blue-grey, oxblood top
+- Diesel generator `reGenerator`: realistic style; its cartoon one `lbGenerators`; 1.5 x 1 x 1.5 m; colours Dull yellow, Grey and red, Faded blue
+- Small wire cage `reCage`: realistic style; 0.5 x 0.5 x 0.36 m; colours Green tray / Red tray, grey bedding / Black tray, dark bedding
+- Rat cage `reRatCage`: realistic style; 1 x 0.5 x 0.47 m; colours Green tray / Red tray, grey bedding / Black tray, dark bedding
 
 ## Objects: Inn
 
@@ -749,6 +787,27 @@ An object lists its own below; (world) means its first look and three or four of
 - Glass-front cabinet `inGlassCabinet`: 1.5 x 0.5 x 2 m; colours Mint, violet and orange china / White, sky and coral china / Teal, mustard and pink china / Cherry, midnight and lime china
 - Round table with a cloth `inClothTable`: 1 x 1 x 0.74 m; colours Lemon and hot pink, Aqua and navy, Cherry and cream, Night blue and lime
 - Folding screen `inScreen`: 1.5 x 0.5 x 1.7 m; colours Gold, violet dusk and pink sun / Teal, peach sky and red sun / Black, lime sky and yellow sun / Cherry, pale sky and orange sun
+
+## Objects: School
+
+- Blackboard `scBoardWall`: 2.5 x 0.5 x 2.12 m; on the wall; more looks Chalk drawings, Rune writing, Star chart; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Blackboard on a frame `scBoardStand`: 2 x 1 x 1.93 m; more looks Chalk drawings, Rune writing, Star chart; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Lectern `scLectern`: 1 x 0.5 x 1.21 m; more looks Open book; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Teacher's desk `scTeacherDesk`: 2 x 1 x 0.78 m; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Pupil's desk and seat `scPupilDesk`: 1 x 1 x 0.81 m; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Pupils' desk and bench for two `scPupilDesk2`: 1.5 x 1 x 0.81 m; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Library bookcase `scBookcase`: 1 x 0.5 x 2.4 m; more looks Empty, Other books, Scrolls, jars and books; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Rolling library ladder `scLadder`: 0.5 x 1 x 2.35 m; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Framed picture, small `scFrameSquare`: 0.5 x 0.5 x 1.8 m; on the wall; more looks Jewel, Orb, Mushroom; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Framed portrait `scFrameTall`: 1 x 0.5 x 2.1 m; on the wall; more looks Pop star, In pink, In black; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Framed landscape `scFrameWide`: 1.5 x 0.5 x 2.1 m; on the wall; more looks Hills at dusk, Snowy peaks, Red canyon; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Framed picture, round `scFrameRound`: 1 x 0.5 x 1.9 m; on the wall; more looks Bat, Slime, Walking mushroom; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Cauldron `scCauldron`: 1 x 1 x 0.76 m; states on, off; more looks Empty, Pink brew, Gold brew; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Cauldron over a fire `scCauldronFire`: 1 x 1 x 1.16 m; states off, on; more looks Empty, Pink brew, Gold brew; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Spell ring, 1.5 m `scRingS`: 1.5 x 1.5 x 0.01 m; states off, on; more looks Record, Sun and moon, Bolts; colours Ember, Slime, Violet, Chalk
+- Spell ring, 2.5 m `scRingM`: 2.5 x 2.5 x 0.01 m; states off, on; more looks Record, Sun and moon, Bolts; colours Ember, Slime, Violet, Chalk
+- Spell ring, 4 m `scRingL`: 4 x 4 x 0.01 m; states off, on; more looks Record, Sun and moon, Bolts; colours Ember, Slime, Violet, Chalk
+- Spell ring, 6 m `scRingXL`: 6 x 6 x 0.01 m; states off, on; more looks Record, Sun and moon, Bolts; colours Ember, Slime, Violet, Chalk
 
 ## Objects: Workshop
 
@@ -766,9 +825,9 @@ An object lists its own below; (world) means its first look and three or four of
 
 ## Objects: Shooting range
 
-- Paper target, rings `rgRings`: 0.5 x 0.5 x 1.77 m; colours Blue rings, pink middle / Black and white / Violet on mint / Old brown paper
-- Paper target, figure `rgFigure`: 0.5 x 0.5 x 1.77 m; colours Black on white, Coral on cream, Violet on sky, Old brown paper
-- Target rail `rgRail`: 0.5 x 2 x 0.96 m; on the ceiling; colours Red rail, blue rings / Navy and lime / Orange and violet / Bare steel
+- Paper target, rings `rgRings`: 0.5 x 0.5 x 1.77 m; more looks Shot; colours Blue rings, pink middle / Black and white / Violet on mint / Old brown paper
+- Paper target, figure `rgFigure`: 0.5 x 0.5 x 1.77 m; more looks Shot; colours Black on white, Coral on cream, Violet on sky, Old brown paper
+- Target rail `rgRail`: 0.5 x 2 x 0.96 m; on the ceiling; more looks Shot; colours Red rail, blue rings / Navy and lime / Orange and violet / Bare steel
 - Target rail, plain length `rgRailPlain`: 0.5 x 2 x 0.24 m; on the ceiling; colours Red rail, Navy rail, Orange rail, Bare steel
 - Falling steel plates `rgPlates`: 1.5 x 0.5 x 1.18 m; colours Lime and violet, Sky and orange, Pink and gold, Rust and lead
 - Lane divider `rgDivider`: 0.5 x 2 x 1.91 m; colours Red, cream and navy / Blue, lime and grey / Orange, white and teal / Sage and charcoal
@@ -778,7 +837,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Gun cleaning kit `rgKit`: 0.5 x 0.5 x 0.12 m; colours Red cloth, sky tin / Lime cloth, navy tin / Blue cloth, orange tin / Olive cloth, grey tin
 - Gun case `rgCase`: 1.5 x 0.5 x 0.14 m; colours Red, grey foam / Yellow, navy foam / Violet, mint foam / Black, charcoal foam
 - Gun rack `rgRack`: 1.5 x 0.5 x 1.12 m; colours Cherry, blue felt / Mint paint, pink felt / Ebony, gold felt / Grey boards, green felt
-- Range sign `rgSign`: 0.5 x 0.5 x 1.82 m; on the wall; looks Blank; colours Blue and white, Orange and navy, Violet and lime, Faded green
+- Range sign `rgSign`: 0.5 x 0.5 x 1.82 m; on the wall; more looks Glasses, Blank; colours Blue and white, Orange and navy, Violet and lime, Faded green
 - Ear defenders `rgEars`: 0.5 x 0.5 x 0.18 m; colours Lime and violet, Sky and cream, Yellow and black, Olive and rust
 - Shooting glasses `rgGlasses`: 0.5 x 0.5 x 0.05 m; colours Rose, white frame / Ice, violet frame / Green, orange frame / Smoke, black frame
 
@@ -809,11 +868,11 @@ An object lists its own below; (world) means its first look and three or four of
 - Lantern post `sfLampPost`: 0.5 x 0.5 x 3.8 m; colours Emerald, gold band / Navy, red band / Hot pink, teal band / Old iron
 - Park lamp `sfLampHook`: 0.5 x 0.5 x 3.4 m; colours Sky blue, white bell / Lemon, orange bell / Plum, pink bell / Slate grey
 - Street-name post `sfSignBlade`: 0.5 x 0.5 x 2.95 m; colours Blue, white / Brown, cream (the old town) / Black, yellow / Faded green
-- Road sign `sfSignPost`: 1 x 0.5 x 2.35 m; looks Triangle; colours Grape and teal / Orange and navy / Pink and lime, black marks / Sun-faded
+- Road sign `sfSignPost`: 1 x 0.5 x 2.35 m; more looks Square, arrow, Triangle; colours Grape and teal / Orange and navy / Pink and lime, black marks / Sun-faded
 - Slatted bin `sfBinSlat`: 0.5 x 0.5 x 0.9 m; colours Orange, black rim / Purple, lime rim / Sky blue, white rim / Black iron
 - Square bin `sfBinSquare`: 1 x 1 x 1 m; colours Red, dark ribs / Teal, white ribs / Yellow, black ribs / Park green
 - Bin bags `sfBinBags`: 1 x 1 x 0.6 m; colours Blue bags, White and black, Pink and green, Grey
-- Bus stop `sfBusStop`: 3.5 x 1.5 x 2.5 m; colours Lime fascia, white roof / Pink frame, teal fascia / Yellow frame, blue fascia / Plain grey
+- Bus stop `sfBusStop`: 3.5 x 1.5 x 2.5 m; more looks Other poster; colours Lime fascia, white roof / Pink frame, teal fascia / Yellow frame, blue fascia / Plain grey
 - Street bench `sfBench`: 2 x 1 x 0.86 m; colours Red slats, teal frame / Yellow slats, navy frame / White slats, pink frame / Weathered wood, black frame
 - Fire hydrant `sfHydrant`: 0.5 x 0.5 x 0.8 m; colours Yellow / Orange / Lime, white bonnet / Faded red
 - Bollard `sfBollard`: 0.5 x 0.5 x 1.03 m; colours Teal, white band / Red, white band / Purple, lime band / Bare steel
@@ -822,27 +881,27 @@ An object lists its own below; (world) means its first look and three or four of
 - Parking meter `sfMeter`: 0.5 x 0.5 x 1.44 m; colours Red head, Blue head, Chrome head, Grey
 - Traffic light `sfTrafficLight`: 1 x 1 x 5.61 m; colours Black pole, black heads / Green pole, yellow heads / White pole, teal heads / Galvanised
 - Utility pole `sfUtilityPole`: 0.5 x 0.5 x 8.66 m; colours Weathered grey, Dark tar, Painted blue, Sun-bleached
-- Post box `sfPostBox`: 0.5 x 0.5 x 1.42 m; colours Blue / Bottle green / Yellow, black / Faded red
+- Post box `sfPostBox`: 0.5 x 0.5 x 1.42 m; more looks Box on a post; colours Blue / Bottle green / Yellow, black / Faded red
 - Barricade `sfBarricade`: 2 x 1 x 1.24 m; breaks; colours Red and white, Yellow and black, Blue and white, Worn orange
-- Road sign (stop, warning, direction) `sfSignRoad`: 1 x 0.5 x 2.52 m; looks Direction board; colours Blue, white / Purple, cream / Teal, black post / Faded
+- Road sign (stop, warning, direction) `sfSignRoad`: 1 x 0.5 x 2.52 m; more looks Diamond warning, Direction board; colours Blue, white / Purple, cream / Teal, black post / Faded
 
 ## Objects: Road signs
 
-- Road sign: North America, rules `rsNaRules`: 0.5 x 0.5 x 2.9 m; looks Stop (Mexico), Yield, Yield (Canada), Yield (Mexico), All way (under a stop), Do not enter, Wrong way, Speed limit 15, Speed limit 20, Speed limit 25, Speed limit 30, Speed limit 35, Speed limit 40, Speed limit 45, Speed limit 50, Speed limit 55, Speed limit 60, Speed limit 65, Speed limit 70, Speed limit 75, Speed limit 80, Maximum 30 (Canada), Maximum 40 (Canada), Maximum 50 (Canada), Maximum 60 (Canada), Maximum 70 (Canada), Maximum 80 (Canada), Maximum 90 (Canada), Maximum 100 (Canada), Maximum 110 (Canada), Speed 20 (Mexico), Speed 30 (Mexico), Speed 40 (Mexico), Speed 60 (Mexico), Speed 80 (Mexico), Speed 100 (Mexico), Speed 110 (Mexico), School speed limit 20, No turn to the right, No turn to the left, No U-turn, No straight on, No trucks, No bicycles, No pedestrians, No parking, No parking, any time, Tow-away zone, Disabled parking, Do not pass, Pass with care, Slower traffic keep right, Keep right, Keep left, Lane: straight only, Lane: right only, Lane: left only, Lane: straight or right, Lane: straight or left, Centre lane: left turns only, One way right, One way left, Roundabout this way, No turn on red, Stop here on red, Road closed, Local traffic only, Weight limit 10 tons, Carpool lane, Bike lane, Divided highway crossing, Railroad crossing; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: North America, warning `rsNaWarning`: 0.5 x 0.5 x 2.9 m; looks Curve right, Curve left, Reverse turn right, Reverse turn left, Reverse curve right, Reverse curve left, Winding road right, Winding road left, Hairpin right, Hairpin left, Crossroad, Side road right, Side road left, T junction, Y junction, Roundabout, Stop ahead, Yield ahead, Signal ahead, Merge from the right, Merge from the left, Added lane on the right, Added lane on the left, Lane ends, right, Lane ends, left, Road narrows, Narrow bridge, One lane bridge, Divided highway begins, Divided highway ends, Two-way traffic, Steep hill, Bump, Dip, Pavement ends, Soft shoulder, Slippery when wet, Falling rocks, Dead end, No outlet, Low clearance, Pedestrians, Bicycles, Playground, Deer, Cattle, Horse riders, Farm tractors, Trucks crossing, Drawbridge, Crosswinds, School, Railroad crossing ahead, No passing zone, Large arrow right, Large arrow left, Large arrow both ways, Chevron right, Chevron left, Object marker, pass on its right, Object marker, pass on its left, Object marker, pass either side; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: North America, road work `rsNaWork`: 0.5 x 0.5 x 2.9 m; looks Road work ahead, Detour ahead, Road closed ahead, Right lane closed, Left lane closed, One lane road ahead, Uneven lanes, Loose gravel, Be prepared to stop, Lanes shift right, Lanes shift left, Detour right, Detour left, End road work; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: North America, routes and services `rsNaGuide`: 0.5 x 0.5 x 2.9 m; looks Electric charging, Food, Lodging, Phone, Information, Airport, Train station, Bus station, Parking, Bike route, Camping, Picnic area, Hiking, Interstate 7, Interstate 42, Interstate 95, US route 9, US route 66, US route 101, State route 3, State route 28, State route 140; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: North America, big board `rsNaBoard`: 1.5 x 0.5 x 3.2 m; looks Exit in one mile, Two places, arrows, Distances, Street name over a crossing, Rest area, Services at the next exit, Scenic overlook, Welcome, Toll plaza ahead, Weigh station; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Europe, warning `rsEuWarning`: 0.5 x 0.5 x 2.9 m; looks Bend to the left, Double bend, first to the right, Double bend, first to the left, Steep hill down 10%, Steep hill up 12%, Road narrows, Road narrows on the right, Road narrows on the left, Uneven road, Speed hump, Dip, Slippery road, Loose stones, Falling rocks, Pedestrian crossing ahead, Pedestrians, Children, Cyclists, Farm animals, Wild animals, Horse riders, Farm vehicles, Road works, Traffic lights, Two-way traffic, Queues, Crossroads, Crossroads, you go first, Side road, you go first, on the right, Side road, you go first, on the left, Roundabout, Level crossing with a gate, Level crossing, no gate, Trams, Low aircraft, Side wind, Snow or ice, Quayside or river bank, Opening bridge, Tunnel, Level crossing (cross), Level crossing in 240 m, Level crossing in 160 m, Level crossing in 80 m, Sharp bend right, Sharp bend left; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Europe, warning on yellow `rsEuWarningYellow`: 0.5 x 0.5 x 2.9 m; looks Bend to the left, Double bend, first to the right, Double bend, first to the left, Steep hill down 10%, Steep hill up 12%, Road narrows, Road narrows on the right, Road narrows on the left, Uneven road, Speed hump, Dip, Slippery road, Loose stones, Falling rocks, Pedestrian crossing ahead, Pedestrians, Children, Cyclists, Farm animals, Wild animals, Horse riders, Farm vehicles, Road works, Traffic lights, Two-way traffic, Queues, Crossroads, Crossroads, you go first, Side road, you go first, on the right, Side road, you go first, on the left, Roundabout, Level crossing with a gate, Level crossing, no gate, Trams, Low aircraft, Side wind, Snow or ice, Quayside or river bank, Opening bridge, Tunnel, Level crossing (cross), Level crossing in 240 m, Level crossing in 160 m, Level crossing in 80 m, Sharp bend right, Sharp bend left; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Europe, rules `rsEuRules`: 0.5 x 0.5 x 2.9 m; looks Priority road, End of priority road, Give way to oncoming traffic, No entry, Closed to all vehicles, No motor vehicles, No cars, No motorcycles, No lorries, No buses, No tractors, No trailers, No bicycles, No pedestrians, No horse riders, No dangerous goods, No wider than 2.3 m, No higher than 3.5 m, No longer than 10 m, No heavier than 5.5 t, No axle heavier than 8 t, Keep 70 m apart, No turn to the right, No turn to the left, No U-turn, No overtaking, No overtaking by lorries, Speed limit 10, Speed limit 20, Speed limit 30, Speed limit 40, Speed limit 50, Speed limit 60, Speed limit 70, Speed limit 80, Speed limit 90, Speed limit 100, Speed limit 110, Speed limit 120, Speed limit 130, No horn, Stop: customs, No parking, No stopping, End of speed limit 50, End of no overtaking, End of all limits, Zone 30, End of zone 30, No parking zone; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Europe, must do `rsEuMust`: 0.5 x 0.5 x 2.9 m; looks Turn left, Turn here, to the right, Turn here, to the left, Straight on or right, Straight on or left, Left or right, Keep right, Keep left, Pass either side, Roundabout, Cycle path, Footpath, Horse riders, Shared by walkers and cyclists, Walkers and cyclists apart, Buses only, At least 30, End of at least 30, Snow chains; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Europe, information `rsEuInfo`: 0.5 x 0.5 x 2.9 m; looks One way, to the right, One way, to the left, Dead end, Pedestrian crossing, Motorway, End: motorway, Motorway (green countries), End: motorway (green countries), Motor vehicles only, Living street, Town, Town (yellow board), End: motor vehicles only, End: living street, End of a town, End of a town (yellow board), Tunnel, Parking, Disabled parking, Park and ride, Bus stop, Bus or tram stop (H), Tram stop, Taxi rank, Hospital, First aid, Breakdown service, Telephone, Filling station, Electric charging, Hotel, Restaurant, Cafe, Picnic place, Camp site, Toilets, Information; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Europe, direction board `rsEuBoard`: 1.5 x 0.5 x 3 m; looks Direction, green, right, Direction, green, left, Direction, yellow, right, Direction, yellow, left, Direction, white, right, Direction, white, left, Direction, brown, sights, right, Direction, brown, sights, left, Direction, detour, right, Direction, detour, left, Junction ahead, blue, Exit, blue, Junction ahead, green, Exit, green, Junction ahead, yellow, Exit, yellow, Junction ahead, white, Exit, white, Roundabout ahead, Distances, One lane ends, Services in 2 km; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Japan, rules `rsJpRules`: 0.5 x 0.5 x 2.7 m; looks Go slowly, Closed to everyone, Closed to vehicles, No entry, No cars, No large trucks, No large buses, No motorcycles, No bicycles, No pedestrians, No crossing on foot, No dangerous goods, Only straight on, Only right, Only left, Only straight on or right, Only straight on or left, Only left or right, Pass on the left, No turning across the road, No U-turn, No overtaking over the centre, No parking, No parking or stopping, No parking 8 to 20, Speed limit 20, Speed limit 30, Speed limit 40, Speed limit 50, Speed limit 60, Speed limit 70, Speed limit 80, Speed limit 100, Speed limit 110, Speed limit 120, At least 50, No heavier than 5.5 t, No higher than 3.3 m, No wider than 2.2 m, Cars only, Bicycles only, Pedestrians only, Bicycles and pedestrians, Go round this way, Sound your horn, One way right, One way left; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Japan, warning `rsJpWarning`: 0.5 x 0.5 x 2.7 m; looks Side road left, T junction, Y junction, Roundabout, Curve right, Curve left, Sharp turn right, Sharp turn left, Two curves, first to the right, Two curves, first to the left, Two sharp turns, first to the right, Two sharp turns, first to the left, Winding road, first to the right, Winding road, first to the left, Level crossing (train), Level crossing (steam engine), School or nursery, Traffic lights, Slippery, Falling rocks, Bumpy road, Traffic joins, Fewer lanes, Road narrows, Two-way traffic, Steep hill up 10%, Steep hill down 10%, Road works, Side wind, Animals (deer), Animals (raccoon dog), Danger, Sharp bend right, Sharp bend left; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Japan, guide `rsJpGuide`: 0.5 x 0.5 x 2.7 m; looks Bicycle crossing, Parking, Stopping allowed, Priority road, Bus lane, Lanes by direction, National route 1, National route 16, National route 246, Prefecture route 5, Prefecture route 38, Prefecture route 317, Expressway, Emergency telephone, Emergency bay, Service area, Tunnel, No way through, Bus stop, Station, Electric charging; breaks; colours White post / Teal post, plum back / Rusty post
-- Road sign: Japan, big board `rsJpBoard`: 1.5 x 0.5 x 3.2 m; looks Distances, Expressway entrance, Exit, Toll gate, Sights (brown), Detour right, Detour left; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: North America, rules `rsNaRules`: 0.5 x 0.5 x 2.9 m; more looks Stop (French Canada), Stop (Mexico), Yield, Yield (Canada), Yield (Mexico), All way (under a stop), Do not enter, Wrong way, Speed limit 15, Speed limit 20, Speed limit 25, Speed limit 30, Speed limit 35, Speed limit 40, Speed limit 45, Speed limit 50, Speed limit 55, Speed limit 60, Speed limit 65, Speed limit 70, Speed limit 75, Speed limit 80, Maximum 30 (Canada), Maximum 40 (Canada), Maximum 50 (Canada), Maximum 60 (Canada), Maximum 70 (Canada), Maximum 80 (Canada), Maximum 90 (Canada), Maximum 100 (Canada), Maximum 110 (Canada), Speed 20 (Mexico), Speed 30 (Mexico), Speed 40 (Mexico), Speed 60 (Mexico), Speed 80 (Mexico), Speed 100 (Mexico), Speed 110 (Mexico), School speed limit 20, No turn to the right, No turn to the left, No U-turn, No straight on, No trucks, No bicycles, No pedestrians, No parking, No parking, any time, Tow-away zone, Disabled parking, Do not pass, Pass with care, Slower traffic keep right, Keep right, Keep left, Lane: straight only, Lane: right only, Lane: left only, Lane: straight or right, Lane: straight or left, Centre lane: left turns only, One way right, One way left, Roundabout this way, No turn on red, Stop here on red, Road closed, Local traffic only, Weight limit 10 tons, Carpool lane, Bike lane, Divided highway crossing, Railroad crossing; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: North America, warning `rsNaWarning`: 0.5 x 0.5 x 2.9 m; more looks Turn left, Curve right, Curve left, Reverse turn right, Reverse turn left, Reverse curve right, Reverse curve left, Winding road right, Winding road left, Hairpin right, Hairpin left, Crossroad, Side road right, Side road left, T junction, Y junction, Roundabout, Stop ahead, Yield ahead, Signal ahead, Merge from the right, Merge from the left, Added lane on the right, Added lane on the left, Lane ends, right, Lane ends, left, Road narrows, Narrow bridge, One lane bridge, Divided highway begins, Divided highway ends, Two-way traffic, Steep hill, Bump, Dip, Pavement ends, Soft shoulder, Slippery when wet, Falling rocks, Dead end, No outlet, Low clearance, Pedestrians, Bicycles, Playground, Deer, Cattle, Horse riders, Farm tractors, Trucks crossing, Drawbridge, Crosswinds, School, Railroad crossing ahead, No passing zone, Large arrow right, Large arrow left, Large arrow both ways, Chevron right, Chevron left, Object marker, pass on its right, Object marker, pass on its left, Object marker, pass either side; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: North America, road work `rsNaWork`: 0.5 x 0.5 x 2.9 m; more looks Flagger ahead, Road work ahead, Detour ahead, Road closed ahead, Right lane closed, Left lane closed, One lane road ahead, Uneven lanes, Loose gravel, Be prepared to stop, Lanes shift right, Lanes shift left, Detour right, Detour left, End road work; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: North America, routes and services `rsNaGuide`: 0.5 x 0.5 x 2.9 m; more looks Gas, Electric charging, Food, Lodging, Phone, Information, Airport, Train station, Bus station, Parking, Bike route, Camping, Picnic area, Hiking, Interstate 7, Interstate 42, Interstate 95, US route 9, US route 66, US route 101, State route 3, State route 28, State route 140; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: North America, big board `rsNaBoard`: 1.5 x 0.5 x 3.2 m; more looks Exit only lane, Exit in one mile, Two places, arrows, Distances, Street name over a crossing, Rest area, Services at the next exit, Scenic overlook, Welcome, Toll plaza ahead, Weigh station; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Europe, warning `rsEuWarning`: 0.5 x 0.5 x 2.9 m; more looks Bend to the right, Bend to the left, Double bend, first to the right, Double bend, first to the left, Steep hill down 10%, Steep hill up 12%, Road narrows, Road narrows on the right, Road narrows on the left, Uneven road, Speed hump, Dip, Slippery road, Loose stones, Falling rocks, Pedestrian crossing ahead, Pedestrians, Children, Cyclists, Farm animals, Wild animals, Horse riders, Farm vehicles, Road works, Traffic lights, Two-way traffic, Queues, Crossroads, Crossroads, you go first, Side road, you go first, on the right, Side road, you go first, on the left, Roundabout, Level crossing with a gate, Level crossing, no gate, Trams, Low aircraft, Side wind, Snow or ice, Quayside or river bank, Opening bridge, Tunnel, Level crossing (cross), Level crossing in 240 m, Level crossing in 160 m, Level crossing in 80 m, Sharp bend right, Sharp bend left; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Europe, warning on yellow `rsEuWarningYellow`: 0.5 x 0.5 x 2.9 m; more looks Bend to the right, Bend to the left, Double bend, first to the right, Double bend, first to the left, Steep hill down 10%, Steep hill up 12%, Road narrows, Road narrows on the right, Road narrows on the left, Uneven road, Speed hump, Dip, Slippery road, Loose stones, Falling rocks, Pedestrian crossing ahead, Pedestrians, Children, Cyclists, Farm animals, Wild animals, Horse riders, Farm vehicles, Road works, Traffic lights, Two-way traffic, Queues, Crossroads, Crossroads, you go first, Side road, you go first, on the right, Side road, you go first, on the left, Roundabout, Level crossing with a gate, Level crossing, no gate, Trams, Low aircraft, Side wind, Snow or ice, Quayside or river bank, Opening bridge, Tunnel, Level crossing (cross), Level crossing in 240 m, Level crossing in 160 m, Level crossing in 80 m, Sharp bend right, Sharp bend left; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Europe, rules `rsEuRules`: 0.5 x 0.5 x 2.9 m; more looks Give way, Priority road, End of priority road, Give way to oncoming traffic, No entry, Closed to all vehicles, No motor vehicles, No cars, No motorcycles, No lorries, No buses, No tractors, No trailers, No bicycles, No pedestrians, No horse riders, No dangerous goods, No wider than 2.3 m, No higher than 3.5 m, No longer than 10 m, No heavier than 5.5 t, No axle heavier than 8 t, Keep 70 m apart, No turn to the right, No turn to the left, No U-turn, No overtaking, No overtaking by lorries, Speed limit 10, Speed limit 20, Speed limit 30, Speed limit 40, Speed limit 50, Speed limit 60, Speed limit 70, Speed limit 80, Speed limit 90, Speed limit 100, Speed limit 110, Speed limit 120, Speed limit 130, No horn, Stop: customs, No parking, No stopping, End of speed limit 50, End of no overtaking, End of all limits, Zone 30, End of zone 30, No parking zone; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Europe, must do `rsEuMust`: 0.5 x 0.5 x 2.9 m; more looks Turn right, Turn left, Turn here, to the right, Turn here, to the left, Straight on or right, Straight on or left, Left or right, Keep right, Keep left, Pass either side, Roundabout, Cycle path, Footpath, Horse riders, Shared by walkers and cyclists, Walkers and cyclists apart, Buses only, At least 30, End of at least 30, Snow chains; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Europe, information `rsEuInfo`: 0.5 x 0.5 x 2.9 m; more looks One way, One way, to the right, One way, to the left, Dead end, Pedestrian crossing, Motorway, End: motorway, Motorway (green countries), End: motorway (green countries), Motor vehicles only, Living street, Town, Town (yellow board), End: motor vehicles only, End: living street, End of a town, End of a town (yellow board), Tunnel, Parking, Disabled parking, Park and ride, Bus stop, Bus or tram stop (H), Tram stop, Taxi rank, Hospital, First aid, Breakdown service, Telephone, Filling station, Electric charging, Hotel, Restaurant, Cafe, Picnic place, Camp site, Toilets, Information; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Europe, direction board `rsEuBoard`: 1.5 x 0.5 x 3 m; more looks Direction, blue, left, Direction, green, right, Direction, green, left, Direction, yellow, right, Direction, yellow, left, Direction, white, right, Direction, white, left, Direction, brown, sights, right, Direction, brown, sights, left, Direction, detour, right, Direction, detour, left, Junction ahead, blue, Exit, blue, Junction ahead, green, Exit, green, Junction ahead, yellow, Exit, yellow, Junction ahead, white, Exit, white, Roundabout ahead, Distances, One lane ends, Services in 2 km; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Japan, rules `rsJpRules`: 0.5 x 0.5 x 2.7 m; more looks Stop (with STOP), Go slowly, Closed to everyone, Closed to vehicles, No entry, No cars, No large trucks, No large buses, No motorcycles, No bicycles, No pedestrians, No crossing on foot, No dangerous goods, Only straight on, Only right, Only left, Only straight on or right, Only straight on or left, Only left or right, Pass on the left, No turning across the road, No U-turn, No overtaking over the centre, No parking, No parking or stopping, No parking 8 to 20, Speed limit 20, Speed limit 30, Speed limit 40, Speed limit 50, Speed limit 60, Speed limit 70, Speed limit 80, Speed limit 100, Speed limit 110, Speed limit 120, At least 50, No heavier than 5.5 t, No higher than 3.3 m, No wider than 2.2 m, Cars only, Bicycles only, Pedestrians only, Bicycles and pedestrians, Go round this way, Sound your horn, One way right, One way left; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Japan, warning `rsJpWarning`: 0.5 x 0.5 x 2.7 m; more looks Side road right, Side road left, T junction, Y junction, Roundabout, Curve right, Curve left, Sharp turn right, Sharp turn left, Two curves, first to the right, Two curves, first to the left, Two sharp turns, first to the right, Two sharp turns, first to the left, Winding road, first to the right, Winding road, first to the left, Level crossing (train), Level crossing (steam engine), School or nursery, Traffic lights, Slippery, Falling rocks, Bumpy road, Traffic joins, Fewer lanes, Road narrows, Two-way traffic, Steep hill up 10%, Steep hill down 10%, Road works, Side wind, Animals (deer), Animals (raccoon dog), Danger, Sharp bend right, Sharp bend left; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Japan, guide `rsJpGuide`: 0.5 x 0.5 x 2.7 m; more looks School crossing, Bicycle crossing, Parking, Stopping allowed, Priority road, Bus lane, Lanes by direction, National route 1, National route 16, National route 246, Prefecture route 5, Prefecture route 38, Prefecture route 317, Expressway, Emergency telephone, Emergency bay, Service area, Tunnel, No way through, Bus stop, Station, Electric charging; breaks; colours White post / Teal post, plum back / Rusty post
+- Road sign: Japan, big board `rsJpBoard`: 1.5 x 0.5 x 3.2 m; more looks Expressway junction ahead, Distances, Expressway entrance, Exit, Toll gate, Sights (brown), Detour right, Detour left; breaks; colours White post / Teal post, plum back / Rusty post
 
 ## Objects: Track
 
@@ -853,6 +912,15 @@ An object lists its own below; (world) means its first look and three or four of
 - Marker post `tkMarkerPost`: 0.5 x 0.5 x 1.08 m; breaks; colours Orange reflector / Black, white band / Yellow, black band / Weathered
 - Explosive barrel `tkBarrel`: 1 x 1 x 0.91 m; breaks; colours Yellow, black band / Toxic green / Blue, white band / Rusty
 - Wooden crate `tkCrate`: 1 x 1 x 0.9 m; breaks; colours Painted green, Pale pine, Barn red, Old and grey
+
+## Objects: Arena
+
+- Big tyre wall `arTyres`: 3.5 x 1.5 x 0.84 m; breaks; colours Teal and cream, Pink and mint, Yellow and black, Unpainted
+- Big tyre `arTyre`: 1.5 x 1.5 x 0.42 m; breaks; colours Painted red, Painted teal, Painted pink, Painted yellow
+- Concrete block wall `arBlocks`: 2.5 x 1 x 1.18 m; colours Teal and cream, Pink and mint, Yellow and black, Unpainted
+- Arena gate arch `arArch`: 6 x 0.5 x 5.89 m; colours Teal posts, Pink and mint, Yellow and black, Old and grey
+- Floodlight tower `arTower`: 2 x 2 x 12.58 m; colours Teal, Pink, White and red, Rusty
+- Four-way ramp `arRamp`: 10 x 10 x 1.31 m; colours Teal boards, Pink boards, Dark boards, Bare old boards
 
 ## Objects: Fence
 
@@ -960,21 +1028,37 @@ An object lists its own below; (world) means its first look and three or four of
 
 ## Objects: Forest
 
-- Tall cedar `ntfCedar`: 1 x 1 x 13 m; colours Blue cedar, Gold cedar, Plum dusk, Frosted mint
-- Cedar stand (three) `ntfCedarStand`: 4 x 3 x 14 m; colours Blue cedar, Gold cedar, Plum dusk, Frosted mint
-- Great cedar with its rope `ntfCedarGiant`: 3 x 3 x 18 m; colours Blue cedar, red rope / Gold cedar, white rope / Plum dusk, gold rope / Frosted mint, coral rope
-- Slender tree `ntfTreeThin`: 0.5 x 0.5 x 7.3 m; colours Ember fall, Blossom, Ginkgo gold, Jacaranda
-- Fallen log `ntfLog`: 4 x 1 x 0.72 m; breaks; colours Birch, Redwood, Charred
-- Mossy stump `ntfStump`: 1.5 x 1.5 x 0.56 m; colours Birch, Redwood, Charred
+- Tall cedar `ntfCedar`: 1 x 1 x 13 m; more looks Photo; colours Blue cedar, Gold cedar, Plum dusk, Frosted mint
+- Cedar stand (three) `ntfCedarStand`: 4 x 3 x 14 m; more looks Photo; colours Blue cedar, Gold cedar, Plum dusk, Frosted mint
+- Great cedar with its rope `ntfCedarGiant`: 3 x 3 x 18 m; more looks Photo; colours Blue cedar, red rope / Gold cedar, white rope / Plum dusk, gold rope / Frosted mint, coral rope
+- Slender tree `ntfTreeThin`: 0.5 x 0.5 x 7.3 m; more looks Photo; colours Ember fall, Blossom, Ginkgo gold, Jacaranda
+- Fallen log `ntfLog`: 4 x 1 x 0.72 m; more looks Photo; breaks; colours Birch, Redwood, Charred
+- Mossy stump `ntfStump`: 1.5 x 1.5 x 0.56 m; more looks Photo; colours Birch, Redwood, Charred
 - Rope fence `frRopeFence`: 2 x 0.5 x 1.02 m; breaks; colours Red posts, white rope / Teal posts, gold rope / Silvered wood
 - Wayside shrine `frShrine`: 3 x 2 x 1.95 m; colours Teal, gold roof / Indigo, cream roof / Sunflower, plum roof / Weathered
-- Cedar wall `ntfCedarWall`: 8 x 5 x 16.3 m; colours Blue cedar, Gold cedar, Plum dusk, Frosted mint
-- Cedar grove `ntfCedarGrove`: 6 x 6 x 15.4 m; colours Blue cedar, Gold cedar, Plum dusk, Frosted mint
-- Cut rock face `ntfRockFace`: 8 x 2 x 4.7 m; colours Sandstone, Blue slate, Red canyon, Chalk
-- Cut rock face, short `ntfRockFaceShort`: 4 x 2 x 4.7 m; colours Sandstone, Blue slate, Red canyon, Chalk
-- Undergrowth strip `ntfVerge`: 8 x 1 x 0.75 m; colours Gold bracken, blue flowers / Teal fern, yellow flowers / Lilac heather, white flowers
+- Cedar wall `ntfCedarWall`: 8 x 5 x 16.3 m; more looks Photo; colours Blue cedar, Gold cedar, Plum dusk, Frosted mint
+- Cedar grove `ntfCedarGrove`: 6 x 6 x 15.4 m; more looks Photo; colours Blue cedar, Gold cedar, Plum dusk, Frosted mint
+- Cut rock face `ntfRockFace`: 8 x 2 x 4.7 m; more looks Photo; colours Sandstone, Blue slate, Red canyon, Chalk
+- Cut rock face, short `ntfRockFaceShort`: 4 x 2 x 4.7 m; more looks Photo; colours Sandstone, Blue slate, Red canyon, Chalk
+- Undergrowth strip `ntfVerge`: 8 x 1 x 0.75 m; more looks Photo; colours Gold bracken, blue flowers / Teal fern, yellow flowers / Lilac heather, white flowers
 - Tunnel mouth `rdTunnelMouth`: 11 x 2 x 8.7 m; colours Coral band / Teal band / Mint portal, plum band
 - Tunnel section `rdTunnelBore`: 11 x 8 x 14.3 m; (world)
+- Dark pine, tall `ntdPineTall`: 1.5 x 1.5 x 14 m; more looks Photo; (world)
+- Dark pine, broad `ntdPineBroad`: 1.5 x 1.5 x 10 m; more looks Photo; (world)
+- Dark pine, leaning `ntdPineLean`: 1.5 x 1.5 x 12 m; more looks Photo; (world)
+- Dead tree, claw `ntdDeadClaw`: 1 x 1 x 6 m; more looks Photo; (world)
+- Dead tree, forked `ntdDeadForked`: 1 x 1 x 7 m; more looks Photo; (world)
+- Dead tree, leaning `ntdDeadLean`: 1 x 1 x 5.3 m; more looks Photo; (world)
+- Grass, knee high `ntdGrassKnee`: 4 x 4 x 0.55 m; (world)
+- Grass, knee high, another `ntdGrassKnee2`: 4 x 4 x 0.55 m; (world)
+- Grass, waist high `ntdGrassDeep`: 4 x 4 x 1 m; (world)
+- Grass, waist high, another `ntdGrassDeep2`: 4 x 4 x 1 m; (world)
+- Grass, head high `ntdGrassHead`: 4 x 4 x 2 m; (world)
+- Grass, head high, another `ntdGrassHead2`: 4 x 4 x 2 m; (world)
+- Cattails, a clump `ntdCattails`: 1.5 x 1.5 x 2.3 m; (world)
+- Reeds, a tall clump `ntdReedClump`: 2 x 2 x 2.7 m; (world)
+- Cattails, 4 m of bank `ntdCattailBank`: 4 x 1 x 2.1 m; (world)
+- Wall of dark pines `ntdPineWall`: 8 x 5 x 18.8 m; more looks Photo; (world)
 
 ## Objects: Industrial
 
@@ -1090,6 +1174,10 @@ After each: where it goes.
 - Kerbstone `phKerb`: floor
 - Wet sand `phSandWet`: floor
 - Rippled sand `phSandRipple`: floor
+- Wet mud `phMud`: floor
+- Pool paint, aqua `phPoolAqua`: floor
+- Pool paint, cream `phPoolCream`: floor
+- Pool paint, coral `phPoolCoral`: floor
 - Cave rock `dgCaveRock`: walls, ceiling
 - Ochre rock `dgCaveOchre`: walls, ceiling
 - Crystal rock `dgCaveCrystal`: walls, ceiling
@@ -1124,13 +1212,14 @@ After each: where it goes.
 
 ## Doors, windows and gaps
 
-- **Opening**: Panel door `entry`, Plank door `plank`, Porthole door `porthole`, Steel door `steel`, Louvred door `slatted`, Roll-up shutter `shutter`, Taped window `taped`, Sliding window `slider`, Round window `round`, Glass blocks `glassBlock`, Arched window `arch`, Factory window `factory`, Open passage `passage`, Open archway `archway`
+- **Opening**: Panel door `entry`, Plank door `plank`, Porthole door `porthole`, Steel door `steel`, Louvred door `slatted`, Roll-up shutter `shutter`, Taped window `taped`, Sliding window `slider`, Round window `round`, Glass blocks `glassBlock`, Arched window `arch`, Factory window `factory`, Open passage `passage`, Open archway `archway`, Tall leaded window `tallLeaded`, Tall pointed window `tallPointed`, Big round window `tallRound`, Tall coloured window `tallColoured`
 
 ## Buildings
 
-- **Kind**: House `house`, Corner shop `shop`, Brick main street shop `mainStreet`, Market stall `stall`, Garage `garage`, Workshop `workshop`, Auto shop `autoShop`, Corrugated shack `shack`, Terraced row `terrace`, Walk-up flats `flats`, City block `cityBlock`, Narrow night block `nightBlock`, Block with a big screen `screenBlock`, Office tower `office`, Round glass tower `glassTower`, Inn `inn`, Adobe house `adobe`, Stacked desert house `desertStack`, Walled fort `fort`, Capsule block `capsule`, House with a dome `domeHouse`, Dome complex `domeComplex`, Tower and wing `towerWing`, Arch hut `hut`, Stacked containers `containers`, Log cabin `cabin`
+- **Kind**: House `house`, Corner shop `shop`, Brick main street shop `mainStreet`, Market stall `stall`, Garage `garage`, Workshop `workshop`, Auto shop `autoShop`, Japanese school (anime) `school`, Corrugated shack `shack`, Terraced row `terrace`, Walk-up flats `flats`, City block `cityBlock`, Narrow night block `nightBlock`, Block with a big screen `screenBlock`, Office tower `office`, Round glass tower `glassTower`, Inn `inn`, Adobe house `adobe`, Stacked desert house `desertStack`, Walled fort `fort`, Capsule block `capsule`, House with a dome `domeHouse`, Dome complex `domeComplex`, Tower and wing `towerWing`, Arch hut `hut`, Stacked containers `containers`, Log cabin `cabin`
 - **Style**: Round futurist `futurist`, Desert adobe `adobe`, Dense city `city`, Storybook town `rpg`
 - **Colourway**: Capsule white, red cap `capsule` / Mint and coral `mint` / Lemon and grape `lemon` / Bubblegum and teal `bubblegum` / Tangerine and green `tangerine` / Sky and sun `sky` / Night neon `neon` / Plain `plain`
+- **Sign picture**: Fish `fish`, Noodle bowl `noodles`, Burger `burger`, Pizza slices `pizza`, Bread `bread`, Doughnuts `doughnuts`, Ice creams `ices`, Coffee cup `coffee`, Fruit `fruit`, Chilli `chilli`, Flowers `flowers`, Plants `cactus`, Tyres `tyres`, Spanner `spanner`, Hammers `hammer`, Key `key`, Bicycle `bicycle`, Skateboard `skateboard`, Guitar `guitar`, Records `records`, Cassettes `tapes`, Game pad `gamepad`, Televisions `televisions`, Cameras `cameras`, Dice `dice`, Bowling `bowling`, Scissors `scissors`, Boots `boots`, T-shirts `shirts`, Glasses `glasses`, Washing `washing`, Tooth `tooth`, Cat and paws `paws`, Books `books`, Spray cans `paint`, Bed and moon `bed`
 
 ## Skies
 
@@ -1141,10 +1230,13 @@ After each: where it goes.
 ## Page Room
 
 - **Look** (`style`): Normal, Realistic `realistic`
-- **Space** (`sky`): Indoors, Outdoors `#8CC8F0`
+- **Space**: Indoors, Walled yard, Outdoors
 - **Floor** (`floor`): any of Finishes, above, that says floor
 - **Walls** (`walls`): any of Finishes, above, that says walls
 - **Ceiling** (`ceiling`): any of Finishes, above, that says ceiling
+- **One wall different** (`wallTrim.wall`): None, Back `back`, Left `left`, Right `right`, Front `front`
+- **Skirting** (`wallTrim.skirting`): None / Plain board `board` / Tall, stepped `tall` / Stone blocks `stone`
+- **Cornice** (`wallTrim.cornice`): None, Curved `cove`, Stepped `stepped`, Row of blocks `blocks`
 - **Fence** (`fence`): None, 0.6m, 1m, 1.5m, 2m
 - **Time of day** (`time`): None, Dawn `dawn`, Day `day`, Dusk `dusk`, Night `night`
 - **Sky** (`sky`): Clear day `#8CC8F0`, Overcast `#B8C4D0`, Sunset `#F0A868`, Dusk `#8C5CA8`, Night `#1E2448`
@@ -1169,16 +1261,23 @@ After each: where it goes.
 - **Right side** (`tracks[].right`): the same as Left side on Page Room
 - **Banner** (`tracks[].banner`): Racing stripes `stripes`, Chequered `chequer`, Sunburst `sunburst`, Zigzag `zigzag`
 - **Kind** (`tracks[].pieces[].kind`): Straight `straight`, Curve `curve`, Jump `jump`
+- **Where it runs** (`tracks[].pieces[].floats`): As the track, In the sky, On the ground
 - **Its left side** (`tracks[].pieces[].left`): the same as Left side on Page Room
 - **Its right side** (`tracks[].pieces[].right`): the same as Left side on Page Room
 - **Sun glow** (`skyFade.glow`): None, Soft `#99FFD890`, Strong `#FFFFD890`, Pink `#CCFF8CB4`
+- **Columns** (`decks[].columns`): Slim posts, Stone piers `pier`, Round columns `round`, Twisted columns `twisted`, Stacked blocks `blocks`
+- **Arches** (`decks[].arches`): None, Round arches `round`, Pointed arches `pointed`, Low arches `low`
+- **Edge** (`decks[].rail`): Solid parapet, Banister `banister`, Iron rail `iron`, Nothing `open`
 - **Side**: Back, Left, Right, Front
 - **Fence look** (`walls`) [with Space: Outdoors]: any of Finishes, above, that says walls
+- **That wall** (`wallTrim.wallFinish`) [with One wall different: Back]: any of Finishes, above, that says walls
 - **Glow side** (`skyFade.glowTurn`) [with Time of day: Dawn]: Back, Right, Front, Left
 - **Fence on** (`fenceRuns[].sides`) [with Fence along it: Picket fence]: Both sides `both`, Left side `left`, Right side `right`
 - **Starts** [with Laid: In pieces (straights and curves)]: From its own start
 - **Kind** (`streets[].pieces[].kind`) [with Laid: In pieces (straights and curves)]: Straight `straight`, Curve `curve`
 - **Under it** [with Laid: In pieces (straights and curves)]: The land (built up or cut away) / A mountain road: cut into the hill, a drop below / A bridge: a deck on piers / In a tunnel: the land closed over it
+- **Sky track look** (`tracks[].sky.look`) [with In the sky]: See-through plastic, Painted `painted`, Rounded panels `capsule`, Plain `plain`
+- **Held up by** (`tracks[].sky.support`) [with In the sky]: Nothing, Thin pylons `pylons`, Balloons `balloons`, Masts and cables `cables`
 - **Where the hill is higher** (`streets[].pieces[].hill.up`) [with Under it: A mountain road: cut into the hill, a drop below]: Cut rock `rock`, Retaining wall `wall`, Steep earth `earth`
 - **Where it drops away** (`streets[].pieces[].hill.down`) [with Under it: A mountain road: cut into the hill, a drop below]: Cut rock `rock`, Retaining wall `wall`, Open slope `earth`
 - **Raise a hill beside it** (`streets[].pieces[].hill.side`) [with Under it: A mountain road: cut into the hill, a drop below]: No: as the land lies, Left `left`, Right `right`
@@ -1188,8 +1287,113 @@ After each: where it goes.
 - **Tunnel lamps** (`streets[].tunnel.light`) [with Under it: In a tunnel: the land closed over it]: Amber, White `white`, Green `green`, Blue `blue`, Pink `pink`
 - **Raise a hill beside it** [with Under it: A mountain road: cut into the hill, a drop below]: No: as the land lies, Left, Right
 - **Viaduct lamps** (`streets[].viaduct.light`) [with Its bridges: Viaduct: round piers, solid barriers]: the same as Tunnel lamps on Page Room
-- **Sliders**: Width 3m to 40m, Depth 3m to 40m, Height 2.2m to 8m, Width 0.5m to 4m, Point 1 across 0m to 35.5m, Point 1 back to front 0m to 35.5m, Point 2 across 0m to 35.5m, Point 2 back to front 0m to 35.5m, Road width 3m to 36m, Pavement width none to 5m, Kerb height flush to 25 cm, Closed where along it 0% to 100%, Lanes the way it runs 0 to 4, Lanes the other way none (one-way) to 4, Lane width 2.5m to 3.8m, Median none to 8m, Width 4m to 20m, Start grid none to 16 cars, Start across 0m to 39.5m, Start back to front 0m to 39.5m, Start heading 0° to 345°, Length 4m to 200m, Rise (down − / up +) −2.8m to +2.8m, Width at its end as before to 20m, Turn (left − / right +) -180° to 180°, Radius 6m to 300m, Banking flat to 30°, Point 1 across 0m to 63.5m, Point 1 back to front 0m to 47.5m, Point 2 across 0m to 63.5m, Point 2 back to front 0m to 47.5m, Back to front 0m to 7m, Width 1m to 12m, Depth 1m to 10m, Height 1m to 4m, Along 0m to 10.5m, Start across 0m to 35.5m, Start back to front 0m to 35.5m, Length 2m to 100m, Lanes the way it runs, by its end as before to 4, Lanes the other way, by its end as before to 4, Climb (falls below 0) down 5.0 m to up 5.0 m, Median by its end as before to 8m, Laps 1 to 20, Kicker height 0.4m to 2m, Start across 0m to 63.5m, Start back to front 0m to 47.5m, Climb (falls below 0) down 6.7 m to up 6.7 m, Radius 6m to 600m, Bank (leans into its turn) level to 12.0°, Slope of the drop 25° to 60°, How high over the road 2m to 30m
-- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, A gate in it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
+- **Sliders**: Width 3m to 40m, Depth 3m to 40m, Height 2.2m to 30m, Room light 10% to 100%, Lamp brightness 10% to 300%, Lamp reach 30% to 300%, Width 0.5m to 4m, Point 1 across 0m to 35.5m, Point 1 back to front 0m to 35.5m, Point 2 across 0m to 35.5m, Point 2 back to front 0m to 35.5m, Road width 3m to 36m, Pavement width none to 5m, Kerb height flush to 25 cm, Closed where along it 0% to 100%, Lanes the way it runs 0 to 4, Lanes the other way none (one-way) to 4, Lane width 2.5m to 3.8m, Median none to 8m, Width 4m to 20m, Start grid none to 16 cars, Start across 0m to 39.5m, Start back to front 0m to 39.5m, Start heading 0° to 345°, Length 4m to 200m, Rise (down − / up +) −2.8m to +2.8m, Width at its end as before to 20m, Turn (left − / right +) -180° to 180°, Radius 6m to 300m, Banking flat to 30°, Point 1 across 0m to 63.5m, Point 1 back to front 0m to 47.5m, Point 2 across 0m to 63.5m, Point 2 back to front 0m to 47.5m, Back to front 0m to 7m, Width 1m to 12m, Depth 1m to 10m, Height 1m to 24m, Along 0m to 10.5m, Band height 0.4m to 2m, Start across 0m to 35.5m, Start back to front 0m to 35.5m, Length 2m to 100m, Lanes the way it runs, by its end as before to 4, Lanes the other way, by its end as before to 4, Climb (falls below 0) down 5.0 m to up 5.0 m, Median by its end as before to 8m, Starts how high 3m to 400m, Laps 1 to 20, Kicker height 0.4m to 2m, Start across 0m to 63.5m, Start back to front 0m to 47.5m, Climb (falls below 0) down 6.7 m to up 6.7 m, Radius 6m to 600m, Bank (leans into its turn) level to 12.0°, Slope of the drop 25° to 60°, How high over the road 2m to 30m
+- **Colours of your own**: Moulding colour, Deck colour, Second colour, Edge colour, Stone colour
+- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a pit, Add a pool, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, In the sky, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Add an arena, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, Crumbled wall tops (a ruin), Rail along the band, Add a gap in its rails, A gate in it, Lit edges, Clouds round it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
+
+### Page Room: Lower band (`wallTrim.band`)
+
+- None
+- Walnut boards `walnut`
+- Concrete `concrete`
+- Cream paint `cream`
+- White paint `white`
+- Mint paint `mint`
+- Striped paper `stripes`
+- Brick `brick`
+- Office grey `officeGrey`
+- White plaster `whitePlaster`
+- Teal plaster, worn `skaterTeal`
+- Peeling plaster `skaterPlaster`
+- Bathroom tiles `pkBathroom`
+- Chalkboard `pkChalkboard`
+- Concrete, paint-spattered `pkConcrete`
+- Corrugated metal `pkCorrugated`
+- Kitchen tiles, border `pkKitchenBorder`
+- Kitchen tiles `pkKitchen`
+- Painted brick `pkPaintedBrick`
+- Peeling brick `pkPeelingBrick`
+- Bolt wallpaper `pkPaperBolts`
+- Orbit wallpaper `pkPaperOrbit`
+- Star wallpaper `pkPaperStars`
+- Hedge `hedge`
+- Pressboard panels `phBoardPanels`
+- Lilac paper `phPaperLilac`
+- Enamel tiles `phEnamelTiles`
+- Padded leather `phLeatherWall`
+- Paper plaster `phPaperCeiling`
+- Cave rock `dgCaveRock`
+- Ochre rock `dgCaveOchre`
+- Crystal rock `dgCaveCrystal`
+- Ruin blocks `dgRuinBlocks`
+- Rose stone `dgRuinRose`
+- Coursed stone `dgRuinCourses`
+- Mossy stone `dgRuinMoss`
+- Sooty brick `dgSewerBrick`
+- Sewer tile `dgSewerTile`
+- Grape tile `dgSewerGrape`
+- Grimy tile `dgSewerTileGrimy`
+- Stained concrete `dgSewerGrime`
+- Rusted sheet `dgFactoryRust`
+- Teal sheet `dgFactoryTeal`
+- Dock concrete `dgFactoryConcrete`
+- Oak boards `oak`
+- Blue carpet `blueCarpet`
+- Grey carpet `greyCarpet`
+- Kitchen tiles (2) `checker`
+- Terracotta `terracotta`
+- Marble `marble`
+- Palace checker `palaceChecker`
+- Worn oak boards `skaterOak`
+- Berry carpet `pkCarpet`
+- Yellow linoleum `pkLinoleum`
+- Rubber matting `pkRubber`
+- Grass `grass`
+- Paving slabs `paving`
+- Asphalt `asphalt`
+- Rubber floor `phRubberFloor`
+- Carpet tiles `phCarpetTiles`
+- Foam mats `phFoamMats`
+- Board planks `phBoardFloor`
+- Meadow grass `phMeadow`
+- Dirt `phDirt`
+- Sand `phSand`
+- White sand `phSandWhite`
+- Coral sand `phSandCoral`
+- Gravel `phGravel`
+- Park grass `phGrass`
+- Bare earth `phEarth`
+- Leaf litter `phLitter`
+- Stony gravel `phStones`
+- Pavement slabs `phSlabs`
+- Shore pebbles `phPebbles`
+- Town asphalt `phAsphalt`
+- Asphalt (2) `phAsphaltGrey`
+- Town pavement `phPavement`
+- Concrete pavement `phConcrete`
+- Kerbstone `phKerb`
+- Wet sand `phSandWet`
+- Rippled sand `phSandRipple`
+- Wet mud `phMud`
+- Pool paint, aqua `phPoolAqua`
+- Pool paint, cream `phPoolCream`
+- Pool paint, coral `phPoolCoral`
+- Cave dirt `dgCaveDirt`
+- Scree `dgCaveScree`
+- Flagstones `dgRuinFlags`
+- Cracked slab `dgFactoryCracked`
+- Tread plate `dgTreadPlate`
+- Fresh snow `snowFresh`
+- Packed snow `snowPacked`
+- Slush `snowSlush`
+- Ice `snowIce`
+- Icy brick paving `snowIcyBrick`
+- Frosted cobbles `snowCobbles`
+- Hard-pan dirt `wlHardpan`
+- Pebbled sand `wlPebbleSand`
+- Cracked earth `wlCracked`
+- Dry rock `wlDryRock`
+- Cobbles `wlCobbles`
 
 ### Page Room: Closure colours (`closures[].colourway`)
 
@@ -1233,6 +1437,28 @@ After each: where it goes.
 - Black coated
 - Rusted `rusty`
 
+### Page Room: Colourway (`tracks[].sky.deck`) [with In the sky]
+
+- Ice `#48C8E8`
+- Grape `#8A5CF0`
+- Tangerine `#FF8A2C`
+- Lime `#86D838`
+- Smoke `#7C8494`
+- Block party `#2B2F6B`
+- Sherbet `#178F92`
+- Violet and lime `#5A2C82`
+- Brick and sky `#9C3428`
+- Ink and paper `#34343E`
+- Cream and coral `#F2E6C8`
+- Mint `#CDEBD6`
+- Sky and mustard `#CFE4F6`
+- Olive `#C8C890`
+- Pink and plum `#F6CEDA`
+- Concrete `#D8D2C6`
+- Red sides `#C8483C`
+- Blue sides `#3C6CB4`
+- Green sides `#4C8C5C`
+
 ## Page Terrain
 
 - **Brush**: Raise, Lower, Smooth, Flatten, Paint
@@ -1242,12 +1468,30 @@ After each: where it goes.
 
 ## Page Openings
 
-- **Add**: Plain door, Plain window, Panel door, Plank door, Porthole door, Steel door, Louvred door, Roll-up shutter, Taped window, Sliding window, Round window, Glass blocks, Arched window, Factory window, Open passage, Open archway
+- **Add**: Plain door, Plain window, Panel door, Plank door, Porthole door, Steel door, Louvred door, Roll-up shutter, Taped window, Sliding window, Round window, Glass blocks, Arched window, Factory window, Open passage, Open archway, Tall leaded window, Tall pointed window, Big round window, Tall coloured window
 - **Wall** (`openings[].wall`): Back `back`, Left `left`, Right `right`, Front `front`
 - **Opens** (`openings[].swing`): Into the room `in`, Outward `out`
 - **Hinges** (`openings[].hinge`): Left `left`, Right `right`
+- **Looks like** (`openings[].pane.look`): Its own glass, Dark glass `glass`, Plain glow `glow`, Curtains `curtains`, Blinds `blinds`, Dirty glass `dirty`
+- **Stands on** [with Wall: Back]: The floor, The deck
+- **Stands on** (`openings[].level`) [with Wall: Back]: The floor, The deck `1`
 - **Sliders**: Along 0.5m to 8.5m, Width 0.5m to 3m, Along 0.5m to 10m
-- **Also**: Move, Remove
+- **Colours of your own**: Light, Curtains and blinds
+- **Also**: Move, Remove, Night outside, Boarded over
+
+## Page Objects
+
+- **Style**: All, Cartoon, Realistic
+
+## Page Platforms
+
+- **Add a platform**: Stone slab, Wooden boards, Metal grid, Floating magic
+- **Moves**: Glide, Circle, Ride, Sink, Crumble, Spring, Swing, Blink, Path, Crush, Turn, Drop
+- **Made of**: Stone slab, Wooden boards, Metal grid, Floating magic
+- **Shape**: Square, Round
+- **Look** (`objects[].flags.look`): Original, Ruin finish, Sewer finish `1`, Factory finish `2`
+- **Sliders**: Chains 0.5m to 12m, Swings 6° to 69°, There and back in 1s to 12s, Starts part way 0% to 95%, Across 1m to 8m, Along 1m to 8m, Thick 0.1m to 3m, Its top 0.1m to 15m, Waits up 0.1s to 10s, Falls 0.5m to 15m, Stays down 0s to 10s, Winds up at 0.25m/s to 8m/s
+- **Also**: Working, Goes through walls, Turn, Remove platform
 
 ## Page Battle
 
@@ -1262,16 +1506,16 @@ After each: where it goes.
 
 ## Page Buildings
 
-- **Add a building**: House, Corner shop, Brick main street shop, Market stall, Garage, Workshop, Auto shop, Corrugated shack, Terraced row, Walk-up flats, City block, Narrow night block, Block with a big screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and wing, Arch hut, Stacked containers, Log cabin
+- **Add a building**: House, Corner shop, Brick main street shop, Market stall, Garage, Workshop, Auto shop, Japanese school (anime), Corrugated shack, Terraced row, Walk-up flats, City block, Narrow night block, Block with a big screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and wing, Arch hut, Stacked containers, Log cabin
 - **Style** (`buildings[].accent`): Custom `#3E6A8C`, Round futurist `#2F7FD0`, Desert adobe `#2E6A8C`, Dense city `#E84AA0`, Storybook town `#7A3E2A`
 - **Colours** (`buildings[].wallColour`): Custom / Capsule white, red cap `#F2F0EA` / Mint and coral `#9ED8C0` / Lemon and grape `#F2D24A` / Bubblegum and teal `#F4B4C8` / Tangerine and green `#F08A3C` / Sky and sun `#7EB8E8` / Night neon `#3A3450` / Plain `#E4D2AE`
 - **Faces** (`buildings[].facing`): Front `front`, Back `back`, Left `left`, Right `right`
 - **Form** (`buildings[].form`): Boxy `box`, Rounded ends `rounded`, Stacked containers `containers`, Dome `dome`, Half-dome `halfDome`, Cone dome `cone`, Arch hut `arch`, Round tower `tower`, Walled compound `walled`
-- **Ground floor** (`buildings[].ground`): Shopfront `shop`, House front `house`, Lobby `lobby`, Garage (roll-up door) `garage`, Market stall `stall`, Service bays `bays`, Plain `plain`
-- **Upper floors** (`buildings[].upper`): Windows `windows`, Outside walkways `walkways`, Balconies `balconies`, Band windows `bands`, Round windows `portholes`, Glass curtain wall `glass`, Plain `plain`
+- **Ground floor** (`buildings[].ground`): Shopfront `shop`, House front `house`, Lobby `lobby`, Garage (roll-up door) `garage`, Market stall `stall`, Service bays `bays`, School entrance `entrance`, Plain `plain`
+- **Upper floors** (`buildings[].upper`): Windows `windows`, Outside walkways `walkways`, Balconies `balconies`, Band windows `bands`, Round windows `portholes`, Glass curtain wall `glass`, Classroom windows `classrooms`, Plain `plain`
 - **Roof** (`buildings[].roof`): Flat, with a parapet `flat` / Pitched `pitched` / Shed (one slope) `shed` / Rounded edge `round` / Rounded overhang `overhang`
 - **Roof finish** (`buildings[].roofFinish`): Standard `standard`, Concrete `concrete`, Shingles `shingle`, Corrugated metal `metal`, Thatch `thatch`, Sod (grass) `sod`
-- **Walls** (`buildings[].wall`): Brick `brick`, Render `stucco`, Siding `siding`, Concrete `cast`, Tiles `tiles`, Corrugated metal `metal`, Timber boards `boards`, Cob `cob`, Logs `logs`
+- **Walls** (`buildings[].wall`): Brick `brick`, Render `stucco`, Siding `siding`, Concrete `cast`, Tiles `tiles`, Corrugated metal `metal`, Timber boards `boards`, Cob `cob`, Logs `logs`, Smooth plaster `plaster`
 - **Shutter** (`buildings[].shutter`): None `none`, Open `open`, Closed `closed`
 - **Fence round its lot** (`fenceRuns[].kind`): the same as Fence along it on Page Room
 - **Fence colours** (`fenceRuns[].colourway`): the same as Fence colours on Page Room
@@ -1282,26 +1526,88 @@ After each: where it goes.
 - **Joins** (`buildings[].wings[].side`): Left side `left`, Right side `right`, Back `back`, On the roof `top`
 - **Shutter** (`buildings[].wings[].shutter`): None `none`, Open `open`, Closed `closed`
 - **Garage leads to** [with Add a building: Garage]: No room
-- **Bay_1 leads to** [with Add a building: Auto shop]: No room
+- **Bay 1 leads to** [with Add a building: Auto shop]: No room
+- **Door left leads to** [with Add a building: Japanese school (anime)]: No room
+- **Door right leads to** [with Add a building: Japanese school (anime)]: No room
 - **House 1 door leads to** [with Add a building: Terraced row]: No room
 - **Flat 201 leads to** [with Add a building: Walk-up flats]: No room
 - **Gate leads to** [with Add a building: Walled fort]: No room
+- **Back door leads to** [with Back door]: No room
+- **Left door leads to** [with Left side door]: No room
+- **Right door leads to** [with Right side door]: No room
+- **One window** [with Dark glass]: 1 · front, ground floor / 2 · front, ground floor / 3 · back, ground floor / 4 · back, ground floor / 5 · left, ground floor / 6 · left, ground floor / 7 · right, ground floor / 8 · right, ground floor / 9 · front, floor 1 / 10 · front, floor 1 / 11 · back, floor 1 / 12 · back, floor 1 / 13 · left, floor 1 / 14 · left, floor 1 / 15 · right, floor 1 / 16 · right, floor 1
+- **Its look** (`buildings[].windows.picks[].look`) [with Dark glass]: As the building, Dark glass `glass`, Plain glow `glow`, Curtains `curtains`, Blinds `blinds`, Dirty glass `dirty`
+- **Its light at night** (`buildings[].windows.picks[].lit`) [with Dark glass]: As the building, Always lit, Always dark
 - **Wing 1 gate leads to** [with Form: Walled compound]: No room
 - **Wing 1 garage leads to** [with Ground floor: Garage (roll-up door)]: No room
-- **Wing 1 bay_1 leads to** [with Ground floor: Service bays]: No room
-- **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Back from the front -20m to 20m
-- **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour
-- **Also**: Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Corner towers, Remove wing 2, A gate at its front
+- **Wing 1 bay 1 leads to** [with Ground floor: Service bays]: No room
+- **Wing 1 back door leads to** [with Back door]: No room
+- **Wing 1 left door leads to** [with Left side door]: No room
+- **Wing 1 right door leads to** [with Right side door]: No room
+- **One window** [with Dark glass]: 1 · back, ground floor
+- **Its light at night** (`buildings[].wings[].windows.picks[].lit`) [with Dark glass]: As the building, Always lit, Always dark
+- **Back gate leads to** [with Back gate]: No room
+- **Left gate leads to** [with Left side gate]: No room
+- **Right gate leads to** [with Right side gate]: No room
+- **Wing 1 back gate leads to** [with Back gate]: No room
+- **Wing 1 left gate leads to** [with Left side gate]: No room
+- **Wing 1 right gate leads to** [with Right side gate]: No room
+- **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Doors along the front 17m left to 17m right, Back from the front -20m to 20m, Lit at night 0% to 100%, Doors along the front 2.5m left to 2.5m right
+- **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour, Curtains and blinds
+- **Also**: Back door, Left side door, Right side door, Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, Fence round the roof, Dark glass, Plain glow, Curtains, Blinds, Dirty glass, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Clock tower, Corner towers, Back gate, Left side gate, Right side gate, Remove wing 2, Boarded over, A gate at its front
+
+### Page Buildings: Sign picture (`buildings[].signPicture`) [with Add a building: Corner shop]
+
+- Blank
+- Fish `fish`
+- Noodle bowl `noodles`
+- Burger `burger`
+- Pizza slices `pizza`
+- Bread `bread`
+- Doughnuts `doughnuts`
+- Ice creams `ices`
+- Coffee cup `coffee`
+- Fruit `fruit`
+- Chilli `chilli`
+- Flowers `flowers`
+- Plants `cactus`
+- Tyres `tyres`
+- Spanner `spanner`
+- Hammers `hammer`
+- Key `key`
+- Bicycle `bicycle`
+- Skateboard `skateboard`
+- Guitar `guitar`
+- Records `records`
+- Cassettes `tapes`
+- Game pad `gamepad`
+- Televisions `televisions`
+- Cameras `cameras`
+- Dice `dice`
+- Bowling `bowling`
+- Scissors `scissors`
+- Boots `boots`
+- T-shirts `shirts`
+- Glasses `glasses`
+- Washing `washing`
+- Tooth `tooth`
+- Cat and paws `paws`
+- Books `books`
+- Spray cans `paint`
+- Bed and moon `bed`
 
 ## Page Surroundings
 
 - **Backdrop** (`backdrop`): None, Far hills `hills`, Wooded hills `woodedHills`, Mountains `mountains`, City skyline `skyline`, Harbour `harbour`, Desert rocks `mesas`
 - **Wires** (`wires`): Off, On
-- **Add a wall** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`
-- **Kind** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`
-- **Colourway**: Original, Blue cedar, Gold cedar, Plum dusk, Frosted mint, Sandstone, Blue slate, Red canyon, Chalk
+- **Add a wall** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`
+- **Kind** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`
+- **Colourway**: Original, Blue cedar, Gold cedar, Plum dusk, Frosted mint, Sandstone, Blue slate, Red canyon, Chalk, Rust and sky, Bubblegum chrome, Grape soda
 - **Side** (`linings[].side`): Left `left`, Right `right`
-- **Wall**: 1 · Wall of cedars, street 1, left / 2 · Cut rock face, street 2, left / 2 · Wall of cedars, street 1, right / 2 · Cut rock face, street 1, right / 2 · Cut rock face, street 1, left
+- **Wall**: 1 · Wall of cedars, street 1, left / 2 · Cut rock face, street 2, left / 2 · Wall of cedars, street 1, right / 2 · Cut rock face, street 1, right / 2 · Wall of dark pines, street 1, right / 2 · Cut rock face, street 1, left
 - **Along** (`linings[].street`): Street 1 `street1`, Street 2 `street2`
-- **Sliders**: From 0% to 100%, To 0% to 100%, Out from the road 0m to 12m, Height 8m to 18m
-- **Also**: Remove this wall
+- **Sea level** (`waters[].level`) [with Sea at the back]: From the land, Set
+- **Colour** (`waters[].colour`) [with Sea at the back]: Teal `#3E7C8C`, Blue `#3A68A8`, Green `#4A8A6A`, Murky `#6A7454`, Tropical `#2EA6B4`, Night `#2A3E62`
+- **Shore** (`waters[].shore`) [with Sea at the back]: The land's own, Pebbles `phPebbles`, Sand `phSand`, White sand `phSandWhite`, Coral sand `phSandCoral`, Rippled sand `phSandRipple`, Gravel `phGravel`, Stony gravel `phStones`, Earth `phDirt`
+- **Sliders**: From 0% to 100%, To 0% to 100%, Out from the road 0m to 12m, Height 8m to 18m, Back: how far in 0m to 12m, Depth 0.3m to 4m, Shore width 0m to 5m, Wet sand 0m to 2m, Right: how far in 0m to 12m, Front: how far in 0m to 12m, Left: how far in 0m to 12m, Height -10m to 30m
+- **Also**: Sea at the back, Sea at the right, Sea at the front, Sea at the left, Remove this wall, Islets, Headland and lighthouse, Ships, Flat beach, Surf foam, Frozen

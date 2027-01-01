@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Cut by hand",
+  "about": "One held key; the gaps are drawn, not counted",
+  "kind": "Patterns",
+  "voice": {"volume": -24.6, "notes": 16, "unison": 4, "detune": 20},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "chord": {"kind": "minor_seven"},
+  "tempo": {"bpm": 124},
+  "draw1": {"bars": 1, "play": "round", "line": "steps", "points": 16, "point": [1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, -1, 1, 1, -1, -1]},
+  "draw2": {"bars": 4, "play": "round", "line": "smooth", "points": 3, "point": [-0.5, 1, -0.5]},
+  "filter": {"type": "ladder_low24", "cutoff": 1800, "resonance": 0.3, "envelope": 0},
+  "amp": {"attack": 0.004, "decay": 0.3, "sustain": 1, "release": 0.2},
+  "echo": {"mix": 0.25, "sync": "1/8d", "feedback": 0.4},
+  "room": {"mix": 0.15},
+  "links": [
+    {"from": "draw1", "to": "voice.volume", "by": 0.45},
+    {"from": "draw2", "to": "filter.cutoff", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 7.7, "velocity": 0.8}
+  ]
+}

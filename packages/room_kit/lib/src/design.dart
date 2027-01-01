@@ -15,10 +15,12 @@ import 'ground.dart';
 import 'area_backdrop.dart';
 import 'battle.dart';
 import 'marks.dart';
+import 'pits.dart';
 import 'water.dart';
 import 'room_sky.dart';
 import 'buildings.dart';
 import 'fences.dart';
+import 'arena.dart';
 import 'closures.dart';
 import 'linings.dart';
 import 'landforms.dart';
@@ -27,27 +29,33 @@ import 'tracks.dart';
 import 'terrain.dart';
 import 'limits.dart';
 import 'packed.dart';
+import 'platforms.dart' show RoomPlatform;
 import 'read.dart';
+import 'window_looks.dart';
 
 export 'area_backdrop.dart';
 export 'ground.dart';
 export 'grade.dart';
 export 'battle.dart';
 export 'marks.dart';
+export 'pits.dart';
 export 'water.dart';
 export 'room_sky.dart';
 export 'buildings.dart';
 export 'fences.dart';
+export 'arena.dart';
 export 'closures.dart';
 export 'linings.dart';
 export 'landforms.dart';
 export 'limits.dart';
+export 'rails.dart';
 export 'road_data.dart';
 export 'road_hill.dart';
 export 'road_tunnel.dart';
 export 'road_viaduct.dart';
 export 'streets.dart';
 export 'tracks.dart';
+export 'sky_tracks.dart';
 export 'terrain.dart';
 
 /// The four walls. [inward] is the way the wall's inside faces.
@@ -100,6 +108,11 @@ class OpeningStyle {
     this.top, {
     this.roll = false,
     this.leaf = true,
+    this.tall,
+    this.minCells = 0,
+    this.maxCells = 0,
+    this.glass = 'leaded',
+    this.tint = 'honey',
   });
   final String id, label;
   final OpeningKind kind;
@@ -117,7 +130,17 @@ class OpeningStyle {
 
   /// Whether it has a leaf on hinges.
   bool get hinged => kind == OpeningKind.door && !roll && leaf;
+
+  /// A tall window's shape (null: not one). Its width ([minCells] to
+  /// [maxCells]), its height, its sill and its glass are each window's
+  /// own ([cells], [bottom], [top], [glass], [tint]: a new one's).
+  final TallShape? tall;
+  final int minCells, maxCells;
+  final String glass, tint;
 }
+
+/// The shapes of the tall windows ([OpeningStyle.tall]; windows.dart).
+enum TallShape { rect, arch, pointed, round }
 
 /// The door and window styles (after the plain door and window, which
 /// have no style id), in the order of the picture grid.
@@ -161,6 +184,52 @@ const openingStyles = <OpeningStyle>[
     2.6,
     leaf: false,
   ),
+  OpeningStyle(
+    'tallLeaded',
+    'Tall leaded window',
+    OpeningKind.window,
+    3,
+    0.8,
+    3.8,
+    tall: TallShape.rect,
+    minCells: 2,
+    maxCells: 12,
+  ),
+  OpeningStyle(
+    'tallPointed',
+    'Tall pointed window',
+    OpeningKind.window,
+    3,
+    0.8,
+    4.4,
+    tall: TallShape.pointed,
+    minCells: 2,
+    maxCells: 8,
+  ),
+  OpeningStyle(
+    'tallRound',
+    'Big round window',
+    OpeningKind.window,
+    5,
+    1.2,
+    3.7,
+    tall: TallShape.round,
+    minCells: 2,
+    maxCells: 12,
+  ),
+  OpeningStyle(
+    'tallColoured',
+    'Tall coloured window',
+    OpeningKind.window,
+    4,
+    0.8,
+    4.4,
+    tall: TallShape.arch,
+    minCells: 2,
+    maxCells: 8,
+    glass: 'shards',
+    tint: 'candy',
+  ),
 ];
 
 /// The style with [id] (null: none, or the plain door or window).
@@ -192,6 +261,14 @@ class RoomOpening {
     this.lift = 0,
     this.locked = false,
     this.line,
+    this.tall,
+    this.sillAt,
+    this.glass,
+    this.tint,
+    this.light,
+    this.power = 1,
+    this.level = 0,
+    this.pane,
   });
   final String id;
   final OpeningKind kind;
@@ -208,7 +285,42 @@ class RoomOpening {
   /// A door that is locked (shut: a key or a lever opens it in a game).
   final bool locked;
   final String? style;
+
+  /// A window's look (window_looks.dart; null: its style's own glass).
+  final InsideWindow? pane;
   final double lift;
+
+  /// A tall window's own height and sill (metres; null: its style's),
+  /// its glass's pattern and colours ([windowGlass], [windowTints] in
+  /// windows.dart; null: its style's). Where the wall is lower than it
+  /// is, it is built as tall as fits and keeps its own height.
+  final double? tall, sillAt;
+  final String? glass, tint;
+
+  /// The colour of the light a window throws into the room (null: none),
+  /// and how strong it is (1: as a lamp). It shines on the floor, the
+  /// decks and the walls in the window's own shape and glass, and softly
+  /// on what stands round (window_build.dart).
+  final int? light;
+  final double power;
+
+  /// The floor it is over: the room's (0), or the deck along its wall
+  /// there (1: a door onto a gallery, a window over it): its heights are
+  /// from that floor ([RoomDesign.floorOf]).
+  final int level;
+
+  /// The range of a tall window's height and sill, their step, and the
+  /// steps of [power].
+  static const minTall = 0.8, maxTall = 6.6, minSill = 0.2, maxSill = 4.0;
+  static const tallStep = 0.2;
+  static const minPower = 0.25, maxPower = 2.0;
+
+  /// Whether it throws light into the room.
+  bool get shines => kind == OpeningKind.window && light != null;
+
+  /// Its glass's pattern and colours (a tall window's).
+  String get glassPattern => glass ?? styleInfo?.glass ?? 'leaded';
+  String get glassTint => tint ?? styleInfo?.tint ?? 'honey';
 
   /// A new opening of style [s] (null: plain [kind]) at [at] on [wall].
   factory RoomOpening.of(
@@ -232,9 +344,23 @@ class RoomOpening {
   OpeningStyle? get styleInfo => openingStyle(style);
 
   double get bottom =>
-      styleInfo?.bottom ?? (kind == OpeningKind.door ? 0 : sill);
+      (styleInfo?.tall == null ? null : sillAt) ??
+      styleInfo?.bottom ??
+      (kind == OpeningKind.door ? 0 : sill);
   double get top =>
-      styleInfo?.top ?? (kind == OpeningKind.door ? doorHeight : windowTop);
+      _tallTop ??
+      styleInfo?.top ??
+      (kind == OpeningKind.door ? doorHeight : windowTop);
+
+  double? get _tallTop {
+    final s = styleInfo;
+    if (s?.tall == null) return null;
+    // (A round one is as high as it is wide.)
+    return bottom +
+        (s!.tall == TallShape.round
+            ? width * RoomDesign.cell - 0.3
+            : tall ?? s.top - s.bottom);
+  }
 
   /// Whether it is a door with a leaf on hinges (the plain door too).
   bool get hinged => kind == OpeningKind.door && (styleInfo?.hinged ?? true);
@@ -293,6 +419,14 @@ class RoomOpening {
     double? lift,
     bool? locked,
     int? Function()? line,
+    double? Function()? tall,
+    double? Function()? sillAt,
+    String? Function()? glass,
+    String? Function()? tint,
+    int? Function()? light,
+    double? power,
+    int? level,
+    InsideWindow? Function()? pane,
   }) => RoomOpening(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -306,6 +440,14 @@ class RoomOpening {
     lift: lift ?? this.lift,
     locked: locked ?? this.locked,
     line: line == null ? this.line : line(),
+    tall: tall == null ? this.tall : tall(),
+    sillAt: sillAt == null ? this.sillAt : sillAt(),
+    glass: glass == null ? this.glass : glass(),
+    tint: tint == null ? this.tint : tint(),
+    light: light == null ? this.light : light(),
+    power: power ?? this.power,
+    level: level ?? this.level,
+    pane: pane == null ? this.pane : pane(),
   );
 
   Map<String, Object?> toJson() => {
@@ -323,6 +465,15 @@ class RoomOpening {
     },
     if (roll) 'lift': lift,
     if (locked && kind == OpeningKind.door) 'locked': true,
+    if (styleInfo?.tall != null) ...{
+      'height': ?tall,
+      'sill': ?sillAt,
+      'glass': ?glass,
+      'tint': ?tint,
+    },
+    if (shines) ...{'light': colourHex(light!), if (power != 1) 'power': power},
+    if (level != 0) 'level': level,
+    if (pane != null && kind == OpeningKind.window) 'pane': pane!.toJson(),
   };
 
   static RoomOpening? fromJson(Object? j) {
@@ -337,7 +488,9 @@ class RoomOpening {
           (j['kind'] == 'window' ? OpeningKind.window : OpeningKind.door),
       wall: RoomWall.byName(j['wall']),
       at: numOf(j['at'])?.toInt() ?? 0,
-      width: s?.cells ?? numOf(j['width'])?.toInt() ?? 2,
+      width: s != null && s.tall == null
+          ? s.cells
+          : numOf(j['width'])?.toInt() ?? s?.cells ?? 2,
       open: j['open'] == true,
       swingIn: j['swing'] != 'out',
       hingeLeft: j['hinge'] != 'right',
@@ -345,6 +498,16 @@ class RoomOpening {
       lift: (numOf(j['lift'])?.toDouble() ?? 0).clamp(0.0, 1.0),
       locked: j['locked'] == true,
       line: numOf(j['line'])?.toInt(),
+      tall: s?.tall == null ? null : numOf(j['height'])?.toDouble(),
+      sillAt: s?.tall == null ? null : numOf(j['sill'])?.toDouble(),
+      glass: s?.tall != null && j['glass'] is String
+          ? j['glass'] as String
+          : null,
+      tint: s?.tall != null && j['tint'] is String ? j['tint'] as String : null,
+      light: colourFromHex(j['light']),
+      power: (numOf(j['power'])?.toDouble() ?? 1).clamp(minPower, maxPower),
+      level: numOf(j['level']) == 1 ? 1 : 0,
+      pane: InsideWindow.fromJson(j['pane']),
     );
   }
 
@@ -362,7 +525,15 @@ class RoomOpening {
       other.style == style &&
       other.lift == lift &&
       other.locked == locked &&
-      other.line == line;
+      other.line == line &&
+      other.tall == tall &&
+      other.sillAt == sillAt &&
+      other.glass == glass &&
+      other.tint == tint &&
+      other.light == light &&
+      other.power == power &&
+      other.level == level &&
+      other.pane == pane;
 
   @override
   int get hashCode => Object.hash(
@@ -378,6 +549,8 @@ class RoomOpening {
     lift,
     locked,
     line,
+    Object.hash(tall, sillAt, glass, tint, light, power, level),
+    pane,
   );
 }
 
@@ -513,8 +686,12 @@ class PlacedObject {
     this.colourway,
     this.item,
     this.car,
+    this.platform,
   });
   final String id, type;
+
+  /// A moving platform's own numbers (null: not one, platforms.dart).
+  final RoomPlatform? platform;
 
   /// A Car Creator car's design (its JSON, kind `car`, its damage in
   /// it; null: not a placed car, room_cars.dart).
@@ -588,6 +765,7 @@ class PlacedObject {
     String? Function()? colourway,
     Map<String, Object?>? Function()? item,
     Map<String, Object?>? Function()? car,
+    RoomPlatform? Function()? platform,
   }) => PlacedObject(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -605,6 +783,7 @@ class PlacedObject {
     colourway: colourway == null ? this.colourway : colourway(),
     item: item == null ? this.item : item(),
     car: car == null ? this.car : car(),
+    platform: platform == null ? this.platform : platform(),
   );
 
   PlacedObject withState(String key, Object? value) =>
@@ -627,6 +806,7 @@ class PlacedObject {
     if (colourway != null) 'colourway': colourway,
     if (item != null) 'item': item,
     if (car != null) 'car': car,
+    if (platform != null) 'platform': platform!.toJson(),
   };
 
   /// Reads an object back: version 2 (`state` its value, `flags`) or
@@ -671,6 +851,7 @@ class PlacedObject {
       car: j['car'] is Map
           ? {for (final e in (j['car'] as Map).entries) '${e.key}': e.value}
           : null,
+      platform: RoomPlatform.fromJson(j['platform']),
     );
   }
 
@@ -692,7 +873,8 @@ class PlacedObject {
       other.level == level &&
       other.colourway == colourway &&
       _itemEq(other.item, item) &&
-      _itemEq(other.car, car);
+      _itemEq(other.car, car) &&
+      other.platform == platform;
 
   @override
   int get hashCode => Object.hash(
@@ -788,24 +970,29 @@ class RoomDesign {
     this.paths = const [],
     this.streets = const [],
     this.tracks = const [],
+    this.arenas = const [],
     this.landforms = const [],
     this.buildings = const [],
     this.fenceRuns = const [],
     this.closures = const [],
     this.linings = const [],
     this.wires = false,
-    this.terrain,
+    RoomTerrain? terrain,
     this.battle,
     this.marks = const [],
     this.waters = const [],
+    this.pits = const [],
     this.rough = false,
     this.crumbled = false,
+    this.openSky = false,
     this.vaulted = false,
+    this.trim = WallTrim.none,
+    this.lamps = RoomLamps.standard,
     this.snow = 0,
     this.wet = 0,
     this.backdrop = AreaBackdrop.none,
     this.style = RoomStyle.normal,
-  });
+  }) : sculpted = terrain;
 
   /// The Asset Locker kind, and the file format's version (5:
   /// `terrain`, `battle`; 4: `areas`
@@ -825,7 +1012,7 @@ class RoomDesign {
 
   /// Room sizes in cells (80: 40 m, a mall's hall; outdoors 6144:
   /// 3072 m, a whole world, 32 of its export's 96 m tiles), and heights
-  /// in metres (8 m: an atrium with a mezzanine).
+  /// in metres (30 m: a tower's hall with ledges all the way up).
   static const minSize = 6, maxSize = 80, maxOutdoorSize = 6144;
 
   /// An outdoor area up to this many cells a side (100 m: a park or a few
@@ -835,7 +1022,7 @@ class RoomDesign {
 
   /// The biggest size indoors or out.
   static int maxSizeFor(bool outdoor) => outdoor ? maxOutdoorSize : maxSize;
-  static const minHeight = 2.2, maxHeight = 8.0;
+  static const minHeight = 2.2, maxHeight = 30.0;
 
   /// The most objects a room up to [smallArea] floor cells (a 12 m
   /// square) can hold: engine3d sorts triangles with no depth buffer, so
@@ -856,7 +1043,10 @@ class RoomDesign {
   static const maxOpenings = 8, maxOpeningsBig = 32;
 
   /// The most decks, and a fence's heights (0: none).
-  static const maxDecks = 4;
+  static const maxDecks = 24;
+
+  /// The most pits in one room.
+  static const maxPits = 24;
   static const maxFence = 2.0, minFence = 0.6;
 
   /// A clear day.
@@ -912,6 +1102,10 @@ class RoomDesign {
   /// barriers, kerbs, gantry and what a racing game needs (tracks.dart).
   final List<RoomTrack> tracks;
 
+  /// Arenas (outdoors, on a terrain): a floor with banked sides, a ring
+  /// wall and gates (arena.dart).
+  final List<RoomArena> arenas;
+
   /// Levels and ramps (outdoors, on a terrain): hard-edged ground
   /// (landforms.dart).
   final List<RoomLandform> landforms;
@@ -938,8 +1132,12 @@ class RoomDesign {
   final bool wires;
 
   /// The sculpted, painted ground (outdoors; null: flat ground with
-  /// [areas]). With a terrain the area has no patches.
-  final RoomTerrain? terrain;
+  /// [areas]) as the brush left it. With a terrain the area has no
+  /// patches.
+  final RoomTerrain? sculpted;
+
+  /// The ground as it lies: [sculpted], with the [arenas] worked into it.
+  RoomTerrain? get terrain => arenas.isEmpty ? sculpted : arenaTerrain(this);
 
   /// The battle set-up (null: none): where the party and the enemies
   /// stand, the battle camera, outdoors a far backdrop.
@@ -951,6 +1149,9 @@ class RoomDesign {
 
   /// Lakes and rivers on an outdoor terrain (water.dart).
   final List<RoomWater> waters;
+
+  /// Pits in the floor (indoor rooms: pits.dart).
+  final List<RoomPit> pits;
 
   /// Rough rock (indoors: a cave): the walls bulge unevenly into the
   /// room in low-poly facets (their foot wanders over the floor's edge)
@@ -964,12 +1165,31 @@ class RoomDesign {
   /// rough_build.dart).
   final bool crumbled;
 
+  /// A walled yard: an indoor room with no ceiling, its walls whole to
+  /// their full [height] and thick enough to have a top
+  /// ([roomWallDepth], build.dart), under a [sky] with its light and
+  /// [time] of day as an outdoor area has. Everything else is as in any
+  /// room (its finishes, doors, decks, [pits]); [rough] and [crumbled]
+  /// walls stay so.
+  final bool openSky;
+
+  /// Whether it stands under a [sky]: outdoors, or a yard ([openSky]).
+  bool get hasSky => outdoor || openSky;
+
   /// An arched (barrel-vaulted) ceiling along the room's length, rising
   /// from its long walls to the full height in the middle (a sewer's
   /// tunnel, a cellar, a crypt); as low at the sides as its decks and
   /// doorways allow ([vaultRise], rough_build.dart). Indoor rooms only;
   /// a rough or crumbled room keeps its own.
   final bool vaulted;
+
+  /// Its walls' second finish and mouldings ([WallTrim]). Indoor rooms
+  /// only.
+  final WallTrim trim;
+
+  /// How bright its lamps are, how far they reach and how much light it
+  /// has of its own ([RoomLamps]). Indoor rooms only.
+  final RoomLamps lamps;
 
   /// Snow lying over the whole area (outdoors; 0: none, up to 1: deep):
   /// it settles on whatever faces up (roofs, ledges, sills, fences,
@@ -1093,6 +1313,20 @@ class RoomDesign {
   /// The run [o] is in (null: it is not on a wall).
   WallRun? runOf(RoomOpening o) => runAt(o.wall, lineOf(o), o.at, o.width);
 
+  /// How high the floor is that [o] is over (metres): 0, or the top of
+  /// the deck along its wall there ([RoomOpening.level]).
+  double floorOf(RoomOpening o) {
+    if (o.level == 0) return 0;
+    final l = lineOf(o);
+    final (x, z) = switch (o.wall) {
+      RoomWall.back => (o.at, l),
+      RoomWall.front => (o.at, l - 1),
+      RoomWall.left => (l, o.at),
+      RoomWall.right => (l - 1, o.at),
+    };
+    return deckAt(x, z)?.height ?? 0;
+  }
+
   /// The deck over cell ([x], [z]), if any.
   RoomDeck? deckAt(int x, int z) {
     for (final k in decks) {
@@ -1100,6 +1334,25 @@ class RoomDesign {
     }
     return null;
   }
+
+  /// The pit cell ([x], [z]) is in, if any.
+  RoomPit? pitAt(int x, int z) {
+    for (final p in pits) {
+      if (p.covers(x, z)) return p;
+    }
+    return null;
+  }
+
+  RoomPit? pit(String id) {
+    for (final p in pits) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  /// Whether cell ([x], [z]) is floor to stand on: floor, and no pit.
+  bool isGround(int x, int z) =>
+      isFloor(x, z) && (pits.isEmpty || pitAt(x, z) == null);
 
   RoomDeck? deck(String id) {
     for (final k in decks) {
@@ -1152,12 +1405,14 @@ class RoomDesign {
       for (final p in paths) p.id,
       for (final s in streets) s.id,
       for (final t in tracks) t.id,
+      for (final a in arenas) a.id,
       for (final f in landforms) f.id,
       for (final b in buildings) b.id,
       for (final f in fenceRuns) f.id,
       for (final c in closures) c.id,
       for (final l in linings) l.id,
       for (final w in waters) w.id,
+      for (final p in pits) ...[p.id, for (final s in p.stairs) s.id],
     };
     for (var n = 1; ; n++) {
       if (!used.contains('$prefix$n')) return '$prefix$n';
@@ -1186,6 +1441,7 @@ class RoomDesign {
     List<RoomPath>? paths,
     List<RoomStreet>? streets,
     List<RoomTrack>? tracks,
+    List<RoomArena>? arenas,
     List<RoomLandform>? landforms,
     List<AreaBuilding>? buildings,
     List<RoomFence>? fenceRuns,
@@ -1196,9 +1452,13 @@ class RoomDesign {
     RoomBattle? Function()? battle,
     List<RoomMark>? marks,
     List<RoomWater>? waters,
+    List<RoomPit>? pits,
     bool? rough,
     bool? crumbled,
+    bool? openSky,
     bool? vaulted,
+    WallTrim? trim,
+    RoomLamps? lamps,
     double? snow,
     double? wet,
     AreaBackdrop? backdrop,
@@ -1226,19 +1486,24 @@ class RoomDesign {
       paths: paths ?? this.paths,
       streets: streets ?? this.streets,
       tracks: tracks ?? this.tracks,
+      arenas: arenas ?? this.arenas,
       landforms: landforms ?? this.landforms,
       buildings: buildings ?? this.buildings,
       fenceRuns: fenceRuns ?? this.fenceRuns,
       closures: closures ?? this.closures,
       linings: linings ?? this.linings,
       wires: wires ?? this.wires,
-      terrain: terrain == null ? this.terrain : terrain(),
+      terrain: terrain == null ? sculpted : terrain(),
       battle: battle == null ? this.battle : battle(),
       marks: marks ?? this.marks,
       waters: waters ?? this.waters,
+      pits: pits ?? this.pits,
       rough: rough ?? this.rough,
       crumbled: crumbled ?? this.crumbled,
+      openSky: openSky ?? this.openSky,
       vaulted: vaulted ?? this.vaulted,
+      trim: trim ?? this.trim,
+      lamps: lamps ?? this.lamps,
       snow: snow ?? this.snow,
       wet: wet ?? this.wet,
       backdrop: backdrop ?? this.backdrop,
@@ -1272,12 +1537,13 @@ class RoomDesign {
         identical(c.paths, paths) &&
         identical(c.streets, streets) &&
         identical(c.tracks, tracks) &&
+        identical(c.arenas, arenas) &&
         identical(c.landforms, landforms) &&
         identical(c.buildings, buildings) &&
         identical(c.fenceRuns, fenceRuns) &&
         identical(c.closures, closures) &&
         identical(c.linings, linings) &&
-        identical(c.terrain, terrain) &&
+        identical(c.sculpted, sculpted) &&
         identical(c.waters, waters)) {
       _land[c] = land;
     }
@@ -1323,6 +1589,9 @@ class RoomDesign {
   RoomDesign withDeck(RoomDeck k) =>
       copyWith(decks: [for (final x in decks) x.id == k.id ? k : x]);
 
+  RoomDesign withPit(RoomPit p) =>
+      copyWith(pits: [for (final x in pits) x.id == p.id ? p : x]);
+
   RoomDesign withArea(GroundArea a) =>
       copyWith(areas: [for (final x in areas) x.id == a.id ? a : x]);
 
@@ -1353,8 +1622,9 @@ class RoomDesign {
     if (cut.isNotEmpty)
       'plan': limits.big ? packBytes(utf8.encode(planRows.join())) : planRows,
     if (outdoor) ...{'outdoor': true, 'fence': fence, 'sky': colourHex(sky)},
-    if (outdoor && skyFade != null) 'skyFade': skyFade!.toJson(),
-    if (outdoor && time != null) 'time': time!.name,
+    if (openSky && !outdoor) ...{'openSky': true, 'sky': colourHex(sky)},
+    if (hasSky && skyFade != null) 'skyFade': skyFade!.toJson(),
+    if (hasSky && time != null) 'time': time!.name,
     if (lighting != null) 'lighting': lighting,
     if (realistic) 'style': style.name,
     'openings': [for (final o in openings) o.toJson()],
@@ -1366,8 +1636,10 @@ class RoomDesign {
       'streets': [for (final s in streets) s.toJson()],
     if (outdoor && tracks.isNotEmpty)
       'tracks': [for (final t in tracks) t.toJson()],
-    if (terrain != null) 'terrain': terrain!.toJson(),
-    if (outdoor && terrain != null && landforms.isNotEmpty)
+    if (sculpted != null) 'terrain': sculpted!.toJson(),
+    if (outdoor && sculpted != null && arenas.isNotEmpty)
+      'arenas': [for (final a in arenas) a.toJson()],
+    if (outdoor && sculpted != null && landforms.isNotEmpty)
       'landforms': [for (final f in landforms) f.toJson()],
     if (outdoor && buildings.isNotEmpty)
       'buildings': [for (final b in buildings) b.toJson()],
@@ -1382,9 +1654,12 @@ class RoomDesign {
     if (marks.isNotEmpty) 'marks': [for (final m in marks) m.toJson()],
     if (outdoor && waters.isNotEmpty)
       'waters': [for (final w in waters) w.toJson()],
+    if (!outdoor && pits.isNotEmpty) 'pits': [for (final p in pits) p.toJson()],
     if (rough && !outdoor) 'rough': true,
     if (crumbled && !outdoor) 'crumbled': true,
     if (vaulted && !outdoor) 'vaulted': true,
+    if (!trim.plain && !outdoor) 'wallTrim': trim.toJson(),
+    if (lamps != RoomLamps.standard && !outdoor) 'lamps': lamps.toJson(),
     if (snowy) 'snow': snow,
     if (outdoor && wet > 0) 'wet': wet,
     if (outdoor && backdrop != AreaBackdrop.none) 'backdrop': backdrop.name,
@@ -1394,6 +1669,7 @@ class RoomDesign {
   static RoomDesign? fromJson(Object? j) {
     if (j is! Map || j['kind'] != kind) return null;
     final outdoor = j['outdoor'] == true;
+    final openSky = !outdoor && j['openSky'] == true;
     int size(Object? v, int fallback) =>
         (numOf(v)?.toInt() ?? fallback).clamp(minSize, maxSizeFor(outdoor));
     final w = size(j['width'], 10), dp = size(j['depth'], 8);
@@ -1445,9 +1721,11 @@ class RoomDesign {
           ? (numOf(j['fence'])?.toDouble() ?? 0).clamp(0.0, maxFence)
           : 0,
       // (As it is saved: a sky is an outdoor area's.)
-      sky: outdoor ? colourFromHex(j['sky']) ?? defaultSky : defaultSky,
-      skyFade: outdoor ? SkyFade.fromJson(j['skyFade']) : null,
-      time: outdoor
+      sky: outdoor || openSky
+          ? colourFromHex(j['sky']) ?? defaultSky
+          : defaultSky,
+      skyFade: outdoor || openSky ? SkyFade.fromJson(j['skyFade']) : null,
+      time: outdoor || openSky
           ? DayTime.values.where((t) => t.name == j['time']).firstOrNull
           : null,
       lighting: j['lighting'] is String ? j['lighting'] as String : null,
@@ -1470,6 +1748,10 @@ class RoomDesign {
       tracks: [
         if (outdoor && j['tracks'] is List)
           for (final t in j['tracks'] as List) ?RoomTrack.fromJson(t, limits),
+      ],
+      arenas: [
+        if (outdoor && j['arenas'] is List)
+          for (final a in j['arenas'] as List) ?RoomArena.fromJson(a),
       ],
       terrain: outdoor ? RoomTerrain.fromJson(j['terrain']) : null,
       landforms: [
@@ -1503,9 +1785,16 @@ class RoomDesign {
         if (outdoor && j['waters'] is List)
           for (final w in j['waters'] as List) ?RoomWater.fromJson(w, limits),
       ],
+      pits: [
+        if (!outdoor && j['pits'] is List)
+          for (final p in j['pits'] as List) ?RoomPit.fromJson(p),
+      ],
       rough: !outdoor && j['rough'] == true,
       crumbled: !outdoor && j['crumbled'] == true,
+      openSky: openSky,
       vaulted: !outdoor && j['vaulted'] == true,
+      trim: outdoor ? WallTrim.none : WallTrim.fromJson(j['wallTrim']),
+      lamps: outdoor ? RoomLamps.standard : RoomLamps.fromJson(j['lamps']),
       snow: outdoor ? (numOf(j['snow'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       wet: outdoor ? (numOf(j['wet'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       backdrop: outdoor
@@ -1542,19 +1831,24 @@ class RoomDesign {
       _listEq(other.paths, paths) &&
       _listEq(other.streets, streets) &&
       _listEq(other.tracks, tracks) &&
+      _listEq(other.arenas, arenas) &&
       _listEq(other.landforms, landforms) &&
       _listEq(other.buildings, buildings) &&
       _listEq(other.fenceRuns, fenceRuns) &&
       _listEq(other.closures, closures) &&
       _listEq(other.linings, linings) &&
       other.wires == wires &&
-      other.terrain == terrain &&
+      other.sculpted == sculpted &&
       other.battle == battle &&
       _listEq(other.marks, marks) &&
       _listEq(other.waters, waters) &&
+      _listEq(other.pits, pits) &&
       other.rough == rough &&
       other.crumbled == crumbled &&
+      other.openSky == openSky &&
       other.vaulted == vaulted &&
+      other.trim == trim &&
+      other.lamps == lamps &&
       other.snow == snow &&
       other.wet == wet &&
       other.backdrop == backdrop &&
@@ -1584,19 +1878,24 @@ class RoomDesign {
       Object.hashAll(landforms),
       Object.hashAll(buildings),
       Object.hashAll(tracks),
+      Object.hashAll(arenas),
       Object.hashAll(fenceRuns),
       Object.hashAll(closures),
       Object.hashAll(linings),
       wires,
     ),
-    terrain,
+    sculpted,
     Object.hash(
       battle,
       Object.hashAll(marks),
       Object.hashAll(waters),
+      Object.hashAll(pits),
       rough,
       crumbled,
+      openSky,
       vaulted,
+      trim,
+      lamps,
       snow,
       wet,
       backdrop,
@@ -1657,6 +1956,206 @@ class WallRun {
     'to': to,
   };
 }
+
+/// An indoor room's light: how bright its lamps are and how far they
+/// reach (times what each lamp has of its own), and how much light the
+/// room has without them (1: soft daylight, the floor already fully
+/// lit; less: darker, so the lamps' pools show). [standard]: as every
+/// room was.
+class RoomLamps {
+  const RoomLamps({this.brightness = 1, this.reach = 1, this.daylight = 1});
+  static const standard = RoomLamps();
+  final double brightness, reach, daylight;
+
+  static const minBrightness = 0.1, maxBrightness = 3.0;
+  static const minReach = 0.3, maxReach = 3.0;
+  static const minDaylight = 0.1, maxDaylight = 1.0;
+  static const brightnessStep = 0.1, reachStep = 0.1, daylightStep = 0.05;
+
+  static double _on(double v, double low, double high, double step) {
+    final n = (1 / step).round();
+    return (v.clamp(low, high) * n).round() / n;
+  }
+
+  RoomLamps copyWith({double? brightness, double? reach, double? daylight}) =>
+      RoomLamps(
+        brightness: _on(
+          brightness ?? this.brightness,
+          minBrightness,
+          maxBrightness,
+          brightnessStep,
+        ),
+        reach: _on(reach ?? this.reach, minReach, maxReach, reachStep),
+        daylight: _on(
+          daylight ?? this.daylight,
+          minDaylight,
+          maxDaylight,
+          daylightStep,
+        ),
+      );
+
+  Map<String, Object?> toJson() => {
+    if (brightness != 1) 'brightness': brightness,
+    if (reach != 1) 'reach': reach,
+    if (daylight != 1) 'daylight': daylight,
+  };
+
+  static RoomLamps fromJson(Object? j) => j is! Map
+      ? standard
+      : standard.copyWith(
+          brightness: numOf(j['brightness'])?.toDouble(),
+          reach: numOf(j['reach'])?.toDouble(),
+          daylight: numOf(j['daylight'])?.toDouble(),
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomLamps &&
+      other.brightness == brightness &&
+      other.reach == reach &&
+      other.daylight == daylight;
+
+  @override
+  int get hashCode => Object.hash(brightness, reach, daylight);
+}
+
+/// An indoor room's dressed walls: one side in a finish of its own, a
+/// lower band in a second finish, a skirting and a cornice
+/// (wall_trim_build.dart). [none]: the walls in one finish, as they are.
+class WallTrim {
+  const WallTrim({
+    this.wall,
+    this.wallFinish,
+    this.band,
+    this.bandHeight = 1.0,
+    this.rail = true,
+    this.skirting,
+    this.cornice,
+    this.colour,
+  });
+  static const none = WallTrim();
+
+  /// The side whose walls are in [wallFinish] (every run of wall facing
+  /// that way); null: none.
+  final RoomWall? wall;
+  final String? wallFinish;
+
+  /// The lower band's finish (null: none), how high it reaches (metres),
+  /// and whether a rail runs along its top.
+  final String? band;
+  final double bandHeight;
+  final bool rail;
+
+  /// The skirting's and the cornice's style ([skirtingStyles],
+  /// [corniceStyles]; null: none), and the colour of both and the rail
+  /// (null: [wallTrimColour]).
+  final String? skirting, cornice;
+  final int? colour;
+
+  static const minBand = 0.4, maxBand = 2.0, bandStep = 0.1;
+  static const skirtingStyles = [
+    ('board', 'Plain board'),
+    ('tall', 'Tall, stepped'),
+    ('stone', 'Stone blocks'),
+  ];
+  static const corniceStyles = [
+    ('cove', 'Curved'),
+    ('stepped', 'Stepped'),
+    ('blocks', 'Row of blocks'),
+  ];
+
+  /// Whether it changes nothing.
+  bool get plain =>
+      (wall == null || wallFinish == null) && band == null && !moulded;
+
+  /// Whether it has a skirting, a rail or a cornice.
+  bool get moulded =>
+      skirting != null || cornice != null || (band != null && rail);
+
+  /// The finishes it adds to the walls'.
+  Set<String> get finishes => {if (wall != null) ?wallFinish, ?band};
+
+  WallTrim copyWith({
+    RoomWall? Function()? wall,
+    String? Function()? wallFinish,
+    String? Function()? band,
+    double? bandHeight,
+    bool? rail,
+    String? Function()? skirting,
+    String? Function()? cornice,
+    int? Function()? colour,
+  }) => WallTrim(
+    wall: wall == null ? this.wall : wall(),
+    wallFinish: wallFinish == null ? this.wallFinish : wallFinish(),
+    band: band == null ? this.band : band(),
+    bandHeight: bandHeight ?? this.bandHeight,
+    rail: rail ?? this.rail,
+    skirting: skirting == null ? this.skirting : skirting(),
+    cornice: cornice == null ? this.cornice : cornice(),
+    colour: colour == null ? this.colour : colour(),
+  );
+
+  Map<String, Object?> toJson() => {
+    if (wall != null && wallFinish != null) ...{
+      'wall': wall!.name,
+      'wallFinish': wallFinish,
+    },
+    if (band != null) ...{
+      'band': band,
+      'bandHeight': bandHeight,
+      if (!rail) 'rail': false,
+    },
+    'skirting': ?skirting,
+    'cornice': ?cornice,
+    if (colour != null) 'colour': colourHex(colour!),
+  };
+
+  static WallTrim fromJson(Object? j) {
+    if (j is! Map) return none;
+    String? one(List<(String, String)> styles, Object? id) =>
+        styles.any((s) => s.$1 == id) ? id! as String : null;
+    final wall = RoomWall.values.where((w) => w.name == j['wall']).firstOrNull;
+    final own = j['wallFinish'], band = j['band'];
+    final h = numOf(j['bandHeight'])?.toDouble() ?? 1.0;
+    return WallTrim(
+      wall: own is String ? wall : null,
+      wallFinish: own is String && wall != null ? own : null,
+      band: band is String ? band : null,
+      bandHeight: (h.clamp(minBand, maxBand) * 10).round() / 10,
+      rail: j['rail'] != false,
+      skirting: one(skirtingStyles, j['skirting']),
+      cornice: one(corniceStyles, j['cornice']),
+      colour: colourFromHex(j['colour']),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WallTrim &&
+      other.wall == wall &&
+      other.wallFinish == wallFinish &&
+      other.band == band &&
+      other.bandHeight == bandHeight &&
+      other.rail == rail &&
+      other.skirting == skirting &&
+      other.cornice == cornice &&
+      other.colour == colour;
+
+  @override
+  int get hashCode => Object.hash(
+    wall,
+    wallFinish,
+    band,
+    bandHeight,
+    rail,
+    skirting,
+    cornice,
+    colour,
+  );
+}
+
+/// The skirting, rail and cornice unless they have a colour of their own.
+const wallTrimColour = 0xFFF0E6D2;
 
 /// The runs of wall round [d]'s floor (see [RoomDesign.wallRuns]).
 List<WallRun> computeWallRuns(RoomDesign d) {
@@ -1778,6 +2277,9 @@ String? planProblem(Set<(int, int)> cut, int w, int d) {
 /// a solid parapet round its open edges, columns under it, and its
 /// [stairs] (stairs and ramps) down to the floor.
 class RoomDeck {
+  static String? _styleIn(List<(String, String)> styles, Object? id) =>
+      styles.any((s) => s.$1 == id) ? id! as String : null;
+
   const RoomDeck({
     required this.id,
     required this.x,
@@ -1789,6 +2291,10 @@ class RoomDeck {
     this.solid = false,
     this.finish,
     this.lip,
+    this.columns,
+    this.arches,
+    this.rail,
+    this.trim,
   });
   final String id;
   final int x, z, width, depth;
@@ -1804,8 +2310,38 @@ class RoomDeck {
   /// [parapet].
   final double? lip;
 
-  /// How high its parapet (or lip) stands over its top.
-  double get parapetHeight => solid && lip != null ? lip! : parapet;
+  /// The style of its columns ([columnStyles]; null: slim square posts),
+  /// the arches between them along its open edges ([archStyles]; null:
+  /// none), what stands along those edges ([railStyles]; null: the solid
+  /// parapet), and the colour of all three (null: [deckTrimColour], pale
+  /// stone). A solid ledge has no columns or arches.
+  final String? columns, arches, rail;
+  final int? trim;
+
+  /// The styles: (id, name).
+  static const columnStyles = [
+    ('pier', 'Stone piers'),
+    ('round', 'Round columns'),
+    ('twisted', 'Twisted columns'),
+    ('blocks', 'Stacked blocks'),
+  ];
+  static const archStyles = [
+    ('round', 'Round arches'),
+    ('pointed', 'Pointed arches'),
+    ('low', 'Low arches'),
+  ];
+  static const railStyles = [
+    ('banister', 'Banister'),
+    ('iron', 'Iron rail'),
+    ('open', 'Nothing'),
+  ];
+
+  /// How high its parapet (or lip, or rail) stands over its top.
+  double get parapetHeight => rail != null
+      ? (rail == 'open' ? 0 : parapet)
+      : solid && lip != null
+      ? lip!
+      : parapet;
 
   /// A solid ledge (a cave's rock shelf, a ruin's raised dais): filled
   /// down to the floor, its sides in the walls' finish, no columns and
@@ -1816,7 +2352,7 @@ class RoomDeck {
   /// (cells), the most stairs and ramps on one, the slab's thickness,
   /// the parapet's height and thickness, and the headroom kept over it
   /// under a ceiling.
-  static const minHeight = 1.0, maxHeight = 4.0, heightStep = 0.2;
+  static const minHeight = 1.0, maxHeight = 24.0, heightStep = 0.2;
   static const minSize = 2, maxStairs = 4;
   static const slab = 0.2, parapet = 1.0, parapetThickness = 0.1;
   static const headroom = 2.0;
@@ -1846,6 +2382,10 @@ class RoomDeck {
     bool? solid,
     String? Function()? finish,
     double? Function()? lip,
+    String? Function()? columns,
+    String? Function()? arches,
+    String? Function()? rail,
+    int? Function()? trim,
   }) => RoomDeck(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -1857,6 +2397,10 @@ class RoomDeck {
     solid: solid ?? this.solid,
     finish: finish == null ? this.finish : finish(),
     lip: lip == null ? this.lip : lip(),
+    columns: columns == null ? this.columns : columns(),
+    arches: arches == null ? this.arches : arches(),
+    rail: rail == null ? this.rail : rail(),
+    trim: trim == null ? this.trim : trim(),
   );
 
   RoomDeck withStair(RoomStair s) =>
@@ -1873,6 +2417,9 @@ class RoomDeck {
     if (solid) 'solid': true,
     if (solid && finish != null) 'finish': finish,
     if (solid && lip != null) 'lip': lip,
+    if (!solid) ...{'columns': ?columns, 'arches': ?arches},
+    'rail': ?rail,
+    if (trim != null) 'trim': colourHex(trim!),
   };
 
   static RoomDeck? fromJson(Object? j) {
@@ -1897,6 +2444,10 @@ class RoomDeck {
       lip: j['solid'] == true && numOf(j['lip']) != null
           ? (j['lip'] as num).toDouble()
           : null,
+      columns: _styleIn(columnStyles, j['columns']),
+      arches: _styleIn(archStyles, j['arches']),
+      rail: _styleIn(railStyles, j['rail']),
+      trim: colourFromHex(j['trim']),
     );
   }
 
@@ -1912,6 +2463,10 @@ class RoomDeck {
       other.solid == solid &&
       other.finish == finish &&
       other.lip == lip &&
+      other.columns == columns &&
+      other.arches == arches &&
+      other.rail == rail &&
+      other.trim == trim &&
       _listEq(other.stairs, stairs);
 
   @override
@@ -1926,11 +2481,15 @@ class RoomDeck {
     solid,
     finish,
     lip,
+    columns,
+    arches,
+    rail,
+    trim,
   );
 }
 
 /// Stairs or a ramp ([ramp]) down from a deck's edge on [side] to the
-/// floor: [at] cells along that edge (x for the back and front edges, z
+/// floor, or to a lower deck beside it ([base]: that deck's height): [at] cells along that edge (x for the back and front edges, z
 /// for the sides), [width] cells wide. They run out from the edge, away
 /// from the deck, [length] cells.
 class RoomStair {
@@ -1940,11 +2499,19 @@ class RoomStair {
     this.side = RoomWall.front,
     this.at = 0,
     this.width = 2,
+    this.base = 0,
   });
   final String id;
   final bool ramp;
   final RoomWall side;
   final int at, width;
+
+  /// How high its foot stands (metres): 0 the floor, else the top of the
+  /// lower deck it comes down on.
+  final double base;
+
+  /// How far it rises from its foot to deck [k].
+  double riseOf(RoomDeck k) => k.height - base;
 
   static const minWidth = 1, maxWidth = 8;
 
@@ -1952,9 +2519,9 @@ class RoomStair {
   /// deeper; a ramp rises this much a cell (1 in 2.5).
   static const maxRise = 0.2, stepRun = 0.25, rampRise = 0.2;
 
-  /// The steps up to a deck [height] metres up (a ramp: none).
+  /// The steps up a rise of [height] metres ([riseOf]; a ramp: none).
   int steps(double height) =>
-      ramp ? 0 : (height / maxRise - 1e-6).ceil().clamp(1, 100);
+      ramp ? 0 : (height / maxRise - 1e-6).ceil().clamp(1, 200);
 
   /// Cells it runs out from the deck.
   int length(double height) => ramp
@@ -1966,9 +2533,10 @@ class RoomStair {
   double run(double height) =>
       ramp ? 0 : length(height) * RoomDesign.cell / steps(height);
 
-  /// The floor cells it stands on, from deck [k].
+  /// The cells it stands on (the floor's, or the lower deck's), from
+  /// deck [k].
   Set<(int, int)> cells(RoomDeck k) {
-    final n = length(k.height), l = k.edgeLine(side);
+    final n = length(riseOf(k)), l = k.edgeLine(side);
     return {
       for (var a = at; a < at + width; a++)
         for (var i = 0; i < n; i++)
@@ -1987,12 +2555,14 @@ class RoomStair {
     RoomWall? side,
     int? at,
     int? width,
+    double? base,
   }) => RoomStair(
     id: id ?? this.id,
     ramp: ramp ?? this.ramp,
     side: side ?? this.side,
     at: at ?? this.at,
     width: width ?? this.width,
+    base: base ?? this.base,
   );
 
   Map<String, Object?> toJson() => {
@@ -2001,6 +2571,7 @@ class RoomStair {
     'side': side.name,
     'at': at,
     'width': width,
+    if (base != 0) 'base': base,
   };
 
   static RoomStair? fromJson(Object? j) {
@@ -2013,6 +2584,7 @@ class RoomStair {
       side: RoomWall.byName(j['side']),
       at: numOf(j['at'])?.toInt() ?? 0,
       width: numOf(j['width'])?.toInt() ?? 2,
+      base: numOf(j['base'])?.toDouble() ?? 0,
     );
   }
 
@@ -2023,10 +2595,11 @@ class RoomStair {
       other.ramp == ramp &&
       other.side == side &&
       other.at == at &&
-      other.width == width;
+      other.width == width &&
+      other.base == base;
 
   @override
-  int get hashCode => Object.hash(id, ramp, side, at, width);
+  int get hashCode => Object.hash(id, ramp, side, at, width, base);
 }
 
 /// Rounds to 4 decimals (metres in files).

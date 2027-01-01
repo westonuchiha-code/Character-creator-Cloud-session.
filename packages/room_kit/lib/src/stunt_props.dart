@@ -27,8 +27,18 @@ part of 'street_objects.dart';
 /// angle it leaves at (degrees up), the width a car can use, and where
 /// its run-up leaves the ground ([foot], back of its middle).
 class RampSpec {
-  const RampSpec(this.lip, this.lipZ, this.angle, this.width, this.foot);
+  const RampSpec(
+    this.lip,
+    this.lipZ,
+    this.angle,
+    this.width,
+    this.foot, {
+    this.ways = 1,
+  });
   final double lip, lipZ, angle, width, foot;
+
+  /// How many sides it is jumped from, evenly round it (1: along +z).
+  final int ways;
 }
 
 // ---------------------------------------------------------- helpers
@@ -1356,6 +1366,7 @@ final _rampSpecs = <String, RampSpec>{
   ),
   'rpSteel': RampSpec(_srH, _srL / 2, _srPitch, _srW - 0.16, -_srL / 2),
   'rpRoadEnd': RampSpec(_reH, _reL / 2, _rePitch, _reW - 0.1, -_reL / 2),
+  'arRamp': _arRampSpec,
 };
 
 /// [id]'s jump data (null: not a ramp).

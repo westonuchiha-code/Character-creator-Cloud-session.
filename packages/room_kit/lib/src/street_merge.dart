@@ -22,6 +22,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'build.dart';
 import 'design.dart';
+import 'mesh_tags.dart';
 import 'glb_export.dart' show roomLitGainOf, roomLitReach;
 import 'room_sky.dart' show DayTime, outdoorLight, outdoorNight;
 import 'time_of_day.dart';
@@ -35,7 +36,9 @@ const mergeLongest = 4.0;
 
 /// Which corners and triangles each street of an area keeps, by its
 /// node's name.
-typedef StreetPlan = Map<String, (List<int> keep, Uint32List indices)>;
+/// ([from]: which triangle each one left was).
+typedef StreetPlan =
+    Map<String, (List<int> keep, Uint32List indices, List<int> from)>;
 
 /// [m] with its streets merged (and their wet films, corner for corner
 /// the same). [m] is not changed.
@@ -100,7 +103,7 @@ List<RoomPart> applyStreetPlan(List<RoomPart> parts, StreetPlan plan) {
       if (plan.containsKey(p.name)) p.name: p.mesh!,
   };
   RoomPart lighter(RoomPart p) {
-    final (keep, ix) = plan[_streetOf(p)]!;
+    final (keep, ix, from) = plan[_streetOf(p)]!;
     final a = streets[_streetOf(p)] ?? p.mesh!;
     Float32List pick(Float32List l, int w) {
       final out = Float32List(keep.length * w);
@@ -113,17 +116,27 @@ List<RoomPart> applyStreetPlan(List<RoomPart> parts, StreetPlan plan) {
     }
 
     final cols = identical(a, p.mesh) ? a.colors : _filmOn(a, p.mesh!);
+    final mesh = Mesh(
+      positions: pick(a.positions, 3),
+      normals: pick(a.normals, 3),
+      uvs: pick(a.uvs, 2),
+      indices: ix,
+      colors: cols == null
+          ? null
+          : Uint32List.fromList([for (final k in keep) cols[k]]),
+    );
+    if (MeshTags.on(p.mesh) case final tags?) {
+      MeshTags.put(
+        mesh,
+        MeshTags(
+          Int32List.fromList([for (final t in from) tags.of[t]]),
+          tags.at,
+        ),
+      );
+    }
     return RoomPart(
       p.name,
-      mesh: Mesh(
-        positions: pick(a.positions, 3),
-        normals: pick(a.normals, 3),
-        uvs: pick(a.uvs, 2),
-        indices: ix,
-        colors: cols == null
-            ? null
-            : Uint32List.fromList([for (final k in keep) cols[k]]),
-      ),
+      mesh: mesh,
       material: p.material,
       position: p.position,
       rotation: p.rotation,
@@ -229,18 +242,20 @@ class _Merge {
     part = Int32List(n);
     weld = Int32List(corners);
     tri = Int32List(t * 3);
-    // (Corners within a fifth of a millimetre are in one place.)
+    // (Corners within half a millimetre are in one place: two squares'
+    // cuts of one line can be a quarter apart, and a corner taken out of
+    // one side only would leave the other's standing in it.)
     final placed = <(int, int, int), int>{};
     int? spot(double x, double y, double z) {
-      const g = 2500.0;
+      const g = 1000.0;
       for (final kx in {(x * g - 0.5).floor(), (x * g + 0.5).floor()}) {
         for (final ky in {(y * g - 0.5).floor(), (y * g + 0.5).floor()}) {
           for (final kz in {(z * g - 0.5).floor(), (z * g + 0.5).floor()}) {
             final v = placed[(kx, ky, kz)];
             if (v != null &&
-                (pos[v * 3] - x).abs() < 2e-4 &&
-                (pos[v * 3 + 1] - y).abs() < 2e-4 &&
-                (pos[v * 3 + 2] - z).abs() < 2e-4) {
+                (pos[v * 3] - x).abs() < 5e-4 &&
+                (pos[v * 3 + 1] - y).abs() < 5e-4 &&
+                (pos[v * 3 + 2] - z).abs() < 5e-4) {
               return v;
             }
           }
@@ -267,7 +282,7 @@ class _Merge {
         final there = spot(x, y, z);
         weld[o + v] = there ?? o + v;
         if (there == null) {
-          placed[((x * 2500).floor(), (y * 2500).floor(), (z * 2500).floor())] =
+          placed[((x * 1000).floor(), (y * 1000).floor(), (z * 1000).floor())] =
               o + v;
         }
         if (film != null) {
@@ -290,6 +305,11 @@ class _Merge {
     seen = List.generate(t, (i) => [corners + i]);
     around = List.generate(corners, (_) => const []);
     lifted = List.filled(t, false);
+    tag = [
+      for (final p in parts)
+        ...MeshTags.on(p.mesh)?.of ??
+            Iterable.generate(p.mesh!.triangleCount, (_) => -1),
+    ];
     for (var i = 0; i < t; i++) {
       final mid = corners + i;
       part[mid] = part[tri[i * 3]];
@@ -414,6 +434,10 @@ class _Merge {
   /// rest no brighter than by day, and each stays as it was.
   late final List<bool> strong, lifted;
 
+  /// Which piece of its street each triangle is ([MeshTags]): two pieces
+  /// stay two, each no larger or smaller than it was.
+  late final List<int> tag;
+
   /// How bright each street's lit twin can show it (linear; 1: by day).
   final gains = <double>[];
 
@@ -502,10 +526,14 @@ class _Merge {
       for (final (i, ((ambient, sunColour), _)) in light.indexed) {
         for (var c = 0; c < 3; c++) {
           lit[v * _tones + i * 3 + c] = _lin(
-            chan(own, c) *
-                (chan(ambient, c) +
-                    chan(sunColour, c) * facing +
-                    lamps[i * 3 + c]),
+            // (The day's own light no further than the picture, as the
+            // export bakes it: only the lamps go past.)
+            math.min(
+                  1.0,
+                  chan(own, c) *
+                      (chan(ambient, c) + chan(sunColour, c) * facing),
+                ) +
+                chan(own, c) * lamps[i * 3 + c],
           );
         }
       }
@@ -618,6 +646,7 @@ class _Merge {
       if (e.value.length > 2) return false;
       if (e.value.length == 1 ||
           lifted[e.value[0]] != lifted[e.value[1]] ||
+          tag[e.value[0]] != tag[e.value[1]] ||
           !_same(own(e.value[0]), own(e.value[1]))) {
         seams.add(e.key);
       }
@@ -690,20 +719,21 @@ class _Merge {
     }
     // What the corners taken out said, this one among them.
     // (Each with whether it was under a strong light.)
-    final said = <(int, bool)>{};
+    final said = <(int, bool, int)>{};
     for (final t in ts) {
-      said.add((own(t), lifted[t]));
+      said.add((own(t), lifted[t], tag[t]));
       for (final v in seen[t]) {
-        said.add((v, lifted[t]));
+        said.add((v, lifted[t], tag[t]));
       }
     }
     final into = <int, List<int>>{for (final t in moved.keys) t: []};
-    for (final (v, up) in said) {
+    for (final (v, up, of) in said) {
       int? home;
       for (final e in moved.entries) {
         final (a, b, c) = e.value;
         if (part[a] != part[v] ||
             lifted[e.key] != up ||
+            tag[e.key] != of ||
             nor[a * 3] * nor[v * 3] +
                     nor[a * 3 + 1] * nor[v * 3 + 1] +
                     nor[a * 3 + 2] * nor[v * 3 + 2] <
@@ -751,9 +781,18 @@ class _Merge {
       }
     }
     final ix = [for (final _ in parts) <int>[]];
+    final from = [for (final _ in parts) <int>[]];
+    // (Each street's first triangle.)
+    final start = <int>[];
+    var n = 0;
+    for (final p in parts) {
+      start.add(n);
+      n += p.mesh!.triangleCount;
+    }
     for (var t = 0; t < alive.length; t++) {
       if (!alive[t]) continue;
       final i = part[tri[t * 3]];
+      from[i].add(t - start[i]);
       for (var c = 0; c < 3; c++) {
         ix[i].add(tri[t * 3 + c] - first[i]);
       }
@@ -771,7 +810,7 @@ class _Merge {
             }
             out[k] = to[v];
           }
-          return (keep, out);
+          return (keep, out, from[i]);
         }(),
     };
   }

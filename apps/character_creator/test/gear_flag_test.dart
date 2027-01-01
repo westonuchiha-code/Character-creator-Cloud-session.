@@ -5,11 +5,14 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/moves/gear_can.g.dart';
 import 'package:character_creator/src/moves/gear_moves.dart';
 import 'package:character_creator/src/moves/gear_state.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'gear_can_common.dart';
 
 Map<String, Object?> _json(Uint8List glb) {
   final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
@@ -39,6 +42,37 @@ void main() {
     expect(gearStowed(gearStanceId, Loadout.swordShield), isFalse);
   });
 
+  test('what the hands can keep is measured clear of the body', () async {
+    const ids = ['idle', 'walk', 'run', 'fall', 'land'];
+    for (final l in [Loadout.sword, Loadout.vape]) {
+      for (final id in ids) {
+        expect(gearCan(id, l), isTrue, reason: '$id $l');
+      }
+      for (final who in gearCanBodies) {
+        final hits = await gearCanMeasure(who, l, ids);
+        for (final e in hits.entries) {
+          expect(
+            e.value.$2,
+            lessThanOrEqualTo(gearCanSlack),
+            reason: '$who ${e.key}: ${e.value}',
+          );
+        }
+      }
+    }
+    // Every move the stage holds the gear in, it can be held in.
+    for (final l in gearCanLoadouts) {
+      for (final id in glbMoveIds(all: true, loadout: l)) {
+        if (!gearStowed(id, l)) expect(gearCan(id, l), isTrue);
+      }
+      // (a move gone or renamed: run tool/gear_can_test.dart again)
+      expect(
+        gearCanAsked(l).toSet(),
+        containsAll(gearClear[l]!),
+        reason: l.name,
+      );
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
   test('every exported clip carries gear held or stowed, as the stage', () {
     final sword = weaponTypesOf(WeaponKind.sword).first;
     final design = junoDesign.withWeapon(
@@ -62,6 +96,11 @@ void main() {
       }
       final want = gearStowed(id, l) ? 'stowed' : 'held';
       expect(e.value['gear'], want, reason: e.key);
+      expect(
+        e.value['gearCan'],
+        gearCan(id, l) ? 'held' : 'stowed',
+        reason: e.key,
+      );
       want == 'held' ? held++ : stowed++;
     }
     expect(held, greaterThan(0));
@@ -69,6 +108,16 @@ void main() {
     expect(clips['walk']!['gear'], 'stowed');
     expect(clips['drinkPotion']!['gear'], 'stowed');
     expect(clips['guard']!['gear'], 'held');
+    // Put away on our stage, but a game may keep it in the hand.
+    for (final id in ['idle', 'walk', 'run', 'fall', 'land']) {
+      expect(clips[id]!['gear'], 'stowed', reason: id);
+      expect(clips[id]!['gearCan'], 'held', reason: id);
+      expect((set['gear'] as Map)['canHold'], contains(id));
+    }
+    for (final id in ['drinkPotion', 'ledgeHang', 'swimForward', 'pushUp']) {
+      expect(clips[id]!['gearCan'], 'stowed', reason: id);
+      expect((set['gear'] as Map)['canHold'], isNot(contains(id)));
+    }
     // The clipSet lists the same, by move id.
     final g = (set['gear'] as Map).cast<String, List>();
     for (final e in clips.values) {

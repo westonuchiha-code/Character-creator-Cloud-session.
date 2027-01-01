@@ -756,7 +756,10 @@ final villageObjects = <RoomObjectType>[
     2,
     0.9,
     _barrel,
-    tags: const RoomTags(surfaceTop: 0.9),
+    tags: const RoomTags(
+      surfaceTop: 0.9,
+      breaks: BreakTag('smashes', speed: 3.5),
+    ),
   ),
   RoomObjectType(
     'vgSignpost',

@@ -22,6 +22,7 @@ import 'package:vehicle_kit/vehicle_kit.dart'
 import 'package:vfx_kit/vfx_kit.dart'
     show
         bloodEffectBase,
+        cleanLookName,
         encodePng,
         energyFiles,
         fireRigsOf,
@@ -347,18 +348,26 @@ Future<Map<String, Uint8List>> packEnergyInBackground() =>
 /// The pack's folder for the Game UI pieces (EXPORTS.md, Game UI).
 const packUiFolder = 'ui';
 
+/// Which Game UI pieces a pack carries: ids of game_ui_kit's themes, of
+/// its racing HUD styles, and of the styles whose touch controls alone
+/// are wanted.
+typedef PackUiJob = ({
+  List<String> themes,
+  List<String> styles,
+  List<String> touch,
+});
+
 /// The Game UI pieces a pack carries: the menu and battle pieces in the
-/// themes [job] names first, the racing HUD in the styles it names
-/// second (game_ui_kit's [uiKitFiles]: each piece's files as the Game UI
+/// themes [job] names, the racing HUD (or its touch controls alone) in
+/// the styles it names (game_ui_kit's [uiKitFiles]: each piece's files as the Game UI
 /// page writes them, and `ui.json`), by file name, run in the
 /// background.
-Map<String, Uint8List> packUiJob((List<String>, List<String>) job) =>
-    uiKitFiles(themes: job.$1, styles: job.$2);
+Map<String, Uint8List> packUiJob(PackUiJob job) =>
+    uiKitFiles(themes: job.themes, styles: job.styles, touch: job.touch);
 
 /// [packUiJob] in the background.
-Future<Map<String, Uint8List>> packUiInBackground(
-  (List<String>, List<String>) job,
-) => runInBackground(packUiJob, job);
+Future<Map<String, Uint8List>> packUiInBackground(PackUiJob job) =>
+    runInBackground(packUiJob, job);
 
 /// The pack's folder for our fonts (EXPORTS.md, Fonts).
 const packFontsFolder = 'fonts';
@@ -461,6 +470,16 @@ const _effectsAfter = {
 Set<String> clipEffects(Map<String, Object?> json) {
   final library = {for (final (n, _) in allPackEffects()) n};
   final out = <String>{};
+  // (Those that stay on it, a fire cat's embers: as they are, and in the
+  // colour nearest its own.)
+  final own = (json['extras'] as Map?)?['effects'];
+  if (own is List) {
+    for (final e in own.whereType<Map>()) {
+      for (final name in [e['effect'], e['tinted']]) {
+        if (library.contains(name)) out.add(name as String);
+      }
+    }
+  }
   for (final a in (json['animations'] as List?) ?? const []) {
     final clip = a as Map;
     final extras = clip['extras'] as Map?;
@@ -574,7 +593,8 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// file has the energy clips), or made with [energy] (every effect
 /// picked), also gets the energy attacks' effects, once, in `energy/`.
 /// With [uiThemes] or [uiStyles] (ids of game_ui_kit's themes and racing
-/// HUD styles), those Game UI pieces go in `ui/`, with `ui.json`.
+/// HUD styles) or [uiTouch] (styles whose touch controls alone are
+/// wanted), those Game UI pieces go in `ui/`, with `ui.json`.
 /// With [carActs], each car has its feelings and moves in its .glb, and
 /// the effects they play are in the pack; a game that only drives them
 /// does without. With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
@@ -606,6 +626,7 @@ Future<PackResult> writeGamePack(
   bool carActs = false,
   List<String> uiThemes = const [],
   List<String> uiStyles = const [],
+  List<String> uiTouch = const [],
   PackPortraits? portraits,
   PackIcon? icons,
   PackMonsterPictures monsterPictures = packMonsterPicturesOf,
@@ -624,8 +645,7 @@ Future<PackResult> writeGamePack(
       placeRoomInBackground,
   Future<Map<String, Uint8List>> Function(List<String>? ids) buildFonts =
       fontSetInBackground,
-  Future<Map<String, Uint8List>> Function((List<String>, List<String>) job)
-      buildUi =
+  Future<Map<String, Uint8List>> Function(PackUiJob job) buildUi =
       packUiInBackground,
   Future<Map<String, Uint8List>> Function() buildSpatter =
       packSpatterInBackground,
@@ -655,7 +675,9 @@ Future<PackResult> writeGamePack(
   // (The effects picked, then those the packed clips name. The Game UI
   // is one step, however many themes and styles.)
   final fx = <String>{...effects};
-  final uiSteps = uiThemes.isEmpty && uiStyles.isEmpty ? 0 : 1;
+  final withUi =
+      uiThemes.isNotEmpty || uiStyles.isNotEmpty || uiTouch.isNotEmpty;
+  final uiSteps = withUi ? 1 : 0;
   int allSteps() =>
       order.length + equipSets.length + fx.length + places.length + uiSteps;
   var steps = allSteps();
@@ -872,7 +894,11 @@ Future<PackResult> writeGamePack(
       'files': {for (final f in files.entries) '$dir/${f.key}': f.value.length},
     });
   }
-  // Effects: the flipbook sheet and its description each.
+  // Effects: the flipbook sheet and its description each (one that has a
+  // clean look with that look beside it: the game picks).
+  for (final name in fx.toList()) {
+    if (cleanLookName(name) case final clean?) fx.add(clean);
+  }
   final rigsWritten = <String>{};
   steps = allSteps();
   for (final (i, name) in fx.indexed) {
@@ -1027,9 +1053,13 @@ Future<PackResult> writeGamePack(
   }
   // The Game UI pieces, in the themes and racing styles asked for.
   Map<String, Object?>? ui;
-  if (uiThemes.isNotEmpty || uiStyles.isNotEmpty) {
+  if (withUi) {
     onProgress?.call(steps - uiSteps, steps);
-    final files = await buildUi((uiThemes, uiStyles));
+    final files = await buildUi((
+      themes: uiThemes,
+      styles: uiStyles,
+      touch: uiTouch,
+    ));
     for (final e in files.entries) {
       await fs.write('$folder/$packUiFolder/${e.key}', e.value);
     }
@@ -1038,6 +1068,7 @@ Future<PackResult> writeGamePack(
       'bytes': files[uiKitListFile]!.length,
       'themes': uiThemes,
       'racingStyles': uiStyles,
+      'touchStyles': {...uiStyles, ...uiTouch}.toList(),
       'files': {
         for (final e in files.entries) '$packUiFolder/${e.key}': e.value.length,
       },

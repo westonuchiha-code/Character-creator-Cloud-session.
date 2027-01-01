@@ -1,12 +1,18 @@
 /// Picking a car (the nine exported ones, or one saved by the Car
-/// Creator in the Asset Locker) and where to drive it.
+/// Creator in the Asset Locker) and where to drive it: the picked car
+/// turning on the page, the lists beside it.
 library;
+
+import 'dart:math' as math;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../exports/asset_catalog.dart';
 import '../scene/car_view.dart';
+import '../ui/kit_widgets.dart';
+import '../ui/ui_kit.dart';
+import 'car_stage.dart';
 import 'drive_page.dart';
 import 'game_assets.dart';
 import 'pad_menu.dart';
@@ -20,37 +26,58 @@ class PickPage extends StatefulWidget {
 }
 
 class _PickPageState extends State<PickPage> {
-  late Future<AssetCatalog> _catalog = widget.assets.catalog();
+  late Future<(AssetCatalog, UiKit, List<AssetEntry>)> _ready = _load();
+  late final _show = CarOnShow(widget.assets.car);
+
+  Future<(AssetCatalog, UiKit, List<AssetEntry>)> _load() => (
+    widget.assets.catalog(),
+    widget.assets.ui(),
+    widget.assets.places(),
+  ).wait;
+
   String? _car, _area;
+
+  @override
+  void dispose() {
+    _show.dispose();
+    super.dispose();
+  }
 
   /// A drive is on top: the controller is its own.
   bool _away = false;
   VoidCallback? _go;
 
   Future<void> _drive(
+    UiKit kit,
     AssetEntry area,
     String carName,
     Future<CarView> Function() loadCar,
   ) async {
+    final tiled = GameAssets.tiledWorld(area.id) != null;
     final there = Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DrivePage(
+          kit: kit,
           carName: carName,
           areaName: area.name,
-          loadArea: () => widget.assets.area(area),
+          loadArea: tiled ? null : () => widget.assets.area(area),
+          loadPlace: tiled
+              ? (gpu) => widget.assets.worldPlace(id: area.id, gpu: gpu)
+              : null,
           loadCar: loadCar,
           loadSmoke: widget.assets.smoke,
         ),
       ),
     );
     setState(() => _away = true);
+    _show.clear();
     await there;
     if (mounted) setState(() => _away = false);
   }
 
   /// A car the Car Creator saved: its .glb in the Locker (EXPORTS.md,
   /// Cars), the same kind of file as the game's own.
-  Future<void> _fromLocker(AssetEntry area) async {
+  Future<void> _fromLocker(UiKit kit, AssetEntry area) async {
     final locker = Shell.of(context).locker;
     if (!locker.ready && !await locker.connect()) return;
     if (!mounted) return;
@@ -69,7 +96,7 @@ class _PickPageState extends State<PickPage> {
     try {
       final view = await GameAssets.carFromBytes(info.id, bytes);
       if (!mounted) return view.dispose();
-      await _drive(area, info.name, () async => view);
+      await _drive(kit, area, info.name, () async => view);
     } on FormatException {
       if (mounted) say('"${info.name}" is not a car');
     }
@@ -79,143 +106,311 @@ class _PickPageState extends State<PickPage> {
   Widget build(BuildContext context) => PadMenu(
     enabled: !_away,
     onStart: () => _go?.call(),
-    child: _page(context),
-  );
-
-  Widget _page(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Pick a car'),
-      actions: shellActions(context),
-    ),
-    body: FutureBuilder(
-      future: _catalog,
+    child: FutureBuilder(
+      future: _ready,
       builder: (context, snap) {
-        if (snap.hasError) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'The exported cars and areas are not in this build.',
-                ),
-                TextButton(
-                  onPressed: () =>
-                      setState(() => _catalog = widget.assets.catalog()),
-                  child: const Text('Try again'),
-                ),
-              ],
-            ),
+        if (snap.hasError) return _missing();
+        final d = snap.data;
+        if (d == null) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
           );
         }
-        final c = snap.data;
-        if (c == null) return const Center(child: CircularProgressIndicator());
-        return _picker(context, c);
+        final (c, kit, areas) = d;
+        if (areas.isEmpty) return _missing();
+        return Scaffold(
+          backgroundColor: Color(kit.panel),
+          body: KitScope.fit(
+            kit: kit,
+            child: Builder(
+              builder: (context) => _picker(context, c, kit, areas),
+            ),
+          ),
+        );
       },
     ),
   );
 
-  Widget _picker(BuildContext context, AssetCatalog c) {
+  /// Without the exports there is nothing of the kit to show it with.
+  Widget _missing() => Scaffold(
+    appBar: AppBar(
+      title: const Text('Pick a car'),
+      actions: shellActions(context),
+    ),
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('The exported cars and tracks are not in this build.'),
+          TextButton(
+            onPressed: () => setState(() => _ready = _load()),
+            child: const Text('Try again'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _picker(
+    BuildContext context,
+    AssetCatalog c,
+    UiKit kit,
+    List<AssetEntry> areas,
+  ) {
     final car = c.cars.firstWhere((e) => e.id == _car, orElse: () => c.cars[0]);
-    final area = c.areas.firstWhere(
-      (e) => e.id == _area,
-      orElse: () => c.areas[0],
-    );
-    void go() => _drive(area, car.name, () => widget.assets.car(car));
+    final area = areas.firstWhere((e) => e.id == _area, orElse: () => areas[0]);
+    if (!_away) _show.show(car);
+    void go() => _drive(kit, area, car.name, () => _show.take(car));
     _go = go;
-    Widget choice(AssetEntry e, bool on, IconData icon, VoidCallback pick) =>
-        FocusRing(
-          child: Card(
-            margin: const EdgeInsets.all(2),
-            color: on ? Theme.of(context).colorScheme.primaryContainer : null,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: pick,
-              // (Where a controller starts.)
-              autofocus: on && e.kind == AssetKind.car,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 20),
-                    const SizedBox(width: 10),
+    final dot = KitScope.of(context).dot;
+    final plate = kit.piece('title_plate').middles[0];
+
+    Widget plateOf(String text, {int size = 1}) => Align(
+      alignment: Alignment.centerLeft,
+      child: IntrinsicWidth(
+        child: KitSlice(
+          'title_plate',
+          pad: EdgeInsets.fromLTRB(7, 2.0 + size * 2, 7, 1.0 + size * 2),
+          child: KitText(text, title: true, size: size, ground: plate),
+        ),
+      ),
+    );
+
+    // One page of [all] in [across] columns, each row [high] dots.
+    Widget grid(
+      List<AssetEntry> all,
+      String chosen,
+      int across,
+      double high,
+      ValueChanged<String> pick, {
+      bool start = false,
+    }) => Column(
+      children: [
+        for (var i = 0; i < all.length; i += across)
+          Padding(
+            padding: EdgeInsets.only(top: 2 * dot),
+            child: SizedBox(
+              height: (high - 2) * dot,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var k = i; k < i + across; k++) ...[
+                    if (k > i) SizedBox(width: 2 * dot),
                     Expanded(
-                      child: Text(e.name, overflow: TextOverflow.ellipsis),
+                      child: k >= all.length
+                          ? const SizedBox()
+                          : KitButton(
+                              text: all[k].name,
+                              chosen: all[k].id == chosen,
+                              // (Where a controller starts.)
+                              autofocus: start && all[k].id == chosen,
+                              onTap: () => pick(all[k].id),
+                            ),
                     ),
                   ],
-                ),
+                ],
               ),
             ),
           ),
-        );
-    Widget grid(List<Widget> children) => GridView.extent(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      maxCrossAxisExtent: 210,
-      mainAxisExtent: 56,
-      children: children,
+      ],
     );
-    return SafeArea(
-      child: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+
+    Widget lists(double wide, double tall) {
+      final across = _across(wide);
+      final n = _need(wide, c.cars.length, areas.length, 1) - _listsFixed;
+      // (Everything on one page where a finger still hits a row; else it
+      // scrolls.)
+      final high = ((tall - _listsFixed) / n).clamp(26.0, 48.0);
+      return KitSlice(
+        'window',
+        pad: const EdgeInsets.all(8),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.all(2 * dot),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                grid([
-                  for (final e in c.cars)
-                    choice(
-                      e,
-                      e.id == car.id,
-                      Icons.directions_car_filled,
-                      () => setState(() => _car = e.id),
-                    ),
-                ]),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(6, 12, 6, 4),
-                  child: Text('Where'),
+                plateOf('Car'),
+                grid(
+                  c.cars,
+                  car.id,
+                  across,
+                  high,
+                  (id) => setState(() => _car = id),
+                  start: true,
                 ),
-                grid([
-                  for (final e in c.areas)
-                    choice(
-                      e,
-                      e.id == area.id,
-                      Icons.map_outlined,
-                      () => setState(() => _area = e.id),
-                    ),
-                ]),
+                SizedBox(height: 6 * dot),
+                plateOf(widget.assets.testAreas ? 'Where' : 'Mountain track'),
+                grid(
+                  areas,
+                  area.id,
+                  across,
+                  high,
+                  (id) => setState(() => _area = id),
+                ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: FocusRing(
-                    radius: 24,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _fromLocker(area),
-                      icon: const Icon(Icons.folder_shared_outlined),
-                      label: const Text('A car from the Asset Locker'),
+        ),
+      );
+    }
+
+    final stage = ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ListenableBuilder(
+            listenable: _show,
+            builder: (context, _) {
+              final v = _show.view;
+              return v == null || _away
+                  ? const Center(child: KitAnimation('loading_arrow'))
+                  : CarStage(key: ObjectKey(v), car: v, kit: kit);
+            },
+          ),
+          Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: EdgeInsets.all(4 * dot),
+              child: IntrinsicWidth(
+                child: KitSlice(
+                  'place_banner',
+                  pad: const EdgeInsets.fromLTRB(18, 4, 18, 3),
+                  // (Not its name again to a screen reader.)
+                  child: ExcludeSemantics(
+                    child: KitText(
+                      car.name.toUpperCase(),
+                      title: true,
+                      ground: kit.piece('place_banner').middles[0],
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FocusRing(
-                    radius: 24,
-                    child: FilledButton.icon(
-                      onPressed: go,
-                      icon: const Icon(Icons.flag),
-                      label: Text('Drive the ${car.name}'),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
       ),
     );
+
+    final head = Row(
+      children: [
+        plateOf('Pick a car', size: 2),
+        SizedBox(width: 10 * dot),
+        const Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: KitPrompt(PromptFor.pick, label: 'Pick'),
+          ),
+        ),
+        SizedBox(width: 8 * dot),
+        KitRoundButton(
+          tip: 'Settings',
+          icon: 'icon_settings',
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
+        ),
+        SizedBox(width: 4 * dot),
+        KitRoundButton(
+          tip: 'About',
+          icon: 'icon_about',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AboutShellPage()),
+          ),
+        ),
+      ],
+    );
+
+    Widget foot(double high) => SizedBox(
+      height: high * dot,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 2,
+            child: KitButton(
+              text: 'A car from the Asset Locker',
+              icon: const KitPicture('icon_saved'),
+              onTap: () => _fromLocker(kit, area),
+            ),
+          ),
+          SizedBox(width: 6 * dot),
+          Expanded(
+            flex: 3,
+            child: KitButton(
+              text: 'Drive the ${car.name}',
+              title: true,
+              main: true,
+              prompt: KitPrompt(PromptFor.start, label: 'Start', ground: plate),
+              onTap: go,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.all(6 * dot),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth / dot, h = box.maxHeight / dot;
+            final bar = h < 400 ? 34.0 : 40.0;
+            final middle = h - 34 - bar - 10;
+            final beside = w >= 560 && w > h * 1.25;
+            // One under the other: the lists take what they need, the car
+            // the rest (at least a quarter).
+            final need = math.min(
+              middle * 0.75,
+              _need(w - 20, c.cars.length, areas.length, h > w ? 40 : 26),
+            );
+            return Column(
+              children: [
+                SizedBox(height: 34 * dot, child: head),
+                SizedBox(height: 5 * dot),
+                Expanded(
+                  child: beside
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: stage),
+                            SizedBox(width: 6 * dot),
+                            SizedBox(
+                              width: w * 0.6 * dot,
+                              child: lists(w * 0.6 - 20, middle),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: stage),
+                            SizedBox(height: 4 * dot),
+                            SizedBox(
+                              height: need * dot,
+                              child: lists(w - 20, need),
+                            ),
+                          ],
+                        ),
+                ),
+                SizedBox(height: 5 * dot),
+                foot(bar),
+              ],
+            );
+          },
+        ),
+      ),
+    );
   }
+
+  static int _across(double wide) => wide >= 330 ? 3 : 2;
+
+  /// How high the two lists are in a window [wide] dots wide, [high] dots
+  /// a row (with their titles and the room round them).
+  static double _need(double wide, int cars, int places, double high) {
+    final n = _across(wide);
+    return ((cars + n - 1) ~/ n + (places + n - 1) ~/ n) * high + _listsFixed;
+  }
+
+  static const _listsFixed = 64.0;
 }

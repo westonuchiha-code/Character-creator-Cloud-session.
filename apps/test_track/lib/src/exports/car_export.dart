@@ -120,3 +120,75 @@ CarSpec carSpecOf(String id, GlbFile glb) {
     wheels: wheels,
   );
 }
+
+/// The light one lamp throws (EXPORTS.md, Lamp beams): a spotlight, in the
+/// car's axes.
+class LampBeam {
+  const LampBeam({
+    required this.colour,
+    required this.range,
+    required this.inner,
+    required this.cone,
+    required this.strength,
+    required this.direction,
+  });
+
+  /// ARGB.
+  final int colour;
+
+  /// Metres.
+  final double range;
+
+  /// Degrees from its middle: whole to [inner], nothing at [cone].
+  final double inner, cone;
+  final double strength;
+  final Vec3 direction;
+}
+
+/// One lamp of a car (`gameData.lights`): its [kind] (`head`, `tail`,
+/// `brake`, `reverse`, `dash`...), where it is, and the light it throws (null:
+/// none reaches out of the car).
+class CarLamp {
+  const CarLamp(this.kind, this.node, this.position, this.beam, this.highBeam);
+  final String kind, node;
+  final Vec3 position;
+  final LampBeam? beam, highBeam;
+}
+
+/// The lamps of a car's file; a file without any has none.
+List<CarLamp> carLampsOf(String id, GlbFile glb) {
+  final game = glb.extras['gameData'];
+  final lights = game is Json ? game['lights'] : null;
+  LampBeam? beam(Object? b, String what) {
+    if (b is! Json) return null;
+    final c = b['colour'];
+    if (c is! String || !RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(c)) {
+      throw FormatException('$id: $what has no colour (#RRGGBB)');
+    }
+    final (x, y, z) = jsonXyz(b['direction'], '$id: $what direction');
+    return LampBeam(
+      colour: 0xFF000000 | int.parse(c.substring(1), radix: 16),
+      range: jsonDouble(b['range'], '$id: $what range'),
+      inner: jsonDouble(b['inner'], '$id: $what inner'),
+      cone: jsonDouble(b['cone'], '$id: $what cone'),
+      strength: jsonDouble(b['strength'], '$id: $what strength'),
+      direction: Vec3(x, y, z),
+    );
+  }
+
+  return [
+    if (lights is List)
+      for (final l in lights.cast<Json>())
+        () {
+          final kind = '${l['kind']}', node = '${l['node']}';
+          final (x, y, z) = jsonXyz(l['position'], '$id: $node position');
+          return CarLamp(
+            kind,
+            node,
+            Vec3(x, y, z),
+            beam(l['beam'], '$node beam'),
+            beam(l['highBeam'], '$node highBeam'),
+          );
+        }(),
+  ];
+}

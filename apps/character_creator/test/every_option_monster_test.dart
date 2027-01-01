@@ -117,7 +117,14 @@ class _Monsters extends EveryOption<MonsterDesign> {
   };
 
   @override
-  Map<String, String> get dataOnly => const {};
+  Map<String, String> get dataOnly => {
+    // (A vfx_kit effect a game plays on it: monster_element_test.dart
+    // checks the pack brings it.)
+    if (type.slot('elementEffect') != null)
+      'part:elementEffect':
+          'extras `effects`: the effect that stays on it, where, how wide '
+          'and in what colour',
+  };
 
   @override
   Map<String, String> get missing => const {};

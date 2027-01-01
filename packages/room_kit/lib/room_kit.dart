@@ -33,9 +33,13 @@ export 'src/cleartech_objects.dart';
 export 'src/vintage_objects.dart';
 export 'src/home_objects.dart';
 export 'src/office_objects.dart';
+export 'src/real_home.dart' show realHomeObjects;
+export 'src/real_lab.dart' show realLabObjects;
+export 'src/real_store.dart' show realStoreObjects;
 export 'src/town_objects.dart';
 export 'src/road_signs.dart';
 export 'src/street_objects.dart';
+export 'src/arena_data.dart';
 export 'src/road_furniture.dart';
 export 'src/puddles.dart';
 export 'src/region.dart';
@@ -51,9 +55,14 @@ export 'src/decal_objects.dart';
 export 'src/design.dart';
 export 'src/dungeon_finishes.dart' show dungeonFinishes, dungeonKindFinishes;
 export 'src/dungeons.dart';
+export 'src/platform_fit.dart';
+export 'src/platform_hall.dart';
+export 'src/platform_motion.dart';
+export 'src/platforms.dart';
 export 'src/room_cars.dart';
 export 'src/dungeon_objects.dart' show dungeonObjects;
 export 'src/dungeon_workings.dart' show dungeonWorkings, workingLooks;
+export 'src/heights.dart';
 export 'src/vault.dart' show vaultRise;
 export 'src/finishes.dart';
 export 'src/garage_objects.dart';
@@ -72,6 +81,8 @@ export 'src/pack_art.dart' show packFinishes, packTile, to15;
 export 'src/photo_tiles.dart';
 export 'src/nature_objects.dart';
 export 'src/night_art.dart';
+export 'src/shop_signs.dart';
+export 'src/window_looks.dart';
 export 'src/shadow_art.dart';
 export 'src/nature_shapes.dart';
 export 'src/pond_objects.dart';
@@ -86,6 +97,7 @@ export 'src/solids.dart';
 export 'src/snow_ground.dart'
     show snowGroundIds, snowFinishes, snowyGround, slushRoadFinish, iceFinish;
 export 'src/walk.dart';
+export 'src/windows.dart';
 export 'src/adventure_props.dart'
     show adventureObjects, adventureSlots, adventureColourways;
 export 'src/tavern_props.dart'
@@ -98,6 +110,9 @@ export 'src/shore_props.dart' show shoreObjects, shoreSlots, shoreColourways;
 export 'src/range_props.dart' show rangeObjects, rangeSlots, rangeColourways;
 export 'src/workshop_props.dart'
     show workshopObjects, workshopSlots, workshopColourways;
+export 'src/break_pieces.dart' show Smash, SmashPiece, smashInto, smashes;
+export 'src/school_props.dart'
+    show schoolObjects, schoolSlots, schoolColourways;
 export 'src/inn_props.dart' show innObjects, innSlots, innColourways;
 export 'src/town_square_props.dart'
     show townSquareObjects, townSquareSlots, townSquareColourways;

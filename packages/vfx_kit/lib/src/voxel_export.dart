@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'effect.dart';
+import 'light.dart';
 import 'voxel.dart';
 
 /// The sidecar of a voxel effect.
@@ -34,10 +35,25 @@ Map<String, Object?> voxelSidecar(
   if (fx.aimDegrees != null) 'aim': '+x',
   'axes': 'metres, +y up, +x right (aimed effects point along +x), +z toward the camera, origin at the anchor',
   'material': 'unlit, vertex colours (shading baked)',
+  // (What takes the scene's light: EXPORTS.md, Effects: Light.)
+  'light': pictureLight(fx).name,
+  'materials': {
+    for (final m in _materials(fx).entries) m.key: {'light': m.value},
+  },
   'frames': [
     for (final (i, f) in frames.indexed)
       {'voxels': f.length, 'triangles': meshes[i].triangleCount},
   ],
+};
+
+/// The .glb's materials, in order, and how each is lit. Of an effect that
+/// partly glows, the cubes that take the scene's light have their own.
+Map<String, String> _materials(VfxEffect fx) => switch (pictureLight(fx)) {
+  PictureLight.mixed => {
+    'voxel_glow': EffectLight.glow.name,
+    'voxel_scene': EffectLight.scene.name,
+  },
+  final one => {'voxel_glow': one.name},
 };
 
 /// A tile effect's cube: where it is and how big, for laying copies side
@@ -186,23 +202,34 @@ Uint8List encodeVoxelGlb(VfxEffect fx, List<VoxelMesh> meshes) {
       'scale': i == 0 ? [1, 1, 1] : [0, 0, 0],
     };
     if (m.triangleCount > 0) {
+      final attributes = {
+        'POSITION': bin.floats(
+          m.positions,
+          'VEC3',
+          bounds: true,
+          target: 34962,
+        ),
+        'NORMAL': bin.floats(m.normals, 'VEC3', target: 34962),
+        'COLOR_0': bin.colours(m.colours),
+      };
       gMeshes.add({
         'name': node['name'],
         'primitives': [
-          {
-            'attributes': {
-              'POSITION': bin.floats(
-                m.positions,
-                'VEC3',
-                bounds: true,
-                target: 34962,
-              ),
-              'NORMAL': bin.floats(m.normals, 'VEC3', target: 34962),
-              'COLOR_0': bin.colours(m.colours),
-            },
-            'indices': bin.indices(m.indices),
-            'material': 0,
-          },
+          for (final (from, to, material) in [
+            if (m.glowFrom case final f?) ...[
+              (0, f, 1),
+              (f, m.indices.length, 0),
+            ] else
+              (0, m.indices.length, 0),
+          ])
+            if (to > from)
+              {
+                'attributes': attributes,
+                'indices': bin.indices(
+                  Uint32List.sublistView(m.indices, from, to),
+                ),
+                'material': material,
+              },
         ],
       });
       node['mesh'] = gMeshes.length - 1;
@@ -243,15 +270,17 @@ Uint8List encodeVoxelGlb(VfxEffect fx, List<VoxelMesh> meshes) {
     'nodes': nodes,
     if (gMeshes.isNotEmpty) 'meshes': gMeshes,
     'materials': [
-      {
-        'name': 'voxel_glow',
-        'pbrMetallicRoughness': {
-          'baseColorFactor': [1, 1, 1, 1],
-          'metallicFactor': 0,
-          'roughnessFactor': 1,
+      for (final m in _materials(fx).entries)
+        {
+          'name': m.key,
+          'pbrMetallicRoughness': {
+            'baseColorFactor': [1, 1, 1, 1],
+            'metallicFactor': 0,
+            'roughnessFactor': 1,
+          },
+          'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+          'extras': {'light': m.value},
         },
-        'extensions': {'KHR_materials_unlit': <String, Object?>{}},
-      },
     ],
     'animations': [
       {'name': 'play', 'samplers': samplers, 'channels': channels},

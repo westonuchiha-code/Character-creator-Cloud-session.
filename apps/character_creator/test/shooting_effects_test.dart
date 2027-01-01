@@ -102,7 +102,11 @@ void main() {
 
     // LB from the first group wraps round to the last ones: back to
     // Shooting.
-    for (var i = 0; i < 12 && effectGroups[page.group] != 'Shooting'; i++) {
+    for (
+      var i = 0;
+      i < effectGroups.length && effectGroups[page.group] != 'Shooting';
+      i++
+    ) {
       await press(PadButton.l1);
     }
     expect(effectGroups[page.group], 'Shooting');

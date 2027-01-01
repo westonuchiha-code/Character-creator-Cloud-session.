@@ -17,7 +17,8 @@ uniform FrameInfo {
   // x, y: target size in pixels; z: snap step in pixels (0: off);
   // w: 1 for affine (PS1) textures.
   vec4 snap;
-  // x: point lights in use (up to 32); y: 1 with lighting on;
+  // x: point lights in use (up to 32); y: 1 with lighting on, 2 with
+  // bright light keeping its colour too (RenderOptions.keepHue);
   // w: lights from far away beside the sun in use (up to 4);
   // z: 1 with lighting and fog per pixel (the fragment shader's).
   vec4 lights;
@@ -129,8 +130,12 @@ void main() {
       light += frame_info.rim_color.rgb * rk;
     }
   }
-  v_color = vec4(clamp(object_info.color.rgb * light * color.rgb, 0.0, 1.0),
-                 1.0);
+  vec3 lit = object_info.color.rgb * light * color.rgb;
+  if (frame_info.lights.y > 1.5) {
+    // (Over-lit: all three brought down together, its colour kept.)
+    lit /= max(1.0, max(lit.r, max(lit.g, lit.b)));
+  }
+  v_color = vec4(clamp(lit, 0.0, 1.0), 1.0);
 
   // See-through surfaces, as the Classic renderer works them out.
   v_base = object_info.color.rgb;

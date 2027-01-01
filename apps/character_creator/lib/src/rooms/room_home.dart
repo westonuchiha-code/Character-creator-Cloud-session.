@@ -86,6 +86,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
 
   /// Logic is on show.
   bool get logic => category.id == 'logic';
+  bool get platforms => category.id == 'platforms';
 
   /// The Battle page is on show (the spots show on the ground).
   bool get battle => category.id == 'battle';
@@ -817,6 +818,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         (name: c.name, item: _wreckOf(c), picture: null),
     ],
     onHoldCar: holdCar,
+    onHoldPlatform: holdPlatform,
     roomsOf: () => {
       for (final r in s.library?.items ?? const <RoomDesign>[]) r.name,
       for (final r in ReadyRooms.now) r.name,
@@ -829,6 +831,15 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   /// Place.
   void holdItem(Map<String, Object?> item) {
     if (!ctl.holdItem(item)) return;
+    final place = roomCategories.indexWhere((c) => c.id == 'place');
+    Future.microtask(() {
+      if (mounted) goCategory(place);
+    });
+  }
+
+  /// Puts a new moving platform in hand and goes to Place.
+  void holdPlatform(PlatformMade made) {
+    ctl.holdPlatform(made);
     final place = roomCategories.indexWhere((c) => c.id == 'place');
     Future.microtask(() {
       if (mounted) goCategory(place);
@@ -1728,6 +1739,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                 backdrop: _backdrop,
                 placing: placing,
                 logic: logic,
+                platforms: platforms,
                 pointing: pointing,
                 shaping: shaping,
                 sculpting: sculpting,

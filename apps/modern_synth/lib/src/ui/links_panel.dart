@@ -13,6 +13,10 @@ const _color = Look.violet;
 final sectionNames = {
   'blend': 'Two sounds',
   'voice': 'Whole sound',
+  'draw1': 'Drawn curve 1',
+  'draw2': 'Drawn curve 2',
+  'scale': 'Scale and tuning',
+  'chord': 'Chord',
   for (var i = 1; i < 4; i++) 'osc$i': 'Oscillator $i',
   'mix': 'Mix',
   'fm': 'FM',
@@ -127,7 +131,9 @@ Future<String?> pickTarget(BuildContext context, SynthController c) =>
                 // Only the first of two sounds moves the slider between.
                 if (s != 'zone' &&
                     s != 'pad' &&
-                    s != 'seq' &&
+                    s != 'scale' &&
+                    s != 'chord' &&
+                    !listRows.containsKey(s) &&
                     (s != 'blend' || c.second != null && c.side == 0))
                   Theme(
                     data: Theme.of(context)

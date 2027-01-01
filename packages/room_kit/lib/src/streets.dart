@@ -424,6 +424,43 @@ enum StreetRails {
       this == both || this == (right ? StreetRails.right : StreetRails.left);
 }
 
+/// Where a street has no guardrail and its bridge no parapet, from [from]
+/// to [to] metres along it, on its [side] (both, left or right): a gap a
+/// road's edge is open at, to jump or fall through.
+class RailGap {
+  const RailGap(this.from, this.to, [this.side = StreetRails.both]);
+  final double from, to;
+  final StreetRails side;
+
+  Map<String, Object?> toJson() => {
+    'from': from,
+    'to': to,
+    if (side != StreetRails.both) 'side': side.name,
+  };
+
+  static RailGap? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final a = numOf(j['from'])?.toDouble(), b = numOf(j['to'])?.toDouble();
+    if (a == null || b == null || !(b > a)) return null;
+    return RailGap(
+      math.max(0, a),
+      b,
+      StreetRails.values.where((v) => v.name == j['side']).firstOrNull ??
+          StreetRails.both,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RailGap &&
+      other.from == from &&
+      other.to == to &&
+      other.side == side;
+
+  @override
+  int get hashCode => Object.hash(from, to, side);
+}
+
 /// A street: see the library comment.
 class RoomStreet {
   const RoomStreet({
@@ -445,6 +482,7 @@ class RoomStreet {
     this.pieces = const [],
     this.slip,
     this.rails = StreetRails.none,
+    this.railGaps = const [],
     this.tunnel = const TunnelLook(),
     this.viaduct,
   });
@@ -501,6 +539,32 @@ class RoomStreet {
   /// pavements (or its road's edge), following its curves and climbs,
   /// along its bridges too, open where another street meets it.
   final StreetRails rails;
+
+  /// Where its sides are open: no guardrail there, and no parapet on a
+  /// bridge (at most [maxRailGaps]).
+  final List<RailGap> railGaps;
+  static const maxRailGaps = 24;
+
+  /// Its lengths from [from] to [to] metres along it that are no gap on
+  /// one side of it.
+  List<(double, double)> openTo({
+    required bool right,
+    required double from,
+    required double to,
+  }) {
+    final gaps = [
+      for (final g in railGaps)
+        if (g.side.on(right: right) && g.to > from && g.from < to) g,
+    ]..sort((a, b) => a.from.compareTo(b.from));
+    final out = <(double, double)>[];
+    var at = from;
+    for (final g in gaps) {
+      if (g.from > at) out.add((at, g.from));
+      at = math.max(at, g.to);
+    }
+    if (to > at) out.add((at, to));
+    return out;
+  }
 
   /// How its tunnels look (its pieces that are in one).
   final TunnelLook tunnel;
@@ -598,6 +662,7 @@ class RoomStreet {
     List<RoadPiece>? pieces,
     RoadSlip? Function()? slip,
     StreetRails? rails,
+    List<RailGap>? railGaps,
     TunnelLook? tunnel,
     ViaductLook? Function()? viaduct,
   }) => RoomStreet(
@@ -619,6 +684,7 @@ class RoomStreet {
     pieces: pieces ?? this.pieces,
     slip: slip == null ? this.slip : slip(),
     rails: rails ?? this.rails,
+    railGaps: railGaps ?? this.railGaps,
     tunnel: tunnel ?? this.tunnel,
     viaduct: viaduct == null ? this.viaduct : viaduct(),
   );
@@ -714,6 +780,9 @@ class RoomStreet {
       heading: ((heading / 15).round() * 15) % 360,
       pieces: [for (final p in pieces.take(maxPieces)) p.fitted],
       slip: () => sl,
+      railGaps: railGaps.length > maxRailGaps
+          ? railGaps.sublist(0, maxRailGaps)
+          : null,
     );
     if (!base.byPieces) return base;
     // (Each curve wide enough round for the road on it, and never all a
@@ -760,6 +829,7 @@ class RoomStreet {
     if (drive != DriveSide.right) 'drive': drive.name,
     if (speed != null) 'speed': speed!.name,
     if (rails != StreetRails.none) 'rails': rails.name,
+    if (railGaps.isNotEmpty) 'railGaps': [for (final g in railGaps) g.toJson()],
     if (tunnel != const TunnelLook()) 'tunnel': tunnel.toJson(),
     if (viaduct case final v?) 'viaduct': v.toJson(),
     'points': [
@@ -798,6 +868,10 @@ class RoomStreet {
       heading: numOf(j['heading'])?.toInt() ?? 0,
       slip: RoadSlip.fromJson(j['slip']),
       rails: named(StreetRails.values, j['rails'], StreetRails.none),
+      railGaps: [
+        if (j['railGaps'] case final List all)
+          for (final g in all) ?RailGap.fromJson(g),
+      ],
       tunnel: TunnelLook.fromJson(j['tunnel']),
       viaduct: ViaductLook.fromJson(j['viaduct']),
       pieces: [
@@ -838,7 +912,8 @@ class RoomStreet {
         other.tunnel != tunnel ||
         other.viaduct != viaduct ||
         other.points.length != points.length ||
-        other.pieces.length != pieces.length) {
+        other.pieces.length != pieces.length ||
+        other.railGaps.length != railGaps.length) {
       return false;
     }
     for (var i = 0; i < points.length; i++) {
@@ -846,6 +921,9 @@ class RoomStreet {
     }
     for (var i = 0; i < pieces.length; i++) {
       if (other.pieces[i] != pieces[i]) return false;
+    }
+    for (var i = 0; i < railGaps.length; i++) {
+      if (other.railGaps[i] != railGaps[i]) return false;
     }
     return true;
   }
@@ -871,7 +949,7 @@ class RoomStreet {
     tunnel,
     viaduct,
     Object.hashAll(points),
-    Object.hashAll(pieces),
+    Object.hashAll([...pieces, ...railGaps]),
   );
 }
 
@@ -999,6 +1077,10 @@ class _Seg {
   }
 }
 
+/// How wide a gap between two pavements (a building's lot and a street's
+/// or another lot's) has to be to stay unpaved (metres).
+const lotGap = 0.6;
+
 /// A building's paved lot: its walls' box (room space metres), the
 /// pavement's width out from them, whether only across its front (the
 /// way [fx], [fz]).
@@ -1019,7 +1101,10 @@ class _Lot {
   /// How far ([x], [z]) is outside its pavement (below 0: on it): out to
   /// [paving] from its walls, not under them (a little under, so it meets
   /// them whole), only in front of its front wall if [front].
-  double outside(double x, double z) {
+  double outside(double x, double z) => _at(x, z).$1;
+
+  /// [outside], and whether ([x], [z]) is out past its building's walls.
+  (double, bool) _at(double x, double z) {
     final cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     final hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
     final dx = (x - cx).abs() - hx, dz = (z - cz).abs() - hz;
@@ -1033,7 +1118,7 @@ class _Lot {
       final reach = fx.abs() * hx + fz.abs() * hz;
       v = math.max(v, reach - 0.2 - ((x - cx) * fx + (z - cz) * fz));
     }
-    return v;
+    return (v, e > -0.2);
   }
 }
 
@@ -1909,22 +1994,63 @@ class StreetNet {
 
   /// [outer] with the buildings' paved lots (AreaBuilding.paving): how
   /// far ([x], [z]) is outside every pavement, the streets' and the
-  /// lots' (theirs joined to the streets'). The land is graded for the
-  /// streets alone ([outer]); a lot's pavement lies on its building's
-  /// levelled pad. ([past] as [road]'s.)
+  /// lots'. Where they meet, their edges run on straight; a gap between
+  /// two too narrow for ground of its own ([lotGap]) is paved over. The
+  /// land is graded for the streets alone ([outer]); a lot's pavement
+  /// lies on its building's levelled pad, level with its floor
+  /// (grade.dart). ([past] as [road]'s.)
   double paved(double x, double z, {double past = double.infinity}) {
     final streetsOnly = outer(x, z, past: past);
     if (streets.isEmpty || _lots.isEmpty) return streetsOnly;
     var f = streetsOnly;
     for (final i in _lotGrid.at(x, z)) {
-      f = smoothMin(f, _lots[i].outside(x, z), streetCornerRadius * 0.5);
+      f = math.min(f, _lots[i].outside(x, z));
+    }
+    if (f > 0 && f < lotGap) {
+      f = math.min(f, _narrowGap(x, z));
     }
     if (f < _nearSure || past <= _nearSure) return f;
     f = streetsOnly;
     for (final l in _lots) {
-      f = smoothMin(f, l.outside(x, z), streetCornerRadius * 0.5);
+      f = math.min(f, l.outside(x, z));
     }
     return f;
+  }
+
+  /// How far ([x], [z]), off every pavement, is outside a gap too narrow
+  /// to stay unpaved ([lotGap]): between a lot's edge and another's, or
+  /// the streets', that face each other there (the less they do, the
+  /// narrower it has to be; two in one line are no gap). Its end, where
+  /// it opens out, runs straight across it.
+  double _narrowGap(double x, double z) {
+    const e = 0.02;
+    // (Each pavement near: how far it is, and the way away from it.)
+    final near = <(double, double, double)>[];
+    void add(double v, double Function(double x, double z) far) {
+      if (v >= lotGap) return;
+      final gx = far(x + e, z) - far(x - e, z);
+      final gz = far(x, z + e) - far(x, z - e);
+      final len = math.sqrt(gx * gx + gz * gz);
+      if (len > 1e-9) near.add((v, gx / len, gz / len));
+    }
+
+    add(outer(x, z), outer);
+    for (final i in _lotGrid.at(x, z)) {
+      final l = _lots[i];
+      // (Not under its building.)
+      final (v, out) = l._at(x, z);
+      if (out) add(v, l.outside);
+    }
+    var least = double.infinity;
+    for (var i = 0; i < near.length; i++) {
+      for (var j = i + 1; j < near.length; j++) {
+        final (a, ax, az) = near[i];
+        final (b, bx, bz) = near[j];
+        final facing = -(ax * bx + az * bz);
+        if (facing > 0) least = math.min(least, a + b - lotGap * facing);
+      }
+    }
+    return least;
   }
 
   late final BoxGrid _lotGrid = BoxGrid([

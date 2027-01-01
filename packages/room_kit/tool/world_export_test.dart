@@ -17,6 +17,9 @@
 // metres: every tile it touches).
 // Several runs at once, each its share of the tiles: PART=1/3, PART=2/3,
 // PART=3/3 into the same folder, then JOIN=1 for the map.
+// LOOK=clean: the files as for a game that draws them clean (its streets
+// far lighter, no small squares for the PS1 look's snapping); none: ps1.
+// The same LOOK for every part of one world.
 // MERGE=false: every mesh of a tile on its own node.
 // STEPS=true: prints when each step of each tile began, and the memory
 // in use then.
@@ -24,6 +27,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -102,6 +106,7 @@ void main() {
     const partOf = String.fromEnvironment('PART');
     const join = bool.fromEnvironment('JOIN');
     const steps = bool.fromEnvironment('STEPS');
+    const look = String.fromEnvironment('LOOK', defaultValue: 'ps1');
     Set<String>? only;
     if (tilesNamed.isNotEmpty) only = tilesNamed.split(',').toSet();
     if (rect.isNotEmpty) {
@@ -119,6 +124,7 @@ void main() {
     final map = exportRoomWorld(
       d,
       tileSize: tile,
+      look: FacetLook.values.byName(look),
       times: times.isEmpty ? null : times.split(','),
       write: (path, data) {
         File('${dir.path}/$path')

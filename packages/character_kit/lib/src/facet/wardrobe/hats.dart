@@ -63,6 +63,42 @@ class HatBuilder {
 
   Vector3 get centre => Vector3(0, s.chinY + 0.8 * hh, 0);
 
+  /// The band inside a hat, from its [rim] (the lowest ring of its crown)
+  /// in to the hair pressed down at [line]: without it there is
+  /// daylight between the two, seen from behind or from under (a hat is
+  /// not there from inside). [v]: the picture's row of the rim.
+  void lining(List<int> rim, HatLine line, {double v = hatVBand}) {
+    final (w, f, bk) = headOutline(s, math.max(line.y, 0.5));
+    final n = rim.length;
+    final foot = [
+      for (final i in rim)
+        () {
+          final p = b.pos(i);
+          final rz = p.z > 0 ? f : bk;
+          final d = math.sqrt(p.x * p.x / (w * w) + p.z * p.z / (rz * rz));
+          // (To the skull's own flats and no further: hats are drawn as
+          // if a little nearer than they are, so what of it lay inside the
+          // head would show over the hair in front of it.)
+          final k = math.min(0.95, 0.9 / d), z = p.z * k;
+          return b.vert(
+            Vector3(
+              p.x * k,
+              s.chinY + (line.y - 0.012) * hh + line.tilt * z,
+              z,
+            ),
+            hatWt,
+          );
+        }(),
+    ];
+    for (var k = 0; k < n; k++) {
+      final k1 = (k + 1) % n;
+      final q = [rim[k], rim[k1], foot[k1], foot[k]];
+      b.polyFacing(q, [
+        for (final u in [k, k + 1, k + 1, k]) Tex.extra.at(u / n, v),
+      ], centre + Vector3(0, 0.6 * hh, 0));
+    }
+  }
+
   /// A brim all round, from [band] out to [edge]: its top and its under
   /// side.
   void brim(List<int> band, List<int> edge) {
@@ -101,6 +137,7 @@ void _buildBucket(FacetBuilder b, FacetSpec s) {
   final edge = h.ring(0.69, 1.46, 0.045, tilt: t + 0.04, square: 0.05);
   b.tube([band, crown, top], Tex.extra, [hatVBand, 0.24, 0.04], capEnd: true);
   h.brim(band, edge);
+  h.lining(band, _bucketLine);
 }
 
 void paintCrownBase(Painter p, FacetPalette c, {int panels = 6}) {
@@ -276,6 +313,7 @@ void _cap(FacetBuilder b, FacetSpec s, {required bool turned}) {
   final crown = h.ring(0.99, 0.95, 0.045, tilt: t, square: 0.25);
   final top = h.ring(1.12, 0.6, 0.045, tilt: t);
   b.tube([band, crown, top], Tex.extra, [hatVBand, 0.24, 0.04], capEnd: true);
+  h.lining(band, turned ? _capLineTurned : _capLine);
   // The button.
   final mid = (b.pos(top[0]) + b.pos(top[4])) / 2.0;
   final tip = b.vert(mid + Vector3(0, 0.035 * hh, 0), hatWt);
@@ -560,6 +598,7 @@ void buildBeanie(FacetBuilder b, FacetSpec s) {
   b.tube([dome0, dome1, top], Tex.extra, [0.64, 0.3, 0.04], capEnd: true);
   // The cuff's top edge, turned in to the hat.
   b.tube([cuff1, dome0], Tex.extra, [0.69, 0.66]);
+  h.lining(cuff0, beanieLine, v: 0.98);
 }
 
 void paintBeanie(Painter p, FacetSpec s) {

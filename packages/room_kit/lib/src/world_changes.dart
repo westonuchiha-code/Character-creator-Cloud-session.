@@ -69,6 +69,10 @@ Set<String>? worldTilesChanged(
   if (!now.limits.big || !was.limits.big) return null;
   if (keys.difference({..._placed, 'terrain'}).isNotEmpty) return null;
   if (terrainGraded(was) != terrainGraded(now)) return null;
+  // (The open sea goes all round the area, from any of its tiles' shores.)
+  if (seaOf(was) != null || seaOf(now) != null) {
+    if (keys.contains('waters') || keys.contains('terrain')) return null;
+  }
 
   final grid = WorldGrid(now.widthM, now.depthM, tileSize.toDouble());
   final out = <String>{};

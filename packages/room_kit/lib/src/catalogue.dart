@@ -20,12 +20,16 @@ import 'bakery_objects.dart';
 import 'adventure_props.dart';
 import 'bunker_props.dart';
 import 'range_props.dart';
+import 'real_home.dart';
+import 'real_lab.dart';
+import 'real_store.dart';
 import 'grave_props.dart';
 import 'hall_props.dart';
 import 'lab_props.dart';
 import 'rail_props.dart';
 import 'road_signs.dart';
 import 'shore_props.dart';
+import 'school_props.dart' show schoolObjects;
 import 'inn_props.dart';
 import 'tavern_props.dart';
 import 'town_square_props.dart';
@@ -50,13 +54,14 @@ import 'office_objects.dart';
 import 'town_objects.dart';
 import 'street_objects.dart';
 import 'decal_objects.dart';
-import 'design.dart' show PlacedObject;
+import 'design.dart' show PlacedObject, RoomLamps;
 import 'garage_objects.dart';
 import 'handheld_objects.dart';
 import 'kitchen_objects.dart';
 import 'logic_objects.dart';
 import 'ob_boombox_object.dart';
 import 'pond_objects.dart';
+import 'platforms.dart' show isPlatformType, platformObjectType;
 import 'room_cars.dart' show carObjectType, isCarType;
 import 'room_items.dart' show isItemType, itemObjectType;
 import 'ride_objects.dart';
@@ -335,6 +340,19 @@ class LightTag {
   final double x, y, z, range, power, beam;
   final int colour;
 
+  /// It in a room whose lamps are [lamps].
+  LightTag inRoom(RoomLamps lamps) => lamps.brightness == 1 && lamps.reach == 1
+      ? this
+      : LightTag(
+          x,
+          y,
+          z,
+          colour: colour,
+          range: range * lamps.reach,
+          power: power * lamps.brightness,
+          beam: beam,
+        );
+
   /// How much stronger a beamed light is inside its beam than the same
   /// light shining all round.
   static const beamGain = 2.3;
@@ -400,7 +418,15 @@ class RoomTags {
     this.afloat,
     this.breaks,
     this.sign,
+    this.ladder,
+    this.effects = const [],
   });
+
+  /// How it is climbed (a ladder: [LadderTag]).
+  final LadderTag? ladder;
+
+  /// The effects that play on it while it is on ([EffectTag]).
+  final List<EffectTag> effects;
 
   /// The road signs it can show, one a look ([RoadSignTag]).
   final RoadSignTag? sign;
@@ -520,6 +546,8 @@ class RoomTags {
     if (afloat != null) 'afloat',
     if (breaks != null) 'breaks',
     if (sign != null) 'sign',
+    if (ladder != null) 'ladder',
+    if (effects.isNotEmpty) 'effects',
   ];
 
   /// The flags it is drawn by and what a new one starts with: `on`
@@ -553,6 +581,8 @@ class RoomTags {
     if (afloat != null) 'afloat': {'draft': afloat},
     if (breaks != null) 'breaks': breaks!.toJson(),
     if (sign != null) 'sign': sign!.toJson(),
+    if (ladder != null) 'ladder': ladder!.toJson(),
+    if (effects.isNotEmpty) 'effects': [for (final e in effects) e.toJson()],
   };
 }
 
@@ -569,6 +599,91 @@ class RoadSignTag {
     'region': region,
     'kind': kind,
     'signs': signs,
+  };
+}
+
+/// A ladder to climb (object space, metres): where its rails stand
+/// ([foot]) and end ([top]), the [first] rung's height, the [step] from
+/// one to the next and how many [rungs]; [rolls]: the axis it rolls along
+/// on its wheels (null: it stands still). Who climbs it, how fast and how
+/// far it rolls are the game's.
+class LadderTag {
+  const LadderTag({
+    required this.foot,
+    required this.top,
+    required this.first,
+    required this.step,
+    required this.rungs,
+    this.rolls,
+  });
+  final (double, double, double) foot, top;
+  final double first, step;
+  final int rungs;
+  final String? rolls;
+
+  Map<String, Object?> toJson() => {
+    'foot': [foot.$1, foot.$2, foot.$3],
+    'top': [top.$1, top.$2, top.$3],
+    'first': first,
+    'step': step,
+    'rungs': rungs,
+    'rolls': ?rolls,
+  };
+}
+
+/// An effect of the Effects screen's ([effect]) that plays on a thing
+/// while it is on, for a game to start when it is turned on and stop when
+/// it is turned off: it loops at each of [spots] (object space, metres),
+/// each from its own frame, [scale] times its own size, in [tint] if one
+/// is given; in the looks [inLooks] only (null: in all).
+class EffectTag {
+  const EffectTag(
+    this.effect,
+    this.spots, {
+    this.scale = 1,
+    this.tint,
+    this.inLooks,
+  });
+
+  /// The sparks round a ring [across] metres wide: `cast_circle_rise`, a
+  /// few rising over half a metre of it, all the way round.
+  factory EffectTag.ring(double across) {
+    final r = across / 2 - 0.05;
+    final n = math.max(6, (2 * math.pi * r / 0.55).round());
+    return EffectTag('cast_circle_rise', [
+      for (var i = 0; i < n; i++)
+        (
+          (
+            _r4(r * math.sin(i / n * 2 * math.pi)),
+            0.01,
+            _r4(r * math.cos(i / n * 2 * math.pi)),
+          ),
+          i * 5 % 12,
+        ),
+    ]);
+  }
+
+  final String effect;
+  final List<((double, double, double), int)> spots;
+  final double scale;
+  final int? tint;
+  final Set<int>? inLooks;
+
+  Map<String, Object?> toJson() => {
+    'effect': effect,
+    'while': 'on',
+    'loop': true,
+    if (scale != 1) 'scale': scale,
+    if (tint case final t?)
+      'tint': '#${t.toRadixString(16).padLeft(8, '0').toUpperCase()}',
+    if (inLooks case final l?) 'looks': [...l],
+    'spots': [
+      for (final ((x, y, z), frame) in spots)
+        {
+          'at': [x, y, z],
+          'frame': frame,
+        },
+    ],
   };
 }
 
@@ -646,6 +761,7 @@ class BreakPiece {
     this.part,
     this.centre,
     this.node,
+    this.what,
   });
   final String object;
 
@@ -653,6 +769,10 @@ class BreakPiece {
   /// (a building wall's chunk: `<wall>_chunk_<n>`, placed where it sits);
   /// null: the hidden model of [object] (a fence's pieces).
   final String? node;
+
+  /// What it is (`board`, `stave`, `lid`, `shard`...), for a thing cut up
+  /// into pieces of its own (break_pieces.dart).
+  final String? what;
 
   /// Where the piece sits on its panel (its own origin), and where its
   /// middle is (its centre of mass; null: not worked out).
@@ -669,6 +789,7 @@ class BreakPiece {
     part: part,
     centre: c,
     node: node,
+    what: what,
   );
   final double mass, yaw;
   final List<String> goneIn;
@@ -678,6 +799,7 @@ class BreakPiece {
     double r(double v) => (v * 1000).round() / 1000;
     return {
       'object': object,
+      'what': ?what,
       'at': [r(at.$1), r(at.$2), r(at.$3)],
       if (centre case final c?) 'centre': [r(c.$1), r(c.$2), r(c.$3)],
       'yaw': r(yaw),
@@ -706,8 +828,14 @@ class ShapePart {
     this.lit = false,
     this.inLooks,
     this.inStates,
+    this.lying = false,
+    this.clear = false,
   });
   final String group;
+
+  /// Clear plastic on a moving part ([Movable.clears]): the `clear`
+  /// group's look on a part that moves.
+  final bool clear;
 
   /// The states it is shown in (an arcade cabinet's cracked screen:
   /// `broken`); null: every one. Built in a node of its own,
@@ -723,6 +851,11 @@ class ShapePart {
   /// Lit up while the object glows, on a moving part (a ride's bulbs):
   /// the `glow` group's look on a part that moves.
   final bool lit;
+
+  /// A sheet lying on the ground that the rest of the object stands on
+  /// (the lawn under tall grass): with no depth buffer, drawn before all
+  /// that stands. The same shape either way, and nothing in the file.
+  final bool lying;
   final Mesh mesh;
   final int colour;
   final Matrix4 transform;
@@ -776,11 +909,15 @@ class TexMap {
 /// times a second, starting [phase] radians in (at rest too: a carousel's
 /// horses stand at alternate heights). [pivot] is in the object's space
 /// with every part at rest.
+///
+/// A part a game sets by turning it (a clock's hand) is modelled at its
+/// zero (twelve o'clock) and stands turned [rest] radians about [axis].
 class Movable {
   const Movable(
     this.pivot, {
     this.axis,
     this.angle = 0,
+    this.rest = 0,
     this.slide,
     this.parent,
     this.rpm = 0,
@@ -789,10 +926,12 @@ class Movable {
     this.rate = 0,
     this.phase = 0,
     this.info = const {},
+    this.lies,
+    this.clears = false,
   });
   final Vector3 pivot;
   final Vector3? axis;
-  final double angle;
+  final double angle, rest;
   final Vector3? slide;
   final String? parent;
   final double rpm, bob, rock, rate, phase;
@@ -800,6 +939,14 @@ class Movable {
   /// What a game may want to know about the part (written into its
   /// extras as they are): a biplane's `body`, `look` and `seats`.
   final Map<String, Object?> info;
+
+  /// How its node is turned as it lies (null: not at all): a part a game
+  /// takes away (a phone's handset) has its own axes, not the object's.
+  final Quaternion? lies;
+
+  /// Whether its blocks go clear with a clear colourway, as the body's do
+  /// (a node of their own in it, `<id>_<part>_clear`).
+  final bool clears;
 
   /// Whether it is a ride's part.
   bool get rides => rpm != 0 || bob != 0 || rock != 0 || parent != null;
@@ -915,6 +1062,7 @@ class ShapeKit {
     bool lit = false,
     bool inside = false,
     bool solid = false,
+    bool lying = false,
     Set<int>? inLooks,
   }) => _put(
     ShapePart(
@@ -932,6 +1080,7 @@ class ShapeKit {
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
       inLooks: inLooks,
+      lying: lying,
     ),
     inside,
     solid,
@@ -968,6 +1117,24 @@ class ShapeKit {
   void movable(String name, Movable m) => moving[name] = m;
 }
 
+/// The style an object is made in, so that a person or a game can tell
+/// which belong together. One more style is one more line here: the Room
+/// Creator, the catalogue and the files take it from this list.
+///
+/// Not the look a room is shown in ([RoomStyle]): that changes what
+/// everything in it is made of, this is how the thing itself was made.
+enum ObjectStyle {
+  /// For the anime characters: simple shapes, bright colours.
+  cartoon('Cartoon'),
+
+  /// For the non-anime characters: real proportions, muted colours, wear,
+  /// as a console game of the early 2000s had them.
+  realistic('Realistic');
+
+  const ObjectStyle(this.label);
+  final String label;
+}
+
 /// An object of the catalogue: its id and name, its group in the picture
 /// grid, its footprint in cells ([w] across, [d] deep, unturned), its
 /// height, whether it can stand on a surface ([small]) or lies under
@@ -986,8 +1153,19 @@ class RoomObjectType {
     this.mount = RoomMount.floor,
     this.tags = const RoomTags(),
     this.crown,
+    this.style = ObjectStyle.cartoon,
+    this.versionOf,
   });
   final String id, label, group;
+
+  /// The style it is made in.
+  final ObjectStyle style;
+
+  /// The object of another style that this is a version of (the id of the
+  /// cartoon stove a realistic one stands beside; null: none).
+  final String? versionOf;
+
+  bool get isRealistic => style == ObjectStyle.realistic;
   final int w, d;
 
   /// A tree's crown, reaching over more ground than its trunk's
@@ -1014,6 +1192,38 @@ class RoomObjectType {
 
   /// The footprint in cells after [turn] quarter turns.
   (int, int) footprint(int turn) => turn.isOdd ? (d, w) : (w, d);
+}
+
+/// The objects that are the same thing as [t] in another style, by
+/// style (a stove's cartoon one and its realistic one).
+Map<ObjectStyle, List<RoomObjectType>> otherStylesOf(RoomObjectType t) =>
+    _otherStyles[t.id] ??= () {
+      final first = t.versionOf ?? t.id;
+      final out = <ObjectStyle, List<RoomObjectType>>{};
+      for (final o in roomObjects) {
+        if (o.style == t.style || (o.versionOf ?? o.id) != first) continue;
+        (out[o.style] ??= []).add(o);
+      }
+      return out;
+    }();
+final _otherStyles = <String, Map<ObjectStyle, List<RoomObjectType>>>{};
+
+/// [t]'s style for a file: `style`, and `otherStyles` (style to object
+/// ids) where the same thing is there in another. (Nothing for an Item
+/// Creator item, a car or a moving platform: they are not of a style.)
+Map<String, Object?> objectStyleJson(RoomObjectType t) {
+  if (isItemType(t.id) || isCarType(t.id) || isPlatformType(t.id)) {
+    return const {};
+  }
+  final others = otherStylesOf(t);
+  return {
+    'style': t.style.name,
+    if (others.isNotEmpty)
+      'otherStyles': {
+        for (final e in others.entries)
+          e.key.name: [for (final o in e.value) o.id],
+      },
+  };
 }
 
 /// The ground a tree's crown reaches over ([x0]..[x1] by [z0]..[z1],
@@ -1259,17 +1469,30 @@ final roomObjects = <RoomObjectType>[
       stateList: ['off', 'on', 'static'],
     ),
   ),
-  RoomObjectType('crate', 'Crate', 'Storage', 1, 1, 0.48, (k) {
-    k.box(0.46, 0.42, 0.46, 0xFFC8A070, 0, 0.21, 0);
-    for (final x in [-0.21, 0.21]) {
-      k.box(0.05, 0.43, 0.47, 0xFF8A6A40, x, 0.21, 0);
-    }
-    k.movable(
-      'lid',
-      Movable(Vector3(0, 0.42, -0.23), axis: Vector3(1, 0, 0), angle: -1.9),
-    );
-    k.box(0.48, 0.06, 0.48, 0xFFB08A5A, 0, 0.45, 0, group: 'lid');
-  }, tags: const RoomTags(surfaceTop: 0.48, container: 'lid')),
+  RoomObjectType(
+    'crate',
+    'Crate',
+    'Storage',
+    1,
+    1,
+    0.48,
+    (k) {
+      k.box(0.46, 0.42, 0.46, 0xFFC8A070, 0, 0.21, 0);
+      for (final x in [-0.21, 0.21]) {
+        k.box(0.05, 0.43, 0.47, 0xFF8A6A40, x, 0.21, 0);
+      }
+      k.movable(
+        'lid',
+        Movable(Vector3(0, 0.42, -0.23), axis: Vector3(1, 0, 0), angle: -1.9),
+      );
+      k.box(0.48, 0.06, 0.48, 0xFFB08A5A, 0, 0.45, 0, group: 'lid');
+    },
+    tags: const RoomTags(
+      surfaceTop: 0.48,
+      container: 'lid',
+      breaks: BreakTag('smashes', speed: 2),
+    ),
+  ),
   RoomObjectType('wardrobe', 'Wardrobe', 'Storage', 2, 1, 1.9, (k) {
     k.box(0.96, 1.9, 0.44, _woodMid, 0, 0.95, -0.02);
     k.box(1.0, 0.05, 0.5, _woodDark, 0, 1.925, 0);
@@ -1367,6 +1590,8 @@ final roomObjects = <RoomObjectType>[
   ...railObjects,
   ...labObjects,
   ...innObjects,
+  // A school's and a library's (blackboards, desks, bookcases, spell rings).
+  ...schoolObjects,
   ...workshopObjects,
   // A shooting range's.
   ...rangeObjects,
@@ -1379,6 +1604,8 @@ final roomObjects = <RoomObjectType>[
   // North America's, Europe's and Japan's road signs (road_signs.dart).
   ...roadSignObjects,
   ...trackObjects,
+  // An arena's: ring walls, a gate's arch, a floodlight tower, a ramp.
+  ...arenaObjects,
   // Fences that break (picket, farm, steel bars and a gate) and the
   // pieces that fly off them.
   ...fenceObjects,
@@ -1395,9 +1622,15 @@ final roomObjects = <RoomObjectType>[
   // district's tanks, pipes, containers, lights, crane and dock.
   ...forestObjects,
   ...forestMassObjects,
+  ...darkWoodsObjects,
   ...industrialObjects,
   // The scrapyard's heaps, made of the Car Creator's parts.
   ...scrapObjects,
+  // The realistic style's own ([ObjectStyle.realistic]): a house's, a
+  // laboratory's, a store's.
+  ...realHomeObjects,
+  ...realLabObjects,
+  ...realStoreObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's
@@ -1405,6 +1638,7 @@ final roomObjects = <RoomObjectType>[
 RoomObjectType? roomObjectType(String id) {
   if (isItemType(id)) return itemObjectType(id);
   if (isCarType(id)) return carObjectType(id);
+  if (isPlatformType(id)) return platformObjectType(id);
   for (final t in roomObjects) {
     if (t.id == id) return t;
   }

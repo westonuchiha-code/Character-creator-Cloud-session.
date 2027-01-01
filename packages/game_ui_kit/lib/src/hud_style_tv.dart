@@ -2,6 +2,7 @@
 // name boxes with dark lettering, a timing tower, sector colours,
 // condensed heavy type.
 import 'hud_smooth.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class TvStyle extends SmoothStyle {
@@ -241,6 +242,42 @@ class TvStyle extends SmoothStyle {
     callWord(g, text, cx, y, size, 0xFFFFFFFF);
   }
 
+  int _touchBand(TouchBox b) => switch (b.kind) {
+    'touch_gas' || 'touch_jump' || 'touch_dodge' => good,
+    'touch_brake' || 'touch_attack' || 'touch_shoot' => red,
+    'touch_drift' || 'touch_talk' || 'touch_cast' => violet,
+    'touch_boost' || 'touch_use' || 'touch_item' || 'touch_throw' => gold,
+    _ => 0xFFFFFFFF,
+  };
+  @override
+  double get touchEase => 0;
+  @override
+  int touchInk(TouchBox b) => b.lit ? dark : ink;
+
+  /// A square slab with a coloured band at its foot; white when pressed.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    final band = b.u * (b.h < 60 * b.u ? 3.5 : 5);
+    g.rect(
+      b.x,
+      b.y,
+      b.w,
+      b.h,
+      solid(b.lit ? 0xEBFFFFFF : (b.knob ? 0xEB14141C : 0xA814141C)),
+    );
+    g.rect(
+      b.x,
+      b.y + b.h - band,
+      b.w,
+      band,
+      solid(_touchBand(b)),
+      alpha: b.off ? 0.4 : 1,
+    );
+    if (b.ready) {
+      hudFrame(g, b.x, b.y, b.w, b.h, b.u * 2, solid(gold));
+    }
+  }
+
   @override
   List<Map<String, Object?>> layout() => [
     at('lap', 'topLeft', 38, 38),
@@ -250,9 +287,10 @@ class TvStyle extends SmoothStyle {
     at('sector', 'topRight', -124, 76, frame: 'best'),
     at('sector', 'topRight', -38, 76, frame: 'slower'),
     at('time', 'topRight', -38, 102, frame: 'best'),
-    at('rev_lights', 'bottom', 0, -92, scale: 1.3),
-    at('position', 'bottom', -180, -36),
-    at('gear', 'bottom', -60, -44),
-    at('speed_digital', 'bottom', 90, -36),
+    // (One row under a car seen from behind.)
+    at('position', 'bottom', -302, -30),
+    at('gear', 'bottom', -190, -38),
+    at('rev_lights', 'bottom', 12, -40, scale: 1.1),
+    at('speed_digital', 'bottom', 236, -30),
   ];
 }

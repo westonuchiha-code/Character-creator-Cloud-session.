@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "House stab",
+  "about": "One key plays a whole minor chord, short and bright",
+  "kind": "Keys",
+  "voice": {"volume": -2.8, "notes": 16},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.4, "cents": 7},
+  "chord": {"kind": "minor_seven"},
+  "filter": {"type": "ladder_low24", "cutoff": 900, "resonance": 0.25, "envelope": 2.5},
+  "fenv": {"attack": 0.001, "decay": 0.22, "sustain": 0.1},
+  "amp": {"attack": 0.002, "decay": 0.35, "sustain": 0.2, "release": 0.12},
+  "room": {"mix": 0.2, "time": 1.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 0.2, "velocity": 0.9},
+    {"note": "C3", "at": 0.38, "for": 0.15, "velocity": 0.7},
+    {"note": "Eb3", "at": 0.75, "for": 0.2, "velocity": 0.9},
+    {"note": "C3", "at": 1.13, "for": 0.15, "velocity": 0.7},
+    {"note": "F3", "at": 1.5, "for": 0.3, "velocity": 1},
+    {"note": "G3", "at": 2.25, "for": 0.4, "velocity": 0.9}
+  ]
+}

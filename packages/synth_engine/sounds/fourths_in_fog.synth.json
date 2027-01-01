@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Fourths in fog",
+  "about": "Stacked fourths that open slowly and never settle",
+  "kind": "Pad",
+  "voice": {"volume": -8.3, "notes": 16},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "saw", "level": 0.5, "cents": 11},
+  "chord": {"kind": "fourths"},
+  "draw1": {"time": 8, "play": "there_and_back", "line": "smooth", "points": 3, "point": [-0.6, 0.8, -0.2]},
+  "filter": {"type": "smooth_low", "cutoff": 1300, "envelope": 0, "resonance": 0.2},
+  "amp": {"attack": 0.9, "decay": 1, "sustain": 1, "release": 2},
+  "room": {"mix": 0.4, "time": 5},
+  "links": [
+    {"from": "draw1", "to": "filter.cutoff", "by": 0.25},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "D3", "at": 0, "for": 3, "velocity": 0.8},
+    {"note": "F3", "at": 3.2, "for": 3.4, "velocity": 0.8}
+  ]
+}

@@ -13,6 +13,7 @@ import 'batch3.dart' show batch3Field;
 import 'effect.dart';
 import 'field.dart';
 import 'library.dart';
+import 'light.dart';
 import 'magic.dart';
 import 'render.dart';
 import 'smoke.dart';
@@ -174,10 +175,14 @@ double voxelCell(VfxEffect fx) =>
 /// One frame of cubes: cell (i, j, k) of [cell] metres has its centre at
 /// (i, j, k) * cell. Colours are 0xFFRRGGBB in 15-bit steps (as the PS1).
 class VoxelFrame {
-  VoxelFrame(this.cell, this.ijk, this.colours);
+  VoxelFrame(this.cell, this.ijk, this.colours, [this.glows]);
   final double cell;
   final Int32List ijk;
   final Uint32List colours;
+
+  /// Which cubes glow by themselves (1) and which take the scene's light
+  /// (0), of an effect with both; null for any other.
+  final Uint8List? glows;
   int get length => colours.length;
 }
 
@@ -229,6 +234,11 @@ class _Grid {
   final r = <int, double>{}, g = <int, double>{}, b = <int, double>{};
   final a = <int, double>{};
 
+  /// How much of each cell glows by itself (times its opacity); null:
+  /// not asked for.
+  Map<int, double>? l;
+  double glow = 0;
+
   // Colour and opacity of the particle being stamped.
   double cr = 1, cg = 1, cb = 1, ca = 1, _ca0 = 1;
 
@@ -275,6 +285,7 @@ class _Grid {
       g[kk] = cg * ca + (g[kk] ?? 0) * (1 - ca);
       b[kk] = cb * ca + (b[kk] ?? 0) * (1 - ca);
       a[kk] = ca + o * (1 - ca);
+      l?[kk] = glow * ca + (l![kk] ?? 0) * (1 - ca);
     }
   }
 
@@ -605,8 +616,13 @@ VoxelFrame voxelFrame(VfxEffect fx, double t) {
   }
   final lifts = [for (var i = 0; i < fx.emitters.length; i++) voxelLift(fx, i)];
   final skip = voxelHints[fx.name]?.skip ?? const <int>{};
+  final mixed = pictureLight(fx) == PictureLight.mixed;
+  final lights = [for (final e in fx.emitters) layerLight(fx, e)];
+  if (mixed) grid.l = {};
+  final glows = <int>[];
   for (final p in particlesAt(fx, t)) {
     if (skip.contains(p.emitter)) continue;
+    grid.glow = lights[p.emitter].at(p.life);
     _stamp(grid, fx, p, lifts[p.emitter]);
   }
   final ijk = <int>[], cols = <int>[];
@@ -636,9 +652,15 @@ VoxelFrame voxelFrame(VfxEffect fx, double t) {
       b /= a;
     }
     ijk.addAll([i, j, k]);
+    if (mixed) glows.add(grid.l![kk]! / grid.a[kk]! >= 0.5 ? 1 : 0);
     cols.add(0xFF000000 | (_q5(r) << 16) | (_q5(g) << 8) | _q5(b));
   }
-  return VoxelFrame(cell, Int32List.fromList(ijk), Uint32List.fromList(cols));
+  return VoxelFrame(
+    cell,
+    Int32List.fromList(ijk),
+    Uint32List.fromList(cols),
+    mixed ? Uint8List.fromList(glows) : null,
+  );
 }
 
 /// Every frame of [fx] as cubes, at the flipbook's frame times.
@@ -652,12 +674,23 @@ List<VoxelFrame> voxelFrames(VfxEffect fx) => [
 /// rectangles, faces between cubes left out. Each side carries its own
 /// fixed shade (top brightest), baked into the colours: draw unlit.
 class VoxelMesh {
-  VoxelMesh(this.positions, this.normals, this.colours, this.indices);
+  VoxelMesh(
+    this.positions,
+    this.normals,
+    this.colours,
+    this.indices, [
+    this.glowFrom,
+  ]);
   final Float32List positions, normals;
 
   /// 0xAARRGGBB per vertex.
   final Uint32List colours;
   final Uint32List indices;
+
+  /// Of an effect that partly glows: where in [indices] the faces that
+  /// glow start, those that take the scene's light before them. Null for
+  /// any other.
+  final int? glowFrom;
   int get triangleCount => indices.length ~/ 3;
   int get vertexCount => positions.length ~/ 3;
 }
@@ -672,7 +705,8 @@ int _shade(int c, double f) {
 
 /// Builds the merged-face mesh of [frame].
 VoxelMesh voxelMesh(VoxelFrame frame) {
-  final pos = <double>[], nrm = <double>[], col = <int>[], idx = <int>[];
+  final pos = <double>[], nrm = <double>[], col = <int>[];
+  final lit = <int>[], glowing = <int>[];
   if (frame.length == 0) {
     return VoxelMesh(
       Float32List(0),
@@ -686,7 +720,8 @@ VoxelMesh voxelMesh(VoxelFrame frame) {
       hi = [-(1 << 20), -(1 << 20), -(1 << 20)];
   for (var n = 0; n < frame.length; n++) {
     final c = [frame.ijk[n * 3], frame.ijk[n * 3 + 1], frame.ijk[n * 3 + 2]];
-    at[_Grid.key(c[0], c[1], c[2])] = frame.colours[n];
+    at[_Grid.key(c[0], c[1], c[2])] =
+        frame.colours[n] | (frame.glows?[n] ?? 0) << 32;
     for (var a = 0; a < 3; a++) {
       lo[a] = math.min(lo[a], c[a]);
       hi[a] = math.max(hi[a], c[a]);
@@ -754,6 +789,7 @@ VoxelMesh voxelMesh(VoxelFrame frame) {
 
             final n = [0.0, 0.0, 0.0]..[d] = sign.toDouble();
             final sc = _shade(c, shade);
+            final idx = c >> 32 != 0 ? glowing : lit;
             for (final (du, dv) in [
               (0.0, 0.0),
               (w.toDouble(), 0.0),
@@ -794,6 +830,7 @@ VoxelMesh voxelMesh(VoxelFrame frame) {
     Float32List.fromList(pos),
     Float32List.fromList(nrm),
     Uint32List.fromList(col),
-    Uint32List.fromList(idx),
+    Uint32List.fromList([...lit, ...glowing]),
+    frame.glows == null ? null : lit.length,
   );
 }

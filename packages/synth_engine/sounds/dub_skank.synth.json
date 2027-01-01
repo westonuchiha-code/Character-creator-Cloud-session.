@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Dub skank",
+  "about": "A chord on the off beat, lost in a dark echo",
+  "kind": "Organ",
+  "voice": {"volume": -0.9, "notes": 16},
+  "osc1": {"wave": "pulse", "width": 0.4, "level": 0.5},
+  "osc2": {"wave": "sine", "level": 0.5, "semis": 12},
+  "chord": {"kind": "minor", "turn": 1},
+  "amp": {"attack": 0.002, "decay": 0.09, "sustain": 0, "release": 0.05},
+  "filter": {"type": "ladder_low12", "cutoff": 2200, "envelope": 0, "resonance": 0.2},
+  "echo": {"mix": 0.45, "sync": "1/8d", "feedback": 0.6, "dark": 0.7},
+  "tempo": {"bpm": 75},
+  "room": {"mix": 0.2, "time": 2.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A3", "at": 0.4, "for": 0.1, "velocity": 0.9},
+    {"note": "A3", "at": 1.2, "for": 0.1, "velocity": 0.8},
+    {"note": "D4", "at": 2, "for": 0.1, "velocity": 0.9},
+    {"note": "D4", "at": 2.8, "for": 0.1, "velocity": 0.8}
+  ]
+}

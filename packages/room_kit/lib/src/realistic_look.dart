@@ -28,6 +28,7 @@ import 'realistic_pictures.dart'
         printedSize,
         vinylPicture;
 import 'skater_art.dart' show RoomTexture, roomTextures;
+import 'windows.dart' show windowGlassTexture;
 
 /// What a surface is made of in the realistic look: its photo [tile],
 /// the metres one repeat covers, how strong the photo's grain is, and
@@ -59,8 +60,16 @@ enum RealStuff {
   cleanMetal('propSteel', 0.5, grain: 0.35, stain: 0.2),
   snow('stucco', 1.4, grain: 0.35, stain: 0.12),
 
+  /// Baked enamel (a stove, a fridge): smooth, a little yellowed, a chip
+  /// here and there.
+  enamel('stucco', 1.5, grain: 0.22, stain: 0.5, wear: 0.205),
+
   /// A drawn picture: kept, as clean print.
-  picture('', 1);
+  picture('', 1),
+
+  /// A blade of grass, a reed's leaf: its own drawn streaks, laid along
+  /// it, in a leaf's green.
+  blade('', 1);
 
   const RealStuff(
     this.tile,
@@ -71,6 +80,9 @@ enum RealStuff {
   });
   final String tile;
   final double metres, grain, wear, stain;
+
+  /// Whether its own picture is kept, laid as it was drawn.
+  bool get drawn => tile.isEmpty;
 
   /// Its texture's id.
   String get texture => 'rl_$name';
@@ -290,6 +302,7 @@ const _stuffByTexture = <String, RealStuff>{
   'nt_rock': RealStuff.rock,
   'nt_leaf': RealStuff.leaf,
   'nt_frond': RealStuff.leaf,
+  'nt_blade': RealStuff.blade,
   'nt_needle': RealStuff.shrub,
   'dg_wood': RealStuff.wood,
   'dg_cardboard': RealStuff.card,
@@ -365,6 +378,8 @@ RealStuff realStuffOf(String type, String? texture, int colour) {
   if (texture != null) {
     // (A colourway's repainted picture, `<id>@<colour>`, is as its own.)
     final id = texture.split('@').first;
+    // (A realistic thing says what it is made of.)
+    if (id.startsWith('rl_')) return _byTexture[id] ?? RealStuff.plastic;
     if (id == 'snow') return RealStuff.snow;
     if (id == 'worn' || id == 'ph_enamel') {
       return _wooden.any(on) ? RealStuff.paintedWood : RealStuff.paintedMetal;
@@ -436,6 +451,8 @@ int _leafColour(int c) {
 /// The colour a surface of [s] gets for the creator's colour [c], on an
 /// object of [type].
 int realColourOf(RealStuff s, int c, String type) {
+  // (A realistic thing's colours are real ones already.)
+  if (roomObjectType(type)?.isRealistic ?? false) return c;
   final t = type.toLowerCase();
   final warning =
       t.contains('barri') ||
@@ -473,6 +490,8 @@ int realColourOf(RealStuff s, int c, String type) {
     RealStuff.card => _mix(naturalColour(c), 0xFFA8875E, 0.5),
     RealStuff.straw => _mix(naturalColour(c), 0xFFA88E60, 0.5),
     RealStuff.leaf || RealStuff.shrub => _leafColour(c),
+    // (Its picture is nearly white: the green is all the colour's.)
+    RealStuff.blade => _mix(naturalColour(c), 0xFF7F8A52, 0.25),
     RealStuff.steel ||
     RealStuff.tread => _mix(naturalColour(c), 0xFF8E8A84, 0.35),
     RealStuff.brass => _mix(naturalColour(c), 0xFF8E7444, 0.6),
@@ -484,6 +503,8 @@ int realColourOf(RealStuff s, int c, String type) {
     _ => naturalColour(c, strong: warning),
   };
 }
+
+final _byTexture = {for (final s in RealStuff.values) s.texture: s};
 
 /// Whether [a] is [b] in more or less light: one paint.
 bool _sameColour(int a, int b) {
@@ -602,10 +623,21 @@ RoomTexture? realisticTexture(String id) {
     );
   }
   if (!id.startsWith('rp_')) return null;
+  // (A tall window's glass: painted glass in both looks.)
+  if (windowGlassTexture(id.substring(3)) case final glass?) return glass;
   final from = roomTextures[id.substring(3)];
   if (from == null) return null;
   final own = id.substring(3).split('@').first;
   final cut = from.clear;
+  // (Drawn for a realistic thing: as it is.)
+  if (own.startsWith('re_')) {
+    return _made[id] = RoomTexture.printed(
+      id,
+      from.w,
+      from.h,
+      () => (from.pixels, cut),
+    );
+  }
   if (posterPrint(own) case final draw?) {
     final k = drawnTimes(from.w, from.h);
     final w = from.w * k, h = from.h * k;
@@ -707,6 +739,12 @@ const _foodPictures = ['bk_', 'fd_', 'ck_', 'ch_'];
   if (wall != null && naturePhotoTile(wall[1]!) != null) {
     return _buildingPicture(f, wall[1]!, int.parse(wall[2]!, radix: 16));
   }
+  // (A terrain's borders are made of the realistic grounds already:
+  // [realisticGroundTexel].)
+  // (The ground past an area's edge too: area_backdrop_build.dart.)
+  if (material.startsWith('terrain:') || material.startsWith('backdrop:')) {
+    return (f, px);
+  }
   final from = f.size;
   var k = 1;
   while (from * k < realTextureSize) {
@@ -751,6 +789,18 @@ const _foodPictures = ['bk_', 'fd_', 'ck_', 'ch_'];
   return (f.sized(n), out);
 }
 
+/// Outdoor ground's texel [c] in the realistic look, as [realisticFinish]
+/// has it in the ground's sheet, ([u], [v]) of the way over that sheet.
+int realisticGroundTexel(int c, double u, double v) {
+  final fine = realNoise(u * 32, v * 32, 32, 7) - 0.5;
+  return realTimes(
+    naturalColour(c),
+    1 + (_earth ??= _tileAt('earth'))(u, v) * 0.35 + fine * 0.06,
+  );
+}
+
+double Function(double, double)? _earth;
+
 /// A building's wall, trim or door: photo tile [tile] in colour [rgb],
 /// weathered.
 (RoomFinish, Uint32List) _buildingPicture(RoomFinish f, String tile, int rgb) {
@@ -771,7 +821,9 @@ const _foodPictures = ['bk_', 'fd_', 'ck_', 'ch_'];
           realNoise(u * 13, v * 13, 13, 12) * 0.4;
       final c = realTimes(
         base,
-        (1 + g(u, v) * 1.05 * kept) * (1 + (stain * 0.28 - 0.14) * kept),
+        // (Glass is smooth: hardly any of its tile's grain, or it is cloth.)
+        (1 + g(u, v) * (glass ? 0.12 : 1.05) * kept) *
+            (1 + (stain * 0.28 - 0.14) * kept),
       );
       final dirt =
           (0.52 - stain).clamp(0.0, 0.3) * (glass ? 0.3 : 0.9 * kept * kept);

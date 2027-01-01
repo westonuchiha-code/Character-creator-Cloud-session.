@@ -23,6 +23,7 @@ import 'car_setup.dart';
 import 'car_spec.dart';
 import 'controls.dart';
 import 'drift.dart';
+import 'street_drift.dart';
 import 'ground.dart';
 import 'tuning.dart';
 import 'vec.dart';
@@ -105,6 +106,7 @@ class CarImpact {
     required this.speed,
     required this.point,
     required this.normal,
+    this.through = false,
   });
 
   /// What it hit (null: the ground, with the body).
@@ -119,6 +121,9 @@ class CarImpact {
   /// Where on the car, in the car's own space, and the way the push
   /// came from, world space.
   final Vec3 point, normal;
+
+  /// It broke, and the car goes on through.
+  final bool through;
 }
 
 class CarBody {
@@ -158,7 +163,10 @@ class CarBody {
 
   /// The drift: its side, its angle, how much it has built, the push at
   /// its end. For effects and, later, drift scoring.
-  late final Drift drift = Drift(setup.drift, tuning);
+  late final Drift drift = switch (tuning.driftStyle) {
+    DriftStyle.street => StreetDrift(setup.drift, tuning),
+    DriftStyle.kart => Drift(setup.drift, tuning),
+  };
 
   /// In a drift: held on the button, or the tail stepped out by itself.
   bool get drifting => drift.sliding;
@@ -284,8 +292,8 @@ class CarBody {
   }
 
   void _rememberWallCircles() {
-    for (final (i, z) in setup.wallCircles.indexed) {
-      final c = toWorld(Vec3(0, 0, z));
+    for (final (i, at) in setup.wallCircles.indexed) {
+      final c = toWorld(Vec3(at.x, 0, at.z));
       _wallFrom[i * 2] = c.x;
       _wallFrom[i * 2 + 1] = c.z;
     }
@@ -401,7 +409,8 @@ class CarBody {
       final at = foot + up * w.compression;
       final top = foot.y + up.y * t.bumpTravel + ws.radius;
       w.contact = false;
-      if (ground.surfaceBelow(at.x, at.z, top, _ground)) {
+      if (ground.surfaceBelow(at.x, at.z, top, _ground) &&
+          !_ground.surface.steep) {
         final gn = Vec3(_ground.nx, _ground.ny, _ground.nz);
         final un = up.dot(gn);
         if (un > 0.25) {
@@ -444,10 +453,11 @@ class CarBody {
           t.driftGas;
       driftAlong =
           math.min(
-            t.driftGain,
+            t.driftStyle == DriftStyle.street ? t.streetGain : t.driftGain,
             gas - t.driftScrub * g * math.sin(slide.abs()),
           ) -
           t.driftBrake * brake -
+          d.drag -
           (throttle < 0.02 ? t.engineBraking : 0);
     }
 
@@ -522,6 +532,14 @@ class CarBody {
           s.gripFactor[i] *
           (1 - t.loadSensitivity * (loadRatio - 1)).clamp(0.6, 1.25);
       final most = mu * load;
+      // (Along the car, off the road, it may pull harder than it holds
+      // sideways.)
+      final ground = w.surface!;
+      final soft =
+          !ground.road &&
+          ground.kind != SurfaceKind.hard &&
+          ground.kind != SurfaceKind.slick;
+      final pull = soft ? most * math.max(1.0, t.offRoadPull / st.grip) : most;
 
       double fLong, fLat;
       var slip = WheelSlip.none;
@@ -566,12 +584,12 @@ class CarBody {
         );
         fLong = driven + back - st.drag * share * vLong;
         var spinning = false;
-        if (fLong.abs() > most) {
-          if (driven.abs() > most) {
+        if (fLong.abs() > pull) {
+          if (driven.abs() > pull) {
             spinning = true;
-            fLong = fLong.sign * most * t.wheelspinGrip;
+            fLong = fLong.sign * pull * t.wheelspinGrip;
           } else {
-            fLong = fLong.sign * most;
+            fLong = fLong.sign * pull;
           }
         }
         // Across: what stops its sideways slip, up to the grip left.
@@ -583,7 +601,7 @@ class CarBody {
           shape = 1 - (1 - t.slideGrip) * f;
           sliding = f;
         }
-        final used = most > 0 ? t.tractionCircle * fLong / most : 0.0;
+        final used = pull > 0 ? t.tractionCircle * fLong / pull : 0.0;
         var cap = most * shape * math.sqrt(math.max(0.04, 1 - used * used));
         if (spinning) cap *= t.wheelspinSideGrip;
         final need = share * (-vLat * t.lateralResponse / dt + g * side.y);
@@ -728,8 +746,12 @@ class CarBody {
     wheelsOnGround = touching;
     airTime = touching == 0 ? airTime + dt : 0;
 
-    _bodyOnGround(ground);
+    _bodyOnGround(ground, dt);
+    // (In the air only, and only when it was the walls' push that did it.)
+    final clear = touching == 0 && _landOver(ground) == null;
+    final before = position;
     _bodyOnWalls(ground);
+    if (clear) _neverUnder(ground, before);
     for (final hit in impacts) {
       if (hit.kind != null) d.knocked(hit.speed);
     }
@@ -752,16 +774,21 @@ class CarBody {
 
   /// The body's corners stop on the ground (a nose into a ramp, a
   /// landing past the springs, a car on its roof).
-  void _bodyOnGround(DriveGround ground) {
+  void _bodyOnGround(DriveGround ground, double dt) {
     final t = tuning, s = setup;
     for (final c in s.bodyCorners) {
       final p = toWorld(c);
-      if (!ground.surfaceBelow(p.x, p.z, p.y + 0.25, _ground)) continue;
+      final r = p - position;
+      final vp = velocity + angularVelocity.cross(r);
+      // (The ground is looked for from where the corner was a step ago:
+      // a car falling fast moves more in a step than the 25 cm a corner
+      // may be under the ground, and would be through it, or through a
+      // bridge's deck onto the road below.)
+      final fell = vp.y < 0 ? -vp.y * dt : 0.0;
+      if (!ground.surfaceBelow(p.x, p.z, p.y + 0.25 + fell, _ground)) continue;
       final gn = Vec3(_ground.nx, _ground.ny, _ground.nz);
       final depth = (_ground.y - p.y) * gn.y;
       if (depth <= 0) continue;
-      final r = p - position;
-      final vp = velocity + angularVelocity.cross(r);
       final vn = vp.dot(gn);
       if (vn < 0) {
         final k = 1 / s.mass + gn.dot(_turned(r.cross(gn)).cross(r));
@@ -788,7 +815,8 @@ class CarBody {
           );
         }
       }
-      position += gn * (math.min(depth, 0.3) * 0.5);
+      // (Out of it: half way, and at least to within the 25 cm.)
+      position += gn * math.max(math.min(depth, 0.3) * 0.5, depth - 0.2);
     }
     // And under what is overhead: a bridge's deck from below.
     for (final c in s.bodyCorners) {
@@ -821,7 +849,46 @@ class CarBody {
     }
   }
 
-  /// Three circles along the car stop on walls and slide along them.
+  /// The height of the land over the car's middle, when that is under it
+  /// (null: it is not). A bridge's deck overhead is no land it is under.
+  double? _landOver(DriveGround ground) {
+    final p = position;
+    if (!ground.surfaceBelow(p.x, p.z, p.y + 2.2, _ground)) return null;
+    final y = _ground.y;
+    if (y <= p.y) return null;
+    if (ground.ceilingAbove(p.x, p.z, p.y, _ground) && _ground.y < y) {
+      return null;
+    }
+    return y;
+  }
+
+  /// The last guard: a falling car whose middle the walls' push has put
+  /// under the land goes back to where it was [before] the push. (Landing
+  /// on its nose between two steep banks, it is pushed sideways into a
+  /// slope, where the land is higher than its corners look for it.)
+  void _neverUnder(DriveGround ground, Vec3 before) {
+    if (_landOver(ground) == null) return;
+    position = before;
+    if (velocity.y < 0) velocity = Vec3(velocity.x, 0, velocity.z);
+  }
+
+  /// The car goes into [wall] at [speed] along [way] (level, one long): when
+  /// it breaks the car loses a part of that speed, and true.
+  bool _breaks(BreakableWall wall, double speed, Vec3 way) {
+    final t = tuning;
+    // (By the energy: what a car twice the weight breaks at 0.7 of the
+    // speed.)
+    final k = math.sqrt(setup.mass / t.railCarKg) / t.railToughness;
+    final took = wall.hit(speed * k);
+    if (took == null) return false;
+    final cost = math.min(speed, took / k * t.railCost);
+    velocity -= way * (speed - math.sqrt(speed * speed - cost * cost));
+    return true;
+  }
+
+  /// Three circles along the car, and one in each of its corners, stop on
+  /// walls and slide along them. A
+  /// guardrail (or anything that breaks) hit hard enough is gone instead.
   void _bodyOnWalls(DriveGround ground) {
     final t = tuning, s = setup;
     final iy = s.inertia.y;
@@ -830,16 +897,21 @@ class CarBody {
     final u = up;
     final uy = math.max(u.y, 0.5);
     final leanX = -u.x / uy, leanZ = -u.z / uy;
-    for (final (i, z) in s.wallCircles.indexed) {
+    for (final (i, at) in s.wallCircles.indexed) {
+      // (The corners are for a car on its wheels turned to a wall; nose
+      // down over a bank they would only hook onto it.)
+      if (at.x != 0 && u.y < t.wallCornerUpright) break;
+      final radius = at.r;
+      var broken = 0;
       for (var pass = 0; pass < 3; pass++) {
-        final c = toWorld(Vec3(0, 0, z));
+        final c = toWorld(Vec3(at.x, 0, at.z));
         _wall.depth = 0;
-        if (!ground.deepestWall(
+        final met = ground.deepestWall(
           _wallFrom[i * 2],
           _wallFrom[i * 2 + 1],
           c.x,
           c.z,
-          s.wallRadius,
+          radius,
           c.y + t.stepHeight,
           // (A hand over the roof: what hangs at the height of a leaning
           // or bouncing car's roof edge is met, not slipped under.)
@@ -847,17 +919,58 @@ class CarBody {
           leanX,
           leanZ,
           _wall,
-        )) {
-          break;
+        );
+        if (_wall.end case final end? when broken < 8) {
+          // (The end of a rail beside the gap the car is in: torn as
+          // well, or it lets the car by.)
+          final level = Vec3(velocity.x, 0, velocity.z);
+          final v = level.length;
+          if (v > 1 && _breaks(end, v, level / v)) {
+            broken++;
+            pass--;
+            continue;
+          }
         }
+        if (!met) break;
         final nx = _wall.nx, nz = _wall.nz;
-        position += Vec3(nx * _wall.depth, 0, nz * _wall.depth);
+        // (Bare land is met by the round ends, and by the body's corners
+        // from above: a corner here would hook onto every step in it.)
+        if (at.x != 0 && _wall.kind == WallKind.ground) break;
+        if (at.x != 0) {
+          // (A corner that came round a wall's end or over it is behind
+          // it: it would push the car through. Out is only ever the side
+          // the car's middle is on.)
+          final o = toWorld(Vec3(0, 0, s.wallCircles[1].z));
+          if ((o.x - c.x) * nx + (o.z - c.z) * nz + radius <= 0) break;
+        }
+        final pushed = position + Vec3(nx * _wall.depth, 0, nz * _wall.depth);
         // Where the circle touches, from the car's weight (level).
-        final rx = c.x - nx * s.wallRadius - position.x + nx * _wall.depth;
-        final rz = c.z - nz * s.wallRadius - position.z + nz * _wall.depth;
+        final rx = c.x - nx * radius - pushed.x + nx * _wall.depth;
+        final rz = c.z - nz * radius - pushed.z + nz * _wall.depth;
         final wy = angularVelocity.y;
         final vx = velocity.x + wy * rz, vz = velocity.z - wy * rx;
         final vn = vx * nx + vz * nz;
+        final point =
+            Vec3(at.x, spec.height / 2, at.z) -
+            orientation.unrotate(Vec3(nx, 0, nz)) * radius;
+        if (_wall.breakable case final wall? when vn < -0.5 && broken < 8) {
+          if (_breaks(wall, -vn, Vec3(-nx, 0, -nz))) {
+            impacts.add(
+              CarImpact(
+                kind: _wall.kind,
+                source: _wall.source,
+                speed: -vn,
+                point: point,
+                normal: Vec3(nx, 0, nz),
+                through: true,
+              ),
+            );
+            broken++;
+            pass--;
+            continue;
+          }
+        }
+        position = pushed;
         if (vn >= 0) continue;
         final rn = rz * nx - rx * nz;
         final k = 1 / s.mass + rn * rn / iy;
@@ -880,9 +993,7 @@ class CarBody {
               kind: _wall.kind,
               source: _wall.source,
               speed: -vn,
-              point:
-                  Vec3(0, spec.height / 2, z) -
-                  orientation.unrotate(Vec3(nx, 0, nz)) * s.wallRadius,
+              point: point,
               normal: Vec3(nx, 0, nz),
             ),
           );

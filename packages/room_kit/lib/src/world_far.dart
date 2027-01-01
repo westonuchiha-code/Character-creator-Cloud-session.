@@ -590,7 +590,7 @@ FarMass? _massOf(RoomPart p, _Means means, [Matrix4? of]) {
       if (!q.visible || q.stub) return;
       final here = m * Matrix4.compose(q.position, q.rotation, Vector3.all(1));
       if (q.mesh != null &&
-          q.material.startsWith('glow:') &&
+          (q.material.startsWith('glow:') || q.extras['sign'] is String) &&
           q.extras['door'] == null) {
         mass.windows.add((_onMass(q.mesh!, here, mass), q.material, q.extras));
       }

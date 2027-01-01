@@ -26,8 +26,16 @@ class _Glb {
   late final Map<String, Object?> json;
   late final Uint8List bin;
 
-  List<Map> get nodes => (json['nodes']! as List).cast<Map>();
-  List<Map> get meshes => (json['meshes']! as List).cast<Map>();
+  // (Without the shadow it stands in, last of both: no part of the body;
+  // the app's ground_shadow_test.dart has it.)
+  List<Map> get nodes => [
+    for (final n in (json['nodes']! as List).cast<Map>())
+      if ((n['extras'] as Map?)?['shadow'] != true) n,
+  ];
+  List<Map> get meshes => [
+    for (final m in (json['meshes']! as List).cast<Map>())
+      if (!'${m['name']}'.endsWith('_shadow')) m,
+  ];
   Map get extras => json['extras']! as Map;
 
   Map node(String name) => nodes.firstWhere((n) => n['name'] == name);

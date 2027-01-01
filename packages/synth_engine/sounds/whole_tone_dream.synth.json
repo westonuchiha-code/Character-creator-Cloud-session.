@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Falling asleep",
+  "about": "Whole tones, one after the other, as a dream begins",
+  "kind": "Pad",
+  "voice": {"volume": -9.1, "notes": 16},
+  "osc1": {"wave": "sine", "level": 0.6},
+  "osc2": {"wave": "triangle", "level": 0.4, "semis": 12},
+  "scale": {"keep": "whole_tones"},
+  "chord": {"kind": "in_key_seven", "strum": 0.22},
+  "amp": {"attack": 0.25, "decay": 1, "sustain": 0.9, "release": 2},
+  "draw1": {"time": 2.5, "play": "round", "points": 2, "point": [0.12, -0.12], "line": "smooth"},
+  "filter": {"type": "smooth_low", "cutoff": 4500, "envelope": 0},
+  "echo": {"mix": 0.3, "time": 0.44, "feedback": 0.5},
+  "room": {"mix": 0.45, "time": 5, "shimmer": 0.35},
+  "links": [
+    {"from": "draw1", "to": "voice.tune", "by": 0.03},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 2, "velocity": 0.7},
+    {"note": "D4", "at": 2.3, "for": 2, "velocity": 0.7},
+    {"note": "E4", "at": 4.6, "for": 2.4, "velocity": 0.7}
+  ]
+}

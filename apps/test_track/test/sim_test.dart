@@ -25,8 +25,13 @@ void run(CarBody c, DriveGround g, double seconds, CarControls k) {
 }
 
 /// A car standing settled on [g].
-CarBody parked(CarSpec spec, DriveGround g, {double yaw = 0}) {
-  final c = CarBody(spec);
+CarBody parked(
+  CarSpec spec,
+  DriveGround g, {
+  double yaw = 0,
+  DrivingTuning tuning = const DrivingTuning(),
+}) {
+  final c = CarBody(spec, tuning: tuning);
   expect(c.placeOn(g, 0, 0, yaw), isTrue);
   run(c, g, 3, CarControls.none);
   return c;
@@ -168,81 +173,84 @@ void main() {
     }
   });
 
-  test('every car drifts on the button, holds it and comes back', () {
-    for (final spec in cars) {
-      final reason = spec.id;
-      for (final side in [1.0, -1.0]) {
-        final c = parked(spec, flat);
-        run(c, flat, 8, const CarControls(throttle: 0.8));
-        // The button with the stick over: the rear wheels lock for a
-        // moment and the tail steps out.
-        c.controls = CarControls(steer: side, handbrake: 1);
-        var locked = false;
-        for (var i = 0; i < 42; i++) {
-          c.step(dt, flat);
-          locked |= c.wheels
-              .where((w) => !w.spec.steers)
-              .every((w) => w.slip == WheelSlip.locked && w.spin == 0);
-        }
-        expect(locked, isTrue, reason: reason);
-        expect(c.drifting, isTrue, reason: reason);
-        // Held on the button and the power, the stick over: it stays in
-        // the slide
-        // at a steady angle, nose into the turn, and keeps its speed.
-        c.controls = CarControls(steer: side, throttle: 1, handbrake: 1);
-        final angles = <double>[];
-        var sideways = 0;
-        for (var i = 0; i < 4 * 120; i++) {
-          c.step(dt, flat);
-          if (i >= 240) {
-            angles.add(c.slideAngle * deg * side);
-            if (c.wheels.any((w) => w.slip == WheelSlip.sideways)) sideways++;
+  test(
+    'the kart drift: every car drifts on the button, holds it and comes back',
+    () {
+      for (final spec in cars) {
+        final reason = spec.id;
+        for (final side in [1.0, -1.0]) {
+          final c = parked(spec, flat, tuning: const KartTuning());
+          run(c, flat, 8, const CarControls(throttle: 0.8));
+          // The button with the stick over: the rear wheels lock for a
+          // moment and the tail steps out.
+          c.controls = CarControls(steer: side, handbrake: 1);
+          var locked = false;
+          for (var i = 0; i < 42; i++) {
+            c.step(dt, flat);
+            locked |= c.wheels
+                .where((w) => !w.spec.steers)
+                .every((w) => w.slip == WheelSlip.locked && w.spin == 0);
           }
-        }
-        final least = angles.reduce(math.min), most = angles.reduce(math.max);
-        expect(c.drifting, isTrue, reason: reason);
-        expect(least, greaterThan(18), reason: reason);
-        expect(most, lessThan(50), reason: reason);
-        expect(most - least, lessThan(8), reason: '$reason: a steady slide');
-        expect(sideways, greaterThan(200), reason: reason);
-        expect(c.velocity.length * 3.6, greaterThan(55), reason: reason);
-        expect(c.up.y, greaterThan(0.95), reason: reason);
-        // Less stick: a smaller angle (it is steered, not on or off).
-        run(
-          c,
-          flat,
-          2.5,
-          CarControls(steer: side * 0.4, throttle: 1, handbrake: 1),
-        );
-        expect(
-          c.slideAngle * deg * side,
-          inInclusiveRange(5, least - 5),
-          reason: reason,
-        );
-        // Let go: it straightens and grips again, without swinging the
-        // other way or spinning.
-        c.controls = const CarControls(throttle: 0.5);
-        var swing = 0.0, back = -1.0;
-        for (var i = 0; i < 3 * 120; i++) {
-          c.step(dt, flat);
-          swing = math.min(swing, c.slideAngle * deg * side);
-          if (back < 0 && c.slideAngle.abs() * deg < 2 && !c.drifting) {
-            back = i * dt;
+          expect(locked, isTrue, reason: reason);
+          expect(c.drifting, isTrue, reason: reason);
+          // Held on the button and the power, the stick over: it stays in
+          // the slide
+          // at a steady angle, nose into the turn, and keeps its speed.
+          c.controls = CarControls(steer: side, throttle: 1, handbrake: 1);
+          final angles = <double>[];
+          var sideways = 0;
+          for (var i = 0; i < 4 * 120; i++) {
+            c.step(dt, flat);
+            if (i >= 240) {
+              angles.add(c.slideAngle * deg * side);
+              if (c.wheels.any((w) => w.slip == WheelSlip.sideways)) sideways++;
+            }
           }
+          final least = angles.reduce(math.min), most = angles.reduce(math.max);
+          expect(c.drifting, isTrue, reason: reason);
+          expect(least, greaterThan(18), reason: reason);
+          expect(most, lessThan(50), reason: reason);
+          expect(most - least, lessThan(8), reason: '$reason: a steady slide');
+          expect(sideways, greaterThan(200), reason: reason);
+          expect(c.velocity.length * 3.6, greaterThan(55), reason: reason);
+          expect(c.up.y, greaterThan(0.95), reason: reason);
+          // Less stick: a smaller angle (it is steered, not on or off).
+          run(
+            c,
+            flat,
+            2.5,
+            CarControls(steer: side * 0.4, throttle: 1, handbrake: 1),
+          );
+          expect(
+            c.slideAngle * deg * side,
+            inInclusiveRange(5, least - 5),
+            reason: reason,
+          );
+          // Let go: it straightens and grips again, without swinging the
+          // other way or spinning.
+          c.controls = const CarControls(throttle: 0.5);
+          var swing = 0.0, back = -1.0;
+          for (var i = 0; i < 3 * 120; i++) {
+            c.step(dt, flat);
+            swing = math.min(swing, c.slideAngle * deg * side);
+            if (back < 0 && c.slideAngle.abs() * deg < 2 && !c.drifting) {
+              back = i * dt;
+            }
+          }
+          expect(back, inInclusiveRange(0, 1.5), reason: reason);
+          expect(swing, greaterThan(-6), reason: reason);
+          expect(c.drifting, isFalse, reason: reason);
+          expect(c.slideAngle.abs() * deg, lessThan(1), reason: reason);
+          expect(c.angularVelocity.length, lessThan(0.05), reason: reason);
+          expect(
+            c.wheels.every((w) => w.slip == WheelSlip.none),
+            isTrue,
+            reason: reason,
+          );
         }
-        expect(back, inInclusiveRange(0, 1.5), reason: reason);
-        expect(swing, greaterThan(-6), reason: reason);
-        expect(c.drifting, isFalse, reason: reason);
-        expect(c.slideAngle.abs() * deg, lessThan(1), reason: reason);
-        expect(c.angularVelocity.length, lessThan(0.05), reason: reason);
-        expect(
-          c.wheels.every((w) => w.slip == WheelSlip.none),
-          isTrue,
-          reason: reason,
-        );
       }
-    }
-  });
+    },
+  );
 
   test('every car bounces on its springs and settles after a drop', () {
     for (final spec in cars) {
@@ -302,7 +310,8 @@ void main() {
     }
   });
 
-  test('grass is slower and slippier than the road, and says so', () {
+  test('grass is slower than the road and gives way sideways, but pulls and '
+      'brakes as well (offRoadPull); a road of it does not; and says so', () {
     const turf = SurfaceInfo(
       material: 'floor',
       finish: 'phGrass',
@@ -318,7 +327,8 @@ void main() {
       expect(field.speed, lessThan(road.speed * 0.85), reason: reason);
       expect(field.wheels.first.surface!.skidSet, 'turf');
       expect(road.wheels.first.surface!.skidSet, 'rubber');
-      // From the same speed it takes longer to stop on the grass.
+      // From the same speed it stops about as soon on the grass, but on a
+      // road of grass (a dirt track's kind) later: the table's grip.
       double stop(CarBody c, DriveGround g) {
         c.velocity = c.forward * 20;
         final from = c.origin;
@@ -329,7 +339,27 @@ void main() {
         return c.origin.distanceTo(from);
       }
 
-      expect(stop(field, grass), greaterThan(stop(road, flat) * 1.2));
+      final onRoad = stop(road, flat);
+      expect(stop(field, grass), inInclusiveRange(onRoad * 0.8, onRoad * 1.1));
+      final track = FlatGround(
+        surface: const SurfaceInfo(
+          material: 'floor',
+          finish: 'phGrass',
+          skidSet: 'turf',
+          kind: SurfaceKind.turf,
+          road: true,
+        ),
+      );
+      expect(stop(parked(spec, track), track), greaterThan(onRoad * 1.2));
+      // Turning hard it runs wider than on the road.
+      double turned(DriveGround g) {
+        final c = parked(spec, g)..velocity = Vec3.zero;
+        c.velocity = c.forward * 18;
+        run(c, g, 1.2, const CarControls(throttle: 0.4, steer: 1));
+        return math.atan2(c.velocity.x, c.velocity.z).abs();
+      }
+
+      expect(turned(grass), lessThan(turned(flat) * 0.85), reason: reason);
     }
   });
 

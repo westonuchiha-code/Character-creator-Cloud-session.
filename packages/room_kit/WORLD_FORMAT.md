@@ -63,8 +63,9 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   // once for the world, never per tile; the sky file's extras keep `skyThings`
   "backdrop": {"file": "backdrop.glb", "bytes": n, "triangles": n, "pictures": [...], "times": {"dusk": {"file": ..., "bytes": n}, ...}},
   "sky": {"file": "sky.glb", ...the same},
+  "sea": {"file": "sea.glb", ...the same},           // only when the area has an open sea: the water past the edge out to the horizon (nodes `area_sea*`); its extras' `sea` is an area's own (level, sides, fog, radius). The water inside the area is in the tiles (`water_<id>`)
   "pieces": {"file": "pieces.glb", ...the same},     // only when the area has loose pieces
-  "fenceRuns": ..., "linings": ..., "closures": ..., "poleWires": ..., "ramps": ...,
+  "fenceRuns": ..., "railRuns": ..., "linings": ..., "closures": ..., "poleWires": ..., "ramps": ..., "arenas": ...,
   "tracks": ..., "shortcuts": ...,     // an area's extras of these names, whole, in world metres
   "design": {"file": "<name>.design.json"}             // the area itself, the JSON the Room Creator opens
 }
@@ -74,10 +75,13 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   time of day set. A design with none has one file a tile.
 - What runs on from tile to tile is whole in the map file, in world metres, as an
   area's extras have it: `fenceRuns` (a run's panels in order, with their
-  neighbours), `linings`, `closures`, `poleWires`, `ramps`, `tracks`,
+  neighbours), `linings`, `closures`, `poleWires`, `ramps`, `arenas`, `tracks`,
   `shortcuts`. Each is left out when the area has none.
-- `pieces.glb` is the loose pieces that fences and closed roads throw (the hidden
-  nodes `fence_pieces` and `closure_pieces` of an area's file): once for the
+- `railRuns` in the map has every run but not its `sections` (a tile has its own),
+  and the `kinds` and `pieces` there are once (`EXPORTS.md`, Guardrails that break).
+- `pieces.glb` is the loose pieces that fences, closed roads, guardrails and arena
+  walls leave (the hidden nodes `fence_pieces`, `closure_pieces`, `rail_pieces`
+  and `arena_pieces` of an area's file): once for the
   world, never in a tile. A game copies a piece from it. Its extras' `pieces` has
   each piece's data by its node's name.
 - The design is not in any tile: it is the file `design` names, beside the map.
@@ -101,7 +105,7 @@ An ordinary .glb, with the same nodes, materials and extras as an area's, but:
 - Its `images` have a `uri` (`../pictures/<hash>.png`, from the tile's own
   folder) in place of a `bufferView`: plain glTF 2.0. `<hash>` is of the
   picture's bytes, so one name is always one picture.
-- What runs over an edge (land, roads, lines, kerbs, rails, water, long
+- What runs over an edge (land, roads, lines, kerbs, water, long
   bridges) is cut on it. Things (objects, buildings, signs) are whole in the
   tile their middle is in, and only there.
 - A tile's street node has the data (`extras.streets`) of the streets in that
@@ -110,6 +114,10 @@ An ordinary .glb, with the same nodes, materials and extras as an area's, but:
 - In the Clean look a tile's streets hold only the corners they need
   (`EXPORTS.md`, Light streets), the same ones at every time of day. Every
   corner on a tile's edge stays, so tiles meet corner for corner.
+- A guardrail and a bridge's parapet are not cut: each section is whole in the
+  tile its middle is in (its triangles, its posts and its entry in `railRuns`),
+  even where it runs a little over the edge. A run's sections go on in the next
+  tile: `prev` and `next` name them there too.
 - `terrain_edge` banks are only on the world's outside, never on a shared edge.
 - `extras` has the area's lists for what is in this tile, in the tile's own
   metres, with `tile: {id, column, row}`. Not `roads`: the map file has them.
@@ -118,8 +126,9 @@ An ordinary .glb, with the same nodes, materials and extras as an area's, but:
   the pictures' sizes, `time`, `light`, `lightPools`, `terrain` (the tile's own
   squares of the land's grid: `grid`, `from` its first point in the world's grid,
   `spacing`, `origin`), `skidTerrain`, `weather` (its own puddles and wet-shine
-  nodes, and `file`: the wet weather file they are in) and, for what it holds, `breakables`, `ramps`, `linings`, `waters`,
-  `fenceRuns: {runs}`, `closures: {closures}`, `poleWires`, `marks`.
+  nodes, and `file`: the wet weather file they are in) and, for what it holds,
+  `breakables`, `ramps`, `linings`, `waters`, `fenceRuns: {runs}`,
+  `closures: {closures}`, `railRuns: {runs}`, `poleWires`, `marks`.
 - An entry of a list is in the tile that has its node. An entry with parts in
   several tiles (a fence run's panels, a lining's spans, a closure's pieces) is in
   each of them, with only that tile's parts. Their places (`at`, `foot`, `lip`,

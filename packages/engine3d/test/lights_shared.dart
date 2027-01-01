@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _w = 160, _h = 120;
@@ -138,6 +139,60 @@ void lightTests(String name, Renderer Function() make, RenderOptions o) {
       final q = await _pixels(make(), scene, cam, o);
       expect(_rgb(q, 80 - 30, 60).$3, greaterThan(120));
       expect(_rgb(q, 80 + 30, 60).$1, greaterThan(120));
+    });
+
+    test('bright light keeps its colour when asked, and only then', () async {
+      // A red ball, its middle lit [k] times over from the camera's way.
+      Future<(Uint8List, Uint8List)> both(double k, Vector3 way) async {
+        final (scene, cam) = _ball();
+        scene.root.children.first.material = Surface(color: 0xFFCC3322);
+        scene.moreSuns.add(DirectionalLight(direction: way, intensity: k));
+        return (
+          await _pixels(make(), scene, cam, o),
+          await _pixels(make(), scene, cam, o.copyWith(keepHue: true)),
+        );
+      }
+
+      final ahead = Vector3(0, 0, -1);
+      expect(o.keepHue, isFalse);
+      // Lit up to full: the same picture, to the pixel.
+      final (dimOff, dimOn) = await both(1.2, ahead);
+      expect(_rgb(dimOff, 80, 60).$1, inInclusiveRange(235, 254));
+      expect(dimOn, dimOff);
+      // Four times over: off, each stops at full (0.8, 0.2, 0.133 by 4);
+      // on, as red as it was.
+      final (off, on) = await both(4, ahead);
+      final (r0, g0, b0) = _rgb(off, 80, 60);
+      expect(r0, 255);
+      expect(g0, closeTo(204, 4));
+      expect(b0, closeTo(136, 4));
+      final (r1, g1, b1) = _rgb(on, 80, 60);
+      expect(r1, closeTo(255, 1));
+      expect(g1, closeTo(64, 3));
+      expect(b1, closeTo(43, 3));
+      // Lit from the side, so that some of it is past full and some not:
+      // what was not is the same in both: each pixel, lit per pixel; each
+      // triangle with no corner past full, lit per corner (the ball's
+      // reach 9.4 degrees from corner to corner: full at 71.8 degrees
+      // round, so from 81.2 on, where its red is 125).
+      final perPixel = o.pixelLighting && GpuRenderer.available;
+      final under = perPixel ? 254 : 100;
+      final (side, sideOn) = await both(4, Vector3(-1, 0, 0));
+      expect(sideOn, isNot(side));
+      var same = 0;
+      for (var i = 0; i < side.length; i += 4) {
+        // (Inside the ball's edge, 41 px out, which may be smoothed.)
+        final dx = i ~/ 4 % _w - 80, dy = i ~/ 4 ~/ _w - 60;
+        if (dx * dx + dy * dy > 37 * 37) continue;
+        if (side[i] > under) continue;
+        if (side[i] > 20) same++;
+        expect(
+          [sideOn[i], sideOn[i + 1], sideOn[i + 2]],
+          [side[i], side[i + 1], side[i + 2]],
+          reason: '$i',
+        );
+      }
+      expect(same, greaterThan(50));
     });
 
     test('a rim lights the edges, not the middle', () async {

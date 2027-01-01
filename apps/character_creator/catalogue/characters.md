@@ -265,6 +265,9 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Chambray button shirt `shirt_chambray_button`: Chambray blue / Bubblegum, lime buttons / Acid yellow, violet buttons / Teal, tangerine buttons
 - Short-sleeved button shirt `shirt_short_button`: Cream, cream buttons / Mint, cherry buttons / Lilac, mustard buttons / Tangerine, teal buttons
 - Short-sleeved button shirt, pocket pen `shirt_short_button_pen`: Cream, cream buttons / Mint, cherry buttons / Lilac, mustard buttons / Tangerine, teal buttons
+- Star waistcoat `vest_waistcoat_stars`: Plum, lemon stars / Teal, coral stars / Tangerine, ink stars / Ink, aqua stars
+- Diamond knit vest `vest_knit_argyle`: Moss and pink, Cobalt and lemon, Rust and sky, Lilac and grape
+- Waistcoat with a shoulder cape `vest_caped`: Forest and tangerine, Cobalt and peach, Magenta and aqua, Ink and lime
 - Tied flannel shirt `shirt_flannel_tied`: Red and cream over white, Teal and mustard over lilac, Hot pink and black over lemon, Cobalt and orange over white
 - Cropped tee `top_crop_tee`: Acid lime, violet trim / Coral, teal trim / Ink, hot pink trim / White, black trim
 - Cropped hoodie `top_crop_hoodie`: Lilac, lemon cords / Tomato, sky cords / Moss, tangerine cords / Heather grey
@@ -307,6 +310,9 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Wool coat `coat_long`: Black / Oxblood, plum lapels / Moss, mustard lapels / Storm blue, rust lapels
 - Colour-block windbreaker `jacket_windbreaker_colourblock`: Grey under red / Forest, navy and gold / Red, white and blue / Rain yellow
 - Clear vinyl jacket `jacket_clear_vinyl`: White binding, cobalt zip / Bubblegum and lime / Tangerine and teal / Blackout and silver
+- Star waistcoat `vest_waistcoat_stars`: Plum, lemon stars / Teal, coral stars / Tangerine, ink stars / Ink, aqua stars
+- Diamond knit vest `vest_knit_argyle`: Moss and pink, Cobalt and lemon, Rust and sky, Lilac and grape
+- Waistcoat with a shoulder cape `vest_caped`: Forest and tangerine, Cobalt and peach, Magenta and aqua, Ink and lime
 - Cropped denim jacket `jacket_crop_denim`: Pink wash, gold buttons / Lilac wash, silver buttons / Seafoam, copper buttons / Classic blue wash
 - Cropped bomber `jacket_crop_bomber`: Satin lilac, mint rib / Cherry, black rib / Mustard, cobalt rib / Flight olive, orange rib
 - Bolero shrug `jacket_bolero`: Peach, raspberry edge / Sky, lemon edge / Black, red edge / Cream, rose cami
@@ -427,6 +433,10 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Violet and lemon track suit over the MOON SNAX tee (Street JP)
 - Red and cream windbreaker over the NO NAP tee (Street JP)
 
+## Outfits > Wizards
+
+- **Wizards**: Pupil: star waistcoat, crumpled hat / Pupil: diamond vest, satchel of books / Pupil: hoodie, stargazer's cap, starry cape / Pupil: patchwork cape, star glasses / Rival: moto jacket, flask cape / Teacher: shoulder cape, wizard hat / Teacher of potions: gauntlets, goggles / Teacher of books: scholar's cap, monocle / Shopkeeper: diamond vest, bottles, bucket hat / Headteacher: shoulder cape, star hat, medal
+
 ## Extras > Hats
 
 - **Made of** (`clear.head`) [with Hat: Sallet]: the same as Made of on Clothes > Top
@@ -477,6 +487,9 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Brain visor `hat_brain_visor`: Pink, red visor / Zombie green, black visor / Electric blue, yellow visor / Lilac, mint visor
 - Tall bowler `hat_bowler_tall`: Teal, plum and moss / Berry, navy and mustard / Black, cream and orange / Mustard, ink and sky
 - Slouchy leather hat `hat_slouch_leather`: Cherry red, Ink black, Lilac, Lime
+- Crumpled wizard's hat `hat_wizard_crumpled`: Rust, teal patches / Violet, lime patches / Petrol, coral patches / Mustard, plum patches
+- Stargazer's floppy cap `hat_night_cap`: Cobalt and peach, Lagoon and coral, Forest and orange, Ink and lilac
+- Scholar's square cap `hat_scholar`: Teal and tangerine, Aubergine and lime, Brick and sky, Charcoal and rose
 - Butterfly clips `clip_butterflies`: Pink, sky, lemon / Lilac, mint, peach / Lime, UV, orange / Ice: white, sky, silver / Red, teal, lemon / Smoke, hot pink, lime
 - Scrunchie `clip_scrunchie`: Hot pink, lemon dots / Teal, orange dots / UV velvet, lime dots / Denim blue, white dots / Lemon, red dots / Ink, sky dots
 - Claw clip `clip_claw`: Tortoiseshell, Bubblegum shell, Sea glass shell, Grape soda shell, Lava shell, Lime shell
@@ -509,6 +522,10 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Paper 3D glasses, starry `face_3d_paper_stars`: Navy, gold stars / Black, silver stars / Purple, pink stars
 - Rainbow lens glasses `face_3d_rainbow`: Black, White, Hot pink
 - Shutter 3D visor `face_3d_shutter`: Black, LCD green / Grey, amber / Black, ice blue
+- Half-moon glasses `face_half_moon`: Gold, plum tips / Silver, teal tips / Copper, cream tips
+- Star glasses `face_star`: Lemon, violet lenses / Hot pink, aqua lenses / Cobalt, orange lenses / Mint, cherry lenses
+- Monocle on a chain `face_monocle`: Gold, Silver, Copper
+- Potion goggles, odd lenses `face_goggles_odd`: Brass, green and violet / Copper, aqua and orange / Steel, pink and lemon
 
 ## Extras > Masks
 
@@ -522,13 +539,19 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 ## Jewels > Neck
 
 - **Made of** (`clear.neck`) [with Necklace: Medallion chain]: Its own, Clear plastic `plastic.clear`, Smoke plastic `plastic.smoke`, Atomic purple `plastic.purple`, Jungle green `plastic.green`, Berry blue `plastic.blue`, Tangerine `plastic.orange`, Strawberry `plastic.pink`, Clear glass `glass.clear`, Smoked glass `glass.smoke`, Cobalt glass `glass.cobalt`, Emerald glass `glass.emerald`, Ruby glass `glass.ruby`, Amber glass `glass.amber`
-- **Colours of your own**: Metal, Tie, Stripes, Necklace, Second metal
+- **Colours of your own**: Metal, Tie, Stripes, Necklace, Pendant, Second metal
 
 ### Jewels > Neck: Necklace (`accessories.neck`)
 
 - None
 - Medallion chain `neck_gold_medallion`: Gold, Silver
 - Skinny tie `neck_tie_skinny`: Tangerine pinstripe / Teal, mustard stripes / Cherry, navy stripes / Lilac, mint stripes
+- Long scarf, stars `neck_scarf_stars`: Cobalt, lemon stars / Tangerine, plum stars / Mint, cherry stars / Ink, aqua stars
+- Long scarf, checks `neck_scarf_checks`: Pink and black, Lime and violet, Cream and teal, Orange and sky
+- Long scarf, zigzags `neck_scarf_zigzag`: Teal, peach zigzags / Lilac, moss zigzags / Mustard, cobalt zigzags / Rust, mint zigzags
+- Rosette badge `neck_badge_rosette`: Cherry and lemon, Cobalt and aqua, Violet and lime, Orange and cream
+- Three pin badges `neck_badge_pins`: Pink and lemon, Teal and orange, Violet and mint, Red and sky
+- Star medal on a ribbon `neck_badge_star_medal`: Cobalt, gold star / Magenta, silver star / Forest, copper star / Ink, aqua star
 - Cuban chain `neck_cuban_chain`: Gold, Oil slick, Black chrome, Hot pink anodised, Pearl, Rose gold
 - Rope chain `neck_rope_chain`: Gold, Electric blue, Copper, Oil slick, Acid lime
 - Fine ball chain `neck_ball_chain`: Steel, Acid lime, Hot pink, Oil slick, Copper
@@ -613,6 +636,9 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Signet ring `ring_signet`: Gold, ink and star / Silver, red enamel / Rose gold, teal / Black chrome, UV / Copper, sky
 - Chunky plastic rings `ring_chunky`: Hot pink and lime, Orange and UV, Sky and lemon, Red and teal, Lilac and mint
 - Smiley and eyeball rings `ring_smiley_eyeball`: Lemon smiley, green eye / Hot pink smiley, pink eye / Lime smiley, lime eye / Sky smiley, sky eye
+- Star gloves, flared cuffs `glove_star_cuff`: Plum, lemon stars / Teal, coral stars / Cream, cobalt stars / Cherry, mint stars
+- Fingerless gloves, striped `glove_fingerless_stripes`: Lime and violet, Orange and sky, Pink and ink, Teal and cream
+- Potion maker's gauntlets `glove_potion_gauntlets`: Tan, lime splashes / Oxblood, aqua splashes / Moss, pink splashes / Slate, orange splashes
 
 ## Jewels > Bags
 
@@ -626,6 +652,10 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Patent mini backpack `bag_mini_backpack_patent`: Black, Cherry, Bubblegum, Lilac
 - Round studded bag `bag_round_studded`: Black and steel, Oxblood and gold, White and pink, Cobalt and lime
 - Cross-body belt pouch `bag_crossbody_pouch`: Saddle, Fire engine, Teal and orange, Violet and mint
+- Satchel of books `bag_satchel_books`: Chestnut, teal books / Plum, lemon books / Moss, coral books / Cobalt, pink books
+- Short cape, big star `cape_short_star`: Grape, lemon star / Tangerine, cobalt star / Teal, pink star / Ink, lime star
+- Short cape, potion flask `cape_short_flask`: Cobalt, cream flask / Cherry, aqua flask / Moss, peach flask / Lilac, plum flask
+- Short cape, patchwork `cape_short_patchwork`: Rust and sky, Pink and forest, Lemon and violet, Aqua and oxblood
 
 ## Jewels > Belts
 
@@ -640,6 +670,7 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Wallet chain with a dagger `chain_wallet_dagger`: Steel, Gold and oxblood, Ice, Toxic
 - Leg strap with a heart `strap_leg_heart`: Black, red heart / Pink, lemon heart / White, sky heart / Violet, mint heart
 - Thigh holster straps `strap_thigh_holster`: Olive and tan, Black and orange, Sky and lemon, Plum and mint
+- Potion belt `belt_potions`: Tan, lime potion / Oxblood, sky potion / Ink, pink potion / Teal, orange potion
 
 ## Jewels > Hair
 

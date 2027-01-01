@@ -145,6 +145,16 @@ void main() {
     expect(reader.read().car.steer, 0);
   });
 
+  test('a stick on the PC has the same slack as on Android, while driving '
+      'only', () {
+    final reader = PadReader()..start();
+    expect(stickDeadZone, AndroidPad.stickSlack);
+    expect(stickDeadZone, 0.13);
+    expect(PadAxes.stick(0.5, 1), closeTo((0.5 - 0.13) / 0.87, 0.02));
+    reader.stop();
+    expect(stickDeadZone, defaultStickDeadZone);
+  });
+
   test('inputs merge: the stronger of each', () {
     const a = PlayerInput(CarControls(throttle: 1, steer: -0.3));
     const b = PlayerInput(

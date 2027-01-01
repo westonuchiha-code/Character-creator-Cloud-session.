@@ -116,7 +116,7 @@ double _reach(MushroomSpec s, double sink) {
 MushGait mushWalkGait(MushroomSpec s) {
   final leg = _avgLeg(s);
   final sink = math.min(0.05 * leg, 0.5 * _room(s));
-  final want = (s.legKind == 'roots' ? 0.45 : 0.75) * leg;
+  final want = (s.crawls ? 0.45 : 0.75) * leg;
   return MushGait(
     0.9,
     math.min(want, 0.9 * _reach(s, sink)),
@@ -128,7 +128,7 @@ MushGait mushWalkGait(MushroomSpec s) {
 MushGait mushRunGait(MushroomSpec s) {
   final leg = _avgLeg(s);
   final sink = math.min(0.1 * leg, 0.6 * _room(s));
-  final want = (s.legKind == 'roots' ? 0.6 : 1.0) * leg;
+  final want = (s.crawls ? 0.6 : 1.0) * leg;
   return MushGait(
     0.5,
     math.min(want, 0.95 * _reach(s, sink)),

@@ -907,6 +907,206 @@ void _paintShutter(Painter p, FacetSpec s, _Colours c) {
 }
 
 // ---------------------------------------------------------------------------
+// Glasses for people who do magic: half-moons worn low, stars, a monocle
+// on a chain, and goggles with a different lens for each eye.
+
+/// The lower half of a round lens, its flat side up.
+const _Shape _halfMoon = [
+  (-1, 1),
+  (1, 1),
+  (0.92, 0.1),
+  (0.55, -0.7),
+  (0, -1),
+  (-0.55, -0.7),
+  (-0.92, 0.1),
+];
+
+/// A fat five-pointed star, a point up.
+final _Shape _starShape = [
+  for (var k = 0; k < 10; k++)
+    (
+      math.sin(math.pi * k / 5) * (k.isEven ? 1.08 : 0.62),
+      math.cos(math.pi * k / 5) * (k.isEven ? 1.08 : 0.62) - 0.06,
+    ),
+];
+
+void _buildHalfMoon(FacetBuilder b, FacetSpec s) {
+  final h = s.head;
+  _Fit(
+      b,
+      s,
+      halfW: math.min(h.eyeW / 2 + 0.03, 0.16),
+      halfH: 0.085,
+      drop: -h.eyeH * 0.5,
+      stand: 0.05,
+      bridge: 0.03,
+    )
+    ..frame(_halfMoon, 0.028)
+    ..bridge(0.07, 0.045, mid: 0.055)
+    ..arms(0.06, 0.018, 0.018, hook: 0.07);
+}
+
+void _paintHalfMoon(Painter p, FacetSpec s, _Colours c) {
+  p.region(_lensT);
+  p.fill(_metal(c.metal, 0.55));
+  p.rect(0, 0, 16, 4, _metal(c.metal, 1));
+  p.rect(0, 12, 16, 16, _metal(c.metal, 0.25));
+  _paintArm(p, _metal(c.metal, 0.6), tip: c.frame);
+  p.region(_bridgeT);
+  _metalStrip(p, c.metal);
+}
+
+void _buildStar(FacetBuilder b, FacetSpec s) {
+  final (r, _) = _Fit.round(s, 0.085);
+  _Fit(b, s, halfW: r, halfH: r)
+    ..lens(_starShape)
+    ..bridge(0.03, -0.005, mid: 0.015, tex: _extraT, into: 0.05)
+    ..arms(0.03, 0.036, 0.03, from: 0.9);
+}
+
+void _paintStarry(Painter p, FacetSpec s, _Colours c) {
+  p.region(_lensT);
+  p.fill(c.frame);
+  List<(double, double)> pts(double k) => [
+    for (final (x, y) in _starShape)
+      (8 + x * k * 7.4, 8 - (y + 0.03) * k * 7.4),
+  ];
+  p.poly(pts(1.06), mixColor(c.frame, _white, 0.3));
+  p.poly(pts(0.72), mixColor(c.lens, _black, 0.25));
+  p.poly([for (final (x, y) in pts(0.72)) (x, math.max(y, 7.5))], c.lens);
+  p.line(6, 9.5, 8.6, 5.6, _white, width: 1.1, opacity: 0.6);
+  _paintArm(p, c.frame);
+  p.region(_extraT);
+  p.fill(c.frame);
+  p.rect(0, 0, 16, 1, mixColor(c.frame, _white, 0.35));
+}
+
+void _buildMonocle(FacetBuilder b, FacetSpec s) {
+  final (r, _) = _Fit.round(s, 0.045);
+  final f = _Fit(b, s, halfW: r, halfH: r, stand: 0.045);
+  final hh = f.hh;
+  // One eye only: the figure's left.
+  const thick = 0.03;
+  final shape = _round(10);
+  final k = 1 - thick / r;
+  final outer = [
+    for (final (x, y) in shape) b.vert(f._lp(1, x * r, y * r), _wt),
+  ];
+  final inner = [
+    for (final (x, y) in shape) b.vert(f._lp(1, x * k * r, y * k * r), _wt),
+  ];
+  for (var i = 0; i < shape.length; i++) {
+    final j = (i + 1) % shape.length;
+    b.polyFacing(
+      [outer[i], outer[j], inner[j], inner[i]],
+      [
+        f._uv(_lensT, shape[i].$1, shape[i].$2),
+        f._uv(_lensT, shape[j].$1, shape[j].$2),
+        f._uv(_lensT, shape[j].$1 * k, shape[j].$2 * k),
+        f._uv(_lensT, shape[i].$1 * k, shape[i].$2 * k),
+      ],
+      f._behind,
+    );
+  }
+  if (f._clear case final into?) {
+    into.polyFacing(
+      [
+        for (final (x, y) in shape)
+          into.vert(f._lp(1, x * k * r, y * k * r), _wt),
+      ],
+      [for (final _ in shape) f._uv(_lensT, 0, 0)],
+      f._behind,
+    );
+  }
+  // Its chain: from the rim down past the cheek and back to the ear.
+  final a = f._lp(1, r * 0.8, -r * 0.62);
+  final e = f.ear(1, f.cy - 0.02);
+  final low = Vector3(
+    math.max(a.x, e.x) + 0.02 * hh,
+    math.min(a.y, e.y) - 0.13 * hh,
+    (a.z + e.z) / 2,
+  );
+  const n = 6;
+  final path = [
+    for (var i = 0; i <= n; i++)
+      () {
+        final t = i / n, q = 1 - t;
+        return a * (q * q) + low * (2 * q * t) + e * (t * t);
+      }(),
+  ];
+  final half = Vector3(0, 0.014 * hh, 0);
+  for (var i = 0; i < n; i++) {
+    b.polyFacing(
+      [
+        b.vert(path[i] + half, _wt),
+        b.vert(path[i + 1] + half, _wt),
+        b.vert(path[i + 1] - half, _wt),
+        b.vert(path[i] - half, _wt),
+      ],
+      [
+        _bridgeT.at(i.isEven ? 0 : 1, 0),
+        _bridgeT.at(i.isEven ? 1 : 0, 0),
+        _bridgeT.at(i.isEven ? 1 : 0, 1),
+        _bridgeT.at(i.isEven ? 0 : 1, 1),
+      ],
+      Vector3(0, path[i].y, path[i].z - 0.1 * hh),
+    );
+  }
+}
+
+void _paintMonocle(Painter p, FacetSpec s, _Colours c) {
+  p.region(_lensT);
+  p.fill(_metal(c.metal, 0.5));
+  p.rect(0, 0, 16, 6, _metal(c.metal, 1));
+  p.rect(0, 12, 16, 16, _metal(c.metal, 0.2));
+  p.region(_bridgeT);
+  p.texels(0, 0, 16, 4, (x, y) {
+    if (x % 3 == 2) return _metal(c.metal, 0.1);
+    return _metal(c.metal, y < 2 ? 0.95 : 0.5);
+  });
+}
+
+void _buildGoggles(FacetBuilder b, FacetSpec s) {
+  final (r, _) = _Fit.round(s, 0.07);
+  _Fit(b, s, halfW: r, halfH: r, stand: 0.06)
+    ..lens(_round(8), other: _lens2T)
+    ..bridge(0.045, -0.02, mid: 0.02, tex: _extraT, into: 0.03)
+    // (A strap round the head, not arms: wide, and it does not hook.)
+    ..arms(0.0, 0.11, 0.11, hook: 0.0);
+}
+
+void _paintGoggles(Painter p, FacetSpec s, _Colours c) {
+  for (final (t, lens) in [(_lensT, c.lens), (_lens2T, c.lens2 ?? c.lens)]) {
+    p.region(t);
+    p.fill(_metal(c.metal, 0.5));
+    p.ellipse(8, 8, 8, 8, _metal(c.metal, 0.75));
+    p.rect(3, 0, 13, 1.4, _metal(c.metal, 1));
+    // Rivets round the rim.
+    for (var i = 0; i < 8; i++) {
+      final a = math.pi * (i + 0.5) / 4;
+      final x = 8 + math.cos(a) * 6.7, y = 8 + math.sin(a) * 6.7;
+      p.rect(x - 0.6, y - 0.6, x + 0.6, y + 0.6, _metal(c.metal, 0));
+    }
+    p.ellipse(8, 8, 5.6, 5.6, _black);
+    p.ellipse(8, 8, 4.9, 4.9, mixColor(lens, _black, 0.25));
+    p.ellipse(8, 9, 4.2, 3.6, lens);
+    p.line(5.8, 9.4, 8.6, 5.2, _white, width: 1.2, opacity: 0.6);
+  }
+  p.region(_armT);
+  p.fill(c.frame);
+  p.rect(0, 0, 16, 1, mixColor(c.frame, _white, 0.3));
+  p.rect(0, 7, 16, 8, mixColor(c.frame, _black, 0.35));
+  for (var x = 1.0; x < 16; x += 3) {
+    p.rect(x, 1.6, x + 1.4, 2.2, mixColor(c.frame, _white, 0.5));
+    p.rect(x, 5.8, x + 1.4, 6.4, mixColor(c.frame, _white, 0.5));
+  }
+  p.rect(2, 1, 4.6, 7, _metal(c.metal, 0.8));
+  p.rect(2.8, 2.6, 3.8, 5.4, c.frame);
+  p.region(_extraT);
+  _metalStrip(p, c.metal);
+}
+
+// ---------------------------------------------------------------------------
 // The glasses, and their colourways.
 
 const _gold = 0xFFD8A83A, _silver = 0xFFC0C4CC, _gun = 0xFF5A5658;
@@ -1134,5 +1334,68 @@ final List<AccessoryPart> glassesParts = [
     ],
     channels: const [ColorChannel.frame, ColorChannel.lens],
     triangles: 40,
+  ),
+  _part(
+    'face_half_moon',
+    'Half-moon glasses',
+    _buildHalfMoon,
+    _paintHalfMoon,
+    [
+      ('Gold, plum tips', _Colours(0xFF5A1E6E, 0, 0, _gold)),
+      ('Silver, teal tips', _Colours(0xFF18A8A0, 0, 0, _silver)),
+      ('Copper, cream tips', _Colours(0xFFF4EAD0, 0, 0, 0xFFC8703A)),
+    ],
+    channels: const [ColorChannel.frame, ColorChannel.frameMetal],
+  ),
+  _part(
+    'face_star',
+    'Star glasses',
+    _buildStar,
+    _paintStarry,
+    [
+      ('Lemon, violet lenses', _Colours(0xFFF5E050, 0, 0xFF7A3FE0, 0)),
+      ('Hot pink, aqua lenses', _Colours(0xFFFF4FA0, 0, 0xFF4AD8E0, 0)),
+      ('Cobalt, orange lenses', _Colours(0xFF2440D0, 0, 0xFFFF8A2A, 0)),
+      ('Mint, cherry lenses', _Colours(0xFF8FE8C4, 0, 0xFFD02A4A, 0)),
+    ],
+    channels: const [ColorChannel.frame, ColorChannel.lens],
+  ),
+  _part(
+    'face_monocle',
+    'Monocle on a chain',
+    _buildMonocle,
+    _paintMonocle,
+    [
+      ('Gold', _Colours(0, 0, 0, _gold)),
+      ('Silver', _Colours(0, 0, 0, _silver)),
+      ('Copper', _Colours(0, 0, 0, 0xFFC8703A)),
+    ],
+    channels: const [ColorChannel.frameMetal],
+  ),
+  _part(
+    'face_goggles_odd',
+    'Potion goggles, odd lenses',
+    _buildGoggles,
+    _paintGoggles,
+    [
+      (
+        'Brass, green and violet',
+        _Colours(0xFF6A3A22, 0, 0xFF6AE04A, 0xFFB08D57, 0xFF9A4AF0),
+      ),
+      (
+        'Copper, aqua and orange',
+        _Colours(0xFF1E5468, 0, 0xFF4AE0E8, 0xFFC8703A, 0xFFFF9A2A),
+      ),
+      (
+        'Steel, pink and lemon',
+        _Colours(0xFF2E2E38, 0, 0xFFFF5AA8, _silver, 0xFFF8E84A),
+      ),
+    ],
+    channels: const [
+      ColorChannel.frame,
+      ColorChannel.lens,
+      ColorChannel.lens2,
+      ColorChannel.frameMetal,
+    ],
   ),
 ];

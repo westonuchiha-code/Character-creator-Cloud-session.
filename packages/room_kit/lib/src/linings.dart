@@ -22,7 +22,8 @@ const maxLinings = 24;
 /// What a lining is.
 enum LiningKind {
   cedars('Wall of cedars', 'ntfCedarWall', 13, 8, 18),
-  rock('Cut rock face', 'ntfRockFace', 4.6, 1.5, 9);
+  rock('Cut rock face', 'ntfRockFace', 4.6, 1.5, 9),
+  pines('Wall of dark pines', 'ntdPineWall', 15, 8, 20);
 
   const LiningKind(this.label, this.object, this.height, this.low, this.high);
   final String label;

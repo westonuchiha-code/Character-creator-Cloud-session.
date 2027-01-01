@@ -323,8 +323,10 @@ bool _pathNear(RoomDesign d, RoomPath p, RoomRegion? only) {
 /// (the ground straight under them) left out. A path whose ground may
 /// not bend ([RoomFinish.bends] false) is graded in straight pieces
 /// (grade.dart) and sampled on each crease between them, so each piece
-/// lies flat or on one slope. Its texture runs along it ([metres] a
-/// repeat).
+/// lies flat or on one slope. Its texture ([metres] a repeat) runs along
+/// each straight piece of it, square to it, and is cut across at the
+/// turns, as paving is; a loose path's ([looseGround]) lies as the land's
+/// and its own frayed border's do (edge_build.dart), by where it is.
 Mesh? pathMesh(RoomDesign d, RoomPath p, double metres) {
   final pts = [for (final (x, z) in p.points) d.cellCentre(x, z)];
   if (pts.length < 2) return null;
@@ -354,6 +356,8 @@ Mesh? pathMesh(RoomDesign d, RoomPath p, double metres) {
   final creases = graded?.breaks ?? const <double>[];
   // Samples: (x, z, side x, side z, length along, kept).
   final samples = <(double, double, double, double, double, bool)>[];
+  // (The straight piece each sample starts or is on.)
+  final piece = <int>[];
   var along = 0.0;
   for (var i = 0; i + 1 < pts.length; i++) {
     final (ax, az) = pts[i];
@@ -382,11 +386,13 @@ Mesh? pathMesh(RoomDesign d, RoomPath p, double metres) {
         along + len * t,
         must,
       ));
+      piece.add(i);
     }
     along += len;
   }
   final (lx, lz) = pts.last;
   samples.add((lx, lz, sides.last.$1, sides.last.$2, along, true));
+  piece.add(dirs.length - 1);
   // Each sample's two edge points and their heights.
   final edges = [
     for (final (x, z, sx, sz, _, _) in samples)
@@ -422,16 +428,60 @@ Mesh? pathMesh(RoomDesign d, RoomPath p, double metres) {
     if (must || !straight(keep.last, i + 1)) keep.add(i);
   }
   final b = MeshBuilder();
+  final loose = looseGround(p.ground);
+  // Sample [i]'s two corners as the end or the start of piece [k].
+  (int, int) corners(int i, int k) {
+    final (x0, z0, h0, x1, z1, h1) = edges[i];
+    if (loose) {
+      return (
+        b.vertex(x0, h0, z0, 0, 1, 0, x0 / metres, z0 / metres),
+        b.vertex(x1, h1, z1, 0, 1, 0, x1 / metres, z1 / metres),
+      );
+    }
+    // (How far along the piece each lies, and across: at a turn the two
+    // sides are not as far.)
+    final (_, _, sx, sz, at, _) = samples[i];
+    final (fx, fz) = dirs[k];
+    final (rx, rz) = right(dirs[k]);
+    final on = (sx * fx + sz * fz) * half, by = (sx * rx + sz * rz) * half;
+    return (
+      b.vertex(
+        x0,
+        h0,
+        z0,
+        0,
+        1,
+        0,
+        (half - by) / metres,
+        1 - (at - on) / metres,
+      ),
+      b.vertex(
+        x1,
+        h1,
+        z1,
+        0,
+        1,
+        0,
+        (half + by) / metres,
+        1 - (at + on) / metres,
+      ),
+    );
+  }
+
   int? prevL, prevR;
   for (final i in keep) {
-    final (x0, z0, h0, x1, z1, h1) = edges[i];
-    final v = samples[i].$5 / metres;
-    final l = b.vertex(x0, h0, z0, 0, 1, 0, 0, 1 - v);
-    final r = b.vertex(x1, h1, z1, 0, 1, 0, 2 * half / metres, 1 - v);
+    // (A turn's sample ends one piece and starts the next.)
+    final before = i == 0 ? 0 : piece[i - 1];
+    var (l, r) = corners(i, before);
     if (prevL != null) {
       // (Up: (left, right, next left) as a floor's (o, o + du, o + dv).)
       b.triangle(prevL, prevR!, l);
       b.triangle(prevR, r, l);
+    }
+    if (!loose && piece[i] != before) {
+      final (ax, az) = dirs[before];
+      final (bx, bz) = dirs[piece[i]];
+      if ((ax * bz - az * bx).abs() > 1e-6) (l, r) = corners(i, piece[i]);
     }
     prevL = l;
     prevR = r;

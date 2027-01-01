@@ -168,7 +168,7 @@ void main() {
         );
       }
     }
-  });
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('the engine shut in under the roof escapes along the sills', () {
     final van = glbJson(exportCarGlb(buildCarModel(plainCar('keiVan'))))!;

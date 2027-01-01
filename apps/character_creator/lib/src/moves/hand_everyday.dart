@@ -20,7 +20,24 @@ class HandGoal {
     this.reach = 0.96,
     this.fist = 0,
     this.face,
-  });
+  }) : wrist = null,
+       turn = null;
+
+  /// The hand joint itself put at [wrist], turned [turn] (the world): a
+  /// hand on something it holds just so (a handset: hand_phone.dart).
+  HandGoal.joint(
+    Vector3 this.wrist,
+    Quaternion this.turn, {
+    this.pole,
+    this.by = 1,
+    this.reach = 0.96,
+    this.face,
+  }) : at = wrist,
+       palm = Vector3(0, 0, 1),
+       fingers = Vector3(0, -1, 0),
+       fist = 0;
+  final Vector3? wrist;
+  final Quaternion? turn;
   final Vector3 at;
   final Vector3 palm, fingers;
   final Vector3? pole;
@@ -35,7 +52,7 @@ class HandGoal {
   final double reach;
 
   /// The place of the figure's own face this hand belongs at (`mouth`,
-  /// `chin`, `brow`, `eyes`, `head`): how far short of it the arm stays is
+  /// `chin`, `brow`, `eyes`, `head`, `ear`): how far short of it the arm stays is
   /// measured ([faceReach]). Null for any other goal.
   final String? face;
 }
@@ -65,9 +82,15 @@ class HandScene {
     this._w,
     this._lips,
     this._eyes,
-    this._faces, [
+    this._faces,
+    this._phones, [
     Vector3? pulled,
+    this.stack,
   ]) : pulled = pulled ?? Vector3.zero();
+
+  /// The two monitors carried, where the arms have them now
+  /// (moves_everyday_stack.dart); once let go, where they would be held.
+  final StackPair? stack;
 
   /// How far the hand placed before this one (the right, when this is
   /// the left) was brought in from where it was asked to be, where the
@@ -88,11 +111,29 @@ class HandScene {
   final Map<String, Matrix4> _w;
   final Vector3 _lips, _eyes;
   final List<(Vector3, Vector3, Vector3)> Function(bool trunk) _faces;
+  final PhoneHold Function(String side) _phones;
+
+  /// How hand [side] (`L`, `R`) holds a phone's handset, and holds it to
+  /// its ear, on this figure.
+  PhoneHold phone(String side) => _phones(side);
+
+  /// Joint [name] as it stands and is turned now.
+  Matrix4 world(String name) => _w[name]!.clone();
 
   /// This scene read as at another moment [time] (a move played
   /// backwards asks for its hands so).
-  HandScene shifted(double time) =>
-      HandScene._(time, k, seatTop, _w, _lips, _eyes, _faces, pulled);
+  HandScene shifted(double time) => HandScene._(
+    time,
+    k,
+    seatTop,
+    _w,
+    _lips,
+    _eyes,
+    _faces,
+    _phones,
+    pulled,
+    stack,
+  );
 
   /// Where joint [name] is.
   Vector3 at(String name) => _w[name]!.getTranslation();
@@ -498,6 +539,7 @@ void _everyday(
     double? top,
     List<(double, double)> rests,
     DeckFeet? deck,
+    StackPlay? stack,
   })
   aims,
 ) {
@@ -574,7 +616,22 @@ void _everyday(
       k: k,
     );
   }
+  final phones = <String, PhoneHold>{};
+  PhoneHold phoneOf(String side) => phones[side] ??= _phoneHolds(
+    root,
+    side,
+    () => _HeadFront(facesOf((n) => n == 'head'), back),
+    lips: lips,
+    eyes: eyes,
+    head: hr.getTranslation(),
+  );
   final last = clip.loop && count > 2 ? count - 1 : count;
+  final track = aims.stack == null
+      ? null
+      : _stackRoom(root, clip, aims.stack!, k, [
+          for (final (arm, aim) in [(right, aims.right), (left, aims.left)])
+            (arm, aim, shapes[arm]!),
+        ]);
   final short = <(_Arm, String), double>{};
   final by = {
     if (aims.left != null) 'L': List.filled(count, 0.0),
@@ -619,7 +676,18 @@ void _everyday(
           }();
 
       final goal = aim(
-        HandScene._(t, k, seatTop, w, lips, eyes, facesNow, pulled.clone()),
+        HandScene._(
+          t,
+          k,
+          seatTop,
+          w,
+          lips,
+          eyes,
+          facesNow,
+          phoneOf,
+          pulled.clone(),
+          track == null ? null : stackHeld(w, k, track.out, track.play.sway(t)),
+        ),
       );
       if (goal == null || goal.by <= 0) continue;
       by[identical(arm, left) ? 'L' : 'R']![i] = goal.by.clamp(0.0, 1.0);
@@ -632,7 +700,7 @@ void _everyday(
       // the right; its bone runs down -y.
       final x = palm * -s, y = -fingers;
       final z = x.cross(y);
-      final turn = _frame(x, y, z) * arm.rh.conjugated();
+      final turn = (goal.turn ?? _frame(x, y, z)) * arm.rh.conjugated();
       // How far the wrist's middle stands off what the palm lies on.
       final under = skin.isEmpty
           ? thick
@@ -640,9 +708,10 @@ void _everyday(
                 .map((p) => (x * p.x + y * p.y + z * p.z).dot(palm))
                 .reduce(math.max);
       var wrist =
+          goal.wrist?.clone() ??
           goal.at -
-          fingers * (long * (0.5 - 0.17 * goal.fist)) -
-          palm * (under + 0.012 * size * goal.fist);
+              fingers * (long * (0.5 - 0.17 * goal.fist)) -
+              palm * (under + 0.012 * size * goal.fist);
       final atBrow = brow != null && goal.face == 'brow';
       if (atBrow) {
         wrist += _rot(_turn(w[head.name]!), Vector3(0, 0, ahead[i]));
@@ -721,6 +790,94 @@ void _everyday(
     }
     everydayPlaced[clip] = (times: List.of(left.cu.times), by: by);
   }
+}
+
+/// How far out the two monitors of [play] are held all through [clip] on the
+/// figure under [root] ([k]: its size): clear of its chest, belly, face and
+/// hair as they are in it, but no further than its [arms] put both hands
+/// under them. Kept for whoever draws or writes them ([stackTracks]).
+StackTrack _stackRoom(
+  Node root,
+  AnimationClip clip,
+  StackPlay play,
+  double k,
+  List<(_Arm, HandAim?, (double, double, List<Vector3>))> arms,
+) {
+  // The skin that is not an arm's or a leg's.
+  final parts = <(Node, List<int>)>[];
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null) continue;
+    final on = stackOwners(skin, mesh.vertexCount);
+    final keep = [
+      for (final (v, j) in on.indexed)
+        if (!j.contains('Arm') && !j.startsWith('hand') && !j.contains('foot'))
+          v,
+    ];
+    if (keep.isNotEmpty) parts.add((child, keep));
+  }
+  final until = math.min(play.release ?? clip.duration, clip.duration - 1e-4);
+  final n = math.max(2, (until / 0.1).ceil());
+  var out = 0.0;
+  final worlds = <(double, Map<String, Matrix4>)>[];
+  for (var i = 0; i <= n; i++) {
+    final t = until * i / n;
+    clip.apply(t);
+    final w = _worlds(root);
+    worlds.add((t, w));
+    final nodes = <Node, Matrix4>{};
+    for (final child in root.children) {
+      child.visit(Matrix4.identity(), (q, m) => nodes[q] = m.clone());
+    }
+    final points = <Vector3>[];
+    for (final (node, keep) in parts) {
+      node.skin!.update(node.mesh!, nodes[node]!, nodes);
+      final p = node.mesh!.positions, m = nodes[node]!;
+      for (final v in keep) {
+        points.add(
+          m.transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])),
+        );
+      }
+    }
+    out = math.max(out, stackNeeds(w, k, play.sway(t), points));
+  }
+  out += 0.008 * k;
+  // As far as the arms reach under it: drawn in till both hands are there.
+  bool reaches(double at) {
+    for (final (t, w) in worlds) {
+      final scene = HandScene._(
+        t,
+        k,
+        null,
+        w,
+        Vector3.zero(),
+        Vector3.zero(),
+        (_) => const [],
+        // (No move carries the stack and holds a phone.)
+        (_) => throw StateError('no phone in a move with the stack'),
+        null,
+        stackHeld(w, k, at, play.sway(t)),
+      );
+      for (final (arm, aim, (long, thick, _)) in arms) {
+        final g = aim?.call(scene);
+        // (a hand that leaves it, or goes up to steady the upper one, is as
+        // far as it gets)
+        if (g == null || g.by < 0.999 || g.reach >= 0.99) continue;
+        final palm = g.palm.normalized();
+        final fingers = (g.fingers - palm * g.fingers.dot(palm))..normalize();
+        final wrist = g.at - fingers * (long * 0.5) - palm * thick;
+        final far = (wrist - w[arm.upper.name]!.getTranslation()).length;
+        if (far > g.reach * (arm.l1 + arm.l2)) return false;
+      }
+    }
+    return true;
+  }
+
+  var pulled = 0.0;
+  while (pulled < 0.3 * k && !reaches(out - pulled)) {
+    pulled += 0.004 * k;
+  }
+  return stackTracks[clip] = StackTrack(play, k, out - pulled, pulled);
 }
 
 /// [need] at every key of [times], and no sudden start: each key at least

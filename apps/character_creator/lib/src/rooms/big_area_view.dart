@@ -470,6 +470,25 @@ class BigAreaView {
     }
   }
 
+  /// The moving platforms, as [RoomView] has them.
+  void animatePlatforms(double t, {bool riders = false}) {
+    for (final n in _near.values) {
+      n.view.animatePlatforms(t, riders: riders);
+    }
+  }
+
+  void showPlatforms(Iterable<WalkPlatform> platforms) {
+    for (final n in _near.values) {
+      n.view.showPlatforms(platforms);
+    }
+  }
+
+  void restPlatforms() {
+    for (final n in _near.values) {
+      n.view.restPlatforms();
+    }
+  }
+
   bool _any(bool Function(RoomView v) does) {
     var any = false;
     for (final t in _near.values) {

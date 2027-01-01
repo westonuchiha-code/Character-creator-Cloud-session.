@@ -4,6 +4,8 @@
 import 'dart:math' as math;
 
 import 'hud_smooth.dart';
+import 'touch_controls.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class ArcadeStyle extends SmoothStyle {
@@ -341,6 +343,108 @@ class ArcadeStyle extends SmoothStyle {
     final c = colour ?? 0xFF3A3458;
     g.disc(x, y, r - 3, vGrad(y - r, c, y + r, lerpColour(c, 0xFF000000, 0.3)));
     g.disc(x - r * 0.25, y - r * 0.3, r * 0.26, solid(0x70FFFFFF), soft: 3);
+  }
+
+  @override
+  int get touchRoom => 20;
+  @override
+  double get touchEase => 0.9;
+  @override
+  double get touchTrack => 9;
+
+  (int, int) _touchPaint(TouchBox b) => switch (b.kind) {
+    'touch_gas' || 'touch_jump' || 'touch_dodge' => (0xFF4AE87A, 0xFF16A04A),
+    'touch_brake' ||
+    'touch_attack' ||
+    'touch_shoot' => (0xFFFF5A6A, 0xFFD0142E),
+    'touch_drift' || 'touch_talk' || 'touch_cast' => (0xFFB07AFF, 0xFF6A2AE0),
+    'touch_boost' when b.off => (0xFF8A84A8, 0xFF565076),
+    'touch_boost' => (0xFFFFB03A, pink),
+    'touch_use' || 'touch_item' || 'touch_throw' => (yellow, 0xFFFFA01A),
+    'touch_steer' || 'touch_stick' => (0xFF4A4478, 0xFF2A2450),
+    _ => (0xFF5AD4FF, 0xFF2A7AF0),
+  };
+
+  /// A fat button with a dark edge that sinks when it is pressed.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    final base = b.wide || b.kind == 'touch_stick';
+    final e = b.u * 3.4, deep = base ? 0.0 : b.u * 4;
+    final up = base ? 0.0 : (b.lit ? deep * 0.8 : 0.0);
+    final h = b.h - deep;
+    final (c0, c1) = _touchPaint(b);
+    final a = base ? 0.62 : 0.74;
+    if (!base) {
+      // Its side: only the lip under the face, so the road shows through
+      // the face itself.
+      final lip = Vg(g.w, g.h), face = Vg(g.w, g.h);
+      lip.rect(b.x, b.y + deep, b.w, h, solid(0xE614102A), r: h / 2);
+      face.rect(b.x, b.y + up, b.w, h, solid(0xFFFFFFFF), r: h / 2);
+      for (var i = 0; i < lip.d.length; i++) {
+        lip.d[i] *= 1 - face.d[i | 3];
+      }
+      g.over(lip);
+    }
+    hudFrame(g, b.x, b.y + up, b.w, h, e, solid(0xF214102A), r: h / 2);
+    final top = b.lit ? lerpColour(c0, 0xFFFFFFFF, 0.45) : c0;
+    final foot = b.lit ? c0 : c1;
+    final y = b.y + up + e * 0.8, ih = h - e * 1.6;
+    final x = b.x + e * 0.8, iw = b.w - e * 1.6;
+    g.rect(
+      x,
+      y,
+      iw,
+      ih,
+      vGrad(y, faded(top, a), y + ih, faded(foot, a)),
+      r: ih / 2,
+    );
+    final gh = ih * 0.36;
+    g.rect(
+      x + ih * 0.2,
+      y + ih * 0.05,
+      iw - ih * 0.4,
+      gh,
+      vGrad(y, 0x70FFFFFF, y + gh, 0x10FFFFFF),
+      r: gh / 2,
+    );
+    if (b.ready) {
+      hudFrame(g, x, y, iw, ih, b.u * 2, solid(yellow), r: ih / 2);
+    }
+  }
+
+  @override
+  void touchPicture(
+    Vg g,
+    String icon,
+    double cx,
+    double cy,
+    double size,
+    TouchBox b,
+  ) {
+    // White with a dark edge, like the letters; it sinks with its button.
+    final y = cy + (b.wide ? 0 : b.u * (b.lit ? 1.6 : -2));
+    touchIcon(
+      g,
+      icon,
+      cx,
+      y,
+      size,
+      solid(dark),
+      ease: touchEase,
+      grow: b.u * 1.7,
+      alpha: b.off ? 0.5 : 1,
+    );
+    final c = b.wide && b.lit ? yellow : 0xFFFFFFFF;
+    touchIcon(
+      g,
+      icon,
+      cx,
+      y,
+      size,
+      vGrad(y - size / 2, c, y + size / 2, lerpColour(c, 0xFF000000, 0.16)),
+      ease: touchEase,
+      alpha: b.off ? 0.6 : 1,
+    );
   }
 
   @override

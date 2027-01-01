@@ -2,10 +2,20 @@
 /// line, and a lap counts when it crosses it again having been all the
 /// way round (past every quarter of the lap, in order), so backing over
 /// the line and forward again counts nothing.
+///
+/// On an open road ([LapTimer.open]) it times runs from the start line to
+/// the finish: the clock starts at the start line, crossed the right way,
+/// and stops at the finish; going back behind the start line (backing over
+/// it, or put back there) clears it for another run.
 library;
 
 class LapTimer {
-  LapTimer(this.length, {this.sectors = 4, this.near = 40});
+  LapTimer(this.length, {this.sectors = 4, this.near = 40, this.open = false});
+
+  /// A road with a start and a finish, not a loop: [update] is given the
+  /// metres from the start line, less than 0 before it and more than
+  /// [length] past the finish.
+  final bool open;
 
   /// One lap, metres.
   final double length;
@@ -44,6 +54,7 @@ class LapTimer {
   /// The car is [distance] metres along the lap now, [dt] seconds after
   /// the last update. True when this update finished a lap.
   bool update(double distance, double dt) {
+    if (open) return _run(distance, dt);
     final was = _was;
     _was = distance;
     if (_running) _current += dt;
@@ -84,6 +95,38 @@ class LapTimer {
     _laps++;
     _current = 0;
     _next = 1;
+    return true;
+  }
+
+  bool _run(double distance, double dt) {
+    final was = _was;
+    _was = distance;
+    if (distance < 0) {
+      // Behind the start line: ready for a run.
+      _running = false;
+      _current = 0;
+      _next = 1;
+      return false;
+    }
+    if (!_running) {
+      // (Only over the line itself: a car that joins halfway has no run.)
+      if (was != null && was < 0 && was > -near && distance < near) {
+        _running = true;
+      }
+      return false;
+    }
+    _current += dt;
+    if (distance < length) {
+      final part = (distance / length * sectors).floor();
+      if (_next < sectors && part == _next) _next++;
+      return false;
+    }
+    _running = false;
+    // (Not all the way down, or thrown past the finish: no time.)
+    if (_next < sectors || was == null || was < length - near) return false;
+    _last = _current;
+    if (_best == null || _current < _best!) _best = _current;
+    _laps++;
     return true;
   }
 }

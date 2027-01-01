@@ -753,7 +753,10 @@ final skaterObjects = <RoomObjectType>[
       (k) => _crate(k, c),
       // (Small: one crate can stand on another, a TV on a crate.)
       small: true,
-      tags: const RoomTags(surfaceTop: 0.36),
+      tags: const RoomTags(
+        surfaceTop: 0.36,
+        breaks: BreakTag('smashes', speed: 4),
+      ),
     ),
   // An old door on two stacks of crates (1.2 cm apart: their rims stand
   // a little proud of their posts): one object, its top at 0.8 m.

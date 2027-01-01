@@ -31,7 +31,8 @@ import 'equip_pieces.dart';
 import 'export_size.dart';
 import 'face.dart' show faceStateOf, paintFaceState;
 import 'face_sets.dart';
-import 'glb_design.dart' show clipsSidecarSuffix, glbClipsSidecarBytes;
+import 'glb_design.dart' show clipsSidecarSuffix, glbClipsSidecarBytes, glbJson;
+import 'ground_shadow.dart' show withPersonShadow;
 import 'hair.dart' show HairFit;
 import 'hand_shapes.dart';
 import 'layer.dart' show torsoOutlineAt;
@@ -764,6 +765,7 @@ FacetGlbInfo exportFacetGlbInfo(
       'extras': {
         'attach': a.name,
         if (a.gearScale != null) 'gearScale': _round(a.gearScale!),
+        if (a.name == 'mouth') 'face': mouthHoldFace,
         if (a.mouthBelow != null) 'mouthBelow': _round(a.mouthBelow!),
         if (a.browAbove != null) 'browAbove': _round(a.browAbove!),
       },
@@ -901,6 +903,24 @@ FacetGlbInfo exportFacetGlbInfo(
       'name': facetEnergyOriginNode,
       'translation': _f32([p.x, p.y, p.z]),
       'extras': {'energyOrigin': facetEnergyOriginNode, 'keyed': true},
+    });
+    final hips = nodes[nodeOf['hips']!];
+    ((hips['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
+  }
+
+  // The two things carried in both arms (energy_anchors.dart), where a
+  // clip has them: on the hips too, at rest where its first key is.
+  for (final name in facetCarriedNodes) {
+    final first = clips
+        .where((c) => c.attachTranslations.containsKey(name))
+        .firstOrNull;
+    if (first == null) continue;
+    animated[name] = nodes.length;
+    nodes.add({
+      'name': name,
+      'translation': _f32(first.attachTranslations[name]!.sublist(0, 3)),
+      'rotation': _f32(first.attachRotations[name]!.sublist(0, 4)),
+      'extras': {'carried': name, 'keyed': true},
     });
     final hips = nodes[nodeOf['hips']!];
     ((hips['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
@@ -1077,7 +1097,10 @@ FacetGlbInfo exportFacetGlbInfo(
     _addColourVariants(json, b, model, colourVariants, moodSet, faceTextures);
     (json['buffers']! as List)[0] = {'byteLength': b.length};
   }
-  return FacetGlbInfo(_glb(json, b.bytes()), json);
+  // (The shadow it stands in, hidden: EXPORTS.md, Shadows under what
+  // moves.)
+  final file = withPersonShadow(_glb(json, b.bytes()));
+  return FacetGlbInfo(file, glbJson(file)!);
 }
 
 /// One more set of colours for a character's file
@@ -1336,6 +1359,11 @@ Uint8List argbToPng(
   int height, {
   bool smallest = false,
 }) => _png(argb, width, height, smallest: smallest);
+
+/// Pictures (their lists of texels) known to be of a few flat colours,
+/// for which [argbToPng] tries a palette first ([argbToPalettePng]): the
+/// same texels in about half the bytes. Set by what makes the picture.
+final fewColours = Expando<bool>('fewColours');
 
 /// [argb] (not premultiplied) as a PNG with a palette: for a picture of
 /// a few flat colours (up to 256, clear ones too), a byte a pixel, so it
@@ -1607,7 +1635,7 @@ bool _hasTransparency(Uint32List argb) {
 /// states) is packed once. Packing is most of an export's time, and the
 /// same pixels always pack to the same bytes. The oldest go once the
 /// packed bytes kept pass [_pngKeptMost].
-final _pngKept = <(int, int, int, int, bool), Uint8List>{};
+final _pngKept = <(int, int, int, int, bool, bool), Uint8List>{};
 var _pngKeptBytes = 0;
 const _pngKeptMost = 48 * 1024 * 1024;
 
@@ -1619,7 +1647,7 @@ Uint8List _png(Uint32List argb, int w, int h, {bool smallest = false}) {
     b = (b + v) * 0x9FB21C651E98DF25;
     b ^= b >>> 29;
   }
-  final key = (w, h, a, b, smallest);
+  final key = (w, h, a, b, smallest, fewColours[argb] == true);
   final kept = _pngKept[key];
   if (kept != null) return kept;
   final png = _pngOf(argb, w, h, smallest: smallest);
@@ -1633,6 +1661,9 @@ Uint8List _png(Uint32List argb, int w, int h, {bool smallest = false}) {
 
 Uint8List _pngOf(Uint32List argb, int w, int h, {bool smallest = false}) {
   if (smallest) return pngSmallest(argb, w, h);
+  if (fewColours[argb] == true) {
+    if (argbToPalettePng(argb, w, h) case final small?) return small;
+  }
   final opaque = !_hasTransparency(argb);
   final image = img.Image(width: w, height: h, numChannels: opaque ? 3 : 4);
   for (var y = 0; y < h; y++) {

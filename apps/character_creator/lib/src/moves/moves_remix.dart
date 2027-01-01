@@ -32,6 +32,7 @@ import 'package:character_kit/facet.dart' show FacetSpec;
 import 'package:ride_kit/ride_kit.dart'
     show RideFoot, RideStance, rideFootOf, rideStances, stanceById;
 
+import 'floor_lift.dart' show liftOffFloor, shoePoints;
 import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_dance.dart';
@@ -39,10 +40,12 @@ import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
+import 'moves_planted.dart';
 import 'rig.dart';
 import 'skin_bones.dart';
 
 part 'moves_climb.dart';
+part 'moves_platform.dart';
 part 'moves_ride.dart';
 
 // ----------------------------------------------------------- the toolkit
@@ -2250,6 +2253,7 @@ const fieldRootTurn = <String, double>{
   'turnLeft': 90,
   'turnRight': -90,
   'turnAround': 180,
+  'runTurn': 180,
 };
 
 /// How a field move moves the root (glb_moves.dart writes the numbers):
@@ -2265,6 +2269,7 @@ const fieldRoot = <String, String>{
   'run': 'speed',
   'walkBack': 'speed',
   'boxWalk': 'speed',
+  'stackWalk': 'speed',
   'elderWalk': 'speed',
   'walkLoose': 'speed',
   'walkHeadBack': 'speed',
@@ -2281,6 +2286,8 @@ const fieldRoot = <String, String>{
   'turnRight': 'end',
   'turnAround': 'end',
   'runStop': 'end',
+  'runTurn': 'end',
+  'crouchWalk': 'speed',
   'jumpBack': 'end',
   'dramaCartwheel': 'end',
   'sitChair': 'seat',
@@ -2288,6 +2295,8 @@ const fieldRoot = <String, String>{
   'strafeRight': 'side',
   'ladderClimb': 'climb',
   'ledgeClimbUp': 'ledge',
+  'swimOut': 'ledge',
+  'landHard': 'end',
   'ladderClimbTop': 'ledge',
   'doorOpen': 'end',
   'doorPull': 'end',

@@ -79,7 +79,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {}
     },
@@ -91,7 +92,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {},
       "colourway": "tar"
@@ -129,7 +131,8 @@
       "on": null,
       "tags": [
         "surface",
-        "container"
+        "container",
+        "breaks"
       ],
       "state": "closed",
       "flags": {
@@ -175,7 +178,9 @@
       "z": 14,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -185,7 +190,9 @@
       "z": 16,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -256,7 +263,9 @@
       "z": 25,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -491,7 +500,9 @@
       "z": 28,
       "turn": 0,
       "on": "wcDrumTable1",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     }
   ],

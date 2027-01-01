@@ -120,6 +120,7 @@ Map<String, Object?> tyreTracksJson() => {
   'format': 'tyre-tracks/1',
   'filter': 'nearest',
   'fade': 'opacity',
+  'light': 'scene',
   'premultipliedAlpha': false,
   ...trackLayoutJson(),
   'colours': {

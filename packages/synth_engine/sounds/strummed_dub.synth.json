@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Two and four",
+  "about": "One key keeps the off beats, chord and echo",
+  "kind": "Patterns",
+  "voice": {"volume": -1.5, "notes": 16},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.3, "semis": 12},
+  "chord": {"kind": "minor_seven", "strum": 0.01},
+  "tempo": {"bpm": 144},
+  "arp": {"mode": "together", "length": "1/8", "gate": 0.35},
+  "seq": {"touch": [0, 0, 1, 0, 0, 0, 1, 0.4]},
+  "filter": {"type": "ladder_low12", "cutoff": 2600, "envelope": 0},
+  "amp": {"attack": 0.002, "decay": 0.15, "sustain": 0.2, "release": 0.08},
+  "echo": {"mix": 0.4, "sync": "1/4d", "feedback": 0.5, "dark": 0.7},
+  "room": {"mix": 0.15},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "G3", "at": 0, "for": 3.3, "velocity": 0.8},
+    {"note": "C4", "at": 3.333, "for": 3.3, "velocity": 0.8}
+  ]
+}

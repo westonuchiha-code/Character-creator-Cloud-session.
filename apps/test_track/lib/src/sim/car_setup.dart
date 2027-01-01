@@ -104,12 +104,23 @@ class CarSetup {
     );
     drivenCount = spec.wheels.where((w) => w.driven).length;
 
-    // Against walls: three circles along its length. Against the
+    // Against walls: three circles along its length, one in each
+    // corner. Against the
     // ground: the corners of its floor and its roof.
     wallRadius = wd / 2;
     final reach = math.max(0.0, ln / 2 - wallRadius);
     final mid = (spec.boundsMax.z + spec.boundsMin.z) / 2;
-    wallCircles = [mid + reach, mid, mid - reach];
+    final across = (spec.boundsMax.x + spec.boundsMin.x) / 2;
+    // And a small one in each corner, or turned sideways the corners would
+    // go into a wall the round ends only touch.
+    final r = math.min(tuning.wallCorner, wallRadius);
+    wallCircles = [
+      for (final z in [mid + reach, mid, mid - reach])
+        (x: 0.0, z: z, r: wallRadius),
+      for (final z in [ln / 2 - r, r - ln / 2])
+        for (final x in [wd / 2 - r, r - wd / 2])
+          (x: across + x, z: mid + z, r: r),
+    ];
     final x0 = spec.boundsMin.x + 0.08, x1 = spec.boundsMax.x - 0.08;
     final z0 = spec.boundsMin.z + 0.12, z1 = spec.boundsMax.z - 0.12;
     final y0 = tuning.groundClearance, y1 = spec.boundsMax.y - 0.04;
@@ -154,10 +165,11 @@ class CarSetup {
   /// How it drifts.
   late final DriftCharacter drift;
 
-  /// The circles that meet walls: their radius and where each one's
-  /// middle is along the car (z).
+  /// The circles that meet walls: where each one's middle is across and
+  /// along the car, and its radius. First the three as wide as the car
+  /// ([wallRadius]), then its corners.
   late final double wallRadius;
-  late final List<double> wallCircles;
+  late final List<({double x, double z, double r})> wallCircles;
 
   /// The body's corners that meet the ground, in the car's own space.
   late final List<Vec3> bodyCorners;
