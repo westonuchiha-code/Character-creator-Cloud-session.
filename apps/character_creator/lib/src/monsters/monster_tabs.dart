@@ -1151,10 +1151,14 @@ MonsterCategory _element(IconData icon) => MonsterCategory(
           for (final ch in c.type.channels)
             if (_elementColour(c, ch.id) && elementColourWorn(c.d, ch.id))
               _channel(c, ch),
-          if (!c.type.channels.any(
-            (ch) => _elementColour(c, ch.id) && elementColourWorn(c.d, ch.id),
+          // (The others are still there to set, and say what they wait for.)
+          if (c.type.channels.any(
+            (ch) => _elementColour(c, ch.id) && !elementColourWorn(c.d, ch.id),
           ))
-            NoteRow("Plain stone takes its colour from the monster's own."),
+            NoteRow('Nothing on it wears these now, only other element parts:'),
+          for (final ch in c.type.channels)
+            if (_elementColour(c, ch.id) && !elementColourWorn(c.d, ch.id))
+              _channel(c, ch),
         ] else
           NoteRow('It has no element: pick a skin, parts or an effect.'),
       ],
