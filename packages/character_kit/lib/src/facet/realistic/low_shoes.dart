@@ -2164,24 +2164,24 @@ final lowShoes = <LowPart>[
     const {
       ColorChannel.shoe: 0xFF4A2A20,
       ColorChannel.sole: 0xFF2A1A14,
-      ColorChannel.metal: 0xFFD9B24E,
+      ColorChannel.shoeShade: 0xFFD9B24E,
     },
-    names: const {ColorChannel.metal: 'Buckle'},
+    names: const {ColorChannel.shoeShade: 'Buckle'},
     ways: const [
       Colorway('Tomato', {
         ColorChannel.shoe: 0xFFD8362A,
         ColorChannel.sole: 0xFFF0E0C0,
-        ColorChannel.metal: 0xFFD5D8DE,
+        ColorChannel.shoeShade: 0xFFD5D8DE,
       }),
       Colorway('Silver', {
         ColorChannel.shoe: 0xFFC4C8D0,
         ColorChannel.sole: 0xFF26262B,
-        ColorChannel.metal: 0xFFF4F6F8,
+        ColorChannel.shoeShade: 0xFFF4F6F8,
       }),
       Colorway('Bottle green', {
         ColorChannel.shoe: 0xFF14503A,
         ColorChannel.sole: 0xFF6A4226,
-        ColorChannel.metal: 0xFFE6B740,
+        ColorChannel.shoeShade: 0xFFE6B740,
       }),
     ],
   ),
