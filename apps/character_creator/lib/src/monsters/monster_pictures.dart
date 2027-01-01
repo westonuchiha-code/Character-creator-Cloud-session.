@@ -247,6 +247,21 @@ List<MonsterView> monsterViews(MonsterDesign d, String kind) {
           core: icon && s.growth == 'branch' ? const {'stem', 'cap'} : null,
         ),
       ];
+    case 'fairy':
+      // Hovering, her wings up behind her; for the icon, her face and what
+      // grows on it, they are laid back (spread, they fill its corners).
+      final (_, turns) = FairyRig(FairySpec(d))
+          .local(FairyPose(wings: const FairyWings(back: 1.25, lift: -0.35)));
+      return [
+        MonsterView(
+          yaw: icon ? 0.25 : 0.35,
+          pitch: icon ? 0 : -0.05,
+          fov: 30,
+          turns: icon ? turns : const {},
+          move: icon ? null : const ('idle', 0),
+          core: icon ? const {'hair', 'ears'} : null,
+        ),
+      ];
     case 'junkApe':
       // (Its icon: the face, its shoulders running out of it.)
       return [

@@ -74,11 +74,11 @@ is named.
 | [weapons.md](catalogue/weapons.md) | Weapons, shields, guns, vape wands, brushes and sticks | 684 |
 | [items.md](catalogue/items.md) | Items | 1118 |
 | [rooms.md](catalogue/rooms.md) | Rooms, places, buildings, roads and tracks | 2360 |
-| [monsters.md](catalogue/monsters.md) | Monsters | 1260 |
+| [monsters.md](catalogue/monsters.md) | Monsters | 1366 |
 | [cars.md](catalogue/cars.md) | Cars | 1267 |
 | [vehicles.md](catalogue/vehicles.md) | Vehicles (toy-like karts, cars, monster trucks and boats) | 126 |
 | [rides.md](catalogue/rides.md) | Rides | 320 |
-| [effects.md](catalogue/effects.md) | Effects, blood, paint, mud, energy and emotes | 955 |
+| [effects.md](catalogue/effects.md) | Effects, blood, paint, mud, energy and emotes | 957 |
 | [game_ui.md](catalogue/game_ui.md) | Game UI and racing HUD | 952 |
 | [sounds.md](catalogue/sounds.md) | Sound effects | 1152 |
 | [fonts.md](catalogue/fonts.md) | Fonts | 8 |

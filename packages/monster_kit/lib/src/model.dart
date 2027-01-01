@@ -11,6 +11,7 @@ import 'package:vfx_kit/vfx_kit.dart' as vfx;
 
 import 'bat/build.dart';
 import 'dog/build.dart';
+import 'fairy/build.dart';
 import 'rat/build.dart';
 import 'design.dart';
 import 'shadow.dart';
@@ -250,6 +251,7 @@ MonsterModel _buildMonster(MonsterDesign d, FacetLook look) => switch (d.type) {
   'slime' => buildSlimeModel(d, look),
   'scorpionCrab' => buildScorpionCrabModel(d, look),
   'mushroom' => buildMushroomModel(d, look),
+  'fairy' => buildFairyModel(d, look),
   'junkApe' => buildJunkApeModel(d, look),
   'junkSnake' => buildJunkSnakeModel(d, look),
   'junkBird' => buildJunkBirdModel(d, look),

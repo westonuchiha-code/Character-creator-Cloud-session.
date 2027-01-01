@@ -169,7 +169,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Dog (`dog`)
 
-- **Ready-made**: Golden Dog, Black and Tan Guard, White Bulldog, White Pup, Old Black Dog, Yellow Dog, Scruffy Terrier, Lean Runner, Low Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog
+- **Ready-made**: Golden Dog, Black and Tan Guard, White Bulldog, White Pup, Old Black Dog, Yellow Dog, Scruffy Terrier, Lean Runner, Low Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog, Lightning Hound
 - **Colourways**: Biscuit, Golden, Black and Tan, White, Yellow, Old Black, Midnight Teal, Strawberry Milk, Rust and Slate, Honey Plum, Moss and Cream, Cocoa Mint, Snow and Ink
 - **Moves**: Idle, standing (loop) `idle` / Battle idle, braced (loop) `battleIdle` / Walk (loop) `walk` / Trot (loop) `trot` / Run, a gallop (loop) `run` / Creep, stalking low (loop) `creep` / Sniff the ground (loop) `sniff` / Sit (loop) `sit` / Lie down, head up (loop) `lie` / Rest, lying on one hip (loop) `rest` / Sleep, head on its paws (loop) `sleep` / Bark (loop) `bark` / Happy, tail wagging (loop) `happy` / Scratch behind its ear (loop) `scratch` / Beg, sat up (loop) `beg` / Nervous (loop) `nervous` / Scared, cowering (loop) `scared` / Irritated (loop) `irritated` / Snarl (loop) `threat` / Sick, head hanging (loop) `sick` / Bite (once) `attack` / Howl (once) `castMagic` / Hit (once) `hit` / Guard, braced low (loop) `guard` / Dodge, a hop aside (once) `dodge` / Knocked out, falls on its side (once) `ko` / Victory, a play bow and a bounce (loop) `victory`
 
@@ -213,9 +213,26 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 - **Tail** (`parts.tail`): Straight `otter`, Sickle (carried up) `sickle`, Curled over the back `curled`, Whip `whip`, Plume `plume`, Bobtail `bob`, Corkscrew `screw`
 - **Sliders**: Tail length 50% to 150%
 
+## Dog: Element > Skin
+
+- **Element skin** (`parts.elementSkin`): None `none`, Electric: lightning burnt into its hide `electricScars`
+
+## Dog: Element > Parts
+
+- **Element parts** (`parts.elementParts`): None `none` / Electric: hair standing on end `electricBristles` / Electric: current jumping along it `electricCrackle` / Electric: hair on end, current jumping `electricStorm`
+- **Sliders**: Spark and light size 50% to 180%
+
+## Dog: Element > Effect
+
+- **Element effect** (`parts.elementEffect`): None `none`, Electric: sparks snapping off it `electricSparks`
+
 ## Dog: Colours > Colours
 
 - **Colours of your own**: Coat, Pattern, Underside, Nose and pads, Eyes, Claws, Tongue and mouth, Points, Tag and studs, Collar
+
+## Dog: Element > Colours
+
+- **Colours of your own**: Element glow, Element, brightest
 
 ## Cat (`cat`)
 
@@ -286,14 +303,14 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime (`slime`)
 
-- **Ready-made**: Green Blob, Ice Cube, Toxic Puddle, Sand Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound, Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob
+- **Ready-made**: Green Blob, Ice Cube, Toxic Puddle, Sand Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound, Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Jelly Cube, Dungeon Cube, Black Jelly, Squishy Cube, Strawberry Cube, Deep Light
 - **Colourways**: Lime Jelly, Grape Soda, Blood Orange, Glacier Mint, Amber Honey, Tar Pit, Toxic Waste, Bubblegum, Midnight Ink, Lava Lamp, Sea Glass, Swamp Moss, Pumpkin Spice, Ghost Milk, Cherry Cola, Neon Teal, Sunset Duo, Rust Ooze, Acid Pool, Dune
 - **Moves**: Idle, jiggling (loop) `idle` / Battle idle, bouncing (loop) `battleIdle` / Walk, a squishing slide (loop) `walk` / Run, bounding hops (loop) `run` / Creep, oozing low (loop) `creep` / Resting, melted low (loop) `rest` / Happy, bouncing (loop) `happy` / Scared, shivering (loop) `scared` / Aggressive, reared up (loop) `threat` / Lunge (once) `attack` / Spit (once) `castMagic` / Body slam, a heavy leap and splat (once) `bodySlam` / Lash, quick (once) `lash` / Splash, sticks everybody down (once) `splash` / Swells up, a power-up (once) `swellUp` / Calls for help, waving up tall (once) `callBlobs` / Hit (once) `hit` / Guard, pulled in flat (loop) `guard` / Dodge, a hop aside (once) `dodge` / Knocked out, melts (once) `ko` / Victory, springing (loop) `victory`
 
 ## Slime: Body > Shape
 
-- **Shape** (`parts.shape`): Dome `dome`, Mound `mound`, Puddle `puddle`, Cube `cube`, Pyramid `pyramid`, Moulded jelly `jelly`, Tower `tower`, Wave crest `crest`
-- **Surface** (`parts.surface`): Smooth `smooth` / Lumpy `lumpy` / Drippy `drippy` / Bubbly `bubbly` / Honeycomb `honeycomb` / Mossy `mossy` / Spiny, veined `spiny`
+- **Shape** (`parts.shape`): Dome `dome` / Mound `mound` / Puddle `puddle` / Cube `cube` / Jelly cube `block` / Jelly cube, rounded `squishy` / Pyramid `pyramid` / Moulded jelly `jelly` / Tower `tower` / Wave crest `crest`
+- **Surface** (`parts.surface`): Smooth `smooth` / Lumpy `lumpy` / Drippy `drippy` / Bubbly `bubbly` / Honeycomb `honeycomb` / Mossy `mossy` / Spiny, veined `spiny` / Seeded, like a strawberry `seeded`
 
 ## Slime: Body > Finish
 
@@ -320,20 +337,39 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime: Tendrils & top > On top
 
-- **On top** (`parts.top`): Nothing `none`, Sprout `sprout`, Cherry `cherry`, Snow cap `snowcap`, Feelers `feelers`, Horns `horns`, Spike ridge `spikes`
+- **On top** (`parts.top`): Nothing `none`, Sprout `sprout`, Cherry `cherry`, Leaves and a stalk `leafcrown`, Snow cap `snowcap`, Feelers `feelers`, Horns `horns`, Spike ridge `spikes`
 
 ## Slime: Inside > Inside
 
-- **Inside** (`parts.inside`): Nothing `none`, Bubbles `bubbles`, Nucleus `nucleus`, Bones `bones`, A skull `skull`, Skull and bones `remains`, Coins `coins`, A sword `sword`, Coins and a sword `hoard`
+- **Inside** (`parts.inside`): Nothing `none` / Bubbles `bubbles` / Nucleus `nucleus` / Bones `bones` / A skull `skull` / Skull and bones `remains` / Coins `coins` / A sword `sword` / Coins and a sword `hoard` / Swallowed: an old skull `oldSkull` / Swallowed: rusty armour `armour` / Swallowed: sword and shield `arms` / Swallowed: skull, armour and arms `meal`
+- **Digested**: Still whole `whole`, Part eaten away `part`, Mostly gone `most`, Some more than others `mixed`
+- **Skull's lower jaw**: On `on`, Gone `off`
 - **Sliders**: Size of what is inside 60% to 130%
+
+## Slime: Element > Skin
+
+- **Element skin** (`parts.elementSkin`): None `none`, Electric: glowing nerves in the jelly `electricNerves`
+
+## Slime: Element > Parts
+
+- **Element parts** (`parts.elementParts`): None `none`, Electric: rows of living lights `electricLights`
+- **Sliders**: Spark and light size 50% to 180%
+
+## Slime: Element > Effect
+
+- **Element effect** (`parts.elementEffect`): None `none`, Electric: lit specks drifting round it `electricMotes`
 
 ## Slime: Colours > Colours
 
-- **Colours of your own**: Jelly, Deep colour, Eyes, Mouth, Teeth and fangs, Bones, Gold, Steel, Topping
+- **Colours of your own**: Jelly, Deep colour, Eyes, Mouth, Teeth and fangs, Bones, Gold, Steel, Topping, Element glow, Element, brightest
+
+## Slime: Element > Colours
+
+- **Colours of your own**: Element glow, Element, brightest
 
 ## Scorpion / crab (`scorpionCrab`)
 
-- **Ready-made**: Emperor Scorpion, Desert Scorpion, Fat-tail Scorpion, Bark Scorpion, Forest Scorpion, Hairy Scorpion, Whip Scorpion, Tailless Whip, Red Rock Crab, Blue Swimmer, Land Crab, Fiddler Crab, Ghost Crab, King Crab, Spider Crab, Hermit Crab, Coconut Crab, Shore Crab, Horseshoe Crab, Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail, Dome Lancer, Water Crab, Giant Armoured Crab
+- **Ready-made**: Emperor Scorpion, Desert Scorpion, Fat-tail Scorpion, Bark Scorpion, Forest Scorpion, Hairy Scorpion, Whip Scorpion, Tailless Whip, Red Rock Crab, Blue Swimmer, Land Crab, Fiddler Crab, Ghost Crab, King Crab, Spider Crab, Hermit Crab, Coconut Crab, Shore Crab, Horseshoe Crab, Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail, Dome Lancer, Storm Scorpion, Water Crab, Giant Armoured Crab
 - **Colourways**: Desert Straw, Lava Crawler, Sally Neon, Cobalt Tide, Glass Ghost, Bubblegum Bruiser, Toxic Neon, Gold Pharaoh, Midnight Arcade, Coral Candy, Rust and Patina, Ice Pop, Hazard Stripe, Moss Tank, Grape Soda, Sunset Boulevard, Obsidian Ruby, Sea Glass, Cream Soda, Volt, Drowned Lantern
 - **Moves**: Idle (loop) `idle` / Battle idle (loop) `battleIdle` / Walk (loop) `walk` / Run (loop) `run` / Pinch (once) `attack` / Tail strike (once; a crab smashes) `sting` / Cast magic (once) `castMagic` / Whirl, heavy, hits everyone (once) `whirl` / Claw swipe, quick (once) `clawSwipe` / Toxic spray, poison (once; a crab froths) `toxicSpray` / Clack for help (once) `clackCall` / Hit (once) `hit` / Guard (loop) `guard` / Dodge, side skitter (once) `dodge` / Knocked out, flips over (once) `ko` / Victory (loop) `victory`
 
@@ -397,16 +433,16 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Scorpion / crab: Element > Skin
 
-- **Element skin** (`parts.elementSkin`): None `none` / Water: wet, with deep-sea lights `waterSpots` / Water: light rippling through it `waterRipple`
+- **Element skin** (`parts.elementSkin`): None `none` / Water: wet, with deep-sea lights `waterSpots` / Water: light rippling through it `waterRipple` / Electric: current alight in its joints `electricSeams`
 
 ## Scorpion / crab: Element > Parts
 
-- **Element parts** (`parts.elementParts`): None `none`, Water: weed hanging off it `waterWeed`, Water: vents blowing water `waterJets`, Water: weed and vents `waterAll`
+- **Element parts** (`parts.elementParts`): None `none`, Water: weed hanging off it `waterWeed`, Water: vents blowing water `waterJets`, Water: weed and vents `waterAll`, Electric: arcs between its pincers `electricPincers`, Electric: arcs from claw to claw to sting `electricArcs`
 - **Sliders**: Weed and jet size 50% to 180%
 
 ## Scorpion / crab: Element > Effect
 
-- **Element effect** (`parts.elementEffect`): None `none`, Water: dripping wet `waterDrips`, Water: froth at the mouth `waterFroth`, Water: dripping and frothing `waterBoth`
+- **Element effect** (`parts.elementEffect`): None `none`, Water: dripping wet `waterDrips`, Water: froth at the mouth `waterFroth`, Water: dripping and frothing `waterBoth`, Electric: sparks snapping off it `electricSparks`
 
 ## Scorpion / crab: Colours > Colourway
 
@@ -490,6 +526,50 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 ## Walking mushroom: Element > Colours
 
 - **Colours of your own**: Element glow, Element, brightest
+
+## Fairy (`fairy`)
+
+- **Ready-made**: Butterfly Fairy, Root Fairy, Rotten Fairy, Coal Fairy
+- **Colourways**: Sherbet Meadow, Grave Moss, Forest Floor, Last Coal, Blue Morpho, Tangerine Dusk, Pond Light, Bone Lilac
+- **Moves**: Hover `idle`, Battle hover `battleIdle`, Fly `fly`, Worn out `rest`, Claw dart `attack`, Spark burst `castMagic`, Hit `hit`, Guard `guard`, Dodge `dodge`, Knocked out `ko`, Victory `victory`
+
+## Fairy: Head > Face
+
+- **Face** (`parts.face`): Fair `fair`, Sharp `sharp`, Hollow-cheeked `hollow`, Old crone `crone`
+- **Eyes** (`parts.eyes`): Natural `natural`, Burning `burning`, Milky `milky`, Black holes `black`
+- **Ears** (`parts.ears`): Pointed `pointed`, Long `long`, Round `round`
+- **Sliders**: Head size 85% to 115%
+
+## Fairy: Head > Hair and horns
+
+- **Hair** (`parts.hair`): Bob `bob`, Long `long`, Ragged `ragged`, Twigs `twigs`, None `none`
+- **Feelers and horns** (`parts.crown`): None `none`, Feelers `feelers`, Bent feelers `bent`, Tall horns `horns`, Antlers `antlers`
+- **Sliders**: Feeler and horn size 60% to 140%
+
+## Fairy: Wings > Wings
+
+- **Wings** (`parts.wings`): Butterfly `butterfly`, Leaf `leaf`, Dragonfly `dragonfly`
+- **Wing wear** (`parts.wingWear`): Whole `whole`, Torn `torn`
+- **Sliders**: Wing size 70% to 135%
+
+## Fairy: Body > Skin and clothes
+
+- **Skin** (`parts.skin`): Soft `soft`, Rotted `rotted`, Coal `coal`, Roots and moss `root`
+- **Clothes** (`parts.clothes`): Petal dress `petal`, Corset and ragged skirt `corset`, Bark and leaves `bark`, Shell and ragged wrap `shell`
+
+## Fairy: Body > Hands, legs and tail
+
+- **Hands** (`parts.hands`): Soft `soft`, Claws `claws`
+- **Legs** (`parts.legs`): Bare `bare`, Holed stockings `stockings`, Clawed feet `claws`, Trailing roots `roots`
+- **Tail** (`parts.tail`): None `none`, Lion `lion`, Whip `whip`
+
+## Fairy: Body > Sizes
+
+- **Sliders**: Height 0.12 m to 0.60 m, Build 85% to 115%, Leg length 85% to 115%
+
+## Fairy: Colours > Colours
+
+- **Colours of your own**: Skin, Hair, Eyes, Wings, Wings, by the body, Wing edges and veins, Clothes, Skirt and trim, Horns, feelers and claws
 
 ## Junkyard ape (boss) (`junkApe`)
 

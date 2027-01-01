@@ -1026,4 +1026,85 @@ void main() {
     expect(mon.ctl.design.type, 'spider');
     expect(tester.takeException(), isNull);
   });
+
+  test('the fairy: every area and page has its shot', () {
+    final areas = {for (final c in fairyCategories) ...c.areas};
+    for (final a in fairyType.areas) {
+      expect(areas, contains(a.id), reason: 'area ${a.id}');
+    }
+    expect(monsterCategoriesOf(fairyType), same(fairyCategories));
+    for (final d in [fairyType.start, ...fairyType.presets]) {
+      final shots = monsterShots(
+        buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1),
+      );
+      for (final a in fairyType.areas) {
+        expect(shots.containsKey(a.shot), isTrue, reason: 'area ${a.id}');
+      }
+      for (final c in fairyCategories) {
+        for (final p in c.pages) {
+          expect(shots.containsKey(p.view), isTrue, reason: p.label);
+        }
+      }
+      for (final s in shots.values) {
+        expect(s.span.isFinite && s.span > 0, isTrue, reason: d.name);
+        expect(s.target.x.isFinite && s.target.y.isFinite, isTrue);
+      }
+    }
+  });
+
+  testWidgets('the Monster row makes a fairy: every slot and size '
+      'on a page, its moves and undo', (tester) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    final kind = mon.panelNav.rows().first as ChoiceRow;
+    kind.choices.firstWhere((c) => c.label == fairyType.label).pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'fairy');
+    // (One with horns: their size is offered only on those.)
+    final d = mon.ctl.design;
+    mon.ctl.set(d.copyWith(parts: {...d.parts, 'crown': 'horns'}));
+    final keys = <String>{};
+    for (final (ci, c) in fairyCategories.indexed) {
+      for (var pi = 0; pi < c.pages.length; pi++) {
+        mon.goCategory(ci, pageIndex: pi);
+        await tester.pump(const Duration(milliseconds: 30));
+        final rows = mon.panelNav.rows();
+        expect(rows, isNotEmpty, reason: c.pages[pi].label);
+        keys.addAll([for (final r in rows) rowKey(r)]);
+        expect(mon.cam.shot, c.pages[pi].view);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    for (final s in fairyType.slots) {
+      expect(keys, contains('part:${s.id}'), reason: 'slot ${s.id}');
+    }
+    for (final s in fairyType.sliders) {
+      expect(keys, contains('size:${s.id}'), reason: 'size ${s.id}');
+    }
+    for (final ch in fairyType.channels) {
+      expect(keys, contains('colour:${ch.id}'), reason: 'colour ${ch.id}');
+    }
+    // Every move plays.
+    mon.goCategory(fairyCategories.indexWhere((c) => c.id == 'moves'));
+    await tester.pump(const Duration(milliseconds: 30));
+    for (final m in fairyType.moves) {
+      mon.setMove(m.id);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.takeException(), isNull, reason: m.id);
+    }
+    // Randomising keeps it a fairy; undo brings the spider back.
+    mon.goCategory(0);
+    for (var i = 0; i < 5; i++) {
+      mon.shuffleHere();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(mon.ctl.design.type, 'fairy');
+      expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+    }
+    while (mon.ctl.canUndo) {
+      mon.ctl.undo();
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'spider');
+    expect(tester.takeException(), isNull);
+  });
 }
