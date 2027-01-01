@@ -21,8 +21,8 @@ MonsterDesign _at(
 
 List<String> _rocks(MonsterType t, String slot) => [
   for (final o in t.slot(slot)!.options)
-    // (One made out of stones is all stone: nothing grows on it, and
-    // stone_clip_test.dart is its own.)
+    // (One made out of stones has its own: stone_scorpion_test.dart,
+    // stone_clip_test.dart and stone_slime_test.dart.)
     if (o.id.startsWith('rock') && o.id != 'rockMade') o.id,
 ];
 

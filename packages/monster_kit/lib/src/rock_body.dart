@@ -15,19 +15,33 @@ import 'rock.dart';
 
 /// The pictures of a stone body, in texels of a page twice the monster's.
 abstract final class StoneTex {
-  /// Weathered outside, a fresh break, and the dark between two stones.
+  /// Weathered outside, and a fresh break.
   static const face = TexRect(128, 0, 128, 128);
   static const broken = TexRect(0, 128, 128, 128);
-  static const inner = TexRect(128, 128, 128, 128);
+
+  /// Free: the pictures of crystals, geodes and ore that grow out of it
+  /// (the right-hand top quarter of a rock page, moved down).
+  static const grown = TexRect(128, 128, 128, 128);
 }
 
 /// A flat cut: what is past [d] along [n] is gone. [inner]: it lies against
-/// another stone.
+/// another stone. [open]: it breaks a geode open, and what is in that is
+/// drawn there ([openedGeodes]).
 class Cut {
-  Cut(this.n, this.d, {this.inner = false});
+  Cut(
+    this.n,
+    this.d, {
+    this.inner = false,
+    this.open = false,
+    this.deep = double.infinity,
+  });
+
+  /// How far in what it opens may be hollow (another stone is behind that).
+  final double deep;
+
   final Vector3 n;
   final double d;
-  final bool inner;
+  final bool inner, open;
 }
 
 /// A stone: its faces, each round its edge, and the cut that made it.
@@ -37,17 +51,44 @@ class Stone {
   final List<Cut> cuts;
 
   /// How far [p] is outside it (less than nothing: inside).
-  double out(Vector3 p) => faces.fold(
-    double.negativeInfinity,
-    (d, f) => math.max(d, f.$2.n.dot(p) - f.$2.d),
-  );
+  double out(Vector3 p) {
+    final x = p.x, y = p.y, z = p.z, l = _planes;
+    var far = double.negativeInfinity;
+    for (var i = 0; i < l.length; i += 4) {
+      final d = z * l[i + 2] + y * l[i + 1] + x * l[i] - l[i + 3];
+      if (d > far) far = d;
+    }
+    return far;
+  }
+
+  /// Whether [p] is more than [by] inside it.
+  bool deep(Vector3 p, double by) {
+    final x = p.x, y = p.y, z = p.z, l = _planes;
+    for (var i = 0; i < l.length; i += 4) {
+      if (z * l[i + 2] + y * l[i + 1] + x * l[i] - l[i + 3] >= -by) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Its faces' planes, four numbers each.
+  late final Float64List _planes = () {
+    final l = Float64List(faces.length * 4);
+    for (final (i, (_, c)) in faces.indexed) {
+      l[i * 4] = c.n.x;
+      l[i * 4 + 1] = c.n.y;
+      l[i * 4 + 2] = c.n.z;
+      l[i * 4 + 3] = c.d;
+    }
+    return l;
+  }();
 
   /// Whether [p] is in it or on it ([out] is nothing or less).
   bool holds(Vector3 p) {
-    final x = p.x, y = p.y, z = p.z;
-    for (final (_, c) in faces) {
-      final n = c.n;
-      if (n.z * z + n.y * y + n.x * x - c.d > 0) return false;
+    final x = p.x, y = p.y, z = p.z, l = _planes;
+    for (var i = 0; i < l.length; i += 4) {
+      if (l[i + 2] * z + l[i + 1] * y + l[i] * x - l[i + 3] > 0) return false;
     }
     return true;
   }
@@ -58,12 +99,21 @@ class Stone {
     final to = <Cut, Cut>{};
     Cut turn(Cut c) => to[c] ??= () {
       final n = m.transformed3(c.n) - shift;
-      return Cut(n, c.d + n.dot(shift), inner: c.inner);
+      return Cut(
+        n,
+        c.d + n.dot(shift),
+        inner: c.inner,
+        open: c.open,
+        deep: c.deep,
+      );
     }();
-    return Stone([
-      for (final (f, c) in faces)
-        ([for (final p in f) m.transformed3(p)], turn(c)),
-    ], const []);
+    return Stone(
+      [
+        for (final (f, c) in faces)
+          ([for (final p in f) m.transformed3(p)], turn(c)),
+      ],
+      [for (final (_, c) in faces) turn(c)],
+    );
   }
 
   /// Its corners.
@@ -89,19 +139,34 @@ class Stone {
 /// The places over a stone's faces, joined up as its surface is.
 class StoneSkin {
   StoneSkin(Stone s, {int deep = 2}) {
-    final at = <(int, int, int), int>{};
-    int id(Vector3 p) => at.putIfAbsent(
-      ((p.x * 2e5).round(), (p.y * 2e5).round(), (p.z * 2e5).round()),
-      () {
-        places.add(p);
-        next.add({});
-        area.add(0);
-        return places.length - 1;
-      },
-    );
+    // (Found again by where it is, counted from the first corner.)
+    final at = <int, int>{};
+    final o = s.faces.first.$1.first;
+    final ox = (o.x * 2e5).round() - (1 << 20);
+    final oy = (o.y * 2e5).round() - (1 << 20);
+    final oz = (o.z * 2e5).round() - (1 << 20);
+    int id(Vector3 p) {
+      final key =
+          ((((p.x * 2e5).round() - ox) & 0x1fffff) << 42) |
+          ((((p.y * 2e5).round() - oy) & 0x1fffff) << 21) |
+          (((p.z * 2e5).round() - oz) & 0x1fffff);
+      final known = at[key];
+      if (known != null) return known;
+      places.add(p);
+      next.add([]);
+      area.add(0);
+      return at[key] = places.length - 1;
+    }
+
+    void join(int i, int j) {
+      if (i != j && !next[i].contains(j)) next[i].add(j);
+    }
+
     void tri(Vector3 a, Vector3 b, Vector3 c, int deep) {
       if (deep > 0) {
-        final x = (a + b) / 2, y = (b + c) / 2, z = (c + a) / 2;
+        final x = Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+        final y = Vector3((b.x + c.x) / 2, (b.y + c.y) / 2, (b.z + c.z) / 2);
+        final z = Vector3((c.x + a.x) / 2, (c.y + a.y) / 2, (c.z + a.z) / 2);
         tri(a, x, z, deep - 1);
         tri(x, b, y, deep - 1);
         tri(z, y, c, deep - 1);
@@ -109,13 +174,16 @@ class StoneSkin {
         return;
       }
       final i = id(a), j = id(b), k = id(c);
-      next[i].addAll([j, k]);
-      next[j].addAll([i, k]);
-      next[k].addAll([i, j]);
+      join(i, j);
+      join(i, k);
+      join(j, i);
+      join(j, k);
+      join(k, i);
+      join(k, j);
       final part = (b - a).cross(c - a).length / 6;
-      for (final q in [i, j, k]) {
-        area[q] += part;
-      }
+      area[i] += part;
+      area[j] += part;
+      area[k] += part;
     }
 
     for (final (f, _) in s.faces) {
@@ -123,13 +191,14 @@ class StoneSkin {
         tri(f[0], f[k], f[k + 1], deep);
       }
     }
-    for (final (i, n) in next.indexed) {
-      n.remove(i);
-    }
     all = area.fold(0, (a, b) => a + b);
   }
+
+  /// How far its furthest place is from its first.
+  double get reach =>
+      places.fold(0, (r, p) => math.max(r, (p - places.first).length));
   final places = <Vector3>[];
-  final next = <Set<int>>[];
+  final next = <List<int>>[];
 
   /// How much of the surface each place stands for, and all of it.
   final area = <double>[];
@@ -138,18 +207,18 @@ class StoneSkin {
   /// The bits of it that show, the biggest first, where [out] says how far
   /// each place is outside everything else: (how much, its places).
   List<(double, List<int>)> bits(List<double> out) {
-    final seen = List.filled(places.length, false);
+    final seen = Uint8List(places.length);
     final found = <(double, List<int>)>[];
     for (var i = 0; i < places.length; i++) {
-      if (seen[i] || out[i] <= 0) continue;
+      if (seen[i] != 0 || out[i] <= 0) continue;
       final bit = [i];
-      seen[i] = true;
+      seen[i] = 1;
       var size = 0.0;
       for (var k = 0; k < bit.length; k++) {
         size += area[bit[k]];
         for (final q in next[bit[k]]) {
-          if (!seen[q] && out[q] > 0) {
-            seen[q] = true;
+          if (seen[q] == 0 && out[q] > 0) {
+            seen[q] = 1;
             bit.add(q);
           }
         }
@@ -164,15 +233,18 @@ class StoneSkin {
 /// corner of one that comes out again through its neighbour: each is broken
 /// off down inside it. [around]: the other stones near them (in the same
 /// space), and how they are carried, at every moment that counts. A stone that shows on two sides
-/// ([side] of all its surface) keeps both, if [both].
+/// ([side] of all its surface) keeps both, if [both]. None is broken off so
+/// far in that the room in [keep] (a joint, how far round it) opens.
 List<Stone> trimmed(
   List<Stone> stones, {
   List<List<(Matrix4, List<Stone>)>> around = const [],
   double side = 0.08,
   bool both = true,
+  List<(Vector3, double)> keep = const [],
 }) {
   final out = [...stones];
   final middles = <Stone, (Vector3, double)>{};
+  final skins = <Stone, StoneSkin>{};
   (Vector3, double) ball(Stone s) => middles[s] ??= () {
     final c = s.corners.toList();
     final m = c.reduce((a, b) => a + b) / c.length.toDouble();
@@ -201,7 +273,7 @@ List<Stone> trimmed(
     if (k >= out.length && !touched.any((j) => near(out[i], out[j]))) continue;
     if (k < out.length) touched.remove(i);
     for (var round = 0; round < 24; round++) {
-      final me = out[i], skin = StoneSkin(me);
+      final me = out[i], skin = skins[me] ??= StoneSkin(me);
       // (1 where a place shows, 0 where one of [others] holds it.)
       List<double> past(List<Stone> others, List<double> from) => [
         for (final (k, p) in skin.places.indexed)
@@ -231,7 +303,21 @@ List<Stone> trimmed(
             double.infinity,
             (d, k) => math.min(d, n.dot(skin.places[k])),
           );
-          cuts.add(Cut(n, d - 0.01 * math.sqrt(skin.all), inner: true));
+          // (Still coming out after a few goes: broken off well down, not
+          // shaved thinner and thinner.)
+          var at =
+              d - 0.01 * (1 + math.max(0, round - 6)) * math.sqrt(skin.all);
+          for (final (c, r) in keep) {
+            if (me.holds(c)) at = math.max(at, n.dot(c) + r);
+          }
+          // (Nothing to gain: it is its joint that shows.)
+          if (at >=
+              bit.fold(double.negativeInfinity, (far, k) {
+                return math.max(far, n.dot(skin.places[k]));
+              })) {
+            continue;
+          }
+          cuts.add(Cut(n, at, inner: true));
         }
         if (cuts.isNotEmpty) break;
       }
@@ -249,64 +335,448 @@ List<Stone> trimmed(
 }
 
 /// The stone left of a block [size] about [at] when all of [cuts] are made.
-Stone? cutStone(Vector3 at, double size, List<Cut> cuts) {
-  final axes = [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)];
-  var faces = <(List<Vector3>, Cut)>[
-    for (var i = 0; i < 3; i++)
-      for (final w in const [1.0, -1.0])
-        () {
-          final a = axes[i] * (w * size);
-          final b = axes[(i + 1) % 3] * size, c = axes[(i + 2) % 3] * size;
-          return (
-            [at + a - b - c, at + a + b - c, at + a + b + c, at + a - b + c],
-            Cut(axes[i] * w, (at + a).dot(axes[i] * w)),
-          );
-        }(),
+Stone? cutStone(Vector3 at, double size, List<Cut> cuts) =>
+    _bench.cut(at, size, cuts) ? Stone(_bench.faces(cuts), cuts) : null;
+
+final _bench = _Bench();
+
+/// Where an eye [r] across stands at [at], looking along [n]: the corners
+/// of the room that it and the look out of it take, and its middle line.
+List<Vector3> eyeRoom(Vector3 at, Vector3 n, double r, {double spare = 1.06}) {
+  var a = n.cross(Vector3(0, 1, 0));
+  if (a.length < 0.1) a = Vector3(1, 0, 0);
+  a.normalize();
+  final b = n.cross(a);
+  return [
+    for (final up in const [-0.08, 0.45, 0.85]) ...[
+      at + n * (r * up),
+      for (var k = 0; k < 12; k++)
+        at +
+            n * (r * up) +
+            (a * math.cos(k * math.pi / 6) + b * math.sin(k * math.pi / 6)) *
+                (r * spare * (up > 0.8 ? 0.8 : 1)),
+    ],
   ];
-  final eps = size * 1e-7;
-  for (final cut in cuts) {
-    final left = <(List<Vector3>, Cut)>[], rim = <Vector3>[];
-    var any = false;
-    for (final (f, c) in faces) {
-      final out = <Vector3>[];
-      for (var i = 0; i < f.length; i++) {
-        final p = f[i], q = f[(i + 1) % f.length];
-        final a = cut.n.dot(p) - cut.d, b = cut.n.dot(q) - cut.d;
-        if (a <= eps) out.add(p);
-        if (a > eps) any = true;
-        if ((a <= eps) != (b <= eps)) {
-          final x = p + (q - p) * (a / (a - b));
-          out.add(x);
-          rim.add(x);
+}
+
+/// What lies before that eye as it is looked at from in front: a stone of
+/// its own body that comes up there would hide it.
+List<Vector3> eyeLane(Vector3 at, Vector3 n, double r) {
+  final way = n + Vector3(0, 0, 0.5);
+  way
+    ..y = 0.2 * Vector3(way.x, 0, way.z).length
+    ..normalize();
+  final side = Vector3(0, 1, 0).cross(way)..normalize();
+  return [
+    for (final far in const [1.2, 2.0, 2.8])
+      for (final x in const [-0.7, 0.0, 0.7])
+        at + n * (r * 0.45) + way * (r * far) + side * (r * x),
+  ];
+}
+
+/// [s] with no part of it in the room of an eye ([eyeRoom]): broken off
+/// beside it, or flat under it, whichever takes the least of it. Itself, if
+/// it is clear already.
+Stone clearOfEye(Stone s, Vector3 at, Vector3 n, double r) =>
+    _clearOfEye(_clearOfEye(s, at, n, r, false), at, n, r, true);
+
+Stone _clearOfEye(Stone s, Vector3 at, Vector3 n, double r, bool lane) {
+  final room = lane ? eyeLane(at, n, r) : eyeRoom(at, n, r);
+  // (A corner of it may come up between those.)
+  bool inside(Stone q) =>
+      room.any((p) => q.deep(p, r * 0.005)) ||
+      !lane &&
+          q.corners.any((p) {
+            final h = n.dot(p - at);
+            return h > r * -0.07 &&
+                h < r * 0.85 &&
+                (p - at - n * h).length < r * 1.03;
+          });
+  var out = s;
+  for (var round = 0; round < 3 && inside(out); round++) {
+    final skin = StoneSkin(out);
+    var a = n.cross(Vector3(0, 1, 0));
+    if (a.length < 0.1) a = Vector3(1, 0, 0);
+    a.normalize();
+    final b = n.cross(a);
+    Cut? best;
+    var least = double.infinity;
+    void tries(Vector3 way) {
+      final m = way.normalized();
+      final d = room.fold(double.infinity, (d, p) => math.min(d, m.dot(p)));
+      var gone = 0.0;
+      for (final (i, p) in skin.places.indexed) {
+        final over = m.dot(p) - d;
+        if (over > 0) gone += skin.area[i] * over;
+      }
+      if (gone < least) {
+        least = gone;
+        best = Cut(m, d);
+      }
+    }
+
+    tries(n);
+    for (var k = 0; k < 12; k++) {
+      final in_ =
+          a * -math.cos(k * math.pi / 6) + b * -math.sin(k * math.pi / 6);
+      for (final lean in const [0.0, 0.45, 1.0, 2.2]) {
+        tries(in_ + n * lean);
+      }
+    }
+    final made = cutStone(skin.places.first, skin.reach * 4, [
+      for (final (_, c) in out.faces) c,
+      best!,
+    ]);
+    if (made == null) return out;
+    out = made;
+  }
+  return out;
+}
+
+/// [s] broken off flat so that none of [points] is in it, the way that takes
+/// the least of it (itself if they are not).
+Stone clearOfPoints(Stone s, List<Vector3> points, double spare) {
+  final held = [
+    for (final p in points)
+      if (s.out(p) < spare) p,
+  ];
+  if (held.isEmpty) return s;
+  final skin = StoneSkin(s);
+  Cut? best;
+  var least = double.infinity;
+  for (final m in Rubble(5).ways(150, 0)) {
+    final d = held.fold(double.infinity, (d, p) => math.min(d, m.dot(p)));
+    var gone = 0.0;
+    for (final (i, p) in skin.places.indexed) {
+      final over = m.dot(p) - d + spare;
+      if (over > 0) gone += skin.area[i] * over;
+    }
+    if (gone < least) {
+      least = gone;
+      best = Cut(m, d - spare);
+    }
+  }
+  return cutStone(skin.places.first, skin.reach * 4, [
+        for (final (_, c) in s.faces) c,
+        best!,
+      ]) ??
+      s;
+}
+
+/// [s] without the faces that are no more than a line along an edge: what
+/// lies beside each meets instead, if no corner of it comes further out than
+/// [by] for that.
+Stone unlined(Stone s, double by) {
+  var out = s;
+  for (var round = 0; round < 4; round++) {
+    Stone? plainer;
+    for (final (f, c) in out.faces) {
+      if (c.open) continue;
+      var long = 0.0;
+      for (final p in f) {
+        for (final q in f) {
+          long = math.max(long, (p - q).length);
         }
       }
-      if (out.length > 2) left.add((out, c));
+      var area = 0.0;
+      for (var k = 1; k + 1 < f.length; k++) {
+        area += (f[k] - f[0]).cross(f[k + 1] - f[0]).length / 2;
+      }
+      if (area > 0.05 * long * long) continue;
+      final skinReach = out.corners.fold(
+        0.0,
+        (m, p) => math.max(m, (p - f[0]).length),
+      );
+      final made = cutStone(f[0], skinReach * 4 + 20 * by, [
+        for (final (_, o) in out.faces)
+          if (!identical(o, c)) o,
+      ]);
+      if (made != null && made.corners.every((p) => c.n.dot(p) - c.d < by)) {
+        plainer = made;
+        break;
+      }
     }
-    if (!any) continue;
-    if (left.isEmpty) return null;
-    final ends = <Vector3>[];
-    for (final p in rim) {
-      if (!ends.any((e) => (e - p).length < size * 1e-5)) ends.add(p);
-    }
-    if (ends.length > 2) {
-      final mid = ends.reduce((a, b) => a + b) / ends.length.toDouble();
-      final x = (ends.first - mid).normalized(), y = cut.n.cross(x);
-      double turn(Vector3 p) => math.atan2((p - mid).dot(y), (p - mid).dot(x));
-      ends.sort((a, b) => turn(a).compareTo(turn(b)));
-      left.add((ends, cut));
-    }
-    faces = left;
+    if (plainer == null) break;
+    out = plainer;
   }
-  return Stone(faces, cuts);
+  return out;
 }
+
+/// Where stones are cut: every corner a number, its faces runs of them.
+/// (A monster takes thousands of cuts.)
+class _Bench {
+  var _at = Float64List(3 * 1024);
+  var _far = Float64List(1024);
+  int _points = 0;
+
+  /// The faces' corners, where each face starts, and which cut made it.
+  var _ring = Int32List(4096), _next = Int32List(4096);
+  final _start = Int32List(512), _by = Int32List(512);
+  final _nextStart = Int32List(512), _nextBy = Int32List(512);
+  int _count = 0;
+  final _ends = Int32List(512);
+  final _turn = Float64List(512);
+
+  /// The block's own six sides.
+  final _sides = <Cut>[];
+
+  int _point(double x, double y, double z) {
+    if (_points * 3 + 3 > _at.length) {
+      _at = Float64List(_at.length * 2)..setAll(0, _at);
+      _far = Float64List(_far.length * 2)..setAll(0, _far);
+    }
+    _at[_points * 3] = x;
+    _at[_points * 3 + 1] = y;
+    _at[_points * 3 + 2] = z;
+    return _points++;
+  }
+
+  void _block(Vector3 at, double size) {
+    _points = _count = 0;
+    _sides.clear();
+    final axes = [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)];
+    for (var i = 0; i < 3; i++) {
+      for (final w in const [1.0, -1.0]) {
+        final a = axes[i] * (w * size);
+        final b = axes[(i + 1) % 3] * size, c = axes[(i + 2) % 3] * size;
+        _start[_count] = _points;
+        _by[_count++] = -_sides.length - 1;
+        _sides.add(Cut(axes[i] * w, (at + a).dot(axes[i] * w)));
+        for (final p in [
+          at + a - b - c,
+          at + a + b - c,
+          at + a + b + c,
+          at + a - b + c,
+        ]) {
+          _ring[_points] = _points;
+          _point(p.x, p.y, p.z);
+        }
+      }
+    }
+    _start[_count] = _points;
+  }
+
+  /// Makes all of [cuts] in a block: whether anything is left.
+  bool cut(Vector3 at, double size, List<Cut> cuts) {
+    _block(at, size);
+    final eps = size * 1e-7, near = size * size * 1e-10;
+    for (var k = 0; k < cuts.length; k++) {
+      final n = cuts[k].n, d = cuts[k].d;
+      final nx = n.x, ny = n.y, nz = n.z;
+      var any = false;
+      final all = _start[_count];
+      if (all * 2 + 512 > _next.length) {
+        _next = Int32List(_next.length * 2);
+        _ring = Int32List(_ring.length * 2)..setAll(0, _ring);
+      }
+      for (var i = 0; i < all; i++) {
+        final p = _ring[i];
+        final a =
+            nz * _at[p * 3 + 2] + ny * _at[p * 3 + 1] + nx * _at[p * 3] - d;
+        _far[p] = a;
+        if (a > eps) any = true;
+      }
+      if (!any) continue;
+      var count = 0, to = 0, ends = 0;
+      for (var f = 0; f < _count; f++) {
+        final from = _start[f], end = _start[f + 1], first = to;
+        for (var i = from; i < end; i++) {
+          final p = _ring[i], q = _ring[i + 1 < end ? i + 1 : from];
+          final a = _far[p], b = _far[q];
+          if (a <= eps) _next[to++] = p;
+          if ((a <= eps) != (b <= eps)) {
+            final t = a / (a - b);
+            final px = _at[p * 3], py = _at[p * 3 + 1], pz = _at[p * 3 + 2];
+            final x = px + (_at[q * 3] - px) * t;
+            final y = py + (_at[q * 3 + 1] - py) * t;
+            final z = pz + (_at[q * 3 + 2] - pz) * t;
+            final made = _point(x, y, z);
+            _next[to++] = made;
+            // (Its rim, each place once.)
+            var known = false;
+            for (var e = 0; e < ends && !known; e++) {
+              final o = _ends[e] * 3;
+              final ex = _at[o] - x, ey = _at[o + 1] - y, ez = _at[o + 2] - z;
+              known = ex * ex + ey * ey + ez * ez < near;
+            }
+            if (!known) _ends[ends++] = made;
+          }
+        }
+        if (to - first > 2) {
+          _nextStart[count] = first;
+          _nextBy[count++] = _by[f];
+        } else {
+          to = first;
+        }
+      }
+      if (count == 0) return false;
+      if (ends > 2) {
+        _round(n, ends);
+        _nextStart[count] = to;
+        _nextBy[count++] = k;
+        for (var e = 0; e < ends; e++) {
+          _next[to++] = _ends[e];
+        }
+      }
+      _nextStart[count] = to;
+      _start.setRange(0, count + 1, _nextStart);
+      _by.setRange(0, count, _nextBy);
+      _count = count;
+      final spare = _ring;
+      _ring = _next;
+      _next = spare;
+    }
+    return true;
+  }
+
+  /// Puts the rim's [ends] in order round [n].
+  void _round(Vector3 n, int ends) {
+    final o = _ends[0] * 3;
+    var mx = _at[o], my = _at[o + 1], mz = _at[o + 2];
+    for (var e = 1; e < ends; e++) {
+      final p = _ends[e] * 3;
+      mx += _at[p];
+      my += _at[p + 1];
+      mz += _at[p + 2];
+    }
+    final part = 1.0 / ends;
+    mx *= part;
+    my *= part;
+    mz *= part;
+    final x = Vector3(_at[o] - mx, _at[o + 1] - my, _at[o + 2] - mz)
+      ..normalize();
+    final y = n.cross(x);
+    final xx = x.x, xy = x.y, xz = x.z, yx = y.x, yy = y.y, yz = y.z;
+    for (var e = 0; e < ends; e++) {
+      final p = _ends[e];
+      final a = _at[p * 3] - mx, b = _at[p * 3 + 1] - my;
+      final c = _at[p * 3 + 2] - mz;
+      final t = math.atan2(c * yz + b * yy + a * yx, c * xz + b * xy + a * xx);
+      var i = e;
+      for (; i > 0 && _turn[i - 1] > t; i--) {
+        _turn[i] = _turn[i - 1];
+        _ends[i] = _ends[i - 1];
+      }
+      _turn[i] = t;
+      _ends[i] = p;
+    }
+  }
+
+  /// What [cut] left.
+  List<(List<Vector3>, Cut)> faces(List<Cut> cuts) {
+    final made = <int, Vector3>{};
+    return [
+      for (var f = 0; f < _count; f++)
+        (
+          [
+            for (var i = _start[f]; i < _start[f + 1]; i++)
+              made[_ring[i]] ??= Vector3(
+                _at[_ring[i] * 3],
+                _at[_ring[i] * 3 + 1],
+                _at[_ring[i] * 3 + 2],
+              ),
+          ],
+          _by[f] < 0 ? _sides[-_by[f] - 1] : cuts[_by[f]],
+        ),
+    ];
+  }
+
+  /// Whether every corner it left is as [keep] would have it (each corner,
+  /// maybe more than once).
+  bool every(bool Function(double x, double y, double z) keep) {
+    for (var i = 0; i < _start[_count]; i++) {
+      final p = _ring[i] * 3;
+      if (!keep(_at[p], _at[p + 1], _at[p + 2])) return false;
+    }
+    return true;
+  }
+}
+
+/// [s] with its top broken off square to [n]: down to where the break is
+/// [r] across from its middle, or a good part of the way through it. Never
+/// past [keep]. Null: there is no room on it.
+Stone? brokenOpen(
+  Stone s,
+  Vector3 n,
+  double r, {
+  double keep = double.negativeInfinity,
+  double deep = double.infinity,
+}) {
+  var top = double.negativeInfinity, low = double.infinity;
+  for (final p in s.corners) {
+    top = math.max(top, n.dot(p));
+    low = math.min(low, n.dot(p));
+  }
+  final mid = s.corners.first, size = 4 * (top - low) + 8 * r;
+  Stone? best;
+  for (var part = 0.1; part < 0.4; part += 0.05) {
+    final d = top - (top - low) * part;
+    if (d < keep) break;
+    final made = cutStone(mid, size, [
+      for (final (_, c) in s.faces) c,
+      Cut(n, d, open: true, deep: deep),
+    ]);
+    final face = made == null ? null : openFace(made);
+    if (face == null) continue;
+    best = made;
+    if (roomIn(face.$1, n) >= r) break;
+  }
+  final face = best == null ? null : openFace(best);
+  return face == null || roomIn(face.$1, n) < 0.3 * r ? null : best;
+}
+
+/// The face where [s] is broken open.
+(List<Vector3>, Cut)? openFace(Stone s) =>
+    s.faces.where((f) => f.$2.open).firstOrNull;
+
+/// How far the edge of [f] is from its middle, at its nearest.
+double roomIn(List<Vector3> f, Vector3 n) {
+  final mid = f.reduce((a, b) => a + b) / f.length.toDouble();
+  var near = double.infinity;
+  for (var i = 0; i < f.length; i++) {
+    final a = f[i], e = f[(i + 1) % f.length] - a;
+    if (e.length2 < 1e-16) continue;
+    near = math.min(near, (mid - a).cross(e).length / e.length);
+  }
+  return near;
+}
+
+/// The geodes in [stones] that are broken open (each with its joint), for
+/// [rockPieces] to fill.
+List<RockSeat> openedGeodes(List<(String, Stone)> stones) => [
+  for (final (i, (joint, s)) in stones.indexed)
+    if (openFace(s) case (final f, final c)?)
+      () {
+        final mid = f.reduce((a, b) => a + b) / f.length.toDouble();
+        final x = (f.first - mid).normalized(), y = c.n.cross(x);
+        // (As deep as the stone lets it be.)
+        final deep = s.faces.fold(double.infinity, (m, g) {
+          final v = -g.$2.n.dot(c.n);
+          if (v < 1e-6) return m;
+          return math.min(m, (g.$2.d - g.$2.n.dot(mid)) / v);
+        });
+        return RockSeat(
+          'geode',
+          joint,
+          roomIn(f, c.n),
+          (a, b, lift) => mid + x * a + y * b + c.n * lift,
+          seed: i,
+          rim: f,
+          deep: math.min(deep, c.deep),
+        );
+      }(),
+];
 
 /// Cuts stones out of a monster's own measurements.
 class Rubble {
-  Rubble(this.seed, {this.plain = 0});
+  Rubble(this.seed, {this.plain = 0, bool? neat}) : neat = neat ?? plain > 2;
   final int seed;
 
   /// How many cuts fewer each stone gets.
   final int plain;
+
+  /// Whether each is the one of a few cuts that keeps to its place best.
+  final bool neat;
   late math.Random _r = math.Random(seed);
   double _rnd(double a, double b) => a + (b - a) * _r.nextDouble();
 
@@ -329,6 +799,23 @@ class Rubble {
     ];
   }
 
+  /// The one of a few cuts by [make] whose corners stand out least (by
+  /// [far]): with few faces, one cut badly sticks far out of its place.
+  Stone _neat(Stone Function() make, double Function(Vector3 corner) far) {
+    if (!neat) return make();
+    Stone? best;
+    var least = double.infinity;
+    for (var i = 0; i < 9; i++) {
+      final made = make();
+      final out = made.corners.fold(0.0, (m, c) => math.max(m, far(c)));
+      if (out < least) {
+        least = out;
+        best = made;
+      }
+    }
+    return best!;
+  }
+
   /// One stone about [at], [x], [y] and [z] from its middle to its sides.
   Stone chunk(
     Vector3 at,
@@ -338,7 +825,22 @@ class Rubble {
     int cuts = 11,
     double rough = 0.3,
     List<Cut> more = const [],
-  }) {
+  }) => _neat(() => _chunk(at, x, y, z, cuts, rough, more), (c) {
+    final d = c - at;
+    final a = d.dot(x) / x.length2, b = d.dot(y) / y.length2;
+    final e = d.dot(z) / z.length2;
+    return a * a + b * b + e * e;
+  });
+
+  Stone _chunk(
+    Vector3 at,
+    Vector3 x,
+    Vector3 y,
+    Vector3 z,
+    int cuts,
+    double rough,
+    List<Cut> more,
+  ) {
     final lx = x.length2, ly = y.length2, lz = z.length2;
     return cutStone(at, math.sqrt(lx + ly + lz) * 1.6, [
       ...more,
@@ -396,6 +898,24 @@ class Rubble {
     Vector3? up,
     int sides = 5,
   }) {
+    final d = b - a, l2 = d.length2;
+    return _neat(
+      () => _link(a, ra, thick, b, socket, at, flat, up, sides),
+      (c) => (c - a - d * ((c - a).dot(d) / l2).clamp(0.0, 1.0)).length2,
+    );
+  }
+
+  Stone _link(
+    Vector3 a,
+    double ra,
+    double thick,
+    Vector3 b,
+    double socket,
+    double at,
+    double flat,
+    Vector3? up,
+    int sides,
+  ) {
     final (d, s, o) = _frame(a, b, up);
     final turn = _rnd(0, 6.28);
     // (A ring of ways round it, leaning [lean] on toward [b].)
@@ -428,18 +948,56 @@ class Rubble {
       if (flat != 1) (m + s * (thick * (1 - flat)), thick * flat),
     ];
     if (flat != 1) heart.removeAt(0);
-    for (var e = socket * 0.8; ; e *= 0.94) {
-      final made = holding([
-        (a, ra),
-        ...heart,
-        (b + d * (socket * 0.12), e),
-      ], ways);
-      final fits = made.corners.every(
-        (c) =>
-            (c - b).dot(d) < -socket * 0.35 || (c - b).length < socket * 0.95,
-      );
-      if (fits || e < socket * 0.2) return made;
+    // (Cut again and again, its far end a little thinner each time, until it
+    // fits: what the rest of it takes stays as it is.)
+    final balls = [(a, ra), ...heart];
+    final most = [
+      for (final n in ways)
+        balls.fold(
+          double.negativeInfinity,
+          (d, b) => math.max(d, n.dot(b.$1) + b.$2),
+        ),
+    ];
+    final tip = b + d * (socket * 0.12);
+    final near = socket * 0.95, short = -socket * 0.35;
+    final mid =
+        (balls.fold(Vector3.zero(), (s, b) => s + b.$1) + tip) /
+        (balls.length + 1).toDouble();
+    final wide = balls.fold(
+      0.0,
+      (s, b) => math.max(s, (b.$1 - mid).length + b.$2),
+    );
+    List<Cut> cut(double e) {
+      final cuts = [
+        for (final (i, n) in ways.indexed)
+          Cut(n, math.max(most[i], n.dot(tip) + e)),
+      ];
+      _bench.cut(mid, math.max(wide, (tip - mid).length + e) * 3, cuts);
+      return cuts;
     }
+
+    bool fits() => _bench.every((x, y, z) {
+      final cx = x - b.x, cy = y - b.y, cz = z - b.z;
+      return cz * d.z + cy * d.y + cx * d.x < short ||
+          math.sqrt(cz * cz + cy * cy + cx * cx) < near;
+    });
+    // (The thinner it is the better it fits: halved down to the first.)
+    final sizes = [socket * 0.8];
+    while (sizes.last >= socket * 0.2) {
+      sizes.add(sizes.last * 0.94);
+    }
+    var first = 0, last = sizes.length - 1;
+    while (first < last) {
+      final half = (first + last) ~/ 2;
+      cut(sizes[half]);
+      if (fits()) {
+        last = half;
+      } else {
+        first = half + 1;
+      }
+    }
+    final cuts = cut(sizes[first]);
+    return Stone(_bench.faces(cuts), cuts);
   }
 
   /// A long stone worn to a knob round [a], nowhere thinner than [r] there,
@@ -611,7 +1169,8 @@ class Rubble {
   /// [worn]: how much light gets to a place on it (where it meets another
   /// stone, little). [hidden]: whether a face can never be seen, and is
   /// left out. [touching]: how close up against another stone a place
-  /// is (1: on it or in it), and so how dark.
+  /// is (1: on it or in it), and so how dark. [sun]: how hard the light from
+  /// above is (less on stones that come to lie any way up).
   void lay(
     Mesher m,
     Stone s, {
@@ -619,6 +1178,7 @@ class Rubble {
     bool Function(List<Vector3> face)? hidden,
     double Function(Vector3 p)? touching,
     double Function(Vector3 p)? worn,
+    double sun = 1,
   }) {
     // (Each its own shade of the same rock.)
     final tone = _rnd(0.84, 1.0);
@@ -639,7 +1199,7 @@ class Rubble {
     // (Texels a metre: small stones have finer grain, not none.)
     final k = 92 / (unit * math.pow(2 * big / unit, 0.55));
     for (final (f, c) in s.faces) {
-      if (hidden?.call(f) ?? false) continue;
+      if (c.open || (hidden?.call(f) ?? false)) continue;
       var x = Vector3(0, 1, 0).cross(c.n);
       if (x.length < 0.15) x = Vector3(1, 0, 0) - c.n * c.n.x;
       x.normalize();
@@ -670,7 +1230,7 @@ class Rubble {
         light: [
           for (final p in f)
             tone *
-                _sun(c.n) *
+                _sun(c.n, sun) *
                 (1 - 0.55 * (touching?.call(p) ?? 0)) *
                 (worn?.call(p) ?? 1),
         ],
@@ -679,8 +1239,8 @@ class Rubble {
   }
 
   /// Hard light from above and in front: a stone's faces tell apart.
-  static double _sun(Vector3 n) =>
-      0.64 + 0.36 * n.dot(Vector3(-0.3, 0.78, 0.55)).clamp(-0.9, 1.0);
+  static double _sun(Vector3 n, double hard) =>
+      0.64 + 0.36 * hard * n.dot(Vector3(-0.3, 0.78, 0.55)).clamp(-0.9, 1.0);
 }
 
 double _smooth(double a, double b, double x) {
@@ -696,7 +1256,13 @@ List<Cut> hullOf(Iterable<Vector3> pts, Iterable<Vector3> ways) => [
 
 /// The page of a stone body: [px] ([size] square) in its corner, stone of
 /// [stone]'s colour in the rest, from our own photo tiles.
-Uint32List paintStoneBody(Uint32List px, int size, int scale, int stone) {
+Uint32List paintStoneBody(
+  Uint32List px,
+  int size,
+  int scale,
+  int stone, {
+  Uint32List? rock,
+}) {
   final out = widenPage(px, size);
   int mix(int a, int b, double t) {
     int c(int s) =>
@@ -748,12 +1314,17 @@ Uint32List paintStoneBody(Uint32List px, int size, int scale, int stone) {
     );
     return mix(c, 0xFF14100E, 0.1 * crack(x + 40, y));
   });
-  fill(
-    StoneTex.inner,
-    (x, y) => lift(
-      mix(stone, 0xFF0E0C0B, 0.7),
-      0.5 * rockGrain('caveRock', x, y) + 0.2 * rockGrain('caveDirt', x, y),
-    ),
-  );
+  // (What grows out of it: [rock]'s right-hand top quarter, under that.)
+  if (rock != null) {
+    final wide = size * 2;
+    for (var j = 0; j < size; j++) {
+      out.setRange(
+        (size + j) * wide + size,
+        (size + j) * wide + wide,
+        rock,
+        j * wide + size,
+      );
+    }
+  }
   return out;
 }

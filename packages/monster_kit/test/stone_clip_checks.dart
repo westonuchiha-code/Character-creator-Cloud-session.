@@ -35,6 +35,10 @@ class StoneReport {
   /// How deep parts that do not meet at a joint run into each other.
   final deep = <String, Worst>{};
 
+  /// How far a stone stands in an eye, or up in front of it (of how big the
+  /// eye is).
+  final eyes = <String, Worst>{};
+
   /// How wide a joint stands open.
   final gaps = <String, Worst>{};
 
@@ -94,8 +98,9 @@ StoneReport walkStones(
 }) {
   final m = buildMonsterModel(design, FacetLook.clean);
   final spec = ScorpionCrabSpec(design), rig = ScorpionCrabRig(spec);
+  final seen = <StoneEye>[];
   final solids = [
-    for (final (j, s) in stoneParts(spec, rig, most: most).$2)
+    for (final (j, s) in stoneParts(spec, rig, most: most, eyes: seen).$2)
       _Solid(j, s, rig.bind[j]!),
   ];
   final up = rig.parent;
@@ -222,6 +227,25 @@ StoneReport walkStones(
       }
     }
 
+    // Every eye: does anything stand in it?
+    for (final (i, (j, at, way, r)) in seen.indexed) {
+      final room = eyeRoom(at, way, r, spare: 1);
+      for (final (k, p) in [...room, ...eyeLane(at, way, r)].indexed) {
+        final q = world[j]!.transformed3(p - rig.bind[j]!);
+        for (var b = 0; b < n; b++) {
+          // (An arm may come between it and who looks; its own body may not.)
+          if (k >= room.length && solids[b].joint != j) continue;
+          if ((mid[b] - q).length > solids[b].reach) continue;
+          report.eyes.putIfAbsent('eye $i of $j', Worst.new).see(
+            -out(b, q.x, q.y, q.z) / r,
+            () {
+              return '$when ${solids[b].joint}#$b';
+            },
+          );
+        }
+      }
+    }
+
     // Each joint: is the room round it all stone?
     for (final j in {for (final s in solids) s.joint}) {
       if (up[j] == null) continue;
@@ -281,5 +305,7 @@ String stoneReport(StoneReport r, {int most = 12}) {
   return '${r.moments} moments, ${r.count} chips '
       '(${(r.count / r.moments).toStringAsFixed(1)} at a time)\n'
       '${part('chips', r.chips)}\n${part('run in', r.deep)}\n'
-      '${part('open', r.gaps)}';
+      '${part('open', r.gaps)}\n'
+      'in an eye (of its size): ${[for (final e in r.eyes.entries)
+        if (e.value.far > 0.01) '${e.key} ${e.value.far.toStringAsFixed(3)} (${e.value.when})'].join(', ')}';
 }

@@ -9,6 +9,7 @@
 //     --dart-define=MODE=stills,film --dart-define=MOVES=idle,attack,ko
 //   joints.png      MODE=joints: each of JOINTS close up, one above the other
 //                   standing and as far as MOVES ever bend it
+//   eyes.png        MODE=eyes: its head close up, from four sides
 //   close/f_<n>.png MODE=close: the same joints all through the first of MOVES
 // BIG=2 draws every picture twice as big.
 // SET=slot:option;slot:option puts those parts on them instead.
@@ -86,6 +87,38 @@ Camera _frame(
   final (cy, zy) = fit(u, t);
   cam.position = r * cx + u * cy + f * math.min(zx, zy);
   return cam;
+}
+
+/// The pieces of [m] under ([px], [py]) of a picture (0 to 1), nearest first:
+/// which, which of its triangles, how far.
+List<String> _hits(Monster m, Camera cam, double px, double py, double wide) {
+  final f = cam.forward;
+  final r = f.cross(Vector3(0, 1, 0))..normalize();
+  final u = r.cross(f), t = math.tan(_fov / 2 * math.pi / 180);
+  final way = f + r * ((px * 2 - 1) * t * wide) + u * ((1 - py * 2) * t);
+  final world = <Node, Matrix4>{};
+  m.root.visit(Matrix4.identity(), (n, w) => world[n] = w.clone());
+  final out = <(double, String)>[];
+  for (final p in m.model.pieces) {
+    if (p.skin != null) continue;
+    final w = world[m.joints[p.joint]!]!, pos = p.mesh.positions;
+    Vector3 at(int i) =>
+        w.transform3(Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]));
+    for (var i = 0; i + 2 < p.mesh.indices.length; i += 3) {
+      final a = at(p.mesh.indices[i]);
+      final b = at(p.mesh.indices[i + 1]) - a;
+      final c = at(p.mesh.indices[i + 2]) - a;
+      final q = way.cross(c), det = b.dot(q);
+      if (det.abs() < 1e-14) continue;
+      final s = cam.position - a, x = s.dot(q) / det;
+      final v = s.cross(b), y = way.dot(v) / det;
+      if (x < 0 || y < 0 || x + y > 1) continue;
+      final n = b.cross(c).normalized();
+      out.add((c.dot(v) / det, '${p.name}#${i ~/ 3} faces $n'));
+    }
+  }
+  out.sort((a, b) => a.$1.compareTo(b.$1));
+  return [for (final (d, n) in out.take(5)) '${d.toStringAsFixed(4)} $n'];
 }
 
 final _renderer = GpuRenderer();
@@ -215,12 +248,29 @@ void main() {
           (_frame(near(['body', 'root']), 0.5, -0.75, w / h, 1.25)),
           (_frame(near(['tailTip', 'handL', 'body']), 1.0, -0.3, w / h, 1.35)),
           (_frame(all, 0.0, -0.2, w / h)),
+          // (BEHIND=true: what is behind and under it.)
+          if (const bool.fromEnvironment('BEHIND')) ...[
+            (_frame(all, math.pi, -0.3, w / h)),
+            (_frame(all, 3.7, 0.25, w / h)),
+          ],
         ];
+        // (PICK="x,y;x,y": what the first picture shows there, in order.)
+        const pick = String.fromEnvironment('PICK');
+        for (final at in pick.split(';').where((p) => p.isNotEmpty)) {
+          final [px, py] = at.split(',').map(double.parse).toList();
+          // ignore: avoid_print
+          print('$at: ${_hits(m, shots.first, px / w, py / h, w / h)}');
+        }
         for (final (c, cam) in shots.indexed) {
           await _draw(canvas, ui.Rect.fromLTWH(c * w, r * h, w, h), m, cam);
         }
       }
-      await _save(rec, 6 * w, cast.length * h, '$out/stills.png');
+      await _save(
+        rec,
+        (const bool.fromEnvironment('BEHIND') ? 8 : 6) * w,
+        cast.length * h,
+        '$out/stills.png',
+      );
     }
     // A joint close up: what hangs on it and what it hangs on, [r] round it.
     List<Vector3> about(Monster m, String joint, double r) {
@@ -277,6 +327,47 @@ void main() {
         }
       }
       await _save(rec, names.length * w, 2 * w, '$out/joints.png');
+    }
+    if (mode.contains('eyes')) {
+      const w = 620.0 * _big;
+      final rec = ui.PictureRecorder(), canvas = ui.Canvas(rec);
+      for (final (r, m) in cast.indexed) {
+        m.pose('idle', 0.4);
+        final world = <Node, Matrix4>{};
+        m.root.visit(Matrix4.identity(), (n, w) => world[n] = w.clone());
+        // (Round the top of its mouth's side of the body.)
+        final a = m.model.attach.firstWhere((a) => a.name == 'mouth');
+        final t = m.model.attach.firstWhere((a) => a.name == 'head_top');
+        Vector3 at(MonsterAttach a) =>
+            world[m.joints[a.joint]!]!.transformed3(a.offset);
+        final c = at(a);
+        c.y = (at(a).y + 2 * at(t).y) / 3;
+        final (lo, hi) = m.model.bounds;
+        final s =
+            double.parse(
+              const String.fromEnvironment('ROOM', defaultValue: '0.07'),
+            ) *
+            (hi.z - lo.z);
+        final pts = [
+          for (final x in const [-1.0, 1.0])
+            for (final y in const [-1.0, 1.0])
+              for (final z in const [-1.0, 1.0]) c + Vector3(x, y, z) * s,
+        ];
+        for (final (k, (yaw, pitch)) in const [
+          (0.75, -0.3),
+          (-0.75, -0.3),
+          (0.0, -0.2),
+          (0.0, -0.8),
+        ].indexed) {
+          await _draw(
+            canvas,
+            ui.Rect.fromLTWH(k * w, r * w, w, w),
+            m,
+            _frame(pts, yaw, pitch, 1),
+          );
+        }
+      }
+      await _save(rec, 4 * w, cast.length * w, '$out/eyes.png');
     }
     if (mode.contains('close')) {
       const w = 420.0 * _big;

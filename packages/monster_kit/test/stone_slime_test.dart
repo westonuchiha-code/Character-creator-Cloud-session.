@@ -57,6 +57,61 @@ double _deep(Stone s, Vector3 p) {
   return least;
 }
 
+/// How far apart two stones are, near enough: the closest any place of one
+/// comes to the other's faces.
+double _apart(List<Vector3> a, Stone b) {
+  var least = double.infinity;
+  for (final p in a) {
+    var out = double.negativeInfinity;
+    for (final (_, c) in b.faces) {
+      out = math.max(out, c.n.dot(p) - c.d);
+      if (out >= least) break;
+    }
+    least = math.min(least, out);
+  }
+  return least;
+}
+
+/// The stones that no other carries, all the way down to the ground.
+List<String> _afloat(
+  List<(SlimeStone, List<(Stone, List<Vector3>)>)> all,
+  List<Matrix4> at,
+  double near,
+) {
+  final pts = [
+    for (final (i, (c, own)) in all.indexed)
+      [for (final p in own.first.$2) at[i].transformed3(p - c.at)],
+  ];
+  final held = <int>{
+    for (final (i, p) in pts.indexed)
+      if (p.any((p) => p.y < near)) i,
+  };
+  final todo = [...held];
+  while (todo.isNotEmpty) {
+    final i = todo.removeLast();
+    final into = Matrix4.inverted(at[i]), ci = all[i].$1;
+    for (var j = 0; j < all.length; j++) {
+      if (held.contains(j)) continue;
+      final back = Matrix4.inverted(at[j]), cj = all[j].$1;
+      final d = math.min(
+        _apart([
+          for (final p in pts[j]) into.transformed3(p) + ci.at,
+        ], ci.stone),
+        _apart([
+          for (final p in pts[i]) back.transformed3(p) + cj.at,
+        ], cj.stone),
+      );
+      if (d > near) continue;
+      held.add(j);
+      todo.add(j);
+    }
+  }
+  return [
+    for (final (i, (c, _)) in all.indexed)
+      if (!held.contains(i)) c.joint,
+  ];
+}
+
 void main() {
   for (final shape in shapes) {
     if (_only.isNotEmpty && _only != shape) continue;
@@ -107,6 +162,11 @@ void main() {
             // (Between its keys as well.)
             final t = c.duration * f / steps;
             final at = [for (final (c0, _) in all) _stands(m, c, c0.joint, t)];
+            // (Opened out, every stone still rests on another.)
+            if (c.id == 'threat') {
+              final off = _afloat(all, at, 0.03 * h);
+              if (off.isNotEmpty) bad.add('threat $f: $off float');
+            }
             for (var i = 0; i < all.length; i++) {
               for (final (_, pts) in all[i].$2) {
                 for (final p in pts) {

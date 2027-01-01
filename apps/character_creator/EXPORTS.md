@@ -4683,6 +4683,17 @@ none of them has none of this. Read back by
 | Size | `game.height` is the body's, without its flames; `bounds` holds them too |
 | Colour variants | each colour set has its own `v<n>_monster_glow` and `v<n>_monster_glow_map` beside `v<n>_monster` |
 
+**Made out of stones** (`elementSkin` `rockMade`, on a scorpion / crab): the
+whole body is stones, each rigid on one joint (every corner hangs on that
+joint alone), so a game can let any of them fall, or knock one off by
+scaling its joint to 0. `game.madeOf` is `stone`. Its page is twice as wide
+and high, as with rock grown on it; crystals, geodes and cubes that grow out
+of its stones have the bottom right quarter of it. `game.leftOut` is there
+only when something picked has no place on bare rock: the slot and why
+(`{"pattern": "bare rock has no skin to be marked"}`); everything else
+picked is on it, in stone. Read back by
+`packages/monster_kit/test/stone_scorpion_test.dart`.
+
 A game pack holds the effects its monsters' `effects` name.
 **Fire Cat** and **Burning Panther** share every joint of the cat's body and
 every clip, so one can turn into the other in the middle of a move: hide
@@ -4734,7 +4745,7 @@ read back by engine3d with every clip):
 | Materials | `monster`, and with clear legs `monster_clear` (legs and feelers) |
 | Attach points | `mouth`, `core`, `head_top` (on `body`), `back` (on `back`, on top of the segments or the spiral shell; on `body` when tucked), `tail_tip` (the tail's last joint; behind the shell on `body` with no tail), `claw_L`/`claw_R` (in each claw's grip, on `hand`; on `body` at the front corners with no claws), `leg_L`/`leg_R` (the front legs' tips) |
 | Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `whirl` (heavy, over everyone: winds up low, then spins right round: `hit` at `tail_tip` as it passes the front; with no tail at `claw_L`, with no claws either at `leg_L`), `clawSwipe` (quick: `hit` at `claw_L`; with no claws a shell butt: `hit` at `mouth`), `toxicSpray` (the tail squirts over the head: `cast` and `poison` at `tail_tip`; with no tail it froths: both at `mouth`), `clackCall` (calls for help, claws clacking, or front legs beating with no claws: `call` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground; `whirl`, `clawSwipe`, `toxicSpray` and `clackCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/scorpion_crab_attacks_test.dart`) |
-| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs`, and `element` when it has one (An element, above) |
+| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs`, `madeOf` (`stone`, only on one made out of stones) and `leftOut` (Made out of stones, below), and `element` when it has one (An element, above) |
 
 **A walking mushroom** (its cap, underside, stem, legs, arms, face and
 extras all swap with each other) differs from the spider where this says

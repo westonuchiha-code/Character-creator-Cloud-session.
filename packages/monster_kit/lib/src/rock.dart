@@ -57,6 +57,8 @@ class RockSeat {
     this.small = false,
     this.flat = 1,
     this.follow,
+    this.rim,
+    this.deep = double.infinity,
   });
 
   /// 'crystal', 'point' (one big crystal, a sting), 'geode', 'gold' or
@@ -82,6 +84,11 @@ class RockSeat {
   /// there ([joint]: the root they hang on). A crystal goes whole, as its
   /// foot does; a geode, which is the skin broken open, gives with it.
   final Map<String, double> Function(Vector3 at)? follow;
+
+  /// A geode that is a stone of the body itself, broken open: the edge of
+  /// the break, and how far it is through the stone there.
+  final List<Vector3>? rim;
+  final double deep;
 }
 
 /// Where rock's pictures are, in texels of a page twice the monster's.
@@ -160,11 +167,17 @@ int _lift(int c, double k) => k < 0
   Vector3 Function(String joint) bind,
   int budget,
 ) {
+  // (A stone broken open is never left with nothing in it.)
+  seats = [
+    ...seats.where((s) => s.rim != null),
+    ...seats.where((s) => s.rim == null),
+  ];
+  final opened = seats.where((s) => s.rim != null).length;
   var keep = seats.length;
   for (var plain = 0; ; plain = math.min(plain + 1, 3)) {
     final made = _pieces(seats.take(keep), bind, plain);
     final n = made.fold(0, (n, p) => n + p.mesh.triangleCount);
-    if (n <= budget || keep == 0) {
+    if (n <= budget || (keep <= opened && plain == 3)) {
       return (pieces: made, seats: seats.take(keep).toList());
     }
     if (plain == 3) keep--;
@@ -189,7 +202,9 @@ List<MonsterPiece> _pieces(
         m[own] ??= Mesher(bind(s.joint), texels: RockTex.page);
     switch (s.kind) {
       case 'geode':
-        _geode(of(solid), s, plain);
+        s.rim == null
+            ? _geode(of(solid), s, plain)
+            : _opened(of(solid), s, s.rim!, plain);
       case 'gold':
         _gold(of(solid), s, plain);
       case 'slab':
@@ -531,13 +546,117 @@ void _geode(Mesher m, RockSeat s, int plain) {
   }
 }
 
+/// The inside of a stone broken open along [rim]: its bands out to the very
+/// edge of the break, then the hollow down in it, full of crystals.
+void _opened(Mesher m, RockSeat s, List<Vector3> rim, int plain) {
+  final (_, _, n) = _frame(s);
+  final mid = s.on(0, 0, 0), r = s.size;
+  final deep = math.min(0.62 * r, 0.7 * s.deep);
+  // (Its edge, no stretch of it long.)
+  final edge = <Vector3>[];
+  final step = r * const [0.6, 0.75, 1.0, 3.0][plain];
+  for (var i = 0; i < rim.length; i++) {
+    final a = rim[i], b = rim[(i + 1) % rim.length];
+    final parts = math.max(1, ((b - a).length / step).round());
+    for (var j = 0; j < parts; j++) {
+      edge.add(a + (b - a) * (j / parts));
+    }
+  }
+  final k = edge.length;
+  // (As far in all round as the edge is out, but rounder.)
+  Vector3 at(int i, double f, double down, double rough) {
+    final d = edge[i] - mid, l = d.length;
+    final far = math.min(l, r * 1.6) * (1 - rough * _hash(i, 3, s.seed));
+    return mid +
+        d * (far * f / math.max(l, 1e-9)) -
+        n * (deep * (down + 0.5 * rough * (_hash(i, 5, s.seed) - 0.5)));
+  }
+
+  final rings = [
+    (0.74, 0.0, 0.14),
+    if (plain < 3) (0.62, 0.45, 0.14),
+    (0.34, 0.9, 0.2),
+  ];
+  final pts = [
+    edge,
+    for (final (f, down, rough) in rings)
+      [for (var i = 0; i < k; i++) at(i, f, down, down == 0 ? 0 : rough)],
+  ];
+  // (Round the edge, by how long it is: its bands run with it.)
+  final long = [0.0];
+  for (var i = 0; i < k; i++) {
+    long.add(long.last + (edge[(i + 1) % k] - edge[i]).length);
+  }
+  const reps = 2;
+  for (var q = 0; q + 1 < pts.length; q++) {
+    final (tex, v0, v1) = q == 0
+        ? (RockTex.bands, 0.02, 0.98)
+        : (RockTex.hollow, q == 1 ? 0.02 : 0.5, q == 1 ? 0.5 : 0.95);
+    for (var i = 0; i < k; i++) {
+      final j = (i + 1) % k;
+      final u0 = long[i] / long.last * reps % 1.0;
+      final u1 = u0 + (long[i + 1] - long[i]) / long.last * reps;
+      final shift = u1 > 1 ? u1 - 1 : 0.0;
+      double u(double v) => (v - shift).clamp(0.0, 1.0);
+      m.face(
+        [pts[q][i], pts[q][j], pts[q + 1][j], pts[q + 1][i]],
+        [
+          tex.at(u(u0), v0),
+          tex.at(u(u1), v0),
+          tex.at(u(u1), v1),
+          tex.at(u(u0), v1),
+        ],
+        // (All of it seen from over it.)
+        inside: (pts[q][i] + pts[q + 1][j]) - (mid + n * (r * 2)),
+        sort: n * (r * (q == 0 ? 0.3 : 0.1)),
+      );
+    }
+  }
+  final floor = mid - n * deep;
+  for (var i = 0; i < k; i++) {
+    m.face(
+      [pts.last[i], pts.last[(i + 1) % k], floor],
+      [
+        RockTex.hollow.at(0.1, 0.9),
+        RockTex.hollow.at(0.4, 0.9),
+        RockTex.hollow.at(0.25, 0.99),
+      ],
+      inside: floor - n * r,
+      sort: n * (r * 0.1),
+    );
+  }
+  final teeth = const [26, 18, 11, 5][plain];
+  for (var i = 0; i < teeth; i++) {
+    final outer = i % 5 < 3;
+    final big = _hash(i, s.seed, 75);
+    final t = (i + 0.6 * _hash(i, s.seed, 71)) / teeth * (outer ? 1 : 3);
+    final e = (t % 1.0 * k).floor() % k;
+    final foot = at(
+      e,
+      outer ? 0.6 + 0.08 * _hash(i, s.seed, 73) : 0.1 + 0.36 * big,
+      outer ? 0.34 : 0.92,
+      0,
+    );
+    final out = (edge[e] - mid).normalized();
+    _tooth(
+      m,
+      foot,
+      outer ? n * (0.5 + 0.6 * big) - out : n - out * 0.3,
+      r * (outer ? 0.16 + 0.2 * big : 0.26 + 0.24 * big),
+      r * (0.07 + 0.07 * big),
+      s.seed * 29 + i,
+      outer ? RockTex.druse : RockTex.hollow,
+    );
+  }
+}
+
 /// Fool's gold: cubes of every size grown through one another, big ones in
 /// the middle, crumbs at the edge.
 void _gold(Mesher m, RockSeat s, int plain) {
   final (x, y, n) = _frame(s);
   final r = s.size;
-  final count = const [15, 11, 7, 4][plain] - (s.small ? 4 : 0);
-  for (var i = 0; i < math.max(count, 2); i++) {
+  final count = math.max(2, const [15, 11, 7, 4][plain] - (s.small ? 4 : 0));
+  for (var i = 0; i < count; i++) {
     final h = _hash(i, s.seed, 81);
     final t = s.seed + i * 2.4 + h;
     final far = i == 0 ? 0.0 : math.sqrt(i / count);
@@ -658,8 +777,10 @@ int _of(MonsterDesign d, String id, int plain) =>
 
 /// The colour of [d]'s own stone: what its rock skin is of, or the plain
 /// brown of a field stone, a little of [own] in it.
-int _stone(MonsterDesign d, int own) =>
-    mixColor(_stoneTint[d.parts['elementSkin']] ?? 0xFF86714E, own, 0.3);
+int _stone(MonsterDesign d, int own) => d.parts['elementSkin'] == 'rockMade'
+    // (Made of it: all of it is the one rock.)
+    ? own
+    : mixColor(_stoneTint[d.parts['elementSkin']] ?? 0xFF86714E, own, 0.3);
 
 /// One texel of a stone skin [kind] over [base]: at ([tx], [ty]) of a
 /// photo tile's texels, [at] on the monster in the cells of its pattern.
@@ -800,6 +921,17 @@ void shrinkUvs(List<MonsterPiece> pieces) {
     final uv = p.mesh.uvs;
     for (var i = 0; i < uv.length; i++) {
       uv[i] *= 0.5;
+    }
+  }
+}
+
+/// [pieces]' places in the picture, [x] and [y] of the page over.
+void moveUvs(List<MonsterPiece> pieces, double x, double y) {
+  for (final p in pieces) {
+    final uv = p.mesh.uvs;
+    for (var i = 0; i + 1 < uv.length; i += 2) {
+      uv[i] += x;
+      uv[i + 1] += y;
     }
   }
 }

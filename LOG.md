@@ -2,6 +2,18 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2027-01-01 (rock, stone scorpion finished): every part that did nothing in
+  stone now has its own stones: shell plates (ridges, spines, knobs, crest,
+  rim, cones, thorns, armour slabs), tail tips (bulb, club, blade, pincers),
+  jaws, brows, spiked, toothed and round claws, paddle, sickle, stout and
+  spiked legs. Coral, barnacles, crystals, geodes, cubes and slabs grow out of
+  its stones. What bare rock cannot have (pattern, leg markings, clear legs) is
+  in the file as `leftOut`, with why. Stones cut plainer are the neatest of a
+  few cuts (the spiral shell: 647 chips to 2); the one back plate at the
+  knock-out and the wrist that opened are mended. Tests: stone_scorpion_test
+  (every option changes it or says why not; the file read back), four builds
+  more in stone_clip_test. The Element page offers every element colour again,
+  the unworn ones under a note (the app's monster_test had failed on it).
 - 2027-01-01 (rock, stone slime, first try, not finished): a slime made out of stones, on every slime shape (`elementSkin` rockMade), ready-made Stone Cube. Its shape is broken into 25 to 34 big chunks, each whole and on a joint of its own; a move tells each where to go and they get there with weight, shoving each other and the ground (slime/stone.dart). Its mouth is a break its top hinges up from, with stone fangs; eyes sit in a stone under a ledge. Threat rears up and gapes, attack slams down, knocked out it falls into a heap. stone_slime_test.dart: none through another by more than 2.5 % of its height at the worst, every move, every shape, smallest and biggest. Still to do: tendrils, things on top, the foot, the other rock parts on it.
 - 2027-01-01 (slimes, mouths and eyes): an open mouth stays on the body, on every slime shape and size and in every move: its jaw drops along the skin wherever the skin has gone, never past the body or the floor, and no skin comes over it (but a little on a puddle thrown out flat in a lash, up to an eighth of its width). No eye sits where the mouth comes. Older ready-made slimes that changed, only there: eyes moved on Tar Maw (3) and Deep Light (1); the mouth, its jaw and the skin right round it on Ice Cube, Cherry Jelly, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Sword Swallower, Thorn Jelly, Blue Blob and Deep Light (20 triangles more each); all other monsters export the same. The flesh slimes: a puddle's big mouth lies open on its top, no loop of fat on the plain cube's front, no holes round the mouth, and eyes ride whole on the skin in lids of their own. test/slime_face_test.dart, slime_flesh_test.dart.
 - 2027-01-01 (rock, first batch): rock as an element, on the scorpion / crab and the slime. Six skins (slate, sandstone, field stone, pebbles, dried mud, fool's gold) from the Room Creator's own photo tiles, and crystals (see-through, cloudy inside), a crystal sting, geodes, fool's gold in cubes and slate slabs, on any build. Five ready-made: Geode Crab, Fool's Gold Scorpion, Blue Crystal Stinger, Geode Cube, Quartz Jelly. No effect of its own, on purpose. All other monsters are the same to the byte. The Element page shows only the colours a stone wears. rock_test.dart, tool/rock_sheet_test.dart.

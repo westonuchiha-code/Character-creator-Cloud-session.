@@ -61,6 +61,47 @@ void main() {
     ),
     'smallest': (but({}, all((s) => s.min)), 4),
     'biggest': (but({}, all((s) => s.max)), 4),
+    // (Everything that stands on a shell, a limb or a tail.)
+    'spines, a bulb, fangs': (
+      but({
+        'plates': 'spines',
+        'tailTip': 'bulb',
+        'jaws': 'fangs',
+        'legType': 'hairy',
+        'eyes': 'glare',
+        'claws': 'spiny',
+      }),
+      4,
+    ),
+    'cones, a club, side jaws, paddles': (
+      but({
+        'plates': 'cones',
+        'tailTip': 'club',
+        'jaws': 'mandibles',
+        'legType': 'paddle',
+        'claws': 'mitts',
+      }),
+      4,
+    ),
+    'slabs, a blade, sickle legs': (
+      but({
+        'plates': 'armour',
+        'tailTip': 'blade',
+        'legType': 'blade',
+        'claws': 'raptor',
+        'eyes': 'single',
+      }),
+      4,
+    ),
+    'thorns, a pincer, toothed claws': (
+      but({
+        'plates': 'thorns',
+        'tailTip': 'pincer',
+        'legType': 'spiky',
+        'claws': 'cleaver',
+      }),
+      4,
+    ),
     // (So much else on it that its stones are cut the plainest.)
     'plainest stones': (heavy, 4),
   };
@@ -95,6 +136,8 @@ void main() {
         lessThan((own ? 0.02 : 0.045) * r.unit),
       );
       expect(StoneReport.worst(r.gaps), lessThan(0.001 * r.unit));
+      // (Nothing in an eye, nor up in front of it.)
+      expect(StoneReport.worst(r.eyes), lessThan(0.02));
     });
   }
 }

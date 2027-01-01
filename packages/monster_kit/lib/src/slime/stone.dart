@@ -662,6 +662,84 @@ class StoneHeap {
     return (at, turn * lid * q);
   }
 
+  /// Which chunks stand on the ground.
+  late final _grounded = [
+    for (final c in chunks)
+      c.stone.corners.any(
+        (p) => p.y < 0.03 * math.min(spec.height, spec.radius * 2),
+      ),
+  ];
+
+  /// What each chunk rests on: (it, the one that bears it, how far off it
+  /// may come), from the ground up: on one, and up against one more, so it
+  /// lies there and is not stood on a corner. What is over its mouth is
+  /// borne by the stones at its back.
+  late final List<(int, int, double)> _rests = () {
+    final n = chunks.length, h = math.min(spec.height, spec.radius * 2);
+    double off(Stone a, Stone b) => b.faces.fold(
+      double.negativeInfinity,
+      (d, f) => math.max(
+        d,
+        a.corners.fold(
+          double.infinity,
+          (m, p) => math.min(m, f.$2.n.dot(p) - f.$2.d),
+        ),
+      ),
+    );
+    final mo = mouth;
+    final apart = [
+      for (final a in chunks)
+        [
+          for (final b in chunks)
+            identical(a, b)
+                ? 0.0
+                : math.max(off(a.stone, b.stone), off(b.stone, a.stone)),
+        ],
+    ];
+    final cost = List.filled(n, double.infinity), on = List.filled(n, -1);
+    final done = <int>{}, out = <(int, int, double)>[];
+    for (var i = 0; i < n; i++) {
+      if (_grounded[i]) cost[i] = 0;
+    }
+    while (done.length < n) {
+      var i = -1;
+      for (var k = 0; k < n; k++) {
+        if (!done.contains(k) && (i < 0 || cost[k] < cost[i])) i = k;
+      }
+      done.add(i);
+      if (on[i] >= 0) {
+        out.add((i, on[i], crack));
+        // (Of those borne already, on its side of the mouth.)
+        int? other;
+        for (final k in done) {
+          if (k == i || k == on[i] || apart[i][k] > 3 * crack) continue;
+          if (mo != null && _over(chunks[i].at) != _over(chunks[k].at)) {
+            continue;
+          }
+          if (other == null || cost[k] < cost[other]) other = k;
+        }
+        if (other != null) out.add((i, other, 0.03 * h));
+      }
+      for (var k = 0; k < n; k++) {
+        if (done.contains(k)) continue;
+        final d = chunks[k].at - chunks[i].at;
+        var more = d.length + 3 * math.max(0.0, -d.y) + 6 * apart[i][k];
+        if (apart[i][k] > 3 * crack) more += 50 * h;
+        // (Not across the open mouth.)
+        if (mo != null &&
+            _over(chunks[i].at) != _over(chunks[k].at) &&
+            chunks[k].at.z > -0.3 * mo.front) {
+          more += 10 * h;
+        }
+        if (cost[i] + more < cost[k]) {
+          cost[k] = cost[i] + more;
+          on[k] = i;
+        }
+      }
+    }
+    return out;
+  }();
+
   /// Every chunk's place and turn (in the world) at each of a move's [keys]
   /// keys.
   List<List<(Vector3, Quaternion)>> walk(SlimeRig rig, SlimeMove mv, int keys) {
@@ -678,6 +756,17 @@ class StoneHeap {
           if (!identical(a, b))
             for (final hull in b.hulls) _Touch(a, b, hull),
     ];
+    final rests = [
+      // (Only where it opens out and stays open: all else keeps together.)
+      if (mv.id == 'threat')
+        for (final (i, on, slack) in _rests)
+          (
+            bodies[i],
+            slack,
+            _Touch(bodies[i], bodies[on], bodies[on].hulls.first),
+            _Touch(bodies[on], bodies[i], bodies[i].hulls.first),
+          ),
+    ];
     SlimePose pose(double t) => _pose(rig, mv, t, length);
     // (What it weighs: the top comes after the foot.)
     (Vector3, Quaternion) wish(int i, double t) {
@@ -693,6 +782,17 @@ class StoneHeap {
       final (to, q) = _wish(i, p, 2 * math.pi * turns * at / length);
       final yaw = Quaternion.axisAngle(Vector3(0, 1, 0), p.yaw);
       final lift = mv.lift?.call(s, at / length) ?? 0;
+      // (Opened out, those it stands on stay down and bear the rest.)
+      if (mv.id == 'threat' && _grounded[i]) {
+        final c = chunks[i];
+        to.y -= math.max(
+          0,
+          c.stone.corners.fold<double>(
+            double.infinity,
+            (m, p) => math.min(m, to.y + _by(q, p - c.at).y),
+          ),
+        );
+      }
       return (_by(yaw, to) + p.offset + Vector3(0, lift, 0), yaw * q);
     }
 
@@ -710,7 +810,7 @@ class StoneHeap {
         final (x, q) = wish(i, t);
         b.pull(x, q, hold, dt, ko && t > 0.1 * length);
       }
-      _settle(bodies, touches, dt);
+      _settle(bodies, touches, dt, rests: hold > 0.98 ? rests : const []);
     }
 
     List<(Vector3, Quaternion)> now() => [
@@ -750,7 +850,79 @@ class StoneHeap {
         }
       }
     }
+    _between(out, bodies, touches, loop: mv.loop);
     return out;
+  }
+
+  /// A game goes straight from one key to the next: what would pass through
+  /// another on that way (two that turn about each other as they fall) is
+  /// kept off it at the keys to both sides of it.
+  void _between(
+    List<List<(Vector3, Quaternion)>> out,
+    List<_Body> bodies,
+    List<_Touch> touches, {
+    required bool loop,
+  }) {
+    final enough = 0.004 * math.min(spec.height, 2 * spec.radius);
+    final last = out.length - 1;
+    // (Which stretches still want a look: what is moved moves its neighbours'.)
+    var look = {for (var k = 0; k < last; k++) k};
+    for (var round = 0; round < 6 && look.isNotEmpty; round++) {
+      final next = <int>{};
+      for (final k in look) {
+        for (final part in const [0.5, 0.0]) {
+          // (The keys themselves too, once they have been moved.)
+          if (part == 0 && round == 0) continue;
+          for (final (i, b) in bodies.indexed) {
+            final (x0, q0) = out[k][i];
+            final (x1, q1) = out[k + 1][i];
+            final turn = q1 * q0.conjugated();
+            b
+              ..start(
+                x0 + (x1 - x0) * part,
+                part == 0 ? q0 : _part(turn, part) * q0,
+              )
+              ..moves += 1;
+          }
+          final from = [for (final b in bodies) (b.x.clone(), b.q.clone())];
+          final near = [
+            for (final t in touches)
+              if ((t.a.x - t.b.x).length2 < t.reach * t.reach) t,
+          ];
+          var any = false;
+          for (var n = 0; n < 16; n++) {
+            var deep = 0.0;
+            for (final t in near) {
+              deep = math.max(deep, t.part());
+            }
+            if (deep < enough) break;
+            any = true;
+            for (final b in bodies) {
+              b.ground(0.002 * spec.u);
+            }
+          }
+          if (!any) continue;
+          for (final (i, b) in bodies.indexed) {
+            final (x, q) = from[i];
+            final by = b.x - x, turn = b.q * q.conjugated();
+            if (by.length2 < 1e-14 && _way(turn).length2 < 1e-12) continue;
+            for (final at in {k, if (part > 0) k + 1}) {
+              final (ax, aq) = out[at][i];
+              out[at][i] = (ax + by, (turn * aq)..normalize());
+              if (loop && (at == 0 || at == last)) {
+                out[last - at][i] = out[at][i];
+                next.addAll([0, last - 1]);
+              }
+            }
+          }
+          next.addAll([
+            for (final j in [k - 1, k, k + 1])
+              if (j >= 0 && j < last) j,
+          ]);
+        }
+      }
+      look = next;
+    }
   }
 
   static Quaternion _part(Quaternion q, double share) {
@@ -761,8 +933,14 @@ class StoneHeap {
         : Quaternion.axisAngle(w / a, a * share);
   }
 
-  /// One step's shoving: none through another, none into the ground.
-  void _settle(List<_Body> all, List<_Touch> touches, double dt) {
+  /// One step's shoving: none through another, none into the ground, and
+  /// each on what it [rests] on (the two ways to look at where they meet).
+  void _settle(
+    List<_Body> all,
+    List<_Touch> touches,
+    double dt, {
+    List<(_Body, double, _Touch, _Touch)> rests = const [],
+  }) {
     final near = [
       for (final t in touches)
         if ((t.a.x - t.b.x).length2 < t.reach * t.reach) t,
@@ -771,6 +949,22 @@ class StoneHeap {
     final enough = 0.0025 * math.min(spec.height, 2 * spec.radius);
     for (var k = 0; k < 24; k++) {
       var deep = 0.0;
+      // (Drawn in first, a little at a time, then only kept apart: what is
+      // in the way is not shoved off.)
+      for (final (b, slack, above, under) in k < 6 ? rests : rests.take(0)) {
+        final (gap, way) = above.apart();
+        final (back, other) = under.apart();
+        final far = math.max(gap, back);
+        if (far <= slack * 1.1) continue;
+        // (Carried over, not thrown: it gains no speed by it.)
+        final over =
+            (gap > back ? way : -other) *
+            math.max((slack - far) * 0.5, -0.006 * spec.height);
+        b.x += over;
+        b._x += over;
+        b.moves++;
+        deep = math.max(deep, math.min(far - slack, enough * 1.5));
+      }
       for (final t in near) {
         deep = math.max(deep, t.part());
       }
@@ -805,11 +999,18 @@ class StoneHeap {
                   if (identical(o, c)) continue;
                   far = math.min(far, o.stone.out(p));
                 }
-                return 0.8 * (1 - (far / near).clamp(0.0, 1.0));
+                return (c.heart ? 0.4 : 0.6) *
+                    (1 - (far / near).clamp(0.0, 1.0));
               },
+              sun: 0.78,
               worn: (p) =>
-                  (c.heart ? 0.5 : 0.8 + 0.2 * p.y / h) *
-                  (identical(q, c.stone) ? _throat(p) : 1.1),
+                  // (The same rock inside, a little less light on it.)
+                  (c.heart ? 0.82 : 0.8 + 0.2 * p.y / h) *
+                  (!identical(q, c.stone)
+                      ? 1.1
+                      : c.heart
+                      ? 0.5 + 0.5 * _throat(p)
+                      : _throat(p)),
             );
           }
           for (final (i, at, n, r, second) in eyes) {
@@ -827,7 +1028,7 @@ class StoneHeap {
     if (mo == null || p.z <= 0 || p.x.abs() > mo.wide * 1.2) return 1;
     if ((p.y - mo.y).abs() > mo.gap * 1.1) return 1;
     final deep = (mo.front * 0.97 - p.z) / (mo.front - mo.back);
-    return 1 - 0.75 * (deep * 1.6).clamp(0.0, 1.0);
+    return 1 - 0.6 * (deep * 1.6).clamp(0.0, 1.0);
   }
 
   /// Its skeleton's joints: [rig]'s, and one a stone.
@@ -1152,6 +1353,35 @@ class _Touch {
       if (c[i] * x + c[i + 1] * y + c[i + 2] * z < d) return false;
     }
     return true;
+  }
+
+  /// How far all of [a] is out in front of one face of it, the one it is
+  /// furthest from, and the way that faces (less than nothing: of none).
+  (double, Vector3) apart() {
+    _look();
+    final c = a.tips;
+    var far = double.negativeInfinity, by = 0;
+    for (var q = 0; q < faces.length; q += 4) {
+      final nx = faces[q], ny = faces[q + 1], nz = faces[q + 2];
+      final x = _m[0] * nx + _m[3] * ny + _m[6] * nz;
+      final y = _m[1] * nx + _m[4] * ny + _m[7] * nz;
+      final z = _m[2] * nx + _m[5] * ny + _m[8] * nz;
+      final d = faces[q + 3] - _t[0] * nx - _t[1] * ny - _t[2] * nz;
+      var least = double.infinity;
+      for (var i = 0; i < c.length && least - d > far; i += 3) {
+        least = math.min(least, c[i] * x + c[i + 1] * y + c[i + 2] * z);
+      }
+      if (least - d > far) (far, by) = (least - d, q);
+    }
+    final o = b.r, nx = faces[by], ny = faces[by + 1], nz = faces[by + 2];
+    return (
+      far,
+      Vector3(
+        o[0] * nx + o[1] * ny + o[2] * nz,
+        o[3] * nx + o[4] * ny + o[5] * nz,
+        o[6] * nx + o[7] * ny + o[8] * nz,
+      ),
+    );
   }
 
   /// What of [a] is in it pushed out, and [b] off [a]: how deep the deepest

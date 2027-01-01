@@ -17,7 +17,7 @@ import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
 import '../rock.dart';
-import '../rock_body.dart' show paintStoneBody;
+import '../rock_body.dart' show openedGeodes, paintStoneBody, Stone;
 import '../spider/spec.dart' show Lofted;
 import 'moves.dart';
 import 'paint.dart';
@@ -33,10 +33,11 @@ MonsterModel buildScorpionCrabModel(
   bool moves = true,
 }) {
   // (Current on a body that has hardly a triangle left is made plainer.)
-  var m = _build(d, look, moves, 0);
+  final StonesCut cut = {};
+  var m = _build(d, look, moves, 0, cut: cut);
   for (var spare = 1; spare <= 2 && m.triangles >= 3200; spare++) {
     if (!m.pieces.any((p) => p.name.startsWith('arc'))) break;
-    m = _build(d, look, moves, spare);
+    m = _build(d, look, moves, spare, cut: cut);
   }
   // (One made of stones is cut plainer by what its effects take.)
   for (var over = 0; over < 2 && m.triangles >= 3200; over++) {
@@ -47,6 +48,7 @@ MonsterModel buildScorpionCrabModel(
       moves,
       0,
       stoneMost: 3190 - (m.triangles - _stoneTriangles(m)) - over * 150,
+      cut: cut,
     );
   }
   return m;
@@ -58,6 +60,7 @@ int _stoneTriangles(MonsterModel m) => m.pieces
       (p) =>
           !p.glow &&
           p.name != 'tailGlobe' &&
+          !RegExp('^(rock|crystal|growth)_').hasMatch(p.name) &&
           !RegExp(r'^(weed|vine|bristle)\d+$').hasMatch(p.name),
     )
     .fold<int>(0, (n, p) => n + p.mesh.triangleCount);
@@ -68,6 +71,7 @@ MonsterModel _build(
   bool moves,
   int spare, {
   int? stoneMost,
+  StonesCut? cut,
 }) {
   final s = ScorpionCrabSpec(d);
   final rig = ScorpionCrabRig(s);
@@ -1282,18 +1286,116 @@ MonsterModel _build(
       'elementParts',
       'elementEffect',
     ].any((k) => (s.design.parts[k] ?? 'none') != 'none');
+    final grows = const {'crystals', 'barnacles', 'coral'}.contains(s.plates);
+    final wanted = _rockSeats(s, rig, body);
+    final studded = wanted.any((r) => r.kind != 'slab');
+    final (stone, each) = stoneParts(
+      s,
+      rig,
+      most:
+          stoneMost ??
+          kept.fold(
+            wanted.any((r) => r.kind == 'geode')
+                ? 3170
+                : studded
+                ? 2250
+                : more
+                ? 2600
+                : grows
+                ? 2900
+                : 3190,
+            (n, p) => n - p.mesh.triangleCount,
+          ),
+      seen: cut,
+      geodes: [
+        for (final r in wanted)
+          if (r.kind == 'geode') r,
+      ],
+    );
+    // (What grows on them has the room they leave, and so has what is set
+    // in them.)
+    var room = [
+      ...stone,
+      ...kept,
+    ].fold(studded ? 3040 : 3190, (n, p) => n - p.mesh.triangleCount);
+    List<Stone> of(String joint) => [
+      for (final (j, q) in each)
+        if (j == joint) q,
+    ];
+    // What lives or grows on rocks does on these, as it is.
+    final grown = <MonsterPiece>[];
+    if (grows) {
+      void on(String joint, Lofted l, List<(double, double, double)> where) {
+        final m = Mesher(rig.bind[joint]!);
+        for (final (i, (sv, a, r)) in where.indexed) {
+          final n = l.normal(sv, a), at = l.point(sv, a) + body;
+          final high = of(joint)
+              .map((q) => q.leaves(at, n))
+              .whereType<double>()
+              .fold<double?>(null, (a, b) => a == null ? b : math.max(a, b));
+          if (high == null || high.abs() > 0.3 * u) continue;
+          // (One of each, however full it is.)
+          if (i > 0 && room - m.triangles < 50) break;
+          growth(m, at + n * high, n, Vector3(0, 0, -1), r, i);
+        }
+        room -= m.triangles;
+        if (m.triangles > 0) {
+          grown.add(MonsterPiece('growth_$joint', joint, m.build()));
+        }
+      }
+
+      final k = math.sqrt(sh.width / (0.5 * u)) * u;
+      on('body', sh, [
+        for (final (sv, a, r) in const [
+          (-0.1, 0.35, 0.05),
+          (-0.15, -0.5, 0.044),
+          (-0.55, 0.0, 0.05),
+          (0.2, 1.0, 0.03),
+          (0.1, -1.1, 0.034),
+        ])
+          if (s.backKind != 'spiral' || sv > -0.2) (sv, a, r * k),
+      ]);
+      for (final (i, b) in s.backPlates.indexed) {
+        if (i.isOdd || room < 50) continue;
+        on('back', b, [(0.0, 0.4, 0.03 * u)]);
+      }
+    }
+    shrinkUvs(grown);
     pieces
       ..clear()
-      ..addAll(
-        stoneBody(
-          s,
-          rig,
-          most:
-              stoneMost ??
-              kept.fold(more ? 2600 : 3190, (n, p) => n - p.mesh.triangleCount),
-        ),
-      )
+      ..addAll(stone)
+      ..addAll(grown)
       ..addAll(kept);
+    if (wanted.isNotEmpty) {
+      final used = pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+      final made = rockPieces(
+        [
+          for (final r in wanted)
+            if (r.kind == 'point' && r.joint.startsWith('tail'))
+              r
+            else if (r.kind != 'slab' && r.kind != 'geode')
+              seatOnStone(r, of(r.joint)),
+          ...openedGeodes(each),
+        ],
+        (j) => rig.bind[j]!,
+        3190 - used,
+      );
+      // (Their pictures stand in the quarter of its page that is free.)
+      moveUvs(made.pieces, 0, 0.5);
+      // (Worn flat on the ground, like the stones they stand on.)
+      for (final p in made.pieces) {
+        final at = p.mesh.positions, floor = -rig.bind[p.joint]!.y;
+        for (var i = 1; i < at.length; i += 3) {
+          if (at[i] < floor) at[i] = floor;
+        }
+      }
+      pieces.addAll(made.pieces);
+      stones = [
+        ...made.seats,
+        // (A slab is one of its own stones.)
+        ...wanted.where((r) => r.kind == 'slab'),
+      ];
+    }
   }
   final low = _lowPoints(pieces);
   var clips = <MonsterClip>[
@@ -1349,7 +1451,7 @@ MonsterModel _build(
                 : elementSeatGroups(s.design).contains('point')
                 ? _crystalSting(s, rig, body)!.$3
                 : made && tail.points.length > 6
-                ? stoneSting(tail) + body
+                ? stoneSting(s) + body
                 : tail.points.last + body) -
             rig.bind[last]!,
       ),
@@ -1404,7 +1506,15 @@ MonsterModel _build(
   );
   final lit = pieces.any((p) => p.glow);
   if (made) {
-    page = paintStoneBody(page, size, scale, s.colors['shell']!);
+    page = paintStoneBody(
+      page,
+      size,
+      scale,
+      s.colors['shell']!,
+      rock: stones.any((r) => r.kind != 'slab')
+          ? widenForRock(s.design, page, size, scale, own: s.colors['shell']!)
+          : null,
+    );
     glowMap = widenGlow(glowMap, size);
     size *= 2;
   }
@@ -1452,7 +1562,11 @@ MonsterModel _build(
         : span < 4.5
         ? 'large'
         : 'huge',
-    'clearLegs': s.clearLegs,
+    'clearLegs': s.clearLegs && !made,
+    if (made) ...{
+      'madeOf': 'stone',
+      if (stoneLeavesOut(s) case final l when l.isNotEmpty) 'leftOut': l,
+    },
     if (hasElement(s.design))
       'element': elementFacts(
         s.design,

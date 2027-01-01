@@ -4786,7 +4786,12 @@ a hermit's spiral shell, and so on.
   - Effect: a spark off it now and then.
   Or rock, on the same page:
   - Skin: slate, sandstone in its beds, field stone with lichen, pebbles set
-    in grit, dried cracked mud, or fool's gold.
+    in grit, dried cracked mud, or fool's gold. Or **made out of stones**: no
+    skin at all, the whole of it broken rock in the Shell colour. Every shell,
+    back, claw, leg, tail tip, jaw and shell plate has its own version in
+    stone (bristles are splinters); coral, barnacles and the crystals, geodes
+    and cubes below grow out of it. Only patterns, leg markings and clear legs
+    have no place on bare rock.
   - Parts: crystals growing out of its back, claws and tail; a crystal for a
     sting; both; geodes broken open on it (a rough rind, coloured bands, a
     hollow full of crystals); fool's gold in cubes; or slabs of slate down
@@ -4794,7 +4799,8 @@ a hermit's spiral shell, and so on.
     lies on them when it is knocked out.
   - Effect: none of its own. Any of the others can go with it.
   - Colours: the crystals and their bright tips, and the fool's gold (a
-    geode's bands take it too). Only the colours its stones wear are shown.
+    geode's bands take it too). Colours that nothing on it wears now stand
+    under a line of their own.
 - **Colours**: Colourway (21, four with clear legs) and Colours (shell,
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
