@@ -8,6 +8,7 @@
 //     [--dart-define=WEAR=head:low_hat_beanie,face:...]  (worn with it)
 //     [--dart-define=HEIGHT=0.7] [--dart-define=HEAD=1.2]  (a child's size)
 //     [--dart-define=COLOUR=FFE2C48A]  (the hair's colour)
+//     [--dart-define=DOWN=1]  (and as far down the back again, in heads)
 //     [--dart-define=PITCH=-0.9]  (looked down on, in radians)
 import 'dart:io';
 import 'dart:math' as math;
@@ -29,6 +30,7 @@ const _back = bool.fromEnvironment('BACK');
 const _quick = bool.fromEnvironment('QUICK');
 const _wear = String.fromEnvironment('WEAR');
 const _colour = String.fromEnvironment('COLOUR');
+const _down = String.fromEnvironment('DOWN', defaultValue: '0');
 const _height = String.fromEnvironment('HEIGHT', defaultValue: '1');
 const _head = String.fromEnvironment('HEAD', defaultValue: '1');
 const _pitch = String.fromEnvironment('PITCH', defaultValue: '-0.03');
@@ -147,8 +149,10 @@ void main() {
             );
             hangArms(model.node, 9);
             final f = RealisticBody.build(_design(a)).ps2!.f;
-            final span = 2.6 * f.headH;
-            final target = Vector3(0, f.chinY + 0.66 * f.headH, f.headZ);
+            final down = double.parse(_down);
+            final span = (2.6 + down) * f.headH;
+            final y = f.chinY + (0.66 - down / 2) * f.headH;
+            final target = Vector3(0, y, f.headZ);
             for (final (v, (_, yaw)) in views.indexed) {
               const fov = 22.0;
               final cam = Camera(

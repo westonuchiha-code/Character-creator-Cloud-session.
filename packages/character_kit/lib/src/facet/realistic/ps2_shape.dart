@@ -1348,6 +1348,7 @@ class Ps2Model {
       _hat(h);
       _heldIn(h);
     }
+    if (hairSheets.isNotEmpty) _overClothes();
     if (glasses case final g?) _glasses(g);
     for (final e in wear.parts.entries) {
       if (e.value.cut case final LowGearCut c) {
