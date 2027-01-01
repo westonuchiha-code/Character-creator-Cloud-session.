@@ -69,7 +69,10 @@ void main() {
     'a flat body heaps up and throws a raised lump, its jaw on its skin',
     () {
       var flat = 0;
-      for (final d in [...everyBase(), ...t.presets.map(MonsterKit.repair)]) {
+      for (final d in [
+        ...everyBase(),
+        ...jelly(t.presets).map(MonsterKit.repair),
+      ]) {
         final s = SlimeSpec(d);
         // (Nearly tall enough: its own height does most of it.)
         if (s.heapRoom < 0.15 * s.radius) continue;

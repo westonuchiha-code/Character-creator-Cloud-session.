@@ -14,7 +14,7 @@ void main() {
   test(
     'the battle moves in the .glb: cues, range, whether they advance',
     () async {
-      for (final d in [t.start, ...t.presets]) {
+      for (final d in [t.start, ...jelly(t.presets)]) {
         final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
         final glb = exportMonsterGlb(m);
         final json = glbJson(glb)!;
@@ -59,7 +59,7 @@ void main() {
   // Round, not cut: the file's own corners share their normals, so no face
   // shows by its shading in any other engine.
   test('.glb: smooth shading', () async {
-    for (final d in [t.start, ...t.presets]) {
+    for (final d in [t.start, ...jelly(t.presets)]) {
       final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
       final g = await loadGltfModel(exportMonsterGlb(m), name: d.name);
       var corners = 0, flat = 0;

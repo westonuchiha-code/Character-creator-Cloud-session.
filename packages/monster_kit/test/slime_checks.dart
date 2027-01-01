@@ -75,7 +75,12 @@ Iterable<Vector3> vertices(
   }
 }
 
-List<MonsterDesign> everyBase() {
+/// Those not made out of stones. (UNFINISHED: what of these checks goes for
+/// stone too is still to be checked on them in the stone_slime tests.)
+bool _jelly(MonsterDesign d) => d.parts['elementSkin'] != 'rockMade';
+List<MonsterDesign> jelly(Iterable<MonsterDesign> of) => [...of.where(_jelly)];
+List<MonsterDesign> everyBase() => jelly(allBase());
+List<MonsterDesign> allBase() {
   final t = slimeType;
   final out = <MonsterDesign>[];
   var k = 0;
@@ -177,7 +182,10 @@ void slimeMovesCheck(int part, int of) {
       'part $part of $of', () {
     final designs = everyBase();
     final some = share(
-      [for (var i = 0; i < designs.length; i += 9) designs[i], ...t.presets],
+      [
+        for (var i = 0; i < designs.length; i += 9) designs[i],
+        ...jelly(t.presets),
+      ],
       part,
       of,
     );

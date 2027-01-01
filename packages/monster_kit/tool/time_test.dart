@@ -1,5 +1,6 @@
 // How long builds of stone take (TYPE=slime; PAIR=true: two slots changed).
 import 'dart:math' as math;
+
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
@@ -45,7 +46,11 @@ void main() {
               ...d.parts,
               'elementSkin': 'rockMade',
               'elementParts': const [
-                'none', 'rockGeodes', 'rockCrystalAll', 'rockGold', 'rockSlabs', //
+                'none',
+                'rockGeodes',
+                'rockCrystalAll',
+                'rockGold',
+                'rockSlabs', //
                 'waterAll',
               ][r.nextInt(6)],
             },
