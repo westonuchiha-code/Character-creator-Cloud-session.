@@ -72,8 +72,9 @@ class Solids {
     nz /= l;
     final id = count;
     if (id * 3 == _n.length) {
-      _t = Float64List(_t.length * 2)..setAll(0, _t);
-      _n = Float64List(_n.length * 2)..setAll(0, _n);
+      final more = math.max(64, id * 2);
+      _t = Float64List(more * 9)..setAll(0, _t);
+      _n = Float64List(more * 3)..setAll(0, _n);
     }
     final t = id * 9, n = id * 3;
     _t[t] = ax;
@@ -100,6 +101,13 @@ class Solids {
         (_grid[(i, j)] ??= []).add(id);
       }
     }
+  }
+
+  /// All is added that will be: no room is kept for more. (It grows by
+  /// doubling, so up to half of it was empty.)
+  void packed() {
+    _t = Float64List.fromList(Float64List.sublistView(_t, 0, count * 9));
+    _n = Float64List.fromList(Float64List.sublistView(_n, 0, count * 3));
   }
 
   /// Every triangle's nine numbers, from [at] on in [all].

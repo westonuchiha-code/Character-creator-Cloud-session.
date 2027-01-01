@@ -364,6 +364,8 @@ class Place {
     }
     _woods(glb.extras, solids);
     final banks = Bank.of(glb.extras, solids);
+    solids.packed();
+    leaves.packed();
     return Place._(
       id,
       solids,

@@ -44,16 +44,17 @@ Future<Model<T>> readModel<T>(
   Uint8List bytes,
   T Function(GlbFile, Node) also, {
   Iterable<int> Function(GlbFile)? more,
-}) async {
-  final read = await _elsewhere(
-    TransferableTypedData.fromList([bytes]),
-    also,
-    more,
-  );
-  final pictures = <int, ui.Image>{
-    for (final MapEntry(key: i, value: png) in read.pictures.entries)
-      i: await imageFromBytes(png),
-  };
+}) =>
+    // (Nothing here holds on to [bytes] while it waits: an area is 70 MB.)
+    _made(_elsewhere(TransferableTypedData.fromList([bytes]), also, more));
+
+Future<Model<T>> _made<T>(Future<_Read<T>> reading) async {
+  final read = await reading;
+  final pictures = <int, ui.Image>{};
+  // (Each let go of as soon as it is a picture.)
+  for (final i in [...read.pictures.keys]) {
+    pictures[i] = await imageFromBytes(read.pictures.remove(i)!);
+  }
   for (final (surface, picture) in read.painted) {
     if (picture != null) surface.texture = pictures[picture];
   }

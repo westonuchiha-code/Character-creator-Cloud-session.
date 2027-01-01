@@ -181,8 +181,19 @@ final town2Copses = <String, List<(double, double)>>{
   ],
 };
 
-/// More of the same pines: from the pond's edge to [town2Copses]' nook.
-const town2Shore = [(-37.0, 40.5), (-39.0, 45.0), (-41.0, 47.5)];
+/// More of the same pines, between [town2Copses]' nook and the pond's edge:
+/// the way round to its far side is the small tree's alone.
+const town2Shores = [
+  [(-37.0, 40.5), (-39.0, 45.0), (-41.0, 47.5)],
+  [(-43.5, 24.0), (-39.5, 28.0)],
+];
+
+/// The rocks beside the small trees, where one could slip past: what, where
+/// and which way round.
+const town2SmallTreeRocks = [
+  ('ntRockMossy', -50.6, 49.6, 0),
+  ('ntRockMossy', -17.0, 112.4, 0),
+];
 
 bool _within(List<(double, double)> ring, double x, double u) {
   var inside = false;
@@ -486,14 +497,15 @@ RoomDesign secondTown() {
             height: 10,
             points: [for (final (x, u) in line) _p(x, u)],
           ),
-        // (What was left dry between the nook's pines and the pond, north
-        // of it. By itself, so that nothing else in the town moves.)
-        RoomLining(
-          id: 'nook_shore',
-          kind: LiningKind.pines,
-          height: 10,
-          points: [for (final (x, u) in town2Shore) _p(x, u)],
-        ),
+        // (What was left dry between the nook's pines and the pond, either
+        // side of it. By themselves, so that nothing else in the town moves.)
+        for (final (i, line) in town2Shores.indexed)
+          RoomLining(
+            id: 'nook_shore_$i',
+            kind: LiningKind.pines,
+            height: 10,
+            points: [for (final (x, u) in line) _p(x, u)],
+          ),
         for (final (id, at, from, to) in [
           ('bank_low_left', lowBank, -61.0, town2BankUp - town2BankGap),
           ('bank_low_right', lowBank, town2BankUp + town2BankGap, 61.0),
@@ -772,6 +784,11 @@ RoomDesign secondTown() {
         off: 0.8,
       );
     }
+  }
+
+  // (Last of all, so that nothing planted before it moves.)
+  for (final (type, x, u, turn) in town2SmallTreeRocks) {
+    must(type, x, u, turn: turn, off: -9);
   }
 
   // Plain daylight under the fog, the lamps on all the same (which windows

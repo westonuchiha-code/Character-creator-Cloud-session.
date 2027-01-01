@@ -108,6 +108,16 @@ void main() {
       );
     });
   }
+  // Everyone in the second town, out of doors and in.
+  for (final id in [...town2Folk, for (final l in insideFolk.values) ...l]) {
+    write(id, 'people', () {
+      final moves = peopleMoves[id]!;
+      return keepUsed(
+        realisticGlbJob((townspeople[id]!().toJson(), moves, true, 1024)),
+        moves.toSet(),
+      );
+    });
+  }
   // What the game knows of a place before it has read it.
   for (final id in ['town', 'road_1', 'town_2', ...openRooms]) {
     test('$id marks', () {
