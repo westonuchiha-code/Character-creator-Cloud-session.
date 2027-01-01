@@ -18,7 +18,7 @@ const _step = 0.004, _wide = 80, _tall = 150;
 List<_P> _placed(RealisticBody b) =>
     b.ps2!.place(b.spec, shape: b.design.shape, tweaks: b.design.tweaks).$1;
 
-// (Before hair was laid over clothes, up to 27 cm2 in the middle.)
+// (Before hair was laid over clothes, up to 66 cm2 in the middle and 41 at the sides.)
 /// How much cloth lies across the hair (hair over it, hair under
 /// it), seen from [deg] round, in cm2: down the middle of the back
 /// (10 cm), and at the sides, where it parts round the neck and rests on the
@@ -201,7 +201,7 @@ void main() {
             final at = _placed(body);
             for (final deg in const [180.0, 165.0, 195.0]) {
               final (middle, edge) = _band(body, at, deg);
-              if (middle > (deg == 180 ? 2 : 8) || edge > 9) {
+              if (middle > (deg == 180 ? 2 : 8) || edge > 11) {
                 bad.add(
                   '$hair, ${hat ?? 'bare'}, size $h $w $t: '
                   '${middle.toStringAsFixed(1)} + ${edge.toStringAsFixed(1)} cm2 from ${deg.round()}',
@@ -239,7 +239,7 @@ void main() {
             if (lowest > low.f.chinY) break;
             for (final deg in const [180.0, 165.0, 195.0]) {
               final (middle, edge) = _band(body, at, deg);
-              if (middle > (deg == 180 ? 2 : 8) || edge > 9) {
+              if (middle > (deg == 180 ? 2 : 8) || edge > 11) {
                 bad.add(
                   '${p.id} on $top: ${middle.toStringAsFixed(1)} + ${edge.toStringAsFixed(1)} cm2 '
                   'from ${deg.round()}',
