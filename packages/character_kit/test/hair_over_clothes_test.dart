@@ -1,6 +1,7 @@
 // Long hair over what is worn on the back (a hood, a thick jacket, a roll
 // neck), with and without a hat that comes low: it lies over it, and never
 // goes in under the cloth to come out again below.
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -13,10 +14,17 @@ typedef _P = (double, double, double);
 // A 4 mm grid, 32 cm wide and 60 cm down from the ears.
 const _step = 0.004, _wide = 80, _tall = 150;
 
-/// How wide a band of cloth lies across the hair (hair over it, hair under
-/// it), seen from [deg] round, in metres.
-double _band(Ps2Model low, double deg) {
-  final at = [for (final c in low.corners) c.at], f = low.f;
+/// Its corners as drawn and as exported (fitted to its skeleton).
+List<_P> _placed(RealisticBody b) =>
+    b.ps2!.place(b.spec, shape: b.design.shape, tweaks: b.design.tweaks).$1;
+
+// (Before hair was laid over clothes, up to 27 cm2 in the middle.)
+/// How much cloth lies across the hair (hair over it, hair under
+/// it), seen from [deg] round, in cm2: down the middle of the back
+/// (10 cm), and at the sides, where it parts round the neck and rests on the
+/// shoulders.
+(double, double) _band(RealisticBody body, List<_P> at, double deg) {
+  final low = body.ps2!, f = low.f;
   final top = f.chinY + 0.35 * f.headH;
   final a = deg * math.pi / 180, sx = math.sin(a), cz = math.cos(a);
   final depth = Float32List(_wide * _tall)..fillRange(0, _wide * _tall, -9);
@@ -72,23 +80,140 @@ double _band(Ps2Model low, double deg) {
   for (final s in low.sheets) {
     cast(s, const {'trunk', 'arm', 'neck'}.contains(s.name) ? 2 : 3);
   }
-  var columns = 0;
+  var middle = 0, edge = 0;
   for (var x = 0; x < _wide; x++) {
-    var last = -1, found = false;
+    var last = -1;
     for (var y = 0; y < _tall; y++) {
       if (what[y * _wide + x] != 1) continue;
-      if (last >= 0 && y - last > 2) {
-        found |= [for (var k = last + 1; k < y; k++) k * _wide + x]
-            .every((o) => what[o] == 2 && hair[o] == 1);
+      if (last >= 0 &&
+          [for (var k = last + 1; k < y; k++) k * _wide + x]
+              .every((o) => what[o] == 2 && hair[o] == 1)) {
+        final out = y - last - 1;
+        ((x + 0.5) * _step - 0.16).abs() < 0.05 ? middle += out : edge += out;
       }
       last = y;
     }
-    if (found) columns++;
   }
-  return columns * _step;
+  const cell = _step * _step * 1e4;
+  return (middle * cell, edge * cell);
+}
+
+/// Every corner of the exported file's `hair` mesh.
+List<_P> _inFile(Uint8List glb) {
+  final data = ByteData.sublistView(glb);
+  final n = data.getUint32(12, Endian.little);
+  final j = jsonDecode(utf8.decode(glb.sublist(20, 20 + n))) as Map;
+  List<Map> of(String k) => (j[k] as List).cast<Map>();
+  final node = of('nodes').singleWhere((n) => n['name'] == 'hair');
+  final prims = (of('meshes')[node['mesh'] as int]['primitives'] as List);
+  return [
+    for (final p in prims.cast<Map>())
+      ...() {
+        final a = of('accessors')[(p['attributes'] as Map)['POSITION'] as int];
+        final v = of('bufferViews')[a['bufferView'] as int];
+        final from =
+            28 +
+            n +
+            (v['byteOffset'] as int? ?? 0) +
+            (a['byteOffset'] as int? ?? 0);
+        final step = v['byteStride'] as int? ?? 12;
+        double at(int i, int k) =>
+            data.getFloat32(from + i * step + k * 4, Endian.little);
+        return [
+          for (var i = 0; i < (a['count'] as int); i++)
+            (at(i, 0), at(i, 1), at(i, 2)),
+        ];
+      }(),
+  ];
 }
 
 void main() {
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: in the exported file it lies over the hood too', () {
+      for (final hat in const [null, 'low_hat_melon']) {
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {
+            'hair': 'low_hair_flower_pinned',
+            'top': 'low_hoodie_raglan',
+            'head': ?hat,
+          },
+        );
+        final body = RealisticBody.build(d), at = _placed(body);
+        final low = body.ps2!, f = low.f;
+        final file = _inFile(
+          exportRealisticBody(d, faces: false, picture: 128).glb,
+        );
+        var behind = 0;
+        for (final s in low.hairSheets) {
+          for (final i in low.triangles(s, at)) {
+            final p = at[s.ids[i]];
+            if (p.$2 > f.chinY || p.$3 > f.headZ - 0.03) continue;
+            behind++;
+            final off = file
+                .map((q) {
+                  final (x, y, z) = (q.$1 - p.$1, q.$2 - p.$2, q.$3 - p.$3);
+                  return x * x + y * y + z * z;
+                })
+                .reduce(math.min);
+            expect(math.sqrt(off), lessThan(0.001), reason: '$hat $p');
+          }
+        }
+        expect(behind, greaterThan(30));
+      }
+    });
+  }
+  // Short, a child's size and tall, heavy and thin.
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: and on every size', () {
+      final bad = <String>[];
+      for (final hair in const [
+        'low_hair_flower_pinned',
+        'low_hair_rolled_curls_bow',
+        'low_hair_long_fade',
+        'low_hair_plain_long_fringe',
+        'low_hair_loose_locs',
+      ]) {
+        for (final hat in const [null, 'low_hat_melon']) {
+          for (final (h, k, w, t) in const [
+            (0.6, 1.3, 1.0, 0.0),
+            (0.75, 1.15, 1.0, 0.0),
+            (1.15, 0.95, 1.0, 0.0),
+            (1.0, 1.0, Proportions.max, 0.0),
+            (1.0, 1.0, Proportions.min, 0.0),
+            (1.0, 1.0, Proportions.max, 1.0),
+            (1.0, 1.0, Proportions.min, -1.0),
+          ]) {
+            final body = RealisticBody.build(
+              RealisticDesign(
+                sex: sex,
+                outfit: ROutfit.of(sex),
+                proportions: Proportions(height: h, head: k, build: w),
+                tweaks: BodyTweaks(torsoWidth: t, belly: t, torsoLength: -t),
+                clothes: {
+                  'hair': hair,
+                  'top': 'low_hoodie_raglan',
+                  'head': ?hat,
+                },
+              ),
+            );
+            final at = _placed(body);
+            for (final deg in const [180.0, 165.0, 195.0]) {
+              final (middle, edge) = _band(body, at, deg);
+              if (middle > (deg == 180 ? 2 : 8) || edge > 9) {
+                bad.add(
+                  '$hair, ${hat ?? 'bare'}, size $h $w $t: '
+                  '${middle.toStringAsFixed(1)} + ${edge.toStringAsFixed(1)} cm2 from ${deg.round()}',
+                );
+              }
+            }
+          }
+        }
+      }
+      expect(bad, isEmpty);
+    });
+  }
   const tops = ['low_hoodie_raglan', 'low_jacket_puffer_leather'];
   const hats = [null, 'low_hat_melon', 'low_hat_beanie_stripes'];
   for (final sex in RealisticSex.values) {
@@ -99,24 +224,24 @@ void main() {
         for (final p in lowParts) {
           if (p.slot != PartSlot.hair || !p.listed) continue;
           for (final top in tops) {
-            final low = RealisticBody.build(
+            final body = RealisticBody.build(
               RealisticDesign(
                 sex: sex,
                 outfit: ROutfit.of(sex),
                 clothes: {'hair': p.id, 'top': top, 'head': ?hat},
               ),
-            ).ps2!;
+            );
+            final low = body.ps2!, at = _placed(body);
             final lowest = [
               for (final s in low.hairSheets)
-                for (final id in s.ids) low.corners[id].at.$2,
+                for (final id in s.ids) at[id].$2,
             ].fold(9.0, math.min);
             if (lowest > low.f.chinY) break;
             for (final deg in const [180.0, 165.0, 195.0]) {
-              final band = _band(low, deg);
-              // (A strand or two at the sides, over the shoulders: 3 cm.)
-              if (band > 0.03) {
+              final (middle, edge) = _band(body, at, deg);
+              if (middle > (deg == 180 ? 2 : 8) || edge > 9) {
                 bad.add(
-                  '${p.id} on $top: ${(band * 1000).round()} mm '
+                  '${p.id} on $top: ${middle.toStringAsFixed(1)} + ${edge.toStringAsFixed(1)} cm2 '
                   'from ${deg.round()}',
                 );
               }

@@ -6332,6 +6332,9 @@ A chooses, B closes):
     left out, and braids and long ends come out below its edge. A headband
     keeps all of it: the buns stay up, and very thick hair goes over the band
     behind.
+  - Long hair lies over whatever is on the back: a hood, a collar, a thick
+    jacket, on every size of body, with a hat on or off. It is laid afresh
+    each time the top, the hat or the body changes.
   **Hats** (39, or None): four beanies, a flat-peak and a curved-peak cap, a
   cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
   over the head or as a wide headband, a sweatband, a soft headband and ear defenders. Any

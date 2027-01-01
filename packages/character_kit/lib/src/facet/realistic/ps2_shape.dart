@@ -1348,7 +1348,6 @@ class Ps2Model {
       _hat(h);
       _heldIn(h);
     }
-    if (hairSheets.isNotEmpty) _overClothes();
     if (glasses case final g?) _glasses(g);
     for (final e in wear.parts.entries) {
       if (e.value.cut case final LowGearCut c) {
@@ -1691,6 +1690,7 @@ class Ps2Model {
       at.add(p);
     }
     _blendThighs(at);
+    if (hairSheets.isNotEmpty) _overClothes(at);
     return (at, normalsAt(at));
   }
 
