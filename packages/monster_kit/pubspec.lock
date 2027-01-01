@@ -247,7 +247,7 @@ packages:
     source: hosted
     version: "1.9.1"
   pixel_kit:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       path: "../pixel_kit"
       relative: true

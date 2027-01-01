@@ -120,19 +120,27 @@ class FairyFigure {
   static final _built = <String, FairyFigure>{};
 
   /// [head]: which of the women's faces; [hair]: a low-poly hair's id;
-  /// [hand]: the shape both hands keep. The last few are kept: most
+  /// [hand]: the shape both hands keep; [triangles]: what her skin is
+  /// thinned to. The last few are kept: most
   /// choices leave her figure as it was.
   static FairyFigure build({
     required int head,
     required String hair,
     required String hand,
+    int triangles = 1560,
     Proportions proportions = const Proportions(),
   }) {
     final p = proportions;
     return keepLast(
       _built,
-      '$head $hair $hand ${p.head} ${p.legs} ${p.build}',
-      () => _build(head: head, hair: hair, hand: hand, proportions: p),
+      '$head $hair $hand $triangles ${p.head} ${p.legs} ${p.build}',
+      () => _build(
+        head: head,
+        hair: hair,
+        hand: hand,
+        proportions: p,
+        bodyTriangles: triangles,
+      ),
       most: 6,
     );
   }
@@ -166,13 +174,16 @@ class FairyFigure {
 
     // (Which corners go is worked out once, on the figure as it comes, so
     // the same ones go however her sliders stand.)
-    final (body, hairIdx) = _thin.putIfAbsent('$head $hair $hand', () {
-      final (_, b, h) = at(const Proportions());
-      return (
-        thinned(b, bodyTriangles, cost: _bodyCost),
-        h == null ? null : thinned(h, hairTriangles),
-      );
-    });
+    final (body, hairIdx) = _thin.putIfAbsent(
+      '$head $hair $hand $bodyTriangles',
+      () {
+        final (_, b, h) = at(const Proportions());
+        return (
+          thinned(b, bodyTriangles, cost: _bodyCost),
+          h == null ? null : thinned(h, hairTriangles),
+        );
+      },
+    );
     final (b, full, h) = at(proportions);
     FigureMesh cut(FigureMesh m, List<int> idx) =>
         FigureMesh(m.pos, m.nor, m.uv, m.joints, m.weights, idx);

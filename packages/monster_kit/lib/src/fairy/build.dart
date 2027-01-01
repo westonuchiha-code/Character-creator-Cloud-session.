@@ -17,13 +17,32 @@ import 'grown.dart';
 import 'moves.dart';
 import 'paint.dart';
 import 'rig.dart';
+import 'worn.dart';
+
+/// The most triangles a fairy has.
+const fairyTriangles = 3199;
 
 MonsterModel buildFairyModel(MonsterDesign design, FacetLook look) {
-  final s = FairySpec(design);
-  final rig = FairyRig(s);
-  final b = _FairyBuilder(s, rig);
+  var s = FairySpec(design);
+  var rig = FairyRig(s);
+  var b = _FairyBuilder(s, rig);
+  var pieces = b.pieces();
+  // With everything on at once she would weigh too much: her own figure
+  // then has fewer triangles, never what she wears.
+  for (var i = 0; i < 4; i++) {
+    final over =
+        pieces.fold(0, (n, p) => n + p.mesh.indices.length ~/ 3) -
+        fairyTriangles;
+    if (over <= 0) break;
+    s = FairySpec(
+      design,
+      bodyTriangles: s.bodyTriangles - ((over + 10) / 60).ceil() * 60,
+    );
+    rig = FairyRig(s);
+    b = _FairyBuilder(s, rig);
+    pieces = b.pieces();
+  }
   final paint = FairyPaint(s, look);
-  final pieces = b.pieces();
   final low = _Low(rig, pieces);
   final k = s.k;
   final bind = s.shape.bind;
@@ -81,6 +100,7 @@ MonsterModel buildFairyModel(MonsterDesign design, FacetLook look) {
     'floats': true,
     'tail': s.tail,
     'sizeClass': s.height < 0.2 ? 'tiny' : 'small',
+    if (s.sheer) 'seeThroughWings': true,
   });
   return model;
 }
@@ -98,7 +118,7 @@ class _FairyBuilder {
     _figure('body', _clawed(s.shape.body), FairyTex.body),
     if (s.hasHair) _figure('hair', _hairShape(f.hair!), FairyTex.hair),
     ..._wings(),
-    _skirt(),
+    if (s.skirt != 'breeches') _skirt(),
     ?_ears(),
     ?_crown(),
     if (s.hair == 'twigs') _twigs(),
@@ -106,6 +126,7 @@ class _FairyBuilder {
     if (s.legs == 'roots') _roots(),
     ?_tail(),
     ...FairyGrown(s, rig).pieces(),
+    ...FairyWorn(s, rig, waist: _waist, reach: _reach, hang: _hang).pieces(),
   ];
 
   Mesher _m(String joint) =>
@@ -621,12 +642,19 @@ class _FairyBuilder {
         ];
         final w = [weigh(a0), weigh(a1), weigh(a1), weigh(a0)];
         final mid = (pts[0] + pts[2]) / 2;
-        for (final z in const [1.0, -1.0]) {
+        // (See-through, one face is seen from both sides.)
+        for (final z in s.sheer ? const [1.0] : const [1.0, -1.0]) {
           m.face(pts, uv, inside: mid - Vector3(0, 0, z * size), weights: w);
         }
       }
     }
-    return _done('wing_${hind ? 'low_' : ''}$side', j, m);
+    return MonsterPiece(
+      'wing_${hind ? 'low_' : ''}$side',
+      j,
+      m.build(),
+      skin: m.skin(),
+      clear: s.sheer,
+    );
   }
 
   // ---------------------------------------------------------------- skirt
@@ -653,60 +681,145 @@ class _FairyBuilder {
     return (w, front, back);
   }
 
-  MonsterPiece _skirt() {
-    final m = _m('body');
-    final hips = f.bind['body'] ?? f.bind['hips']!;
-    final leg = f.bind['upperLegL']!.y, knee = f.bind['lowerLegL']!.y;
-    final (long, flare) = switch (s.clothes) {
-      'petal' => (0.6, 1.5),
-      'corset' => (0.8, 1.42),
-      'bark' => (0.52, 1.3),
-      _ => (0.95, 1.2),
-    };
-    final waist = hips.y + 0.045;
-    final foot = leg - (leg - knee) * long;
-    const cols = 14;
-    final shares = const [0.0, 0.3, 0.62, 1.0];
-    final (w1, f1, b1) = _girth(leg);
-    final rings = [
-      for (final t in shares)
+  static const _cols = 14;
+  late final _leg = f.bind['upperLegL']!.y, _knee = f.bind['lowerLegL']!.y;
+  late final _top = (f.bind['body'] ?? f.bind['hips']!).y + 0.045;
+  late final _wide = _girth(_leg);
+
+  /// How long her skirt is (1: to her knee) in front and behind, how wide
+  /// at its foot, and how it goes out on its way down.
+  late final (double, double, double, double Function(double)) _cut =
+      switch (s.skirt) {
+        'petal' => (0.6, 0.6, 1.5, (t) => t),
+        'rags' => (0.8, 0.8, 1.42, (t) => t),
+        'leaves' => (0.52, 0.52, 1.3, (t) => t),
+        'moss' => (0.74, 0.86, 1.34, (t) => t),
+        // (A puff.)
+        'web' => (0.52, 0.6, 1.95, (t) => math.pow(t, 0.55).toDouble()),
+        // (Short in front, long behind.)
+        'plumes' => (0.46, 1.3, 1.5, (t) => t),
+        'patch' => (0.72, 0.78, 1.62, (t) => t),
+        'plates' => (0.5, 0.56, 1.42, (t) => math.pow(t, 0.7).toDouble()),
+        // (A dome, turning in again at its rim.)
+        'cap' => (0.34, 0.34, 1.62, (t) => math.sin(t * 2.0) / 0.95),
+        'train' => (0.95, 1.95, 1.26, (t) => t),
+        // (Narrow, then curling out at its foot.)
+        'bell' => (
+          0.62,
+          0.66,
+          1.62,
+          (t) => 0.55 * math.sin(t * 1.9) + 0.5 * t * t * t,
+        ),
+        'breeches' => (0.6, 0.6, 1.04, (t) => t),
+        _ => (0.95, 0.95, 1.2, (t) => t),
+      };
+
+  /// Her outline under her skirt, [t] of the way down it, [ease] off her;
+  /// from behind, round by her right, and back.
+  List<Vector3> _round(double t, double ease) {
+    final (long, tail, flare, way) = _cut;
+    final foot = _leg - (_leg - _knee) * long;
+    final y = _top + (foot - _top) * t;
+    var (w, front, back) = _girth(math.max(y, _leg));
+    if (y < _leg) (w, front, back) = _wide;
+    final out = 1 + (flare - 1) * way(t);
+    // (An animal's thighs go forward, and wider.)
+    final (on, more) = s.shape.underSkirt(y);
+    w *= more;
+    final mid = (front + back) / 2 + on * 0.3;
+    final deep = (front - back) / 2;
+    final ring = [
+      for (var i = 0; i <= _cols; i++)
         () {
-          final y = waist + (foot - waist) * t;
-          var (w, front, back) = _girth(math.max(y, leg));
-          if (y < leg) {
-            (w, front, back) = (w1, f1, b1);
-          }
-          final out = 1 + (flare - 1) * t;
-          final ease = 0.009 + 0.012 * t;
-          // (An animal's thighs go forward, and wider.)
-          final (on, more) = s.shape.underSkirt(y);
-          w *= more;
-          final mid = (front + back) / 2 + on * 0.3;
-          final deep = (front - back) / 2;
-          return [
-            for (var i = 0; i <= cols; i++)
-              () {
-                final a = 2 * math.pi * i / cols - math.pi;
-                final wave = 1 + 0.07 * t * (i.isEven ? 1 : -1);
-                double sq(double v) => v.sign * math.pow(v.abs(), 0.86);
-                return Vector3(
-                  sq(math.sin(a)) * (w + ease) * out * (i == cols ? 1 : wave),
-                  y,
-                  mid + sq(math.cos(a)) * (deep + ease) * out,
-                );
-              }(),
-          ];
+          final a = 2 * math.pi * i / _cols - math.pi;
+          final wave = 1 + 0.07 * t * (i.isEven ? 1 : -1);
+          double sq(double v) => v.sign * math.pow(v.abs(), 0.86);
+          final behind = tail == long
+              ? 0.0
+              : math.pow(0.5 - 0.5 * math.cos(a), 1.6) * (tail - long);
+          return Vector3(
+            sq(math.sin(a)) * (w + ease) * out * (i == _cols ? 1 : wave),
+            y - (_leg - _knee) * behind * t,
+            mid + sq(math.cos(a)) * (deep + ease) * out - 0.05 * behind * t,
+          );
         }(),
     ];
-    for (final r in rings) {
-      r[cols] = r[0].clone();
-    }
-    Map<String, double> weigh(Vector3 p) {
-      final t = ((leg + 0.02 - p.y) / 0.2).clamp(0.0, 1.0) * 0.9;
-      final l = (0.5 + p.x / 0.2).clamp(0.0, 1.0);
-      return {'body': 1 - t, 'upperLegL': t * l, 'upperLegR': t * (1 - l)};
+    ring[_cols] = ring[0].clone();
+    return ring;
+  }
+
+  /// Her outline at her belt, [down] from the top of her skirt.
+  List<Vector3> _waist(double down, double ease) {
+    final foot = _leg - (_leg - _knee) * _cut.$1;
+    final t = s.skirt == 'breeches' ? 0.0 : down / (_top - foot);
+    final r = _round(
+      math.max(0, t),
+      (s.skirt == 'breeches' ? 0.002 : 0.009) + ease,
+    );
+    return [for (final p in r) Vector3(p.x, _top - down, p.z)];
+  }
+
+  static const _shares = [0.0, 0.3, 0.62, 1.0];
+
+  /// Her skirt's rows of corners (in breeches: her own outline there).
+  late final _rings = [
+    for (final t in _shares)
+      _round(t, s.skirt == 'breeches' ? 0.004 : 0.009 + 0.012 * t),
+  ];
+
+  /// How far out her skirt is from the middle of her waist the way [a]
+  /// (0 in front, her left a quarter turn on) at height [y]; and how that
+  /// place of it follows her legs.
+  (double, Map<String, double>) _reach(double a, double y) {
+    final cz = (_rings[0][0].z + _rings[0][_cols ~/ 2].z) / 2;
+    final dx = math.sin(a), dz = math.cos(a);
+    // (Each column where it is at that height; below its foot, as there.)
+    (Vector3, Map<String, double>) on(int i) {
+      for (var q = 0; q + 1 < _rings.length; q++) {
+        final p = _rings[q][i], o = _rings[q + 1][i];
+        if (y > p.y) return (p, _hang(p));
+        if (y < o.y) continue;
+        final t = (p.y - y) / (p.y - o.y);
+        return (p + (o - p) * t, _mixed(_hang(p), _hang(o), t));
+      }
+      return (_rings.last[i], _hang(_rings.last[i]));
     }
 
+    var far = 0.0;
+    var hang = const {'body': 1.0};
+    final at = [for (var i = 0; i <= _cols; i++) on(i)];
+    for (var i = 0; i < _cols; i++) {
+      final (p, pw) = at[i];
+      final (o, ow) = at[i + 1];
+      final s0 = p.x * dz - (p.z - cz) * dx, s1 = o.x * dz - (o.z - cz) * dx;
+      if (s0 * s1 > 0 || (s0 - s1).abs() < 1e-12) continue;
+      final v = s0 / (s0 - s1);
+      final q = p + (o - p) * v;
+      final r = q.x * dx + (q.z - cz) * dz;
+      if (r > far) (far, hang) = (r, _mixed(pw, ow, v));
+    }
+    return (far, hang);
+  }
+
+  static Map<String, double> _mixed(
+    Map<String, double> a,
+    Map<String, double> b,
+    double t,
+  ) => {for (final e in a.entries) e.key: e.value + (b[e.key]! - e.value) * t};
+
+  /// How a place on her skirt follows her legs.
+  Map<String, double> _hang(Vector3 p) {
+    final t = ((_leg + 0.02 - p.y) / 0.2).clamp(0.0, 1.0) * 0.9;
+    final l = (0.5 + p.x / 0.2).clamp(0.0, 1.0);
+    return {'body': 1 - t, 'upperLegL': t * l, 'upperLegR': t * (1 - l)};
+  }
+
+  MonsterPiece _skirt() {
+    final m = _m('body');
+    const cols = _cols;
+    const shares = _shares;
+    final rings = _rings;
+    final (_, f1, b1) = _wide;
     const r = FairyTex.skirt;
     for (var q = 0; q + 1 < rings.length; q++) {
       for (var i = 0; i < cols; i++) {
@@ -732,7 +845,7 @@ class _FairyBuilder {
             [for (final v in p) v * k],
             uv,
             inside: inside * k,
-            weights: [for (final v in p) weigh(v)],
+            weights: [for (final v in p) _hang(v)],
           );
         }
       }
@@ -958,11 +1071,13 @@ MonsterClip _bake(FairyRig rig, FairyMove mv, _Low low) {
   final place = Float32List((n + 1) * 3);
   final rot = {for (final j in rig.joints) j: Float32List((n + 1) * 4)};
   final last = <String, Quaternion>{};
+  final over = mv.id == 'hit' ? List.filled(n + 1, 0.0) : null;
   for (var i = 0; i <= n; i++) {
     final t = mv.duration * i / n;
     times[i] = t;
     final pose = mv.pose(mv.loop && i == n ? 0 : t);
     if (s.swayTail) _wave(pose, mv, t, s.tail == 'plume');
+    _clearSkirt(pose, s.armRoom);
     // Never through the ground; on it when she lies there.
     if (mv.id == 'ko') {
       final lo = low.of(rig.world(pose)) - 0.002 * s.height;
@@ -970,6 +1085,7 @@ MonsterClip _bake(FairyRig rig, FairyMove mv, _Low low) {
         pose.at.y -= lo / s.height;
       }
     }
+    over?[i] = low.of(rig.world(pose)) / s.height;
     final (at, turns) = rig.local(pose);
     place.setAll(i * 3, [at.x, at.y, at.z]);
     for (final j in rig.joints) {
@@ -982,6 +1098,7 @@ MonsterClip _bake(FairyRig rig, FairyMove mv, _Low low) {
       rot[j]!.setAll(i * 4, [q.x, q.y, q.z, q.w]);
     }
   }
+  if (over != null) _keepOff(over, place, s.height);
   return MonsterClip(
     id: mv.id,
     label: mv.label,
@@ -999,6 +1116,52 @@ MonsterClip _bake(FairyRig rig, FairyMove mv, _Low low) {
     // (She flies about four of her heights a second.)
     rootSpeed: mv.id == 'fly' ? 4.2 * s.height : null,
   );
+}
+
+/// Tumbling over in the air, one with short legs and big wings would
+/// sweep the ground with them: she goes up by what that needs, easing in
+/// and out ([over]: her lowest point at each key, in her heights).
+void _keepOff(List<double> over, Float32List place, double height) {
+  const room = 0.06;
+  final n = over.length - 1;
+  final first = over.indexWhere((o) => o < room);
+  if (first <= 0) return;
+  final end = over.lastIndexWhere((o) => o < room);
+  final up = (room - over.reduce(math.min)) * height;
+  for (var i = 0; i <= n; i++) {
+    final t = i < first
+        ? i / first
+        : i > end
+        ? (n - i) / (n - end)
+        : 1.0;
+    place[i * 3 + 1] += up * t * t * (3 - 2 * t);
+  }
+}
+
+/// Arms hanging down by her sides hang [room] further out (radians), the
+/// less the higher or further forward they are held.
+void _clearSkirt(FairyPose p, double room) {
+  if (room == 0) return;
+  FairyArm out(FairyArm a) {
+    double fade(double v, double from, double to) {
+      final t = ((v - from) / (to - from)).clamp(0.0, 1.0);
+      return 1 - t * t * (3 - 2 * t);
+    }
+
+    final on = fade(a.out, 0.24, 0.9) * fade(a.fwd, 0.4, 0.9);
+    return FairyArm(
+      out: a.out + room * on,
+      fwd: a.fwd,
+      twist: a.twist,
+      elbow: a.elbow,
+      wrist: a.wrist,
+      palm: a.palm,
+      open: a.open,
+    );
+  }
+
+  p.left = out(p.left);
+  p.right = out(p.right);
 }
 
 /// Her new tails swing in every move: a wave running down them, in whole

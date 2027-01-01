@@ -11,12 +11,13 @@ import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
 import 'figure.dart';
+import 'paint.dart' show fairySkirtOf;
 import 'parts.dart';
 import 'shape.dart';
 
 /// What a fairy is made to: her choices, and her figure.
 class FairySpec {
-  FairySpec(this.design) {
+  FairySpec(this.design, {this.bodyTriangles = 1560}) {
     final t = fairyType;
     String part(String id) => t.slot(id)!.valueIn(design);
     double size(String id) => t.slider(id)!.valueIn(design);
@@ -27,8 +28,14 @@ class FairySpec {
     crown = part('crown');
     wings = part('wings');
     torn = part('wingWear') == 'torn';
+    sheer = part('wingSkin') == 'sheer';
+    clothTorn = part('clothWear') == 'torn';
+    neck = part('neck');
+    belt = part('belt');
     skin = part('skin');
     clothes = part('clothes');
+    final own = part('skirt');
+    skirt = own == 'match' ? fairySkirtOf[clothes]! : own;
     hands = part('hands');
     legs = part('legs');
     tail = part('tail');
@@ -46,6 +53,7 @@ class FairySpec {
       },
       // (Her own hair pieces are all cut from the one bob.)
       hair: hasHair ? 'low_hair_block_bob' : 'low_hair_shaved',
+      triangles: bodyTriangles,
       hand: hands == 'soft' ? 'relaxed' : 'spread',
       proportions: Proportions(
         head: size('head'),
@@ -58,9 +66,20 @@ class FairySpec {
   }
 
   final MonsterDesign design;
+
+  /// How many triangles her own figure is thinned to.
+  final int bodyTriangles;
   late final String face, eyes, ears, hair, crown, wings;
   late final String skin, clothes, hands, legs, tail;
-  late final bool torn;
+
+  /// Her skirt: the one chosen, or the one her top brings.
+  late final String skirt;
+
+  /// What is round her neck and shoulders, and on her belt.
+  late final String neck, belt;
+
+  /// Her wings and her clothes torn; her wings see-through.
+  late final bool torn, clothTorn, sheer;
   late final double crownSize, wingSize, height;
   late final Map<String, int> colors;
   late final FairyFigure figure;
@@ -78,6 +97,14 @@ class FairySpec {
       face == 'beast' ||
       const {'faun', 'bird'}.contains(legs);
   bool get hasHair => const {'bob', 'long', 'ragged'}.contains(hair);
+
+  /// How far out her arms hang more (radians), clear of a wide skirt.
+  double get armRoom => switch (skirt) {
+    'web' => 0.27,
+    'cap' || 'bell' => 0.15,
+    'plumes' || 'patch' || 'plates' => 0.08,
+    _ => 0,
+  };
 
   /// How high her feet are over the ground as she hovers.
   double get flyHeight => height * 0.55;
