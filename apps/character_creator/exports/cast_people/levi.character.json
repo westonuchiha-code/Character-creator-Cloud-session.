@@ -12,7 +12,7 @@
     "build": 0.94
   },
   "hair": "low_hair_afro_line_up",
-  "top": "low_rugby",
+  "top": "low_long_wide_stripe",
   "bottom": "low_jeans_cargo_baggy",
   "shoes": "low_shoe_court",
   "accessories": {
@@ -24,18 +24,19 @@
     "hair": 4279504910,
     "top": 4282026624,
     "accent": 4285147722,
-    "under": 4285147722,
     "bottom": 4283071116,
     "bottomMetal": 4293979878,
     "shoe": 4293978844,
     "shoePanel": 4285147722,
-    "shoeHeel": 4285147722,
-    "outer": 4294240976
+    "shoeHeel": 4285147722
   },
   "outfit": "hoodie",
   "face": {
-    "head": 22,
+    "head": 36,
     "age": 0.0,
-    "tone": 25
+    "tone": 29,
+    "eyes": 29,
+    "lips": 21,
+    "brows": 29
   }
 }

@@ -16,7 +16,7 @@
     "belly": 0.35
   },
   "stubble": 1.0,
-  "hair": "low_hair_plain_short_top",
+  "hair": "low_hair_soft_crop",
   "top": "low_polo_long",
   "bottom": "low_jeans_straight",
   "shoes": "low_boot_work",
@@ -26,7 +26,7 @@
     "neck": "none"
   },
   "colors": {
-    "hair": 4280556054,
+    "hair": 4282001438,
     "top": 4282026586,
     "accent": 4282026586,
     "under": 4293978320,
@@ -38,8 +38,8 @@
   },
   "outfit": "hoodie",
   "face": {
-    "head": 34,
-    "age": 0.25,
+    "head": 31,
+    "age": 0.3,
     "beard": "circle",
     "moustache": true
   }

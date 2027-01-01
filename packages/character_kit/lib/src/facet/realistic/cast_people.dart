@@ -415,7 +415,14 @@ RealisticDesign _vince() => RealisticDesign.dressed(name: 'Vince').copyWith(
 /// A gym regular: close crop, on the head; ribbed high-neck tank; baggy
 /// sweatpants; chunky skate shoes.
 RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
-  face: const RFaceLook(head: 20, tone: 0, eyes: 28, brows: 28, age: 0),
+  face: const RFaceLook(
+    head: 20,
+    tone: 0,
+    nose: 24,
+    eyes: 24,
+    brows: 12,
+    age: 0,
+  ),
   proportions: const Proportions(height: 1.01, shoulders: 1.06),
   tweaks: const BodyTweaks(muscle: 0.7, armWidth: 0.4),
   clothes: const {
@@ -428,7 +435,7 @@ RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
     'neck': LowWear.bare,
   },
   colors: const {
-    ColorChannel.hair: 0xFF4A3426,
+    ColorChannel.hair: 0xFFA88658,
     ColorChannel.top: 0xFFD84A34,
     ColorChannel.bottom: 0xFF30405E,
     ColorChannel.bottomMetal: 0xFFE8C860,
@@ -442,8 +449,9 @@ RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
 RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
   face: const RFaceLook(
     head: 23,
+    brows: 28,
     age: 0.3,
-    beard: RBeard.circle,
+    beard: RBeard.goatee,
     moustache: true,
   ),
   proportions: const Proportions(height: 1.03),
@@ -458,7 +466,7 @@ RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
     'neck': LowWear.bare,
   },
   colors: const {
-    ColorChannel.hair: 0xFF7A4A2C,
+    ColorChannel.hair: 0xFF5A4030,
     ColorChannel.top: 0xFFF2E8D2,
     ColorChannel.accent: 0xFFE08A3A,
     ColorChannel.under: 0xFF2C6A6A,
@@ -511,12 +519,7 @@ RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
 /// brown slip-ons.: shaved head; ribbed jumper, warm bands; faded dark
 /// bootcut; loafers.
 RealisticDesign _anand() => RealisticDesign.dressed(name: 'Anand').copyWith(
-  face: const RFaceLook(
-    head: 39,
-    age: 0.45,
-    beard: RBeard.goatee,
-    moustache: true,
-  ),
+  face: const RFaceLook(head: 39, age: 0.45, beard: RBeard.goatee),
   proportions: const Proportions(height: 0.99, build: 1.04),
   tweaks: const BodyTweaks(belly: 0.25),
   stubble: 0.3,
@@ -541,12 +544,12 @@ RealisticDesign _anand() => RealisticDesign.dressed(name: 'Anand').copyWith(
   },
 );
 
-/// Big, bearded and friendly: short, textured top, faded sides; long-sleeved
-/// striped polo; straight jeans; work boots.
+/// Big, bearded and friendly: short crop; long-sleeved striped polo; straight
+/// jeans; work boots.
 RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
   face: const RFaceLook(
-    head: 34,
-    age: 0.25,
+    head: 31,
+    age: 0.3,
     beard: RBeard.circle,
     moustache: true,
   ),
@@ -554,7 +557,7 @@ RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
   tweaks: const BodyTweaks(belly: 0.35, torsoWidth: 0.2),
   stubble: 1,
   clothes: const {
-    'hair': 'low_hair_plain_short_top',
+    'hair': 'low_hair_soft_crop',
     'top': 'low_polo_long',
     'bottom': 'low_jeans_straight',
     'shoes': 'low_boot_work',
@@ -563,7 +566,7 @@ RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
     'neck': LowWear.bare,
   },
   colors: const {
-    ColorChannel.hair: 0xFF241A16,
+    ColorChannel.hair: 0xFF3A281E,
     ColorChannel.top: 0xFF3A8A5A,
     ColorChannel.accent: 0xFF3A8A5A,
     ColorChannel.under: 0xFFF0E8D0,
@@ -578,7 +581,14 @@ RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
 /// Skinny and scruffy: shaggy mullet; ball club tee; ripped wide jeans; star
 /// skate shoes; wristband.
 RealisticDesign _toby() => RealisticDesign.dressed(name: 'Toby').copyWith(
-  face: const RFaceLook(head: 37, tone: 20, brows: 20, age: 0),
+  face: const RFaceLook(
+    head: 37,
+    tone: 20,
+    nose: 20,
+    lips: 20,
+    brows: 20,
+    age: 0,
+  ),
   proportions: const Proportions(height: 0.98, build: 0.88, shoulders: 0.94),
   clothes: const {
     'hair': 'low_hair_shaggy_mullet',
@@ -604,12 +614,7 @@ RealisticDesign _toby() => RealisticDesign.dressed(name: 'Toby').copyWith(
 
 /// Broad and warm: short afro; rugby shirt; straight jeans; chunky trainers.
 RealisticDesign _marcus() => RealisticDesign.dressed(name: 'Marcus').copyWith(
-  face: const RFaceLook(
-    head: 22,
-    age: 0.15,
-    beard: RBeard.circle,
-    moustache: true,
-  ),
+  face: const RFaceLook(head: 22, age: 0.15, beard: RBeard.circle),
   proportions: const Proportions(height: 1.04, build: 1.07),
   stubble: 1,
   clothes: const {
@@ -634,13 +639,13 @@ RealisticDesign _marcus() => RealisticDesign.dressed(name: 'Marcus').copyWith(
   },
 );
 
-/// Built like a dancer: close crop, on the head; clear plastic shades; leaf
-/// shirt; loose khakis; plain leather trainers; watch and beads.
+/// Built like a dancer: flat top; clear plastic shades; leaf shirt; loose
+/// khakis; plain leather trainers; watch and beads.
 RealisticDesign _jamal() => RealisticDesign.dressed(name: 'Jamal').copyWith(
-  face: const RFaceLook(head: 25, tone: 10, age: 0),
+  face: const RFaceLook(head: 30, tone: 16, age: 0),
   proportions: const Proportions(height: 1.03, legs: 1.05, build: 0.94),
   clothes: const {
-    'hair': 'low_hair_solid_buzz',
+    'hair': 'low_hair_flat_top',
     'face': 'low_glasses_clear',
     'top': 'low_shirt_leaves',
     'bottom': 'low_khakis_loose',
@@ -650,7 +655,7 @@ RealisticDesign _jamal() => RealisticDesign.dressed(name: 'Jamal').copyWith(
     'neck': LowWear.bare,
   },
   colors: const {
-    ColorChannel.hair: 0xFF16110F,
+    ColorChannel.hair: 0xFF17120F,
     ColorChannel.top: 0xFF28304A,
     ColorChannel.accent: 0xFF1C2236,
     ColorChannel.trim: 0xFFE86A8A,
@@ -697,14 +702,21 @@ RealisticDesign _otis() => RealisticDesign.dressed(name: 'Otis').copyWith(
   },
 );
 
-/// Relaxed and tall: round afro, lined up; rugby shirt; baggy cargo jeans;
-/// plain leather trainers.
+/// Relaxed and tall: round afro, lined up; wide-striped long sleeve; baggy
+/// cargo jeans; plain leather trainers.
 RealisticDesign _levi() => RealisticDesign.dressed(name: 'Levi').copyWith(
-  face: const RFaceLook(head: 22, tone: 25, age: 0),
+  face: const RFaceLook(
+    head: 36,
+    tone: 29,
+    eyes: 29,
+    lips: 21,
+    brows: 29,
+    age: 0,
+  ),
   proportions: const Proportions(height: 1.05, build: 0.94),
   clothes: const {
     'hair': 'low_hair_afro_line_up',
-    'top': 'low_rugby',
+    'top': 'low_long_wide_stripe',
     'bottom': 'low_jeans_cargo_baggy',
     'shoes': 'low_shoe_court',
     'wrists': LowWear.bare,
@@ -715,30 +727,23 @@ RealisticDesign _levi() => RealisticDesign.dressed(name: 'Levi').copyWith(
     ColorChannel.hair: 0xFF14100E,
     ColorChannel.top: 0xFF3A8A80,
     ColorChannel.accent: 0xFF6A2A4A,
-    ColorChannel.under: 0xFF6A2A4A,
     ColorChannel.bottom: 0xFF4A7A8C,
     ColorChannel.bottomMetal: 0xFFF0EEE6,
     ColorChannel.shoe: 0xFFF0EADC,
     ColorChannel.shoePanel: 0xFF6A2A4A,
     ColorChannel.shoeHeel: 0xFF6A2A4A,
-    ColorChannel.outer: 0xFFF4EAD0,
   },
 );
 
-/// Old and weathered: long grey waves, swept back; long sleeveless cardigan;
-/// loose khakis; harness boots; long string of beads.
+/// Old and weathered: long waves, sides back, thin braid; long sleeveless
+/// cardigan; loose khakis; harness boots; long string of beads.
 RealisticDesign _alden() => RealisticDesign.dressed(name: 'Alden').copyWith(
-  face: const RFaceLook(
-    head: 34,
-    age: 1,
-    beard: RBeard.circle,
-    moustache: true,
-  ),
+  face: const RFaceLook(head: 34, age: 1),
   proportions: const Proportions(height: 1.03, build: 0.96),
   tweaks: const BodyTweaks(belly: 0.15),
   stubble: 1,
   clothes: const {
-    'hair': 'low_hair_grey_sage',
+    'hair': 'low_hair_man_waves_braid',
     'top': 'low_cardigan_sleeveless',
     'bottom': 'low_khakis_loose',
     'shoes': 'low_boot_harness',
@@ -755,7 +760,7 @@ RealisticDesign _alden() => RealisticDesign.dressed(name: 'Alden').copyWith(
     ColorChannel.shoe: 0xFF5A3C28,
     ColorChannel.shoePanel: 0xFF3A2418,
     ColorChannel.necklace: 0xFFC8743C,
-    ColorChannel.hairLight: 0xFFC9C6BE,
+    ColorChannel.hairLight: 0xFFD4D0C8,
   },
 );
 
@@ -997,15 +1002,15 @@ RealisticDesign _tilly() =>
       },
     );
 
-/// Festival-goer: long curls, dark roots; big round sunglasses; badge crop,
-/// net sleeves; low flared jeans; pointed heeled boots; two thick chains;
-/// fishnet arm warmers.
+/// Festival-goer: very big afro, copper lights; big round sunglasses; badge
+/// crop, net sleeves; low flared jeans; pointed heeled boots; two thick
+/// chains; fishnet arm warmers.
 RealisticDesign _zadie() =>
     RealisticDesign.dressed(name: 'Zadie', sex: RealisticSex.female).copyWith(
       face: const RFaceLook(head: 2, age: 0.1),
       proportions: const Proportions(height: 1.02),
       clothes: const {
-        'hair': 'low_hair_long_lilac',
+        'hair': 'low_hair_afro_huge',
         'face': 'low_glasses_big_round',
         'top': 'low_crop_net',
         'bottom': 'low_jeans_flared',
@@ -1136,7 +1141,14 @@ RealisticDesign _echo() =>
 /// neck; pinafore dress, double buttons; over-knee boots.
 RealisticDesign _elke() =>
     RealisticDesign.dressed(name: 'Elke', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 14, tone: 6, eyes: 3, age: 0),
+      face: const RFaceLook(
+        head: 14,
+        tone: 6,
+        nose: 2,
+        eyes: 3,
+        lips: 2,
+        age: 0,
+      ),
       proportions: const Proportions(height: 1.03, build: 0.93),
       clothes: const {
         'hair': 'low_hair_split_shag',
@@ -1299,7 +1311,7 @@ RealisticDesign _lena() =>
       },
     );
 
-/// Crisp, all in one colour: collarbone waves, light ends; long-sleeved
+/// Crisp, all in one colour: very long waves, fading colours; long-sleeved
 /// striped polo; pleated tapered trousers; pointed kitten heels; fine chains
 /// in layers.
 RealisticDesign _vera() =>
@@ -1307,7 +1319,7 @@ RealisticDesign _vera() =>
       face: const RFaceLook(head: 1, tone: 3, age: 0.2),
       proportions: const Proportions(height: 1.05, legs: 1.03, build: 0.96),
       clothes: const {
-        'hair': 'low_hair_collar_waves',
+        'hair': 'low_hair_long_fade',
         'top': 'low_polo_long',
         'bottom': 'low_trousers_pleated',
         'shoes': 'low_shoe_pump',
@@ -1316,8 +1328,8 @@ RealisticDesign _vera() =>
         'waist': LowWear.bare,
       },
       colors: const {
-        ColorChannel.hair: 0xFF3C2618,
-        ColorChannel.hairLight: 0xFF8A5C38,
+        ColorChannel.hair: 0xFF2E1C12,
+        ColorChannel.hairLight: 0xFF4A2E1C,
         ColorChannel.top: 0xFFF0D8A8,
         ColorChannel.accent: 0xFFF0D8A8,
         ColorChannel.under: 0xFFB8884A,
@@ -1327,6 +1339,8 @@ RealisticDesign _vera() =>
         ColorChannel.sole: 0xFF5A2418,
         ColorChannel.necklace: 0xFFD8A840,
         ColorChannel.pendant: 0xFFD8A840,
+        ColorChannel.hairThird: 0xFF6E4628,
+        ColorChannel.hairFourth: 0xFF8E6038,
       },
     );
 
@@ -1334,7 +1348,14 @@ RealisticDesign _vera() =>
 /// crew socks; mary janes.
 RealisticDesign _mina() =>
     RealisticDesign.dressed(name: 'Mina', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 16, tone: 2, age: 0.1),
+      face: const RFaceLook(
+        head: 16,
+        tone: 2,
+        eyes: 8,
+        lips: 13,
+        brows: 13,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.97, build: 0.94),
       clothes: const {
         'hair': 'low_hair_short_fringe_waves',
@@ -1363,7 +1384,7 @@ RealisticDesign _mina() =>
 /// mary janes.
 RealisticDesign _dot() =>
     RealisticDesign.dressed(name: 'Dot', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 0, tone: 26, age: 0.25),
+      face: const RFaceLook(head: 4, tone: 17, eyes: 0, brows: 17, age: 0.2),
       proportions: const Proportions(height: 0.98),
       clothes: const {
         'hair': 'low_hair_shag_braids',
@@ -1396,7 +1417,15 @@ RealisticDesign _dot() =>
 /// round glasses, thick frames.
 RealisticDesign _cass() =>
     RealisticDesign.dressed(name: 'Cass', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 18, tone: 23, age: 0.35),
+      face: const RFaceLook(
+        head: 18,
+        tone: 23,
+        nose: 4,
+        eyes: 11,
+        lips: 4,
+        brows: 11,
+        age: 0.35,
+      ),
       proportions: const Proportions(height: 1.02),
       clothes: const {
         'hair': 'low_hair_low_bunches',
@@ -1465,7 +1494,14 @@ RealisticDesign _bea() =>
 /// flared jeans; pointed heeled boots; chunky hoops.
 RealisticDesign _drea() =>
     RealisticDesign.dressed(name: 'Drea', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 14, tone: 14, age: 0.1, brows: 5),
+      face: const RFaceLook(
+        head: 14,
+        tone: 14,
+        nose: 14,
+        eyes: 14,
+        brows: 5,
+        age: 0.1,
+      ),
       proportions: const Proportions(height: 1.03),
       clothes: const {
         'hair': 'low_hair_rock_layers',
@@ -1492,7 +1528,14 @@ RealisticDesign _drea() =>
 /// striped long-sleeve crop; high-waisted wide flares; canvas high-tops.
 RealisticDesign _fern() =>
     RealisticDesign.dressed(name: 'Fern', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 15, tone: 20, age: 0),
+      face: const RFaceLook(
+        head: 15,
+        tone: 20,
+        nose: 13,
+        eyes: 26,
+        lips: 13,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.97),
       clothes: const {
         'hair': 'low_hair_loose_big_curls',
@@ -1523,7 +1566,7 @@ RealisticDesign _fern() =>
 /// plain leather trainers.
 RealisticDesign _saskia() =>
     RealisticDesign.dressed(name: 'Saskia', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 3, tone: 17, age: 0.2),
+      face: const RFaceLook(head: 7, tone: 9, eyes: 13, brows: 17, age: 0.15),
       proportions: const Proportions(height: 1.05, build: 0.97),
       clothes: const {
         'hair': 'low_hair_long_straight',
@@ -1550,7 +1593,14 @@ RealisticDesign _saskia() =>
 /// plastic shades; jumper over a shirt; slim black jeans; canvas low tops.
 RealisticDesign _ines() =>
     RealisticDesign.dressed(name: 'Ines', sex: RealisticSex.female).copyWith(
-      face: const RFaceLook(head: 18, tone: 9, age: 0),
+      face: const RFaceLook(
+        head: 18,
+        tone: 9,
+        nose: 6,
+        eyes: 2,
+        brows: 2,
+        age: 0,
+      ),
       proportions: const Proportions(height: 0.98),
       clothes: const {
         'hair': 'low_hair_two_tone_bob',

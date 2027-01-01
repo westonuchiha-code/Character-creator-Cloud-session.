@@ -11,7 +11,7 @@
     "shoulders": 1.0,
     "build": 0.94
   },
-  "hair": "low_hair_solid_buzz",
+  "hair": "low_hair_flat_top",
   "top": "low_shirt_leaves",
   "bottom": "low_khakis_loose",
   "shoes": "low_shoe_court",
@@ -22,7 +22,7 @@
     "neck": "none"
   },
   "colors": {
-    "hair": 4279636239,
+    "hair": 4279702031,
     "top": 4280823882,
     "accent": 4280033846,
     "trim": 4293421706,
@@ -38,8 +38,8 @@
   },
   "outfit": "hoodie",
   "face": {
-    "head": 25,
+    "head": 30,
     "age": 0.0,
-    "tone": 10
+    "tone": 16
   }
 }

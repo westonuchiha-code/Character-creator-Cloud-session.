@@ -22,7 +22,7 @@
     "neck": "none"
   },
   "colors": {
-    "hair": 4286204460,
+    "hair": 4284104752,
     "top": 4294109394,
     "accent": 4292905530,
     "under": 4281100906,
@@ -37,7 +37,8 @@
   "face": {
     "head": 23,
     "age": 0.3,
-    "beard": "circle",
+    "brows": 28,
+    "beard": "goatee",
     "moustache": true
   }
 }

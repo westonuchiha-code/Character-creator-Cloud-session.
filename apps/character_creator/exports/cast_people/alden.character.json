@@ -15,7 +15,7 @@
     "belly": 0.15
   },
   "stubble": 1.0,
-  "hair": "low_hair_grey_sage",
+  "hair": "low_hair_man_waves_braid",
   "top": "low_cardigan_sleeveless",
   "bottom": "low_khakis_loose",
   "shoes": "low_boot_harness",
@@ -33,13 +33,11 @@
     "shoe": 4284103720,
     "shoePanel": 4282000408,
     "necklace": 4291327036,
-    "hairLight": 4291413694
+    "hairLight": 4292137160
   },
   "outfit": "hoodie",
   "face": {
     "head": 34,
-    "age": 1.0,
-    "beard": "circle",
-    "moustache": true
+    "age": 1.0
   }
 }

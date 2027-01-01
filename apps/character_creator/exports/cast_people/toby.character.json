@@ -36,6 +36,8 @@
     "head": 37,
     "age": 0.0,
     "tone": 20,
+    "nose": 20,
+    "lips": 20,
     "brows": 20
   }
 }

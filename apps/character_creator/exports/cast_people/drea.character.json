@@ -35,6 +35,8 @@
     "head": 14,
     "age": 0.1,
     "tone": 14,
+    "nose": 14,
+    "eyes": 14,
     "brows": 5
   }
 }

@@ -25,7 +25,7 @@
     "neck": "none"
   },
   "colors": {
-    "hair": 4283053094,
+    "hair": 4289234520,
     "top": 4292364852,
     "bottom": 4281352286,
     "bottomMetal": 4293445728,
@@ -37,7 +37,8 @@
     "head": 20,
     "age": 0.0,
     "tone": 0,
-    "eyes": 28,
-    "brows": 28
+    "nose": 24,
+    "eyes": 24,
+    "brows": 12
   }
 }

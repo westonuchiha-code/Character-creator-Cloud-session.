@@ -38,6 +38,8 @@
     "head": 14,
     "age": 0.0,
     "tone": 6,
-    "eyes": 3
+    "nose": 2,
+    "eyes": 3,
+    "lips": 2
   }
 }

@@ -11,7 +11,7 @@
     "shoulders": 1.0,
     "build": 0.96
   },
-  "hair": "low_hair_collar_waves",
+  "hair": "low_hair_long_fade",
   "top": "low_polo_long",
   "bottom": "low_trousers_pleated",
   "shoes": "low_shoe_pump",
@@ -21,8 +21,8 @@
     "waist": "none"
   },
   "colors": {
-    "hair": 4282131992,
-    "hairLight": 4287257656,
+    "hair": 4281211922,
+    "hairLight": 4283051548,
     "top": 4293974184,
     "accent": 4293974184,
     "under": 4290283594,
@@ -31,7 +31,9 @@
     "shoe": 4289218604,
     "sole": 4284097560,
     "necklace": 4292388928,
-    "pendant": 4292388928
+    "pendant": 4292388928,
+    "hairThird": 4285417000,
+    "hairFourth": 4287520824
   },
   "outfit": "cropTank",
   "face": {

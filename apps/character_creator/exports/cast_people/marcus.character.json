@@ -36,7 +36,6 @@
   "face": {
     "head": 22,
     "age": 0.15,
-    "beard": "circle",
-    "moustache": true
+    "beard": "circle"
   }
 }
