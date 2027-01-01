@@ -108,8 +108,13 @@ void main() {
       );
     });
   }
-  // Everyone in the second town, out of doors and in.
-  for (final id in [...town2Folk, for (final l in insideFolk.values) ...l]) {
+  // Everyone else, out of doors and in.
+  for (final id in [
+    ...labFolk,
+    ...townFolk,
+    ...town2Folk,
+    for (final l in insideFolk.values) ...l,
+  ]) {
     write(id, 'people', () {
       final moves = peopleMoves[id]!;
       return keepUsed(

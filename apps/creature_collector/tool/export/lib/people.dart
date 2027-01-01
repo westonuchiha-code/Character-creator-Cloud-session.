@@ -720,6 +720,12 @@ final townspeople = <String, RealisticDesign Function()>{
   'town_lower': townLower,
 };
 
+/// The professor's helpers, at the laboratory's marks npc_2 and npc_3.
+const labFolk = ['lab_bench', 'lab_tubes'];
+
+/// The first town's two out of doors, at its marks npc_0 and npc_1.
+const townFolk = ['town_fence', 'town_lower'];
+
 /// The second town's six, in the order of its marks npc_0 to npc_5.
 const town2Folk = [
   'town2_sleeper', 'town2_kin', 'town2_hall', 'town2_pond', 'town2_far_side', //
@@ -751,6 +757,10 @@ const peopleMoves = <String, List<String>>{
   ],
   // (Stands by the bank, tells you, points the way down it.)
   'road_jumper': ['idle', 'talkExplain', 'talkExcited', 'pointWay', 'wave'],
+  'lab_bench': ['think', 'idle', 'inspect', 'talkCalm'],
+  'lab_tubes': ['standHandsBack', 'idle', 'lookAround', 'talkCalm'],
+  'town_fence': ['standHandsHips', 'idle', 'talkExplain', 'wave'],
+  'town_lower': ['idle', 'lookAround', 'talkExplain', 'shrug'],
   // (Asleep; later up, and talks.)
   'town2_sleeper': ['sleep', 'getUp', 'idle', 'talkCalm', 'pointWay'],
   'town2_kin': ['idle', 'lookAround', 'talkExplain', 'shrug'],

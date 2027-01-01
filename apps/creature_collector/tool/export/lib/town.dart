@@ -64,6 +64,10 @@ final townLayout = [
   const SetDown(woodsEastBlock, -46, 4),
 ];
 
+/// Who stands about in the town, in the plan (and which way: 180 is north):
+/// by the corner of your fence, and at the lane down to the lake.
+const townPeople = [(-14.6, 5.0, 180), (19.5, 12.0, 90)];
+
 /// Where the lane west and the track north go on from their ends, past
 /// where you can walk: out of sight round a bend.
 const townBeyond = {
@@ -667,11 +671,18 @@ RoomDesign firstTown() {
       // (On the path outside your own gate, and where the way north
       // leaves the town: from the town's middle, like everything a file
       // holds.)
-      for (final (kind, x, z, to) in [
-        (MarkKind.start, -23.0, 5.0, ''),
-        (MarkKind.exit, -3.0, -80.5, 'north'),
+      for (final (kind, x, z, facing, to) in [
+        (MarkKind.start, -23.0, 5.0, 0, ''),
+        (MarkKind.exit, -3.0, -80.5, 0, 'north'),
+        for (final (x, z, f) in townPeople) (MarkKind.npc, x, z, f, ''),
       ])
-        RoomMark(kind, placed(x, z).$1, placed(x, z).$2, to: to),
+        RoomMark(
+          kind,
+          placed(x, z).$1,
+          placed(x, z).$2,
+          facing: facing,
+          to: to,
+        ),
     ],
   );
 }

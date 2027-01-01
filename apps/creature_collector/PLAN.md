@@ -216,16 +216,13 @@ Later, not now: other Wardens, the gym.
 - Something to catch with: it flies, opens, takes the monster in, shakes, holds
   or breaks open. Nothing in the creators opens round a monster.
 
-## Four people for the first town: a draft, not in the game
-Made (`lab_bench`, `lab_tubes`, `town_fence`, `town_lower` in
-`tool/export/lib/people.dart`) and shown to the owner; they go in on the
-owner's word. Their lines are placeholders, like all the others.
+## The first town's four
+In the game since the owner's word (they look fine). Their lines are
+placeholders in `world/words.dart`, like all the others.
 
-| Who | Label | Where (x, z) | Says |
-|---|---|---|---|
-| `lab_bench` | Helper | the laboratory's mark `npc_2`, at the bench | "I keep the professor's notes in order. It takes all day." / "There is always something new to learn about monsters." |
-| `lab_tubes` | Helper | its mark `npc_3`, at the tubes | "I work for the professor. We both study monsters." / "Mostly I count things and write the numbers down." |
-| `town_fence` | Neighbor | by the corner of your fence, off the lane, about (-14.6, 17), facing the lane | "I'm bringing up a monster of my own. It's still little." / "One day it'll be the one looking after me." |
-| `town_lower` | Local | near the bench on the way to the lake, about (19.5, 24), facing the lane | "You can keep monsters in a computer now, and get them back whenever you like." / "I don't know how they do it. I can't even set my clock." |
-
-The two outdoors need two `npc` marks in `tool/export/lib/town.dart`.
+| Who | Label | Where |
+|---|---|---|
+| `lab_bench` | Helper | the laboratory's mark `npc_2`, at the bench |
+| `lab_tubes` | Assistant | its mark `npc_3`, at the tubes |
+| `town_fence` | Neighbor | the town's mark `npc_0`, by the corner of your fence |
+| `town_lower` | Local | its mark `npc_1`, beside the lane down to the lake |

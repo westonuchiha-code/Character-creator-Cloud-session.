@@ -23,6 +23,8 @@ name. Each thing is a node `obj_<name>` with its own `solids`.
 | People's file | Who | Where |
 |------|------|------|
 | `rival_sister.glb` | the rival's sister | `npc_0` in Your rival's house |
+| `lab_bench.glb` | a helper, at the bench | `npc_2` in The laboratory |
+| `lab_tubes.glb` | a helper, at the tubes | `npc_3` there |
 | `heal_keeper.glb` | the attendant, behind the long counter | `npc_0` in The healing house |
 | `heal_friends.glb` | behind the friends' counter | `npc_1` there |
 | `heal_bench.glb` | waiting, sitting on `bench` | `npc_2` there |

@@ -12,6 +12,7 @@ import 'package:creature_collector/src/world/world.dart';
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/apart.dart';
 import 'support/files.dart';
 import 'support/player.dart';
 
@@ -53,6 +54,7 @@ void main() {
     for (var i = 0; !p.done; i++) {
       expect(i, lessThan(60 * 240), reason: '${w.you.x} ${w.you.z}');
       s.advance(1 / 60, asPushed(p.play(1 / 60), s));
+      clearOfHelpers(w);
       if (w.box case final Saying b when said.lastOrNull != b.page) {
         said.add(b.page);
       }

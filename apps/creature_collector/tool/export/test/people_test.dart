@@ -95,8 +95,10 @@ void main() {
     }
   });
 
-  test('the two on the road: true size, their own moves, told apart', () {
-    for (final (name, low, high) in const [
+  test("the first town's four and the two on the road: true size, their own "
+      'moves, told apart', () {
+    for (final (name, low, high) in [
+      for (final name in [...labFolk, ...townFolk]) (name, 1.5, 2.05),
       ('road_walker', 1.7, 1.9),
       ('road_jumper', 1.48, 1.65),
     ]) {

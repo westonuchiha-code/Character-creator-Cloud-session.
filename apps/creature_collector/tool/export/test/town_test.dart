@@ -73,15 +73,19 @@ void main() {
   });
 
   test('you start on your own path and the way out is on the way north', () {
-    expect(d.marks.map((m) => m.kind), [MarkKind.start, MarkKind.exit]);
+    expect(d.marks.map((m) => m.kind), [
+      MarkKind.start, MarkKind.exit, MarkKind.npc, MarkKind.npc, //
+    ]);
     for (final m in d.marks) {
       expect(m.x.abs(), lessThan(townWalkWide / 2), reason: m.kind.name);
       expect(m.z.abs(), lessThan(townWalkDeep / 2), reason: m.kind.name);
       final x = m.x, z = m.z - placed(0, 0).$2;
+      // (Who stands about stands beside the ways, not on them.)
+      final on = m.kind == MarkKind.npc ? 0.6 : 0.0;
       expect(
-        townWays.any((w) => w.outside(x, z) < 0),
-        isTrue,
-        reason: '${m.kind.name} on no way: $x, $z',
+        townWays.any((w) => w.outside(x, z) < on),
+        m.kind != MarkKind.npc,
+        reason: '${m.kind.name}: $x, $z',
       );
     }
   });

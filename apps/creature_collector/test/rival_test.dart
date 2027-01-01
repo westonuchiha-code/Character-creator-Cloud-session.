@@ -8,6 +8,7 @@ import 'package:creature_collector/src/world/words.dart';
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/apart.dart';
 import 'support/files.dart';
 import 'support/player.dart';
 
@@ -53,6 +54,7 @@ void main() {
           }
           if (w.box case final Saying b) said.addAll(b.pages);
           // Never two in one place, nor in the wall.
+          clearOfHelpers(w);
           final r = w.people.where((p) => p.id == 'rival').single;
           if (r.place == w.place.id) {
             final dx = r.x - w.you.x, dz = r.z - w.you.z;

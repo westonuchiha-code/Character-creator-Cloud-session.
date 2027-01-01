@@ -391,6 +391,10 @@ class WorldView {
     'professor': 'idle',
     'rival': 'idle',
     'rival_sister': 'tableListen',
+    'lab_bench': 'think',
+    'lab_tubes': 'standHandsBack',
+    'town_fence': 'standHandsHips',
+    'town_lower': 'idle',
     'road_walker': 'benchIdle',
     'road_jumper': 'idle',
     'town2_sleeper': 'sleep',
@@ -414,6 +418,10 @@ class WorldView {
   /// What some do while they speak.
   static const _speaks = {
     'rival_sister': 'tableTalk',
+    'lab_bench': 'talkCalm',
+    'lab_tubes': 'talkCalm',
+    'town_fence': 'talkExplain',
+    'town_lower': 'talkExplain',
     'road_walker': 'benchTalk',
     'road_jumper': 'talkExplain',
     'town2_kin': 'talkExplain',

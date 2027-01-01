@@ -84,6 +84,15 @@ class World with Asks {
       people.addAll([
         Someone.at('professor', lab, 'npc_0'),
         Someone.at('rival', lab, 'npc_1'),
+        Someone.at('lab_bench', lab, 'npc_2'),
+        Someone.at('lab_tubes', lab, 'npc_3'),
+      ]);
+    }
+    final town = places['town'];
+    if (town != null) {
+      people.addAll([
+        Someone.at('town_fence', town, 'npc_0'),
+        Someone.at('town_lower', town, 'npc_1'),
       ]);
     }
     final his = places['rival_house'];

@@ -212,6 +212,49 @@ void main() {
   }, skip: skip);
 
   test(
+    "the first town's people: clear of the doors, the paths and the partners, "
+    'and talked to',
+    () {
+      for (final (id, who) in const [
+        ('lab_inside', ['lab_bench', 'lab_tubes']),
+        ('town', ['town_fence', 'town_lower']),
+      ]) {
+        final all = walked(id, 'start_0', id == 'town' ? 0.5 : 0.25);
+        final here = [
+          for (final p in w.people)
+            if (p.place == id) p,
+        ];
+        expect([for (final p in here) p.id], containsAll(who));
+        expect({for (final p in here) w.nameOf(p)}, hasLength(here.length));
+        for (final p in here.where((p) => who.contains(p.id))) {
+          for (final s in w.place.spots) {
+            final d = math.sqrt(
+              math.pow(s.x - p.x, 2) + math.pow(s.z - p.z, 2),
+            );
+            if (d > 0.1) expect(d, greaterThan(2), reason: '${p.id} ${s.name}');
+          }
+          final n = [
+            for (final c in all)
+              if (math.pow(c.$1 - p.x, 2) + math.pow(c.$3 - p.z, 2) < 2)
+                if (answers(p, c)) c,
+          ].length;
+          expect(n, greaterThan(3), reason: p.id);
+        }
+        // Every door is still come to.
+        for (final s in w.place.spots.where((s) => s.to != null)) {
+          expect(
+            all.any((c) => s.holds(c.$1, c.$2, c.$3)),
+            true,
+            reason: s.name,
+          );
+        }
+      }
+    },
+    skip: skip,
+    timeout: const Timeout.factor(6),
+  );
+
+  test(
     'outdoors: whom and what one gets to, and what is shut',
     () {
       final all = walked('town_2', 'start_0', 0.5);

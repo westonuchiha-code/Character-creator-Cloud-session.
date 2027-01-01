@@ -12,6 +12,7 @@ import 'package:creature_collector/src/world/ways.dart';
 import 'package:creature_collector/src/world/world.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/apart.dart';
 import 'support/files.dart';
 import 'support/player.dart';
 
@@ -53,6 +54,7 @@ void main() {
           back: a.back && !was.back,
         ),
       );
+      clearOfHelpers(w);
       was = a;
     }
   }

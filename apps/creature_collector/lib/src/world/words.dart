@@ -164,11 +164,43 @@ const jumperSays = [
 ];
 const roadClosed = ['The road is closed up ahead.'];
 
-// --- The second town, outdoors ----------------------------------------------
+// --- People to talk to, in both towns ---------------------------------------
 
-/// The second town's people: what each is called, and what they say. (Nobody
+/// The towns' people: what each is called, and what they say. (Nobody
 /// in one place shares a name.)
 const townsfolk = <String, (String, List<String>)>{
+  // The lab's two helpers.
+  'lab_bench': (
+    'Helper',
+    [
+      "I keep the professor's notes in order. It takes all day.",
+      'There is always something new to learn about monsters.',
+    ],
+  ),
+  'lab_tubes': (
+    'Assistant',
+    [
+      'I work for the professor. We both study monsters.',
+      'Mostly I count things and write the numbers down.',
+    ],
+  ),
+  // The first town, outdoors.
+  'town_fence': (
+    'Neighbor',
+    [
+      "I'm bringing up a monster of my own. It's still little.",
+      "One day it'll be the one looking after me.",
+    ],
+  ),
+  'town_lower': (
+    'Local',
+    [
+      'You can keep monsters in a computer now, and get them back whenever '
+          'you like.',
+      "I don't know how they do it. I can't even set my clock.",
+    ],
+  ),
+  // The second town, outdoors.
   'town2_kin': (
     'Granddaughter',
     [
