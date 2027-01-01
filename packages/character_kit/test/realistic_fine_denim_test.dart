@@ -148,11 +148,15 @@ _Glb _export(
 );
 
 void main() {
-  test('every pair of jeans has a finer denim, and nothing else', () {
-    expect(_pairs, hasLength(29));
+  test('all jeans and the dungarees have a finer denim, and nothing else', () {
+    expect(_pairs, hasLength(31));
     expect(_pairs, contains(_fine));
     for (final p in FacetParts.lowIn(PartSlot.bottom)) {
-      expect(p.hasFiner, p.id.startsWith('low_jeans_'), reason: p.id);
+      expect(
+        p.hasFiner,
+        p.id.startsWith('low_jeans_') || p.id == 'low_dungarees',
+        reason: p.id,
+      );
     }
   });
 

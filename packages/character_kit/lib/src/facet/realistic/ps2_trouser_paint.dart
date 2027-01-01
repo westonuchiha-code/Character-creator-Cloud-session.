@@ -31,6 +31,10 @@ enum LowCloth {
 
   /// Knitted in bands of zigzags.
   knit,
+
+  /// A leopard's rings all over; a chessboard's squares.
+  leopard,
+  board,
 }
 
 enum LowWaist {
@@ -92,6 +96,7 @@ enum LowSewn {
   hoops, // broad stripes round it
   strings, // long cords hanging from the pocket
   band, // an elastic waistband in the second colour
+  piped, // two stripes round the hem and under the waistband
 }
 
 /// A pair as it is painted.
@@ -204,6 +209,13 @@ extension _TrouserPaint on _Ps2Painter {
         return _mul(c, 0.08 + 0.93 * l * (0.95 + 0.07 * loop - 0.05 * rib));
       case LowCloth.animal:
         return _mul(_hides(_across(p), p.y), 0.1 + 0.9 * l);
+      case LowCloth.leopard:
+        return _mul(_rings(_across(p) * 0.8, p.y * 0.8), 0.1 + 0.9 * l);
+      case LowCloth.board:
+        const size = 0.034;
+        final on =
+            ((_across(p) / size + 100.5).floor() + (p.y / size).floor()).isEven;
+        return _mul(on ? _cloth : _second, 0.08 + 0.93 * l);
       case LowCloth.marble:
         final u = _across(p);
         final warp = _fbm(u * 14 + 3, p.y * 12);
@@ -212,6 +224,28 @@ extension _TrouserPaint on _Ps2Painter {
         final smoke = here * (0.35 + 0.65 * rSmooth(0.07, 0.0, ray));
         return _mul(_mix(_cloth, _second, smoke), 0.08 + 0.93 * l);
     }
+  }
+
+  // A leopard's: broken rings of the second colour, the third in them.
+  _Rgb _rings(double u, double v) {
+    const cell = 0.0195;
+    final i0 = (u / cell).floor(), j0 = (v / cell).floor();
+    for (var i = i0 - 1; i <= i0 + 1; i++) {
+      for (var j = j0 - 1; j <= j0 + 1; j++) {
+        final h = _hash(i, j), k = _hash(i + 17, j + 5);
+        final dx = u / cell - i - 0.5 - 0.5 * (h - 0.5) - 0.5 * (j % 2);
+        final dy = v / cell - j - 0.5 - 0.5 * (k - 0.5);
+        final a = math.atan2(dy, dx);
+        final r = math.sqrt(dx * dx + dy * dy * 1.3);
+        final size = 0.36 + 0.1 * k + 0.05 * math.sin(a * 3 + h * 9);
+        if (r > size) continue;
+        final gap = math.sin(a * 2 + h * 12) > 0.8 || k < 0.15 && a > 0;
+        return r > size - 0.17
+            ? (gap ? _cloth : _second)
+            : _mix(_cloth, _third, 0.85);
+      }
+    }
+    return _cloth;
   }
 
   // Slanting patches: zebra stripes, a leopard's rings and spots, each on
@@ -242,11 +276,17 @@ extension _TrouserPaint on _Ps2Painter {
 
   // Small bright shapes scattered on the ground, each its own way up:
   // striped and dotted triangles, squiggles, curls, bars (our own).
-  _Rgb _printed(double u, double v) {
+  _Rgb _printed(double u, double v, {_Rgb? on, List<_Rgb>? colours}) {
     const cell = 0.047;
-    final gold = _mix(_third, (1, 0.85, 0.15), 0.75);
-    final inks = [_second, _third, gold, (0.96, 0.96, 0.96)];
-    var c = _cloth;
+    final inks =
+        colours ??
+        [
+          _second,
+          _third,
+          _mix(_third, (1, 0.85, 0.15), 0.75),
+          (0.96, 0.96, 0.96),
+        ];
+    var c = on ?? _cloth;
     final cx = (u / cell).floor(), cy = (v / cell).floor();
     for (var i = cx - 1; i <= cx + 1; i++) {
       for (var j = cy - 1; j <= cy + 1; j++) {
@@ -703,6 +743,7 @@ extension _TrouserPaint on _Ps2Painter {
       if (v < 1) over = _second;
       if (v >= 1 && v < 2) over = (0.95, 0.95, 0.96);
     }
+    if (has(LowSewn.piped) && _MorePaint._piped(p.y - _legHemY)) over = _second;
     if (has(LowSewn.hearts)) {
       final n = (p.y / 0.085).floor();
       final size = 0.021 + 0.007 * _hash(n, 4);
@@ -947,6 +988,8 @@ extension _TrouserPaint on _Ps2Painter {
     LowCloth.animal ||
     LowCloth.marble ||
     LowCloth.floral ||
+    LowCloth.leopard ||
+    LowCloth.board ||
     LowCloth.knit => true,
     _ => false,
   };
@@ -976,6 +1019,8 @@ extension _TrouserPaint on _Ps2Painter {
       LowCloth.animal,
       LowCloth.marble,
       LowCloth.floral,
+      LowCloth.leopard,
+      LowCloth.board,
       LowCloth.knit,
     }.contains(w.cloth);
     final flat = w.waist == LowWaist.elastic || w.waist == LowWaist.drawstring;
@@ -1019,6 +1064,7 @@ extension _TrouserPaint on _Ps2Painter {
       if (v < 1) over = _second;
       if (v >= 1 && v < 2) over = (0.95, 0.95, 0.96);
     }
+    if (has(LowSewn.piped) && _MorePaint._piped(d - 0.034)) over = _second;
     if (has(LowSewn.hearts)) {
       // (The dots go on up; the hearts are the legs'.)
       final u = _across(p) / 0.042, v = p.y / 0.045;

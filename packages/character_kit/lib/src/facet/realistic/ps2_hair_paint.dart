@@ -77,7 +77,46 @@ class LowHairLook {
   final double sheen;
 }
 
-enum LowHatStuff { knit, cap, bucket, newsboy, crochet, bandana, terry, cups }
+enum LowHatStuff {
+  knit,
+  cap,
+  bucket,
+  newsboy,
+  crochet,
+  bandana,
+  terry,
+  cups,
+  felt,
+
+  /// The funny ones (`ps2_piece_paint.dart`): panels in three colours, a
+  /// jester's or a cap's; a melon's rind; a frog; a cap with a net back;
+  /// bands up a tall hat; a toadstool; fur.
+  jester,
+  panels,
+  melon,
+  frog,
+  trucker,
+  topper,
+  toadstool,
+  fur,
+
+  /// Knitted: a band of pattern round it; thick cables. A sun hat with loops
+  /// of webbing; a leopard's fur; felt with a ribbon and a bound edge;
+  /// herringbone tweed.
+  folk,
+  cables,
+  boonie,
+  leopard,
+  dress,
+  tweed,
+
+  /// Plaited straw.
+  straw,
+
+  /// Sewn canvas, its brim turned up all round.
+  canvas,
+  helmet,
+}
 
 /// Smooth fine strands from root to tip, drawn for a plain haircut.
 class LowSleek {
@@ -184,8 +223,12 @@ class LowHatLook {
     this.brimColor = 0,
     this.underColor = 0,
     this.print = true,
+    this.ribbon = false,
   });
   final LowHatStuff stuff;
+
+  /// A wide ribbon round it, over its edge.
+  final bool ribbon;
 
   /// Up it (0 the edge, 1 the top): where each stripe ends and its colour
   /// (0 the hat's, 1 the accent's, 2 the trim's).
@@ -830,6 +873,25 @@ extension _HairPaint on _Ps2Painter {
     final deg = _Ps2Painter._wrap(p.col), t = p.rowP;
     final name = p.sheet.name;
     var l = _Ps2Painter.lit(p) + 0.03;
+    if (name.startsWith('piece')) return _pieceAt(p, l);
+    if (const {
+      LowHatStuff.jester,
+      LowHatStuff.panels,
+      LowHatStuff.melon,
+      LowHatStuff.frog,
+      LowHatStuff.trucker,
+      LowHatStuff.topper,
+      LowHatStuff.toadstool,
+      LowHatStuff.fur,
+      LowHatStuff.folk,
+      LowHatStuff.cables,
+      LowHatStuff.boonie,
+      LowHatStuff.leopard,
+      LowHatStuff.dress,
+      LowHatStuff.tweed,
+    }.contains(look.stuff)) {
+      return _funnyAt(look, p, deg, t, l);
+    }
     if (look.stuff == LowHatStuff.cups) {
       if (name == 'crown') {
         // The arch: a padded band, a seam along each edge of its top.
@@ -857,6 +919,20 @@ extension _HairPaint on _Ps2Painter {
     final arc = rad * 0.085 * s;
     double stitch(double d) =>
         rBell(d, 0.0022) * (0.5 + 0.5 * math.cos(arc * 900));
+    if (look.stuff == LowHatStuff.helmet) return _helmetAt(p, t, l);
+    if (look.stuff == LowHatStuff.straw && !(name == 'crown' && t < -2)) {
+      // (Plaits wound round and round, from the crown out over the brim.)
+      final ring = name == 'crown' ? p.y / 0.0075 : t * 9.0;
+      final f = ring % 1.0, n = ring.floor();
+      final plait = math.sin(deg * 0.9 + n * 2.1);
+      if (name == 'crown' && t >= 0 && t < 0.42) {
+        l += 0.05 * math.cos(p.y * 2 * math.pi / 0.006);
+        return _mul(_hatColor(1), l);
+      }
+      if (name == 'under') l = 0.68;
+      l += 0.1 * plait - 0.24 * rBell(math.min(f, 1 - f), 0.14);
+      return _mul(_hatColor(0), l);
+    }
     if (name == 'brim' || name == 'under') {
       final top = name == 'brim';
       var c = _hatColor(top ? look.brimColor : look.underColor);
@@ -1016,7 +1092,9 @@ extension _HairPaint on _Ps2Painter {
         var c = _hatColor(0);
         if (look.stripes.isNotEmpty && (t - 1.5).abs() < 0.16) c = _hatColor(1);
         return _mul(c, l);
-      case LowHatStuff.cups:
+      case LowHatStuff.felt || LowHatStuff.canvas:
+        return _feltAt(look, p, deg, t, l);
+      case _:
         return _hatColor(0);
     }
   }

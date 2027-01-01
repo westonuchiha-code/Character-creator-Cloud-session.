@@ -203,4 +203,79 @@ final lowBelts = <LowPart>[
     ],
     const {_belt: 'Belt', _metal: 'Chains and eyelets'},
   ),
+  _part(
+    'low_belt_western',
+    'Western belt, big buckle',
+    const LowWaistCut(
+      belt: LowBelt(
+        LowBeltKind.leather,
+        high: 0.038,
+        buckle: LowBeltBuckle.western,
+      ),
+    ),
+    const {ColorChannel.belt: 0xFF6A3A22, ColorChannel.beltMetal: 0xFFD8B060},
+    const [
+      Colorway('Black and silver', {
+        ColorChannel.belt: 0xFF1D1B1F,
+        ColorChannel.beltMetal: 0xFFD3D7DD,
+      }),
+      Colorway('Turquoise and brass', {
+        ColorChannel.belt: 0xFF1F9A98,
+        ColorChannel.beltMetal: 0xFFC89A48,
+      }),
+      Colorway('Red and silver', {
+        ColorChannel.belt: 0xFFB0202E,
+        ColorChannel.beltMetal: 0xFFD3D7DD,
+      }),
+    ],
+    const {ColorChannel.belt: 'Belt', ColorChannel.beltMetal: 'Buckle'},
+  ),
+  _part(
+    'low_belt_butterfly',
+    'Belt with a butterfly',
+    const LowWaistCut(
+      belt: LowBelt(
+        LowBeltKind.leather,
+        high: 0.032,
+        buckle: LowBeltBuckle.butterfly,
+      ),
+      swags: [
+        LowSwag(
+          LowLinks.curb,
+          from: 14,
+          to: 118,
+          start: 0.045,
+          end: 0.02,
+          sag: 0.03,
+        ),
+      ],
+    ),
+    const {
+      ColorChannel.belt: 0xFF1E3E9A,
+      ColorChannel.belt2: 0xFF9A3048,
+      ColorChannel.beltMetal: 0xFFD3D7DD,
+    },
+    const [
+      Colorway('Black, orange wings', {
+        ColorChannel.belt: 0xFF1D1B1F,
+        ColorChannel.belt2: 0xFFFF8A1E,
+        ColorChannel.beltMetal: 0xFFE6B740,
+      }),
+      Colorway('White, violet wings', {
+        ColorChannel.belt: 0xFFF0EDE6,
+        ColorChannel.belt2: 0xFF7A4CC8,
+        ColorChannel.beltMetal: 0xFFD3D7DD,
+      }),
+      Colorway('Pink, turquoise wings', {
+        ColorChannel.belt: 0xFFF578B0,
+        ColorChannel.belt2: 0xFF1FB4B0,
+        ColorChannel.beltMetal: 0xFFE6B740,
+      }),
+    ],
+    const {
+      ColorChannel.belt: 'Belt',
+      ColorChannel.belt2: 'Wings',
+      ColorChannel.beltMetal: 'Metal',
+    },
+  ),
 ];

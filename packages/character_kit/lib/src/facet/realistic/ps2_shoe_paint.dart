@@ -5,7 +5,24 @@ part of 'ps2_paint.dart';
 // up round the leg is painted on the leg's own picture.
 
 /// What a shoe is made of.
-enum LowShoeStuff { leather, suede, canvas, patent, mesh, glitter }
+enum LowShoeStuff {
+  leather,
+  suede,
+  canvas,
+  patent,
+  mesh,
+  glitter,
+
+  /// Long shaggy fur.
+  fur,
+
+  /// Small squares of its second colour.
+  checks,
+
+  /// Denim, washed in clouds; an open lattice.
+  denim,
+  lattice,
+}
 
 /// A shoe's sole, seen from the side.
 enum LowSole {
@@ -23,6 +40,38 @@ enum LowSole {
 
   /// Layers of wood or cork.
   stacked,
+
+  /// Ribbed up and down all round.
+  ribbed,
+
+  /// Lit from inside.
+  glowing,
+}
+
+/// What is drawn on a shoe or a boot, in its second colour.
+enum LowShoeArt {
+  none,
+
+  /// White flames up the sides.
+  flames,
+
+  /// Rows of stitches in leaves up the leg and over the toe.
+  stitched,
+
+  /// Elastic let in at both ankles.
+  elastic,
+
+  /// A toe each.
+  fingers,
+
+  /// Its pieces' colours running down in drips, all outlined in ink.
+  drips,
+
+  /// Zigzags woven in its straps.
+  woven,
+
+  /// Its top folded down over it: eyelets round the fold, studs at its edge.
+  folded,
 }
 
 /// A strap across a shoe, from its sole to over the foot's middle.
@@ -91,7 +140,19 @@ class LowShoeLook {
     this.cuff = 0,
     this.zip = false,
     this.slouch = 0,
+    this.guard = false,
+    this.art = LowShoeArt.none,
+    this.furCuff = false,
+    this.wound = false,
   });
+
+  final LowShoeArt art;
+
+  /// Its band at the top is fur; its laces go round the ankle.
+  final bool furCuff, wound;
+
+  /// A hard plate of the third colour down a boot's front.
+  final bool guard;
 
   final LowShoeStuff stuff;
   final LowSole sole;
@@ -151,6 +212,17 @@ enum LowKnit {
   argyle,
   net,
   dots,
+
+  /// One colour fading down into the second, flowers strewn on it.
+  garden,
+
+  /// Bands of dots, bars and keys; stripes in every colour, dots in every
+  /// colour; a stripe down each side; wool fading through its colours.
+  folk,
+  party,
+  partyDots,
+  sides,
+  fading,
 }
 
 class LowSockLook {
@@ -186,6 +258,42 @@ extension _ShoePaint on _Ps2Painter {
       case LowShoeStuff.suede:
         l += 0.13 * (_fbm(x * 260, y * 260) - 0.5);
         return _mul(_mix(c, (1, 1, 1), 0.04), l.clamp(0.42, 1.08));
+      case LowShoeStuff.fur:
+        // (Tufts lying down over one another, their tips lighter.)
+        // (On the foot in short tufts, forward and down its sides.)
+        final foot = p.y < 0.1 * s;
+        final across = foot ? p.x + 0.45 * p.y + 0.25 * p.z : x;
+        final run = foot ? 1.7 * (p.z - 0.8 * p.y) : p.y;
+        final sway = 1.6 * _noise(across * 38, run * 20);
+        final hair = _noise(across * 300 + sway * 3, run * 24 + 7);
+        final tuft = _fbm(across * 52 + sway, run * 34);
+        final tip = _shoeColour(ColorChannel.shoePanel);
+        final k = (0.62 * hair + 0.95 * tuft - 0.12).clamp(0.05, 1.15);
+        return _mul(
+          _mix(c, tip, (k * 1.1 - 0.25).clamp(0.0, 1.0)),
+          (l * (0.62 + 0.5 * k)).clamp(0.3, 1.12),
+        );
+      case LowShoeStuff.denim:
+        final wash = _fbm(p.y * 34 + 3, p.z * 26 + p.x * 9) - 0.46;
+        l *= 1 + 0.16 * (_fbm(x * 420, y * 90) - 0.5);
+        return _mul(
+          wash > 0
+              ? _mix(c, (0.95, 0.97, 1), (2.6 * wash).clamp(0.0, 0.8))
+              : _mul(c, 1 + 0.9 * wash),
+          l.clamp(0.42, 1.1),
+        );
+      case LowShoeStuff.lattice:
+        final a = ((x + y) / 0.0075) % 1.0 - 0.5;
+        final b = ((x - y) / 0.0075) % 1.0 - 0.5;
+        final hole = a.abs() < 0.27 && b.abs() < 0.27;
+        return _mul(c, (hole ? l * 0.62 : l + 0.04).clamp(0.3, 1.1));
+      case LowShoeStuff.checks:
+        const cell = 0.0125;
+        final on = ((x / cell).floor() + (y / cell).floor()).isEven;
+        return _mul(
+          on ? _shoeColour(ColorChannel.shoePanel) : c,
+          l.clamp(0.42, 1.1),
+        );
       case LowShoeStuff.canvas:
         l += 0.09 * (_noise(x * 700, y * 700) - 0.5);
         return _mul(c, l.clamp(0.42, 1.1));
@@ -294,6 +402,14 @@ extension _ShoePaint on _Ps2Painter {
           l += _Ps2Painter.crease((side - 0.78).abs() * 0.03, 0.002, 0.2);
           if (side > 0.86 && (z / 0.026) % 1.0 < 0.4) l += 0.25;
           return _mul(sole, l * 0.92);
+        case LowSole.ribbed:
+          if (side < 0.14) l *= 0.65;
+          if (side < 0.86) l *= 0.9 + 0.13 * math.cos(z * 2 * math.pi / 0.03);
+          return _mul(sole, l);
+        case LowSole.glowing:
+          final spot = rBell((z / 0.13) % 1.0 - 0.5, 0.12);
+          final heart = rBell(side - 0.5, 0.3) * (0.35 + 0.5 * spot);
+          return _mix(sole, (1, 1, 1), heart);
         case LowSole.stacked:
           final g = _noise(z * 14, side * 26);
           return _mul(sole, l * (0.78 + 0.34 * g) - (side < 0.12 ? 0.2 : 0));
@@ -335,6 +451,12 @@ extension _ShoePaint on _Ps2Painter {
       }
       if (d < k.half) {
         final e = rSmooth(k.half * 0.62, k.half, d);
+        if (w.art == LowShoeArt.woven && d < k.half * 0.68) {
+          final zig = ((side / 0.42) % 1.0 - 0.5).abs() * 2;
+          final at = d / k.half * (z > k.from ? 1 : -1) + 0.55 * (zig - 0.5);
+          if (at.abs() < 0.17) return _mul(metal, l);
+          if ((at.abs() - 0.38).abs() < 0.09) return _mul(panel, l);
+        }
         if (w.studs && (z.abs() + side) > 0) {
           final n = (side / 0.36) % 1.0 - 0.5;
           if (n.abs() < 0.2 && d < k.half * 0.4) return _mul(metal, l * 1.08);
@@ -370,6 +492,9 @@ extension _ShoePaint on _Ps2Painter {
     }
     var col = upper;
     var tone = l;
+    if (w.art == LowShoeArt.drips) {
+      if (_drips(w, z, side) case final c?) return _mul(c, l);
+    }
     if (w.quilt) {
       final a = ((z * 9 + side * 0.8) % 1.0 - 0.5).abs();
       final b = ((z * 9 - side * 0.8) % 1.0 - 0.5).abs();
@@ -379,10 +504,52 @@ extension _ShoePaint on _Ps2Painter {
       col = _shoeColour(ColorChannel.shoeHeel);
       tone += _Ps2Painter.crease((z - h).abs() * 0.27, 0.003, 0.2);
     }
-    for (final (shape, ch) in w.panels) {
+    for (final (shape, ch)
+        in w.art == LowShoeArt.drips
+            ? const <(List<double>, String)>[]
+            : w.panels) {
       final d = _poly(shape, z, side);
       if (d < 0) col = _shoeColour(ch);
       tone += _Ps2Painter.crease((d.abs() * 0.08), 0.0022, 0.16);
+    }
+    switch (w.art) {
+      case LowShoeArt.flames:
+        // (Licks from the sole, leaning back, hollow at the heart.)
+        final u = (z + 0.09 * (side - 1)) / 0.17, n = u.floor(), t = u - n;
+        final high = 1.0 + 0.9 * _hash(n, 5);
+        final edge = high * math.pow(1 - (t * 2 - 1).abs(), 0.8);
+        final up = side - 1.05;
+        final heart = 0.55 * edge - 0.22;
+        if (up < edge && (up > heart || t > 0.62)) return _mul(panel, l + 0.04);
+      case LowShoeArt.stitched:
+        for (final k in const [0.0, 0.045, 0.09]) {
+          final at = 0.36 + k + 0.1 * math.sin((4 - side) * 1.25);
+          if ((z - at).abs() < 0.007 && side > 1.6) {
+            return _mul(panel, l * ((side / 0.16) % 1.0 < 0.6 ? 1 : 0.8));
+          }
+        }
+      case LowShoeArt.elastic:
+        // (By where it is, as on the leg over it: one straight-sided piece
+        // to a round end.)
+        final turn = math.atan2(p.x - f.legX - f.stance, p.z).abs() * 57.3;
+        final d = (turn - 90).abs() - 34 + 700 * math.max(0, 0.088 * s - p.y);
+        if (d < 0 && z < 0.3) {
+          return _mul(
+            panel,
+            l * (0.9 + 0.1 * math.cos(z * 2 * math.pi / 0.034)),
+          );
+        }
+      case LowShoeArt.fingers:
+        final t = (p.x - f.legX - f.stance) / (f.footW * 0.55) + 0.12;
+        for (final at in const [-0.28, 0.12, 0.44, 0.72]) {
+          tone -= 0.5 * rBell(t - at, 0.055) * rSmooth(0.4, 0.47, z);
+        }
+        if (z > 0.58 && side < 2.6) col = panel;
+      case LowShoeArt.none ||
+          LowShoeArt.drips ||
+          LowShoeArt.woven ||
+          LowShoeArt.folded:
+        break;
     }
     if (w.star && _star((z - 0.13) / 0.12, (side - 2.05) / 0.78)) {
       return made(panel, l + 0.05);
@@ -437,6 +604,39 @@ extension _ShoePaint on _Ps2Painter {
     // (Where it meets the sole, and over the toe's end.)
     tone -= 0.12 * rSmooth(1.25, 1, side) + 0.06 * rSmooth(0.6, 0.72, z);
     return made(col, tone);
+  }
+
+  // The painted colours running down: the one there, ink at their edges, or
+  // null.
+  _Rgb? _drips(LowShoeLook w, double z, double side) {
+    String? at(double z, double side) {
+      final u = z / 0.052, n = u.floor(), t = (u - n - 0.5).abs();
+      final run = 0.85 * _hash(n, 17) * rSmooth(0.4, 0.22, t);
+      String? on;
+      for (final (shape, ch) in w.panels) {
+        if (_poly(shape, z, side) < 0 || _poly(shape, z, side + run) < 0) {
+          on = ch;
+        }
+      }
+      return on;
+    }
+
+    final here = at(z, side);
+    for (final (dz, ds) in const [
+      (0.008, 0.0),
+      (-0.008, 0.0),
+      (0.0, 0.09),
+      (0.0, -0.09),
+    ]) {
+      if (at(z + dz, side + ds) != here) return const (0.07, 0.07, 0.09);
+    }
+    if (side < 1.12) return const (0.07, 0.07, 0.09);
+    if (here == null) return null;
+    // (A dab of light and two strokes of ink, as a comic's.)
+    final stroke = (z * 0.9 + side * 0.09) % 0.21;
+    if (stroke < 0.007 && side > 1.7) return const (0.07, 0.07, 0.09);
+    final c = _shoeColour(here);
+    return stroke > 0.02 && stroke < 0.035 ? _mix(c, (1, 1, 1), 0.65) : c;
   }
 
   // Inside a plain five-pointed star of radius 1.
@@ -601,6 +801,86 @@ extension _ShoePaint on _Ps2Painter {
         }
       case LowKnit.net:
         if (!band) return _net(x, down) ? _mul(main, l) : skinLit(l);
+      case LowKnit.garden:
+        c = _mix(main, second, rSmooth(0.06, 0.42, d));
+        final j = (d / 0.05).floor();
+        // (Ten round the leg: they meet behind.)
+        final u0 = a / 36 + (j.isOdd ? 0.5 : 0) + 20, i = u0.floor();
+        final h = _hash(i % 10, j);
+        final fx = (u0 - i - 0.5 - 0.3 * (h - 0.5)) * 0.034;
+        final fy = ((d / 0.05) % 1.0 - 0.5 - 0.3 * (0.5 - h)) * 0.05;
+        final r = math.sqrt(fx * fx + fy * fy);
+        final size = 0.0085 + 0.005 * h;
+        final petal =
+            size * (0.72 + 0.28 * math.cos(5 * math.atan2(fy, fx) + h * 6));
+        if (r < petal) {
+          c = r < size * 0.28
+              ? (0.98, 0.8, 0.3)
+              : h > 0.5
+              ? _mix(main, (1, 1, 1), 0.82)
+              : _mix(main, (1, 0.45, 0.62), 0.7);
+        }
+      case LowKnit.folk:
+        // (Bands, each its own: dots, bars, keys, teeth, lines between.)
+        final n = (d / 0.03).floor(), v = d / 0.03 - n;
+        final deep = _mul(second, 0.55), pale = _mix(main, (1, 1, 1), 0.4);
+        final u = (a / 22.5 + 16) % 1.0;
+        if (band || toe) {
+          c = second;
+        } else if (v < 0.1 || v > 0.9) {
+          c = deep;
+        } else {
+          final y = (v - 0.5) * 1.25, x = u - 0.5;
+          switch (n % 5) {
+            case 0:
+              c = x * x + y * y < 0.09 ? main : second;
+            case 1:
+              c = x.abs() < 0.2 ? second : pale;
+            case 2:
+              final key = math.max(x.abs(), y.abs());
+              c = key < 0.13 || key > 0.27 && key < 0.4 ? deep : main;
+            case 3:
+              c = y < 0.8 * (x.abs() * 2 - 0.5) ? pale : deep;
+            default:
+              c = x * x + y * y < 0.05 ? second : pale;
+          }
+        }
+      case LowKnit.party || LowKnit.partyDots:
+        // (Every colour there is; the two of its own at the band and toe.)
+        const all = <_Rgb>[
+          (0.16, 0.33, 0.85), (1, 0.42, 0.18), (0.25, 0.68, 0.88), //
+          (0.94, 0.2, 0.32), (0.99, 0.84, 0.2), (0.98, 0.98, 0.96), //
+          (0.98, 0.42, 0.62), (0.12, 0.42, 0.28),
+        ];
+        if (band || toe) {
+          c = second;
+        } else if (k.knit == LowKnit.party) {
+          final v = d / 0.0115 + 0.6 * math.sin(d * 90);
+          final n = v.floor();
+          c = _hash(n, 3) < 0.25 ? main : all[(_hash(n, 8) * 7.99).floor()];
+        } else {
+          final r = (d / 0.032).floor();
+          final u = a / 45 + 8 + (r.isOdd ? 0.5 : 0), i = u.floor() % 8;
+          final x = (u % 1.0 - 0.5) * 0.038, y = (d / 0.032 - r - 0.5) * 0.032;
+          if (x * x + y * y < 0.000105) c = all[(i * 3 + r * 5) % 8];
+        }
+      case LowKnit.sides:
+        final off = (a.abs() - 90).abs();
+        if (!band && !toe && off < 26) {
+          c = off < 9 ? _mix(main, (1, 1, 1), 0.85) : second;
+        }
+      case LowKnit.fading:
+        // (Hand-dyed wool: through four colours, streaked.)
+        final t = (d / 0.24 + 0.16 * (_noise(x * 30, d * 260) - 0.5)).clamp(
+          0.0,
+          1.0,
+        );
+        final gold = _mix(_mix(main, second, 0.4), (1, 0.85, 0.2), 0.55);
+        c = t < 0.4
+            ? _mix(main, gold, t / 0.4)
+            : _mix(gold, second, ((t - 0.4) / 0.4).clamp(0.0, 1.0));
+        if (toe) c = _mix(second, (0.35, 0.75, 0.95), 0.5);
+        l += 0.05 * math.sin((d + 0.003 * math.sin(x * 400)) * 1400);
       case LowKnit.dots:
         final r = (d / 0.03).floor();
         final u = (x / 0.03 + r * 0.5) % 1.0 - 0.5, v = (d / 0.03) % 1.0 - 0.5;
@@ -627,6 +907,8 @@ extension _ShoePaint on _Ps2Painter {
               0.036,
         );
     for (final k in w.buckles) {
+      // (A motocross boot's go from its shin plate's side round the outside.)
+      if (w.guard && (a < -58 || a > 128)) continue;
       final sag = k.chain ? 0.014 * math.cos(a * math.pi / 90) : 0.0;
       final t = y - k.at - sag;
       if (k.chain) {
@@ -654,7 +936,76 @@ extension _ShoePaint on _Ps2Painter {
       }
       if (t < 0 && t > -k.half - 0.008) l -= 0.13;
     }
-    if (w.cuff > 0 && d < w.cuff) {
+    if (w.guard && a.abs() < 46 && d > w.cuff) {
+      final e = 46 - a.abs();
+      col = _shoeColour(ColorChannel.shoeHeel);
+      l += 0.05 - 0.2 * rBell(e, 3) + 0.08 * rBell(e - 8, 3);
+      if ((y / 0.03) % 1.0 < 0.16 && a.abs() < 24) l -= 0.2;
+    }
+    if (w.furCuff && d < w.cuff + 0.009 * _noise(a * 0.09, 3)) {
+      return _shoeStuff(LowShoeStuff.fur, _mul(panel, 0.74), l + 0.05, x, y, p);
+    }
+    if (w.wound) {
+      // (Rope: twice round, crossing in front.)
+      final k = 0.014 * math.cos(a * math.pi / 180);
+      for (final t in [y - 0.118 - k, y - 0.118 + k, y - 0.145 + 0.4 * k]) {
+        if (t.abs() < 0.0048) {
+          final twist = ((x + t) / 0.008) % 1.0 < 0.35 ? 0.76 : 1.0;
+          return _mul(
+            own(PartSlot.shoes, ColorChannel.lace),
+            math.max(l, 0.85) * twist,
+          );
+        }
+        if (t < 0 && t > -0.011) l -= 0.12;
+      }
+    }
+    switch (w.art) {
+      case LowShoeArt.flames:
+        final u = (a.abs() - 90) * math.pi / 180 * 0.055;
+        final c1 = 0.017 * math.sin(y * 36),
+            w1 = 0.0105 * math.cos(y * 36 + 0.5);
+        final c2 = -0.02 * math.sin(y * 27 + 1), w2 = 0.008 * math.sin(y * 41);
+        if ((u - c1).abs() < w1.abs() && d > 0.012 ||
+            (u - c2).abs() < w2.abs() && d > 0.03) {
+          return _mul(panel, l + 0.04);
+        }
+      case LowShoeArt.stitched:
+        // (Leaves one in another, in front, behind and at the sides.)
+        final u = ((a + 405) % 90 - 45) * math.pi / 180 * 0.052;
+        final leaf = math.sin(((d - 0.012) / 0.1) * math.pi).abs();
+        for (final k in const [0.011, 0.0185, 0.026]) {
+          if ((u.abs() - k * leaf).abs() < 0.0013 && y > 0.09) {
+            return _mul(panel, l * ((y / 0.006) % 1.0 < 0.65 ? 1.05 : 0.8));
+          }
+        }
+        if ((d - 0.01).abs() < 0.0016) return _mul(panel, l);
+      case LowShoeArt.elastic:
+        final e = (a.abs() - 90).abs() - 34;
+        if (e < 0) {
+          return _mul(
+            panel,
+            l * (0.9 + 0.1 * math.cos(x * 2 * math.pi / 0.0095)),
+          );
+        }
+        l += _Ps2Painter.crease(e * 0.0009, 0.0024, 0.2);
+      case LowShoeArt.folded:
+        final u = (x / 0.021) % 1.0 - 0.5;
+        double dot(double at) =>
+            math.sqrt(math.pow(u * 0.021, 2) + math.pow(d - at, 2));
+        final low = w.cuff + 0.016 * math.cos(a * math.pi / 180);
+        final ring = dot(0.032);
+        if (ring < 0.0052) return _mul(metal, ring < 0.0024 ? 0.3 : l * 1.1);
+        if (dot(low - 0.011) < 0.0042) return _mul(metal, l * 1.12);
+        l -= d > low ? 0.34 * rSmooth(0.02, 0, d - low) : 0;
+        l += d < low ? 0.06 : 0;
+        l += _Ps2Painter.crease((d - 0.032).abs(), 0.0018, 0.12);
+      case LowShoeArt.none ||
+          LowShoeArt.fingers ||
+          LowShoeArt.woven ||
+          LowShoeArt.drips:
+        break;
+    }
+    if (w.cuff > 0 && d < w.cuff && w.art != LowShoeArt.folded) {
       col = panel;
       l += 0.02 + _Ps2Painter.crease((d - w.cuff).abs(), 0.003, 0.2);
     }

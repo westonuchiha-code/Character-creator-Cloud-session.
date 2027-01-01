@@ -288,6 +288,7 @@ extension _CoatPaint on _Ps2Painter {
       l += line(math.min(collar.abs(), 1), 0.26) * (lapel < 0 ? 1 : 0);
       // (Rolling over at its fold.)
       l += 0.09 * rBell(d - 0.012, 0.01) - 0.1 * rSmooth(0.006, 0, d);
+      if (w.collar case final own?) c = _topColour(own);
     } else {
       l -= 0.3 * rSmooth(0.017, 0, math.min(lapel, collar));
       // The breast pocket, on her left: a slanting welt, the silk in it.

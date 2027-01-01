@@ -136,7 +136,9 @@ extension Ps2BlockHair on Ps2Model {
       return (own, LowHair._tab(b.closeFrom, c.$1));
     }
 
-    final cols = all.length, rows = s.rows;
+    // (Under a hat in closer rows: it bends where the edge holds it.)
+    final under = hat != null && hat!.band == 0 && !hat!.cups;
+    final cols = all.length, rows = s.rows + (under ? 3 : 0);
     final paths = <List<V3>>[];
     for (final (az, end, out) in all) {
       final at = crown ? 1.0 : LowHair._tab(b.roots, az).clamp(0.0, 1.0);
@@ -403,12 +405,16 @@ extension Ps2BlockHair on Ps2Model {
         final inAt = _add(p, _mul(_unit(_sub(axis, p)), b.edge * _size));
         final az = math.atan2(p.$1, p.$3 - f.headZ) * 180 / math.pi;
         rowsOf[1].add(inAt);
+        var up = (math.max(h, 0) + 0.3).clamp(0.3, 0.6);
+        // (Under a hat that comes down to the neck, no further than it.)
+        final line = hatLine(az);
+        if (line < 0.35) up = math.min(up, math.max(0.03, line - 0.05));
         rowsOf[2].add(
           // (Up from its edge, never down: from a fringe over the brow a
           // straight bar of it hung across the forehead.)
           h > 0.57
               ? _skinUnder(_add(p, (0, 0.03 * k, 0)), 0.014)
-              : _headAt(az, (math.max(h, 0) + 0.3).clamp(0.3, 0.6), -0.006),
+              : _headAt(az, up, -0.006),
         );
       }
     }

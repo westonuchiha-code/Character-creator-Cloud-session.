@@ -35,6 +35,7 @@ part 'ps2_gear.dart';
 part 'ps2_glasses.dart';
 part 'ps2_hair.dart';
 part 'ps2_hair_pieces.dart';
+part 'ps2_hat_pieces.dart';
 part 'ps2_hands.dart';
 part 'ps2_block_hair.dart';
 part 'ps2_plain_hair.dart';
@@ -1335,7 +1336,12 @@ class Ps2Model {
     if (hat == null || !identical(hair, LowHairCut.beanie)) hair.build(this);
     if (hat case final h?) {
       if (hair.shape == null) {
+        final tail = {
+          for (final s in sheets)
+            if (s.name == 'pony') ...s.ids,
+        };
         for (var i = from; i < corners.length; i++) {
+          if (tail.contains(i)) continue;
           corners[i].at = _pressed(corners[i].at);
         }
       }
@@ -1477,7 +1483,16 @@ class Ps2Model {
       final grid = <List<int>>[];
       final rowP = <double>[];
       // (Its root is inside the hair, so it comes out of it gathered.)
-      final root = c((0, f.chinY + 0.72 * k, back(0.72) + 0.01));
+      // Under a hat it is tied lower: it hangs from below the hat's edge.
+      final tie = math.min(0.72, tieUnder(180));
+      double at(double h) => tie + (h - 0.72) * (tie + 0.36) / 1.08;
+      double out(double h, double own) =>
+          tie == 0.72 ? own : math.min(own, back(at(h).clamp(0.1, 0.7)) - 0.05);
+      final root = c((
+        0,
+        f.chinY + tie * k,
+        back(math.max(0.1, tie)) + (tie == 0.72 ? 0.01 : 0.025),
+      ));
       grid.add([for (var j = 0; j <= 5; j++) root]);
       rowP.add(0.74);
       for (final (h, zc, r) in [
@@ -1491,15 +1506,19 @@ class Ps2Model {
           for (var j = 0; j < 5; j++)
             c((
               r * 1.1 * math.sin(j * 2 * math.pi / 5),
-              f.chinY + h * k,
-              zc - r * 0.8 * math.cos(j * 2 * math.pi / 5),
+              f.chinY + at(h) * k,
+              out(h, zc) - r * 0.8 * math.cos(j * 2 * math.pi / 5),
             )),
         ];
         row.add(row.first);
         grid.add(row);
         rowP.add(h);
       }
-      final tip = c((0, f.chinY - 0.26 * k, back(0.45) - 0.045));
+      final tip = c((
+        0,
+        f.chinY + at(-0.26) * k,
+        out(-0.26, back(0.45) - 0.045),
+      ));
       grid.add([for (var j = 0; j <= 5; j++) tip]);
       rowP.add(-0.2);
       _sheet(

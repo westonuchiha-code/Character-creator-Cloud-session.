@@ -47,8 +47,8 @@ void main() {
     int of(PartSlot s) => _gear.where((p) => p.slot == s).length;
     expect(of(PartSlot.neck), 8);
     expect(of(PartSlot.ears), 2);
-    expect(of(PartSlot.wrists), 6);
-    expect(of(PartSlot.waist), 12);
+    expect(of(PartSlot.wrists), 8);
+    expect(of(PartSlot.waist), 15);
     for (final p in _gear) {
       expect(p.colorways.length, greaterThanOrEqualTo(3), reason: p.id);
     }
@@ -116,6 +116,8 @@ void main() {
 
     test('${sex.label}: loose sleeves cover what is on the wrists', () {
       for (final p in lowParts.where((p) => p.slot == PartSlot.wrists)) {
+        // (Gloves show on the hands under any sleeve: realistic_wear_test.)
+        if (p.cut is LowGloveCut) continue;
         for (final (top, covered) in const [
           ('low_hoodie_raglan', true),
           ('low_jacket_leather', true),

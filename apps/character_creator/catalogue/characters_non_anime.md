@@ -221,7 +221,7 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 
 ## Clothes > Hats
 
-- **Colours of your own**: Main, Badge, Stripe, Second stripe, Under the peak, Peak and button, Peak and strap, Under the brim, Flowers and ties, Flower middles, Print, Cups, Cushions, Headband
+- **Colours of your own**: Main, Badge, Stripe, Second stripe, Under the peak, Peak and button, Peak and strap, Under the brim, Flowers and ties, Flower middles, Print, Cups, Cushions, Headband, Edge, Pin, Ribbon, Flower pin, Shell, Flashes and goggles, Lens and stripes, Second colour and bells, Third colour, Stripes, Stalk, Cheeks, Smile, Bands, Lettuce and band, Tomato, Net and peak, Fish, Second colour and peak, Third colour and propeller, Patch, Spots and underneath, Tips, Pattern and pompom, Pompom, tips, Flecks, Loops and cord, Eyelets, Spots and lining, Inside the spots, Ribbon and edge, Ribbon pattern, Second thread, Band and edge
 - **Also**: Reset colours
 
 ### Clothes > Hats: Hats (`head`)
@@ -242,10 +242,34 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Sweatband `low_hat_sweatband`: White, red stripe / Lime, pink stripe / Navy, gold stripe
 - Soft headband `low_hat_hairband`: Hot pink, Sunflower, Jade
 - Ear defenders `low_hat_ear_defenders`: Lime and violet / Sky, cream and coral / Yellow and black / Olive and rust
+- Beret with a pin `low_hat_beret`: Scarlet, Black and pink, Teal and orange
+- Cloche with a ribbon `low_hat_cloche`: Plum and gold, Powder blue and red, Moss and peach
+- Sailor hat, brim turned up `low_hat_sailor`: Navy and white, Mint and coral, Pink and grape
+- Motocross helmet and goggles `low_hat_helmet_moto`: Black, lime and orange / Yellow, blue and red / Red, white and gold
+- Wide straw hat `low_hat_straw`: Honey and red, Pink and white, Black and gold
+- Jester hat with bells `low_hat_jester`: Purple, lime and pink / Black, white and red / Teal, orange and cream
+- Watermelon hat `low_hat_melon`: Golden melon, Midnight melon, Pink from Mars
+- Frog bucket hat `low_hat_frog`: Poison dart, Strawberry, Bubblegum
+- Tall striped hat `low_hat_topper`: Pink and teal, Black and lime, Orange and cream
+- Taco hat `low_hat_taco`: Blue corn, Red shell, Pink party
+- Cap with a fish through it `low_hat_fish`: Goldfish, Pink salmon, Blue tang
+- Propeller cap `low_hat_propeller`: Lilac, mint and coral / Black, white and lime / Orange, teal and cream
+- Net-backed cap with a patch `low_hat_trucker`: Mustard and brown, Pink and teal, White and blue
+- Toadstool hat, wide brim `low_hat_toadstool`: Blue cap / Golden cap / Violet, mint spots
+- Big shaggy fur hat `low_hat_fur`: Scarlet, Silver, Acid
+- Pompom beanie, patterned band `low_hat_pompom`: Pine and gold, Violet and mint, Navy and coral
+- Slouchy cable-knit beanie `low_hat_cable`: Oatmeal, Rust and orange, Lagoon
+- Sun hat with loops and a cord `low_hat_boonie`: Sand and tomato, Teal and lemon, Pink and olive
+- Leopard fur bucket hat `low_hat_leopard`: Hot pink, Snow, Turquoise
+- Huge sun hat `low_hat_sun_huge`: Black and white, Lemon and sky, Coral and wine
+- Low top hat `low_hat_top_low`: Plum and gold, Bottle and rose, Sky and navy
+- Fedora, patterned ribbon `low_hat_fedora`: Midnight and silver, Wine and turquoise, Dove and orange
+- Herringbone flat cap `low_hat_flat_cap`: Moss and rust, Berry and pink, Cream and blue
+- Felt cap, tall flat crown `low_hat_riding`: Scarlet and black, Camel and plum, Lilac and lime
 
 ## Clothes > Glasses
 
-- **Colours of your own**: Frame, Marbling, Lens, Wire, Frame metal, Studs
+- **Colours of your own**: Frame, Marbling, Lens, Wire, Frame metal, Studs, Spiral, Behind the spiral, Spots, Lower half
 - **Also**: Reset colours
 
 ### Clothes > Glasses: Glasses (`accessories.face`)
@@ -260,10 +284,15 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Metal wrap sunglasses `low_glasses_wrap`: Silver and ice, Gunmetal and violet, Gold and green
 - Shooting glasses `low_glasses_shooting`: White and rose, Orange and clear, Violet and ice, Black and smoke
 - Shades pushed up on the head `low_glasses_pushed_up`: White and red, Yellow and black, Black and teal
+- Joke goggles, spirals `low_glasses_spiral`: Candy, Acid, Sunny
+- Metal cat-eye glasses `low_glasses_cat`: Rose, Silver, Blue steel
+- Leopard glasses `low_glasses_leopard`: Pink, Snow, Lime
+- Huge square glasses `low_glasses_square_huge`: Tomato, Cobalt, Mint
+- Round glasses, thick frames `low_glasses_round_thick`: Brown into honey, Wine into pink, Navy into sky
 
 ## Clothes > Top
 
-- **Colours of your own**: Main, Sleeves, Print, Stripes, Long sleeves, Sleeve print, Panels and number, Number edge, stripe, Cloth, First dye, Second dye, Third dye, Fourth dye, Star, Star edge, Tee under it, Sun, Sea, Comet, Its core and stars, Ball, Bars, Zigzag, Sleeve stripes, Stripes and collar, Long sleeves, buttons, Skulls and neck, Checked hem, Badge, Badge edge, First line, Second line, Second band, Third band, Fourth band, Buttons, Collar, dark leaves, Pale leaves, Bib top, Edge and straps, Stars, Flashes, Edge and bow, Face, Edge, band and tongue, Dots, Bow, Dark patches, Pale patches and edge, Edge stripes, Laces behind, Studs and laces, Long top, Corset, Laces and eyelets, Pinstripes, Pocket square, Stitching, Sleeves, star, rib lines, Ribs and snaps, Crop top under it, Diamonds, one, Diamonds, two, Diamonds, three, Tee and buttons, Bands and print, Lines, buttons, print, Bands and collar, Lines and buttons, Bands, Cami under it, Shoulders and sleeves, Collar and stripe, Marbling, dark, Marbling, pale; buttons, Collar, Top under it
+- **Colours of your own**: Main, Sleeves, Print, Stripes, Long sleeves, Sleeve print, Panels and number, Number edge, stripe, Cloth, First dye, Second dye, Third dye, Fourth dye, Star, Star edge, Tee under it, Sun, Sea, Comet, Its core and stars, Ball, Bars, Zigzag, Sleeve stripes, Stripes and collar, Long sleeves, buttons, Skulls and neck, Checked hem, Badge, Badge edge, First line, Second line, Second band, Third band, Fourth band, Buttons, Collar, dark leaves, Pale leaves, Bib top, Collar and cuffs, Lace cami, Ribbon, Collar, Scarf, Stripe round the edges, Bands, Line between them, Bow, Bear, Paws and nose, Cat, Ears, nose and tongue, Side panels, Patch, Zips, First shapes and cuffs, Second shapes, Third shapes, Second colour, Third colour, Fourth colour, First paint, Second paint, Third paint, Shirt, Edge and straps, Stars, Flashes, Edge and bow, Face, Edge, band and tongue, Dots, Dark patches, Pale patches and edge, Edge stripes, Laces behind, Studs and laces, Long top, Corset, Laces and eyelets, Edges and veins, Pinstripes, Pocket square, Stitching, Sleeves, star, rib lines, Ribs and snaps, Crop top under it, Diamonds, one, Diamonds, two, Diamonds, three, Tee and buttons, Bands and print, Lines, buttons, print, Bands and collar, Lines and buttons, Cami under it, Shoulders and sleeves, Collar and stripe, Marbling, dark, Marbling, pale; buttons, Top under it, Press studs, Shirt under it, Its stripes, Check, Collar, cuffs and pockets, Bright block, Pale block, Lapels and buttons, Cuffs and pockets, Neck, Crop top, Stripes and edge, Top under it, buttons
 - **Also**: Your picture on it, Your picture from a file, Save the template to paint on, Reset colours
 
 ### Clothes > Top: Top (`top`)
@@ -298,6 +327,23 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Chunky off-shoulder crop knit `low_knit_shoulders`: Moss, Powder blue, Raspberry
 - Leaf shirt `low_shirt_leaves`: Sunset palms, Midnight garden
 - Frilled bib top over a tee `low_tee_bib`: Turquoise and peach, Black and lilac
+- Rugby shirt `low_rugby`: Grape and mint, Tangerine and sky, Bottle and pink
+- Folded-over rib knit, lace cami `low_knit_foldover`: Cherry and cream, Teal and black, Butter and violet
+- Blouse with a ribbon `low_blouse_ribbon`: Lilac and plum, Lemon and teal, Black and scarlet
+- Cropped sailor top `low_sailor_crop`: Navy and red, Mint and coral, Pink and grape
+- Loose short-sleeved knit, striped edges `low_knit_vee_loose`: Ocean and lime, Brick and cream, Lavender and navy
+- Cricket jumper `low_jumper_cricket`: Pistachio and plum, Tomato and sky, Charcoal and lime
+- Soft jumper, balloon sleeves `low_jumper_balloon`: Bubblegum, Cobalt, Apricot, Aubergine
+- Denim blouse, puff sleeves and a bow `low_blouse_denim_puff`: Washed black, pink bow / Lilac, lemon bow / White, red bow
+- Cropped tee, teddy bear `low_crop_teddy`: Mint and lilac, Black and pink, Butter and brown
+- Cropped tee, alley cat `low_crop_kitten`: Sky and violet, Grape and mint, Pink and black
+- Zipped crop top, side panels `low_crop_zip`: Hot pink and black, Aqua and orange, Violet and lime
+- Flying suit top `low_top_flight`: Rescue orange, Dusty pink, Night blue
+- Sweatshirt, shapes all over `low_sweat_shapes`: Midnight arcade, Mint, Tangerine
+- Blanket-pattern fleece `low_fleece_blanket`: Desert night, Sorbet, Forest fire
+- Paint-splatter tee `low_tee_splatter`: White, primary paints / Lilac, sherbet paints / Teal, hot paints
+- Buttoned linen waistcoat `low_vest_tailored`: Coral and cream, Ink and turquoise, Pistachio and plum
+- Jumper over a shirt `low_jumper_shirt`: Green over yellow, Violet over mint, Orange over sky
 - Halter top, tucked in `low_halter_vee`: Tangerine, Peacock, Plum
 - Long cami, dark edge `low_cami_bound`: Lemon and orange, Rose and wine, Fern and cream
 - Plain cami, tucked in `low_cami_plain`: Pistachio, Coral, Iris
@@ -315,6 +361,7 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Strapless bustier, fringed `low_bustier_fringe`: Cognac, Emerald, Lilac
 - Strappy corset, metal studs `low_corset_busk`: Oxblood and gold, Powder blue, Moss and copper
 - Laced corset over a long top `low_corset_laced`: White and scarlet, Lavender and ink, Moss and rust
+- Butterfly halter `low_halter_butterfly`: Monarch, Violet and mint, Pink and cherry
 - Loose suit jacket, double-breasted `low_jacket_suit`: Petrol and coral, Mustard and violet, Watermelon, Dove grey
 - Denim jacket, open `low_jacket_denim`: Raspberry and sky, Acid lime, Peach wash, Black and cyan
 - Varsity jacket, open `low_jacket_varsity`: Plum and mint, Tangerine and sky, Forest and pink
@@ -330,11 +377,22 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Long sleeveless cardigan `low_cardigan_sleeveless`: Seafoam, Mustard, Cobalt
 - Open short-sleeved check shirt `low_shirt_check_short`: Flamingo, Blueberry
 - Loose plain shirt, open `low_shirt_open`: Coral, Violet, Denim
+- Short work jacket over a striped shirt `low_jacket_work`: Rust and sky, Moss and pink, Canary and black
+- Houndstooth jacket, big buttons `low_jacket_houndstooth`: Pink and black, Mustard and plum, Sky and tomato
+- Striped knit jacket, zipped `low_jacket_knit_zip`: Candy, Forest floor, Arctic
+- Windbreaker, slanting blocks `low_jacket_wind`: Purple, teal and pink / Black, red and gold / Navy, orange and sky
+- Dotted dinner jacket, satin lapels `low_jacket_tuxedo`: Emerald and gold, Plum and silver, White and scarlet
+- Buttoned cardigan, bright neck `low_cardigan_ringed`: Lemon, pink and green / Lilac, tangerine and navy / Brick, sky and cream
+- Fitted jacket, buttons all the way `low_jacket_fitted`: Coral and gold, Violet and black, Black and pink
+- Fleece shrug over a crop top `low_shrug_fleece`: Peach and teal, Black and hot pink, Mint and violet
+- Open-knit striped cardigan `low_cardigan_open_knit`: Tangerine and pink, Sea and lemon, Lilac and forest
+- Leather puffer over a top `low_jacket_puffer_leather`: Cherry and cream, Petrol and orange, Black and lime
+- Funnel-neck blouson, full sleeves `low_jacket_blouson`: Turquoise, Saffron, Lavender
 
 ## Clothes > Bottoms
 
 - **Cloth** (`pictures.bottom`): Its own paint / Finer denim `finer_denim` / Dark denim `jeans_dark` / Faded denim `jeans_mid` / Worn light denim `jeans_light` / Smooth denim `jeans_black` / Cargo twill `cargo` / Track nylon, striped `track` / Leather `leather`
-- **Colours of your own**: Main, Cuffs, Flowers, Leaves, First zigzag, Second zigzag, Stitching, Buckles and buttons, Button, Drawstring, Hem stripes, Waist lining, Buttons, Pinroll, Studs, Dark check, Bright check, Waist and stripes, Sides and pockets, Buckle, First shapes, Second shapes, Drawstring, button, Metal, Dye, Badge pattern, Badge edges, Hearts, Dots, Stripes, Upper block, Lower block, cord, First hide, Second hide, Third hide, Drawstring, buttons, Snaps, Buckle and chains, Check, Studs and chain, Glints, Laces, Eyelets and zip, Flashes and laces, Eyelets, Bows, Weave, Showing through
+- **Colours of your own**: Main, Cuffs, Flowers, Leaves, First zigzag, Second zigzag, Stitching, Buckles and buttons, Button, Drawstring, Hem stripes, Waist lining, Buttons, Pinroll, Studs, Dark check, Bright check, Waist and stripes, Sides and pockets, Buckle, First shapes, Second shapes, Drawstring, button, Metal, Dye, Badge pattern, Badge edges, Hearts, Dots, Stripes, Upper block, Lower block, cord, First hide, Second hide, Third hide, Drawstring, buttons, First check, Second check, Cord, Zips, Waistband and sides, Stripe and stitching, Rings, Inside the rings, Second squares, Snaps, Buckle and chains, Check, Studs and chain, Glints, Laces, Eyelets and zip, Flashes and laces, Eyelets, Bows, Weave, Showing through, Dots, bow and lace, Bands, Bow
 - **Also**: Your picture on them, Your picture from a file, Save the template to paint on, Your picture on it, Reset colours
 
 ### Clothes > Bottoms: Bottoms (`bottom`)
@@ -394,6 +452,17 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Animal patch leggings `low_leggings_animal`: Neon night, Warm
 - Wide cargos, hanging cords `low_cargos_strings`: Black, Pistachio, Tangerine
 - Pleated jeans, belted, pinrolled `low_jeans_pleated_belted`: Butter, Jade
+- High sailor shorts, striped edges `low_shorts_sailor`: Navy and white, Mint and coral, Grape and yellow
+- Cropped tartan trousers `low_trousers_tartan`: Lime and purple, Black and white, Blue and yellow
+- Baggy sweatpants `low_trousers_sweat`: Grey marl, Lime, Royal
+- Flying suit trousers `low_trousers_flight`: Rescue orange, Dusty pink, Night blue
+- Short gym shorts, side panels `low_shorts_gym`: Hot pink and black, Aqua and orange, Violet and lime
+- Wide jeans, a stripe down each side `low_jeans_striped`: Black, red stripe / Blue, lemon stripe / Pink, white stripe
+- Huge plaid trousers `low_trousers_plaid_huge`: Orange and purple, Green and pink, Black and yellow
+- Wide leopard trousers `low_trousers_leopard`: Tan, Hot pink, Violet
+- Chequerboard knit shorts `low_shorts_board`: Pink and red, Lime and violet, Sky and brown
+- Huge gathered trousers `low_trousers_gathered`: Cobalt, Raspberry, Mint
+- Wide linen trousers `low_trousers_linen`: Coral, Ink, Pistachio
 - Long denim dress, buttoned `low_dress_denim`: Hibiscus, Lagoon, Aubergine, Marigold
 - Pleated tennis skirt `low_skirt_tennis`: Lemon, Pool, Plum
 - Denim skirt with snaps `low_skirt_denim_snaps`: Tangerine, Moss, Orchid
@@ -419,10 +488,16 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Sheer ruffle skirt `low_skirt_sheer`: Plum, Sea, Scarlet
 - Floral ruffle skirt `low_skirt_floral_ruffle`: Tropic, Butter, Ink
 - Floral swing skirt `low_skirt_floral_swing`: Blue garden, Hothouse, Tangerine
+- Pinafore dress, double buttons `low_dress_pinafore`: Wine and gold, Peacock, Violet and silver
+- Dotted halter dress, two frills `low_dress_dots`: Red and white, Aqua and navy, Black and lime
+- Long pleated plaid skirt, apron front `low_skirt_kilt`: Yellow and black, Pink and green, Blue and orange
+- Banded lace skirt, big bow `low_skirt_bow`: Mint and grape, Lemon and sky, Black and pink
+- Long full skirt `low_skirt_full`: Emerald, Tangerine, Orchid
+- Draped dress, one shoulder `low_dress_draped`: Flamingo, Jade, Midnight, Lavender
 
 ## Clothes > Shoes
 
-- **Colours of your own**: Main, Panel, Sole, Laces, Line, Heel, Star and line, Eyelets, Strap, Studs, Trim, Metal, Thong, Collar, Straps, Chain
+- **Colours of your own**: Main, Panel, Sole, Laces, Line, Heel, Star and line, Eyelets, Strap, Studs, Trim, Metal, Thong, Collar, Straps, Chain, Band at the top, Straps and toe, Shin guard, Tips of the fur, Checks, Fur, Rubber, Fleece, Leather round the foot, Rope, Pocket and band, Stitching, Flames, Zip, Elastic, Toe, strap and line, Buckle, Light, Star, Flash and lining, Toes and edge, Toe paint, Heel paint, Side paint, Toe, Dials, First thread, Second thread
 - **Also**: Your picture on them, Your picture from a file, Save the template to paint on, Reset colours
 
 ### Clothes > Shoes: Shoes (`shoes`)
@@ -452,11 +527,34 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Buckled platform boots `low_boot_buckled`: Toxic, Lavender, Rust
 - Over-knee boots `low_boot_knee`: White, Ultraviolet, Scarlet
 - Pointed heeled boots `low_boot_heeled`: Snake green, Cream and gold, Magenta
+- Loafers `low_shoe_loafer`: Oxblood, Cream and forest, Violet and yellow
+- Tall leather boots, high heels `low_boot_tall`: Black cherry, Cobalt, White and gold
+- Motocross boots `low_boot_moto`: White, blue and pink / Black and lime / Yellow and purple
+- Big furry boots `low_boot_furry`: Snow, Hot pink, Lime and teal
+- Slouchy suede boots, wedge heels `low_boot_slouch`: Raspberry, Moss, Ink
+- Checked slingback heels `low_shoe_slingback`: Pink and red, Lime and violet, Sky and brown
+- Snow boots, rubber feet and fur `low_boot_snow`: Rust and navy, Bubblegum and grape, Lime and black
+- Shearling boots, rope laces `low_boot_shearling`: Cocoa and neon, Lilac and lemon, Teal and coral
+- Washed denim boots `low_boot_denim`: Acid black, Acid pink, Rust
+- Stitched cowboy boots `low_boot_cowboy`: Red and cream, Black and gold, Pink and white
+- Platform boots, flames `low_boot_flames`: Hot rod, White and blue, Purple and acid
+- Pull-on boots, elastic sides `low_boot_chelsea`: Honey and black, Cherry and pink, Cobalt and orange
+- Folded-over boots, studs and eyelets `low_boot_folded`: Oxblood and gold, Black and silver, Turquoise and gold
+- Big round rubber boots `low_boot_cartoon`: Sunshine, Sky, Black
+- High-tops, strap at the ankle `low_shoe_strapped`: Watermelon / Violet, pink and lime / White and black
+- High-tops, lit soles `low_shoe_light`: Black, pink light / Silver, blue light / Purple, orange light
+- Sparkly trainers, thick ribbed soles `low_shoe_ribbed`: Pink and gold, Midnight and mint, Gold and violet
+- Lattice slip-ons `low_shoe_lattice`: Aqua and coral, Lava, Lilac and lime
+- Shoes with toes `low_shoe_toes`: Black and red, Orange and violet, Green and pink
+- Hand-painted trainers, paint drips `low_shoe_drips`: Candy, Lava on black, Slime
+- Strapped boots, round dials `low_boot_dials`: White and orange, Teal and pink, Red and gold
+- Sport sandals, woven straps `low_shoe_sport_sandal`: Sand and turquoise, Violet and lemon, Red and white
+- Fisherman sandals `low_shoe_fisherman`: Tomato, Silver, Bottle green
 - No shoes `low_shoe_barefoot`
 
 ## Clothes > Socks
 
-- **Colours of your own**: Socks, Stripes, Diamonds, Spots
+- **Colours of your own**: Socks, Stripes, Diamonds, Spots, Fades into, Bands, toe and top, Top and toe, Side stripe
 - **Also**: Reset colours
 
 ### Clothes > Socks: Socks (`socks`)
@@ -476,6 +574,13 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Fishnet stockings `low_sock_fishnet`: White, Neon pink, Electric blue
 - Slouchy legwarmers `low_sock_warmers`: Tangerine, Cream, Black
 - Striped legwarmers `low_sock_warmers_striped`: Bumblebee, Teal and lilac, Rust and sky
+- Wool tights `low_sock_tights`: Mulberry, Mustard, Forest, Black
+- Thigh-high socks, fading, flowers `low_sock_thigh_garden`: Sunset, Lagoon, Night to pink
+- Wool socks, folk bands `low_sock_folk`: Rose and sky, Moss and cream, Night and lilac
+- Stripes in every colour `low_sock_party`: Yellow top, Pink top, Orange top
+- Dots in every colour `low_sock_party_dots`: On white, On black, On teal
+- Knee socks, stripe down the sides `low_sock_side_stripe`: Mint and purple, Red and navy, Black and lime
+- Hand-knit socks, fading `low_sock_fading`: Plum to rose, Lime to blue, Ember to night
 
 ## Clothes > Neck
 
@@ -497,7 +602,7 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 
 ## Clothes > Wrist
 
-- **Colours of your own**: Band, Watch, Dial, Beads, Leather, Strap, Bands, Metal bangles, Middle bangle, Bracelets, Spikes, Dark checks, Light checks, Cloth, Print
+- **Colours of your own**: Band, Watch, Dial, Beads, Leather, Strap, Bands, Metal bangles, Middle bangle, Bracelets, Spikes, Dark checks, Light checks, Cloth, Print, Bandage, Net
 - **Also**: Reset colours
 
 ### Clothes > Wrist: Wrist (`accessories.wrists`)
@@ -512,10 +617,12 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Spiked leather cuff `low_wrist_spiked_cuff`: Blood red and steel, White and gold, Violet and silver
 - Checked arm warmers `low_wrist_checked_warmers`: Pink and black, Purple and lime, Navy and orange
 - Bandana tied on the wrist `low_wrist_bandana`: Red, Turquoise and yellow, Pink and maroon
+- Bandage round one arm `low_wrist_wrap`: Black, Red, Neon yellow
+- Fishnet arm warmers `low_wrist_fishnet`: Neon pink, White, Lime
 
 ## Clothes > Belt
 
-- **Colours of your own**: Belt, Buckle, Edges, Eyelets and buckle, Plates, Studs and rings, Chain, Middles, Chains, Buckle and chain, Chains and eyelets, Flannel, Bands, Lines, Shirt, Checks, Bag, Shine, Strap, Zips
+- **Colours of your own**: Belt, Buckle, Edges, Eyelets and buckle, Plates, Studs and rings, Chain, Middles, Chains, Buckle and chain, Chains and eyelets, Wings, Metal, Flannel, Bands, Lines, Shirt, Checks, Bag, Shine, Strap, Zips, Flap
 - **Also**: Reset colours
 
 ### Clothes > Belt: Belt (`accessories.waist`)
@@ -530,9 +637,12 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Short double chain `low_chain_short_double`: Gold, Dark steel, Rose gold
 - Web belt and wallet chain `low_belt_web_wallet_chain`: Black, red edges / Sky, yellow edges / Plum, gold chain
 - Eyelet belt and four hip chains `low_belt_hip_chains`: Red and steel, White and gold, Purple and silver
+- Western belt, big buckle `low_belt_western`: Black and silver, Turquoise and brass, Red and silver
+- Belt with a butterfly `low_belt_butterfly`: Black, orange wings / White, violet wings / Pink, turquoise wings
 - Flannel tied round the waist `low_waist_flannel`: Charcoal, Lagoon, Ember, Grape soda
 - Checked shirt tied round the waist `low_waist_checked_shirt`: Red and navy, Lime and violet, Sky and rust
 - Shiny bum bag `low_waist_bum_bag`: Tangerine and pink, Oil slick, Lime and teal
+- Leather satchel over the shoulder `low_waist_satchel`: Cherry and pink, Teal and orange, Black and lime
 
 ## Clothes > Underwear
 

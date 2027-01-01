@@ -37,7 +37,9 @@ extension _BibPaint on _Ps2Painter {
         f.hipsY - 0.004 + (m.wear.skirt!.cut as LowBottomCut).skirt!.rise * s;
     // (Under a jacket: on down to where the skirt comes out from it.)
     if (p.y < waist - 0.07 * s && !m.overHips) return c;
-    final (d, _) = _strapAt(LowTopLine.tank, p);
+    // (A ribbon hangs down over it.)
+    if (_ribbonOn(p) != null) return c;
+    final (d, _) = _strapAt(look.bodice, p);
     if (d < -0.0021) return _mul(c, 1 - 0.3 * rSmooth(0.013, 0, -d));
     final front = p.nz > 0;
     var l = _Ps2Painter.lit(p) + 0.03 - shade, thread = 0.0;
@@ -51,23 +53,36 @@ extension _BibPaint on _Ps2Painter {
         math.sin(p.col * 0.3 + 4 * _noise(p.col * 0.03, 5));
     if (f.female && front) l += 0.8 * _herChest(p, 0.2);
     l += (shoulderLight(p) + 0.02 - shade - l) * _Ps2Painter.atShoulder(p);
-    row(d - 0.0065);
+    final sewn = look.sewn.contains(LowSkirtSewn.topstitch);
+    if (sewn) row(d - 0.0065);
     l += _Ps2Painter.crease((d - 0.0105).abs(), 0.0024, 0.14);
     // The seam from under each arm, in over the chest, to the waist.
     final up = (p.y - waist) / (f.chestY - waist);
     final side = p.x.abs() - (0.062 + 0.03 * up.clamp(0.0, 1.6)) * s;
     if (d > 0.012) {
       l += _Ps2Painter.crease(side.abs(), 0.0026, 0.18);
-      row(side - 0.0055, 0.6);
+      if (sewn) row(side - 0.0055, 0.6);
     }
     l -= 0.16 * rBell(p.y - waist, 0.006);
-    final cloth = _woven(look.cloth, p, 0.12, l.clamp(0.3, 1.12));
-    var on = _mix(cloth, _mul(_second, l.clamp(0.5, 1.05)), thread);
+    final cloth = look.print == LowSkirtCloth.woven
+        ? _woven(look.cloth, p, 0.12, l.clamp(0.3, 1.12))
+        : _skirtCloth(
+            look,
+            p,
+            _TrouserPaint._across(p) * (p.x < 0 ? -1 : 1),
+            5 - p.y,
+            0.1,
+            l.clamp(0.3, 1.12),
+          );
+    var on = thread > 0
+        ? _mix(cloth, _mul(_second, l.clamp(0.5, 1.05)), thread)
+        : cloth;
     if (front && look.sewn.contains(LowSkirtSewn.buttons)) {
       if ((p.x.abs() - 0.016 * s).abs() < 0.0016) on = _mul(on, 0.8);
       final step = 0.062 * s, t = ((p.y - waist) / step) % 1.0 - 0.5;
       if (d > 0.012) on = _stud(on, p.x, t * step, 0.0068);
     }
+    on = _onBodice(look, p, on, d, l, waist);
     return _mix(c, on, rSmooth(-0.0021, 0.0021, d));
   }
 

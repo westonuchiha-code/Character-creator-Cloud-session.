@@ -22,6 +22,15 @@ class LowBumBagCut extends LowGearCut {
   void build(Ps2Model m) => m._bumBag(this);
 }
 
+/// A flat bag behind the left hip, its strap over the right shoulder.
+class LowSatchelCut extends LowGearCut {
+  const LowSatchelCut({this.wide = 0.235, this.high = 0.175, this.deep = 0.06});
+  final double wide, high, deep;
+
+  @override
+  void build(Ps2Model m) => m._satchel(this);
+}
+
 extension Ps2Tied on Ps2Model {
   LowSkirt? get _skirtWorn => switch (wear.skirt?.cut) {
     final LowBottomCut c => c.skirt,
@@ -282,6 +291,124 @@ extension Ps2Tied on Ps2Model {
       ],
       colP: const [-1, -0.55, 0.1, 0.65, 1],
       rowP: const [-1, -0.55, 0.35, 1],
+      into: gearSheets,
+    ).built = true;
+  }
+
+  void _satchel(LowSatchelCut cut) {
+    final s = _size, waist = _waistTop, zm = _body(waist).zm;
+    // The bag: a stiff box facing out, behind the hip where the hand
+    // swings past it.
+    const turn = 142 * math.pi / 180;
+    final out = (math.sin(turn), 0.0, math.cos(turn));
+    final along = (-math.cos(turn), 0.0, math.sin(turn));
+    final top = waist - 0.035 * s, high = cut.high * s, half = cut.wide * s / 2;
+    var back = 0.0;
+    for (final v in const [0.0, 0.33, 0.66, 1.0]) {
+      final y = top - v * high;
+      for (final (x, z) in _outline(y)) {
+        final p = (x, 0.0, z - zm);
+        if (_dot(p, along).abs() > half) continue;
+        back = math.max(back, _dot(p, out) + _skirtOut(waist - y));
+      }
+    }
+    V3 at(double u, double v, double d) => _add(
+      (0, top - v * high, zm),
+      _add(_mul(out, back + 0.003 + d * cut.deep * s), _mul(along, -u * half)),
+    );
+    int c(V3 p) => _c(p, const {FJ.hips: 1});
+    const rows = [
+      (0.0, 1.0, 0.0), (0.02, 1.0, 0.82), (0.07, 0.99, 1.0), //
+      (0.93, 1.0, 1.0), (0.99, 0.97, 0.8), (1.0, 0.95, 0.0),
+    ];
+    const cols = [
+      (-1.0, 0.0),
+      (-0.97, 0.9),
+      (0.0, 1.0),
+      (0.97, 0.9),
+      (1.0, 0.0),
+    ];
+    _sheet(
+      'satchel',
+      WAtlas.pouch,
+      [
+        for (final (v, w, d) in rows)
+          [for (final (u, e) in cols) c(at(u * w, v, d * e))],
+      ],
+      colP: const [-1.3, -1, 0, 1, 1.3],
+      rowP: [for (final (v, _, _) in rows) v],
+      us: const [0, 0.12, 0.5, 0.88, 1],
+      into: gearSheets,
+    ).built = true;
+    // The strap: from the bag's front corner up over the chest and the
+    // shoulder, and down the back to its other corner.
+    final on = _under(), web = 0.017 * s, sx = -0.1 * s;
+    final ends = [at(0.86, 0.06, 0.5), at(-0.86, 0.06, 0.5)]
+      ..sort((a, b) => b.$3.compareTo(a.$3));
+    final line = <(V3, V3, RCorner)>[];
+    final tip = _meet(on, (sx, f.neckY + 0.1, f.neck.$5 * f.headH), (0, -1, 0));
+    if (tip == null) return;
+    const steps = 11;
+    void side(bool front) {
+      final to = front ? ends.first : ends.last;
+      // (It goes down to the hip's side there, then across to the bag.)
+      final low = to.$2 + 0.1 * s;
+      final wide = _outline(low).map((p) => p.$1).reduce(math.max);
+      final end = (front ? wide * 0.97 : math.min(wide * 0.9, to.$1), low);
+      final part = <(V3, V3, RCorner)>[];
+      for (var i = 1; i < steps; i++) {
+        final t = i / steps;
+        final x = _lerp(sx, end.$1, t), y = _lerp(tip.$1.$2, end.$2, t);
+        // (Round the side it is met from where it goes round.)
+        final way = _unit((
+          -0.9 * (x / (0.16 * s)).clamp(0.0, 1.0),
+          0.0,
+          front ? -1.0 : 1.0,
+        ));
+        final hit = _meet(on, _add((x, y, zm), _mul(way, -0.6)), way);
+        if (hit == null || _dot(hit.$2, way) > -0.05) continue;
+        part.add(hit);
+      }
+      line.addAll(front ? part.reversed : part);
+    }
+
+    side(true);
+    line.add(tip);
+    side(false);
+    if (line.length < 8) return;
+    final pts = <(V3, V3, RCorner)>[
+      (ends.first, out, RCorner((0, 0, 0), const {FJ.hips: 1})),
+      for (final p in line) (_add(p.$1, _mul(p.$2, 0.005)), p.$2, p.$3),
+      (ends.last, out, RCorner((0, 0, 0), const {FJ.hips: 1})),
+    ];
+    // (It is pulled tight: over a hollow, never down into it.)
+    for (var pass = 0; pass < 3; pass++) {
+      for (var i = 1; i + 1 < pts.length; i++) {
+        final mid = _mul(_add(pts[i - 1].$1, pts[i + 1].$1), 0.5);
+        final up = _dot(_sub(mid, pts[i].$1), pts[i].$2);
+        if (up <= 0) continue;
+        pts[i] = (_add(pts[i].$1, _mul(pts[i].$2, up)), pts[i].$2, pts[i].$3);
+      }
+    }
+    final a = <int>[], b = <int>[], far = <double>[0];
+    for (var i = 0; i < pts.length; i++) {
+      final before = pts[math.max(0, i - 1)].$1;
+      final after = pts[math.min(pts.length - 1, i + 1)].$1;
+      final across = _mul(
+        _unit(_cross(_unit(_sub(after, before)), pts[i].$2)),
+        web,
+      );
+      a.add(_like(pts[i].$3, _add(pts[i].$1, across)));
+      b.add(_like(pts[i].$3, _sub(pts[i].$1, across)));
+      if (i > 0) far.add(far.last + _len(_sub(pts[i].$1, pts[i - 1].$1)));
+    }
+    _sheet(
+      'strap',
+      WAtlas.belt,
+      [a, b],
+      colP: far,
+      rowP: const [0, 1],
+      us: [for (final d in far) d / far.last],
       into: gearSheets,
     ).built = true;
   }
