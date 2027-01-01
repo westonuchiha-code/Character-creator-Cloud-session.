@@ -4,6 +4,7 @@ library;
 import 'dart:math' as math;
 
 import 'monsters.dart';
+import 'wild.dart';
 import 'moves.dart';
 
 /// What a medicine did.
@@ -239,7 +240,7 @@ const items = <String, Item>{
     'Monster Spray',
     'Keeps weaker wild monsters off for 100 steps.',
     price: 350,
-    keepsOff: 100, //
+    keepsOff: WildNumbers.spray, //
   ),
   'parcel': Item(
     "Professor's Parcel",

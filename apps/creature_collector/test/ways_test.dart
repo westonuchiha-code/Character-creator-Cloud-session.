@@ -29,7 +29,7 @@ void main() {
     () async {
       final s = Session(
         await WorldView.load(
-          (f) => exported(f == 'beyond.glb' ? 'town.glb' : f),
+          (f) => exported(f.replaceFirst('beyond.', 'town.')),
           of: const [...placeFiles, 'beyond'],
           joined: const [
             (

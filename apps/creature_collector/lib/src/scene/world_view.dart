@@ -2,12 +2,15 @@
 /// over it all and the light of the hour.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 
 import '../battle/monsters.dart' show kinds, partners;
+import '../exports/glb.dart';
 import '../world/boxes.dart';
 import '../world/people.dart' show Follower, Rester, Someone;
 import '../world/place.dart';
@@ -17,6 +20,7 @@ import '../world/ways.dart';
 import '../world/world.dart';
 import 'effects_view.dart';
 import 'battle_view.dart' show Ground;
+import 'model.dart';
 import 'monster_view.dart';
 import 'walk_camera.dart';
 import 'person_view.dart';
@@ -37,64 +41,44 @@ const placeFiles = [
 class WorldView {
   WorldView._(
     this.world,
-    this._rooms,
+    this._file,
+    this._blots,
     this.you,
-    this._phone,
-    this._others,
     this._monsters,
     this._effects,
-  );
+    this._marked,
+  ) {
+    scene.root
+      ..add(you.root)
+      ..add(_effects.root);
+  }
 
-  static Future<WorldView> load(
+  /// What is always there: you, the monsters, and of every place only its
+  /// marks. All else is read as you come to it ([_tend]).
+  static Future<WorldView> open(
     ReadFile file, {
     List<String> of = placeFiles,
     List<(End, End)> joined = ways,
   }) async {
-    final places = <String, Place>{}, rooms = <String, Node>{};
-    for (final id in of) {
-      final bytes = await file('$id.glb');
-      places[id] = Place.read(id, bytes);
-      final room = rooms[id] = await loadGltf(bytes, name: id);
-      if (places[id]!.outdoor) _open(room);
-    }
+    final marked = {
+      for (final id in of)
+        id: Place.marked(
+          id,
+          jsonDecode(utf8.decode(await file('$id.marks.json'))) as Json,
+        ),
+    };
     final blots = await imageFromBytes(await file(shadowFile));
-    Future<PersonView> person(String id, [String rest = 'idle']) async {
-      final p = await PersonView.load(await file('$id.glb'), rest: rest);
-      p.root.add(shadowUnder(blots, 0.95, 0.8));
-      return p;
-    }
-
-    final you = await person('you');
+    final you = await _person(file, blots, 'you', 'idle');
     final monsters = <String, MonsterView>{};
     for (final k in kinds.keys) {
       final m = monsters[k] = await MonsterView.load(await file('$k.glb'));
       m.root.add(shadowUnder(blots, m.size[0] * 1.5, m.size[2] * 1.2));
     }
-    final phone = await PhoneView.load(
-      await file('you_phoneHandset.glb'),
-      rooms['home_downstairs']!.find('obj_phone')!,
-      you,
-    );
-    final others = {
-      for (final MapEntry(key: id, value: rest) in _otherFiles.entries)
-        id: await person(id, rest),
-    };
-    final walker = others['road_walker']!, gives = walker.clip('giveItem');
-    double long(String move) =>
-        (walker.clip(move)['duration']! as num).toDouble();
     final v = WorldView._(
-      World(places, walks: you.walks, runs: you.runs, ways: joined)
-        ..phoneMoves = phone.moves
-        ..giving = (
-          hands: (gives['handoffAt']! as num).toDouble(),
-          over: long('giveItem'),
-          up: long('benchUp'),
-          down: long('benchSit'),
-        ),
-      rooms,
+      World({...marked}, walks: you.walks, runs: you.runs, ways: joined),
+      file,
+      blots,
       you,
-      phone,
-      others,
       monsters,
       await EffectsView.load(const [
         'emote_exclaim',
@@ -104,15 +88,248 @@ class WorldView {
         'mouth_drool',
         'coat_spores', //
       ], file),
+      marked,
     );
-    for (final p in v.world.people) {
-      if (p is Rester) p.before = others[p.looks]!.before;
-    }
-    v.scene.root
-      ..add(you.root)
-      ..add(v._effects.root);
-    v.advance(0);
+    v.world.ready = v.ready;
     return v;
+  }
+
+  /// With every place there is, for as long as it is used: what is gone into
+  /// at once, with no black between (films, tests).
+  static Future<WorldView> load(
+    ReadFile file, {
+    List<String> of = placeFiles,
+    List<(End, End)> joined = ways,
+  }) async {
+    final v = await open(file, of: of, joined: joined);
+    for (final id in of) {
+      await v.fetch(id);
+    }
+    v
+      .._all = true
+      ..world.ready = null
+      ..advance(0);
+    return v;
+  }
+
+  static Future<PersonView> _person(
+    ReadFile file,
+    ui.Image blots,
+    String id,
+    String rest,
+  ) async {
+    final p = await PersonView.load(await file('$id.glb'), rest: rest);
+    p.root.add(shadowUnder(blots, 0.95, 0.8));
+    return p;
+  }
+
+  final ReadFile _file;
+  final ui.Image _blots;
+
+  /// What is known of the places that are not read.
+  final Map<String, Place> _marked;
+
+  /// Every place is read, and stays.
+  bool _all = false;
+
+  /// Gets ready for the screen what the surfaces are painted with, before
+  /// they are seen ([afresh]: and lets go of all it had). Null: nothing to
+  /// wait for.
+  Future<void> Function(List<Surface>, {required bool afresh})? settles;
+  bool _settled = true, _stale = false;
+
+  /// What is being read now, and the faults there were (when to try again).
+  final _reading = <String, Future<void>>{};
+  final _again = <String, DateTime>{};
+
+  /// Who comes to a place without being there from the start.
+  static const _comes = {
+    'town': ['professor'],
+    'lab_inside': ['professor', 'rival'],
+  };
+
+  Set<String> _folk(String place) => {
+    ...?_comes[place],
+    for (final p in world.people)
+      if (p.place == place) p.looks,
+  };
+
+  bool _has(String place) =>
+      _rooms.containsKey(place) && _folk(place).every(_others.containsKey);
+
+  /// Whether [place] can be gone into; the one you are in, be seen.
+  bool ready(String place) => _has(place) && (place != _shown?.id || _settled);
+
+  /// The places read now.
+  Iterable<String> get read => _rooms.keys;
+
+  /// Whether something is being read, or is about to be.
+  bool get busy => !_settled || _reading.isNotEmpty || !_wanted().every(_has);
+
+  /// Whether [who] is in the picture's scene.
+  bool shows(String who) =>
+      _others.containsKey(who) &&
+      scene.root.children.contains(_others[who]!.root);
+
+  /// Reads [place], and everyone in it.
+  Future<void> fetch(String place) =>
+      _reading[place] ??= _fetch(place).whenComplete(() {
+        _reading.remove(place);
+      });
+
+  Future<void> _fetch(String id) async {
+    if (!_rooms.containsKey(id)) {
+      final m = await readModel(await _file('$id.glb'), _roomOf(id));
+      final (place, pieces) = m.also;
+      _rooms[id] = m.node;
+      _models[id] = m;
+      if (place.outdoor) _pieces[id] = pieces;
+      if (id == 'home_downstairs') {
+        final phone = _phone = await PhoneView.load(
+          await _file('you_phoneHandset.glb'),
+          m.node.find('obj_phone')!,
+          you,
+        );
+        world.phoneMoves = phone.moves;
+      }
+      world.take(place);
+    }
+    for (final who in _folk(id)) {
+      if (_others.containsKey(who)) continue;
+      final v = await _person(_file, _blots, who, _otherFiles[who]!);
+      _others[who] = v;
+      for (final p in world.people) {
+        if (p is Rester && p.looks == who) p.before = v.before;
+      }
+      if (who == 'road_walker') {
+        final gives = v.clip('giveItem');
+        double long(String move) =>
+            (v.clip(move)['duration']! as num).toDouble();
+        world.giving = (
+          hands: (gives['handoffAt']! as num).toDouble(),
+          over: long('giveItem'),
+          up: long('benchUp'),
+          down: long('benchSit'),
+        );
+      }
+    }
+  }
+
+  // (On another core: it holds only the name.)
+  static (Place, List<_Piece>) Function(GlbFile, Node) _roomOf(String id) =>
+      (glb, room) {
+        final place = Place.of(id, glb);
+        if (!place.outdoor) return (place, const []);
+        _open(room);
+        return (place, _piecesIn(room));
+      };
+
+  /// So near a door, or the end of a road, what is beyond it is read,
+  /// metres; the road's from [roadAhead] on if you are going that way. (What
+  /// has been read stays until you are half as far again: two areas at once
+  /// only about where they meet.)
+  static const doorNear = 14.0, roadNear = 20.0, roadAhead = 60.0;
+
+  /// What may be wanted soon, the soonest first.
+  List<String> _wanted([double far = 1]) {
+    final w = world, here = w.places[w.place.id]!, at = w.you;
+    final near = <(double, String)>[];
+    void add(Spot? s, String? to, double within, [double ahead = 0]) {
+      if (s == null || to == null) return;
+      final dx = s.x - at.x, dz = s.z - at.z, d = math.sqrt(dx * dx + dz * dz);
+      final on = math.sin(at.facing) * dx + math.cos(at.facing) * dz > 0;
+      if (d < (on ? math.max(within, ahead) : within) * far) near.add((d, to));
+    }
+
+    for (final s in here.spots) {
+      add(s, _named[s.to], doorNear);
+    }
+    for (final (a, b) in w.ways) {
+      for (final (from, to) in [(a, b), (b, a)]) {
+        if (from.place != here.id || !_marked.containsKey(to.place)) continue;
+        add(here.spot(from.spot), to.place, roadNear, roadAhead);
+      }
+    }
+    near.sort((a, b) => a.$1.compareTo(b.$1));
+    return {
+      ?w.leads,
+      here.id,
+      for (final (_, id) in near) id,
+      ?_streetOf(here.id),
+    }.toList();
+  }
+
+  /// The places by the names their doors have for them.
+  late final _named = <String?, String>{
+    for (final p in _marked.values) p.called: p.id,
+  };
+
+  /// The area out of doors a house stands in (itself, out of doors).
+  final _streets = <String, String?>{};
+  String? _streetOf(String place) => _streets[place] ??= () {
+    final seen = {place}, next = [place];
+    while (next.isNotEmpty) {
+      final p = _marked[next.removeAt(0)]!;
+      if (p.outdoor) return p.id;
+      for (final s in p.spots) {
+        final to = _named[s.to];
+        if (to != null && seen.add(to)) next.add(to);
+      }
+      // (A door out of doors knows its house; not every house its street.)
+      for (final q in _marked.values) {
+        if (q.spots.any((s) => s.to == p.called) && seen.add(q.id)) {
+          next.add(q.id);
+        }
+      }
+    }
+    return null;
+  }();
+
+  /// Reads what may be wanted soon, one place after another, and lets go of
+  /// what you have left behind.
+  void _tend() {
+    if (_all) return;
+    final now = DateTime.now();
+    for (final id in _wanted()) {
+      if (_has(id) || _reading.containsKey(id)) continue;
+      // (What is waited for waits for nothing else.)
+      final waited = id == world.leads || id == world.place.id;
+      if (_reading.isNotEmpty && !waited) break;
+      if (_again[id]?.isAfter(now) ?? false) continue;
+      _again.remove(id);
+      fetch(id).catchError((Object e, StackTrace s) {
+        // (Not over and over at once; and known of.)
+        _again[id] = DateTime.now().add(const Duration(seconds: 2));
+        Error.throwWithStackTrace(e, s);
+      });
+      break;
+    }
+    if (world.leads != null || _reading.isNotEmpty) return;
+    final keep = {..._wanted(1.5), ?_shown?.id};
+    for (final id in [..._rooms.keys]) {
+      if (!keep.contains(id)) _drop(id);
+    }
+    final folk = {for (final id in keep) ..._folk(id)};
+    for (final id in [..._others.keys]) {
+      if (folk.contains(id)) continue;
+      final v = _others.remove(id)!;
+      _shows(v.root, false);
+      v.letGo();
+    }
+  }
+
+  void _drop(String id) {
+    world.take(_marked[id]!);
+    _rooms.remove(id);
+    _models.remove(id)!.letGo();
+    _pieces.remove(id);
+    _clocks.remove(id);
+    _lit.remove(id);
+    _hands.removeWhere((k, _) => k.$1 == id);
+    _needles.removeWhere((k, _) => k.$1 == id);
+    _made.clear();
+    if (id == 'home_downstairs') _phone = null;
+    if (_marked[id]!.outdoor) _stale = true;
   }
 
   /// Where it is so dim that by day too what is lit in the file is lit.
@@ -228,10 +445,13 @@ class WorldView {
   }
 
   final World world;
-  final Map<String, Node> _rooms;
   final PersonView you;
-  final PhoneView _phone;
-  final Map<String, PersonView> _others;
+
+  // What has been read.
+  final _rooms = <String, Node>{};
+  final _models = <String, Model<Object?>>{};
+  final _others = <String, PersonView>{};
+  PhoneView? _phone;
   final Map<String, MonsterView> _monsters;
   final EffectsView _effects;
 
@@ -252,6 +472,9 @@ class WorldView {
   }
 
   void advance(double dt) {
+    _tend();
+    // (Not read yet: all is black.)
+    if (!world.place.whole) return;
     final w = world, p = w.you;
     if (!identical(w.place, _shown)) {
       _show(w.place);
@@ -271,7 +494,7 @@ class WorldView {
         },
         pace: w.leap?.pace ?? 1,
       );
-    _phone.show(up: w.handsetUp);
+    _phone?.show(up: w.handsetUp);
     _people(dt);
     _partners(dt);
     _ring();
@@ -370,7 +593,8 @@ class WorldView {
       _ => '',
     };
     for (final p in world.people) {
-      final v = _others[p.looks]!, here = p.place == _shown!.id;
+      final v = _others[p.looks], here = p.place == _shown!.id;
+      if (v == null) continue;
       _shows(v.root, here);
       if (!here) continue;
       v
@@ -529,8 +753,8 @@ class WorldView {
   /// and how far it reaches from there.
   final _pieces = <String, List<_Piece>>{};
 
-  List<_Piece> _piecesOf(String id) => _pieces[id] ??= [
-    for (final top in _rooms[id]!.children)
+  static List<_Piece> _piecesIn(Node room) => [
+    for (final top in room.children)
       for (final n in top.children)
         if (n.visible)
           if (n.name.startsWith('area_'))
@@ -573,7 +797,7 @@ class WorldView {
     final up = math.tan(camera.fov * math.pi / 360), across = up * aspect;
     final cy = math.cos(camera.yaw), sy = math.sin(camera.yaw);
     final cp = math.cos(camera.pitch), sp = math.sin(camera.pitch);
-    for (final piece in _piecesOf(_shown!.id)) {
+    for (final piece in _pieces[_shown!.id]!) {
       final reach = piece.reach;
       if (reach == 0) continue;
       final d = piece.middle - camera.position;
@@ -640,6 +864,23 @@ class WorldView {
     _shown = p;
     _air(p);
     _behindYou();
+    _settle(p);
+  }
+
+  void _settle(Place p) {
+    final settles = this.settles;
+    if (settles == null) return;
+    // (Houses are small: what they leave behind goes with the next area's.)
+    final afresh = _stale && p.outdoor;
+    if (afresh) _stale = false;
+    _settled = false;
+    settles([
+      ..._models[p.id]!.surfaces,
+      for (final who in _folk(p.id)) ...?_others[who]?.surfaces,
+      ...you.surfaces,
+    ], afresh: afresh).whenComplete(() {
+      if (identical(p, _shown)) _settled = true;
+    });
   }
 
   Walker? _seenYou;

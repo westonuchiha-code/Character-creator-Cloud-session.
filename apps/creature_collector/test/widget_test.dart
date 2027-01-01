@@ -67,6 +67,15 @@ void main() {
     while (w.box is Saying) {
       await on(const Asked(use: true));
     }
+    // (The place you are in is read beside the game, in real time: dark
+    // until it is there, and no menu in the dark.)
+    for (var i = 0; i < 20000 && (w.black > 0 || s.view.busy); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump(const Duration(milliseconds: 33));
+    }
+    expect(w.black, 0);
     final you = w.story.you;
     await on(const Asked(menu: true));
     final menu = w.box! as Choosing;

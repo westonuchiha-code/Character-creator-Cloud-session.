@@ -873,8 +873,8 @@ RoomDesign plumHouse() {
     ..put('mug', 'mug', 7, 5, 0)
     ..put('lamp', 'skPendant', 7, 7, 0, way: 'mustardPanel')
     // In the half dome: the sewing, and a chair to sit in.
-    ..put('sewing_machine', 'reSewing', 18, 4, 0, way: 'greenMachine')
-    ..put('sewing_chair', 'reChair', 18, 5, 2, way: 'darkOak')
+    ..put('sewing_machine', 'reSewing', 18, 5, 2, way: 'greenMachine')
+    ..put('sewing_chair', 'reChair', 18, 4, 0, way: 'darkOak')
     ..put('bookshelf', 'shelf', 15, 4, 0)
     ..put('half_dome_rug', 'rug', 17, 8, 0, way: 'mallTeal')
     ..put('armchair', 'reArmchair', 21, 9, 3, way: 'oxblood')
@@ -893,8 +893,8 @@ RoomDesign plumHouse() {
         facing: 90,
         to: "The plum house's bedroom",
       ),
-      // (One sewing with their back to the door, one at the table.)
-      RoomMark(MarkKind.npc, 3.25, -0.75, facing: 180),
+      // (One sewing, their face to whoever comes in, one at the table.)
+      RoomMark(MarkKind.npc, 3.25, -1.25),
       RoomMark(MarkKind.npc, -1.25, -0.25, facing: 270),
     ],
   );

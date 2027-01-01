@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart' show Shell;
 import 'package:engine3d/engine3d.dart';
@@ -100,11 +101,15 @@ class PlayPageState extends State<PlayPage> {
   Future<void> _load(SaveFile file) async {
     try {
       await GpuRenderer.prepare();
+      // (What is let go is gone as soon as nothing can still be drawing it.)
+      ImageReleaser.instance.budgetBytes = 0;
       _hud = await Hud.load(widget.file);
       if (_android) touch = await TouchControls.load(widget.file);
-      final view = await WorldView.load(widget.file);
-      final arena = await BattleView.load(widget.file, partners);
+      final view = await WorldView.open(widget.file)
+        ..settles = _settle;
       final last = await file.read(view.world.places.keys);
+      await view.fetch(last.saved?.you.place ?? view.world.place.id);
+      final arena = await BattleView.load(widget.file, partners);
       if (!mounted) return;
       _pad.start();
       view.world
@@ -114,6 +119,30 @@ class PlayPageState extends State<PlayPage> {
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
+  }
+
+  /// Has all [surfaces] are painted with made ready, as sharp as it gets: a
+  /// picture of them nobody sees, which waits for that.
+  Future<void> _settle(List<Surface> surfaces, {required bool afresh}) async {
+    if (afresh) _gpu.clearCache();
+    final speck = Mesh(
+      positions: Float32List.fromList(const [0, 0, 0, 1e-3, 0, 0, 0, 1e-3, 0]),
+      normals: Float32List(9),
+      uvs: Float32List(6),
+      indices: Uint32List.fromList(const [0, 1, 2]),
+    );
+    final scene = Scene();
+    for (final s in surfaces) {
+      if (s.texture != null) scene.root.add(Node(mesh: speck, material: s));
+    }
+    final picture = await _gpu.renderImage(
+      scene,
+      Camera(position: Vector3(0, 0, 5)),
+      worldOptions,
+      width: 8,
+      height: 8,
+    );
+    releaseImage(picture);
   }
 
   @override

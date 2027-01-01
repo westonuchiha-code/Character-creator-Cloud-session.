@@ -94,6 +94,10 @@ test/insides_view_test.dart --dart-define=ROOM=heal --dart-define=OUT=<folder>`.
   who is in INSIDES.md.
 
 ## Open
-- The pond's far side can be walked to without the small tree: on its north
-  side the pines (`nook_pines`) stop about a metre short of the water, at about
-  (x, u) = (-39, 42.5), and the strip of pebbles between is dry.
+- The pond's far side can still be walked to without the small tree. The dry
+  strip north of it, at about (x, u) = (-39, 42.5), is closed with pines
+  (`nook_shore`). Two ways are left: the dry strip at the pond's south-west
+  corner, from (-41.8, 26) to (-43.6, 29), and a gap of about 0.8 m for
+  somebody's middle between the small tree at (-52, 49) and the pines east of
+  it. The other small tree, at (-17, 113.5), can be passed on its south side,
+  at u = 112.

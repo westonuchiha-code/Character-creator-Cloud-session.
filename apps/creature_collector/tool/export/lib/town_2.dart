@@ -181,6 +181,9 @@ final town2Copses = <String, List<(double, double)>>{
   ],
 };
 
+/// More of the same pines: from the pond's edge to [town2Copses]' nook.
+const town2Shore = [(-37.0, 40.5), (-39.0, 45.0), (-41.0, 47.5)];
+
 bool _within(List<(double, double)> ring, double x, double u) {
   var inside = false;
   for (var i = 0; i < ring.length; i++) {
@@ -483,6 +486,14 @@ RoomDesign secondTown() {
             height: 10,
             points: [for (final (x, u) in line) _p(x, u)],
           ),
+        // (What was left dry between the nook's pines and the pond, north
+        // of it. By itself, so that nothing else in the town moves.)
+        RoomLining(
+          id: 'nook_shore',
+          kind: LiningKind.pines,
+          height: 10,
+          points: [for (final (x, u) in town2Shore) _p(x, u)],
+        ),
         for (final (id, at, from, to) in [
           ('bank_low_left', lowBank, -61.0, town2BankUp - town2BankGap),
           ('bank_low_right', lowBank, town2BankUp + town2BankGap, 61.0),

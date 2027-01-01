@@ -71,8 +71,12 @@ class Place {
     this.waters,
     this.tall,
     this.extras,
-    this.banks,
-  );
+    this.banks, {
+    this.whole = true,
+  });
+
+  /// Whether all of it has been read, not only its [marks].
+  final bool whole;
 
   /// The town's land goes on past where one walks (INSIDES.md).
   static const _walked = {
@@ -81,8 +85,54 @@ class Place {
     'town_2': (66.0, 68.0),
   };
 
-  factory Place.read(String id, Uint8List bytes) {
-    final glb = GlbFile.parse(bytes);
+  factory Place.read(String id, Uint8List bytes) =>
+      Place.of(id, GlbFile.parse(bytes));
+
+  /// Only what others must know of a place they are not in ([marks]): its
+  /// name, its spots and where its ways out lead. Nothing in it is solid.
+  factory Place.marked(String id, Json marks) => Place._(
+    id,
+    Solids(),
+    Solids(),
+    const [],
+    const [],
+    [
+      for (final s in (marks['spots']! as List).cast<Json>())
+        Spot(
+          s['name']! as String,
+          jsonDouble(s['x'], id),
+          jsonDouble(s['y'], id),
+          jsonDouble(s['z'], id),
+          jsonDouble(s['dx'], id),
+          jsonDouble(s['dz'], id),
+          s['to'] as String?,
+        ),
+    ],
+    const [],
+    const [],
+    {'room': marks['room'], 'outdoor': marks['outdoor']},
+    const [],
+    whole: false,
+  );
+
+  Json get marks => {
+    'room': called,
+    'outdoor': outdoor,
+    'spots': [
+      for (final s in spots)
+        {
+          'name': s.name,
+          'x': s.x,
+          'y': s.y,
+          'z': s.z,
+          'dx': s.dx,
+          'dz': s.dz,
+          'to': ?s.to,
+        },
+    ],
+  };
+
+  factory Place.of(String id, GlbFile glb) {
     final solids = Solids()..most = _walked[id], leaves = Solids();
     final trees = <String>[];
     // (A camera is never higher over a tree's foot than this.)

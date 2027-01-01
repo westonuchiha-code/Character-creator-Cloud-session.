@@ -28,6 +28,10 @@ with it before the APK is made:
 
     flutter test test/export_test.dart
 
+(Beside each place it writes `<id>.marks.json`, read at the start in the place's
+stead. A place written by itself needs its marks again: `--dart-define=ONLY=marks`.
+People are written with only the pictures the game shows.)
+
 `tool/playthrough_test.dart` plays the whole game as a new player would, through
 the app's own page with fingers or a controller, and pictures it.
 

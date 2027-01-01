@@ -538,7 +538,7 @@ RealisticDesign ochreKeeper() =>
       },
     );
 
-/// In the plum house's half dome, sewing with their back to the door.
+/// In the plum house's half dome, sewing, their face to the door.
 RealisticDesign plumSewer() =>
     RealisticDesign.dressed(
       name: 'The one sewing',
@@ -589,6 +589,112 @@ RealisticDesign plumSitter() =>
       },
     );
 
+/// The professor's helper at the laboratory's bench.
+RealisticDesign labBench() =>
+    RealisticDesign.dressed(
+      name: 'The helper at the bench',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 7, age: 0.35),
+      proportions: const Proportions(height: 0.97, build: 0.98),
+      clothes: const {
+        'hair': 'low_hair_block_part',
+        'top': 'low_cardigan_sleeveless',
+        'bottom': 'low_trousers_pleated',
+        'shoes': 'low_shoe_court',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF3A2A24,
+        ColorChannel.top: 0xFFC9782E,
+        ColorChannel.accent: 0xFF2E5E6E,
+        ColorChannel.trim: 0xFFF2E4C6,
+        ColorChannel.bottom: 0xFF2F4A52,
+        ColorChannel.shoe: 0xFFEDE4D2,
+      },
+    );
+
+/// The professor's other helper, at the tubes.
+RealisticDesign labTubes() =>
+    RealisticDesign.dressed(name: 'The helper at the tubes').copyWith(
+      face: const RFaceLook(head: 22, age: 0.3),
+      proportions: const Proportions(height: 1.01, build: 0.95),
+      clothes: const {
+        'hair': 'low_hair_high_top',
+        'face': 'low_glasses_wire_round',
+        'top': 'low_polo_layered',
+        'bottom': 'low_khakis_loose',
+        'shoes': 'low_shoe_runner',
+        'wrists': 'low_wrist_band',
+        'neck': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF5A3A22,
+        ColorChannel.top: 0xFF5E7F4A,
+        ColorChannel.accent: 0xFFE6D9B4,
+        ColorChannel.trim: 0xFFD8633A,
+        ColorChannel.bottom: 0xFF6B5A48,
+        ColorChannel.shoe: 0xFF3E6E8A,
+      },
+    );
+
+/// Out of doors in the first town, by the fence.
+RealisticDesign townFence() =>
+    RealisticDesign.dressed(
+      name: 'By the fence',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 4, age: 0.1),
+      proportions: const Proportions(height: 0.94, build: 0.98),
+      clothes: const {
+        'hair': 'low_hair_box_braids',
+        'top': 'low_tee_ball',
+        'bottom': 'low_jeans_cargo_baggy',
+        'shoes': 'low_shoe_chunky',
+        'wrists': 'low_wrist_band',
+        'neck': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF241A18,
+        ColorChannel.top: 0xFFD9486A,
+        ColorChannel.accent: 0xFFF2C84B,
+        ColorChannel.trim: 0xFFF4EAD6,
+        ColorChannel.bottom: 0xFF4E6A8C,
+        ColorChannel.shoe: 0xFFF0E6D6,
+      },
+    );
+
+/// Out of doors in the first town, at its lower side.
+RealisticDesign townLower() =>
+    RealisticDesign.dressed(name: 'At the lower side').copyWith(
+      face: const RFaceLook(head: 31, age: 0.6, moustache: true),
+      proportions: const Proportions(height: 1.02, build: 1.08),
+      tweaks: const BodyTweaks(belly: 0.35),
+      clothes: const {
+        'hair': 'low_hair_plain_buzz',
+        'head': 'low_hat_cap_curved',
+        'top': 'low_flannel_top_button',
+        'bottom': 'low_jeans_relaxed',
+        'shoes': 'low_shoe_sneaker',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF6A5A50,
+        ColorChannel.hat: 0xFF2E7A72,
+        ColorChannel.top: 0xFF2E7A72,
+        ColorChannel.accent: 0xFFE8B04A,
+        ColorChannel.trim: 0xFFF2E6CC,
+        ColorChannel.bottom: 0xFF3C4258,
+        ColorChannel.shoe: 0xFFA8442E,
+      },
+    );
+
 /// Every one of them, by its file's name (assets/exports/<name>.glb).
 final townspeople = <String, RealisticDesign Function()>{
   'rival_sister': rivalSister,
@@ -608,6 +714,10 @@ final townspeople = <String, RealisticDesign Function()>{
   'ochre_keeper': ochreKeeper,
   'plum_sewer': plumSewer,
   'plum_sitter': plumSitter,
+  'lab_bench': labBench,
+  'lab_tubes': labTubes,
+  'town_fence': townFence,
+  'town_lower': townLower,
 };
 
 /// The second town's six, in the order of its marks npc_0 to npc_5.

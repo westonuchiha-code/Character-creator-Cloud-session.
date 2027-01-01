@@ -13,6 +13,7 @@ import 'package:creature_collector/src/game/touch.dart';
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/words.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/files.dart';
@@ -83,6 +84,12 @@ void main() {
       ..physicalSize = const Size(1240, 1080)
       ..devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
+    // (No phone here, so nobody plugs a controller in.)
+    const pad = EventChannel('creature_collector/pad');
+    tester.binding.defaultBinaryMessenger.setMockStreamHandler(
+      pad,
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
     final dir = Directory.systemTemp.createTempSync('creature_touch_test');
     addTearDown(() => dir.deleteSync(recursive: true));
     final services = (await tester.runAsync(
@@ -165,6 +172,25 @@ void main() {
       w.box is Choosing ? await tap(place(0)) : await tap(const Offset(60, 60));
     }
     expect(touch.shown, true);
+    // (Places are read beside the game: that takes real time, and the
+    // picture is dark until the one you are in is there.)
+    Future<void> light() async {
+      for (var i = 0; i < 20000 && (w.black > 0 || s.view.busy); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump(const Duration(milliseconds: 33));
+      }
+      expect(w.black, 0);
+    }
+
+    Future<void> into(String place, String at) async {
+      w.goTo(place, at);
+      await light();
+      expect(w.place.id, place);
+    }
+
+    await light();
     // The menu by its button; out of it with a tap beside it.
     await tap(touch.centreOf(TouchControl.top));
     expect((w.box! as Choosing).choices, contains('Save'));
@@ -172,12 +198,12 @@ void main() {
     await tap(const Offset(60, 60));
     expect((w.box, touch.shown), (null, true));
     // A fight: out of the moves with a tap beside them, then away.
+    await into('lab_inside', 'start_0');
     w
-      ..goTo('lab_inside', 'start_0')
       ..picked('fireCat')
       ..box = null;
     w.story.won = true;
-    w.goTo('town', 'lab_door_out');
+    await into('town', 'lab_door_out');
     w.fight = (
       mine: w.team.first!,
       theirs: Monster('waterCrab', 2),

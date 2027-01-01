@@ -4,6 +4,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'moving.dart';
 
@@ -21,8 +22,9 @@ class Solids {
 
   /// The size of the squares triangles are looked up by.
   final double cell;
-  final _t = <double>[]; // 9 a triangle
-  final _n = <double>[]; // 3 a triangle
+  // (Packed: a town has a quarter of a million of them.)
+  var _t = Float64List(9 * 64); // 9 a triangle
+  var _n = Float64List(3 * 64); // 3 a triangle
   final _grid = <(int, int), List<int>>{};
   final _seen = <int>{};
 
@@ -47,7 +49,7 @@ class Solids {
   /// What moves about among the rest.
   final moving = <MovingBox>[];
 
-  int get count => _n.length ~/ 3;
+  int get count => _parts.length;
 
   void add(
     double ax,
@@ -69,8 +71,23 @@ class Solids {
     ny /= l;
     nz /= l;
     final id = count;
-    _t.addAll([ax, ay, az, bx, by, bz, cx, cy, cz]);
-    _n.addAll([nx, ny, nz]);
+    if (id * 3 == _n.length) {
+      _t = Float64List(_t.length * 2)..setAll(0, _t);
+      _n = Float64List(_n.length * 2)..setAll(0, _n);
+    }
+    final t = id * 9, n = id * 3;
+    _t[t] = ax;
+    _t[t + 1] = ay;
+    _t[t + 2] = az;
+    _t[t + 3] = bx;
+    _t[t + 4] = by;
+    _t[t + 5] = bz;
+    _t[t + 6] = cx;
+    _t[t + 7] = cy;
+    _t[t + 8] = cz;
+    _n[n] = nx;
+    _n[n + 1] = ny;
+    _n[n + 2] = nz;
     _parts.add(part);
     lowest = math.min(lowest, math.min(ay, math.min(by, cy)));
     int at(double v) => (v / cell).floor();
@@ -87,7 +104,7 @@ class Solids {
 
   /// Every triangle's nine numbers, from [at] on in [all].
   void forEach(void Function(List<double> all, int at) each) {
-    for (var i = 0; i < _t.length; i += 9) {
+    for (var i = 0; i < count * 9; i += 9) {
       each(_t, i);
     }
   }

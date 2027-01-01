@@ -239,9 +239,8 @@ void main() {
             if (math.pow(c.$1 - p.x, 2) + math.pow(c.$3 - p.z, 2) < 6)
               if (answers(p, c)) c,
         ].length;
-        // (The one across the pond should be out of reach past a small tree, but
-        // the pines stop a metre short of the water there: left open until the
-        // town's own file closes it.)
+        // (The one across the pond should be out of reach past a small tree.
+        // Two ways round are open still: TOWN_2_PLAN.md, "Open".)
         if (p.id == 'town2_far_side') continue;
         expect(n, greaterThan(2), reason: p.id);
       }

@@ -6,6 +6,7 @@ dependencies:
   flutter: {sdk: flutter}
   character_creator: {path: "../../../../apps/character_creator"}
   character_kit: {path: "../../../../packages/character_kit"}
+  creature_collector: {path: "../.."}
   engine3d: {path: "../../../../packages/engine3d"}
   item_kit: {path: "../../../../packages/item_kit"}
   lighting_kit: {path: "../../../../packages/lighting_kit"}

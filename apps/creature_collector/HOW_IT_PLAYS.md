@@ -55,7 +55,8 @@ that is not certain, ask; don't make it up.
   about. In the grass of the first road that is 25 steps in 256.
 - The first road has two kinds, about as common as each other, levels 2 to 5.
   (For now two of the three partners stand in for them.)
-- After a fight the next few steps are quiet.
+- After a fight the next few steps are quiet. (Every number of the wild ones is
+  in one place: `WildNumbers`, lib/src/battle/wild.dart.)
 - You can only catch wild ones, never another Warden's. Weaken it first
   without knocking it out; sleep or paralysis helps; better balls work
   better on strong ones.

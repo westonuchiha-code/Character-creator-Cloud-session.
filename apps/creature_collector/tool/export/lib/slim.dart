@@ -1,6 +1,6 @@
-/// Keeps only the moves the game plays in a character's exported file
-/// (the creator writes them all: 599 clips, 19 MB). Nothing else in the
-/// file changes.
+/// Keeps only the moves and the pictures the game uses of a character's
+/// exported file (the creator writes them all: 599 clips, and 800 pictures of
+/// every face and wound, 13 MB a person). Nothing else in the file changes.
 library;
 
 import 'dart:convert';
@@ -8,7 +8,11 @@ import 'dart:typed_data';
 
 typedef _Json = Map<String, Object?>;
 
-Uint8List keepClips(Uint8List glb, Set<String> keep) {
+/// A picture of one dot.
+const _speck =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+Uint8List keepUsed(Uint8List glb, Set<String> keep) {
   final d = ByteData.sublistView(glb);
   final jsonLength = d.getUint32(12, Endian.little);
   final j = jsonDecode(utf8.decode(glb.sublist(20, 20 + jsonLength))) as _Json;
@@ -25,6 +29,39 @@ Uint8List keepClips(Uint8List glb, Set<String> keep) {
   final extras = j['extras'] as _Json?;
   final about = extras?['clips'];
   if (about is Map) about.removeWhere((k, _) => !keep.contains(k));
+
+  // The pictures: what is painted on, and the faces a game shows here (more
+  // of them: a name more in [shown]). The others, by their numbers, are all
+  // one speck, and no longer spoken of.
+  final textures = list('textures');
+  final faces = extras?['faces'] as _Json?;
+  final wanted = <Object?>{};
+  final worn = {
+    for (final m in list('meshes'))
+      for (final p in (m['primitives']! as List).cast<_Json>()) p['material'],
+  };
+  for (final (i, m) in list('materials').indexed) {
+    final t = (m['pbrMetallicRoughness'] as _Json?)?['baseColorTexture'];
+    if (t is Map && worn.contains(i)) {
+      wanted.add(textures[t['index']! as int]['source']);
+    }
+  }
+  if (faces != null) {
+    final shown = {
+      faces['default'],
+      'face_blink',
+      for (final m in (faces['lipSync']! as List).cast<_Json>()) m['face'],
+    };
+    final all = faces['textures']! as _Json;
+    all.removeWhere((name, _) => !shown.contains(name));
+    for (final t in all.values) {
+      wanted.add(textures[t! as int]['source']);
+    }
+    faces.remove('layers');
+  }
+  extras
+    ?..remove('blood')
+    ..remove('footprints');
 
   // The lists still used, renumbered.
   final accessors = list('accessors'), views = list('bufferViews');
@@ -66,12 +103,27 @@ Uint8List keepClips(Uint8List glb, Set<String> keep) {
           'bufferView': view(accessors[i]['bufferView']),
       },
   ];
-  for (final i in list('images')) {
-    if (i['bufferView'] != null) i['bufferView'] = view(i['bufferView']);
+  const speck = -1;
+  for (final (n, i) in list('images').indexed) {
+    if (i['bufferView'] == null) continue;
+    i['bufferView'] = view(wanted.contains(n) ? i['bufferView'] : speck);
   }
   final out = BytesBuilder();
   final newViews = <_Json>[];
   for (final i in usedViews.keys) {
+    if (i == speck) {
+      final png = base64Decode(_speck);
+      newViews.add({
+        'buffer': 0,
+        'byteOffset': out.length,
+        'byteLength': png.length,
+      });
+      out.add(png);
+      while (out.length % 4 != 0) {
+        out.addByte(0);
+      }
+      continue;
+    }
     final v = views[i];
     final at = (v['byteOffset'] as int?) ?? 0, n = v['byteLength']! as int;
     newViews.add({...v, 'byteOffset': out.length});

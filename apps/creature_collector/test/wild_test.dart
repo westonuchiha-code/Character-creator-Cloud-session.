@@ -42,7 +42,7 @@ void main() {
       for (final one in a.lives.toSet()) {
         var of = 0;
         for (final (i, l) in a.lives.indexed) {
-          if (l == one) of += Area.share[i];
+          if (l == one) of += WildNumbers.share[i];
         }
         expect(kindsMet[one]! / met, closeTo(of / 256, 0.03), reason: '$one');
       }

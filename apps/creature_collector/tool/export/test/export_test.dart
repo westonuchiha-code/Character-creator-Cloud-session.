@@ -13,6 +13,7 @@ import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
+import 'package:creature_collector/src/world/place.dart' show Place;
 import 'package:export_assets/insides.dart';
 import 'package:export_assets/people.dart';
 import 'package:export_assets/slim.dart';
@@ -101,9 +102,19 @@ void main() {
     write(id, 'people', () {
       // (Read back, a design keeps only what the creator knows.)
       final d = RealisticDesign.fromJson(design);
-      return keepClips(
+      return keepUsed(
         realisticGlbJob((d.toJson(), moves.toList(), true, 1024)),
         moves,
+      );
+    });
+  }
+  // What the game knows of a place before it has read it.
+  for (final id in ['town', 'road_1', 'town_2', ...openRooms]) {
+    test('$id marks', () {
+      final glb = File('${out.path}/$id.glb');
+      if (!glb.existsSync()) return;
+      File('${out.path}/$id.marks.json').writeAsStringSync(
+        jsonEncode(Place.read(id, glb.readAsBytesSync()).marks),
       );
     });
   }

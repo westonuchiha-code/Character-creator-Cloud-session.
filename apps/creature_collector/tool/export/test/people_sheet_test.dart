@@ -4,7 +4,8 @@
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     test/people_sheet_test.dart --dart-define=SHEET=<file>.png
-// (--dart-define=SAME=true: nobody has changed since the last time.)
+// (--dart-define=SAME=true: nobody has changed since the last time.
+// --dart-define=ONLY=you,rival: just those.)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -24,6 +25,7 @@ import '../../../lib/src/scene/person_view.dart';
 
 const _sheet = String.fromEnvironment('SHEET');
 const _same = bool.fromEnvironment('SAME');
+const _only = String.fromEnvironment('ONLY');
 
 /// Where you meet them.
 const _meet = {
@@ -71,6 +73,9 @@ void main() => test(
         if (!people.containsKey(key))
           key: RealisticDesign.fromJson(value().toJson()),
     };
+    if (_only.isNotEmpty) {
+      who.removeWhere((id, _) => !_only.split(',').contains(id));
+    }
     final renderer = GpuRenderer();
     const options = RenderOptions.clean;
     // (Two: the words stay big enough for a phone.)

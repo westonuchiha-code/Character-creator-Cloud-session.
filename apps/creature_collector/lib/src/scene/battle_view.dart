@@ -12,10 +12,12 @@ import '../battle/monsters.dart' show Monster;
 import '../battle/moves.dart';
 import '../battle/telling.dart';
 import '../battle/types.dart' show Element;
+import '../exports/glb.dart';
 import '../world/place.dart';
 import '../world/solids.dart';
 import 'battle_camera.dart';
 import 'effects_view.dart';
+import 'model.dart';
 import 'monster_view.dart';
 import 'shadow.dart';
 import 'world_view.dart' show ReadFile;
@@ -161,17 +163,16 @@ class BattleView {
         m.root.add(shadowUnder(blots, m.size[0] * 1.6, m.size[2] * 1.3));
       }
     }
-    final bytes = await file('$place.glb');
+    final room = await readModel(await file('$place.glb'), _groundOf(place));
     return BattleView._(
       monsters,
       await EffectsView.load(_effectNames, file),
-      Ground(
-        await loadGltf(bytes, name: place),
-        Place.read(place, bytes).solids,
-        spot,
-      ),
+      Ground(room.node, room.also, spot),
     );
   }
+
+  static Solids Function(GlbFile, Node) _groundOf(String place) =>
+      (glb, _) => Place.of(place, glb).solids;
 
   final Map<(Side, String), MonsterView> _monsters;
   final EffectsView _effects;

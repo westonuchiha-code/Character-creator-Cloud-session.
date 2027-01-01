@@ -98,8 +98,16 @@ speaks.
    two ends are a row in `world/ways.dart`, and its file goes in `placeFiles`
    (its `most` in `Place._walked`). You are as far to that side of the road as
    you were, so back again you are where you left. `test/ways_test.dart` tries
-   it with the town joined to itself. Every place is read at the start: with
-   many areas that has to be done as they are come to.
+   it with the town joined to itself. Places
+   are read as you come to them: at the start only each one's small
+   `<id>.marks.json` (its name and spots), then the place you are in, and what
+   you walk toward is read beside the game while you walk (`WorldView._tend`:
+   doors within 14 m, the next area within 20 m, or 60 m ahead of you). What
+   you leave well behind is let go. Going in somewhere not read yet, the
+   picture stays black until it is there, people and textures too
+   (`World.ready`). The start went from 23.5 s and 1,600 MB to 3.2 s and
+   410 MB (this machine); walking everywhere peaks at about 1,750 MB, where
+   two outdoor areas meet. `test/arriving_test.dart`.
 
 16. The first road (`road_1.glb`; ROAD_1_PLAN.md). **Works**, joined to the
    town's north end both ways. Its banks (`world/banks.dart`, read from the

@@ -194,7 +194,7 @@ class World with Asks {
       team.rest();
       return;
     }
-    _inGrass = -quiet * 1.0;
+    _inGrass = -WildNumbers.quiet * 1.0;
     if (b.caught) {
       final m = b.monster(Side.theirs);
       if (!team.add(m)) {
@@ -228,9 +228,6 @@ class World with Asks {
     say(sprayOver);
     return true;
   }
-
-  /// After a fight, this many steps without another.
-  static const quiet = 3;
 
   /// Every step through tall grass something may come out.
   bool _grass(double gone) {
@@ -717,8 +714,22 @@ class World with Asks {
   /// How black the picture is, 0 to 1.
   double black = 1;
 
-  /// What happens once it is black: you are put down elsewhere.
-  void Function()? _going;
+  /// What happens once it is black: you are put down elsewhere, in the place
+  /// named.
+  (String, void Function())? _going;
+
+  /// The place you are on your way into (null: none).
+  String? get leads => _going?.$1;
+
+  /// Whether a place can be gone into, and be seen (null: all can, always).
+  /// Until it can it stays black.
+  bool Function(String place)? ready;
+
+  /// All of place [p] has been read, or from now on only its marks.
+  void take(Place p) {
+    places[p.id] = p;
+    if (p.id == place.id) _put(p.id, you.x, you.y, you.z, you.facing);
+  }
 
   /// A way out that did not let you through: nothing until you are off it.
   String? _spent;
@@ -731,6 +742,12 @@ class World with Asks {
   }
 
   void _put(String id, double x, double y, double z, double facing) {
+    if (ready != null && !places[id]!.whole) {
+      _going = (id, () => _put(id, x, y, z, facing));
+      black = 1;
+      you.speed = 0;
+      return;
+    }
     place = places[id]!;
     you = Walker(
       place.solids,
@@ -768,16 +785,23 @@ class World with Asks {
 
   void advance(double dt, Wish w) {
     if (!_dark) played += dt;
-    if (_going case final arrive?) {
+    if (_going case (final to, final arrive)) {
       you.speed = 0;
       black = math.min(1, black + dt / fadeTime);
-      if (black == 1) {
+      if (black == 1 && (ready?.call(to) ?? true)) {
         _going = null;
         arrive();
       }
       return;
     }
-    if (!_dark) black = math.max(0, black - dt / fadeTime);
+    if (!_dark) {
+      if (black < 1 || (ready?.call(place.id) ?? true)) {
+        black = math.max(0, black - dt / fadeTime);
+      } else if (box == null) {
+        you.speed = 0;
+        return;
+      }
+    }
     if (ringing case final r?) ringing = r + dt;
     if (box case final b?) {
       you.speed = 0;
@@ -1447,7 +1471,7 @@ class World with Asks {
         ..y = s.y
         ..z = s.z
         ..facing = s.facing;
-      _going = () => _stand('lab_inside', 'start_0');
+      _going = ('lab_inside', () => _stand('lab_inside', 'start_0'));
     });
     // Brought in, he speaks at once.
     _acts.add((dt) {
@@ -1625,16 +1649,19 @@ class World with Asks {
         if (x * o.dx + z * o.dz < 0 || side.abs() > roads.roadReach) continue;
         final (ix, iz) = (-there.out.dx, -there.out.dz);
         final turned = you.facing - math.atan2(o.dx, o.dz);
-        _going = () {
-          final (x, z) = next.solids.pushOut(
-            to.x + ix * roads.roadIn - iz * side,
-            to.z + iz * roads.roadIn + ix * side,
-            Walker.radius,
-            to.y + 0.3,
-            to.y + Walker.tall,
-          );
-          _put(next.id, x, to.y, z, math.atan2(ix, iz) + turned);
-        };
+        _going = (
+          next.id,
+          () {
+            final (x, z) = places[next.id]!.solids.pushOut(
+              to.x + ix * roads.roadIn - iz * side,
+              to.z + iz * roads.roadIn + ix * side,
+              Walker.radius,
+              to.y + 0.3,
+              to.y + Walker.tall,
+            );
+            _put(next.id, x, to.y, z, math.atan2(ix, iz) + turned);
+          },
+        );
         return true;
       }
     }
@@ -1696,7 +1723,7 @@ class World with Asks {
       return;
     }
     final at = comesOut[(place.id, to.id)] ?? 'start_0';
-    _going = () => _stand(to.id, at);
+    _going = (to.id, () => _stand(to.id, at));
   }
 
   /// What keeps you from going out by [d] (null: nothing).

@@ -9,6 +9,7 @@ import 'package:engine3d/engine3d.dart';
 
 import '../exports/glb.dart';
 import 'effects_view.dart';
+import 'model.dart';
 
 /// One of its moves: how long, when it lands or goes off, and how far it
 /// reaches (null: it touches nobody).
@@ -39,11 +40,11 @@ class MonsterView {
       _clings = ((extras['effects'] as List?) ?? const []).cast<Json>();
 
   static Future<MonsterView> load(Uint8List bytes) async {
-    final m = await loadGltfModel(bytes, name: 'monster');
+    final m = await readModel(bytes, _about);
     final v = MonsterView._(
       Node(name: 'monster', children: [m.node]),
       Animator(m.animations)..play('idle'),
-      GlbFile.parse(bytes).extras,
+      m.also,
     );
     // (Its file says which go round and round: falling down does not.)
     for (final a in m.animations.values) {
@@ -51,6 +52,8 @@ class MonsterView {
     }
     return v;
   }
+
+  static Json _about(GlbFile glb, Node _) => glb.extras;
 
   final Node root;
   final Animator _moves;

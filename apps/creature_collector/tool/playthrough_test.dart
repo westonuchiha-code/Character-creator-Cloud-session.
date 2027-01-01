@@ -51,7 +51,8 @@ class Play {
   void log(String what) {
     // ignore: avoid_print
     print(
-      'PLAY ${seconds.toStringAsFixed(0)}s (${_real.elapsed.inSeconds}) $what',
+      'PLAY ${seconds.toStringAsFixed(0)}s (${_real.elapsed.inSeconds}) '
+      '[${ProcessInfo.currentRss >> 20} MB, most ${ProcessInfo.maxRss >> 20}] $what',
     );
   }
 
@@ -159,6 +160,13 @@ class Play {
         pic.dispose();
       });
     }
+    // (What is read on the way takes the machine's own time, not the game's.)
+    if (s.view.busy) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+    }
+    _blacks();
     frames++;
     if (t.takeException() case final Object e) fail('at $seconds: $e');
     final y = w.you, c = s.camera.position;
@@ -173,6 +181,24 @@ class Play {
         () => Future<void>.delayed(const Duration(milliseconds: 1)),
       );
     }
+  }
+
+  /// How long it has been all black on the way into a place, frames.
+  int _black = 0;
+  String _from = '';
+  void _blacks() {
+    if (s.battle != null || w.fight != null) return;
+    if (w.black == 1 && w.box == null) {
+      _black++;
+      return;
+    }
+    if (w.black == 0) _from = w.place.id;
+    if (_black == 0) return;
+    log(
+      '$_from to ${w.place.id}: black for ${(_black * dt).toStringAsFixed(1)} s'
+      ' (read: ${s.view.read.join(' ')})',
+    );
+    _black = 0;
   }
 
   /// Where it was when something went wrong.

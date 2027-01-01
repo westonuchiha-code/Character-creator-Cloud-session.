@@ -11,6 +11,7 @@ import 'package:engine3d/engine3d.dart';
 
 import '../exports/glb.dart';
 import 'hands_view.dart';
+import 'model.dart';
 
 class PersonView {
   PersonView._(
@@ -20,6 +21,7 @@ class PersonView {
     this.hands,
     this._extras,
     this.rest,
+    this._model,
   ) : height = (_extras['height']! as num).toDouble(),
       walks = _speed(_extras, 'walk'),
       runs = _speed(_extras, 'run');
@@ -34,22 +36,38 @@ class PersonView {
     Uint8List bytes, {
     String rest = 'idle',
   }) async {
-    final m = await loadGltfModel(bytes, name: 'person');
-    final glb = GlbFile.parse(bytes);
+    final m = await readModel(bytes, _about, more: _faces);
+    final (extras, faces) = m.also;
     // (Its file says which go round and round.)
-    final clips = glb.extras['clips']! as Json;
+    final clips = extras['clips']! as Json;
     for (final a in m.animations.values) {
       a.loop = (clips[a.name] as Json?)?['loop'] as bool? ?? a.loop;
     }
     return PersonView._(
       Node(name: 'person', children: [m.node]),
       Animator(m.animations)..play(rest),
-      await _Face.load(glb, m.node),
-      HandsView(m.node, glb.extras)..pose(rest),
-      glb.extras,
+      _Face.of(extras, m.node, {
+        for (final MapEntry(:key, :value) in faces.entries)
+          key: m.pictures[value]!,
+      }),
+      HandsView(m.node, extras)..pose(rest),
+      extras,
       rest,
+      m,
     );
   }
+
+  static (Json, Map<String, int>) _about(GlbFile glb, Node _) =>
+      (glb.extras, _Face.picturesOf(glb));
+  static Iterable<int> _faces(GlbFile glb) => _Face.picturesOf(glb).values;
+
+  final Model<Object?> _model;
+
+  /// All they are painted with.
+  Iterable<Surface> get surfaces => _model.surfaces;
+
+  /// They are not to be drawn again.
+  void letGo() => _model.letGo();
 
   final Json _extras;
 
@@ -129,8 +147,29 @@ class _Face {
 
   static double _number(Json j, String k) => (j[k]! as num).toDouble();
 
-  static Future<_Face?> load(GlbFile glb, Node root) async {
+  /// The pictures of the faces it makes, by their numbers in the file.
+  static Map<String, int> picturesOf(GlbFile glb) {
     final about = glb.extras['faces'] as Json?;
+    if (about == null) return const {};
+    final textures = about['textures']! as Json;
+    final list = (glb.json['textures']! as List).cast<Json>();
+    return {
+      for (final n in {
+        about['default']! as String,
+        'face_blink',
+        ..._mouthsOf(about),
+      })
+        n: list[textures[n]! as int]['source']! as int,
+    };
+  }
+
+  static List<String> _mouthsOf(Json about) => [
+    for (final m in (about['lipSync']! as List).cast<Json>())
+      m['face']! as String,
+  ];
+
+  static _Face? of(Json extras, Node root, Map<String, ui.Image> pictures) {
+    final about = extras['faces'] as Json?;
     if (about == null) return null;
     Surface? material;
     root.visit(Matrix4.identity(), (n, _) {
@@ -139,19 +178,12 @@ class _Face {
       }
     });
     if (material == null) throw StateError('no face in the file');
-    final textures = about['textures']! as Json;
-    final list = (glb.json['textures']! as List).cast<Json>();
-    final mouths = [
-      for (final m in (about['lipSync']! as List).cast<Json>())
-        m['face']! as String,
-    ];
-    final pictures = <String, ui.Image>{};
-    for (final n in {about['default']! as String, 'face_blink', ...mouths}) {
-      final source = list[textures[n]! as int]['source']! as int;
-      pictures[n] = await imageFromBytes(glb.imageBytes(source));
-    }
-    pictures['rest'] = pictures[about['default']]!;
-    return _Face(material!, pictures, mouths, about['timing']! as Json);
+    return _Face(
+      material!,
+      {...pictures, 'rest': pictures[about['default']]!},
+      _mouthsOf(about),
+      about['timing']! as Json,
+    );
   }
 
   final Surface _material;
