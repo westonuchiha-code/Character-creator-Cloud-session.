@@ -744,7 +744,7 @@ RoomDesign ochreHouse() {
           x: 14,
           z: 0,
           width: 6,
-          depth: 5,
+          depth: 6,
           height: 2.4,
           solid: true,
           rail: 'banister',
@@ -756,10 +756,10 @@ RoomDesign ochreHouse() {
   );
   s
     // The kitchen, beside the loft.
-    ..put('fridge', 'reFridge', 18, 9, 3, way: 'harvestGold')
-    ..put('sink', 'reSink', 18, 5, 3, way: 'green')
-    ..put('stove', 'reStove', 18, 7, 3, way: 'avocado')
-    ..put('kettle', 'ktKettle', 18, 7, 3, way: 'cherryCola')
+    ..put('fridge', 'reFridge', 18, 10, 3, way: 'harvestGold')
+    ..put('sink', 'reSink', 18, 6, 3, way: 'green')
+    ..put('stove', 'reStove', 18, 8, 3, way: 'avocado')
+    ..put('kettle', 'ktKettle', 18, 8, 3, way: 'cherryCola')
     // The table.
     ..put('table', 'reTable', 8, 7, 0, way: 'pine')
     ..put('table_chair_1', 'reChair', 9, 6, 0, way: 'oldGreen')
@@ -779,9 +779,8 @@ RoomDesign ochreHouse() {
     ..put('clock', 'hmWallClock', 0, 9, 1)
     ..put('lamp', 'skPendant', 9, 11, 0, way: 'mustardPanel')
     // Up in the loft: two beds.
-    ..put('bed_1', 'inBed', 16, 0, 3, way: 'mustard', level: 1)
-    ..put('bedside', 'inBedside', 19, 2, 3, way: 'mustard', level: 1)
-    ..put('bed_2', 'inBed', 16, 3, 3, way: 'mint', level: 1);
+    ..put('bed_1', 'reBed', 16, 0, 3, level: 1)
+    ..put('bed_2', 'reBed', 16, 3, 3, way: 'whiteIron', level: 1);
   return s.d.copyWith(
     marks: const [
       RoomMark(MarkKind.start, 0, 3, facing: 180),
@@ -790,6 +789,138 @@ RoomDesign ochreHouse() {
       RoomMark(MarkKind.npc, -0.25, -0.75),
       RoomMark(MarkKind.npc, -2.75, 1.75, facing: 60),
     ],
+  );
+}
+
+/// The second town's plum house, the tall cone: the table and the kitchen
+/// in the cone, a landing up to the floor above, and the half dome beside
+/// it open to them, where one of them sews.
+RoomDesign plumHouse() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFB08A6A);
+  final s = _Set(
+    RoomDesign(
+      name: 'The plum house',
+      width: 24,
+      depth: 14,
+      height: 4.6,
+      floor: 'walnut',
+      walls: 'mint',
+      ceiling: 'beams',
+      style: RoomStyle.realistic,
+      cut: {
+        // (The cone is round outside, and so is the half dome, lower.)
+        for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
+          (x, z),
+          (x, 13 - z),
+          (23 - x, 13 - z),
+          (23 - x, 4 + z),
+        },
+        for (var x = 14; x < 24; x++)
+          for (var z = 0; z < 4; z++) (x, z),
+      },
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 6,
+          style: 'plank',
+        ),
+        _window('window_front_1', RoomWall.front, 3, curtains),
+        _window('window_front_2', RoomWall.front, 9, curtains),
+        _window('window_front_3', RoomWall.front, 16, curtains),
+        _window('window_left_1', RoomWall.left, 3, curtains),
+        _window('window_left_2', RoomWall.left, 8, curtains),
+        _window('window_right', RoomWall.right, 7, curtains),
+        // (Over the landing.)
+        const RoomOpening(
+          id: 'window_back',
+          kind: OpeningKind.window,
+          wall: RoomWall.back,
+          at: 10,
+          width: 3,
+          style: 'slider',
+          pane: curtains,
+          level: 1,
+        ),
+      ],
+      decks: const [
+        RoomDeck(
+          id: 'landing',
+          x: 10,
+          z: 0,
+          width: 4,
+          depth: 3,
+          height: 2.4,
+          solid: true,
+          rail: 'banister',
+          trim: 0xFF5A4030,
+          stairs: [RoomStair(id: 'stairs_up', side: RoomWall.left, width: 3)],
+        ),
+      ],
+    ),
+  );
+  s
+    // The kitchen, along the left.
+    ..put('fridge', 'reFridge', 0, 3, 1, way: 'paleMint')
+    ..put('sink', 'reSink', 0, 5, 1, way: 'blue')
+    ..put('stove', 'reStove', 0, 7, 1, way: 'charcoal')
+    ..put('kettle', 'ktKettle', 0, 7, 1, way: 'cherryCola')
+    // The table.
+    ..put('table', 'reTable', 6, 5, 0, way: 'dark')
+    ..put('table_chair_1', 'reChair', 5, 5, 1, way: 'darkOak')
+    ..put('table_chair_2', 'reChair', 9, 6, 3, way: 'darkOak')
+    ..put('mug', 'mug', 7, 5, 0)
+    ..put('lamp', 'skPendant', 7, 7, 0, way: 'mustardPanel')
+    // In the half dome: the sewing, and a chair to sit in.
+    ..put('sewing_machine', 'reSewing', 18, 4, 0, way: 'greenMachine')
+    ..put('sewing_chair', 'reChair', 18, 5, 2, way: 'darkOak')
+    ..put('bookshelf', 'shelf', 15, 4, 0)
+    ..put('half_dome_rug', 'rug', 17, 8, 0, way: 'mallTeal')
+    ..put('armchair', 'reArmchair', 21, 9, 3, way: 'oxblood')
+    ..put('floor_lamp', 'reFloorLamp', 22, 11, 0, way: 'redShade')
+    ..put('plant_1', 'rePlant', 13, 12, 0, way: 'whitePot')
+    ..put('clock', 'hmWallClock', 14, 13, 2);
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, -2.5, 2.4, facing: 180),
+      RoomMark(MarkKind.start, -0.75, -2.75, facing: 270),
+      RoomMark(MarkKind.exit, -2.5, 3.15, to: 'Second town'),
+      RoomMark(
+        MarkKind.exit,
+        0.25,
+        -2.75,
+        facing: 90,
+        to: "The plum house's bedroom",
+      ),
+      // (One sewing with their back to the door, one at the table.)
+      RoomMark(MarkKind.npc, 3.25, -0.75, facing: 180),
+      RoomMark(MarkKind.npc, -1.25, -0.25, facing: 270),
+    ],
+  );
+}
+
+/// Upstairs there, in the cone, with a window each way.
+RoomDesign plumBedroom() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFB08A6A);
+  return _cottageBedroom(
+    name: "The plum house's bedroom",
+    down: 'The plum house',
+    floor: 'walnut',
+    walls: 'mint',
+    windows: [
+      _window('window_back', RoomWall.back, 2, curtains),
+      _window('window_left', RoomWall.left, 6, curtains),
+      _window('window_right', RoomWall.right, 5, curtains),
+      _window('window_front', RoomWall.front, 2, curtains),
+    ],
+    ways: const {
+      'bed': 'oxblood',
+      'bed_lamp': 'brown',
+      'wardrobe': 'darkOak',
+      'dresser': 'cherryBrass',
+      'radio': 'redLacquer',
+    },
   );
 }
 
@@ -1041,14 +1172,15 @@ _Set _cottageRoom({
   return s;
 }
 
-/// A cottage's bedroom, up under the thatch (no windows: there are none in
-/// the roof outside), and the stairs down to the room called [down].
+/// A cottage's bedroom, up under the roof (with [windows] only where the
+/// roof outside has them), and the stairs down to the room called [down].
 RoomDesign _cottageBedroom({
   required String name,
   required String down,
   required String floor,
   required String walls,
   required Map<String, String> ways,
+  List<RoomOpening> windows = const [],
 }) {
   final s = _Set(
     RoomDesign(
@@ -1061,6 +1193,7 @@ RoomDesign _cottageBedroom({
       ceiling: 'beams',
       style: RoomStyle.realistic,
       cut: const {(0, 0), (13, 0), (0, 10)},
+      openings: windows,
       pits: [
         RoomPit(
           id: 'stairwell',
@@ -1254,4 +1387,6 @@ final insides = <String, RoomDesign Function()>{
   'heal_inside': healInside,
   'store_inside': cornerStore,
   'ochre_house': ochreHouse,
+  'plum_house': plumHouse,
+  'plum_bedroom': plumBedroom,
 };

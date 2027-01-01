@@ -82,4 +82,12 @@ test/insides_view_test.dart --dart-define=ROOM=heal --dart-define=OUT=<folder>`.
   `npc_1` a customer; `shelves_1` to `shelves_6`, `cooler_1`, `cooler_2`,
   `magazines`, `notice_board`; the door to the stairs is locked. What it
   sells, and that it sells nothing before the parcel, is the game's.
-- Still to do: the two homes.
+- **The ochre house** (`ochre_house`, a first look, not settled): one tall
+  room, and the small room on top of it outside is a loft with two beds
+  (`bed_1`, `bed_2`) up its own stairs, walked up inside the same file.
+  `table`, `sofa`, `radio`; `npc_0` at the table, `npc_1` by the sofa.
+- **The plum house** (`plum_house` and `plum_bedroom`, a first look, not
+  settled): the table and kitchen in the cone, `sewing_machine` and
+  `armchair` in the half dome; `npc_0` sewing, `npc_1` at the table. Up the
+  stairs (`mark_exit_1`) is the bedroom, a file of its own.
+- Still to do: the people for all four insides.

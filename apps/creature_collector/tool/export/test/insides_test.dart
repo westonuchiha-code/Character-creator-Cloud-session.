@@ -55,6 +55,11 @@ const _named = <String, List<String>>{
     'counter', 'shelves_1', 'shelves_2', 'cooler_1', 'cooler_2', //
     'magazines', 'notice_board',
   ],
+  'plum_house': [
+    'table', 'table_chair_2', 'stove', 'sink', 'fridge', 'armchair', //
+    'sewing_machine', 'sewing_chair', 'bookshelf', 'clock',
+  ],
+  'plum_bedroom': ['bed', 'radio', 'wardrobe', 'dresser', 'clock'],
   'ochre_house': [
     'bed_1', 'bed_2', 'table', 'table_chair_1', 'sofa', 'stove', //
     'sink', 'fridge', 'radio', 'clock', 'bookshelf_1',
@@ -76,6 +81,7 @@ const _people = {
   'heal_inside': 4,
   'store_inside': 2,
   'ochre_house': 2,
+  'plum_house': 2,
 };
 
 void main() {
@@ -155,6 +161,7 @@ void main() {
           'couple',
           'rival',
           'ochre',
+          'plum',
         ].any(name.startsWith);
         expect(r.decks.length + r.pits.length, floors ? 1 : 0);
         for (final k in r.decks) {
