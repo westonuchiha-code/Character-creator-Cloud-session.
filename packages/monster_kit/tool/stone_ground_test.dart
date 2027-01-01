@@ -1,85 +1,112 @@
-// Measures every stone slime of the sweep: under the ground at rest, in moves,
-// and how far its attacks start from its battle idle. (Lines: DBG.)
+// Measures every stone slime of the sweep: under the ground at rest and in
+// moves (and what), how far its attacks start and end from its battle idle,
+// and how deep its stones are in each other. Lines start DBG; FROM=, EACH=:
+// every so manieth; ONLY=: those whose names hold it.
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
-import 'package:monster_kit/src/slime/moves.dart';
+
+import 'package:monster_kit/src/slime/build.dart' show stoneHeap;
 
 import '../test/slime_checks.dart';
+import '../test/stone_slime_checks.dart';
 
 void main() {
-  test('s', () {
-    for (final d in allBase()) {
-      if (d.parts['elementSkin'] != 'rockMade') continue;
+  test('stone ground', () {
+    final env = Platform.environment;
+    final all = [
+      for (final d in allBase())
+        if (d.parts['elementSkin'] == 'rockMade' &&
+            d.name.contains(env['ONLY'] ?? ''))
+          d,
+    ];
+    print('DBG ${all.length} stone slimes');
+    final from = int.parse(env['FROM'] ?? '0');
+    final each = int.parse(env['EACH'] ?? '1');
+    for (var n = from; n < all.length; n += each) {
+      final d = all[n], watch = Stopwatch()..start();
       final m = buildMonsterModel(d, FacetLook.ps1);
-      final s = SlimeSpec(d);
-      final u = s.u;
-      final sb = StringBuffer('DBG ${d.name} u ${u.toStringAsFixed(2)} ');
-      for (final p in m.pieces) {
-        var lo = 9.0;
-        final at = m.joint(p.joint).bind.y;
-        for (var i = 1; i < p.mesh.positions.length; i += 3)
-          lo = math.min(lo, p.mesh.positions[i] + at);
-        if (lo < -1e-6 || lo.isNaN)
-          sb.write(
-            ' REST ${p.name}@${p.joint} ${(lo / u).toStringAsFixed(4)}u',
-          );
-      }
-      sb.write(
-        ' lo ${(m.bounds.$1.y / u).toStringAsFixed(4)} top ${m.facts['leftOut']}',
+      final ms = watch.elapsedMilliseconds;
+      final s = SlimeSpec(d), u = s.u;
+      final o = StringBuffer(
+        'DBG ${d.name} u ${u.toStringAsFixed(2)} ${m.triangles} tri $ms ms',
       );
-      final idle = m.clip('battleIdle')!;
-      final stood = clipWorld(m, idle, 0);
-      var jump = 0.0;
-      var w = '';
-      for (final id in slimeAttacks) {
-        final c = m.clip(id)!;
-        for (final k in [0, c.times.length - 1]) {
-          final x = clipWorld(m, c, k);
-          for (final j in m.joints) {
-            if (!j.name.startsWith('stone')) continue;
-            final a =
-                (x[j.name]!.getTranslation() - stood[j.name]!.getTranslation())
-                    .length /
-                u;
-            if (a > jump) {
-              jump = a;
-              w = '$id $k ${j.name}';
+      final idle = clipWorld(m, m.clip('battleIdle')!, 0);
+      var jump = 0.0, jumps = '', under = 0.0, unders = '';
+      for (final p in m.pieces) {
+        var lo = double.infinity;
+        for (var i = 1; i < p.mesh.positions.length; i += 3) {
+          lo = math.min(lo, p.mesh.positions[i] + m.joint(p.joint).bind.y);
+        }
+        if (lo < -1e-6) {
+          o.write(' REST ${p.name}@${p.joint} ${(lo / u).toStringAsFixed(4)}');
+        }
+      }
+      // (Its foot, and not what only lies round it.)
+      final round = {
+        for (final c in stoneHeap(s, SlimeRig(s)).chunks)
+          if (c.loose) c.joint,
+      };
+      var hang = 0.0, hangs = '';
+      var off = 0.0, offs = '';
+      for (final c in m.clips) {
+        final last = c.times.length - 1, mv = slimeMove(c.id)!;
+        if (slimeAttacks.contains(c.id)) {
+          for (final k in [0, last]) {
+            final w = clipWorld(m, c, k);
+            for (final j in m.joints) {
+              for (var q = 0; q < 16; q++) {
+                final e = (w[j.name]!.storage[q] - idle[j.name]!.storage[q])
+                    .abs();
+                if (e > jump) (jump, jumps) = (e, '${c.id} $k ${j.name}');
+              }
             }
           }
         }
-      }
-      var under = 0.0, over = 0.0, wu = '', wo = '';
-      for (final c in m.clips) {
-        final mv = slimeMove(c.id)!;
-        for (var i = 0; i < c.times.length; i += 2) {
-          final world = clipWorld(m, c, i);
-          var low = 9.0;
-          for (final v in vertices(m, world)) low = math.min(low, v.y);
+        for (var i = 0; i <= last; i += 2) {
+          final w = clipWorld(m, c, i);
+          var low = double.infinity, what = '';
+          for (final p in m.pieces) {
+            for (final v in vertices(m, w, only: [p])) {
+              if (v.y < low) (low, what) = (v.y, '${p.name}@${p.joint}');
+            }
+          }
+          if (-low / u > under)
+            (under, unders) = (-low / u, '${c.id} $i $what');
           final lift =
               mv.lift?.call(
                 s,
-                c.loop && i == c.times.length - 1 ? 0 : c.times[i] / c.duration,
+                c.loop && i == last ? 0 : c.times[i] / c.duration,
               ) ??
               0;
-          final e = low / u;
-          if (-e > under) {
-            under = -e;
-            wu = '${c.id} $i';
+          low = double.infinity;
+          for (final p in m.pieces) {
+            if (round.contains(p.joint) || p.glow) continue;
+            for (final v in vertices(m, w, only: [p])) {
+              if (v.y < low) (low, what) = (v.y, '${p.name}@${p.joint}');
+            }
           }
-          final o = (low - lift) / u;
-          if (o.abs() > over && lift == 0) {
-            over = o.abs();
-            wo = '${c.id} $i';
+          if ((lift - low) / u > hang) {
+            (hang, hangs) = ((lift - low) / u, '${c.id} $i/$last $what');
+          }
+          final e = (low - lift) / u;
+          if (e > off) {
+            off = e;
+            offs =
+                '${c.id} $i/$last $what low ${(low / u).toStringAsFixed(3)} lift ${(lift / u).toStringAsFixed(3)}';
           }
         }
       }
-      sb.write(
-        ' JUMP ${jump.toStringAsFixed(4)} $w UNDER ${under.toStringAsFixed(4)} $wu OVER ${over.toStringAsFixed(4)} $wo',
-      );
-      print(sb);
+      o.write(' JUMP ${jump.toStringAsFixed(4)} $jumps');
+      o.write(' UNDER ${under.toStringAsFixed(4)} $unders');
+      o.write(' OFF ${off.toStringAsFixed(4)} $offs');
+      o.write(' HANG ${hang.toStringAsFixed(4)} $hangs');
+      final bad = stonesIn(d, d.name);
+      if (bad.isNotEmpty) o.write(' BAD $bad');
+      print(o);
     }
   }, timeout: Timeout.none);
 }

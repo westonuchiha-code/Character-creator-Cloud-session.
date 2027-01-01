@@ -56,6 +56,10 @@ class SlimeStone {
   /// How far into each of those another may come and not be in the eye.
   final spare = <double>[];
 
+  /// Corners of all else that goes with it (its lights, its crystals as they
+  /// are laid): kept out of the ground.
+  final hung = <Vector3>[];
+
   /// Which tendril it is of, which joint of that it goes with, and which
   /// chunk that grows from.
   final (int, int, int)? limb;
@@ -920,7 +924,26 @@ class StoneHeap {
   /// Every chunk's place and turn (in the world) at each of a move's [keys]
   /// keys. (Where a stone opens out into a tendril and has it off the one it
   /// turns on, that is held higher or lower.)
-  List<List<(Vector3, Quaternion)>> walk(SlimeRig rig, SlimeMove mv, int keys) {
+  List<List<(Vector3, Quaternion)>> walk(
+    SlimeRig rig,
+    SlimeMove mv,
+    int keys,
+  ) => _walks[mv.id] ??= _best(rig, mv, keys);
+  final _walks = <String, List<List<(Vector3, Quaternion)>>>{};
+
+  /// How many keys [mv] has, but for its first.
+  int _keys(SlimeMove mv) => (mv.duration(spec) * monsterClipFps).ceil();
+
+  /// Those that start from the battle idle and go back to it.
+  static const _fromReady = {
+    'bodySlam', 'lash', 'splash', 'swellUp', 'callBlobs', //
+  };
+
+  List<List<(Vector3, Quaternion)>> _best(
+    SlimeRig rig,
+    SlimeMove mv,
+    int keys,
+  ) {
     _raised = 0;
     if (mv.id != 'threat') {
       // (Where two are left well into each other: what keeps them off shared
@@ -1022,6 +1045,13 @@ class StoneHeap {
   }) {
     final s = spec, length = mv.duration(s);
     final ko = mv.id == 'ko';
+    // (Where each stone stands, ready: one that starts from there starts on
+    // just that, and ends on it.)
+    List<(Vector3, Quaternion)>? ready;
+    if (_fromReady.contains(mv.id)) {
+      final idle = slimeMove('battleIdle')!;
+      ready = walk(rig, idle, _keys(idle) + 1).first;
+    }
     final dt = length / ((keys - 1) * steps);
     final bodies = [
       for (final c in chunks)
@@ -1071,24 +1101,38 @@ class StoneHeap {
       bodies[i].pins = (at - c.at, at - chunks[_before(i)].at);
     }
     SlimePose pose(double t) => _pose(rig, mv, t, length);
+    // (A leap takes all of it up at once, and down.)
+    double high(double t) =>
+        mv.lift?.call(s, (mv.loop ? t % length : t) / length) ?? 0;
+    Vector3 leap(double t) {
+      if (mv.lift == null) return Vector3.zero();
+      final to = pose(mv.loop ? t % length : t).offset;
+      return Vector3(to.x, high(t), to.z);
+    }
+
+    var was = leap(0);
+    // (They come after what they are told by this long: told that much sooner,
+    // a blow lands on its cue. It is no matter in a loop that stays down.)
+    final ahead = mv.loop && mv.lift == null ? 0.0 : _Body.late;
     // (What it weighs: the top comes after the foot.)
-    (Vector3, Quaternion) wish(int i, double t) {
+    (Vector3, Quaternion) raw(int i, double t) {
       final of = chunks[i].limb?.$3 ?? i;
-      final lag = 0.05 * (chunks[of].at.y / s.height);
+      final lag = 0.05 * (chunks[of].at.y / s.height) - ahead;
       var at = t - lag;
       if (mv.loop) {
         at = at % length;
       } else {
-        at = math.max(0.0, at);
+        at = at.clamp(0.0, length);
       }
       final p = pose(at);
+      // (A leap takes them all along as it goes.)
+      final gone = mv.lift == null ? p.offset : (leap(t)..y = p.offset.y);
       final turns = math.max(1, (length / 1.6).round());
       final (to, q) = _wish(i, p, 2 * math.pi * turns * at / length);
       final yaw = Quaternion.axisAngle(Vector3(0, 1, 0), p.yaw);
       if (chunks[i].loose) {
-        return (_by(yaw, to) + Vector3(p.offset.x, 0, p.offset.z), yaw * q);
+        return (_by(yaw, to) + Vector3(gone.x, 0, gone.z), yaw * q);
       }
-      final lift = mv.lift?.call(s, at / length) ?? 0;
       // (Opened out, those it stands on stay down and bear the rest.)
       if (mv.id == 'threat' && _grounded[i] && chunks[i].limb == null) {
         final c = chunks[i];
@@ -1100,7 +1144,30 @@ class StoneHeap {
           ),
         );
       }
-      return (_by(yaw, to) + p.offset + Vector3(0, lift, 0), yaw * q);
+      return (_by(yaw, to) + gone, yaw * q);
+    }
+
+    // (However tall it draws itself up, it stands on the ground.)
+    var then = -1.0, over = 0.0;
+    double clear(double t) {
+      if (t == then) return over;
+      var low = double.infinity;
+      for (final (i, c) in chunks.indexed) {
+        if (!_grounded[i] || c.limb != null || c.loose) continue;
+        final (x, q) = raw(i, t);
+        for (final p in c.stone.corners) {
+          low = math.min(low, x.y + _by(q, p - c.at).y);
+        }
+      }
+      then = t;
+      over = low.isFinite ? math.max(0.0, low) : 0.0;
+      return over;
+    }
+
+    (Vector3, Quaternion) wish(int i, double t) {
+      final (x, q) = raw(i, t);
+      if (!chunks[i].loose) x.y += high(t) - clear(t);
+      return (x, q);
     }
 
     void put(double t) {
@@ -1113,6 +1180,13 @@ class StoneHeap {
     void step(double t) {
       // (Knocked out, nothing holds them up any more.)
       final hold = ko ? 1 - _ramp(t, 0.1 * length, 0.2 * length) : 1.0;
+      final now = leap(t), by = now - was;
+      was = now;
+      if (by.length2 > 0) {
+        for (final (i, b) in bodies.indexed) {
+          b.carry(chunks[i].loose ? Vector3(by.x, 0, by.z) : by);
+        }
+      }
       for (final (i, b) in bodies.indexed) {
         // (A tendril's go with the stone it grows from, wherever that is.)
         final limb = chunks[i].limb;
@@ -1120,7 +1194,9 @@ class StoneHeap {
             ? wish(i, t)
             : _limbAt(
                 i,
-                pose(mv.loop ? t % length : t),
+                pose(
+                  mv.loop ? (t + ahead) % length : math.min(length, t + ahead),
+                ),
                 bodies[_before(i)].x.clone(),
                 bodies[_before(i)].q.clone(),
               );
@@ -1138,6 +1214,10 @@ class StoneHeap {
       for (var k = 0; k < (keys - 1) * steps; k++) {
         step((k + 1) * dt);
       }
+    } else if (ready != null) {
+      for (final (i, b) in bodies.indexed) {
+        b.start(ready[i].$1, ready[i].$2);
+      }
     } else {
       for (var k = 0; k < 40; k++) {
         step(0);
@@ -1150,27 +1230,31 @@ class StoneHeap {
       }
       out.add(now());
     }
-    if (mv.loop) {
-      // (What is left of a difference between its ends, shared out.)
-      final was = [
+    if (mv.loop || ready != null) {
+      // (What is left of a difference between its ends, shared out: over a
+      // loop's whole round, over the last of a move as it comes to rest.)
+      final ends = ready ?? [...out.first];
+      final from = ready == null ? 0 : (keys - 1) * 3 ~/ 5;
+      final had = [
         for (final at in out) [...at],
       ];
       for (var i = 0; i < chunks.length; i++) {
         // (A tendril's stones as they stand to the one each goes on.)
         final up = chunks[i].limb == null ? null : _before(i);
-        (Vector3, Quaternion) own(int k) {
-          final (x, q) = was[k][i];
+        (Vector3, Quaternion) own(List<(Vector3, Quaternion)> at) {
+          final (x, q) = at[i];
           if (up == null) return (x, q);
-          final (ux, uq) = was[k][up];
+          final (ux, uq) = at[up];
           return (_by(uq.conjugated(), x - ux), uq.conjugated() * q);
         }
 
-        final (x0, a) = own(0);
-        final (x1, b) = own(keys - 1);
+        final (x0, a) = own(ends);
+        final (x1, b) = own(had.last);
         final d = x0 - x1, turn = a * b.conjugated();
-        for (var k = 1; k < keys; k++) {
-          final share = k / (keys - 1);
-          final (x, q) = own(k);
+        for (var k = from + 1; k < keys; k++) {
+          final even = (k - from) / (keys - 1 - from);
+          final share = ready == null ? even : _ramp(even, 0, 1);
+          final (x, q) = own(had[k]);
           final at = x + d * share;
           final to = k == keys - 1 ? a.clone() : _part(turn, share) * q;
           if (up == null) {
@@ -1181,8 +1265,17 @@ class StoneHeap {
           }
         }
       }
+      if (ready != null) out.last = [...ready];
     }
-    _between(out, bodies, touches, rests: rests, loop: mv.loop, shared: shared);
+    _between(
+      out,
+      bodies,
+      touches,
+      rests: rests,
+      loop: mv.loop,
+      shared: shared,
+      held: ready != null,
+    );
     return (
       out,
       mv.id == 'threat'
@@ -1255,6 +1348,7 @@ class StoneHeap {
     required List<(_Body, double, _Touch, _Touch)> rests,
     required bool loop,
     required bool shared,
+    required bool held,
   }) {
     final enough = 0.004 * math.min(spec.height, 2 * spec.radius);
     final last = out.length - 1;
@@ -1268,7 +1362,7 @@ class StoneHeap {
         for (final part in [
           ...round == 0 && plainer ? _shares : _closer,
           // (And as it ends.)
-          if (!loop && k == last - 1 && round > 0) 1.0,
+          if (!loop && !held && k == last - 1 && round > 0) 1.0,
         ]) {
           // (The keys themselves too, once they have been moved.)
           if (part == 0 && round == 0 && rests.isEmpty) continue;
@@ -1320,6 +1414,8 @@ class StoneHeap {
             final by = b.x - x, turn = b.q * q.conjugated();
             if (by.length2 < 1e-14 && _way(turn).length2 < 1e-12) continue;
             for (final at in {if (part < 1) k, if (part > 0) k + 1}) {
+              // (Its ends are where another move leaves off.)
+              if (held && (at == 0 || at == last)) continue;
               final (ax, aq) = out[at][i];
               // (By how near it is to where they met.)
               final own = at == k ? 1 - part : part;
@@ -1515,7 +1611,7 @@ class StoneHeap {
   /// [mv] as a clip.
   MonsterClip bake(SlimeRig rig, SlimeMove mv) {
     final s = spec, duration = mv.duration(s);
-    final n = (duration * monsterClipFps).ceil();
+    final n = _keys(mv);
     final heaps = walk(rig, mv, n + 1);
     final all = joints(rig);
     final times = Float32List(n + 1);
@@ -1675,7 +1771,10 @@ class _Body {
       // (What stands on it weighs next to nothing.)
       if (parts.length == 1) all = corners;
     }
-    tips = Float64List.fromList([for (final p in parts) ...p.tips]);
+    tips = Float64List.fromList([
+      for (final p in parts) ...p.tips,
+      ...flat([for (final p in c.hung) p - c.at]),
+    ]);
     for (var i = 0; i < tips.length; i += 3) {
       reach = math.max(
         reach,
@@ -1745,10 +1844,14 @@ class _Body {
       ..[8] = 1 - 2 * (a * a + b * b);
   }
 
+  static const fast = 21.0, die = 0.85;
+
+  /// How long after what it is told it gets there.
+  static const late = 2 * die / fast;
+
   /// A step on: pulled toward [to], [turn] as hard as [hold], falling where
   /// it is not held.
   void pull(Vector3 to, Quaternion turn, double hold, double dt, bool loose) {
-    const fast = 21.0, die = 0.85;
     final k = fast * fast * hold, c = 2 * die * fast * hold;
     v += ((to - x) * k - v * c) * dt;
     w += (_way(turn * q.conjugated()) * k - w * c) * dt;
@@ -1758,6 +1861,12 @@ class _Body {
     x += v * dt;
     moves++;
     _spin(w * dt);
+  }
+
+  /// Taken along [by] with all the rest: it gains no speed by it.
+  void carry(Vector3 by) {
+    x += by;
+    moves++;
   }
 
   void _spin(Vector3 by) {

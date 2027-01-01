@@ -56,6 +56,7 @@ void _check(MonsterDesign d, String what) {
     expect(joints, contains(s['on']), reason: what);
     expect(s['metres'], greaterThan(0), reason: what);
   }
+  final made = d.parts['elementSkin'] == 'rockMade';
   for (final p in m.pieces) {
     if (p.glow) continue;
     // (Its own picture in one corner of the page, its stones' in the rest.)
@@ -63,6 +64,20 @@ void _check(MonsterDesign d, String what) {
     for (var i = 0; i < uv.length; i += 2) {
       expect(uv[i], inInclusiveRange(0, 1), reason: '$what ${p.name}');
       expect(uv[i + 1], inInclusiveRange(0, 1), reason: '$what ${p.name}');
+      if (made) {
+        // (Its own stone takes three corners: what is set in it the fourth.)
+        if (_stone(p)) {
+          expect(uv[i], greaterThan(0.4999), reason: '$what ${p.name}');
+          expect(uv[i + 1], greaterThan(0.4999), reason: '$what ${p.name}');
+        } else {
+          expect(
+            uv[i] < 0.5001 || uv[i + 1] < 0.5001,
+            isTrue,
+            reason: '$what ${p.name}',
+          );
+        }
+        continue;
+      }
       expect(
         uv[i] > 0.4999 || uv[i + 1] > 0.4999,
         _stone(p),

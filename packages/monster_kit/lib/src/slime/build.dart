@@ -453,9 +453,24 @@ MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
   final u = s.u, fu = s.faceU;
   final heap = stoneHeap(s, rig);
   final pieces = heap.pieces(rig);
-  final seats = heap.onStone(_elementSeats(s, rig));
-  final lights = seats.isEmpty ? null : elementFlames(s.design, seats);
+  var seats = heap.onStone(_elementSeats(s, rig));
+  var lights = seats.isEmpty ? null : elementFlames(s.design, seats);
+  if (lights != null) {
+    // (None of a light down at its foot is in the ground.)
+    final low = [
+      for (final (i, p) in lights.pieces.indexed)
+        seats[i].at.y + _lowest(p.mesh) * _most(seats[i]),
+    ];
+    if (low.any((y) => y < 0)) {
+      seats = [
+        for (final (i, e) in seats.indexed)
+          low[i] < 0 ? e.raised(0.002 * u - low[i]) : e,
+      ];
+      lights = elementFlames(s.design, seats);
+    }
+  }
   final lit = lights?.pieces.fold(0, (n, p) => n + p.mesh.triangleCount) ?? 0;
+  final own = pieces.length;
   var stones = const <RockSeat>[];
   if (heap.wanted.isNotEmpty) {
     final used = pieces.fold(lit, (n, p) => n + p.mesh.triangleCount);
@@ -471,6 +486,21 @@ MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
   }
   final scale = look.textureScale;
   final size = (slimePageTexels * scale).round();
+  // (What its stones carry stays out of the ground with them.)
+  for (final c in heap.chunks) {
+    for (final p in pieces.skip(own)) {
+      if (p.joint == c.joint) c.hung.addAll(_corners(p.mesh, c.at));
+    }
+    for (final (i, e) in seats.indexed) {
+      if (e.joint != c.joint) continue;
+      // (A flame stands up whichever way its stone lies: its foot only.)
+      c.hung.addAll(
+        const {'flash', 'light'}.contains(e.kind)
+            ? _corners(lights!.pieces[i].mesh, e.at, _most(e))
+            : [e.at],
+      );
+    }
+  }
   final joints = heap.joints(rig);
   var clips = [for (final mv in slimeMoves) heap.bake(rig, mv)];
   if (lights != null) {
@@ -539,6 +569,20 @@ MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
   });
   return model;
 }
+
+/// How big it ever is, lit.
+double _most(ElementSeat e) => e.kind == 'light' ? elementLightMost : 1;
+
+/// The corners of [m], which stands at [at], [big] as big.
+Iterable<Vector3> _corners(Mesh m, Vector3 at, [double big = 1]) sync* {
+  for (var i = 0; i + 2 < m.positions.length; i += 3) {
+    yield at +
+        Vector3(m.positions[i], m.positions[i + 1], m.positions[i + 2]) * big;
+  }
+}
+
+double _lowest(Mesh m) =>
+    _corners(m, Vector3.zero()).fold(0.0, (y, p) => math.min(y, p.y));
 
 /// What size a game would call one [h] high.
 String slimeSizeClass(double h) => h < 0.25
@@ -2243,6 +2287,24 @@ void _float(
   }
 }
 
+/// [pose], pressed no flatter and its mouth no wider than its foot still
+/// stands on the ground: what is in its mouth, and its chin, hang no more than
+/// a little below that.
+SlimePose _kept(SlimeRig rig, SlimePose pose, _Low low) {
+  final most = 0.019 * rig.spec.u;
+  bool stands(SlimePose p) =>
+      p.offset.y - slimeLowest(rig, rig.world(p), low) <= most;
+  if (stands(pose)) return pose;
+  SlimePose less(double k) =>
+      pose.swung(squash: -k * math.max(0, pose.squash), jaw: -k * pose.jaw);
+  var on = 0.0, off = 1.0;
+  for (var i = 0; i < 10; i++) {
+    final k = (on + off) / 2;
+    stands(less(k)) ? off = k : on = k;
+  }
+  return less(off);
+}
+
 MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
   final s = rig.spec;
   final duration = mv.duration(s);
@@ -2261,7 +2323,7 @@ MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
     times[i] = t;
     // (A loop's last key is its first.)
     final at = mv.loop && i == n ? 0.0 : t;
-    final pose = told(at);
+    final pose = _kept(rig, told(at), low);
     // On the ground (its lowest point just on it), or hopping above it.
     final target = 0.002 * s.u + (mv.lift?.call(s, at / duration) ?? 0);
     for (var k = 0; k < 3; k++) {
@@ -2283,7 +2345,11 @@ MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
       final back = Matrix4.inverted(root);
       final unturn = Quaternion.fromRotation(back.getRotation());
       for (final e in rig.eyeSeats) {
-        final (to, turn) = e.ride(world, 0.003 * s.u);
+        // (Nor lower than its foot while that is off the ground.)
+        final (to, turn) = e.ride(
+          world,
+          0.003 * s.u + (mv.lift?.call(s, at / duration) ?? 0),
+        );
         places[e.joint] = back.transformed3(to);
         turns[e.joint] = unturn * turn;
       }

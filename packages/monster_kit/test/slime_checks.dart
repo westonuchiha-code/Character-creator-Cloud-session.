@@ -75,8 +75,8 @@ Iterable<Vector3> vertices(
   }
 }
 
-/// Those not made out of stones. (UNFINISHED: what of these checks goes for
-/// stone too is still to be checked on them in the stone_slime tests.)
+/// Those not made out of stones: what is held to here is jelly's. (The rest:
+/// stone_slime_sweep.dart, the same checks but for what stone cannot be.)
 bool _jelly(MonsterDesign d) => d.parts['elementSkin'] != 'rockMade';
 List<MonsterDesign> jelly(Iterable<MonsterDesign> of) => [...of.where(_jelly)];
 List<MonsterDesign> everyBase() => jelly(allBase());

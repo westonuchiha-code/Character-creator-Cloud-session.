@@ -147,6 +147,7 @@ class SlimePose {
     double tilt = 0,
     double squash = 0,
     double twist = 0,
+    double jaw = 0,
   }) => SlimePose(
     offset: offset.clone(),
     yaw: yaw,
@@ -159,7 +160,7 @@ class SlimePose {
     wobble: wobble,
     wobblePhase: wobblePhase,
     reach: reach,
-    jaw: jaw,
+    jaw: this.jaw + jaw,
     lookYaw: lookYaw,
     lookPitch: lookPitch,
     tendrilLift: tendrilLift,

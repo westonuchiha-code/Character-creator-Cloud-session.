@@ -14,7 +14,8 @@ void main() {
   test(
     'the battle moves in the .glb: cues, range, whether they advance',
     () async {
-      for (final d in [t.start, ...jelly(t.presets)]) {
+      // (Those made out of stones too.)
+      for (final d in [t.start, ...t.presets]) {
         final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
         final glb = exportMonsterGlb(m);
         final json = glbJson(glb)!;
@@ -57,7 +58,7 @@ void main() {
   );
 
   // Round, not cut: the file's own corners share their normals, so no face
-  // shows by its shading in any other engine.
+  // shows by its shading in any other engine. (Broken stone is cut: not it.)
   test('.glb: smooth shading', () async {
     for (final d in [t.start, ...jelly(t.presets)]) {
       final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);

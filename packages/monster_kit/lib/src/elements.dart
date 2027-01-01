@@ -1052,9 +1052,32 @@ class ElementSeat {
   final Map<String, double>? follow;
   final double phase;
 
+  /// This one [up] metres higher.
+  ElementSeat raised(double up) => ElementSeat(
+    group,
+    joint,
+    at + Vector3(0, up, 0),
+    out,
+    tall,
+    wide: wide,
+    kind: kind,
+    toJoint: toJoint,
+    to: to,
+    gap: gap,
+    turn: turn,
+    spare: spare,
+    most: most,
+    follow: follow,
+    phase: phase,
+    mesh: mesh,
+  );
+
   /// Lights itself (a flame, a jet).
   bool get lit => kind != 'weed' && kind != 'vine' && kind != 'bristle';
 }
+
+/// How big a 'light' is at the top of its pulse (1: as it is at rest).
+const elementLightMost = 1.25;
 
 /// The joint an arc into the ground goes to: none of the monster's.
 const elementGround = 'ground';
@@ -2263,7 +2286,7 @@ void _shine(
     final t = (c.times[i] / c.duration * runs - s.phase) % 1.0;
     // (Quick up, slow down.)
     final pulse = t < 0.12 ? t / 0.12 : math.pow(1 - (t - 0.12) / 0.88, 3);
-    var big = 0.5 + 0.75 * pulse;
+    var big = 0.5 + (elementLightMost - 0.5) * pulse;
     if (c.id == 'ko') {
       final gone = 0.4 + 0.45 * _hash(k, 1, 239);
       big *= 1 - 0.99 * _smooth(gone, gone + 0.08, c.times[i] / c.duration);

@@ -141,6 +141,9 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
     return p;
   }
 
+  // (And nothing in it is under its foot, however thick.)
+  Vector3 over(Vector3 p) => s.mawLies && p.y < 0 ? Vector3(p.x, 0, p.z) : p;
+
   const jaw = {'jaw': 1.0};
   // (What is in it goes with the skin in front of it, as high as it is.)
   Map<String, double> deep(Vector3 p) =>
@@ -229,7 +232,7 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
   }
   for (var i = 0; i < k; i++) {
     final i1 = (i + 1) % k;
-    final a = pts.last[i], b = pts.last[i1], c = throat - n * (0.05 * mw);
+    final a = pts.last[i], b = pts.last[i1], c = over(throat - n * (0.05 * mw));
     m.face(
       [a, b, c],
       [for (var q = 0; q < 3; q++) SlimeTex.mouth.at(0.5, 0.02)],
@@ -293,18 +296,21 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
                 // (Flat-faced: squarer than an oval.)
                 double sq(double v) =>
                     v.sign * math.pow(v.abs(), 0.72).toDouble();
-                return c +
-                    across * (w * sq(math.sin(g))) +
-                    front * (d * 0.5 * sq(math.cos(g)));
+                return over(
+                  c +
+                      across * (w * sq(math.sin(g))) +
+                      front * (d * 0.5 * sq(math.cos(g))),
+                );
               }(),
           ];
         }
 
         final rows = [for (final f in steps) ring(f)];
         final last = rows.last;
-        final tip =
-            last.reduce((a, b) => a + b) / sides.toDouble() -
-            Vector3(0, up * len * (1.0 - steps.last) * (1 + point), 0);
+        final tip = over(
+          last.reduce((a, b) => a + b) / sides.toDouble() -
+              Vector3(0, up * len * (1.0 - steps.last) * (1 + point), 0),
+        );
         // (Under a face from [a] to [b] and on to [c], nearer its edge: every
         // one goes round it the same way.)
         Vector3 behind(Vector3 a, Vector3 b, Vector3 c) =>
@@ -371,9 +377,11 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
               // (A groove down its middle.)
               final y = math.cos(g);
               final dip = y > 0.9 ? 0.72 : 1.0;
-              return middle(i) +
-                  right * (math.sin(g) * wide[i] * mw) +
-                  top * (y * dip * high[i] * mw);
+              return over(
+                middle(i) +
+                    right * (math.sin(g) * wide[i] * mw) +
+                    top * (y * dip * high[i] * mw),
+              );
             }(),
         ],
     ];
@@ -395,7 +403,8 @@ void buildMaw(Mesher m, SlimeSpec s, MawCut cut, int fine) {
         );
       }
     }
-    final end = rows.last, tip = middle(run.length - 1) + n * (0.03 * mw);
+    final end = rows.last;
+    final tip = over(middle(run.length - 1) + n * (0.03 * mw));
     final ahead = tip - middle(run.length - 1);
     final round = right.cross(ahead).dot(top) < 0 ? -1.0 : 1.0;
     for (var j = 0; j < sides; j++) {
