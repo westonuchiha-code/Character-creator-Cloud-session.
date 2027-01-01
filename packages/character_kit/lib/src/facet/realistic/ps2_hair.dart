@@ -331,34 +331,78 @@ extension Ps2Hair on Ps2Model {
       end = math.min(end, _heightOf(p));
     }
     final hangs = rSmooth(-0.275, -0.29, end);
-    if (hangs <= 0) return;
-    for (final id in ids) {
-      final c = corners[id], p = c.at, h = _heightOf(p);
-      if (h > 0.45 || p.$3 > f.headZ - 0.03) continue;
-      final held = (c.weight[FJ.head] ?? 0) + (c.weight[FJ.neck] ?? 0);
-      if (held <= 0) continue;
+    // How much of it is carried at [p], of all the head holds there.
+    double carried(V3 p, double far, double close, double high, double low) {
+      final h = _heightOf(p);
+      if (h > high || p.$3 > f.headZ - 0.03) return 0;
       // (Just over the rim of it too, less the higher it is.)
       var near = 0.0;
       for (var d = 0; d <= 8; d++) {
         final z = _bodyZ(p.$1, p.$2 - 0.01 * d * _size, front: false);
         if (z == null) continue;
-        near = (1 - 0.08 * d) * rSmooth(0.18, 0.09, z - p.$3);
+        near = (1 - 0.08 * d) * rSmooth(far, close, z - p.$3);
         break;
       }
-      final on =
-          hangs *
-          near *
-          rSmooth(0.45, 0.15, h) *
-          rSmooth(0.13, 0.1, p.$1.abs());
-      if (on <= 0) continue;
+      return near * rSmooth(high, low, h);
+    }
+
+    final on = <int, double>{};
+    for (final s in hairSheets) {
+      if (!s.name.startsWith('piece') && s.name != 'tail') continue;
+      // (A braid or a tail hangs free: a whole ring of it goes as one, and
+      // it gives a little at a time along it.)
+      final rings = [
+        for (var i = 0; i < s.rows; i++)
+          () {
+            var at = (0.0, 0.0, 0.0);
+            for (var j = 0; j < s.cols; j++) {
+              at = _add(at, _mul(corners[s.at(i, j)].at, 1 / s.cols));
+            }
+            return (
+              at,
+              carried(at, 0.15, 0.08, 0.35, 0.0) *
+                  rSmooth(0.19, 0.15, at.$1.abs()),
+            );
+          }(),
+      ];
+      // (Long enough to lie on the back.)
+      final own = rSmooth(
+        -0.2,
+        -0.3,
+        rings.map((r) => _heightOf(r.$1)).reduce(math.min),
+      );
+      for (final (i, (at, _)) in rings.indexed) {
+        var sum = 0.0, all = 0.0;
+        for (final (p, c) in rings) {
+          final w = rSmooth(0.2 * _size, 0, (p.$2 - at.$2).abs());
+          sum += c * w;
+          all += w;
+        }
+        for (var j = 0; j < s.cols; j++) {
+          on[s.at(i, j)] = own * sum / all;
+        }
+      }
+    }
+    for (final id in ids) {
+      final c = corners[id], p = c.at;
+      final held = (c.weight[FJ.head] ?? 0) + (c.weight[FJ.neck] ?? 0);
+      if (held <= 0) continue;
+      final by =
+          on[id] ??
+          (hangs == 0
+              ? 0
+              : hangs *
+                    carried(p, 0.18, 0.09, 0.45, 0.15) *
+                    rSmooth(0.13, 0.1, p.$1.abs()));
+      if (by <= 0) continue;
       c.weight = {
         for (final e in c.weight.entries)
           e.key: e.key == FJ.head || e.key == FJ.neck
-              ? e.value * (1 - on)
+              ? e.value * (1 - by)
               : e.value,
       };
       for (final e in _trunkWeight(p.$2).entries) {
-        c.weight[e.key] = (c.weight[e.key] ?? 0) + held * on * e.value;
+        c.weight[e.key] = (c.weight[e.key] ?? 0) + held * by * e.value;
       }
     }
   }

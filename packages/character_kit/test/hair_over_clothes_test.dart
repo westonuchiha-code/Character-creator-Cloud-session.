@@ -239,6 +239,82 @@ void main() {
       expect(held('low_hair_soft_bob').reduce(math.max), greaterThan(0.5));
     });
 
+    test('${sex.label}: a braid bends gently when the head turns', () {
+      final bad = <String>[];
+      for (final hair in const [
+        'low_hair_wide_braid',
+        'low_hair_two_tight_braids',
+        'low_hair_four_colour_braids',
+        'low_hair_rat_tail_mohawk',
+        'low_hair_loose_locs',
+      ]) {
+        for (final top in const [null, 'low_hoodie_raglan']) {
+          final body = RealisticBody.build(
+            RealisticDesign(
+              sex: sex,
+              outfit: ROutfit.of(sex),
+              clothes: {'hair': hair, 'top': ?top},
+            ),
+          );
+          final low = body.ps2!, at = _placed(body), f = low.f;
+          // (60 degrees round, a third of it in the neck.)
+          final to = [
+            for (final (i, p) in at.indexed)
+              () {
+                _P turn(double deg) {
+                  final a = deg * math.pi / 180, z = p.$3 - f.headZ;
+                  return (
+                    p.$1 * math.cos(a) + z * math.sin(a),
+                    p.$2,
+                    f.headZ - p.$1 * math.sin(a) + z * math.cos(a),
+                  );
+                }
+
+                final w = low.corners[i].weight;
+                final wn = w[FJ.neck] ?? 0, wh = w[FJ.head] ?? 0;
+                final n = turn(20), h = turn(60), o = 1 - wn - wh;
+                return (
+                  p.$1 * o + n.$1 * wn + h.$1 * wh,
+                  p.$2,
+                  p.$3 * o + n.$3 * wn + h.$3 * wh,
+                );
+              }(),
+          ];
+          double apart(_P a, _P b) => math.sqrt(
+            math.pow(a.$1 - b.$1, 2) +
+                math.pow(a.$2 - b.$2, 2) +
+                math.pow(a.$3 - b.$3, 2),
+          );
+          var worst = 0.0;
+          for (final s in low.hairSheets) {
+            if (!s.name.startsWith('piece')) continue;
+            // (Down the middle of it, ring by ring.)
+            _P middle(List<_P> at, int i) {
+              var (x, y, z) = (0.0, 0.0, 0.0);
+              for (var j = 0; j < s.cols; j++) {
+                final p = at[s.at(i, j)];
+                x += p.$1 / s.cols;
+                y += p.$2 / s.cols;
+                z += p.$3 / s.cols;
+              }
+              return (x, y, z);
+            }
+
+            for (var i = 0; i + 1 < s.rows; i++) {
+              final was = apart(middle(at, i), middle(at, i + 1));
+              if (was < 0.01) continue;
+              final now = apart(middle(to, i), middle(to, i + 1));
+              worst = math.max(worst, now / was);
+            }
+          }
+          if (worst > 1.9) {
+            bad.add('$hair on $top: ${worst.toStringAsFixed(2)}');
+          }
+        }
+      }
+      expect(bad, isEmpty);
+    });
+
     // (Before the cloth carried it, up to 72 and 116 cm2.)
     test('${sex.label}: and stays over it looking up', () {
       final bad = <String>[];
