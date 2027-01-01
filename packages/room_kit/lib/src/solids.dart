@@ -15,6 +15,7 @@ import 'dart:math' as math;
 
 import 'buildings.dart';
 import 'catalogue.dart';
+import 'solid_air.dart';
 import 'street_objects.dart' show rampSpecOf;
 
 /// An upright block: a convex [outline] seen from above ((x, z) metres,
@@ -155,6 +156,7 @@ List<Solid> _objectSolids(RoomObjectType t) {
   }
   final start = t.tags.startValue;
   final blocks = <Solid>[];
+  final faces = <List<AirFace>>[];
   for (final p in t.shape().parts) {
     if (p.inStates case final s? when !s.contains(start)) continue;
     if (p.inLooks case final l? when !l.contains(0)) continue;
@@ -167,6 +169,11 @@ List<Solid> _objectSolids(RoomObjectType t) {
           e[2] * m[i] + e[6] * m[i + 1] + e[10] * m[i + 2] + e[14],
         ),
     ];
+    final ix = p.mesh.indices;
+    faces.add([
+      for (var t = 0; t + 2 < ix.length; t += 3)
+        [at[ix[t]], at[ix[t + 1]], at[ix[t + 2]]],
+    ]);
     final tall =
         at.fold(-1e9, (h, v) => math.max(h, v.$2)) -
         at.fold(1e9, (h, v) => math.min(h, v.$2));
@@ -176,7 +183,73 @@ List<Solid> _objectSolids(RoomObjectType t) {
       _layers(at, p.mesh.indices, blocks);
     }
   }
-  return joinSolids(blocks);
+  final solids = joinSolids(blocks);
+  if (solids.isEmpty) return solids;
+  // (Do they shut a way through or under it? Then in smaller blocks, and
+  // none joined to another across it.)
+  final air = SolidAir([for (final f in faces) ...f]);
+  bool shuts(Solid s) => air.blockedBy(s.outline, s.bottom, s.top);
+  if (!solids.any(shuts)) return solids;
+  final open = <Solid>[];
+  for (final f in faces) {
+    _split(f, shuts, open);
+  }
+  return joinSolids(open, shuts: shuts);
+}
+
+/// The upright shapes round [faces] added to [blocks]: one, or where it
+/// [shuts] a way through, those of the parts it is best cut into.
+void _split(
+  List<AirFace> faces,
+  bool Function(Solid) shuts,
+  List<Solid> blocks, [
+  int deep = 0,
+]) {
+  Solid? round(List<AirFace> of) {
+    final one = <Solid>[];
+    _block([for (final f in of) ...f], one);
+    return one.firstOrNull;
+  }
+
+  final all = round(faces);
+  if (all == null) return;
+  if (deep >= 12 || !shuts(all)) {
+    blocks.add(all);
+    return;
+  }
+  final lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (final f in faces) {
+    for (final (x, y, z) in f) {
+      for (final (k, v) in [x, y, z].indexed) {
+        lo[k] = math.min(lo[k], v);
+        hi[k] = math.max(hi[k], v);
+      }
+    }
+  }
+  List<List<AirFace>>? best;
+  var least = double.infinity;
+  for (var k = 0; k < 3; k++) {
+    if (hi[k] - lo[k] < 0.15) continue;
+    for (var c = 1; c < 8; c++) {
+      final at = lo[k] + (hi[k] - lo[k]) * c / 8;
+      final two = [
+        for (final (a, b) in [(lo[k] - 1, at), (at, hi[k] + 1)])
+          [
+            for (final f in faces)
+              if (clipFace(f, k, a, b) case final g when g.isNotEmpty) g,
+          ],
+      ];
+      final size = two.fold(0.0, (v, h) => v + (round(h)?.volume ?? 0));
+      if (size < least - 1e-9) (best, least) = (two, size);
+    }
+  }
+  if (best == null) {
+    blocks.add(all);
+    return;
+  }
+  for (final h in best) {
+    _split(h, shuts, blocks, deep + 1);
+  }
 }
 
 /// The upright shape round [at] ((x, height, z) each) added to [blocks].
@@ -244,8 +317,14 @@ void _layers(
 
 /// [blocks] as at most [most] solids: two are joined while the upright
 /// shape round both is little more than the two themselves; past [most],
-/// those that lose the least.
-List<Solid> joinSolids(List<Solid> blocks, {int most = maxObjectSolids}) {
+/// those that lose the least. Never two whose joined shape [shuts] a way
+/// through (so there may be more than [most]).
+List<Solid> joinSolids(
+  List<Solid> blocks, {
+  int most = maxObjectSolids,
+  bool Function(Solid)? shuts,
+}) {
+  bool keeps(Solid r) => shuts == null || !shuts(r);
   Solid round(Solid a, Solid b) => Solid(
     convexOutline([...a.outline, ...b.outline]),
     math.min(a.bottom, b.bottom),
@@ -268,7 +347,7 @@ List<Solid> joinSolids(List<Solid> blocks, {int most = maxObjectSolids}) {
     for (final (i, s) in out.indexed) {
       final r = round(s, b);
       final w = waste(s, b, r);
-      if (near(s, b, r) && w < least) {
+      if (near(s, b, r) && w < least && keeps(r)) {
         (at, into, least) = (i, r, w);
       }
     }
@@ -285,6 +364,7 @@ List<Solid> joinSolids(List<Solid> blocks, {int most = maxObjectSolids}) {
     for (var i = 1; i < out.length; i++) {
       if (out[i].volume < out[small].volume) small = i;
     }
+    if (shuts != null) break;
     final s = out.removeAt(small);
     var at = 0;
     Solid? into;
@@ -306,7 +386,7 @@ List<Solid> joinSolids(List<Solid> blocks, {int most = maxObjectSolids}) {
       for (var j = i + 1; j < out.length; j++) {
         final (r, w) = kept[(out[i], out[j])] ??= () {
           final r = round(out[i], out[j]);
-          return (r, waste(out[i], out[j], r));
+          return (r, keeps(r) ? waste(out[i], out[j], r) : double.infinity);
         }();
         if (w < least && (out.length > most || near(out[i], out[j], r))) {
           (best, into, least) = ((i, j), r, w);
@@ -323,7 +403,10 @@ List<Solid> joinSolids(List<Solid> blocks, {int most = maxObjectSolids}) {
       if (s.top > solidLeast && s.area > 1e-5)
         // (A sheet with no thickness: a centimetre, for a physics engine.)
         Solid(
-          _fewer(s.outline, maxSolidCorners),
+          () {
+            final few = _fewer(s.outline, maxSolidCorners);
+            return keeps(Solid(few, s.bottom, s.top)) ? few : s.outline;
+          }(),
           math.min(s.bottom, s.top - 0.01),
           s.top,
         ),
