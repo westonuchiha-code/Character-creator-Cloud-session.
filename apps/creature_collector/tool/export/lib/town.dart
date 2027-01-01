@@ -36,17 +36,19 @@ enum TownPlace {
   final String label;
 }
 
+const tryMoved = bool.fromEnvironment('MOVED');
+
 /// The town: which blocks it is made of and where each is set down.
 final townLayout = [
   const SetDown(squareBlock, 0, 0),
   const SetDown(laneBlock, -5, 1),
   const SetDown(lakeLaneBlock, 5, 1),
   const SetDown(grassTrackBlock, 2, -7.5),
-  SetDown(homeBlock, -23, 8),
-  SetDown(rivalBlock, -3.5, 10),
+  if (!tryMoved) SetDown(homeBlock, -23, 8) else SetDown(tryHome, -24.5, -9),
+  if (!tryMoved) SetDown(rivalBlock, -3.5, 10) else SetDown(tryRival, 34, -4),
   SetDown(labBlock, 28, -19),
   SetDown(coupleBlock, 13, -7),
-  SetDown(gamerBlock, -30, -8),
+  SetDown(gamerBlock, tryMoved ? -38 : -30, tryMoved ? -6 : -8),
   SetDown(storeBlock, -9, -8),
   const SetDown(lakeBlock, 26, 14),
   const SetDown(woodsWestBlock, -46, 4),
@@ -493,7 +495,7 @@ RoomDesign firstTown() {
       // leaves the town: from the town's middle, like everything a file
       // holds.)
       for (final (kind, x, z, to) in [
-        (MarkKind.start, -23.0, 5.0, ''),
+        (MarkKind.start, tryMoved ? -24.5 : -23.0, tryMoved ? -4.0 : 5.0, ''),
         (MarkKind.exit, -3.0, -80.5, 'north'),
       ])
         RoomMark(kind, placed(x, z).$1, placed(x, z).$2, to: to),

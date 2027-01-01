@@ -645,3 +645,21 @@ const woodsEastBlock = TownBlock(
     (0, 7),
   ],
 );
+
+/// (Trying out only.) [b] turned to face the other side of its lane.
+TownBlock tryTurned(TownBlock b, List<TownWay> ways) => TownBlock(
+  b.id,
+  building: b.building,
+  wide: b.wide,
+  deep: b.deep,
+  yard: b.yard,
+  ways: ways,
+  things: [
+    for (final o in b.things)
+      o.must
+          ? BlockThing(o.type, -o.x, -o.z, turn: o.turn == null ? null : (o.turn! + 2) % 4)
+          : BlockThing.about(o.type, -o.x, -o.z, o.spread),
+  ],
+);
+final tryHome = tryTurned(homeBlock, const [TownWay('homePath', _dirt, 1.5, [(0, 8), (0, 0)])]);
+final tryRival = tryTurned(rivalBlock, const [TownWay('rivalPath', _dirt, 1.5, [(0, 0), (0, 6), (-10, 12.5)])]);
