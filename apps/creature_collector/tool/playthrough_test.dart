@@ -5,7 +5,11 @@
 // skipped. PNGs of the screen as it is go to OUT.
 //   flutter test --enable-impeller --enable-flutter-gpu tool/playthrough_test.dart
 //     --dart-define=OUT=dir PARTNER=fireCat SCREEN=phone TO=16
+// ERRAND=true: instead of the grass, on to the second town and back with the
+// parcel, in at every door and a word with everybody; EVERY=2: a still every
+// so many seconds of walking; FROM=town_2: on from there at once.
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -19,7 +23,9 @@ import 'package:creature_collector/src/game/input.dart';
 import 'package:creature_collector/src/game/play_page.dart';
 import 'package:creature_collector/src/game/session.dart';
 import 'package:creature_collector/src/game/touch.dart';
+import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/world.dart';
+import 'package:engine3d/engine3d.dart' show Vector3;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -27,11 +33,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../test/support/files.dart';
 import '../test/support/player.dart';
+import 'playthrough/route.dart';
 
 const out = String.fromEnvironment('OUT', defaultValue: 'build/playthrough');
 const partner = String.fromEnvironment('PARTNER', defaultValue: 'fireCat');
 const screen = String.fromEnvironment('SCREEN', defaultValue: 'phone');
 const upTo = int.fromEnvironment('TO', defaultValue: 16);
+const errand = bool.fromEnvironment('ERRAND');
+const every = int.fromEnvironment('EVERY');
+const from = String.fromEnvironment('FROM');
 
 class Play {
   Play(this.t, this.services);
@@ -175,6 +185,18 @@ class Play {
       isTrue,
       reason: 'you ${y.x} ${y.z}, camera $c',
     );
+    // (A camera right at your back is a fault: where, and a picture of it.)
+    final off = Vector3(y.x, y.y + 1.4, y.z) - c;
+    final tight = s.battle == null && w.black == 0 && off.length < 0.8;
+    _tight = tight ? _tight + 1 : 0;
+    if (_tight == 1) log('camera close at ${w.place.id} ${_at()}');
+    if (_tight == 6) await still('close');
+    final given = w.people.any((p) => p.gives != null);
+    _given = given ? _given + 1 : 0;
+    if (_given == 28) await still('handed over');
+    if (every > 0 && frames % (every * 30) == 0 && s.battle == null) {
+      if (w.black == 0) await still('${w.place.id} ${_at()}');
+    }
     // (The save is written by the machine, not by the game's clock.)
     if (w.acting && w.box == null) {
       await t.runAsync(
@@ -201,6 +223,8 @@ class Play {
     _black = 0;
   }
 
+  String _at() => '${w.you.x.toStringAsFixed(1)} ${w.you.z.toStringAsFixed(1)}';
+
   /// Where it was when something went wrong.
   String get here =>
       '${w.place.id} ${w.you.x.toStringAsFixed(2)} '
@@ -222,7 +246,8 @@ class Play {
   );
 
   /// What is happening is fought or done to its end.
-  Future<void> act(List<Do> what) async {
+  /// False: not done [within] so many seconds.
+  Future<bool> act(List<Do> what, {double? within}) async {
     final p = Player(w, what);
     var walked = 0;
     while (!p.done || s.battle != null || w.fight != null) {
@@ -231,11 +256,92 @@ class Play {
         continue;
       }
       if (++walked > 30 * 300) fail('no further: $here');
+      if (within != null && walked > 30 * within) return false;
       await frame(asPushed(p.play(dt), s));
+    }
+    return true;
+  }
+
+  /// On foot to ([x], [z]) of the place you are in, round what is in the way
+  /// and round the tall grass where there is another way. False: it ended
+  /// elsewhere.
+  Future<bool> walk(double x, double z, {double near = 0.4}) async {
+    final place = w.place;
+    for (var tries = 0; tries < 60; tries++) {
+      if (!identical(w.place, place)) return false;
+      if (math.sqrt(math.pow(x - w.you.x, 2) + math.pow(z - w.you.z, 2)) <
+          near) {
+        return true;
+      }
+      final way = routeTo(w, x, z, near);
+      if (way == null) {
+        // (Against the door already: straight on from here.)
+        final to = math.sqrt(
+          math.pow(x - w.you.x, 2) + math.pow(z - w.you.z, 2),
+        );
+        if (to < 1.5) return true;
+        fail('no way to $x $z: $here');
+      }
+      for (final (gx, gz) in way) {
+        final had = fights;
+        final far = math.sqrt(
+          math.pow(gx - w.you.x, 2) + math.pow(gz - w.you.z, 2),
+        );
+        // (Held up on the way: another look at the map.)
+        if (!await act([Go(gx, gz, run: place.outdoor)], within: 2 + far)) {
+          break;
+        }
+        if (w.box != null || w.acting) await act([Read()]);
+        if (!identical(w.place, place) || fights != had) break;
+      }
+    }
+    return false;
+  }
+
+  /// In at the door, up the stairs or over the edge at [spot].
+  Future<void> into(String spot, String place) async {
+    for (var i = 0; w.place.id != place; i++) {
+      expect(i, lessThan(5), reason: 'into $place: $here');
+      final s = w.place.spot(spot)!;
+      final near = [
+        0.3, 0.7, 1.0, 1.3, //
+      ].firstWhere((n) => routeTo(w, s.x, s.z, n, y: s.y) != null);
+      if (await walk(s.x, s.z, near: near) && w.place.id != place) {
+        // (Out of one area and into the next: on past its edge.)
+        final on = w.place.outdoor && spot.startsWith('exit_')
+            ? (s.z < 0 ? -1.5 : 1.5)
+            : 0.0;
+        await act([Go(s.x, s.z + on), Rest(1.4)]);
+      }
+      await rest(0.5);
     }
   }
 
-  int fights = 0, lost = 0;
+  /// A word with everybody here.
+  Future<void> greet() async {
+    final place = w.place.id;
+    for (final p in [...w.people.where((p) => p.place == place)]) {
+      if (routeTo(w, p.x, p.z, p.reach * 0.9) == null) {
+        log('${p.id}: out of reach');
+        continue;
+      }
+      await walk(p.x, p.z, near: p.reach * 0.9);
+      await act([TalkTo(p.id)]);
+      await rest(1);
+      await still('${w.place.id} ${p.id}');
+      while (w.box != null || w.acting) {
+        if (w.box is Choosing) {
+          await act([Pick('Yes')]);
+        } else {
+          await act([Read()]);
+        }
+        await rest(0.2);
+      }
+    }
+  }
+
+  int _tight = 0;
+  int fights = 0, lost = 0, _given = 0;
   bool shotFight = false, shotLevel = false, shotChange = false;
   bool changes = false;
 
@@ -452,6 +558,71 @@ void main() {
     }
 
     await save('the rival');
+
+    if (errand) {
+      // ---- Everybody in town, and every house.
+      if (from.isEmpty) {
+        await p.greet();
+        await p.into('lab_door', 'lab_inside');
+        await p.greet();
+        await p.into('exit_0', 'town');
+        for (final house in const ['gamer', 'neighbour', 'couple']) {
+          await p.into('${house}_door', '${house}_house');
+          await p.rest(1);
+          if (house == 'couple') {
+            await p.into('exit_1', 'couple_bedroom');
+            await p.rest(1);
+            await p.into('exit_0', 'couple_house');
+          }
+          await p.into('exit_0', 'town');
+        }
+        // ---- Up the road.
+        await p.into('exit_0', 'road_1');
+        await p.greet();
+        await p.into('exit_1', 'town_2');
+      } else {
+        await p.t.runAsync(() => p.s.view.fetch(from));
+        p.w.goTo(from, 'start_0');
+        await p.rest(1);
+      }
+      // ---- The second town: healed first, then everybody and every door.
+      await p.into('heal_door', 'heal_inside');
+      await p.greet();
+      await p.into('exit_0', 'town_2');
+      await p.into('store_door', 'store_inside');
+      await p.act([Rest(1), Read()]);
+      await p.greet();
+      expect(p.w.story.parcel, true);
+      await p.into('exit_0', 'town_2');
+      await p.greet();
+      for (final house in const ['ochre', 'plum']) {
+        await p.into('${house}_door', '${house}_house');
+        await p.greet();
+        if (house == 'plum') {
+          await p.into('exit_1', 'plum_bedroom');
+          await p.rest(1);
+          await p.into('exit_0', 'plum_house');
+        }
+        await p.into('exit_0', 'town_2');
+      }
+      final hall = p.w.place.spot('hall_door')!;
+      await p.walk(hall.x, hall.z, near: 1.3);
+      await p.act([Go(hall.x, hall.z), Rest(0.5), Read()]);
+      // ---- Home again, and the parcel where it belongs.
+      await p.into('exit_0', 'road_1');
+      await p.into('exit_0', 'town');
+      await p.into('lab_door', 'lab_inside');
+      await p.act([Go(1, 1.4), Go(1, -1.9), TalkTo('professor'), Read()]);
+      await p.act([Rest(3)]);
+      expect(p.w.story.journal, true);
+      await p.into('exit_0', 'town');
+      await p.into('rival_door', 'rival_house');
+      await p.greet();
+      expect(p.w.story.map, true);
+      p.log('done: ${p.fights} fights, ${p.lost} lost');
+      await p.close();
+      return;
+    }
 
     // ---- The grass, until all are down and until it changes.
     Future<void> toGrass() => p.act([

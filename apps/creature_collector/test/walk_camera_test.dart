@@ -18,7 +18,8 @@ import 'support/player.dart';
 /// The camera is in the open, in the room, and sees you.
 void seesYou(Session s, String when) {
   final w = s.world, you = w.you, c = s.camera.position, p = w.place;
-  final open = p.solids.clear(you.x, you.y + 1.4, you.z, c.x, c.y, c.z);
+  // (A fence of open bars it looks through.)
+  final open = p.solids.sight(you.x, you.y + 1.4, you.z, c.x, c.y, c.z);
   expect(open, greaterThan(0.98), reason: 'something between $when');
   if (!p.outdoor) {
     expect(c.x.abs(), lessThan((p.extras['width']! as num) / 2), reason: when);

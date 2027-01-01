@@ -21,6 +21,7 @@ import 'package:export_assets/road.dart';
 import 'package:export_assets/town.dart';
 import 'package:export_assets/town_2.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:item_kit/item_kit.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart' show exportRoomGlb;
 import 'package:vfx_kit/vfx_kit.dart'
@@ -66,6 +67,10 @@ const touchStyle = 'retro';
 const touchKinds = [
   'touch_stick', 'touch_stick_knob', 'touch_button_big', 'touch_pause', //
 ];
+
+/// What is put in your hand, by its name in your bag: the Item Creator's own
+/// ready-made ones.
+const handed = {'potion': 'Health Potion', 'parcel': 'Tied parcel'};
 
 /// The rooms one can go into.
 const openRooms = [
@@ -121,6 +126,12 @@ void main() {
         realisticGlbJob((townspeople[id]!().toJson(), moves, true, 1024)),
         moves.toSet(),
       );
+    });
+  }
+  for (final MapEntry(key: id, value: name) in handed.entries) {
+    write('item_$id', 'items', () {
+      final d = gameItemPresets.firstWhere((p) => p.name == name);
+      return exportItemGlb(buildItemModel(d, look));
     });
   }
   // What the game knows of a place before it has read it.

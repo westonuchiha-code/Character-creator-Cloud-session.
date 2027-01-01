@@ -162,7 +162,10 @@ class Place {
       if (glb.hidden(node) || e['sky'] != null) return;
       // (A cut-away wall's stub stands where the wall does.)
       if (e['stub'] == true || name.endsWith('_shadow')) return;
-      if (e['litOf'] != null || e['edge'] != null || e['wires'] == true) {
+      // (A lamp's lit twin lies on the plain one; ground that something lights
+      // is cut out of the rest, and is all there is there.)
+      if (e['litOf'] != null && e['lamp'] != null) return;
+      if (e['edge'] != null || e['wires'] == true) {
         return;
       }
       // A building's front door: the way in, and where one comes out.
@@ -223,6 +226,8 @@ class Place {
         return;
       }
       final object = e['object'];
+      // (A steel fence and its gate are open bars.)
+      final bars = object is String && object.startsWith('fcMetal');
       // Out of doors a thing says itself how much of it is solid.
       if (outdoor) {
         if (e['area'] != null) return;
@@ -256,10 +261,12 @@ class Place {
             glb.childrenOf(n).forEach(whole);
           }
 
+          solids.part = bars ? Solids.bars : 0;
           for (final c in glb.childrenOf(node)) {
             final its = glb.extrasOf(c)['shownIn'] as List?;
             if (its == null || its.contains('open')) whole(c);
           }
+          solids.part = 0;
           return;
         }
         if (object is String && object.startsWith('ntdGrass')) {
@@ -275,6 +282,7 @@ class Place {
           if (leaves.count > had) trees.add(name);
         }
         if (own is List || e['walkThrough'] == true) {
+          solids.part = bars ? Solids.bars : 0;
           final m = glb.worldMatrices[node];
           final box = [
             for (var k = 0; k < 3; k++) double.infinity,
@@ -299,6 +307,7 @@ class Place {
               box[5] = math.max(box[5], z);
             }
           }
+          solids.part = 0;
           if (object is String && box[0].isFinite) {
             things.add(
               Thing(

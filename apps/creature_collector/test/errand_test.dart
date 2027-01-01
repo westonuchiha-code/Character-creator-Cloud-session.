@@ -1,5 +1,7 @@
 // The professor's errand: the parcel from the shop, what comes of it, and
 // what opens up after. And being healed, and where you wake up.
+import 'dart:math' as math;
+
 import 'package:creature_collector/src/battle/battle.dart';
 import 'package:creature_collector/src/battle/monsters.dart';
 import 'package:creature_collector/src/battle/team.dart';
@@ -10,6 +12,7 @@ import 'package:creature_collector/src/world/saved.dart';
 import 'package:creature_collector/src/world/words.dart';
 import 'package:creature_collector/src/world/world.dart';
 import 'package:flutter/widgets.dart' show Size;
+import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/apart.dart';
@@ -124,6 +127,48 @@ void main() {
     expect((w.story.map, w.team.bag['townMap']), (true, 1));
     expect(run([TalkTo('rival_sister'), Read()]), told(sisterDone));
     expect(w.team.bag['townMap'], 1);
+  });
+
+  test('what you are given is seen in the hand that gives it', () {
+    for (final (place, who, what, from) in const [
+      ('road_1', 'road_walker', 'potion', 'hiker'),
+      ('store_inside', 'shop_clerk', 'parcel', 'clerk'),
+    ]) {
+      w.goTo(place, 'start_0');
+      final p = w.people.firstWhere((p) => p.id == who);
+      if (place == 'road_1') {
+        final (x, z) = p.near(p.x, p.z);
+        w.you
+          ..x = x + math.sin(p.facing) * 0.9
+          ..z = z + math.cos(p.facing) * 0.9;
+      }
+      var seen = 0, highest = -9.0, tilt = 9.0;
+      final play = Player(w, [
+        if (place == 'road_1') TalkTo(who) else Rest(1),
+        Read(),
+        Rest(3),
+      ]);
+      for (var i = 0; !play.done; i++) {
+        expect(i, lessThan(60 * 120), reason: from);
+        s.advance(1 / 60, asPushed(play.play(1 / 60), s));
+        var now = 0;
+        s.scene.root.visit(Matrix4.identity(), (n, at) {
+          if (n.name != 'held') return;
+          now++;
+          highest = at.getTranslation().y - p.y;
+          tilt = 1 - at.getRotation().getColumn(1).y;
+        });
+        expect(now, lessThan(2));
+        seen += now;
+        // (Yours now: no longer in theirs.)
+        if (w.team.bag[what] != null && p.gives == null) expect(now, 0);
+      }
+      // From when the hand closes until it is handed over, held out upright
+      // (within 25 degrees).
+      expect(seen, inInclusiveRange(45, 56), reason: from);
+      expect(highest, inInclusiveRange(1.1, 1.5), reason: from);
+      expect(tilt, lessThan(0.095), reason: from);
+    }
   });
 
   test('the shop: bought, too dear, sold out, sold', () {

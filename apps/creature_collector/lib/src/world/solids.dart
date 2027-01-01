@@ -314,8 +314,21 @@ class Solids {
     return out;
   }
 
+  /// The [part] of open bars: solid to walk against, but seen through.
+  static const bars = -1;
+
+  /// The same as [clear], but past open [bars].
+  double sight(
+    double ax,
+    double ay,
+    double az,
+    double bx,
+    double by,
+    double bz,
+  ) => clear(ax, ay, az, bx, by, bz, null, bars);
+
   /// How much of the way from a to b is clear (1: all of it). Into [parts] go
-  /// those that stand in it.
+  /// those that stand in it; those of part [past] do not count.
   double clear(
     double ax,
     double ay,
@@ -324,6 +337,7 @@ class Solids {
     double by,
     double bz, [
     Set<int>? parts,
+    int? past,
   ]) {
     final dx = bx - ax, dy = by - ay, dz = bz - az;
     var best = 1.0;
@@ -338,7 +352,7 @@ class Solids {
     )) {
       final o = t * 9, m = t * 3;
       final d = _n[m] * dx + _n[m + 1] * dy + _n[m + 2] * dz;
-      if (d.abs() < 1e-12) continue;
+      if (d.abs() < 1e-12 || (past != null && _parts[t] == past)) continue;
       final s =
           (_n[m] * (_t[o] - ax) +
               _n[m + 1] * (_t[o + 1] - ay) +

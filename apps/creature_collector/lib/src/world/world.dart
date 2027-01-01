@@ -1114,14 +1114,25 @@ class World with Asks {
       // Up from the log, it is put in your hand, and down again.
       final p = _who('road_walker')..doing = 'benchUp';
       final sat = p.facing;
+      _watched = p;
       _wait(giving.up);
       _do(() => p.doing = 'idle');
       _acts.add((dt) => p.turnTo(you.x, you.z, dt));
-      _do(() => p.doing = 'giveItem');
+      _do(
+        () => p
+          ..doing = 'giveItem'
+          ..gives = 'potion',
+      );
       _wait(giving.hands);
-      _do(() => say(hikerGave));
+      _do(() {
+        p.gives = null;
+        say(hikerGave);
+      });
       _wait(giving.over - giving.hands);
-      _do(() => p.doing = 'idle');
+      _do(() {
+        p.doing = 'idle';
+        _watched = null;
+      });
       _acts.add((dt) => p.turnTo(p.x + math.sin(sat), p.z + math.cos(sat), dt));
       _do(() => p.doing = 'benchSit');
       _wait(giving.down);
@@ -1152,8 +1163,7 @@ class World with Asks {
     then: () {
       _watched = p;
       box = Choosing(askHeal, const ['Yes', 'No'], (i) {
-        _watched = null;
-        if (i == 1) return say(healBye);
+        if (i == 1) return say(healBye, then: () => _watched = null);
         say(healTakes);
         _hands(p, 'receiveItem');
         _do(() {
@@ -1162,6 +1172,7 @@ class World with Asks {
         });
         _hands(p, 'giveItem');
         _say([...healDone, ...healBye]);
+        _do(() => _watched = null);
       });
     },
   );
@@ -1317,15 +1328,20 @@ class World with Asks {
 
   void _errand(Someone p, {bool called = false}) {
     say(called ? clerkCalls.sublist(1) : clerkCalls);
-    _do(() => p.doing = 'giveItem');
+    _do(() {
+      _watched = p
+        ..doing = 'giveItem'
+        ..gives = 'parcel';
+    });
     _wait(giving.hands);
     _do(() {
+      p.gives = null;
       team.put('parcel');
       story.parcel = true;
       say(gotParcel);
     });
     _wait(giving.over - giving.hands);
-    _do(() => p.doing = null);
+    _do(() => p.doing = _watched = null);
     _say(clerkWaits);
   }
 

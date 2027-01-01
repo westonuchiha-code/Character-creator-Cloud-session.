@@ -25,6 +25,9 @@ class Someone {
   /// A move they do now, by its name (null: none).
   String? doing;
 
+  /// What they hold out to you, by its name in the bag.
+  String? gives;
+
   /// From how far you can talk to them, metres.
   double get reach => 1.2;
 

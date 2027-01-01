@@ -20,6 +20,7 @@ import '../world/ways.dart';
 import '../world/world.dart';
 import 'effects_view.dart';
 import 'battle_view.dart' show Ground;
+import 'held_view.dart';
 import 'model.dart';
 import 'monster_view.dart';
 import 'walk_camera.dart';
@@ -47,6 +48,7 @@ class WorldView {
     this._monsters,
     this._effects,
     this._marked,
+    this._held,
   ) {
     scene.root
       ..add(you.root)
@@ -89,6 +91,10 @@ class WorldView {
         'coat_spores', //
       ], file),
       marked,
+      {
+        for (final id in const ['potion', 'parcel'])
+          id: await HeldView.load(await file('item_$id.glb')),
+      },
     );
     v.world.ready = v.ready;
     return v;
@@ -128,6 +134,9 @@ class WorldView {
 
   /// What is known of the places that are not read.
   final Map<String, Place> _marked;
+
+  /// What somebody can hold out to you.
+  final Map<String, HeldView> _held;
 
   /// Every place is read, and stays.
   bool _all = false;
@@ -600,6 +609,7 @@ class WorldView {
       final Saying b when !b.whole => b.page.split(':').first,
       _ => '',
     };
+    (String, PersonView)? giving;
     for (final p in world.people) {
       final v = _others[p.looks], here = p.place == _shown!.id;
       if (v == null) continue;
@@ -616,6 +626,10 @@ class WorldView {
               v.rest,
           talking: said.isNotEmpty && said == world.nameOf(p),
         );
+      if (p.gives case final what?) giving = (what, v);
+    }
+    for (final MapEntry(key: what, value: held) in _held.entries) {
+      held.show(what == giving?.$1 ? giving?.$2 : null);
     }
   }
 
@@ -1024,9 +1038,12 @@ class WorldView {
 
   /// Whose words are in the box, if they stand here.
   Someone? get _speaker {
-    final b = world.box;
-    if (b is! Saying) return null;
-    final name = b.page.split(':').first;
+    final said = switch (world.box) {
+      Saying(:final page) => page,
+      Choosing(:final question) => question,
+      _ => '',
+    };
+    final name = said.split(':').first;
     for (final p in world.people) {
       if (p.place != _shown!.id) continue;
       if (name == world.nameOf(p)) {

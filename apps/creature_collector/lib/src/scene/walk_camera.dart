@@ -23,6 +23,12 @@ class WalkCamera {
   /// How high on you it looks, and how far down it tilts to begin with.
   static const aim = 1.4, tilt = -0.27;
 
+  /// The top of your head, over that.
+  static const _head = 0.35;
+
+  /// How long before you are there it makes way for a corner, seconds.
+  static const _ahead = 0.4;
+
   /// The player's own turning: how fast with the stick all the way, how
   /// much for each point a finger is dragged, and how long it is then left
   /// alone.
@@ -233,24 +239,48 @@ class WalkCamera {
         if (best >= 0.95) break;
       }
     }
+    // A low roof's edge before your head: down a little, to look in under it.
+    if (_room == null && _talk == null && lift == 0 && !_headSeen(0)) {
+      for (final less in const [-0.12, -0.24, -0.36]) {
+        if (!_headSeen(less) || _open(_mid, less) < best - 0.05) continue;
+        lift = less;
+        break;
+      }
+    }
     if (under && lift < 0.35 && pitch - 0.35 > -0.95) lift = 0.35;
-    // Round, where it is still close and one side is better.
+    // Round, where it is still close and one side is better: in time, before
+    // a corner you are just coming to.
     final among = _clearOfLeaves(_mid, lift);
+    final goes = Vector3(math.sin(facing), 0, math.cos(facing)) * speed;
+    final soon = speed > 0.3 && _talk == null
+        ? math.min(best, _open(_mid + goes * _ahead, lift))
+        : best;
     if (dt > 0 &&
-        (best < 0.5 || among < 0.85) &&
+        (soon < 0.5 || among < 0.85) &&
         _sinceLook > leftAlone &&
         speed > 0.3) {
       final was = yaw;
+      final from = soon < best ? _mid + goes * _ahead : _mid;
       double side(double by) {
         yaw = was + by;
-        final open = math.min(_open(_mid, lift), _clearOfLeaves(_mid, lift));
+        final open = math.min(
+          math.min(_open(from, lift), _open(_mid, lift)),
+          _clearOfLeaves(from, lift),
+        );
         yaw = was;
         return open;
       }
 
-      final left = side(-0.5), right = side(0.5);
-      if (math.max(left, right) > math.min(best, among) + 0.15) {
-        yaw = wrap(yaw + (right > left ? 1 : -1) * 0.9 * dt);
+      final now = math.min(soon, among) + 0.15;
+      var left = side(-0.5), right = side(0.5);
+      if (math.max(left, right) <= now) {
+        left = side(-1);
+        right = side(1);
+      }
+      if (math.max(left, right) > now) {
+        // (The quicker the closer it would be.)
+        final rate = 0.9 + 4.5 * math.max(0.0, 0.5 - soon);
+        yaw = wrap(yaw + (right > left ? 1 : -1) * rate * dt);
       }
     }
     _lift = dt == 0 ? lift : _lift + (lift - _lift) * ease(5);
@@ -275,7 +305,7 @@ class WalkCamera {
         ..x = to.x.clamp(0.1 - w, w - 0.1)
         ..z = to.z.clamp(0.1 - d, d - 0.1);
     }
-    final seen = _solids.clear(you.x, you.y, you.z, to.x, to.y, to.z);
+    final seen = _solids.sight(you.x, you.y, you.z, to.x, to.y, to.z);
     if (seen < 1) {
       final way = to - you, length = way.length;
       to = you + way * (math.max(0.02, seen * length - 0.2) / length);
@@ -466,10 +496,16 @@ class WalkCamera {
       final to = from + on * far + right * (a * room) + up * (b * room);
       open = math.min(
         open,
-        _solids.clear(from.x, from.y, from.z, to.x, to.y, to.z),
+        _solids.sight(from.x, from.y, from.z, to.x, to.y, to.z),
       );
     }
     return ((open * far - room) / _back).clamp(0.03, 1.0);
+  }
+
+  /// Whether the top of your head is seen from there.
+  bool _headSeen(double lift) {
+    final to = _mid + _away(lift) * (_back * _far);
+    return _solids.sight(_mid.x, _mid.y + _head, _mid.z, to.x, to.y, to.z) == 1;
   }
 
   /// The same for branches, or how near it goes for them if they are nearer.

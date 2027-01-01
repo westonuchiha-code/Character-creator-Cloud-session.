@@ -22,6 +22,7 @@ class PersonView {
     this._extras,
     this.rest,
     this._model,
+    this.gear,
   ) : height = (_extras['height']! as num).toDouble(),
       walks = _speed(_extras, 'walk'),
       runs = _speed(_extras, 'run');
@@ -37,7 +38,7 @@ class PersonView {
     String rest = 'idle',
   }) async {
     final m = await readModel(bytes, _about, more: _faces);
-    final (extras, faces) = m.also;
+    final (extras, faces, gear) = m.also;
     // (Its file says which go round and round.)
     final clips = extras['clips']! as Json;
     for (final a in m.animations.values) {
@@ -54,11 +55,20 @@ class PersonView {
       extras,
       rest,
       m,
+      gear,
     );
   }
 
-  static (Json, Map<String, int>) _about(GlbFile glb, Node _) =>
-      (glb.extras, _Face.picturesOf(glb));
+  static (Json, Map<String, int>, double) _about(GlbFile glb, Node _) {
+    final grip = glb.nodeNamed('grip_R');
+    final scale = grip == null ? null : glb.extrasOf(grip)['gearScale'];
+    return (
+      glb.extras,
+      _Face.picturesOf(glb),
+      ((scale ?? 1) as num).toDouble(),
+    );
+  }
+
   static Iterable<int> _faces(GlbFile glb) => _Face.picturesOf(glb).values;
 
   final Model<Object?> _model;
@@ -81,6 +91,9 @@ class PersonView {
 
   /// Metres, and metres a second of its walk and run.
   final double height, walks, runs;
+
+  /// What they hold is this much of its own size.
+  final double gear;
 
   /// What they do while nothing is asked of them.
   final String rest;

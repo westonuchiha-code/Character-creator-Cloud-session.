@@ -30,10 +30,15 @@ with it before the APK is made:
 
 (Beside each place it writes `<id>.marks.json`, read at the start in the place's
 stead. A place written by itself needs its marks again: `--dart-define=ONLY=marks`.
-People are written with only the pictures the game shows.)
+People are written with only the pictures the game shows. What they hold out to
+you, `item_potion.glb` and `item_parcel.glb`, is `ONLY=items`, shown by
+`lib/src/scene/held_view.dart`.)
 
 `tool/playthrough_test.dart` plays the whole game as a new player would, through
 the app's own page with fingers or a controller, and pictures it.
+`--dart-define=ERRAND=true` goes on to the second town and back with the parcel,
+in at every door and a word with everybody; `EVERY=3` adds a still every three
+seconds of walking and `FROM=town_2` starts there.
 
 The touch controls never lie over words or choices: on a wide screen the boxes
 sit between them; on a nearly square one (the handheld) they step aside while
