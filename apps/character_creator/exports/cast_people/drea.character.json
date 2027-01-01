@@ -17,9 +17,9 @@
   "shoes": "low_boot_heeled",
   "accessories": {
     "ears": "low_ear_chunky_hoops",
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4279636506,

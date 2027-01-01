@@ -20,9 +20,9 @@
   "bottom": "low_jeans_bootcut",
   "shoes": "low_shoe_loafer",
   "accessories": {
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4279702031,

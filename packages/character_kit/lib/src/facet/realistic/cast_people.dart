@@ -9,6 +9,18 @@ import 'body_spec.dart';
 import 'face_look.dart';
 import 'low_parts.dart' show LowWear;
 
+/// The main man: who the creator opens on, and who stands in wherever a
+/// picture or a film needs a man.
+RealisticDesign mainMan({String name = 'Character'}) =>
+    _milo().copyWith(name: name);
+
+/// The person who stands in for a body of [sex]: [mainMan], or the woman
+/// in her body's own outfit.
+RealisticDesign mainPerson(RealisticSex sex, {String name = 'Character'}) =>
+    sex == RealisticSex.male
+    ? mainMan(name: name)
+    : RealisticDesign.dressed(name: name, sex: sex);
+
 /// The people, in the order they were made.
 final castPeople = <String, RealisticDesign Function()>{
   'nell': _nell,
@@ -58,6 +70,7 @@ final castPeople = <String, RealisticDesign Function()>{
   'fern': _fern,
   'saskia': _saskia,
   'ines': _ines,
+  'milo': _milo,
 };
 
 /// Young and level-eyed: big blown-out waves, off the face; buttoned
@@ -75,9 +88,9 @@ RealisticDesign _nell() =>
         'top': 'low_cardigan_ringed',
         'bottom': 'low_khakis_loose',
         'shoes': 'low_shoe_canvas',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF6E4426,
@@ -235,9 +248,9 @@ RealisticDesign _gus() => RealisticDesign.dressed(name: 'Gus').copyWith(
     'underpants': 'low_under_boxers_plaid',
     'socks': 'low_sock_crew',
     'shoes': 'low_shoe_moccasin',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF2E2420,
@@ -265,9 +278,9 @@ RealisticDesign _kofi() => RealisticDesign.dressed(name: 'Kofi').copyWith(
     'top': 'low_jacket_suit',
     'bottom': 'low_trousers_pleated',
     'shoes': 'low_shoe_moccasin',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF16110F,
@@ -297,9 +310,9 @@ RealisticDesign _cole() => RealisticDesign.dressed(name: 'Cole').copyWith(
     'top': 'low_shirt_check_short',
     'bottom': 'low_cargos_twill',
     'shoes': 'low_boot_work',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFFA87A44,
@@ -326,9 +339,9 @@ RealisticDesign _jun() => RealisticDesign.dressed(name: 'Jun').copyWith(
     'top': 'low_cardigan_ringed',
     'bottom': 'low_jeans_skinny',
     'shoes': 'low_shoe_loafer',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF16141A,
@@ -393,8 +406,8 @@ RealisticDesign _vince() => RealisticDesign.dressed(name: 'Vince').copyWith(
     'bottom': 'low_jeans_pinroll',
     'shoes': 'low_shoe_court',
     'waist': 'low_belt_eyelets',
-    'wrists': LowWear.bare,
     'neck': LowWear.bare,
+    'wrists': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF241A18,
@@ -430,9 +443,9 @@ RealisticDesign _brock() => RealisticDesign.dressed(name: 'Brock').copyWith(
     'top': 'low_tank_ribbed',
     'bottom': 'low_trousers_sweat',
     'shoes': 'low_shoe_skate',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFFA88658,
@@ -461,9 +474,9 @@ RealisticDesign _theo() => RealisticDesign.dressed(name: 'Theo').copyWith(
     'top': 'low_tee_layered',
     'bottom': 'low_trousers_pleated',
     'shoes': 'low_boot_work',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF5A4030,
@@ -497,9 +510,9 @@ RealisticDesign _harjit() => RealisticDesign.dressed(name: 'Harjit').copyWith(
     'top': 'low_hoodie_raglan',
     'bottom': 'low_jeans_relaxed',
     'shoes': 'low_shoe_runner',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF17120F,
@@ -528,9 +541,9 @@ RealisticDesign _anand() => RealisticDesign.dressed(name: 'Anand').copyWith(
     'top': 'low_long_bands',
     'bottom': 'low_jeans_bootcut',
     'shoes': 'low_shoe_loafer',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF17120F,
@@ -561,9 +574,9 @@ RealisticDesign _frank() => RealisticDesign.dressed(name: 'Frank').copyWith(
     'top': 'low_polo_long',
     'bottom': 'low_jeans_straight',
     'shoes': 'low_boot_work',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF3A281E,
@@ -596,8 +609,8 @@ RealisticDesign _toby() => RealisticDesign.dressed(name: 'Toby').copyWith(
     'bottom': 'low_jeans_ripped_wide',
     'shoes': 'low_shoe_star',
     'wrists': 'low_wrist_band',
-    'waist': LowWear.bare,
     'neck': LowWear.bare,
+    'waist': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF3C281C,
@@ -622,9 +635,9 @@ RealisticDesign _marcus() => RealisticDesign.dressed(name: 'Marcus').copyWith(
     'top': 'low_rugby',
     'bottom': 'low_jeans_straight',
     'shoes': 'low_shoe_chunky',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF17120F,
@@ -651,8 +664,8 @@ RealisticDesign _jamal() => RealisticDesign.dressed(name: 'Jamal').copyWith(
     'bottom': 'low_khakis_loose',
     'shoes': 'low_shoe_court',
     'wrists': 'low_wrist_watch_beads',
-    'waist': LowWear.bare,
     'neck': LowWear.bare,
+    'waist': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF17120F,
@@ -683,8 +696,8 @@ RealisticDesign _otis() => RealisticDesign.dressed(name: 'Otis').copyWith(
     'bottom': 'low_cargos_tied',
     'shoes': 'low_shoe_runner',
     'wrists': 'low_wrist_watch_beads',
-    'waist': LowWear.bare,
     'neck': LowWear.bare,
+    'waist': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF14100E,
@@ -719,9 +732,9 @@ RealisticDesign _levi() => RealisticDesign.dressed(name: 'Levi').copyWith(
     'top': 'low_long_wide_stripe',
     'bottom': 'low_jeans_cargo_baggy',
     'shoes': 'low_shoe_court',
+    'neck': LowWear.bare,
     'wrists': LowWear.bare,
     'waist': LowWear.bare,
-    'neck': LowWear.bare,
   },
   colors: const {
     ColorChannel.hair: 0xFF14100E,
@@ -814,9 +827,9 @@ RealisticDesign _carmen() =>
         'top': 'low_jacket_denim',
         'bottom': 'low_jeans_barrel',
         'shoes': 'low_shoe_hightop',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF8A3420,
@@ -891,9 +904,9 @@ RealisticDesign _greta() =>
         'socks': 'low_sock_side_stripe',
         'shoes': 'low_shoe_strappy',
         'ears': 'low_ear_chunky_hoops',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF8A6244,
@@ -927,8 +940,8 @@ RealisticDesign _wren() =>
         'socks': 'low_sock_tights',
         'shoes': 'low_boot_buckled',
         'waist': 'low_chain_waist_ovals',
-        'wrists': LowWear.bare,
         'neck': LowWear.bare,
+        'wrists': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF6A5238,
@@ -985,8 +998,8 @@ RealisticDesign _tilly() =>
         'bottom': 'low_cargos_twill',
         'shoes': 'low_shoe_sneaker',
         'wrists': 'low_wrist_band',
-        'waist': LowWear.bare,
         'neck': LowWear.bare,
+        'waist': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFFA87C48,
@@ -1117,8 +1130,8 @@ RealisticDesign _echo() =>
         'socks': 'low_sock_thigh',
         'shoes': 'low_shoe_puffy',
         'wrists': 'low_wrist_band',
-        'waist': LowWear.bare,
         'neck': LowWear.bare,
+        'waist': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF1C1A26,
@@ -1157,8 +1170,8 @@ RealisticDesign _elke() =>
         'bottom': 'low_dress_pinafore',
         'shoes': 'low_boot_knee',
         'waist': LowWear.bare,
-        'wrists': LowWear.bare,
         'neck': LowWear.bare,
+        'wrists': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFFE8CFC0,
@@ -1224,8 +1237,8 @@ RealisticDesign _paige() =>
         'shoes': 'low_shoe_strappy',
         'ears': LowWear.bare,
         'waist': 'low_waist_satchel',
-        'wrists': LowWear.bare,
         'neck': LowWear.bare,
+        'wrists': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF4A2C1C,
@@ -1296,8 +1309,8 @@ RealisticDesign _lena() =>
         'bottom': 'low_jeans_skinny',
         'shoes': 'low_shoe_court',
         'wrists': 'low_wrist_band',
-        'waist': LowWear.bare,
         'neck': LowWear.bare,
+        'waist': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFFC89C60,
@@ -1363,9 +1376,9 @@ RealisticDesign _mina() =>
         'bottom': 'low_skirt_pleat_wide',
         'socks': 'low_sock_crew',
         'shoes': 'low_shoe_maryjane',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF2A1C1C,
@@ -1393,9 +1406,9 @@ RealisticDesign _dot() =>
         'bottom': 'low_shorts_long',
         'socks': 'low_sock_argyle',
         'shoes': 'low_shoe_maryjane',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFFC8A058,
@@ -1434,9 +1447,9 @@ RealisticDesign _cass() =>
         'socks': 'low_sock_tube',
         'shoes': 'low_shoe_loafer',
         'face': 'low_glasses_round_thick',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF4A2A1A,
@@ -1469,8 +1482,8 @@ RealisticDesign _bea() =>
         'bottom': 'low_jeans_bootcut',
         'shoes': 'low_shoe_moccasin',
         'waist': 'low_waist_satchel',
-        'wrists': LowWear.bare,
         'neck': LowWear.bare,
+        'wrists': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFFB06A38,
@@ -1509,9 +1522,9 @@ RealisticDesign _drea() =>
         'bottom': 'low_jeans_flared',
         'shoes': 'low_boot_heeled',
         'ears': 'low_ear_chunky_hoops',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF16121A,
@@ -1543,9 +1556,9 @@ RealisticDesign _fern() =>
         'top': 'low_crop_long_stripe',
         'bottom': 'low_jeans_seventies',
         'shoes': 'low_shoe_hightop',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFFA84A26,
@@ -1573,9 +1586,9 @@ RealisticDesign _saskia() =>
         'top': 'low_cardigan_open_knit',
         'bottom': 'low_jeans_straight',
         'shoes': 'low_shoe_court',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFFE0C890,
@@ -1608,9 +1621,9 @@ RealisticDesign _ines() =>
         'top': 'low_jumper_shirt',
         'bottom': 'low_jeans_black',
         'shoes': 'low_shoe_canvas',
+        'neck': LowWear.bare,
         'wrists': LowWear.bare,
         'waist': LowWear.bare,
-        'neck': LowWear.bare,
       },
       colors: const {
         ColorChannel.hair: 0xFF141218,
@@ -1625,3 +1638,45 @@ RealisticDesign _ines() =>
         ColorChannel.under: 0xFFF8F0E0,
       },
     );
+
+/// Half-asleep and easy-going: long layered rock hair; round glasses, metal
+/// bridge; open flannel over a print tee; shredded skinny jeans; buckled
+/// platform boots.
+RealisticDesign _milo() => RealisticDesign.dressed(name: 'Milo').copyWith(
+  face: const RFaceLook(
+    head: 24,
+    tone: 14,
+    nose: 41,
+    eyes: 41,
+    lips: 41,
+    brows: 41,
+    age: 0,
+  ),
+  proportions: const Proportions(height: 1.01, build: 0.95),
+  clothes: const {
+    'hair': 'low_hair_rock_layers',
+    'face': 'low_glasses_round_bridge',
+    'top': 'low_flannel_open',
+    'bottom': 'low_jeans_shredded',
+    'shoes': 'low_boot_buckled',
+    'neck': LowWear.bare,
+    'wrists': LowWear.bare,
+    'waist': LowWear.bare,
+  },
+  colors: const {
+    ColorChannel.hair: 0xFF3A2218,
+    ColorChannel.frame: 0xFF2A2020,
+    ColorChannel.frameMetal: 0xFFB8AA9C,
+    ColorChannel.lens: 0xFFF2F4F6,
+    ColorChannel.top: 0xFF1E2E34,
+    ColorChannel.accent: 0xFF14141A,
+    ColorChannel.trim: 0xFF7A2E5A,
+    ColorChannel.under: 0xFF1A181E,
+    ColorChannel.bottom: 0xFF1C1B21,
+    ColorChannel.bottomMetal: 0xFFA8885A,
+    ColorChannel.shoe: 0xFF1C1A1E,
+    ColorChannel.shoePanel: 0xFF3A2A36,
+    ColorChannel.sole: 0xFF141214,
+    ColorChannel.shoeShade: 0xFFB8BCC6,
+  },
+);

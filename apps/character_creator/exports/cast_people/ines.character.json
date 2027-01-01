@@ -17,9 +17,9 @@
   "shoes": "low_shoe_canvas",
   "accessories": {
     "face": "low_glasses_clear",
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4279505432,

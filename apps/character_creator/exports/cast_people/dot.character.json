@@ -18,9 +18,9 @@
   "shoes": "low_shoe_maryjane",
   "accessories": {
     "face": "low_glasses_square_huge",
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4291338328,

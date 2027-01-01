@@ -16,9 +16,9 @@
   "bottom": "low_cargos_twill",
   "shoes": "low_boot_work",
   "accessories": {
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4289231428,

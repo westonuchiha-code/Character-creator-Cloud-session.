@@ -20,8 +20,8 @@
   "shoes": "low_shoe_sneaker",
   "accessories": {
     "wrists": "low_wrist_band",
-    "waist": "none",
-    "neck": "none"
+    "neck": "none",
+    "waist": "none"
   },
   "colors": {
     "hair": 4289231944,

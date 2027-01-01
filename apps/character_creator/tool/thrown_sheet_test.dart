@@ -133,8 +133,8 @@ Future<void> _film(GpuRenderer r, String who, String item) async {
       ? (throws ? 'fpThrow' : 'fpPlace')
       : (throws ? 'grenadeThrow' : 'minePlace');
 
-  final design = RealisticDesign.dressed(
-    sex: who == 'woman' ? RealisticSex.female : RealisticSex.male,
+  final design = mainPerson(
+    who == 'woman' ? RealisticSex.female : RealisticSex.male,
   );
   final Uint8List person;
   if (_first) {

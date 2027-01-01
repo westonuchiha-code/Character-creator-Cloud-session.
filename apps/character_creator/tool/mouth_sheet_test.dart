@@ -70,12 +70,7 @@ void main() {
           else
             facetGlbJob((d.toJson(), FacetLook.ps1.index)),
         for (final sex in RealisticSex.values)
-          realisticGlbJob((
-            RealisticDesign.dressed(sex: sex).toJson(),
-            moves,
-            true,
-            1024,
-          )),
+          realisticGlbJob((mainPerson(sex).toJson(), moves, true, 1024)),
       ],
     ];
     final [kind, way] = _item.split('.');

@@ -18,9 +18,9 @@
   "bottom": "low_jeans_relaxed",
   "shoes": "low_shoe_runner",
   "accessories": {
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4279702031,

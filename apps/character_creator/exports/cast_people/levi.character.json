@@ -16,9 +16,9 @@
   "bottom": "low_jeans_cargo_baggy",
   "shoes": "low_shoe_court",
   "accessories": {
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4279504910,

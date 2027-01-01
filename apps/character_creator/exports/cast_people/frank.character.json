@@ -21,9 +21,9 @@
   "bottom": "low_jeans_straight",
   "shoes": "low_boot_work",
   "accessories": {
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4282001438,

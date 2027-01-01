@@ -17,9 +17,9 @@
   "socks": "low_sock_crew",
   "shoes": "low_shoe_maryjane",
   "accessories": {
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4280949788,

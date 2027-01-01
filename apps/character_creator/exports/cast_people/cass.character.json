@@ -18,9 +18,9 @@
   "shoes": "low_shoe_loafer",
   "accessories": {
     "face": "low_glasses_round_thick",
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4283050522,

@@ -27,7 +27,7 @@ void main() {
           expect(ids, contains(p.move));
         }
         final glb = realisticGlbJob((
-          RealisticDesign.dressed(sex: sex).toJson(),
+          mainPerson(sex).toJson(),
           ids,
           false,
           512,

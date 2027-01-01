@@ -16,9 +16,9 @@
   "bottom": "low_khakis_loose",
   "shoes": "low_shoe_canvas",
   "accessories": {
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4285416486,

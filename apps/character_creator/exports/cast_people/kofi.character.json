@@ -17,9 +17,9 @@
   "shoes": "low_shoe_moccasin",
   "accessories": {
     "face": "low_glasses_shades",
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4279636239,

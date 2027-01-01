@@ -99,8 +99,8 @@ void main() {
     );
 
     // Beside a person, all on one floor.
-    final d = RealisticDesign.dressed(
-      sex: _who == 'woman' ? RealisticSex.female : RealisticSex.male,
+    final d = mainPerson(
+      _who == 'woman' ? RealisticSex.female : RealisticSex.male,
     );
     final rig = realisticRig(RealisticBody.build(d));
     final e = exportRealisticBody(

@@ -20,9 +20,9 @@
   "bottom": "low_trousers_sweat",
   "shoes": "low_shoe_skate",
   "accessories": {
+    "neck": "none",
     "wrists": "none",
-    "waist": "none",
-    "neck": "none"
+    "waist": "none"
   },
   "colors": {
     "hair": 4289234520,
