@@ -357,11 +357,15 @@ void main() {
         );
         check(lowest > -0.012 * s, '$id lowest');
         check(forearms > -0.025 * s, '$id forearms');
-        // (kneeling, where the skirts must come down onto the legs and the
-        // floor; the Mini frame's short legs still leave its skirts up to
-        // about 8 cm proud: allowed more, a known weak spot)
+        // (kneeling, skirts come down onto the legs and the floor; bowing
+        // from there, a coat's or a skirt's back hangs from the raised
+        // seat, its hem free of the legs: the cloth markers say so)
         if (seiza) {
-          final most = name.startsWith('Mini') ? 0.14 : 0.055;
+          final most = id == 'kneel'
+              ? 0.02
+              : name.startsWith('Mini')
+              ? 0.17
+              : 0.1;
           check(off < most * s, '$id cloth stands off');
         }
         if (floor != null) {

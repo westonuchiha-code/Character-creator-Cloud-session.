@@ -587,8 +587,8 @@ final _angry = Move('angryFists', 'Angry fists', 2.4, levelFeet: true, [
 /// Upright on the knees: thighs vertical, shins flat behind, insteps down.
 Pose _knees(double lift) => {
   'lift': (lift, 0, 0),
-  'lowerLegL': (95, 0, 0),
-  'lowerLegR': (95, 0, 0),
+  'lowerLegL': (97, 0, 0),
+  'lowerLegR': (97, 0, 0),
   // (The ankles a little up and the toes down: no foot points straight
   // back along its shin.)
   'footL': (70, 0, 0),
