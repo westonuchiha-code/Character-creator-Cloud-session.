@@ -165,3 +165,8 @@ Ideas/shapes only: no copied characters (some are known cartoon fairies), no lik
 - 8f67a671 violet starry butterfly wings with black dripping edges, torn black dress trailing off like ink
 - 718ffa52 coal-black, tall curved horns, burning eyes, claws, six smoky dragonfly wings, embers
 Clips: 7f614d1d (0.7 s) see-through wing flutters, green sparkles; 06c3cfb5 (1.4 s) arm out, sparks gather at the palm 0.9 s, ball swells, white flash; 99ebce87 crown, glitter hood, clear shimmering wings; 0d251211 sequin dress, holographic wings, spin; f5846dec (6.8 s) leaf-dress sprite hops, spins, turns into a fir tree and back; 301f78f5 (1.7 s) tiny gold one stamps/stretches, wings a blur; 1c793c41 (5.3 s) hovers over a glowing flower, body tips forward, legs trail, leans down to touch it
+
+
+- PUSHED 21:35 UTC Jan 1 (owner's yes in chat, that push only): roster df158f8a, fairy d0961b06, rock ccca3dd7. Later rock commits need a new yes.
+- PUSHED 23:21 UTC: rock 472124dc, kept-gunner-notes. Owner (23:20 UTC, in chat): push all of it and do what Duke says. Duke: save+push each finished piece, >=20 min apart, no asking the owner. Expires 12 h after (11:20 UTC Jan 2), or 8 am owner's time if sooner.
+- OWNER 23:2x UTC Jan 1: 'Finish all of it and upload it, don't start anything new'. Made-of geode/gold/crystal pictures and lava are OFF until the owner says. Finish stone scorpion+slimes only.
