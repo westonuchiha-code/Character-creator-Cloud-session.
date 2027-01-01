@@ -2,6 +2,11 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2027-01-01: CHLOE (branch photo-clothes): the owner's job goes on ("Go ahead and make the missing ones after the labels", then about 280 more photos): 313 more pieces for the non-anime characters: 160 tops, 79 bottoms, 24 scarves and neck pieces, 15 hats, 11 bags, 5 belts, 5 for the wrists, 4 glasses, 4 shoes, 3 socks, 3 underpants. Workwear, uniforms, school, sleepwear, swimwear, ponchos and raincoats to the hips, scarves over or under a jacket, clear plastic, punk, and steampunk and pirate. Dresses are two pieces, a top and a short skirt; no long coats.
+  - Clear clothes: the plastic is a mesh of its own over the figure (EXPORTS.md, Clear clothes), up to about 1,000 triangles more.
+  - New checks: realistic_film_test, realistic_colours_test (every colour offered changes something in the files: 13 did nothing and are gone); tool/hat_hair_sheet_test.dart draws hats over hair.
+  - Marked, not forced: glasses pushed up before a wide brim (`notWith` in `fitMarkers.clothes`).
+  - Known: the woman's arms folded in the striped tee go 9 cm further into her than the fold test allows, as before these clothes; the owner chose that pose, so it stays.
 - 2026-12-31 (skirts say which moves they suit): the owner on the long full skirt: "that just means we're not going through every single pose with all the clothing". So no more shaping: a non-anime character in any skirt or dress carries `clothMarkers` in its .glb, the anime skirts' own block and measure, on its own clips. The long full skirt in all 612 moves: red (a leg clearly shows) in 50 on her and 64 on him, mostly high kicks, knee strikes, falls, climbs, swimming and lying down; nothing looks different.
 - 2026-12-31: CHLOE (branch photo-clothes): the owner's job "making new outfits, clothing items, accessories, for our non-anime characters", from about 120 photos: 24 hats, 11 jackets, 18 tops, 11 trousers and shorts, 3 skirts, 3 dresses, 23 shoes and boots, 7 socks, 5 glasses, 2 belts, a satchel, 2 arm pieces, each with colourways, on both bodies, in the exported file.
   - Every hair on every hat (the owner: "Ponytail seems to clip through on some of the hats"): tails are tied under the hat's edge, all other hair is held under its edge and brim. New test: hair_through_test (49 hairs, every hat, both bodies).
