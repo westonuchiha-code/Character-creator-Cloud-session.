@@ -23,6 +23,10 @@ class CarSession {
   /// car's lamps and glow on.
   bool night = false;
 
+  /// How the taxi and patrol lamps show (the Taxi and patrol category's
+  /// Lamps page): a preview only, kept while the creator is elsewhere.
+  CarServiceShow service = const CarServiceShow();
+
   /// The id of the save the car was loaded from (or last saved as).
   String? savedId;
   CarLibrary? library;
@@ -130,6 +134,8 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
           s.thumbs!,
           night: s.night,
           onNight: setNight,
+          service: s.service,
+          onService: setService,
           typeText: _typeText,
         );
 
@@ -137,6 +143,13 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
   void setNight(bool on) {
     if (on == s.night) return;
     setState(() => s.night = on);
+    sfx.play(Blip.select);
+  }
+
+  /// Shows the taxi and patrol lamps as [show] says.
+  void setService(CarServiceShow show) {
+    if (show == s.service) return;
+    setState(() => s.service = show);
     sfx.play(Blip.select);
   }
 
@@ -620,6 +633,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
                 backdrop: _backdrop,
                 view: page.view,
                 night: s.night,
+                service: s.service,
               ),
               panel: (compact) => RowPanel(
                 key: ValueKey('car/${category.id}/${page.label}'),

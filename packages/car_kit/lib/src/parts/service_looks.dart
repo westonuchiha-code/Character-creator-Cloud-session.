@@ -118,6 +118,8 @@ CarColorway _patrol(
   },
   parts: {
     'roofSign': roof,
+    // (No fare meter: one left from a taxi look goes.)
+    'fareMeter': 'none',
     'roofRack': 'none',
     'bumperF': bumper,
     'livery': livery,

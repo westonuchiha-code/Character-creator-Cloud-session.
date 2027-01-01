@@ -5,6 +5,7 @@ import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/main.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
 import 'package:character_creator/src/cars/car_render.dart';
+import 'package:character_creator/src/cars/car_stage.dart';
 import 'package:character_creator/src/cars/car_tabs.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
@@ -15,6 +16,7 @@ import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_kit/facet.dart' show glbJson;
+import 'package:engine3d/engine3d.dart' show TextureCache;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Size;
 import 'package:pad_input/pad_input.dart';
@@ -339,6 +341,113 @@ void main() {
     expect(lib.items.single.name, CarKit.presets[1].name);
     car.ctl.load(lib.items.single);
     expect(car.ctl.design.body, CarKit.presets[1].body);
+  });
+
+  test('the preview lights the taxi and patrol lamps as a game would', () {
+    final d = CarKit.repair(patrolLooks.first.applyTo(CarKit.start));
+    expect(RoofSign.of(d).isBar, isTrue);
+    const off = CarServiceShow();
+    expect(off.apply(CarLights.off, d, 0), CarLights.off);
+    final steady = off
+        .copyWith(beacons: BeaconShow.steady)
+        .apply(CarLights.off, d, 0);
+    expect(steady.beacon && steady.beaconLeft && steady.beaconRight, isTrue);
+    // (Flashing: each step as the pattern says, the pattern the car's
+    // file names.)
+    final flash = off.copyWith(beacons: BeaconShow.flash);
+    final p = flash.patternFor(d);
+    final m = buildCarModel(d);
+    final beacon = (m.gameData['service']! as Map)['beacon']! as Map;
+    expect(beacon['pattern'], p.id);
+    expect((beacon['modes']! as List), [
+      for (final b in BeaconShow.values) b.name,
+    ]);
+    for (var ms = 0; ms < p.roundMs; ms += p.stepMs) {
+      expect(flash.apply(CarLights.off, d, ms), p.lights(CarLights.off, ms));
+    }
+    for (final q in BeaconPattern.all) {
+      expect(flash.copyWith(pattern: q.id).patternFor(d), q);
+      expect((beacon['patterns']! as Map).containsKey(q.id), isTrue);
+    }
+    final lit = off
+        .copyWith(sign: true, meter: true)
+        .apply(carShowLights, d, 0);
+    expect(lit.sign && lit.meter && !lit.beacon, isTrue);
+    expect(lit.copyWith(sign: false, meter: false), carShowLights);
+  });
+
+  testWidgets('the Taxi & patrol pages: looks, lamps, the flash preview', (
+    tester,
+  ) async {
+    final service = carCategories[_cat('service')];
+    expect(service.pages.map((p) => p.label), ['Parts', 'Looks', 'Lamps']);
+    // (The car is built for real here: an upload an earlier test left
+    // unfinished in the shared texture cache would hold it up.)
+    TextureCache.instance.enabled = false;
+    addTearDown(() => TextureCache.instance.enabled = true);
+    await _pump(tester, cat: _cat('service'), page: 1);
+    final car = tester.state<CarHomeState>(find.byType(CarHome));
+    car.setInputMode(InputMode.pad);
+    List<PageRow> rows() => car.panelNav.rows();
+    PageRow row(String key) => rows().firstWhere((r) => rowKey(r) == key);
+    // A taxi look: its sign, meter, livery and crest.
+    final taxi = row('looks:taxi') as ChoiceRow;
+    expect(taxi.choices.length, taxiLooks.length);
+    taxi.choices.first.pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(RoofSign.of(car.ctl.design), RoofSign.taxiLantern);
+    expect(FareMeter.of(car.ctl.design), FareMeter.dash);
+    expect((row('looks:taxi') as ChoiceRow).at, 0);
+    car.goPage(2);
+    await tester.pump(const Duration(milliseconds: 50));
+    var keys = rows().map(rowKey).toList();
+    expect(keys, containsAll(['night', 'lamp:sign', 'lamp:meter']));
+    expect(keys, isNot(contains('lamp:beacons')));
+    (row('lamp:sign') as SwitchRow).step(1);
+    (row('lamp:meter') as SwitchRow).step(1);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(car.s.service.sign && car.s.service.meter, isTrue);
+    // A patrol look: its beacons, and a pattern picked flashes them.
+    car.goPage(1);
+    await tester.pump(const Duration(milliseconds: 50));
+    (row('looks:patrol') as ChoiceRow).choices.first.pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(RoofSign.of(car.ctl.design), RoofSign.patrolBar);
+    expect(FareMeter.of(car.ctl.design), FareMeter.none);
+    car.goPage(2);
+    await tester.pump(const Duration(milliseconds: 50));
+    keys = rows().map(rowKey).toList();
+    expect(keys, containsAll(['lamp:beacons', 'lamp:pattern']));
+    expect(keys, isNot(contains('lamp:sign')));
+    final pattern = row('lamp:pattern') as ChoiceRow;
+    expect(pattern.choices[pattern.at].label, BeaconPattern.alternate.label);
+    pattern.choices[1].pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(car.s.service.flashing, isTrue);
+    expect(car.s.service.pattern, BeaconPattern.all[1].id);
+    // (The car on the stage flashes: its beacons' halves change. The car
+    // is built for real, so this waits for it, a minute at most.)
+    final stage = tester.state<CarStageState>(find.byType(CarStage));
+    final seen = <(bool, bool)>{};
+    final waited = Stopwatch()..start();
+    while (waited.elapsed < const Duration(minutes: 1) && seen.length < 2) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump(const Duration(milliseconds: 35));
+      final l = stage.car?.lights;
+      if (l != null && stage.built == car.ctl.design) {
+        expect(l.beacon, isTrue);
+        seen.add((l.beaconLeft, l.beaconRight));
+      }
+    }
+    expect(seen.length, greaterThan(1));
+    // Off again.
+    (row('lamp:beacons') as ChoiceRow).choices.first.pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(car.s.service.beacons, BeaconShow.off);
+    expect(stage.car?.lights.beacon, isFalse);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('every car page fits the Retroid and a phone', (tester) async {

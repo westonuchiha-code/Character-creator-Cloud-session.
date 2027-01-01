@@ -47,6 +47,11 @@ enum RoofSign {
 
   /// A light bar: two lenses, flashed a side at a time.
   bool get isBar => this == patrolBar || this == patrolVee;
+
+  /// The flash pattern its beacons start with (the game data's
+  /// 'pattern'; a game may pick any of [BeaconPattern.all]).
+  BeaconPattern get pattern =>
+      isBar ? BeaconPattern.alternate : BeaconPattern.sweep;
 }
 
 /// The least flat roof a sign or a bar stands on, across the car and
@@ -186,6 +191,14 @@ class BeaconPattern {
 
   static const all = [alternate, doubleFlash, together, sweep];
 
+  /// The pattern called [id] (null: none is).
+  static BeaconPattern? byId(String? id) {
+    for (final p in all) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
   /// How long one round takes (milliseconds).
   int get roundMs => stepMs * steps.length;
 
@@ -267,8 +280,7 @@ Map<String, Object?>? serviceGameData(ServiceSpec s, Iterable<String> lamps) {
           if (right.isNotEmpty) 'right': s.beacon2,
         },
         'modes': ['off', 'steady', 'flash'],
-        'pattern':
-            (s.roof.isBar ? BeaconPattern.alternate : BeaconPattern.sweep).id,
+        'pattern': s.roof.pattern.id,
         'patterns': {for (final p in BeaconPattern.all) p.id: p.toJson()},
       },
   };

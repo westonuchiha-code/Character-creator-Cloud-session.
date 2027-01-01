@@ -64,6 +64,81 @@ const carShowLights = CarLights(
   glow: true,
 );
 
+/// How a patrol car's beacons show in the preview: the game data's
+/// beacon modes ('off', 'steady', 'flash').
+enum BeaconShow {
+  off('Off'),
+  steady('Steady'),
+  flash('Flashing');
+
+  const BeaconShow(this.label);
+  final String label;
+}
+
+/// How the preview shows a car's taxi and patrol lamps: the sign lit,
+/// the meter on, the beacons off, steady or flashing in a [pattern]. In
+/// a game these are the game's to set (EXPORTS.md, Cars: Taxi and
+/// patrol parts); the car's file carries every lamp's lit look and
+/// every pattern, whatever is shown here.
+class CarServiceShow {
+  const CarServiceShow({
+    this.sign = false,
+    this.meter = false,
+    this.beacons = BeaconShow.off,
+    this.pattern,
+  });
+  final bool sign, meter;
+  final BeaconShow beacons;
+
+  /// The flash pattern's id (null: the one the car's beacons start
+  /// with, `RoofSign.pattern`).
+  final String? pattern;
+
+  bool get flashing => beacons == BeaconShow.flash;
+
+  /// The pattern [d]'s beacons flash in.
+  BeaconPattern patternFor(CarDesign d) =>
+      BeaconPattern.byId(pattern) ?? RoofSign.of(d).pattern;
+
+  /// [lights] with these lamps as they are [ms] after the flashing
+  /// began, on [d].
+  CarLights apply(CarLights lights, CarDesign d, int ms) {
+    final l = lights.copyWith(sign: sign, meter: meter);
+    return switch (beacons) {
+      BeaconShow.off => l.copyWith(beacon: false),
+      BeaconShow.steady => l.copyWith(
+        beacon: true,
+        beaconLeft: true,
+        beaconRight: true,
+      ),
+      BeaconShow.flash => patternFor(d).lights(l, ms),
+    };
+  }
+
+  CarServiceShow copyWith({
+    bool? sign,
+    bool? meter,
+    BeaconShow? beacons,
+    String? pattern,
+  }) => CarServiceShow(
+    sign: sign ?? this.sign,
+    meter: meter ?? this.meter,
+    beacons: beacons ?? this.beacons,
+    pattern: pattern ?? this.pattern,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is CarServiceShow &&
+      other.sign == sign &&
+      other.meter == meter &&
+      other.beacons == beacons &&
+      other.pattern == pattern;
+
+  @override
+  int get hashCode => Object.hash(sign, meter, beacons, pattern);
+}
+
 /// What is open for [view] on [m], each part 0 (shut) to 1 (open).
 Map<String, double> carOpenFor(String view, CarModel m) {
   final mode = view.contains('@') ? view.split('@').last : '';

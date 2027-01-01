@@ -7,8 +7,9 @@ import 'car_controller.dart';
 import 'car_render.dart';
 
 /// What a car page needs: the car, how to change it, the look its
-/// pictures are drawn in and what draws them, the night preview, and a
-/// way to type the words on the car.
+/// pictures are drawn in and what draws them, the night preview, how
+/// the taxi and patrol lamps show, and a way to type the words on the
+/// car.
 class CarCtx {
   CarCtx(
     this.controller,
@@ -16,6 +17,8 @@ class CarCtx {
     this.thumbs, {
     this.night = false,
     this.onNight,
+    this.service = const CarServiceShow(),
+    this.onService,
     this.typeText,
   });
   final CarController controller;
@@ -23,6 +26,8 @@ class CarCtx {
   final CarThumbs thumbs;
   final bool night;
   final ValueChanged<bool>? onNight;
+  final CarServiceShow service;
+  final ValueChanged<CarServiceShow>? onService;
 
   /// Asks for the words of [t] (null: nothing typed).
   final Future<String?> Function(BuildContext context, CarText t)? typeText;
@@ -196,6 +201,35 @@ final List<CarCategory> carCategories = [
       ),
     ],
     const ['sides', 'aero', 'roof'],
+  ),
+  // A taxi's sign and meter, a patrol car's lights; the doors' crest
+  // (EXPORTS.md, Cars: Taxi and patrol parts).
+  CarCategory(
+    'service',
+    'Taxi & patrol',
+    Icons.local_taxi_outlined,
+    [
+      CarPage(
+        'Parts',
+        'full',
+        (c) => [
+          ?_slot(c, 'roofSign', 'full'),
+          ..._colours(c, const ['sign', 'signMark', 'beacon', 'beacon2']),
+          ?_slot(c, 'doorCrest', 'side'),
+          ?_slot(c, 'fareMeter', 'cabin@doors'),
+        ],
+      ),
+      CarPage(
+        'Looks',
+        'full',
+        (c) => [
+          _looks(c, 'Taxi looks', taxiLooks, 'looks:taxi'),
+          _looks(c, 'Patrol looks', patrolLooks, 'looks:patrol'),
+        ],
+      ),
+      const CarPage('Lamps', 'full', _serviceLamps),
+    ],
+    const ['service'],
   ),
   CarCategory(
     'lights',
@@ -557,6 +591,79 @@ List<PageRow> _colourway(CarCtx ctx) => [
   ),
   ..._colours(ctx, const ['paint', 'paint2']),
 ];
+
+/// Ready-made looks ([taxiLooks], [patrolLooks]): each a colourway with
+/// the parts that make it, repaired for the body (a part that does not
+/// fit it is left off).
+ChoiceRow _looks(
+  CarCtx ctx,
+  String label,
+  List<CarColorway> looks,
+  String id,
+) => _row(
+  ctx,
+  label,
+  [
+    for (final w in looks)
+      if (CarKit.repair(w.applyTo(ctx.d)) case final r)
+        (w.label, r, r == ctx.d, null),
+  ],
+  view: 'full',
+  id: id,
+);
+
+/// The taxi and patrol lamps' switches: the sign lit, the meter on, the
+/// beacons off, steady or flashing, and the flash pattern. They show the
+/// car as a game may (a game sets them itself; the car's file carries
+/// every pattern).
+List<PageRow> _serviceLamps(CarCtx ctx) {
+  final s = ServiceSpec.of(ctx.d), show = ctx.service;
+  void set(CarServiceShow next) => ctx.onService?.call(next);
+  return [
+    _night(ctx),
+    if (s.roof.isTaxi)
+      SwitchRow(
+        'Sign lit',
+        id: 'lamp:sign',
+        value: show.sign,
+        onChanged: (v) => set(show.copyWith(sign: v)),
+      ),
+    if (s.hasMeter)
+      SwitchRow(
+        'Meter on',
+        id: 'lamp:meter',
+        value: show.meter,
+        onChanged: (v) => set(show.copyWith(meter: v)),
+      ),
+    if (s.roof.isPatrol) ...[
+      ChoiceRow('Beacons', [
+        for (final b in BeaconShow.values)
+          Choice(
+            b.label,
+            selected: show.beacons == b,
+            pick: () => set(show.copyWith(beacons: b)),
+          ),
+      ], id: 'lamp:beacons'),
+      // (Picking a pattern flashes it.)
+      ChoiceRow('Flash pattern', [
+        for (final p in BeaconPattern.all)
+          Choice(
+            p.label,
+            selected: show.patternFor(ctx.d) == p,
+            pick: () =>
+                set(show.copyWith(pattern: p.id, beacons: BeaconShow.flash)),
+          ),
+      ], id: 'lamp:pattern'),
+    ],
+    if (!s.roof.isTaxi && !s.hasMeter && !s.roof.isPatrol)
+      NoteRow('This car has no taxi sign, fare meter or patrol light.')
+    else
+      NoteRow(
+        'A preview: in a game the game switches these, and the car\'s '
+        'file carries every flash pattern.',
+      ),
+  ];
+}
 
 /// The night preview: the scene dark, the car's lamps and glow on.
 SwitchRow _night(CarCtx ctx) => SwitchRow(

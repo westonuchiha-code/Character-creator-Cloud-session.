@@ -159,7 +159,9 @@ class CarCam extends OrbitCam {
 /// The live preview of a car on a turntable, in the PS1 or clean [look],
 /// over a [backdrop]. The page's [view] opens what it shows (the bonnet
 /// on Engine, the doors on Interior) and switches the lights on (Lights);
-/// [night] darkens the scene and lights it with the car's own lamps.
+/// [night] darkens the scene and lights it with the car's own lamps;
+/// [service] lights the taxi sign, the meter and the beacons (flashing
+/// them in their pattern).
 class CarStage extends StatefulWidget {
   const CarStage({
     super.key,
@@ -170,6 +172,7 @@ class CarStage extends StatefulWidget {
     this.backdrop = Backdrop.dark,
     this.view = 'full',
     this.night = false,
+    this.service = const CarServiceShow(),
   });
   final CarController controller;
   final CarFactory factory;
@@ -178,6 +181,7 @@ class CarStage extends StatefulWidget {
   final Backdrop backdrop;
   final String view;
   final bool night;
+  final CarServiceShow service;
 
   @override
   State<CarStage> createState() => CarStageState();
@@ -286,7 +290,9 @@ class CarStageState extends State<CarStage>
       widget.controller.addListener(_changed);
     }
     if (old.look != widget.look) _renderer.clearCache();
-    if (old.night != widget.night || old.view != widget.view) {
+    if (old.night != widget.night ||
+        old.view != widget.view ||
+        old.service != widget.service) {
       _lightScene();
     }
     _changed();
@@ -391,8 +397,26 @@ class CarStageState extends State<CarStage>
     if (first && mounted) setState(() {});
   }
 
-  CarLights get _lights =>
-      widget.night || carLitFor(widget.view) ? carShowLights : CarLights.off;
+  CarLights get _lights => widget.service.apply(
+    widget.night || carLitFor(widget.view) ? carShowLights : CarLights.off,
+    _car?.model.design ?? widget.controller.shown,
+    (_time * 1000).round(),
+  );
+
+  /// The lamps on show (a flashing beacon changes them as it goes).
+  CarLights? _lit;
+
+  /// Steps a flashing beacon on (the lamps' looks are swapped only when
+  /// the pattern's step changes).
+  void _flash() {
+    final c = _car;
+    if (c == null || !widget.service.flashing) return;
+    final l = _lights;
+    if (l == _lit) return;
+    _lit = l;
+    // (Only the lamps' materials change: what is open stays as it is.)
+    c.lights = l;
+  }
 
   /// The scene's light: day, or a dim moon with a pool before each lit
   /// lamp and the glow under the car (from the car's game data).
@@ -441,7 +465,8 @@ class CarStageState extends State<CarStage>
         }
       }
     }
-    c?.lights = _lights;
+    _lit = _lights;
+    c?.lights = _lit!;
     _renderer.clearCache();
   }
 
@@ -486,6 +511,7 @@ class CarStageState extends State<CarStage>
     if (!_building && _settle.due()) _rebuild();
     widget.cam.update(dt);
     _glide(dt);
+    _flash();
     for (final (i, r) in _rings.indexed) {
       final k = 1 + 0.06 * math.sin(_time * 1.6 - i * 0.9);
       r.scale = Vector3(k, 1, k);
