@@ -551,6 +551,22 @@ Every move any character can play (both creators), as the Moves page groups them
 - Walk down a slope (loop) `walkDownSlope`* (loop)
 - Walk up stairs (loop) `walkUpStairs`* (loop)
 - Walk down stairs (loop) `walkDownStairs`* (loop)
+- Walk up a gentle slope (loop) `walkUpGentle`* (loop)
+- Walk down a gentle slope (loop) `walkDownGentle`* (loop)
+- Walk up shallow steps (loop) `walkUpStairsLow`* (loop)
+- Walk down shallow steps (loop) `walkDownStairsLow`* (loop)
+- Run up a slope (loop) `runUpSlope`* (loop)
+- Run down a slope (loop) `runDownSlope`* (loop)
+- Run up a gentle slope (loop) `runUpGentle`* (loop)
+- Run down a gentle slope (loop) `runDownGentle`* (loop)
+- Run up stairs, two at a time (loop) `runUpStairs`* (loop)
+- Run down stairs, two at a time (loop) `runDownStairs`* (loop)
+- Run up shallow steps, two at a time (loop) `runUpStairsLow`* (loop)
+- Run down shallow steps, two at a time (loop) `runDownStairsLow`* (loop)
+- Stand on a slope, facing up (loop) `standUpSlope`* (loop)
+- Stand on a slope, facing down (loop) `standDownSlope`* (loop)
+- Stand across a slope, up on the left (loop) `standSlopeLeft`* (loop)
+- Stand across a slope, up on the right (loop) `standSlopeRight`* (loop)
 
 ## Crawling and scooting
 
