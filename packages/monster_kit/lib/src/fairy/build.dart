@@ -161,7 +161,7 @@ class _FairyBuilder {
                         m.normal(m.idx[t]) +
                         m.normal(m.idx[t + 1]) +
                         m.normal(m.idx[t + 2]);
-                    return (n * (0.012 * k)).storage;
+                    return (n * (0.03 * k)).storage;
                   }(),
               ]),
       ),

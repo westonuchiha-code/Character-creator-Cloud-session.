@@ -7,7 +7,8 @@
 //   film/        MOVE frame by frame
 //
 //   OUT=/some/dir MODE=views,scale WHO='Coal Fairy' \
-//     flutter test tool/fairy_sheet_test.dart
+//     flutter test --enable-impeller --enable-flutter-gpu \
+//     tool/fairy_sheet_test.dart
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -16,6 +17,7 @@ import 'dart:ui' as ui;
 import 'package:character_kit/facet.dart' show FacetLook, facetShade;
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
@@ -31,7 +33,7 @@ Camera _shot(Vector3 target, double span, double pitch, double yaw) {
 }
 
 void _draw(ui.Canvas canvas, ui.Rect at, List<Node> nodes, Camera cam) {
-  final renderer = Renderer();
+  final renderer = GpuRenderer();
   canvas.save();
   canvas.translate(at.left, at.top);
   canvas.clipRect(ui.Rect.fromLTWH(0, 0, at.width, at.height));
@@ -121,6 +123,10 @@ Future<Node> _woman() async {
 }
 
 void main() {
+  setUpAll(() async {
+    await GpuRenderer.prepare();
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
   final env = Platform.environment;
   final out = env['OUT'] ?? '.';
