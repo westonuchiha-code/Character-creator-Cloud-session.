@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
@@ -302,7 +303,11 @@ void main() {
         expect(back.colors[ColorChannel.top], 0xFF9BD12E);
 
         final body = RealisticBody.build(d), low = body.ps2!;
-        expect(body.triangles, lessThanOrEqualTo(3000), reason: id);
+        // (Clear plastic is a piece of its own over the figure, with a
+        // budget of its own: EXPORTS.md, Clear clothes.)
+        final film = body.film?.triangles ?? 0;
+        expect(body.triangles - film, lessThanOrEqualTo(3000), reason: id);
+        expect(film, lessThanOrEqualTo(1000), reason: '$id, its plastic');
         expect(
           (_json(glb)['extras']! as Map)['triangles'],
           body.triangles,
@@ -419,6 +424,9 @@ void main() {
       'low_dress_top_flowers',
       'low_top_brocade',
       'low_swim_top_band',
+      'low_tee_shoulder_layer',
+      'low_top_off_shoulder_corset',
+      'low_top_scrubber',
     };
     for (final sex in RealisticSex.values) {
       for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
@@ -568,7 +576,9 @@ void main() {
         final back = t.colP.firstWhere((d) => d.abs() == 180);
         final why = '${sex.name} $worn $id';
         // (Worn over it: only where that is open.)
-        expect(red(back, spine), !over, reason: '$why, back');
+        // (Or through clear plastic.)
+        final through = body.film != null;
+        expect(red(back, spine), !over || through, reason: '$why, back');
         final seen = !over || (top.shape?.open(-0.03) ?? 0) > 0.003;
         expect(red(0, chest), seen, reason: '$why, chest');
         expect(realisticGlbDesign(glb)!.clothes['bottom'], worn);
@@ -812,7 +822,7 @@ void main() {
     final swim = lowParts.where(
       (p) => p.cut is LowTopCut && (p.cut as LowTopCut).shape?.swim == true,
     );
-    expect(swim, hasLength(7));
+    expect(swim, hasLength(8));
     for (final sex in RealisticSex.values) {
       for (final p in swim) {
         Uint8List on(int under) {
@@ -852,26 +862,32 @@ void main() {
           p.slot.name: p.id,
         },
       );
-      Uint8List painted(RealisticDesign d) {
+      Uint8List painted(RealisticDesign d, [int size = 128]) {
         final body = RealisticBody.build(d);
         for (final part in body.headgear) {
           if (part.slot != p.slot.name) continue;
           return LowHeadPicture.of(body.ps2!, part.page, d.face).at(256);
         }
-        return body.skirt == null || p.slot != PartSlot.bottom
-            ? Ps2Picture.of(body.ps2!, d.face, size: 128).rgba
-            : LowSkirtPicture.of(
-                body.ps2!,
-                body.skirt!,
-                d.face,
-                size: 256,
-              ).rgba;
+        final figure = Ps2Picture.of(body.ps2!, d.face, size: size).rgba;
+        final skirt = body.skirt;
+        if (skirt == null || p.slot != PartSlot.bottom) return figure;
+        // (The shorts under a clear skirt are on the figure.)
+        return Uint8List.fromList([
+          ...LowSkirtPicture.of(body.ps2!, skirt, d.face, size: 256).rgba,
+          ...figure,
+        ]);
       }
 
       final own = Uint8List.fromList(painted(base));
       for (final ch in p.channels) {
-        final other = painted(base.copyWith(colors: {ch: 0xFF00FF40}));
-        expect(other, isNot(equals(own)), reason: '${p.id} $ch');
+        final green = base.copyWith(colors: {ch: 0xFF00FF40});
+        // (Small things, a shirt's buttons, only show in the sharp picture.)
+        if (!listEquals(painted(green), own)) continue;
+        expect(
+          listEquals(painted(green, 512), painted(base, 512)),
+          isFalse,
+          reason: '${p.id} $ch',
+        );
       }
     }
   });
