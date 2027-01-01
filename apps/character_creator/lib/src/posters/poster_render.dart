@@ -2,6 +2,7 @@
 // poses, cars, a rider), paints the photo and puts the look over it, then
 // paints the poster round it. Models are built in the background; the
 // drawing itself is a few pictures, like the portraits'.
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:car_kit/car_kit.dart';
@@ -9,6 +10,7 @@ import 'package:character_kit/facet.dart';
 import 'package:ride_kit/ride_kit.dart';
 
 import '../backdrops/backdrop.dart';
+import 'poster_cars.dart';
 import 'poster_design.dart';
 import 'poster_layouts.dart';
 import 'poster_paint.dart';
@@ -47,7 +49,7 @@ class PosterSources {
 /// The cars a layout shows: the chosen one (painted in the theme's colour
 /// if asked), then others, each a different body.
 List<CarDesign> posterCars(PosterDesign d, PosterSources s, int n) {
-  final first = s.car(d.car);
+  final first = posterShowCar(d.car) ?? s.car(d.car);
   final main = d.themeCar
       ? first.copyWith(
           colors: {
@@ -90,7 +92,7 @@ Future<ui.Image> renderPoster(
           ? (i < d.cast.length ? d.cast[i] : null)
           : PosterCast(d.cast.first.ref, plan.cast[i].pose);
       if (c == null || c.isNobody) continue;
-      var who = s.character(c.ref);
+      var who = posterShowDriver(c.ref) ?? s.character(c.ref);
       // (In an ad, whoever is on it holds the first product.)
       if (products.isNotEmpty) {
         who = who.withWeapon(WeaponCarry.rightHand, products.first);
@@ -133,9 +135,11 @@ Future<ui.Image> renderPoster(
         plan.rider!.view,
       );
     }
+    final duo = await _shootDuo(d, s, models, look, plan);
     for (final c in [...cast, ...cars, ?rider, ...shots, ...dishes]) {
       owned.add(c.image);
     }
+    if (duo != null) owned.addAll([duo.cut.image, ?duo.scene]);
     final spell = products.isEmpty ? null : await shootSpell(d.spell);
     if (spell != null) owned.addAll([spell.cast.image, spell.impact.image]);
     var picture = s.picture;
@@ -157,6 +161,7 @@ Future<ui.Image> renderPoster(
       products: shots,
       spell: spell,
       dishes: dishes,
+      duo: duo,
     );
     // The photo, then its look.
     final pw = (photo.width * k).round(), ph = (photo.height * k).round();
@@ -185,4 +190,88 @@ Future<ui.Image> renderPoster(
       i.dispose();
     }
   }
+}
+
+/// The car and its driver shot together, for a layout that asks for it:
+/// the design's car and first character (nobody on it: the layout's own
+/// pose is not shot, the car alone is), in the design's setting or the
+/// layout's.
+Future<DuoCut?> _shootDuo(
+  PosterDesign d,
+  PosterSources s,
+  PosterModels models,
+  FacetLook look,
+  LayoutPlan plan, {
+  bool place = true,
+}) async {
+  final shot = plan.duo;
+  if (shot == null) return null;
+  final car = posterCars(d, s, 1).first;
+  final first = d.cast.isEmpty || d.cast.first.isNobody ? null : d.cast.first;
+  final id = d.setting.isNotEmpty ? d.setting : plan.setting;
+  return shootDuo(
+    models,
+    car,
+    first == null
+        ? null
+        : posterShowDriver(first.ref) ?? s.character(first.ref),
+    look,
+    shot,
+    pose: first?.pose,
+    setting: place && id.isNotEmpty ? posterSetting(id) : null,
+  );
+}
+
+/// Whether [d]'s layout makes a sticker ([renderPosterSticker]).
+bool posterHasSticker(PosterDesign d) => painterFor(d.layout).plan.duo != null;
+
+/// [d]'s sticker, [width] pixels square: what its layout cuts out (the
+/// car and its driver), a white edge cut round it and a thin dark line
+/// round that, clear everywhere else. Null for a layout with none. The
+/// caller disposes the picture.
+Future<ui.Image?> renderPosterSticker(
+  PosterDesign d,
+  PosterSources s,
+  PosterModels models, {
+  FacetLook look = FacetLook.ps1,
+  int width = 600,
+}) async {
+  final painter = painterFor(d.layout);
+  final duo = await _shootDuo(d, s, models, look, painter.plan, place: false);
+  if (duo == null) return null;
+  final k = width / stickerRect.width;
+  final rec = ui.PictureRecorder();
+  final c = ui.Canvas(rec)..scale(k);
+  painter.paintSticker(c, PosterArt(design: d, duo: duo));
+  final pic = rec.endRecording();
+  final art = await pic.toImage(width, width);
+  pic.dispose();
+  duo.cut.image.dispose();
+  // The edge: the art's shape spread out, white inside a dark line.
+  final rec2 = ui.PictureRecorder();
+  final c2 = ui.Canvas(rec2);
+  final whole = ui.Rect.fromLTWH(0, 0, width.toDouble(), width.toDouble());
+  void spread(double r, ui.Color color) {
+    final p = flat(color);
+    for (var a = 0; a < 32; a++) {
+      final t = a / 32 * math.pi * 2;
+      c2.drawImageRect(
+        art,
+        whole,
+        whole.shift(ui.Offset(math.cos(t) * r, math.sin(t) * r)),
+        p,
+      );
+    }
+  }
+
+  final edge = width * 0.02;
+  spread(edge + width * 0.005, const ui.Color(0xFF1C1A22));
+  spread(edge, const ui.Color(0xFFFFFFFF));
+  spread(edge * 0.5, const ui.Color(0xFFFFFFFF));
+  c2.drawImageRect(art, whole, whole, ui.Paint());
+  final pic2 = rec2.endRecording();
+  final out = await pic2.toImage(width, width);
+  pic2.dispose();
+  art.dispose();
+  return out;
 }

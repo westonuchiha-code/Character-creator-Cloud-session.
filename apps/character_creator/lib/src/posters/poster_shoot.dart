@@ -14,7 +14,14 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:ride_kit/ride_kit.dart';
 import 'package:room_kit/room_kit.dart'
-    show RoomObjectType, foodObjects, objectNode;
+    show
+        RoomDesign,
+        RoomObjectType,
+        buildRoomModel,
+        foodObjects,
+        instantiateRoom,
+        objectNode,
+        roomSkyOn;
 import 'package:video_kit/video_kit.dart';
 
 import 'poster_design.dart' show PosterDish;
@@ -26,6 +33,7 @@ import '../moves/rig.dart';
 import '../moves_picker.dart' show portraitPoseById;
 import '../portraits.dart' show renderPicture;
 import '../render.dart' show buildModelJob;
+import '../rooms/room_stage.dart' show roomScene;
 import '../weapons/weapon_render.dart' show WeaponDisplay, weaponFaceYaw;
 
 /// A rendered subject cut to what was drawn, and where on it the feet
@@ -207,6 +215,47 @@ Future<Cutout> cutOut(
   );
 }
 
+/// Holds [c] in [poseId] (a portrait pose, or one of [posterPoses]) and
+/// skins it.
+void holdPose(FacetCharacter c, String poseId) => _hold(c, poseId);
+
+void _hold(FacetCharacter c, String poseId) {
+  final own = posterPoses[poseId];
+  final pose = portraitPoseById(poseId) ?? portraitPoseById('stand')!;
+  final move =
+      _posterMoves[own?.$1] ??
+      moveById(own?.$1 ?? pose.move) ??
+      moveById('idle')!;
+  final rig = Character(
+    'human',
+    c.root,
+    c.joints,
+    c.rest,
+    c.hipsY,
+    liftRef: FacetCharacter.liftRef,
+  );
+  final clip = buildClip(move, rig);
+  // (A move laid over the upper body: built first, as building poses
+  // the figure.)
+  final over = own == null ? null : moveById(own.$3);
+  AnimationClip? top;
+  if (own != null && over != null) {
+    final names = {
+      for (final j in _upper)
+        if (c.joints[j] != null) c.joints[j]!: j,
+    };
+    final full = buildClip(over, rig);
+    top = AnimationClip(over.id, [
+      for (final ch in full.channels)
+        if (names.containsKey(ch.target)) ch,
+    ], duration: full.duration);
+  }
+  restPose(rig);
+  clip.apply(own?.$2 ?? pose.at);
+  top?.apply(own!.$4);
+  c.animate(0);
+}
+
 /// [d] held in [poseId] (a portrait pose, or one of [posterPoses]), seen
 /// from [v], [size] pixels before cutting. What it carries in its hands
 /// is put in them; with a vape wand held, the cut's 'mouth' mark is where
@@ -231,40 +280,7 @@ Future<Cutout> shootCharacter(
       held.add(weapon);
       attachWeapon(c, weapon, left: identical(w, d.leftHand));
     }
-    final own = posterPoses[poseId];
-    final pose = portraitPoseById(poseId) ?? portraitPoseById('stand')!;
-    final move =
-        _posterMoves[own?.$1] ??
-        moveById(own?.$1 ?? pose.move) ??
-        moveById('idle')!;
-    final rig = Character(
-      'human',
-      c.root,
-      c.joints,
-      c.rest,
-      c.hipsY,
-      liftRef: FacetCharacter.liftRef,
-    );
-    final clip = buildClip(move, rig);
-    // (A move laid over the upper body: built first, as building poses
-    // the figure.)
-    final over = own == null ? null : moveById(own.$3);
-    AnimationClip? top;
-    if (own != null && over != null) {
-      final names = {
-        for (final j in _upper)
-          if (c.joints[j] != null) c.joints[j]!: j,
-      };
-      final full = buildClip(over, rig);
-      top = AnimationClip(over.id, [
-        for (final ch in full.channels)
-          if (names.containsKey(ch.target)) ch,
-      ], duration: full.duration);
-    }
-    restPose(rig);
-    clip.apply(own?.$2 ?? pose.at);
-    top?.apply(own!.$4);
-    c.animate(0);
+    _hold(c, poseId);
     final scene = _scene()..root.add(c.root);
     final b = boundsOf(c.root)!;
     final cam = _frame(b, v);
@@ -299,6 +315,338 @@ Future<Cutout> shootCharacter(
   }
 }
 
+/// Where a figure is put with a car: sitting on the bonnet's leading
+/// edge (facing the way the car does), leaning back against its side, or
+/// standing free beside it.
+enum CarSpot { bonnet, side, beside }
+
+/// A place a car and a figure are shot in: a room or an outdoor area
+/// (room_kit), where in it the car stands ([x], [z]: metres from its
+/// middle) and which way it faces ([turn]: 0 faces +z).
+class PosterSetting {
+  const PosterSetting(
+    this.id,
+    this.label,
+    this.room, {
+    this.x = 0,
+    this.z = 0,
+    this.turn = 0,
+  });
+  final String id, label;
+  final RoomDesign Function() room;
+  final double x, z, turn;
+}
+
+/// A car and a figure shot together (one scene, one camera): where the
+/// figure is ([spot]), the pose it holds, the angle ([view]: yaw 0 sees
+/// the car's front). [side]: which side of the car the figure is on (1:
+/// its left as the camera in front sees it); [along]: how far from the
+/// car's middle toward its front (metres; the side and beside spots);
+/// [out]: how far off its side (beside); [face]: the figure's own turn
+/// on top of the spot's. [aspect]: the scene picture's width over its
+/// height; [zoom]: how much closer than the whole of both; [aim]: the
+/// camera's target moved right and up (metres).
+class DuoShot {
+  const DuoShot(
+    this.spot,
+    this.pose,
+    this.view, {
+    this.carPose,
+    this.side = 1,
+    this.along = 0,
+    this.out = 0.5,
+    this.face = 0,
+    this.aspect = 1,
+    this.zoom = 1,
+    this.aim = (0, 0),
+  });
+  final CarSpot spot;
+  final String pose;
+  final ShotView view;
+  final CarPose? carPose;
+  final int side;
+  final double along, out, face, aspect, zoom;
+  final (double, double) aim;
+}
+
+/// A car and a figure shot together: cut out ([cut], its 'shadow' mark
+/// the car's footprint) and, in a setting, the whole picture ([scene]).
+class DuoCut {
+  DuoCut(this.cut, this.scene);
+  final Cutout cut;
+  final ui.Image? scene;
+}
+
+/// Every triangle under [root] in world space (nine numbers each).
+List<double> _triangles(Node root) {
+  final out = <double>[];
+  final v = Vector3.zero();
+  root.visit(Matrix4.identity(), (n, world) {
+    final m = n.mesh;
+    if (m == null) return;
+    final p = m.positions;
+    for (final i in m.indices) {
+      v.setValues(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+      world.transform3(v);
+      out
+        ..add(v.x)
+        ..add(v.y)
+        ..add(v.z);
+    }
+  });
+  return out;
+}
+
+/// The highest point of [tris] straight over ([x], [z]) (null: nothing
+/// there).
+double? _topAt(List<double> tris, double x, double z) {
+  double? best;
+  for (var i = 0; i < tris.length; i += 9) {
+    final ax = tris[i], az = tris[i + 2];
+    final bx = tris[i + 3], bz = tris[i + 5];
+    final cx = tris[i + 6], cz = tris[i + 8];
+    final d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (d.abs() < 1e-9) continue;
+    final u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+    final w = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    if (u < 0 || w < 0 || u + w > 1) continue;
+    final y = u * tris[i + 1] + w * tris[i + 4] + (1 - u - w) * tris[i + 7];
+    if (best == null || y > best) best = y;
+  }
+  return best;
+}
+
+/// How far out [tris] reach at height [y]: to the side ([forward]
+/// false; [side]: 1 toward +x) at [along] down the car, or to the front
+/// at [along] across it (null: nothing there).
+double? _reachAt(
+  List<double> tris,
+  double y,
+  double along, {
+  int side = 1,
+  bool forward = false,
+}) {
+  // (The axis it reaches along, and the one [along] is measured on.)
+  final o = forward ? 2 : 0, p = forward ? 0 : 2;
+  double? best;
+  for (var i = 0; i < tris.length; i += 9) {
+    final ay = tris[i + 1], az = tris[i + p];
+    final by = tris[i + 4], bz = tris[i + 3 + p];
+    final cy = tris[i + 7], cz = tris[i + 6 + p];
+    final d = (bz - cz) * (ay - cy) + (cy - by) * (az - cz);
+    if (d.abs() < 1e-9) continue;
+    final u = ((bz - cz) * (y - cy) + (cy - by) * (along - cz)) / d;
+    final w = ((cz - az) * (y - cy) + (ay - cy) * (along - cz)) / d;
+    if (u < 0 || w < 0 || u + w > 1) continue;
+    final x =
+        u * tris[i + o] + w * tris[i + 3 + o] + (1 - u - w) * tris[i + 6 + o];
+    if (best == null || x * side > best * side) best = x;
+  }
+  return best;
+}
+
+/// [car] and [who] shot together as [shot] asks (see [DuoShot]): the
+/// figure really sits on the bonnet or leans on the side (found on the
+/// car's own shape, so it holds on every body), both drawn by one
+/// camera. In [setting] the car stands in that room or area and the
+/// whole picture comes back too.
+Future<DuoCut> shootDuo(
+  PosterModels models,
+  CarDesign car,
+  CharacterDesign? who,
+  FacetLook look,
+  DuoShot shot, {
+  String? pose,
+  PosterSetting? setting,
+  int size = 1100,
+  int lines = 560,
+}) async {
+  final carModel = await models.car(car);
+  final vehicle = await instantiateCar(carModel);
+  final c = who == null
+      ? null
+      : await instantiateFacet(await models.character(who, look));
+  final view = setting == null
+      ? null
+      : await instantiateRoom(buildRoomModel(setting.room()));
+  try {
+    vehicle.pose = shot.carPose ?? CarPose.shut;
+    // The car turned to face +z, standing on the ground with its middle
+    // over the origin.
+    final stand = Node(
+      rotation: Quaternion.axisAngle(Vector3(0, 1, 0), -_carFront(carModel)),
+      children: [vehicle.root],
+    );
+    final cb = boundsOf(stand)!;
+    stand.position = Vector3(-(cb[0] + cb[3]) / 2, -cb[1], -(cb[2] + cb[5]) / 2);
+    final halfLong = (cb[5] - cb[2]) / 2, halfWide = (cb[3] - cb[0]) / 2;
+    final tris = _triangles(stand);
+    // DEBUGPROFILE
+    print('PROFILE ${car.body} L=${(halfLong*2).toStringAsFixed(2)} W=${(halfWide*2).toStringAsFixed(2)} H=${(cb[4]-cb[1]).toStringAsFixed(2)}: ${[for (var z = halfLong; z > halfLong - 1.6; z -= 0.08) (_topAt(tris, 0, z) ?? 0).toStringAsFixed(2)].join(' ')}');
+    final figure = c?.root;
+    if (c != null && figure != null) {
+      // The bonnet's level (a little way back from the nose), then its
+      // leading edge: the first place from the front nearly that high.
+      // A car with no bonnet to sit on (a van's flat nose) is leant on.
+      final level = _topAt(tris, 0, halfLong - 0.85) ?? 9;
+      final sits = shot.spot == CarSpot.bonnet && level < 1.05;
+      _hold(
+        c,
+        shot.spot == CarSpot.bonnet && !sits ? 'carLean' : pose ?? shot.pose,
+      );
+      final fb0 = boundsOf(figure)!;
+      final k = (fb0[4] - fb0[1]) / 1.7;
+      final turn = Quaternion.axisAngle(Vector3(0, 1, 0), shot.face);
+      switch (shot.spot) {
+        case CarSpot.bonnet when sits:
+          var edge = halfLong - 0.85;
+          for (var z = halfLong; z > halfLong - 0.85; z -= 0.02) {
+            if ((_topAt(tris, 0, z) ?? 0) >= level - 0.1) {
+              edge = z;
+              break;
+            }
+          }
+          final seatZ = edge - 0.1 * k;
+          final seat = _topAt(tris, 0, seatZ) ?? level;
+          // (The figure's own seat: the lowest of it right under its
+          // hips.)
+          Vector3? hips;
+          figure.visit(Matrix4.identity(), (n, world) {
+            if (identical(n, c.joints['hips'])) {
+              hips = world.transformed3(Vector3.zero());
+            }
+          });
+          final h = hips ?? Vector3(0, 0.9, 0);
+          var under = h.y;
+          final ft = _triangles(figure);
+          for (var i = 0; i < ft.length; i += 3) {
+            if ((ft[i] - h.x).abs() < 0.16 * k &&
+                (ft[i + 2] - h.z).abs() < 0.12 * k &&
+                ft[i + 1] < under) {
+              under = ft[i + 1];
+            }
+          }
+          figure
+            ..rotation = turn
+            ..position = Vector3(-h.x, seat - under + 0.004, seatZ - h.z);
+        case CarSpot.bonnet:
+          // (Its back on the nose, at hip height.)
+          figure.rotation = turn;
+          final fb = boundsOf(figure)!;
+          final nose =
+              _reachAt(tris, 0.8 * k, 0, forward: true) ?? halfLong;
+          figure.position = Vector3(
+            -(fb[0] + fb[3]) / 2,
+            -fb[1],
+            nose - fb[2] - 0.04,
+          );
+        case CarSpot.side:
+          figure.rotation = Quaternion.axisAngle(
+            Vector3(0, 1, 0),
+            shot.side * math.pi / 2 + shot.face,
+          );
+          final fb = boundsOf(figure)!;
+          final z = shot.along;
+          // (The car's side at hip height, and the figure's own back.)
+          final wall =
+              _reachAt(tris, 0.8 * k, z, side: shot.side) ??
+              shot.side * halfWide;
+          final back = shot.side > 0 ? fb[0] : fb[3];
+          figure.position = Vector3(
+            wall - back - shot.side * 0.04,
+            -fb[1],
+            z - (fb[2] + fb[5]) / 2,
+          );
+        case CarSpot.beside:
+          figure.rotation = turn;
+          final fb = boundsOf(figure)!;
+          figure.position = Vector3(
+            shot.side * (halfWide + shot.out) - (fb[0] + fb[3]) / 2,
+            -fb[1],
+            shot.along - (fb[2] + fb[5]) / 2,
+          );
+      }
+    }
+    final both = Node(children: [stand, ?figure]);
+    final b = boundsOf(both)!;
+    Camera frame(double aspect) {
+      final cam = _frame(b, shot.view);
+      // (A tall picture sees less across: stand back for it.)
+      final dist = (cam.position -
+              Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2))
+          .length;
+      final right = Vector3(math.cos(cam.yaw), 0, -math.sin(cam.yaw));
+      cam.position +=
+          cam.forward *
+              (dist * (1 - math.max(1.0, 1 / aspect) / shot.zoom)) +
+          right * shot.aim.$1 +
+          Vector3(0, shot.aim.$2, 0);
+      return cam;
+    }
+
+    // The cut-out: the two alone.
+    final scene = _scene()..root.add(both);
+    final cam = frame(1);
+    final img = await renderPicture(
+      GpuRenderer(),
+      scene,
+      cam,
+      posterRender(look, lines),
+      size,
+      size,
+    );
+    final corners = [
+      for (final (a, d) in [(1, 1), (1, -1), (-1, -1), (-1, 1)])
+        _project(
+          cam,
+          Vector3(halfWide * 0.86 * d, 0, halfLong * 0.92 * a),
+          size,
+        ),
+    ];
+    final cut = await cutOut(
+      img,
+      metres: b[4] - b[1],
+      marks: {if (corners.every((p) => p != null)) 'shadow': corners.cast()},
+    );
+    scene.root.children.clear();
+    if (view == null || setting == null) return DuoCut(cut, null);
+    // The whole picture: the two where the setting has the car.
+    both
+      ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), setting.turn)
+      ..position = Vector3(setting.x, 0, setting.z);
+    final d = view.model.design;
+    final place = roomScene();
+    roomSkyOn(place, d);
+    place.root
+      ..add(view.root)
+      ..add(both);
+    view.light(place);
+    final wide = frame(shot.aspect);
+    final turned = Quaternion.axisAngle(Vector3(0, 1, 0), setting.turn);
+    wide
+      ..yaw += setting.turn
+      ..position =
+          turned.rotated(wide.position) + Vector3(setting.x, 0, setting.z);
+    view.cutawayAt(wide.position);
+    final w = (size * math.min(1.0, shot.aspect)).round();
+    final h = (size * math.min(1.0, 1 / shot.aspect)).round();
+    final picture = await renderPicture(
+      GpuRenderer(),
+      place,
+      wide,
+      posterRender(look, (lines * h / size).round()),
+      w,
+      h,
+    );
+    place.root.children.clear();
+    return DuoCut(cut, picture);
+  } finally {
+    view?.dispose();
+    c?.dispose();
+    vehicle.dispose();
+  }
+}
+
 /// Poses only posters use (by id): each a move and its time for the
 /// whole body, then a move and time laid over the upper body only.
 /// 'walkVape': a stride, the right hand at the lips mid-draw (the vape
@@ -314,6 +662,9 @@ const posterPoses = <String, (String, double, String, double)>{
   'drawVape': ('idle', 0, 'vapeCast', 1.0),
   'asleep': ('sleep', 0, 'sleep', 0),
   'proneRead': ('proneRead', 0, '', 0),
+  'bonnetSit': ('bonnetSit', 0, '', 0),
+  'carLean': ('carLean', 0, '', 0),
+  'wheelSquat': ('squatLow', 0, 'openChest', 0.9),
 };
 
 /// The vape poses an ad's cast can take (id, label).
@@ -328,6 +679,75 @@ final _posterMoves = <String, Move>{
     (0, _proneRead),
     (1, _proneRead),
   ], loop: false),
+  'bonnetSit': const Move('bonnetSit', 'Sitting on a bonnet', 1, [
+    (0, _bonnetSit),
+    (1, _bonnetSit),
+  ], loop: false),
+  'carLean': const Move('carLean', 'Leaning back on a car', 1, [
+    (0, _carLean),
+    (1, _carLean),
+  ], loop: false),
+  'wheelCheck': const Move('wheelCheck', 'Crouched at a wheel', 1, [
+    (0, _wheelCheck),
+    (1, _wheelCheck),
+  ], loop: false),
+};
+
+/// Crouched low at a wheel: on the balls of the feet, one knee higher
+/// than the other, leaning in, the right hand on the tyre, the left
+/// forearm on the knee, the head tipped to look at the wheel.
+const _wheelCheck = <String, (double, double, double)>{
+  'spine': (24, 0, 0),
+  'chest': (10, 0, 0),
+  'neck': (6, 0, 0),
+  'head': (12, 0, 6),
+  'upperLegL': (-112, 0, 8),
+  'lowerLegL': (138, 0, 0),
+  'footL': (-26, 0, 0),
+  'upperLegR': (-84, 0, -10),
+  'lowerLegR': (132, 0, 0),
+  'footR': (-40, 0, 0),
+  'upperArmR': (-58, 0, -8),
+  'lowerArmR': (-18, 0, 0),
+  'upperArmL': (-30, 0, 14),
+  'lowerArmL': (-70, 0, 0),
+};
+
+/// Sitting on a bonnet's edge: the thighs forward and a little down,
+/// the shins hanging, the ankles crossed, the hands flat on the bonnet
+/// beside the hips, the head tipped a little.
+const _bonnetSit = <String, (double, double, double)>{
+  'spine': (4, 0, 0),
+  'chest': (2, 0, 0),
+  'neck': (2, 0, 0),
+  'head': (4, 0, 4),
+  'upperLegL': (-76, 0, 5),
+  'upperLegR': (-78, 0, -3),
+  'lowerLegL': (82, 0, 0),
+  'lowerLegR': (74, 0, 0),
+  'footL': (14, 0, 0),
+  'footR': (10, 0, 0),
+  'upperArmL': (22, 0, 16),
+  'lowerArmL': (-6, 0, 0),
+  'upperArmR': (22, 0, -16),
+  'lowerArmR': (-6, 0, 0),
+};
+
+/// Leaning back on a car's side: the weight on one leg, the other
+/// crossed in front, the arms folded, the head turned to the camera.
+const _carLean = <String, (double, double, double)>{
+  'spine': (-4, 0, 0),
+  'chest': (-3, 0, 0),
+  'neck': (0, -10, 0),
+  'head': (2, -16, 3),
+  'upperLegL': (-10, 0, 2),
+  'lowerLegL': (8, 0, 0),
+  'upperLegR': (-16, 0, 8),
+  'lowerLegR': (22, 0, 0),
+  'upperArmL': (-34, 0, -22),
+  'lowerArmL': (-96, 0, -30),
+  'upperArmR': (-38, 0, 22),
+  'lowerArmR': (-98, 0, 30),
 };
 
 const _proneRead = <String, (double, double, double)>{

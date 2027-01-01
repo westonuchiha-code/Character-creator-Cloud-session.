@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:car_kit/car_kit.dart' show Beam, CarLights, CarPose;
 
 import 'poster_ads.dart';
+import 'poster_cars.dart';
 import 'poster_design.dart';
 import 'poster_food.dart';
 import 'poster_paint.dart';
@@ -28,10 +29,14 @@ class PosterArt {
     this.products = const [],
     this.spell,
     this.dishes = const [],
+    this.duo,
   }) : theme = posterTheme(design.theme);
 
   final PosterDesign design;
   final PosterTheme theme;
+
+  /// The car and its driver shot together, as [LayoutPlan.duo] asked.
+  final DuoCut? duo;
 
   /// The characters, as the layout's [LayoutPlan.cast] asked.
   final List<Cutout> cast;
@@ -76,7 +81,15 @@ class LayoutPlan {
     this.carPose,
     this.products = const [],
     this.dishes = const [],
+    this.duo,
+    this.setting = '',
   });
+
+  /// A car and its driver shot together (the car layouts), and the
+  /// place they are shot in if the design names none ('': nowhere, cut
+  /// out).
+  final DuoShot? duo;
+  final String setting;
 
   final List<CastShot> cast;
 
@@ -111,6 +124,11 @@ abstract class PosterPainter {
   /// look), to be drawn at [photo].
   void paintPoster(ui.Canvas c, PosterArt a, ui.Image shot);
 
+  /// Paints the layout's sticker (what is cut out of it, in
+  /// [stickerRect]); nothing for a layout that has none. An edge is cut
+  /// round whatever is painted.
+  void paintSticker(ui.Canvas c, PosterArt a) {}
+
   void drawPhoto(ui.Canvas c, ui.Image shot, {ui.Paint? paint}) =>
       c.drawImageRect(
         shot,
@@ -141,6 +159,9 @@ PosterPainter painterFor(PosterLayout l) => switch (l) {
   PosterLayout.foodBurst => const FoodBurst(),
   PosterLayout.foodTate => const FoodTate(),
   PosterLayout.foodSet => const FoodSet(),
+  PosterLayout.carBonnet => const CarBonnet(),
+  PosterLayout.carScene => const CarScene(),
+  PosterLayout.carType => const CarType(),
 };
 
 const _white = ui.Color(0xFFFFFFFF);

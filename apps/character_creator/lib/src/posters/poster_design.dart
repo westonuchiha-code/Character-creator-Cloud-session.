@@ -138,6 +138,30 @@ enum PosterLayout {
         'name, the dish and the drink side by side on a checked cloth with a '
         'plus between them, the price on a tag, the lines in boxes.',
     dishes: 2,
+  ),
+  carBonnet(
+    'Car: on the bonnet',
+    'One person and one car on a flat colour: the car seen from the front '
+        'and a little above, its driver sitting on the bonnet (leaning on '
+        'the nose of a car that has none), the title small in a corner.',
+    cast: 1,
+    car: true,
+  ),
+  carScene(
+    'Car: in a place',
+    'The car parked in a place made in the Room Creator (the tin garage, '
+        'the town street at night), lamps on, its driver leaning on it, '
+        'the title big along the foot.',
+    cast: 1,
+    car: true,
+  ),
+  carType(
+    'Car: big type',
+    'The car at an angle with its driver leaning on the door, cut out '
+        'with a white edge over the title stacked huge on a two-colour '
+        'ground.',
+    cast: 1,
+    car: true,
   );
 
   const PosterLayout(
@@ -291,6 +315,17 @@ const posterThemes = <PosterTheme>[
     deep: Color(0xFF060C1E),
   ),
   PosterTheme(
+    'inkPaper',
+    'Ink on paper',
+    top: Color(0xFFF6F4EE),
+    bottom: Color(0xFFE4E1D8),
+    ink: Color(0xFF141414),
+    accent: Color(0xFF8A8A86),
+    pop: Color(0xFF141414),
+    paint: Color(0xFFF6F4EE),
+    deep: Color(0xFFF6F4EE),
+  ),
+  PosterTheme(
     'noir',
     'Black and gold',
     top: Color(0xFF2A2420),
@@ -325,6 +360,18 @@ const posterThemes = <PosterTheme>[
     paint: Color(0xFF14A096),
     deep: Color(0xFF042624),
     paper: Color(0xFFFFF8EE),
+  ),
+  PosterTheme(
+    'marigold',
+    'Marigold and teal',
+    top: Color(0xFFFFF3CF),
+    bottom: Color(0xFFF6C445),
+    ink: Color(0xFF2A1C08),
+    accent: Color(0xFF0F6E78),
+    pop: Color(0xFFE8442E),
+    paint: Color(0xFFF2B01E),
+    deep: Color(0xFF1E1608),
+    paper: Color(0xFFFFF8E6),
   ),
   PosterTheme(
     'indigo',
@@ -466,6 +513,7 @@ class PosterDesign {
     this.lettering = '',
     this.spell = '',
     this.dishes = const [],
+    this.setting = '',
   });
 
   final PosterLayout layout;
@@ -510,6 +558,10 @@ class PosterDesign {
   /// The dishes a food ad shows (Room Creator food), in order: the dish,
   /// then a drink or side.
   final List<PosterDish> dishes;
+
+  /// The place a car poster is shot in (a poster_cars.dart setting's id;
+  /// '': the layout's own).
+  final String setting;
 
   /// The dishes shown: as chosen (at most the layout's), else one
   /// [posterDefaultDish].
@@ -558,6 +610,7 @@ class PosterDesign {
     String? lettering,
     String? spell,
     List<PosterDish>? dishes,
+    String? setting,
   }) => PosterDesign(
     layout: layout ?? this.layout,
     theme: theme ?? this.theme,
@@ -577,6 +630,7 @@ class PosterDesign {
     lettering: lettering ?? this.lettering,
     spell: spell ?? this.spell,
     dishes: dishes ?? this.dishes,
+    setting: setting ?? this.setting,
   );
 
   static const kind = 'poster';
@@ -601,6 +655,7 @@ class PosterDesign {
     if (lettering.isNotEmpty) 'lettering': lettering,
     if (spell.isNotEmpty) 'spell': spell,
     if (dishes.isNotEmpty) 'dishes': [for (final d in dishes) d.toJson()],
+    if (setting.isNotEmpty) 'setting': setting,
   };
 
   static PosterDesign fromJson(Object? j) {
@@ -634,6 +689,7 @@ class PosterDesign {
         for (final d in (m['dishes'] as List?) ?? const [])
           ?PosterDish.fromJson(d),
       ],
+      setting: s('setting'),
     );
   }
 }
