@@ -430,7 +430,7 @@ const groundGaits = <String, GroundGait>{
     rise: -0.2,
     run: 0.25,
     stepsEach: 2,
-    onFloor: 0.38,
+    onFloor: 0.3,
     reach: 0.16,
     strike: 20,
     heelOff: 26,
@@ -472,7 +472,7 @@ const groundGaits = <String, GroundGait>{
     rise: -0.15,
     run: 0.3,
     stepsEach: 2,
-    onFloor: 0.36,
+    onFloor: 0.3,
     reach: 0.2,
     strike: 14,
     heelOff: 28,
@@ -676,6 +676,9 @@ class _Steps {
         ? s
         : up
         ? _ease(u / 0.8)
+        // (running, two steps below: down at once, or the knee folds shut)
+        : g.runs
+        ? _ease((u - 0.05) / 0.95)
         : _ease((u - 0.3) / 0.7);
     final p = _ease(math.pow(u, 0.75).toDouble());
     return (
