@@ -4638,7 +4638,7 @@ and moves, and it can have an element (fire).
 
   Shuffling everything leaves the element as it is; shuffling on the
   Element page changes only the element.
-- **Colours**: Colourway (11) and the same ten colours as the dog.
+- **Colours**: Colourway (14) and the same ten colours as the dog.
 - **Moves**: friendly: idle, walk, trot, run, stalk, sniff, sit, loaf, lie,
   rest, sleep, stretch and yawn, wash, meow, pleased, scratch, pounce,
   nervous, scared, irritated, sick. Enemy: battle idle, hiss with its back
@@ -4870,14 +4870,26 @@ and animal legs start at her hips.
   horns: hair (bob, long, ragged, twigs, none), feelers and horns (none,
   feelers, bent feelers, tall horns, antlers, moth feathers, curled horns,
   four soft horns) and their size.
-- **Wings**: butterfly, leaf or dragonfly; whole or torn; size.
-- **Body**: skin (soft, rotted, coal, roots and moss), clothes (petal dress,
-  corset and ragged skirt, bark and leaves, shell and ragged wrap), arms
-  and hands (soft, claws, long stained arms with claws, furred with claws,
-  mantis hooks), legs (bare, holed stockings, clawed feet, trailing roots,
+- **Wings**: butterfly, leaf, dragonfly, bat, moth (furred, with eyes),
+  dripping, lit veins (glowing, a lamp at each tip), feathers, struts and
+  tails; wing skin solid or see-through (the scene shows through between the
+  veins); whole or torn; size. Every shape can be either, and torn.
+- **Body**: Skin (soft, rotted, coal, roots and moss). Clothes: top (petal
+  dress, corset, bark, shell bands, moss over one shoulder, wound spider
+  silk, feathers, sewn scraps, beetle armour, pine cone scales, ink slip),
+  skirt (as the top brings, or any other: petals, rags, leaves, burnt
+  strips, ferns and moss, spider web, feathers, patchwork, beetle plates,
+  acorn cup, dripping train, bluebell, or none: breeches), clothes wear
+  (whole or torn; each is torn in its own places and frays as its stuff
+  does, and she stays covered). Worn: neck and shoulders (petal ruff,
+  feather collar, berry beads, thread scarf, shell shoulders), belt (big
+  button, needle sword, old key, acorn pouch, vine and berries). Arms and
+  hands (soft, claws, long stained arms with claws, furred with claws,
+  mantis hooks), legs (bare, holed stockings, laced boots, thread
+  wraps, clawed feet, trailing roots,
   faun with hooves, bird, insect), tail (none, lion, whip, fox, newt,
-  plumes; they sway in every move); height (0.12 to 0.6 m; 0.25 m to start), build,
-  leg length.
+  plumes; they sway in every move); height (0.12 to 0.6 m;
+  0.25 m to start), build, leg length.
 - **Colours**: Colourway (11) and Colours (skin, hair, eyes, wings, wings by
   the body, wing edges and veins, clothes, skirt and trim, horns and claws).
   Fur and feathers take the hair's colour, shell, hooves and bird's feet the
@@ -4886,12 +4898,15 @@ and animal legs start at her hips.
   burst from her palm (cast magic), hit (tumbles in the air), guard, dodge,
   KO (spirals down like a leaf), victory (a twirl).
 
-7 ready-made ones (Load): **Butterfly Fairy** (0.22 m), **Root Fairy**
+10 ready-made ones (Load): **Butterfly Fairy** (0.22 m), **Root Fairy**
 (0.3 m, twisted roots and moss), **Rotten Fairy** (0.25 m, holed wings,
 stitched skin), **Coal Fairy** (0.36 m, tall horns, burning eyes), **Faun
 Fairy** (0.28 m, muzzle, goat eyes, curled horns, fox tail), **Mantis
-Fairy** (0.24 m, insect eyes, jaws, hooks) and **Bone Fairy** (0.32 m, a
-skull with moon eyes, bird legs, plumes).
+Fairy** (0.24 m, insect eyes, jaws, hooks) **Bone Fairy** (0.32 m, a
+skull with moon eyes, bird legs, plumes), **Lantern Fairy** (see-through
+wings with lit veins, spider silk), **Beetle Knight Fairy** (beetle armour,
+bat wings, needle sword) and **Ink Fairy** (dripping wings, ink slip,
+feather collar).
 
 Camera shots: Whole monster, Face, Hair, feelers and horns, Side, Wings,
 Flying room (the Moves page). The caption shows her height.

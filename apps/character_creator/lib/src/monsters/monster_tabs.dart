@@ -447,6 +447,7 @@ final List<MonsterCategory> fairyCategories = [
         'back',
         (c) => [
           ?_slot(c, 'wings', 'back'),
+          ?_slot(c, 'wingSkin', 'back'),
           ?_slot(c, 'wingWear', 'back'),
           ?_slider(c, 'wings'),
         ],
@@ -459,10 +460,20 @@ final List<MonsterCategory> fairyCategories = [
     'Body',
     Icons.accessibility_new,
     [
+      MonsterPage('Skin', 'full', (c) => [?_slot(c, 'skin', 'full')]),
       MonsterPage(
-        'Skin and clothes',
+        'Clothes',
         'full',
-        (c) => [?_slot(c, 'skin', 'full'), ?_slot(c, 'clothes', 'full')],
+        (c) => [
+          ?_slot(c, 'clothes', 'full'),
+          ?_slot(c, 'skirt', 'full'),
+          ?_slot(c, 'clothWear', 'full'),
+        ],
+      ),
+      MonsterPage(
+        'Worn',
+        'full',
+        (c) => [?_slot(c, 'neck', 'full'), ?_slot(c, 'belt', 'full')],
       ),
       MonsterPage(
         'Hands, legs and tail',
