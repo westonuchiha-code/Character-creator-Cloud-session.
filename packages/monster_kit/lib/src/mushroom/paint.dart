@@ -15,6 +15,7 @@ import 'package:character_kit/facet.dart'
     show PhotoTile, TexRect, mixColor, photoTile, shadeColor;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, MushSkin;
 
+import '../elements.dart' show elementSeatGroups;
 import 'spec.dart';
 
 /// The page is laid out in texels of a 128 square (scaled up for the
@@ -52,6 +53,13 @@ abstract final class MushTex {
   static const cup = TexRect(64, 96, 32, 16);
   static const shag = TexRect(96, 96, 16, 16);
   static const tooth = TexRect(112, 96, 16, 16);
+
+  // (Below: painted only on one that uses it.)
+  static const vine = TexRect(0, 112, 16, 16);
+  static const thorn = TexRect(16, 112, 16, 16);
+  static const boil = TexRect(32, 112, 16, 16);
+  static const briar = TexRect(48, 112, 32, 16);
+  static const fang = TexRect(80, 112, 16, 16);
 }
 
 const _black = 0xFF000000, _white = 0xFFFFFFFF;
@@ -271,6 +279,83 @@ Uint32List paintMushroomPage(MushroomSpec s, int scale) {
     return skin.lit(grain(rubber, col, x, y, 0.2));
   });
 
+  if (s.topper == 'thorns' ||
+      s.thorns != 'none' ||
+      s.armKind == 'bramble' ||
+      s.armKind == 'heavy') {
+    // Dark at its root, worn pale at its point.
+    fill(MushTex.thorn, (u, v, x, y) {
+      var col = mixColor(tipC, limbC, 0.35 + 0.3 * u);
+      col = mixColor(
+        col,
+        0xFFE8DCB8,
+        ((u - 0.35) / 0.55).clamp(0.0, 1.0) * 0.8,
+      );
+      if ((v * 5 + _hash(x ~/ 3, 0, 9)) % 1.0 > 0.75) {
+        col = shadeColor(col, 0.8);
+      }
+      return skin.lit(grain(paper, col, x, y, 0.3), 0.7);
+    });
+  }
+  if (s.mouth == 'maw' || s.mouth == 'scream') {
+    fill(MushTex.fang, (u, v, x, y) {
+      var col = mixColor(0xFF7A5A34, 0xFFF2E8C4, (u * 1.5).clamp(0.0, 1.0));
+      if (_hash(0, y, 12) > 0.7) col = shadeColor(col, 0.82);
+      return skin.lit(col, 0.5);
+    });
+  }
+  if (s.topper == 'boils') {
+    // (A round map: a tight pale head on a sore foot.)
+    fill(MushTex.boil, (u, v, x, y) {
+      final dx = (u - 0.5) * 2, dy = (v - 0.5) * 2;
+      final r = math.sqrt(dx * dx + dy * dy);
+      var col = mixColor(patC, dripC, (r * 1.3).clamp(0.0, 1.0));
+      // (Threads of blood in it.)
+      if (_hash((math.atan2(dy, dx) * 3).floor(), (r * 4).floor(), 13) > 0.72) {
+        col = mixColor(col, 0xFF6A1430, 0.45);
+      }
+      col = mixColor(
+        col,
+        mixColor(capC, _black, 0.45),
+        ((r - 0.6) / 0.4).clamp(0.0, 1.0),
+      );
+      if ((dx + 0.25) * (dx + 0.25) + (dy + 0.25) * (dy + 0.25) < 0.05) {
+        col = mixColor(col, _white, 0.6);
+      }
+      return col;
+    });
+  }
+  if (s.armKind == 'bramble' || s.growth == 'branch') {
+    // Bark split along its length.
+    fill(MushTex.briar, (u, v, x, y) {
+      var col = mixColor(limbC, tipC, 0.2 + 0.5 * u);
+      final split = (v * 6 + 0.5 * math.sin(u * 9) + _hash(x ~/ 5, 1, 4)) % 1.0;
+      if (split > 0.72) col = shadeColor(col, 0.62);
+      if (split < 0.16) col = shadeColor(col, 1.18);
+      return skin.lit(grain(rubber, col, x, y, 0.35), 0.7);
+    });
+  }
+  if (s.growth == 'branch' || elementSeatGroups(s.design).contains('vine')) {
+    // The stalk down the left half, a torn leaf on the right.
+    fill(MushTex.vine, (u, v, x, y) {
+      if (u < 0.5) {
+        final col = shadeColor(
+          mixColor(limbC, 0xFF2A3A18, 0.5),
+          1.15 - 0.6 * u,
+        );
+        return _hash(0, y, 8) > 0.75 ? shadeColor(col, 0.75) : col;
+      }
+      final across = (u - 0.75).abs() * 4;
+      var col = mixColor(
+        mixColor(limbC, 0xFF3C6A1C, 0.6),
+        capC,
+        0.7 * v * across,
+      );
+      if (across < 0.2) col = mixColor(col, 0xFFD8E0A0, 0.4);
+      return shadeColor(col, 0.85 + 0.3 * _hash(x, y, 6));
+    });
+  }
+
   // Limbs: u along (0 at the body), v round (0.5 the upper side).
   int limb(int base, double u, double v, int x, int y, {double tip = 0}) {
     var col = tip > 0 ? mixColor(base, tipC, tip) : base;
@@ -337,6 +422,31 @@ int? _mouth(MushroomSpec s, double x, double y, double thin) {
       if (ey > 0.45 && (x.abs() - 0.1).abs() < 0.07) return tooth;
       if (ey < -0.3) return mixColor(s.colors['drip']!, _white, 0.15);
       return dark;
+    case 'maw':
+      // Torn across most of its front, sagging open, raw at the edges.
+      if (x.abs() > 0.86) return null;
+      final (top, bottom) = mushMaw(x);
+      final rag = 0.02 * math.sin(x * 31);
+      final (hi, lo) = (top + rag, bottom - rag);
+      if (y > hi + 0.05 || y < lo - 0.05) return null;
+      if (y > hi || y < lo) return mixColor(0xFF6A1424, lip, 0.35);
+      final deep = math.min(hi - y, y - lo) / 0.2;
+      return mixColor(0xFF5A1020, 0xFF0A0408, deep.clamp(0.0, 1.0));
+    case 'scream':
+      // As tall as the face, a tongue down in it.
+      if (x.abs() > 0.5) return null;
+      final (hi, lo) = mushScream(x);
+      if (y > hi + 0.05 || y < lo - 0.05) return null;
+      if (y > hi || y < lo) return mixColor(0xFF6A1424, lip, 0.5);
+      final tx = x / 0.27, ty = (y + 0.36) / 0.2;
+      final tongue = tx * tx + ty * ty;
+      if (tongue < 1) {
+        return x.abs() < 0.035 && ty < 0.6
+            ? 0xFF6A1830
+            : mixColor(0xFFC04A62, 0xFF7A2038, tongue);
+      }
+      final deep = math.min(hi - y, y - lo) / 0.2;
+      return mixColor(0xFF5A1020, 0xFF0A0408, deep.clamp(0.0, 1.0));
     case 'stitch':
       if (x.abs() > 0.5) return null;
       if (y.abs() < math.max(0.03, thin)) return lip;
@@ -344,6 +454,18 @@ int? _mouth(MushroomSpec s, double x, double y, double thin) {
       return tick && y.abs() < 0.12 ? lip : null;
   }
   return null;
+}
+
+/// A torn mouth's upper and lower edge [x] from its middle, in stem radii.
+(double, double) mushMaw(double x) {
+  final k = math.sqrt(math.max(0.0, 1 - (x / 0.86) * (x / 0.86)));
+  return (0.02 + 0.13 * k + 0.05 * x, 0.02 - 0.36 * k + 0.05 * x);
+}
+
+/// A screaming mouth's upper and lower edge, the same way.
+(double, double) mushScream(double x) {
+  final k = math.sqrt(math.max(0.0, 1 - (x / 0.5) * (x / 0.5)));
+  return (0.08 + 0.38 * k, 0.02 - 0.58 * k);
 }
 
 /// A stem eye seen from the front: the mushroom maker's lidded eye, a
@@ -358,6 +480,18 @@ int _eye(MushroomSpec s, MushSkin lid, double u, double v, int x, int y) {
     final hi = (ex + 0.3) * (ex + 0.3) + (ey - 0.3) * (ey - 0.3) < 0.07;
     if (hi) return _white;
     return mixColor(0xFF0C0C10, iris, 0.35 * r);
+  }
+  if (s.eyeKind == 'hollow' || s.eyeKind == 'cluster') {
+    // A black pit with a slit of light at the bottom of it, slanting down
+    // to the middle of the face.
+    final pit = r + 0.1 * math.sin(math.atan2(ey, ex) * 5);
+    if (pit > 0.98) return mixColor(skinCol, _black, 0.5);
+    final sy = ey - 0.42 * ex;
+    final slit = (ex * ex) / 0.36 + (sy * sy) / 0.085;
+    if (slit < 0.3) return mixColor(iris, _white, 0.75);
+    if (slit < 1) return iris;
+    if (slit < 1.7) return mixColor(iris, _black, 0.68);
+    return mixColor(0xFF050305, skinCol, 0.22 * pit * pit);
   }
   // A round open eye: white, iris, pupil, a glint.
   int open() {

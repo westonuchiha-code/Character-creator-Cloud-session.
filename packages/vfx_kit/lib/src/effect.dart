@@ -444,6 +444,13 @@ class VfxEffect {
   /// scaled up with hard pixels.
   final int pixelScale;
 
+  /// A clean look: every pixel is the average of [smoothSamples] x
+  /// [smoothSamples] finer ones, so edges are smooth, and colours are not
+  /// cut down to 15 bits. For an effect drawn at full resolution
+  /// ([pixelScale] 1) in solid shapes (dots, shards, rocks...): sprites
+  /// one pixel thin (streaks, stars) and [edge] come out finer still.
+  final bool smooth;
+
   /// Ordered (Bayer) dithering of transparency, PS1 style.
   final bool dither;
 
@@ -533,6 +540,7 @@ class VfxEffect {
     this.pivotX = 0.5,
     this.pivotY = 0.5,
     this.pixelScale = 2,
+    this.smooth = false,
     this.dither = false,
     this.ditherLevels = 4,
     this.edge = 0,
@@ -549,7 +557,9 @@ class VfxEffect {
     this.flat = false,
     this.drawnPixels,
     this.line = 1,
-  }) : ownFrames = frames;
+  }) : assert(!smooth || pixelScale == 1, 'smooth: at full resolution'),
+       assert(!smooth || !dither, 'smooth: no dither'),
+       ownFrames = frames;
 
   /// [room], or the one listed for this effect's name (most: none).
   FrameRoom get frameRoom => room ?? vfxRooms[name] ?? FrameRoom.none;
@@ -590,14 +600,7 @@ class VfxEffect {
     required String name,
     required int pixels,
     required double line,
-  }) => _copy(
-    name,
-    tint,
-    edge,
-    k: k,
-    drawnPixels: pixels,
-    line: line,
-  );
+  }) => _copy(name, tint, edge, k: k, drawnPixels: pixels, line: line);
 
   VfxEffect _copy(
     String name,
@@ -618,6 +621,7 @@ class VfxEffect {
     pivotX: pivotX,
     pivotY: pivotY,
     pixelScale: pixelScale,
+    smooth: smooth,
     dither: dither,
     ditherLevels: ditherLevels,
     edge: edge,
@@ -661,6 +665,7 @@ class VfxEffect {
     if (reachMetres != null) 'reachMetres': reachMetres,
     if (travelSeconds != null) 'travelSeconds': travelSeconds,
     'pixelScale': pixelScale,
+    if (smooth) 'smooth': true,
     'dither': dither,
     if (ditherLevels != 4) 'ditherLevels': ditherLevels,
     if (edge != 0) 'edge': edge,
@@ -695,6 +700,7 @@ class VfxEffect {
       pivotX: pivot[0].toDouble(),
       pivotY: pivot[1].toDouble(),
       pixelScale: (j['pixelScale'] as num? ?? 2).toInt(),
+      smooth: j['smooth'] as bool? ?? false,
       dither: j['dither'] as bool? ?? false,
       ditherLevels: (j['ditherLevels'] as num? ?? 4).toInt(),
       edge: (j['edge'] as num? ?? 0).toDouble(),

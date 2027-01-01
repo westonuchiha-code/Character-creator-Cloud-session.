@@ -97,14 +97,16 @@ class BatPose {
 
   /// The body turned: about up (+ to its left), its nose up (+), rolled
   /// (+ its left side up).
-  final double yaw, pitch, roll;
+  final double yaw, roll;
+  double pitch;
 
   /// The head: nose up (+), turned to its left (+), tilted.
   final double headPitch, headYaw, headRoll;
 
   /// The jaw open (0 shut .. 1 wide); the ears tipped forward (+) or
   /// laid back (-), the right one [earsRight] if it differs.
-  final double jaw, ears;
+  final double jaw;
+  double ears;
   final double? earsRight;
 
   final WingPose left, right;

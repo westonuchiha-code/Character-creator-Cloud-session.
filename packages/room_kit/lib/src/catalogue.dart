@@ -20,6 +20,9 @@ import 'bakery_objects.dart';
 import 'adventure_props.dart';
 import 'bunker_props.dart';
 import 'range_props.dart';
+import 'real_home.dart';
+import 'real_lab.dart';
+import 'real_store.dart';
 import 'grave_props.dart';
 import 'hall_props.dart';
 import 'lab_props.dart';
@@ -825,8 +828,14 @@ class ShapePart {
     this.lit = false,
     this.inLooks,
     this.inStates,
+    this.lying = false,
+    this.clear = false,
   });
   final String group;
+
+  /// Clear plastic on a moving part ([Movable.clears]): the `clear`
+  /// group's look on a part that moves.
+  final bool clear;
 
   /// The states it is shown in (an arcade cabinet's cracked screen:
   /// `broken`); null: every one. Built in a node of its own,
@@ -842,6 +851,11 @@ class ShapePart {
   /// Lit up while the object glows, on a moving part (a ride's bulbs):
   /// the `glow` group's look on a part that moves.
   final bool lit;
+
+  /// A sheet lying on the ground that the rest of the object stands on
+  /// (the lawn under tall grass): with no depth buffer, drawn before all
+  /// that stands. The same shape either way, and nothing in the file.
+  final bool lying;
   final Mesh mesh;
   final int colour;
   final Matrix4 transform;
@@ -895,11 +909,15 @@ class TexMap {
 /// times a second, starting [phase] radians in (at rest too: a carousel's
 /// horses stand at alternate heights). [pivot] is in the object's space
 /// with every part at rest.
+///
+/// A part a game sets by turning it (a clock's hand) is modelled at its
+/// zero (twelve o'clock) and stands turned [rest] radians about [axis].
 class Movable {
   const Movable(
     this.pivot, {
     this.axis,
     this.angle = 0,
+    this.rest = 0,
     this.slide,
     this.parent,
     this.rpm = 0,
@@ -908,10 +926,12 @@ class Movable {
     this.rate = 0,
     this.phase = 0,
     this.info = const {},
+    this.lies,
+    this.clears = false,
   });
   final Vector3 pivot;
   final Vector3? axis;
-  final double angle;
+  final double angle, rest;
   final Vector3? slide;
   final String? parent;
   final double rpm, bob, rock, rate, phase;
@@ -919,6 +939,14 @@ class Movable {
   /// What a game may want to know about the part (written into its
   /// extras as they are): a biplane's `body`, `look` and `seats`.
   final Map<String, Object?> info;
+
+  /// How its node is turned as it lies (null: not at all): a part a game
+  /// takes away (a phone's handset) has its own axes, not the object's.
+  final Quaternion? lies;
+
+  /// Whether its blocks go clear with a clear colourway, as the body's do
+  /// (a node of their own in it, `<id>_<part>_clear`).
+  final bool clears;
 
   /// Whether it is a ride's part.
   bool get rides => rpm != 0 || bob != 0 || rock != 0 || parent != null;
@@ -1034,6 +1062,7 @@ class ShapeKit {
     bool lit = false,
     bool inside = false,
     bool solid = false,
+    bool lying = false,
     Set<int>? inLooks,
   }) => _put(
     ShapePart(
@@ -1051,6 +1080,7 @@ class ShapeKit {
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
       inLooks: inLooks,
+      lying: lying,
     ),
     inside,
     solid,
@@ -1087,6 +1117,24 @@ class ShapeKit {
   void movable(String name, Movable m) => moving[name] = m;
 }
 
+/// The style an object is made in, so that a person or a game can tell
+/// which belong together. One more style is one more line here: the Room
+/// Creator, the catalogue and the files take it from this list.
+///
+/// Not the look a room is shown in ([RoomStyle]): that changes what
+/// everything in it is made of, this is how the thing itself was made.
+enum ObjectStyle {
+  /// For the anime characters: simple shapes, bright colours.
+  cartoon('Cartoon'),
+
+  /// For the non-anime characters: real proportions, muted colours, wear,
+  /// as a console game of the early 2000s had them.
+  realistic('Realistic');
+
+  const ObjectStyle(this.label);
+  final String label;
+}
+
 /// An object of the catalogue: its id and name, its group in the picture
 /// grid, its footprint in cells ([w] across, [d] deep, unturned), its
 /// height, whether it can stand on a surface ([small]) or lies under
@@ -1105,8 +1153,19 @@ class RoomObjectType {
     this.mount = RoomMount.floor,
     this.tags = const RoomTags(),
     this.crown,
+    this.style = ObjectStyle.cartoon,
+    this.versionOf,
   });
   final String id, label, group;
+
+  /// The style it is made in.
+  final ObjectStyle style;
+
+  /// The object of another style that this is a version of (the id of the
+  /// cartoon stove a realistic one stands beside; null: none).
+  final String? versionOf;
+
+  bool get isRealistic => style == ObjectStyle.realistic;
   final int w, d;
 
   /// A tree's crown, reaching over more ground than its trunk's
@@ -1133,6 +1192,38 @@ class RoomObjectType {
 
   /// The footprint in cells after [turn] quarter turns.
   (int, int) footprint(int turn) => turn.isOdd ? (d, w) : (w, d);
+}
+
+/// The objects that are the same thing as [t] in another style, by
+/// style (a stove's cartoon one and its realistic one).
+Map<ObjectStyle, List<RoomObjectType>> otherStylesOf(RoomObjectType t) =>
+    _otherStyles[t.id] ??= () {
+      final first = t.versionOf ?? t.id;
+      final out = <ObjectStyle, List<RoomObjectType>>{};
+      for (final o in roomObjects) {
+        if (o.style == t.style || (o.versionOf ?? o.id) != first) continue;
+        (out[o.style] ??= []).add(o);
+      }
+      return out;
+    }();
+final _otherStyles = <String, Map<ObjectStyle, List<RoomObjectType>>>{};
+
+/// [t]'s style for a file: `style`, and `otherStyles` (style to object
+/// ids) where the same thing is there in another. (Nothing for an Item
+/// Creator item, a car or a moving platform: they are not of a style.)
+Map<String, Object?> objectStyleJson(RoomObjectType t) {
+  if (isItemType(t.id) || isCarType(t.id) || isPlatformType(t.id)) {
+    return const {};
+  }
+  final others = otherStylesOf(t);
+  return {
+    'style': t.style.name,
+    if (others.isNotEmpty)
+      'otherStyles': {
+        for (final e in others.entries)
+          e.key.name: [for (final o in e.value) o.id],
+      },
+  };
 }
 
 /// The ground a tree's crown reaches over ([x0]..[x1] by [z0]..[z1],
@@ -1531,9 +1622,15 @@ final roomObjects = <RoomObjectType>[
   // district's tanks, pipes, containers, lights, crane and dock.
   ...forestObjects,
   ...forestMassObjects,
+  ...darkWoodsObjects,
   ...industrialObjects,
   // The scrapyard's heaps, made of the Car Creator's parts.
   ...scrapObjects,
+  // The realistic style's own ([ObjectStyle.realistic]): a house's, a
+  // laboratory's, a store's.
+  ...realHomeObjects,
+  ...realLabObjects,
+  ...realStoreObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's

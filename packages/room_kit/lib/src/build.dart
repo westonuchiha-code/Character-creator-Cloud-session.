@@ -29,6 +29,7 @@ import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
+import 'window_looks.dart';
 import 'pack_art.dart' show to15;
 import 'shadow_art.dart';
 import 'mesh_tags.dart';
@@ -48,6 +49,7 @@ import 'region.dart';
 import 'rail_export.dart' show railGameData;
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
+import 'round_normals.dart';
 import 'road_lead.dart' show joinRuns;
 import 'room_cars.dart';
 import 'room_items.dart';
@@ -781,7 +783,7 @@ RoomModel _builtModel(
   if (d.battle case final b?) root.children.addAll(_battleParts(d, b));
   // (The area's own far backdrop: hills, a skyline, a harbour.)
   if (d.outdoor && d.backdrop != AreaBackdrop.none) {
-    root.children.add(_areaBackdrop(d));
+    root.children.add(_areaBackdrop(d, floor, groundTextures));
   }
   // (What is in its sky: clouds, the sun, the moon, stars.)
   if (d.hasSky) root.children.add(_skyPart(d));
@@ -896,14 +898,14 @@ const regionRound = 32.0;
 void _onlyIn(RoomPart root, RoomRegion only) {
   root.children.removeWhere((p) {
     if (p.layer < 0 ||
-        p.material == 'backdrop' ||
+        isBackdropMaterial(p.material) ||
         p.extras['visible'] == false && p.position.length2 == 0) {
       return false;
     }
     var any = false, touches = false;
     void walk(RoomPart q, Matrix4 parent) {
       if (touches) return;
-      if (q.material == 'backdrop' ||
+      if (isBackdropMaterial(q.material) ||
           q.material == skyMaterial ||
           q.material == skyGlowMaterial) {
         touches = true;
@@ -1859,14 +1861,21 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     return out;
   }
 
-  // (A yard: every wall, and every piece of one round its openings, cut
-  // at the same heights, those of all its openings among them: where two
-  // pieces meet they share every corner, and no speck of sky shows.)
-  final levels = !tight
+  // (Every piece of a wall round its openings is cut at the whole wall's
+  // heights: shaded by its corners, a strip over a window is as light as
+  // the wall beside it. A [tight] one: those of all its openings among
+  // them too: where two pieces meet they share every corner, and no speck
+  // of sky shows.)
+  final own = (d.rough || d.crumbled) && !d.outdoor && !tight;
+  final rowCount = math.max(1, (h / (0.5 * g)).ceil());
+  final levels = own
       ? const <double>[]
+      : !tight
+      ? [for (var k = 0; k <= rowCount; k++) k * h / rowCount]
       : ({
           0.0,
-          for (var y = 0.5 * g; y < h - 1e-3; y += 0.5 * g) y,
+          // (The same rows as a wall with no openings.)
+          for (var k = 1; k < rowCount; k++) k * h / rowCount,
           for (final r in d.wallRuns)
             for (final o in d.openings)
               if (o.wall == r.side && d.runOf(o) == r)
@@ -1882,12 +1891,14 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
                 }(),
           if (d.trim.band != null) d.trim.bandHeight,
         }.toList()..sort());
-  List<double>? rowsOf(double y0, double y1) => !tight
+  // (But no sliver of a row under 2 cm.)
+  final least = tight ? 1e-3 : 0.02;
+  List<double>? rowsOf(double y0, double y1) => own
       ? null
       : [
           0,
           for (final y in levels)
-            if (y > y0 + 1e-3 && y < y1 - 1e-3) (y - y0) / (y1 - y0),
+            if (y > y0 + least && y < y1 - least) (y - y0) / (y1 - y0),
           1,
         ];
 
@@ -1992,8 +2003,10 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   // (A yard's walls go a little into the ground: no sky shows along
   // their foot.)
   final foot = yard ? -0.06 : 0.0;
-  // (Beside an opening a yard's wall is closed only as high as the hole:
-  // past it that side would show as a line in the lit wall.)
+  // (Beside an opening a wall is closed only as high as the hole's
+  // straight side: past it that side would be buried in the wall, its
+  // edge a thin line up the lit wall. An arch closes itself from its
+  // spring up, a round hole all round. A fence's gateway: all its height.)
   // ([u]: that side; [low], [high]: how far up the wall it is built.
   // Openings over one another: each that reaches it.)
   List<(double, double)>? holesOf(
@@ -2003,12 +2016,22 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     double high,
   ) {
     final o = c.$3;
-    if (o == null || !yard) return null;
+    if (o == null || d.outdoor) return null;
+    (double, double) side(RoomOpening o, double a, double b) {
+      final (y0, y1) = _spanOver(d, run, o, a, b);
+      if ((o.styleInfo?.tall ?? TallShape.rect) == TallShape.round ||
+          o.style == 'round') {
+        return (y0, y0);
+      }
+      // (A shaped one's straight sides go up to the middle of its head.)
+      return (y0, _holeShape(o, a, b - a, y0, y1)?.$2.$2 ?? y1);
+    }
+
     return [
       for (final (o, a, b) in stacked[o] ?? [(o, c.$1, c.$2)])
         if ((a - u).abs() < 1e-6 || (b - u).abs() < 1e-6)
-          if (_spanOver(d, run, o, a, b) case final (double, double) s
-              when s.$1 < high && s.$2 > low)
+          if (side(o, a, b) case final (double, double) s
+              when s.$1 < high && s.$2 > low && s.$2 > s.$1 + 1e-6)
             s,
     ];
   }
@@ -2411,6 +2434,7 @@ RoomPart _openingPart(
       extras: {
         'opening': o.id,
         'window': {'width': round4(l), 'sill': o.bottom, 'top': o.top},
+        if (o.pane != null) 'pane': o.pane!.toJson(),
       },
       children: [
         RoomPart(
@@ -2418,11 +2442,14 @@ RoomPart _openingPart(
           mesh: _merge(k.parts),
           material: 'objects',
         ),
-        RoomPart(
-          'window_${o.id}_glass',
-          mesh: _coloured(glass.build(), 0xFF9CC4D8),
-          material: 'glass',
-        ),
+        if (o.pane == null)
+          RoomPart(
+            'window_${o.id}_glass',
+            mesh: _coloured(glass.build(), 0xFF9CC4D8),
+            material: 'glass',
+          )
+        else
+          ..._insideWindow(o, glass.build(), l, o.bottom, o.top),
       ],
     );
   }
@@ -2690,12 +2717,12 @@ RoomPart _object(
           Matrix4.translation(-m.pivot);
     }
     final far = opened(m);
-    if (far == 0) return Matrix4.identity();
+    if (far == 0 && m.rest == 0) return Matrix4.identity();
     if (m.axis != null) {
       return Matrix4.translation(m.pivot) *
           Matrix4.compose(
             Vector3.zero(),
-            Quaternion.axisAngle(m.axis!, m.angle * far),
+            Quaternion.axisAngle(m.axis!, m.rest + m.angle * far),
             Vector3.all(1),
           ) *
           Matrix4.translation(-m.pivot);
@@ -2979,8 +3006,8 @@ RoomPart _object(
       at = pivot - base + Vector3(0, lift, 0);
     } else {
       final far = m == null ? 0.0 : opened(m);
-      rot = m?.axis != null && far != 0
-          ? Quaternion.axisAngle(m!.axis!, m.angle * far)
+      rot = m?.axis != null && (far != 0 || m!.rest != 0)
+          ? Quaternion.axisAngle(m!.axis!, m.rest + m.angle * far)
           : Quaternion.identity();
       at = pivot + (m?.slide ?? Vector3.zero()) * far;
     }
@@ -2993,7 +3020,14 @@ RoomPart _object(
         m?.axis == null &&
         !(m?.rides ?? false) &&
         at.y < pivot.y - 1e-6;
-    Mesh drawn(Mesh mesh) => sinks ? _above(mesh, -at.y) : mesh;
+    // (A part with its own axes: its node turned as it lies, its blocks
+    // turned back in it, so they stand where they did.)
+    final own = m?.lies;
+    Mesh drawn(Mesh mesh) {
+      final cut = sinks ? _above(mesh, -at.y) : mesh;
+      return own == null ? cut : _turnedBack(cut, own);
+    }
+
     final cull = cullFor(g);
     // (A ride's marquee bulb: lit as its pattern has it at [time].)
     final lights = t.tags.ride?.lights;
@@ -3009,13 +3043,14 @@ RoomPart _object(
     // in their look's node, `<id>_<g>_plain`.)
     final plain = [
       for (final p in ps)
-        if (!p.lit && p.map == null && !varies(p) && !stated(p)) p,
+        if (!p.lit && !p.clear && p.map == null && !varies(p) && !stated(p)) p,
     ];
     final kids = <RoomPart>[
       ...byLook(
         [
           for (final p in ps)
-            if (!p.lit && (p.map != null || varies(p) || stated(p))) p,
+            if (!p.lit && !p.clear && (p.map != null || varies(p) || stated(p)))
+              p,
         ],
         g,
         (tex, ps, cull) => RoomPart(
@@ -3037,6 +3072,18 @@ RoomPart _object(
           extras: glowExtras(tex),
         ),
       ),
+      ...byLook(
+        [
+          for (final p in ps)
+            if (p.clear) p,
+        ],
+        g,
+        (tex, ps, cull) => RoomPart(
+          '${o.id}_${g}_clear',
+          mesh: drawn(_merge(ps, offset: -pivot, all: k.parts, cull: cull)),
+          material: 'clear',
+        ),
+      ),
       for (final c in k.moving.keys)
         if (k.moving[c]!.parent == g) moving(c),
     ];
@@ -3046,7 +3093,7 @@ RoomPart _object(
           ? null
           : drawn(_merge(plain, offset: -pivot, all: k.parts, cull: cull)),
       position: at,
-      rotation: rot,
+      rotation: own == null ? rot : rot * own,
       children: kids,
       extras: {
         'moves': g,
@@ -3054,7 +3101,8 @@ RoomPart _object(
         if (m != null && m.rides)
           ...m.rideJson(g)
         else ...{
-          if (m?.axis != null) 'openAngle': round4(m!.angle),
+          if (m?.axis != null && m!.rest == 0) 'openAngle': round4(m.angle),
+          if (m != null && m.rest != 0) 'rest': round4(m.rest),
           if (m?.axis != null) 'axis': [m!.axis!.x, m.axis!.y, m.axis!.z],
           if (m?.slide != null) 'slide': [m!.slide!.x, m.slide!.y, m.slide!.z],
           // (What a game may want to know about the part: a stocked
@@ -3081,6 +3129,8 @@ RoomPart _object(
       'object': o.type,
       'id': o.id,
       'label': t.label,
+      // (Which style it is drawn in, and the other style's one of it.)
+      ...objectStyleJson(t),
       'cell': [o.x, o.z],
       'footprint': [
         ...() {
@@ -3098,6 +3148,7 @@ RoomPart _object(
       // (What is in the way of a car or a walker: solids.dart.)
       if (objectSolids(t) case final solids when solids.isNotEmpty)
         'solids': [for (final x in solids) x.toJson()],
+      if (walkThroughObjects.contains(o.type)) 'walkThrough': true,
       if (o.value != null) 'state': o.value,
       if (t.tags.states.isNotEmpty) 'states': t.tags.states,
       'flags': o.state,
@@ -3268,7 +3319,7 @@ Mesh _merge(
       // hides nothing: a clear colourway's shell shows what is inside.)
       var hidden = false;
       for (final (o, inv) in boxes) {
-        if (identical(o, p) || o.group == 'clear') continue;
+        if (identical(o, p) || o.group == 'clear' || o.clear) continue;
         final h = o.half! + Vector3.all(1e-4);
         hidden = true;
         for (final v in [vs[a], vs[b], vs[cc]]) {
@@ -3282,7 +3333,10 @@ Mesh _merge(
       }
       if (hidden) continue;
       idx.addAll([base + a, base + b, base + cc]);
-      sort.addAll([n.x * push, n.y * push, n.z * push]);
+      // (A sheet on the ground, [ShapePart.lying]: far under it all.)
+      sort.addAll(
+        p.lying ? const [0, -20, 0] : [n.x * push, n.y * push, n.z * push],
+      );
     }
   }
   return Mesh(
@@ -3292,6 +3346,28 @@ Mesh _merge(
     indices: Uint32List.fromList(idx),
     colors: Uint32List.fromList(col),
     sortOffsets: Float32List.fromList(sort),
+  );
+}
+
+/// [m] turned back by [q]: what a node turned [q] draws as [m].
+Mesh _turnedBack(Mesh m, Quaternion q) {
+  final r = q.inverted().asRotationMatrix();
+  Float32List turned(Float32List v) {
+    final out = Float32List(v.length);
+    for (var i = 0; i < v.length; i += 3) {
+      final p = r.transformed(Vector3(v[i], v[i + 1], v[i + 2]));
+      out.setAll(i, [p.x, p.y, p.z]);
+    }
+    return out;
+  }
+
+  return Mesh(
+    positions: turned(m.positions),
+    normals: turned(m.normals),
+    uvs: m.uvs,
+    indices: m.indices,
+    colors: m.colors,
+    sortOffsets: m.sortOffsets == null ? null : turned(m.sortOffsets!),
   );
 }
 
@@ -3951,7 +4027,14 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       e.value.$1.size,
     );
     images.add(img);
-    surfaces[e.key] = Surface(texture: img, lit: !ownLit(e.key), name: e.key);
+    // (The ground past an area's edge: its light and haze in its colours.)
+    final far = isBackdropMaterial(e.key);
+    surfaces[e.key] = Surface(
+      texture: img,
+      lit: !far && !ownLit(e.key),
+      fogged: !far,
+      name: e.key,
+    );
   }
   surfaces['shell'] = Surface(name: 'shell');
   surfaces['objects'] = Surface(name: 'objects');

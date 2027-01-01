@@ -5,6 +5,7 @@ library;
 
 import '../design.dart';
 import '../dog/moves.dart';
+import '../elements.dart';
 import '../registry.dart';
 
 final catType = MonsterType(
@@ -16,6 +17,7 @@ final catType = MonsterType(
     MonsterArea('head', 'Head', 'face'),
     MonsterArea('body', 'Body', 'side'),
     MonsterArea('tail', 'Legs and tail', 'back'),
+    elementArea,
     MonsterArea('colours', 'Colours', 'full'),
   ],
   slots: const [
@@ -25,6 +27,7 @@ final catType = MonsterType(
       MonsterOption('round', 'Round'),
       MonsterOption('flat', 'Flat-faced'),
       MonsterOption('broad', 'Broad, big cheeks'),
+      MonsterOption('bigCat', 'Big cat'),
     ], area: 'head'),
     MonsterSlot('ears', 'Ears', [
       MonsterOption('cat', 'Upright'),
@@ -33,11 +36,13 @@ final catType = MonsterType(
       MonsterOption('tufted', 'Tufted tips'),
       MonsterOption('folded', 'Folded forward'),
       MonsterOption('curled', 'Curled back'),
+      MonsterOption('catRound', 'Small and round'),
     ], area: 'head'),
     MonsterSlot('eyes', 'Eyes', [
       MonsterOption('slit', 'Slit pupils'),
       MonsterOption('wide', 'Wide, big pupils'),
       MonsterOption('sleepy', 'Half shut'),
+      MonsterOption('wild', 'Narrow, wild'),
     ], area: 'head'),
     MonsterSlot('collar', 'Collar', [
       MonsterOption('none', 'None'),
@@ -52,6 +57,7 @@ final catType = MonsterType(
       MonsterOption('cobby', 'Round and low'),
       MonsterOption('large', 'Large'),
       MonsterOption('kitten', 'Kitten'),
+      MonsterOption('bigCat', 'Big cat (heavy shoulders)'),
     ], area: 'body'),
     MonsterSlot('coat', 'Coat', [
       MonsterOption('short', 'Short'),
@@ -78,14 +84,17 @@ final catType = MonsterType(
       MonsterOption('catUp', 'Carried up'),
       MonsterOption('fluffy', 'Fluffy'),
       MonsterOption('catBob', 'Bobtail'),
+      MonsterOption('catThick', 'Long and thick'),
     ], area: 'tail'),
+    ...elementSlots,
   ],
   sliders: const [
     MonsterSlider(
       'size',
       'Size',
       min: 0.12,
-      max: 0.9,
+      max: 1.4,
+      rollMax: 0.9,
       start: 0.26,
       area: 'body',
       unit: 'm',
@@ -154,6 +163,23 @@ final catType = MonsterType(
       start: 1.0,
       area: 'tail',
     ),
+    MonsterSlider(
+      'muscle',
+      'Shoulders and thighs',
+      min: 0.8,
+      max: 1.5,
+      start: 1.0,
+      area: 'body',
+    ),
+    MonsterSlider(
+      'paws',
+      'Paw size',
+      min: 0.8,
+      max: 1.5,
+      start: 1.0,
+      area: 'tail',
+    ),
+    ...elementSliders,
   ],
   channels: const [
     MonsterChannel('coat', 'Coat', 0xFF26242A, [
@@ -196,6 +222,7 @@ final catType = MonsterType(
       0xFFE8C040, 0xFFC8CCD4, 0xFFD08040, 0xFF40E0D0, 0xFFF06080, //
       0xFF30D060, 0xFF6080F0, 0xFFF4F0E8, 0xFF2A2A30, 0xFFE0A0F0,
     ], area: 'colours'),
+    ...elementChannels,
   ],
   colorways: catColorways,
   start: catStart,
@@ -223,6 +250,8 @@ MonsterColorway _way(
   'tongue': 0xFFE88898,
   'collar': collar,
   'tag': 0xFFE8C040,
+  'glow': elementGlow,
+  'glowHot': elementHot,
 });
 
 /// Ready-made colours: the usual cats, then bolder ones.
@@ -327,6 +356,16 @@ final catColorways = <MonsterColorway>[
     eyes: 0xFFF0C830,
     collar: 0xFFF4F0E8,
   ),
+  _way(
+    'Soot',
+    coat: 0xFF2E2422,
+    pattern: 0xFF141012,
+    under: 0xFF3E2C28,
+    points: 0xFF8A7A70,
+    nose: 0xFF181214,
+    eyes: 0xFFFFA020,
+    collar: 0xFF6A1410,
+  ),
 ];
 
 const catStart = MonsterDesign(
@@ -342,6 +381,9 @@ const catStart = MonsterDesign(
     'pattern': 'solid',
     'points': 'none',
     'tail': 'catLong',
+    'elementSkin': 'none',
+    'elementParts': 'none',
+    'elementEffect': 'none',
   },
   sizes: {
     'size': 0.26,
@@ -353,6 +395,9 @@ const catStart = MonsterDesign(
     'ears': 1.0,
     'legs': 1.0,
     'tail': 1.0,
+    'muscle': 1.0,
+    'paws': 1.0,
+    'elementSize': 1.0,
   },
   colors: {
     'coat': 0xFF26242A,
@@ -365,6 +410,8 @@ const catStart = MonsterDesign(
     'tongue': 0xFFE88898,
     'collar': 0xFFD8342C,
     'tag': 0xFFE8C040,
+    'glow': elementGlow,
+    'glowHot': elementHot,
   },
 );
 
@@ -474,4 +521,34 @@ final catPresets = <MonsterDesign>[
     'ears': 'curled',
     'collar': 'bandana',
   }, {}),
+  // (A cat that burns, and what it grows into.)
+  _preset(
+    'Fire Cat',
+    'Soot',
+    {
+      'head': 'wedge',
+      'eyes': 'wild',
+      'build': 'slender',
+      'coat': 'medium',
+      'elementSkin': 'fireEmbers',
+      'elementParts': 'fireTail',
+      'elementEffect': 'fireEmbers',
+    },
+    {'size': 0.27},
+  ),
+  _preset(
+    'Burning Panther',
+    'Soot',
+    {
+      'head': 'bigCat',
+      'ears': 'catRound',
+      'eyes': 'wild',
+      'build': 'bigCat',
+      'tail': 'catThick',
+      'elementSkin': 'fireCracks',
+      'elementParts': 'fireBackTail',
+      'elementEffect': 'fireEmbers',
+    },
+    {'size': 1.15},
+  ),
 ];

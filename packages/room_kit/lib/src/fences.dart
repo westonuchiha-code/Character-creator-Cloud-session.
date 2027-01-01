@@ -72,8 +72,8 @@ enum FenceSides {
 /// on its [sides], at the back of its pavements (past its guardrail on a
 /// side that has one; a metre off its road with no pavement); round
 /// building [building]'s lot, [yard] metres out from its walls (past its
-/// paving), with a [gate] in the middle of its front (a steel double
-/// gate on a steel fence, an opening as wide on the others); or along
+/// paving), with a [gate] in front of its door (a steel double gate on a
+/// steel fence, an opening as wide on the others); or along
 /// [points] (cells, a line through their middles; its front faces right
 /// of the way it is drawn; with a [gate] in the middle of its longest
 /// stretch). Where it would cross a road, a pavement,
@@ -375,12 +375,26 @@ FenceRunLayout _lay(RoomDesign d, RoomFence f) {
         BuildingFacing.left => 3,
       };
       final p0 = ring[startSide], p1 = ring[(startSide + 1) % 4];
-      final mx = (p0.$1 + p1.$1) / 2, mz = (p0.$2 + p1.$2) / 2;
       final sl = math.sqrt(
         math.pow(p1.$1 - p0.$1, 2) + math.pow(p1.$2 - p0.$2, 2),
       );
       final ux = (p1.$1 - p0.$1) / sl, uz = (p1.$2 - p0.$2) / sl;
       final half = f.gate && sl > gateLength + 1 ? gateLength / 2 : 0.0;
+      // (The way in: straight out from its door, wherever that is along
+      // the front: a wing widens the lot on one side only, a shop's door
+      // is beside its window. In the middle with no door, and with a row
+      // of service bays: cars go to all of them.)
+      var way = sl / 2;
+      final doors = buildingDoors(b);
+      if (half > 0 && doors.isNotEmpty && b.ground != GroundFloor.bays) {
+        final o = doors.first;
+        final (ox, _, oz) = buildingToRoom(d, b, 0, o.x, 0, o.z);
+        way = ((ox - p0.$1) * ux + (oz - p0.$2) * uz).clamp(
+          half + 0.5,
+          sl - half - 0.5,
+        );
+      }
+      final mx = p0.$1 + ux * way, mz = p0.$2 + uz * way;
       final from = (mx + ux * half, mz + uz * half);
       final to = (mx - ux * half, mz - uz * half);
       bool ok(double x, double z) =>

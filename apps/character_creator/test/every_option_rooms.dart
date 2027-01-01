@@ -57,6 +57,7 @@ class RoomAt {
     this.z = 0,
     this.level = 0,
     this.building,
+    this.window = 0,
     this.lining,
     this.thing,
     this.platform,
@@ -74,6 +75,7 @@ class RoomAt {
         z: c.cursorZ,
         level: c.cursorLevel,
         building: c.building,
+        window: c.window,
         lining: c.lining,
         thing: c.logicPick,
         platform: c.platform,
@@ -85,7 +87,7 @@ class RoomAt {
       );
 
   final RoomDesign d;
-  final int x, z, level;
+  final int x, z, level, window;
   final String? building, lining, thing, platform;
   final int? mark;
   final TerrainTool tool;
@@ -99,6 +101,7 @@ class RoomAt {
     ..cursorZ = z
     ..cursorLevel = level
     ..building = building
+    ..window = window
     ..lining = lining
     ..logicPick = thing
     ..platform = platform
@@ -252,10 +255,12 @@ class RoomOptions extends EveryOption<RoomAt> {
       showed: () =>
           inside ||
           c.building != d.building ||
+          c.window != d.window ||
           c.lining != d.lining ||
           c.logicPick != d.thing ||
           c.platform != d.platform ||
-          c.chosenMark != d.mark,
+          c.chosenMark != d.mark ||
+          c.showStyle != null,
     );
   }
 
@@ -885,6 +890,21 @@ List<RoomAt> builtAreas() {
         ),
       );
     }(),
+    // (Curtains in every window, its wing's too, all of them lit at night;
+    // and dark glass, where their colour and light show nothing.)
+    for (final look in [WindowLook.curtains, WindowLook.glass])
+      () {
+        final b = house.copyWith(
+          width: 18,
+          depth: 18,
+          windows: BuildingWindows(looks: [look], share: 1),
+        );
+        return lot(
+          b.copyWith(
+            wings: [BuildingWing(along: 2, part: b.copyWith(width: 14))],
+          ),
+        );
+      }(),
     // (Two of each, to pick from.)
     RoomAt(
       emptyRoom(80).copyWith(

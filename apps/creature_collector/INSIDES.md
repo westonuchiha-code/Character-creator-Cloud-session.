@@ -1,0 +1,46 @@
+# The insides: files, names and marked spots
+
+`tool/export/lib/insides.dart` makes them; to write the files:
+
+    cd tool/export
+    flutter test test/insides_test.dart --dart-define=GLB=../../assets/exports
+
+| File | Room's name | Reached from |
+|------|-------------|--------------|
+| `home_bedroom.glb` | Your bedroom | the stairs in Your house |
+| `home_downstairs.glb` | Your house | the town's `building_home`, door `door` |
+| `lab_inside.glb` | The laboratory | the town's `building_lab`, door `door` |
+
+A door's `room` (town) and an exit mark's `to` (insides) hold the room's
+name. Each thing is a node `obj_<name>` with its own `solids`.
+
+| Room | Things to look at or use (`obj_...`) |
+|------|------|
+| Your bedroom | `bed` `clock` `tv` `console` `gamepad` `computer` `poster` `bookshelf` `wardrobe` `dresser` `dresser_radio` `bed_lamp` |
+| Your house | `phone` `tv` `radio` `kitchen` `kettle` `fridge` `jar_shelf` `table` `mug` `cabinet` `bin` `notice_board` `sofa` `armchair` `floor_lamp` |
+| The laboratory | `partner_1` `partner_2` `partner_3` (left to right from the door) `tube_1`-`tube_6` `cage_1`-`cage_3` `computer` `whiteboard` `control_panel` `scope` `meter` `bench` `medicine_cabinet` `notice_board` `filing_1`-`filing_3` `bookshelf_1` `bookshelf_2` `basin` |
+
+| Room | Marked spots (`mark_...`) |
+|------|------|
+| Your bedroom | `start_0` waking up, beside the bed; `start_1` coming up the stairs; `bed_0`; `exit_0` the stairs down |
+| Your house | `start_0` down from the bedroom (on the landing); `start_1` in at the front door; `exit_0` up to the bedroom; `exit_1` the front door |
+| The laboratory | `start_0` in at the door; `exit_0` the door; `npc_0` the professor, behind the partners; `npc_1` the rival, at their right; `npc_2` a helper at the bench; `npc_3` a helper at the tubes |
+
+A partner stands on the middle of its lit panel (0.07 m high).
+
+## The bedroom clock
+
+`clock_hourHand`, `clock_minuteHand` and `clock_secondHand` are nodes under
+`obj_clock`, on the clock's middle. To set the time, set each node's turn
+about its `axis` (0, 0, -1) to 2π × seconds since twelve ÷ `secondsPerTurn`
+(43200, 3600, 60): 0 is twelve o'clock, more is clockwise. Set it from
+zero, not from where it stands (it is saved at ten past ten, `rest`).
+
+## The town's land (town.glb)
+
+The land in the file is 176 x 212 m, but the town you walk in is the
+middle 120 x 140 m of it: x from -60 to 60, z from -70 to 70 in the file.
+Past that the track north and the lane west go on round a bend into the
+woods, scenery only (`path_track_beyond`, `path_lane_beyond`,
+`lining_woods_north_*`, `lining_woods_west_*`). So a game stops you at
+those numbers, not at the file's own size.

@@ -20,7 +20,24 @@ class HandGoal {
     this.reach = 0.96,
     this.fist = 0,
     this.face,
-  });
+  }) : wrist = null,
+       turn = null;
+
+  /// The hand joint itself put at [wrist], turned [turn] (the world): a
+  /// hand on something it holds just so (a handset: hand_phone.dart).
+  HandGoal.joint(
+    Vector3 this.wrist,
+    Quaternion this.turn, {
+    this.pole,
+    this.by = 1,
+    this.reach = 0.96,
+    this.face,
+  }) : at = wrist,
+       palm = Vector3(0, 0, 1),
+       fingers = Vector3(0, -1, 0),
+       fist = 0;
+  final Vector3? wrist;
+  final Quaternion? turn;
   final Vector3 at;
   final Vector3 palm, fingers;
   final Vector3? pole;
@@ -35,7 +52,7 @@ class HandGoal {
   final double reach;
 
   /// The place of the figure's own face this hand belongs at (`mouth`,
-  /// `chin`, `brow`, `eyes`, `head`): how far short of it the arm stays is
+  /// `chin`, `brow`, `eyes`, `head`, `ear`): how far short of it the arm stays is
   /// measured ([faceReach]). Null for any other goal.
   final String? face;
 }
@@ -65,7 +82,8 @@ class HandScene {
     this._w,
     this._lips,
     this._eyes,
-    this._faces, [
+    this._faces,
+    this._phones, [
     Vector3? pulled,
     this.stack,
   ]) : pulled = pulled ?? Vector3.zero();
@@ -93,11 +111,29 @@ class HandScene {
   final Map<String, Matrix4> _w;
   final Vector3 _lips, _eyes;
   final List<(Vector3, Vector3, Vector3)> Function(bool trunk) _faces;
+  final PhoneHold Function(String side) _phones;
+
+  /// How hand [side] (`L`, `R`) holds a phone's handset, and holds it to
+  /// its ear, on this figure.
+  PhoneHold phone(String side) => _phones(side);
+
+  /// Joint [name] as it stands and is turned now.
+  Matrix4 world(String name) => _w[name]!.clone();
 
   /// This scene read as at another moment [time] (a move played
   /// backwards asks for its hands so).
-  HandScene shifted(double time) =>
-      HandScene._(time, k, seatTop, _w, _lips, _eyes, _faces, pulled, stack);
+  HandScene shifted(double time) => HandScene._(
+    time,
+    k,
+    seatTop,
+    _w,
+    _lips,
+    _eyes,
+    _faces,
+    _phones,
+    pulled,
+    stack,
+  );
 
   /// Where joint [name] is.
   Vector3 at(String name) => _w[name]!.getTranslation();
@@ -580,6 +616,15 @@ void _everyday(
       k: k,
     );
   }
+  final phones = <String, PhoneHold>{};
+  PhoneHold phoneOf(String side) => phones[side] ??= _phoneHolds(
+    root,
+    side,
+    () => _HeadFront(facesOf((n) => n == 'head'), back),
+    lips: lips,
+    eyes: eyes,
+    head: hr.getTranslation(),
+  );
   final last = clip.loop && count > 2 ? count - 1 : count;
   final track = aims.stack == null
       ? null
@@ -639,6 +684,7 @@ void _everyday(
           lips,
           eyes,
           facesNow,
+          phoneOf,
           pulled.clone(),
           track == null ? null : stackHeld(w, k, track.out, track.play.sway(t)),
         ),
@@ -654,7 +700,7 @@ void _everyday(
       // the right; its bone runs down -y.
       final x = palm * -s, y = -fingers;
       final z = x.cross(y);
-      final turn = _frame(x, y, z) * arm.rh.conjugated();
+      final turn = (goal.turn ?? _frame(x, y, z)) * arm.rh.conjugated();
       // How far the wrist's middle stands off what the palm lies on.
       final under = skin.isEmpty
           ? thick
@@ -662,9 +708,10 @@ void _everyday(
                 .map((p) => (x * p.x + y * p.y + z * p.z).dot(palm))
                 .reduce(math.max);
       var wrist =
+          goal.wrist?.clone() ??
           goal.at -
-          fingers * (long * (0.5 - 0.17 * goal.fist)) -
-          palm * (under + 0.012 * size * goal.fist);
+              fingers * (long * (0.5 - 0.17 * goal.fist)) -
+              palm * (under + 0.012 * size * goal.fist);
       final atBrow = brow != null && goal.face == 'brow';
       if (atBrow) {
         wrist += _rot(_turn(w[head.name]!), Vector3(0, 0, ahead[i]));
@@ -806,6 +853,8 @@ StackTrack _stackRoom(
         Vector3.zero(),
         Vector3.zero(),
         (_) => const [],
+        // (No move carries the stack and holds a phone.)
+        (_) => throw StateError('no phone in a move with the stack'),
         null,
         stackHeld(w, k, at, play.sway(t)),
       );

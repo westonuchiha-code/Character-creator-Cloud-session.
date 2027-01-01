@@ -101,7 +101,11 @@ void main() {
     final page = tester.state<EffectsPageState>(find.byType(EffectsPage));
 
     // LB from the first group wraps to the last ones: back to Wasteland.
-    for (var i = 0; i < 12 && effectGroups[page.group] != 'Wasteland'; i++) {
+    for (
+      var i = 0;
+      i < effectGroups.length && effectGroups[page.group] != 'Wasteland';
+      i++
+    ) {
       await press(PadButton.l1);
     }
     expect(effectGroups[page.group], 'Wasteland');

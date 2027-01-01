@@ -14,7 +14,7 @@ import 'package:engine3d/engine3d.dart';
 import 'gear_floor.dart';
 import 'glb_moves.dart';
 import 'moves/gear_moves.dart' show gearMove;
-import 'moves/moves_everyday.dart' show everydayFirstMove;
+import 'moves/moves_everyday.dart' show everydayFirstMove, phoneHands;
 import 'moves/moves_gun.dart'
     show firstPersonOf, gunHoldOf, gunLeftShapes, isGunReload;
 import 'moves/moves.dart' show Move, moveById;
@@ -42,6 +42,75 @@ void hangArms(Node figure, num degrees) {
   }
 }
 
+/// [skin] of [body] with its joints ([at]) as they stand at rest, the arms
+/// straight down: its points, their ways and what each follows.
+({
+  Float32List pos,
+  Float32List nor,
+  ({Uint16List joints, Float32List weights}) bent,
+})
+_hungSkin(RealisticBody body, Map<String, Vector3> at, RealisticSkin skin) {
+  final bind = realisticBind(body.spec);
+  final down = [
+    for (final j in facetJoints)
+      Matrix4.translation(at[j]!)..multiply(Matrix4.fromList(bind[j]!.inverse)),
+    for (final b in legBends)
+      Matrix4.translation(realisticBendAt(body.spec, b))
+        ..multiply(realisticBendInverse(body.spec, b)),
+  ];
+  final bent = realisticBentSkin(skin.joints, skin.weights);
+  final pos = Float32List(skin.pos.length);
+  final nor = Float32List(skin.nor.length);
+  for (var v = 0; v < pos.length ~/ 3; v++) {
+    final p = Vector3(
+      skin.pos[v * 3],
+      skin.pos[v * 3 + 1],
+      skin.pos[v * 3 + 2],
+    );
+    final n = Vector3(
+      skin.nor[v * 3],
+      skin.nor[v * 3 + 1],
+      skin.nor[v * 3 + 2],
+    );
+    final q = Vector3.zero(), m = Vector3.zero();
+    for (var k = v * 4; k < v * 4 + 4; k++) {
+      final w = bent.weights[k];
+      if (w == 0) continue;
+      final turn = down[bent.joints[k]];
+      q.add(turn.transformed3(p.clone()) * w);
+      m.add(turn.rotated3(n.clone()) * w);
+    }
+    m.normalize();
+    pos.setAll(v * 3, [q.x, q.y, q.z]);
+    nor.setAll(v * 3, [m.x, m.y, m.z]);
+  }
+  return (pos: pos, nor: nor, bent: bent);
+}
+
+/// The points of [body]'s cup hand on [side] (`L`, `R`), from the hand's
+/// joint.
+List<Vector3> _cupHand(
+  RealisticBody body,
+  Map<String, Vector3> at,
+  String side,
+) {
+  final (:pos, nor: _, :bent) = _hungSkin(
+    body,
+    at,
+    body.skinWith({side: 'cup'}),
+  );
+  final hand = facetJoints.indexOf('hand$side'), wrist = at['hand$side']!;
+  return [
+    for (var v = 0; v < pos.length ~/ 3; v++)
+      if ([
+            for (var k = v * 4; k < v * 4 + 4; k++)
+              if (bent.joints[k] == hand) bent.weights[k],
+          ].fold(0.0, (a, b) => a + b) >
+          0.9)
+        Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]) - wrist,
+  ];
+}
+
 /// A skeleton of [body]'s joints with its skin on it (one mesh,
 /// `skin:body`, as the base set's rigs have theirs), for the moves to be
 /// played on.
@@ -59,6 +128,13 @@ Character realisticRig(
 }) {
   final at = facetBindJoints(body.spec);
   final root = Node(name: 'actor');
+  attachPointsOf[root] = realisticAttachPoints(
+    body.spec,
+    body.design.sex,
+    body.design.face.outline,
+    body.ps2,
+  );
+  cupHandOf[root] = (side) => _cupHand(body, at, side);
   final joints = <String, Node>{};
   for (final name in facetJoints) {
     final up = realisticJointParents[name];
@@ -76,45 +152,12 @@ Character realisticRig(
   // bound (how long a hand is, where its palm lies, how thick an arm):
   // so it is bound here as the joints stand, not in the A.
   final skin = body.skinWith(hands);
-  final bind = realisticBind(body.spec);
-  final down = [
-    for (final j in facetJoints)
-      Matrix4.translation(at[j]!)..multiply(Matrix4.fromList(bind[j]!.inverse)),
-    for (final b in legBends)
-      Matrix4.translation(realisticBendAt(body.spec, b))
-        ..multiply(realisticBendInverse(body.spec, b)),
-  ];
   final bones = [
     for (final j in facetJoints) joints[j]!,
     ...addRealisticBends(joints),
   ];
   Node bound(String name, RealisticSkin skin) {
-    final bent = realisticBentSkin(skin.joints, skin.weights);
-    final pos = Float32List(skin.pos.length);
-    final nor = Float32List(skin.nor.length);
-    for (var v = 0; v < pos.length ~/ 3; v++) {
-      final p = Vector3(
-        skin.pos[v * 3],
-        skin.pos[v * 3 + 1],
-        skin.pos[v * 3 + 2],
-      );
-      final n = Vector3(
-        skin.nor[v * 3],
-        skin.nor[v * 3 + 1],
-        skin.nor[v * 3 + 2],
-      );
-      final q = Vector3.zero(), m = Vector3.zero();
-      for (var k = v * 4; k < v * 4 + 4; k++) {
-        final w = bent.weights[k];
-        if (w == 0) continue;
-        final turn = down[bent.joints[k]];
-        q.add(turn.transformed3(p.clone()) * w);
-        m.add(turn.rotated3(n.clone()) * w);
-      }
-      m.normalize();
-      pos.setAll(v * 3, [q.x, q.y, q.z]);
-      nor.setAll(v * 3, [m.x, m.y, m.z]);
-    }
+    final (:pos, :nor, :bent) = _hungSkin(body, at, skin);
     final mesh = Mesh(
       positions: pos,
       normals: nor,
@@ -279,6 +322,8 @@ FacetClip bakeRealisticClip(String id, Character rig) {
   final hands = (
     first: {
       ...own.first,
+      // (round a phone's handset)
+      ...?phoneHands[id],
       // (the left hand on a gun)
       if (gunHoldOf(id) != null &&
           body?.design.leftArm == null &&

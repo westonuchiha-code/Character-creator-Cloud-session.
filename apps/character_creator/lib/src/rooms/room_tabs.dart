@@ -3411,6 +3411,19 @@ List<PageRow> _deckRows(RoomCtx ctx) {
   return rows;
 }
 
+/// Colours for a window's curtains and blinds.
+const _clothColours = [
+  ('Linen', 0xFFB9A88C),
+  ('Cream', 0xFFE4DAC4),
+  ('Rust', 0xFF9A5A4C),
+  ('Wine', 0xFF6E3038),
+  ('Moss', 0xFF5E6A48),
+  ('Teal', 0xFF3E6A6E),
+  ('Slate', 0xFF4E5868),
+  ('Plum', 0xFF5E4668),
+  ('Mustard', 0xFFB08A3C),
+];
+
 List<PageRow> _openingRows(RoomCtx ctx) {
   final d = ctx.d;
   final c = ctx.controller;
@@ -3569,6 +3582,51 @@ List<PageRow> _openingRows(RoomCtx ctx) {
         ], id: 'hinge:${o.id}'),
       ],
       if (o.roll) _liftRow(ctx, o),
+      if (o.kind == OpeningKind.window) ...[
+        ChoiceRow('Looks like', [
+          Choice(
+            'Its own glass',
+            selected: o.pane == null,
+            pick: () => change(o.copyWith(pane: () => null)),
+          ),
+          for (final k in WindowLook.values)
+            Choice(
+              k.label,
+              selected: o.pane?.look == k,
+              pick: () => change(
+                o.copyWith(
+                  pane: () => o.pane?.copyWith(look: k) ?? InsideWindow(k),
+                ),
+              ),
+            ),
+        ], id: 'pane:${o.id}'),
+        if (o.pane case final p?) ...[
+          if (p.look == WindowLook.curtains || p.look == WindowLook.blinds)
+            ColourRow(
+              'Curtains and blinds',
+              id: 'paneCloth:${o.id}',
+              value: p.cloth,
+              palette: _clothColours,
+              onPick: (v) => change(
+                o.copyWith(pane: () => p.copyWith(cloth: v ?? p.cloth)),
+              ),
+            ),
+          SwitchRow(
+            'Night outside',
+            id: 'paneNight:${o.id}',
+            value: p.night,
+            onChanged: (v) =>
+                change(o.copyWith(pane: () => p.copyWith(night: v))),
+          ),
+          SwitchRow(
+            'Boarded over',
+            id: 'paneBoards:${o.id}',
+            value: p.boards,
+            onChanged: (v) =>
+                change(o.copyWith(pane: () => p.copyWith(boards: v))),
+          ),
+        ],
+      ],
       ActionRow(
         'Remove',
         id: 'remove:${o.id}',
@@ -3678,24 +3736,27 @@ List<PageRow> _tallRows(
         'This wall takes it from ${_metres(built.bottom - foot)} '
         'to ${_metres(built.top - foot)} up.',
       ),
-    ChoiceRow('Glass', [
-      for (final (id, label) in windowGlass)
-        Choice(
-          label,
-          selected: o.glassPattern == id,
-          pick: () => change(o.copyWith(glass: () => id)),
-          picture: () => GlassPicture(id, o.glassTint, s.tall!),
-        ),
-    ], id: 'glass:${o.id}'),
-    ChoiceRow('Glass colours', [
-      for (final (id, label, _) in windowTints)
-        Choice(
-          label,
-          selected: o.glassTint == id,
-          pick: () => change(o.copyWith(tint: () => id)),
-          picture: () => GlassPicture(o.glassPattern, id, s.tall!),
-        ),
-    ], id: 'tint:${o.id}'),
+    // (Its own glass: not in one of the looks.)
+    if (o.pane == null) ...[
+      ChoiceRow('Glass', [
+        for (final (id, label) in windowGlass)
+          Choice(
+            label,
+            selected: o.glassPattern == id,
+            pick: () => change(o.copyWith(glass: () => id)),
+            picture: () => GlassPicture(id, o.glassTint, s.tall!),
+          ),
+      ], id: 'glass:${o.id}'),
+      ChoiceRow('Glass colours', [
+        for (final (id, label, _) in windowTints)
+          Choice(
+            label,
+            selected: o.glassTint == id,
+            pick: () => change(o.copyWith(tint: () => id)),
+            picture: () => GlassPicture(o.glassPattern, id, s.tall!),
+          ),
+      ], id: 'tint:${o.id}'),
+    ],
   ];
 }
 
@@ -3907,15 +3968,31 @@ ChoiceRow _liftRow(RoomCtx ctx, RoomOpening o, [String label = 'Shutter']) =>
         ),
     ], id: 'lift:${o.id}');
 
+/// [t]'s name with its style, where that is not the cartoon one.
+String styledName(RoomObjectType t) => t.style == ObjectStyle.cartoon
+    ? t.label
+    : '${t.label} (${t.style.label.toLowerCase()})';
+
 List<PageRow> _objectRows(RoomCtx ctx) {
-  final d = ctx.d;
+  final d = ctx.d, c = ctx.controller;
   return [
+    ChoiceRow('Style', [
+      Choice(
+        'All',
+        selected: c.showStyle == null,
+        pick: () => c.pickStyle(null),
+      ),
+      for (final s in ObjectStyle.values)
+        Choice(s.label, selected: c.showStyle == s, pick: () => c.pickStyle(s)),
+    ], id: 'objectStyle'),
     ChoiceRow(
       'Add',
       [
-        for (final t in roomObjects)
+        for (final t in roomObjects.where(
+          (t) => c.showStyle == null || t.style == c.showStyle,
+        ))
           Choice(
-            t.label,
+            styledName(t),
             selected: false,
             pick: () => ctx.onHold(t.id),
             picture: () => ObjectPicture(t, realistic: d.realistic),
@@ -3987,8 +4064,10 @@ List<PageRow> _placeRows(RoomCtx ctx) {
   String name(PlacedObject o) =>
       roomItemDesign(o.item)?.name ??
       (o.car?['name'] is String ? 'Wrecked ${o.car!['name']}' : null) ??
-      roomObjectType(o.type)?.label ??
-      o.type;
+      switch (roomObjectType(o.type)) {
+        final t? => styledName(t),
+        null => o.type,
+      };
   final d = c.design;
   return [
     if (d.decks.isNotEmpty)

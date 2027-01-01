@@ -1,6 +1,6 @@
 # Effects, blood, paint, mud, energy and emotes
 
-Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json` (its `light` says whether it glows by itself or takes the light of the place). (loop): it goes round; (tints): its colour can be picked when it is saved; (sizes): a hit that also comes as `<name>_small` (0.6 m across), `_medium` (1.1 m) and `_large` (1.75 m, about a person tall); (voxel): it also comes as a model of cubes.
+Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json` (its `light` says whether it glows by itself or takes the light of the place). (loop): it goes round; (tints): its colour can be picked when it is saved; (sizes): a hit that also comes as `<name>_small` (0.6 m across), `_medium` (1.1 m) and `_large` (1.75 m, about a person tall); (voxel): it also comes as a model of cubes; (clean look): it also comes at full resolution with smooth edges, `<name>_clean`.
 
 ## Effects page: Effects
 
@@ -563,7 +563,7 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json` (i
 ## Effects page: Hits
 
 - stab_heavy: tints
-- blunt_heavy: tints
+- blunt_heavy: tints, clean look
 - claw_light: tints
 - claw_heavy: tints
 - bite_light: tints
@@ -660,6 +660,14 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json` (i
 - blast_row_centre: tints
 - blast_row_arm: tints
 - blast_row_end: tints
+
+## Effects page: On a creature
+
+- coat_embers: loop, tints
+- coat_drips: loop, tints
+- mouth_froth: loop, tints
+- coat_spores: loop, tints
+- mouth_drool: loop, tints
 
 ## Energy attacks
 

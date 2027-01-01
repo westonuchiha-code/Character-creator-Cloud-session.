@@ -9,9 +9,9 @@ import 'package:character_kit/facet.dart'
 import 'package:character_kit/realistic.dart';
 
 import '../blood_layer.dart';
+import '../held_props.dart' show glbPropSet, realisticPropFiles;
 import '../glb_moves.dart' show glbMoveIds;
 import '../realistic_moves.dart';
-import '../stack_export.dart' show exportStackMonitorGlb;
 import 'realistic_cloth_markers.dart';
 
 /// A realistic .glb to make: the design's JSON, the move ids to bake,
@@ -66,6 +66,8 @@ Uint8List realisticGlbJob(RealisticGlbJob job) {
           ? realisticClothMarkers(body, clips, cloth)
           : const {},
       clothKeys: cloth,
+      // (The held props the clips show, each a .glb of its own.)
+      clipSet: glbPropSet(job.$2),
     ).glb,
     worn: d.blood,
     sole: realisticSole(body),
@@ -97,10 +99,10 @@ Uint8List realisticExportJob((Map<String, Object?>, bool) job) =>
       1024,
     ));
 
-/// The monitor its stack moves carry two of (stack_export.dart), at its size:
-/// the design and its name.
-Uint8List realisticMonitorJob((Map<String, Object?>, String) job) =>
-    exportStackMonitorGlb(
-      RealisticDesign.fromJson(job.$1).spec.hipsY,
-      character: job.$2,
+/// The props the export's clips show ([all]: every move's), each as
+/// `(file name suffix, bytes)` (held_props.dart).
+List<(String, Uint8List)> realisticPropsJob((Map<String, Object?>, bool) job) =>
+    realisticPropFiles(
+      RealisticDesign.fromJson(job.$1),
+      realisticMoveIds(all: job.$2, design: job.$1),
     );

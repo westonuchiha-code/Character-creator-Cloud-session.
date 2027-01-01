@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart' show FacetLook, facetSortGroup;
 import 'package:engine3d/engine3d.dart';
+import 'package:vfx_kit/vfx_kit.dart' as vfx;
 
 import 'bat/build.dart';
 import 'dog/build.dart';
@@ -49,6 +50,7 @@ class MonsterPiece {
     this.joint,
     this.mesh, {
     this.clear = false,
+    this.glow = false,
     this.skin,
   });
   final String name, joint;
@@ -56,6 +58,10 @@ class MonsterPiece {
 
   /// See-through (clear legs, sheer wings).
   final bool clear;
+
+  /// Lights itself, cut out of [MonsterModel.glowPage] (an element's
+  /// flames), seen from both sides.
+  final bool glow;
 
   /// Null: rigid on [joint].
   final MonsterSkin? skin;
@@ -127,6 +133,18 @@ typedef MonsterClipEffect = ({
   double metres,
 });
 
+/// Effect [effect] (vfx_kit) that stays on the monster, played round and
+/// round at attach point or joint [at], its drawing [metres] across, from
+/// [start] seconds into it, in [colour] (opaque ARGB: vfx_kit's
+/// `withTint`).
+typedef MonsterWornEffect = ({
+  String effect,
+  String at,
+  double metres,
+  double start,
+  int colour,
+});
+
 const monsterClipFps = 30;
 
 /// A monster as plain data: the same every time for the same design.
@@ -144,6 +162,10 @@ class MonsterModel {
     required this.attach,
     required this.facts,
     this.cutOut = false,
+    this.glowPage,
+    this.glowPageSize = 0,
+    this.glowMap,
+    this.effects = const [],
   });
   final MonsterDesign design;
   final FacetLook look;
@@ -153,6 +175,18 @@ class MonsterModel {
   final int pageSize;
   final List<MonsterClip> clips;
   final List<MonsterAttach> attach;
+
+  /// The picture its [MonsterPiece.glow] pieces are cut from (null: it
+  /// has none).
+  final Uint32List? glowPage;
+  final int glowPageSize;
+
+  /// What of [page] glows by itself, black elsewhere, the same size
+  /// (null: nothing does).
+  final Uint32List? glowMap;
+
+  /// The effects that stay on it, whatever it does.
+  final List<MonsterWornEffect> effects;
 
   /// Cheap facts for a game (leg count, rig, size class...).
   final Map<String, Object?> facts;
@@ -227,12 +261,20 @@ MonsterModel _buildMonster(MonsterDesign d, FacetLook look) => switch (d.type) {
 /// A monster in a scene: [root] holds its joints (each with its pieces),
 /// [clips] its moves, played by [animator].
 class Monster {
-  Monster._(this.model, this.root, this.joints, this.clips, this._images);
+  Monster._(
+    this.model,
+    this.root,
+    this.joints,
+    this.clips,
+    this._images,
+    this._worn,
+  );
   final MonsterModel model;
   final Node root;
   final Map<String, Node> joints;
   final Map<String, AnimationClip> clips;
   final List<ui.Image> _images;
+  final List<_Worn> _worn;
   late final animator = Animator(clips);
 
   /// Plays move [id] (crossfading from the last one).
@@ -249,6 +291,43 @@ class Monster {
 
   void update(double dt) => animator.update(dt);
 
+  /// Shows the effects that stay on it as they are [t] seconds in.
+  void playEffects(double t) {
+    for (final w in _worn) {
+      final n = ((t + w.start) * w.fps).floor() % w.frames.length;
+      for (final (i, f) in w.frames.indexed) {
+        f.visible = i == n;
+      }
+    }
+  }
+
+  /// Leaves those effects out of a picture of it (or puts them back).
+  set effectsShown(bool on) {
+    for (final w in _worn) {
+      w.card.visible = on;
+    }
+  }
+
+  /// Turns those effects to [cam] (they are flat pictures): call it once
+  /// it is posed, before it is drawn.
+  void faceEffects(Camera cam) {
+    for (final w in _worn) {
+      // (On the root, so the body's turning never turns them: at their
+      // place, upright, facing the camera.)
+      var m = Matrix4.translation(w.offset);
+      for (String? j = w.joint; j != null; j = model.joint(j).parent) {
+        final n = joints[j]!;
+        m = Matrix4.compose(n.position, n.rotation, n.scale) * m;
+      }
+      w.card.position.setFrom(m.getTranslation());
+      final f = cam.forward;
+      w.card.rotation = Quaternion.axisAngle(
+        Vector3(0, 1, 0),
+        math.atan2(-f.x, -f.z),
+      );
+    }
+  }
+
   /// Lets its textures go (late: the driver may still be drawing them).
   void dispose() {
     for (final i in _images) {
@@ -257,6 +336,20 @@ class Monster {
     _images.clear();
   }
 }
+
+/// An effect that stays on a monster, in a scene: a card a frame, one of
+/// them showing.
+class _Worn {
+  _Worn(this.joint, this.offset, this.card, this.frames, this.fps, this.start);
+  final String joint;
+  final Node card;
+  final Vector3 offset;
+  final List<Node> frames;
+  final double fps, start;
+}
+
+/// How an effect that only adds light is drawn on the stage.
+const _addsLight = Clear(tint: 0, cover: 1, edge: 0, shine: 0, glow: true);
 
 /// How [model]'s see-through pieces are drawn, on the stage and by its
 /// .glb's `extras.clear`. (A bat's sheer wings are thin skin, not glass:
@@ -306,6 +399,23 @@ Future<Monster> instantiateMonster(
     clear: monsterClear(model),
     name: 'monster_clear',
   );
+  final glowPage = model.glowPage;
+  final glowImage = glowPage == null
+      ? null
+      : await imageFromArgb(glowPage, model.glowPageSize, model.glowPageSize);
+  final glow = Surface(
+    texture: glowImage,
+    lit: false,
+    doubleSided: true,
+    // (Fog would fill the clear round a flame.)
+    fogged: false,
+    name: 'monster_glow',
+  );
+  Surface surfaceOf(MonsterPiece p) => p.glow
+      ? glow
+      : p.clear
+      ? clear
+      : solid;
   final root = Node(name: model.design.name);
   final nodes = <String, Node>{};
   for (final j in model.joints) {
@@ -324,7 +434,7 @@ Future<Monster> instantiateMonster(
         Node(
           name: p.name,
           mesh: p.mesh,
-          material: p.clear ? clear : solid,
+          material: surfaceOf(p),
           sortGroup: facetSortGroup,
         ),
       );
@@ -352,7 +462,7 @@ Future<Monster> instantiateMonster(
       Node(
           name: p.name,
           mesh: mesh,
-          material: p.clear ? clear : solid,
+          material: surfaceOf(p),
           sortGroup: facetSortGroup,
         )
         ..skin = Skin(
@@ -365,6 +475,66 @@ Future<Monster> instantiateMonster(
           weights: skin.weight,
           mesh: mesh,
         ),
+    );
+  }
+  final images = [page, ?glowImage];
+  final worn = <_Worn>[];
+  for (final e in model.effects) {
+    final fx = vfx.moreEffects
+        .firstWhere((f) => f.name == e.effect)
+        .withTint(e.colour);
+    const px = 128;
+    final frames = vfx.renderFrames(fx, size: px);
+    final card = Node(name: 'effect_${e.effect}');
+    final w = e.metres, left = -fx.pivotX * w, top = fx.pivotY * w;
+    final mesh = Mesh(
+      positions: Float32List.fromList([
+        left, top - w, 0, left + w, top - w, 0, //
+        left + w, top, 0, left, top, 0,
+      ]),
+      normals: Float32List.fromList(const [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      uvs: Float32List.fromList(const [0, 1, 1, 1, 1, 0, 0, 0]),
+      indices: Uint32List.fromList(const [0, 1, 2, 0, 2, 3]),
+    );
+    final adds = fx.blend == vfx.BlendMode.additive;
+    for (final f in frames) {
+      final argb = Uint32List(px * px);
+      for (var i = 0; i < argb.length; i++) {
+        final a = f.rgba[i * 4 + 3];
+        // (One that adds light: black where it adds none.)
+        int c(int k) => adds ? f.rgba[i * 4 + k] * a ~/ 255 : f.rgba[i * 4 + k];
+        argb[i] = ((adds ? 255 : a) << 24) | (c(0) << 16) | (c(1) << 8) | c(2);
+      }
+      final image = await imageFromArgb(argb, px, px);
+      images.add(image);
+      card.add(
+        Node(
+          name: 'frame',
+          mesh: mesh,
+          material: Surface(
+            texture: image,
+            lit: false,
+            doubleSided: true,
+            fogged: false,
+            clear: adds ? _addsLight : null,
+            name: 'monster_effect',
+          ),
+          depthBias: e.metres * 0.5,
+        )..visible = false,
+      );
+    }
+    card.children.first.visible = true;
+    root.add(card);
+    final hook = model.attach.where((a) => a.name == e.at).firstOrNull;
+    worn.add(
+      _Worn(
+        hook?.joint ?? e.at,
+        hook?.offset ?? Vector3.zero(),
+        card,
+        card.children,
+        fx.fps,
+        e.start,
+      ),
     );
   }
   final clips = <String, AnimationClip>{};
@@ -393,5 +563,5 @@ Future<Monster> instantiateMonster(
     ];
     clips[c.id] = AnimationClip(c.id, ch, duration: c.duration, loop: c.loop);
   }
-  return Monster._(model, root, nodes, clips, [page]);
+  return Monster._(model, root, nodes, clips, images, worn);
 }

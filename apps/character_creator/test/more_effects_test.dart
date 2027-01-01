@@ -123,6 +123,36 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(page.loaded, isTrue);
+      // A clean look: Select shows it, and exporting writes both looks.
+      if (g.key == 'Hits') {
+        page.pick('blunt_heavy');
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(page.clean, isFalse, reason: 'its own look is the default');
+        await press(PadButton.select);
+        expect(page.inClean(page.selected), isTrue);
+        for (var i = 0; i < 100 && !page.loaded; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 200)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(page.loaded, isTrue);
+        await tester.runAsync(page.exportSelected);
+        expect(read('blunt_heavy')['looks'], {'clean': 'blunt_heavy_clean'});
+        expect(read('blunt_heavy')['effect'], containsPair('pixelScale', 2));
+        final c = read('blunt_heavy_clean');
+        expect(c['lookOf'], 'blunt_heavy');
+        final img = (await tester.runAsync(
+          () => _decode(
+            File('${out.path}/blunt_heavy_clean.png').readAsBytesSync(),
+          ),
+        ))!;
+        expect(img.width, 256 * (c['columns'] as int));
+        await press(PadButton.select);
+        expect(page.clean, isFalse);
+        page.pick(g.value.last.name);
+        await tester.pump(const Duration(milliseconds: 60));
+      }
       // The last of the group exported: the sheet is as big as its
       // description says.
       final fx = g.value.last;
@@ -140,6 +170,31 @@ void main() {
     await press(PadButton.east);
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byType(EffectsPage), findsNothing);
+  });
+
+  test('an effect packed on its own brings its clean look', () async {
+    final tmp = await Directory.systemTemp.createTemp('pack_clean');
+    addTearDown(() => tmp.delete(recursive: true));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Clean',
+      things: const [],
+      effects: const ['blunt_heavy', 'claw_light'],
+      look: FacetLook.ps1,
+      buildEffect: (n) async => packEffectJob(n),
+    );
+    expect(r.failed, isEmpty);
+    final files = {
+      for (final f in Directory('${tmp.path}/Clean/effects').listSync())
+        f.uri.pathSegments.last,
+    };
+    expect(files, {
+      for (final n in ['blunt_heavy', 'blunt_heavy_clean', 'claw_light']) ...[
+        '$n.png',
+        '$n.vfx.json',
+      ],
+    });
   });
 
   test('the game pack carries every one, and the tyre smoke in every '

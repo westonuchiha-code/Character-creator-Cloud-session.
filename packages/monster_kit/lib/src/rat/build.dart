@@ -997,6 +997,56 @@ List<RatPose> _standAll(
   return [for (final (i, k) in keys.indexed) k.at(q[i])];
 }
 
+/// How much further a rat lying on its side ([end]: how its fall ends)
+/// tips, by the least that does, for its hip to lie on the ground as well:
+/// one whose head is wider than its body would lie on its cheek alone, its
+/// body up in the air. Null where it lies on its body as it is.
+RatPose? _hipDown(RatRig rig, RatPose end, _Low low) {
+  final u = rig.spec.u;
+  final body = _tailPart(low, rig, tail: false);
+  final tail = _tailPart(low, rig, tail: true);
+  final trunk = _Low()..skinned.addAll(body.skinned);
+  body.rigid.forEach((j, points) {
+    if (const {'head', 'jaw', 'earL', 'earR'}.contains(j)) return;
+    trunk.rigid[j] = points;
+  });
+  // (Its tail is not to lift as it does when it rears up.)
+  RatPose more(double by, [double sway = 0]) =>
+      RatPose(pitch: by, tailLift: -0.9 * by, tailSway: sway);
+  double gap(double by) {
+    final world = rig.world(end + more(by));
+    return _lowest(rig, world, trunk) - _lowest(rig, world, body);
+  }
+
+  if (gap(0) <= 0.02 * u) return null;
+  var under = 0.0, by = 0.0;
+  while (by < 0.9 && gap(by) > 0.004 * u) {
+    under = by;
+    by += 0.05;
+  }
+  for (var k = 0; k < 8; k++) {
+    final m = (under + by) / 2;
+    if (gap(m) <= 0.004 * u) {
+      by = m;
+    } else {
+      under = m;
+    }
+  }
+  // Its tail swung clear of the ground from there, the least that does.
+  bool clear(double sway) {
+    final world = rig.world(end + more(by, sway));
+    return tail.rigid.isEmpty && tail.skinned.isEmpty ||
+        _lowest(rig, world, tail) >= _lowest(rig, world, body);
+  }
+
+  for (var k = 0; k <= 30; k++) {
+    for (final way in const [1, -1]) {
+      if (clear(way * k * 0.03)) return more(by, way * k * 0.03);
+    }
+  }
+  return more(by);
+}
+
 MonsterClip _bake(RatRig rig, RatMove mv, _Low low, _Stance stance) {
   final s = rig.spec;
   final duration = mv.duration(s);
@@ -1013,12 +1063,19 @@ MonsterClip _bake(RatRig rig, RatMove mv, _Low low, _Stance stance) {
           for (var i = 0; i <= n; i++)
             math.min(1.0, i / monsterClipFps / duration),
         ]);
+  final tip = mv.id == 'ko'
+      ? _hipDown(rig, mv.pose(rig, duration, duration), low)
+      : null;
   for (var i = 0; i <= n; i++) {
     final t = math.min(duration, i / monsterClipFps);
     times[i] = t;
     // (A loop's last key is its first.)
     final at = mv.loop && i == n ? 0.0 : t;
-    final pose = stood?[i] ?? mv.pose(rig, at, duration);
+    var pose = stood?[i] ?? mv.pose(rig, at, duration);
+    if (tip != null) {
+      final k = ((at / duration - 0.25) / 0.4).clamp(0.0, 1.0);
+      pose += RatPose().lerp(tip, k * k * (3 - 2 * k));
+    }
     // On the ground (its lowest point just on it), or hopping above it.
     final target = 0.002 * s.u + (mv.lift?.call(s, at / duration) ?? 0);
     for (var k = 0; stood == null && k < 3; k++) {

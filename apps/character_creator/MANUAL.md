@@ -784,7 +784,11 @@ character: they only change how it is shown.*
   broom, hammer at a bench. *Shops*: stand behind a counter with the
   hands on it (loop), wave a customer over, hand something across the
   counter, wipe a glass with a cloth (loop), cook at a stove with a pan
-  and a spoon (loop). *With things*: talk on a hand radio (loop), read a
+  and a spoon (loop). *With things*: talk on a hand radio (loop); pick up
+  the handset of a corded phone on a low stand, talk on it (loop), listen
+  (loop: still, with small nods) and hang up, each in the right or the
+  left hand, the handset at the character's own ear whatever the hair or
+  hat; read a
   map held in both hands (loop), type standing at a console (loop), look
   through binoculars (loop), carry a box (stand with it, walk with it,
   put it down, pick it up), pet an animal at knee height, throw with a
@@ -3218,6 +3222,28 @@ a deck and stops at its edge, as real light does.
 
 ### Objects
 
+- **Style**: which objects **Add** shows: **All**, **Cartoon** (simple
+  shapes and bright colours, for the anime characters) or **Realistic**
+  (real proportions, calm colours and wear, for the non-anime ones; their
+  names end in "(realistic)"). Any object goes in any room, and both
+  styles can stand together. This is how a thing was made; the room's
+  **Look** (Room page) changes what everything in it is painted with.
+  Realistic ones look their best in a Realistic room.
+  - Realistic so far: an old tube TV (off, on with a late film, or static),
+    an old gas stove whose oven opens, a round-shouldered old fridge whose
+    door opens, an iron bed, a sewing machine on its table, a wooden
+    table and chair, a small table lamp and a standard lamp (lit, each shade glows
+    in its own colour), a kitchen sink with a curtain under it, a sofa and
+    an armchair, a wardrobe with a mirror in its door (it opens) and a
+    parlour plant. For a laboratory: an upright glass tank with a lit
+    panel behind the water (lit, dark; what you stand in it shows as a
+    shape against the light), a desk with an oscilloscope, meters, a
+    microscope and test tubes, a diesel generator, a small wire cage and
+    a rat's cage with a wheel (both go on a table or the floor, their
+    doors open). For a store: shelves of plain goods, a magazine rack, a
+    counter with an old crank register (its drawer opens) and a crate of
+    fruit. Each has calm colourways of its own; the labels and covers are
+    drawn pictures without words.
 - **Add**: a picture grid of every object (furniture, electronics, kitchen,
   bathroom, office, arcade cabinets, fun-park rides, plants, decals and
   posters, logic things like switches, levers, keys and notes...). Pick one
@@ -3230,6 +3256,8 @@ a deck and stops at its edge, as real light does.
   whiteboards, cubicle panels, a photocopier and mailboxes; a toaster (its
   toast down, popped up, or taken out), a microwave, a
   vending machine, a dryer, a carousel and arcade motorbikes.
+  The wall clock stands at ten past ten; its hour, minute and second hands
+  are parts of their own in the exported file, so a game can set the time.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
 - **Wrecked cars**: your saved Car Creator cars, then the ready-made ones.
@@ -3786,6 +3814,15 @@ a deck and stops at its edge, as real light does.
   level straight; it stands in a grassy hill with bushes and young
   cedars on top, and a car drives through. The trees and rock have the
   Photo look too.
+- **Dark woods** (group **Forest**), for a grim, foggy place; they look
+  their best in the Realistic look: **Dark pine** tall, broad and leaning
+  (10 to 14 m, branches down to the ground), **Dead tree** claw, forked
+  and leaning, **Wall of dark pines** (8 m of a wood's edge; it can follow
+  a street, see Tree and rock walls), **Grass** knee, waist and head high
+  (4 x 4 m patches, two of each: put any beside any other, turned any
+  way, with no gap), and for the water's edge **Cattails, a clump**,
+  **Cattails, 4 m of bank** (joins end to end) and **Reeds, a tall
+  clump**. A game lets people walk through all grass and reeds.
 - **Industrial objects** (group **Industrial**), for yards between
   warehouses: **Tank on legs**, **Pipe run** (sections butt end to
   end), **Pipe bridge** (pipes carried over a road; a car drives
@@ -3886,7 +3923,7 @@ changed into any other. Indoors the page only says to make the space
 outdoors first.
 
 - **Add a building**: a starting type (House, Corner shop, Brick main
-  street shop, Market stall, Garage, Workshop, Auto shop, Corrugated shack, Terraced
+  street shop, Market stall, Garage, Workshop, Auto shop, Japanese school (anime), Corrugated shack, Terraced
   row, Walk-up flats, City block, Narrow night block, Block with a big
   screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert
   house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and
@@ -3918,7 +3955,13 @@ outdoors first.
   footprint with a gate, corner towers and an open yard: other buildings
   can stand inside it).
 - **Ground floor**: Shopfront, House front, Lobby, Garage (roll-up door),
-  Market stall (a counter), Service bays or Plain (no door). **Service
+  Market stall (a counter), Service bays, School entrance or Plain (no
+  door). **School entrance** (the **Japanese school (anime)**'s): three
+  pairs of glass front doors under a canopy, up two low steps, with a plain
+  entry behind them a character can run into (one pair on a narrow
+  building). **Front doors** opens or shuts them; the export has every door
+  on its hinge, so a game opens each one itself. **Doors along the front**
+  moves them (and the clock tower) left or right. **Service
   bays** (the **Auto shop**'s): an office at the left (a glass door and a
   window), then as many 3 m bays as fit, each with a roll-up door, its
   housing and a lamp over it, and over them all a sign band in the accent
@@ -3928,12 +3971,22 @@ outdoors first.
   bay both ways (and lit inside at night), so a game opens and shuts each
   one itself. **Upper floors**: Windows,
   Outside walkways, Balconies, Band windows, Round windows, Glass curtain
-  wall or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
+  wall, Classroom windows (wide, in rows) or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
   edge or rounded overhang; **Roof finish**; **Walls** (brick, render,
   siding, concrete, tiles, corrugated metal, timber boards, cob, all the
-  owner's photo textures, and round logs for a mountain cabin) and the **Wall colour**, **Trim**, **Doors and
+  owner's photo textures, round logs for a mountain cabin, and **Smooth plaster**: even and
+  clean, only faintly marked under its window sills and at its foot) and the **Wall colour**, **Trim**, **Doors and
   frames** and **Roof colour**.
-- **Shutter** (a compound's **Gate**): none, open or closed.
+- **Shutter** (a compound's **Gate**, a school's **Front doors**): none,
+  open or closed.
+- **Back door**, **Left side door**, **Right side door** (a compound's:
+  gates), each on or off: a door in that wall as well as the front's, on
+  every form, in the building's own look, with a step down to the ground (a
+  few steps where the floor stands higher). A dome's, a tower's and other
+  round walls' stand in an arched porch; a school's are a pair of its glass
+  doors that open. Left and right are as seen from the front. Where a wing
+  or outside stairs leave no room, a note says so. Each has its own row
+  under **Doors**, and a wing has its own switches.
 - Extras, each on or off: **Corner towers** (a compound), **Sign board**
   (blank, for a game's own sign, or with a **Sign picture**, below), **Rooftop clutter** (a water
   tank, AC units; a turret and antenna on round forms), **Awning**,
@@ -3941,7 +3994,25 @@ outdoors first.
   framing**, **Air-conditioning units**, **Fire escape** (three floors or
   more), **Big screen** (a blank picture slot over its front that glows
   at night), **Side stairs to the walkways**, **Stairs up to the roof**,
-  **Lit band round the roof**.
+  **Lit band round the roof**, and on a boxy building with a flat roof a
+  **Clock tower** (a plain clock whose hands a game can turn; shown
+  where one fits: a flat roof, from 10 m wide and 7 m deep) and a
+  **Fence round the roof**.
+- **Windows**: how they look. Nobody sees through any of them, so they
+  suit any house: **Dark glass** (the sky and trees soft in it, never
+  lit), **Plain glow** (the same glass, a warm light at night),
+  **Curtains**, **Blinds** and **Dirty glass**. Turn on one, or several to
+  share the windows among them; with none on, lit windows show the older
+  painted rooms. **Curtains and blinds** is their colour, **Lit at night**
+  how many have a light behind them. **One window** picks a single window
+  by its number, side and floor to give it a look of its own, keep it
+  always lit or always dark, or have it **Boarded over**. A window round
+  a curve is one window. A wing has its own.
+  A room's own windows (Openings page) take the same five from
+  inside, in every window style and width (a tall window's own **Glass**
+  comes back with **Its own glass**): **Looks like**, the cloth's
+  colour, **Night outside** and **Boarded over**. Curtains hang from a
+  rail and blinds from a box, in front of the frame.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,
   each in its own shade, each standing level on the ground in front of
   it, so a row steps down a hill.
@@ -3952,8 +4023,8 @@ outdoors first.
   least one).
 - **Fence round its lot**: **None**, **Picket fence**, **Farm fence** or
   **Steel bar fence** round the building, **Fence out from its walls**
-  (0.5 to 8 m), **A gate at its front** (the steel fence's double gate;
-  the wooden ones leave a way in) and **Fence colours**. It breaks like
+  (0.5 to 8 m), **A gate at its front** (in front of its door:
+  the steel fence's double gate; the wooden ones leave a way in) and **Fence colours**. It breaks like
   a street's fence (see Fence along it).
 - **Walls that break**: **None**, **Its front** or **All round**. Each
   stretch of plain ground-floor wall a car fits through (2 m wide or
@@ -3982,6 +4053,11 @@ outdoors first.
   size, form, floors, finishes and extras: a dome on a box, a tower beside
   a wing, joined wings. **Remove wing** takes it off.
 - **Remove building**.
+
+**Pavement round its lot** lays the street's own paving round a building
+or only across its front: flat, level with the door, straight-edged, and
+joined to the street's pavement wherever they meet, however the street
+bends.
 
 Buildings stand on whatever ground is under them (land, streets, levels
 and ramps), their ground floor at the ground just in front of the door.
@@ -4015,7 +4091,11 @@ What closes an outdoor area in, so a road never runs out into empty sky.
 Indoors the page only says so.
 
 - **Backdrop**: what stands far off all the way round the area: None, Far
-  hills, Wooded hills, Mountains, City skyline or Harbour.
+  hills, Wooded hills, Mountains, City skyline or Harbour. Between the
+  area's edge and the backdrop the area's own ground carries on (grass
+  runs on as grass, sand as sand, snow as snow) and fades into the
+  distance; round a Harbour it is water, and by an Open sea it is the
+  sea's own coast.
 - **Open sea**: the water goes on past the area's edge as sea, out to the
   horizon.
   - **Sea at the back / right / front / left**: which sides it is on. The
@@ -4037,10 +4117,10 @@ Indoors the page only says so.
 - **Wires**: Off or On. On hangs wires from pole to pole between the
   area's utility poles (Objects, Street group). With fewer than two poles
   near each other there is nothing to hang them on.
-- **Tree and rock walls**: a wall of cedars or a cut rock face that
+- **Tree and rock walls**: a wall of cedars or dark pines, or a cut rock face, that
   follows a street round its bends and up its slopes. It needs a street
   (Terrain, Streets). Up to 24.
-  - **Add a wall**: Wall of cedars or Cut rock face. It goes along the
+  - **Add a wall**: Wall of cedars, Wall of dark pines or Cut rock face. It goes along the
     street the wall you were changing is on (else the first street), on
     its left, or its right if the left is taken.
   - **Wall**: which one you are changing, when there is more than one.
@@ -4049,7 +4129,7 @@ Indoors the page only says so.
     street was laid), **From** and **To** (where along the street it
     starts and ends), **Out from the road** (0 to 12 m beyond the pavement
     or guardrail).
-  - **Height**: cedars 8 to 18 m, rock 1.5 to 9 m.
+  - **Height**: cedars 8 to 18 m, pines 8 to 20 m, rock 1.5 to 9 m.
   - **Remove this wall**.
 
   Where a wall would cross another road, a building, a bridge, water or
@@ -4533,27 +4613,42 @@ Camera shots: Whole monster, Side, legs, From above, Face, Tail, Moving room.
 ### Cat
 
 It shares the dog's skeleton and pages, with a cat's own body, face, coats
-and moves.
+and moves, and it can have an element (fire).
 
-- **Head**: Head (standard, wedge, round, flat-faced, broad; eyes: slit
-  pupils, wide pupils, half shut), Ears (upright, large, small, tufted tips,
-  folded forward, curled back), Sizes.
-- **Body**: Body (build: standard, slender, round and low, large, kitten;
-  coat: short, medium, long, curly), Markings (pattern: solid, tabby
+- **Head**: Head (standard, wedge, round, flat-faced, broad, big cat; eyes:
+  slit pupils, wide pupils, half shut, narrow and wild), Ears (upright,
+  large, small, tufted tips, folded forward, curled back, small and round),
+  Sizes.
+- **Body**: Body (build: standard, slender, round and low, large, kitten,
+  big cat with heavy shoulders; coat: short, medium, long, curly), Markings (pattern: solid, tabby
   stripes, spots, tortoiseshell, colourpoint, patches; white markings: none,
   socks and tail tip, chin and bib, white below), Collar (none, plain, tag,
-  studded, bandana), Sizes (size 0.12 to 0.9: a kitten to a big prowler).
-- **Legs & tail**: leg length; tail (long, carried up, fluffy, bobtail) and
-  its length.
-- **Colours**: Colourway (10) and the same ten colours as the dog.
+  studded, bandana), Sizes (size 0.12 to 1.4: a kitten to a panther taller than
+  a table; length; shoulders and thighs).
+- **Legs & tail**: leg length, paw size; tail (long, carried up, fluffy,
+  bobtail, long and thick) and its length.
+- **Element**: what makes it a fire cat. Three choices, mixed as you like:
+  - Skin: embers in the fur (hair tips burning in clumps) or glowing lava
+    cracks (black crust, split and lit from inside;
+    they run on from the body into the head and legs).
+  - Parts: flames on the tail, along the back, both, or both and the paws;
+    and how big they are. They burn upright in every move and blow back
+    when it runs.
+  - Effect: embers rising off it all the time.
+  - Colours: the glow, and its hottest part (blue fire, green fire...).
+
+  Shuffling everything leaves the element as it is; shuffling on the
+  Element page changes only the element.
+- **Colours**: Colourway (11) and the same ten colours as the dog.
 - **Moves**: friendly: idle, walk, trot, run, stalk, sniff, sit, loaf, lie,
   rest, sleep, stretch and yawn, wash, meow, pleased, scratch, pounce,
   nervous, scared, irritated, sick. Enemy: battle idle, hiss with its back
   arched, swipe and bite, yowl, hit, guard, dodge, KO, victory.
 
-13 ready-made cats (Load): Black Cat, Marmalade Tom, Ginger and White, Brown
+15 ready-made cats (Load): Black Cat, Marmalade Tom, Ginger and White, Brown
 Tabby, Calico, Round Grey, Cream Longhair, Tabby Kitten, Temple Cat, Folded
-Ears, Alley Boss, Ember Prowler, Curly Cat.
+Ears, Alley Boss, Ember Prowler, Curly Cat, **Fire Cat** and what it grows
+into, **Burning Panther** (1.15 m at the shoulder).
 
 Dogs and cats: with several sliders pushed to their ends (very short legs
 under a deep body), a paw can touch the body in a scratch, a swipe or a
@@ -4607,14 +4702,17 @@ a hermit's spiral shell, and so on.
 
 - **Shell & back**: Shell (Monster row; shell: scorpion plate, round crab,
   wide with side spines, pear (spider crab), dome (horseshoe), square (land
-  crab); back: scorpion segments, tucked under (crab), spiral shell
+  crab), keeled with sharp sides; back: scorpion segments, tucked under (crab), spiral shell
   (hermit), spined plate (horseshoe); shell plates: smooth, ridges, spines,
-  knobs, spiked crest, rim spikes), Markings (plain, spots, mottled,
+  knobs, spiked crest, rim spikes, big cone spikes, long curved thorns, heavy
+  armour plates, crystals, barnacles, coral fans: these last six grow on the
+  back, the legs and the tail too), Markings (plain, spots, mottled,
   stripes, bands, pale rim, fire patches), Sizes (size 0.1 to 3 m, shell
   size, back size). A spiral shell's mouth always fits round the body's
   back end, whatever the shell and its size; the back size sets how big
   its coil is.
-- **Claws**: Claws (pincers, crushers, slender, spiny, one huge (fiddler),
+- **Claws**: Claws (pincers, crushers, slender, spiny, one huge (fiddler), one huge and
+  toothed,
   round mitts, spiked grabbers, none; held forward, folded in front or
   raised high), Sizes (claw size, arm length). Claws too big for their arms
   swing out and up on their own, so they never cross each other or touch
@@ -4625,12 +4723,19 @@ a hermit's spiral shell, and so on.
   blade, pincers: on the curled and held-out tails); tail length and
   thickness. A curled tail curls less when it would run into the back.
 - **Legs**: Legs (six, eight or ten; pointed, long and spindly, spiky, back
-  paddles, stout, bristly; stance: spread, sideways, tall, low and wide) and
+  paddles, stout, bristly, curved blades; stance: spread, sideways, tall, low and wide) and
   Leg look (marks, solid or clear finish, length, thickness).
-- **Eyes & feelers**: eyes (scorpion eyes on top, short stalks, tall
-  stalks, big side eyes, row of beads), eye look (glossy, jewel ring,
-  glowing, milky), feelers (none, antennae, long whips).
-- **Colours**: Colourway (20, four with clear legs) and Colours (shell,
+- **Eyes, jaws & feelers**: eyes (scorpion eyes on top, short stalks, tall
+  stalks, big side eyes, row of beads, glaring under brows, one big eye), eye
+  look (glossy, jewel ring, glowing, milky), feelers (none, antennae, long
+  whips); jaws (plain, hanging fangs, side jaws).
+- **Element**: what makes it a water one. Three choices, mixed as you like:
+  - Skin: wet with round deep-sea lights in the shell, or light rippling
+    through it.
+  - Parts: weed hanging off it, vents blowing water, or both; and how big.
+  - Effect: dripping wet, froth at the mouth, or both.
+  - Colours: the glow and its brightest part.
+- **Colours**: Colourway (21, four with clear legs) and Colours (shell,
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
 - **Moves**: idle, battle idle, walk, run, pinch, tail strike (a crab with
@@ -4640,11 +4745,12 @@ a hermit's spiral shell, and so on.
   at the mouth), clack for help, hit, guard (claws up), dodge (a side
   skitter), KO (flips over onto its back), victory.
 
-25 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
+27 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
 Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
 Land, Fiddler, Ghost, King, Spider, Hermit, Coconut, Shore, Horseshoe.
 Mixes: Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail,
-Dome Lancer.
+Dome Lancer. Water: **Water Crab** (0.45 m across) and what it grows into,
+**Giant Armoured Crab** (2.2 m).
 
 Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
 Legs, Eyes and feelers, From behind, Moving room (the Moves page). The
@@ -4658,7 +4764,9 @@ shapes and the paint (patterns, gills, net veil) are the Item Creator's
 mushroom maker's, so a monster and a mushroom item can match.
 
 - **Cap**: Cap (Monster row; cap: round, flat, bell, tall cone, umbrella,
-  wavy rim, funnel, honeycomb head, puffball, shaggy mop; pattern: plain,
+  wavy rim, funnel, honeycomb head, puffball, shaggy mop, torn and hanging,
+  a crooked point with a wide brim;
+  pattern: plain,
   spots, stripes, scales, frosted, speckled, two-tone fade, rings of
   colour), Underside (gills, pores, ridges, teeth, smooth) and Sizes (cap
   width, cap height, cap tipped back or forward).
@@ -4666,18 +4774,30 @@ mushroom maker's, so a monster and a mushroom item can match.
   size (0.15 to 3 m), stem height and width. The stem grows a longer neck
   on its own when a low cap would cover the face, the arms or a veil.
 - **Face**: eyes (round, beady, angry, sleepy, one big eye, an eye on the
-  cap, none), mouth (smile, frown, fangs, gape, stitched, none), eye size.
+  cap, sunken and burning, five sunken eyes, none), mouth (smile, frown,
+  fangs, gape, stitched, torn open and full of teeth, screaming
+  with fangs, none), eye size.
   Eyes are never too small to read: on a thin stem they stand out of it.
 - **Arms**: none, nubs, noodle arms (gilled cuffs), big fists (clubbed,
   with knuckles), twig claws (crooked root arms and fingers), little caps
-  for hands; arm length. Arms keep clear of the body, the cap, a veil and
+  for hands, thorny claws, long and heavy with clawed hands; arm length. Arms keep clear of the body, the cap, a veil and
   the ground in every move.
 - **Legs**: two, four or six; stubby (gilled cuffs), long and lanky,
-  stompers (toed), roots (knuckled, three root tips); length, thickness.
+  stompers (toed), roots (knuckled, three root tips), long and spidery (knees
+  up, standing on points); length, thickness.
 - **Extras**: ring (none, collar, skirt, net veil: a real net you see
-  through), drips (none, ink, drops), on the cap (nothing, baby
-  mushrooms that wobble, spikes, warts), glow (off, on).
-- **Colours**: Colourway (20) and Colours (cap, pattern, underside, stem,
+  through, ruff of petals), drips (none, ink, drops), on the cap (nothing, baby
+  mushrooms that wobble, spikes, warts, crown of thorns, swollen boils,
+  eyes all over),
+  thorns (none, round the stem, stem, arms and legs), growing on it (nothing,
+  a beard of feelers, shelf mushrooms, a branch through the cap), glow (off, on).
+- **Element**: what makes it a poison one. Three choices, mixed as you like:
+  - Skin: glowing veins, or mould and weeping sores.
+  - Parts: thorny creepers hanging off the cap, spores blowing off it, or
+    both; and how big.
+  - Effect: drifting spores, slime from the mouth, or both.
+  - Colours: the glow and its brightest part.
+- **Colours**: Colourway (21) and Colours (cap, pattern, underside, stem,
   limbs, hands and feet, eyes, drips, veil and ring, glow).
 - **Moves**: idle, battle idle, walk, run, rest (planted like a plain
   mushroom), sprout (an entrance: springs up from planted), cap slam, cap
@@ -4686,10 +4806,13 @@ mushroom maker's, so a monster and a mushroom item can match.
   for help, hit, guard (ducked under its cap), dodge (a hop aside), KO
   (wilts over till its cap is on the ground), victory.
 
-18 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
+24 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
 Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding
 Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother,
-Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
+Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper, Crooked Witch, Howling Crawler,
+Grave Walker, Twig Wanderer.
+Poison: **Poison Mushroom** (0.55 m tall) and what it grows into, **Thorny
+Giant** (2.8 m).
 
 Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows
@@ -4868,7 +4991,7 @@ effects are made in code (no bought art).
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
-Magic sizes, Weather, Guns, Row blast.**
+Magic sizes, Weather, Guns, Row blast, On a creature.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -5090,6 +5213,17 @@ Magic sizes, Weather, Guns, Row blast.**
   length, gone in half a second. Can be **coloured** with left/right (give
   all three the same colour). Flat effects only.
 
+**Original / Clean**: the heavy blow (`blunt_heavy`, in Hits) also comes
+in a clean look: the same star at full resolution with smooth edges, and an
+ending of thin slivers and small shards instead of square bits. Tap
+**Clean** under its name, or press Select, to see it. The original stays
+the default. Whichever is shown, exporting writes both (the clean one is
+`blunt_heavy_clean`), and so does a game pack, so the game can use either.
+
+- On a creature: effects that stay on a living thing and go round for as
+  long as it does. **Embers** off a burning coat, for a fire monster; can be
+  **coloured** with left/right. Flat effects only.
+
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust
 and teleports, nor the plain smoke) can be
@@ -5101,7 +5235,7 @@ pixel of the flat effect. The preview turns them three-quarters on, the way
 a battle camera would see them.
 
 Controls: up and down pick, left and right change the tint, Select flips 2D
-and Voxel, A **Export this**, X **Export** the group, Y **Export all**, B
+and Voxel (or Original and Clean), A **Export this**, X **Export** the group, Y **Export all**, B
 closes.
 
 **Export all** also writes the energy attacks' pieces (the glow, the
@@ -5328,7 +5462,7 @@ things into one folder a game can load.
 
 Each thing is written exactly as its own Export would write it, in the look
 set now. A `pack.json` lists everything. Each character also gets, beside its file,
-the props its moves hold (the potion bottle...) and the weapons and shield
+the props its moves hold (the potion bottle, the phone's handset...) and the weapons and shield
 it carries, each as its own `.glb`. Each monster gets its pictures and
 icons beside its file.
 Anime characters carry the face pictures **Faces in .glb** on the Save menu
@@ -5411,7 +5545,7 @@ it in jumps, or leaves it hidden and casts its own (`EXPORTS.md`,
 |---|---|
 | Export 3D model (.glb) | `<name>.glb` with the game moves, plus `<name>.clips.json` (each move's loop flag and group, for engines that drop extras) |
 | Export 3D model, all moves (.glb) | The same, with every dance too, each fitted to this character's own legs, arms and clothes so they keep clear of each other |
-| Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
+| Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle, a phone's handset...) as its own `.glb`. A realistic character's plain export writes them too |
 | Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
 | Export equip set | The character in its underclothes, and every garment worn by it and by the saved characters you tick, fitted to it, each its own `.glb`, with `equip.json` listing them, in a folder (see "Equip set" below) |
 | Export held sword / left-hand sword / shield (.glb) | What it carries, each as its own `.glb` |
@@ -5478,7 +5612,7 @@ only a few gestures use them, so a game can ignore them. The character's own han
 others are hidden, and a game switches a hand by showing another shape
 (no animation: the hand simply changes, old-school style). Each clip says
 which hands it is posed for: a fist while it holds a potion bottle, the
-cup in a vape wand's clips. A wand lies right inside the cup, from a slim
+cup in a vape wand's clips and round a phone's handset. A wand lies right inside the cup, from a slim
 pen to a big box, in the Creator, in every clip and in a game. The small ball the stage puts at each wrist
 (so a bent wrist has no hard kink) is in the `.glb` too, on the fore arm,
 in the skin or sleeve colour, exactly where the stage draws it. On small
@@ -5605,7 +5739,7 @@ shows is what a game gets:
   (blinking, talking, moods; in a mood it blinks and talks in that mood's
   own face at the file's timings, and a weaker mood uses the file's 50%
   picture), swings its hair and coat tails, and shows a
-  move's props (the potion bottle) while the move holds them.
+  move's props (the potion bottle, the phone's handset) while the move holds them.
 - Weapons and shields: their `.glb`s hang on the character's hand and arm
   points at the file's size (`"gear"` in the recipe). A saved character
   carries what it carries in the creator.

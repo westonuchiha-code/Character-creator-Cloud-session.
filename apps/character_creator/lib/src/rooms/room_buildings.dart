@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_kit/room_kit.dart';
 
 import '../rows.dart';
+import 'room_controller.dart';
 import 'room_tabs.dart';
 
 /// Metres, short ('3m', '2.5m').
@@ -197,6 +198,7 @@ List<PageRow> buildingRows(RoomCtx ctx) {
       (v) => setB(b.copyWith(facing: v)),
     ),
     ..._partRows('building', b, setB),
+    ..._windowRows('building', b, setB, c),
     if (b.form.fronted)
       NumberRow(
         'Terraced houses',
@@ -250,6 +252,15 @@ List<PageRow> buildingRows(RoomCtx ctx) {
       onChanged: (v) => setB(b.copyWith(lit: v)),
     ),
   ]);
+  for (final (prefix, side) in missingDoors(b)) {
+    rows.add(
+      NoteRow(
+        '${prefix.isEmpty ? 'No' : 'Wing ${prefix.substring(1, prefix.length - 1)}: no'} '
+        'wall for a ${side.name} door: a wing or stairs are there, or it '
+        'is too short or low (marked in the export).',
+      ),
+    );
+  }
   // Where each door leads.
   final keys = buildingDoorKeys(b);
   if (keys.isNotEmpty) {
@@ -324,6 +335,7 @@ List<PageRow> buildingRows(RoomCtx ctx) {
         ),
       ..._sizeRows(id, p, setP),
       ..._partRows(id, p, setP),
+      ..._windowRows(id, p, setP, ctx.controller),
       ActionRow(
         'Remove wing ${i + 1}',
         id: '$id:remove',
@@ -473,7 +485,8 @@ String _doorName(String key) {
     return '$who ${m[2]} ${_doorName(m[3]!).toLowerCase()}';
   }
   if (key.startsWith('flat_')) return 'Flat ${key.substring(5)}';
-  return key[0].toUpperCase() + key.substring(1);
+  final name = key.replaceAll('_', ' ');
+  return name[0].toUpperCase() + name.substring(1);
 }
 
 /// Width, depth, floors and their height.
@@ -629,19 +642,48 @@ List<PageRow> _partRows(
       (c) => b.copyWith(roofColour: c ?? b.roofColour),
     ),
     _pick(
-      walled ? 'Gate' : 'Shutter',
+      walled
+          ? 'Gate'
+          : fronted && b.ground == GroundFloor.entrance
+          ? 'Front doors'
+          : 'Shutter',
       '$id:shutter',
       ShutterState.values,
       b.shutter,
       (v) => v.label,
       (v) => set(b.copyWith(shutter: v)),
     ),
+    if (fronted &&
+        (b.ground == GroundFloor.entrance || BuildingPlan(b).clockTower))
+      NumberRow(
+        'Doors along the front',
+        id: '$id:doorsAlong',
+        value: b.doorsAlong.toDouble().clamp(-b.width / 2, b.width / 2),
+        min: -b.width / 2,
+        max: b.width / 2,
+        steps: b.width,
+        format: (v) => v == 0
+            ? 'Middle'
+            : '${_m(v.abs() * RoomDesign.cell)} ${v < 0 ? 'left' : 'right'}',
+        onChanged: (v) => set(b.copyWith(doorsAlong: v.round())),
+      ),
     if (walled)
       flag(
         'Corner towers',
         'corners',
         b.corners,
         (v) => b.copyWith(corners: v),
+      ),
+    for (final (side, label, to) in [
+      (DoorSide.back, 'Back', (bool v) => b.copyWith(backDoor: v)),
+      (DoorSide.left, 'Left side', (bool v) => b.copyWith(leftDoor: v)),
+      (DoorSide.right, 'Right side', (bool v) => b.copyWith(rightDoor: v)),
+    ])
+      flag(
+        '$label ${walled ? 'gate' : 'door'}',
+        '${side.name}Door',
+        b.doorOn(side),
+        to,
       ),
     flag('Sign board', 'sign', b.sign, (v) => b.copyWith(sign: v)),
     if (b.hasSignBoard)
@@ -712,6 +754,132 @@ List<PageRow> _partRows(
         'crown',
         b.crown,
         (v) => b.copyWith(crown: v),
+      ),
+      if (b.form == BuildingForm.box) ...[
+        // (Only where one can stand: a small building has no room for it.)
+        if (BuildingPlan(b.copyWith(clockTower: true)).clockTower)
+          flag(
+            'Clock tower',
+            'clockTower',
+            b.clockTower,
+            (v) => b.copyWith(clockTower: v),
+          ),
+        flag(
+          'Fence round the roof',
+          'roofFence',
+          b.roofFence,
+          (v) => b.copyWith(roofFence: v),
+        ),
+      ],
+    ],
+  ];
+}
+
+/// A window's name: its number, side and floor ('3 · front, floor 1').
+String _paneName(BuildingPane p, AreaBuilding b) {
+  final side = p.out.z.abs() >= p.out.x.abs()
+      ? (p.out.z >= 0 ? 'front' : 'back')
+      : (p.out.x >= 0 ? 'right' : 'left');
+  final floor = (p.at.y / b.storey).floor().clamp(0, b.floors - 1);
+  return '${p.n + 1} · $side, ${floor == 0 ? 'ground floor' : 'floor $floor'}';
+}
+
+/// How a building's (or a wing's) windows look, then one window's own
+/// choices.
+List<PageRow> _windowRows(
+  String id,
+  AreaBuilding b,
+  void Function(AreaBuilding) set,
+  RoomController c,
+) {
+  if (b.form == BuildingForm.walled) return const [];
+  final ws = b.windows;
+  void put(BuildingWindows w) => set(b.copyWith(windows: w));
+  final panes = ws.isPlain ? const <BuildingPane>[] : buildingPanes(b);
+  final now = panes.isEmpty ? null : panes[c.window.clamp(0, panes.length - 1)];
+  final pick = now == null
+      ? const WindowPick()
+      : ws.picks[now.n] ?? const WindowPick();
+  void own(WindowPick p) => put(ws.withPick(now!.n, p));
+  return [
+    HeadingRow('Windows'),
+    for (final k in WindowLook.values)
+      SwitchRow(
+        k.label,
+        id: '$id:look:${k.name}',
+        value: ws.looks.contains(k),
+        onChanged: (v) => put(
+          ws.copyWith(
+            looks: [
+              for (final x in WindowLook.values)
+                if (x == k ? v : ws.looks.contains(x)) x,
+            ],
+          ),
+        ),
+      ),
+    if (ws.isPlain)
+      NoteRow(
+        'None on: lit windows show the older painted rooms. With more than '
+        'one on, the windows are shared among them.',
+      )
+    else ...[
+      ColourRow(
+        'Curtains and blinds',
+        id: '$id:cloth',
+        value: ws.cloth,
+        palette: _palette,
+        onPick: (v) => put(ws.copyWith(cloth: v ?? ws.cloth)),
+      ),
+      NumberRow(
+        'Lit at night',
+        id: '$id:share',
+        value: ws.share,
+        min: 0,
+        max: 1,
+        steps: 20,
+        format: (v) => '${(v * 100).round()}%',
+        onChanged: (v) => put(ws.copyWith(share: (v * 20).round() / 20)),
+      ),
+    ],
+    if (now != null) ...[
+      ChoiceRow('One window', [
+        for (final p in panes)
+          Choice(
+            _paneName(p, b),
+            selected: p.n == now.n,
+            pick: () => c.pickWindow(p.n),
+          ),
+      ], id: '$id:window'),
+      ChoiceRow('Its look', [
+        Choice(
+          'As the building',
+          selected: pick.look == null,
+          pick: () => own(pick.copyWith(look: () => null)),
+        ),
+        for (final k in WindowLook.values)
+          Choice(
+            k.label,
+            selected: pick.look == k,
+            pick: () => own(pick.copyWith(look: () => k)),
+          ),
+      ], id: '$id:windowLook'),
+      ChoiceRow('Its light at night', [
+        for (final (label, v) in const [
+          ('As the building', null),
+          ('Always lit', true),
+          ('Always dark', false),
+        ])
+          Choice(
+            label,
+            selected: pick.lit == v,
+            pick: () => own(pick.copyWith(lit: () => v)),
+          ),
+      ], id: '$id:windowLit'),
+      SwitchRow(
+        'Boarded over',
+        id: '$id:windowBoards',
+        value: pick.boards,
+        onChanged: (v) => own(pick.copyWith(boards: v)),
       ),
     ],
   ];

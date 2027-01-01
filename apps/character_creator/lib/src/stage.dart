@@ -23,6 +23,7 @@ import 'moves/gear_state.dart';
 import 'moves/moves.dart';
 import 'moves/fists.dart';
 import 'moves/moves_gun.dart' show gunHolds;
+import 'moves/handset_prop.dart';
 import 'moves/potion_prop.dart';
 import 'moves/stack_prop.dart';
 import 'moves/stack_track.dart' show stackTracks;
@@ -634,7 +635,10 @@ class CharacterStageState extends State<CharacterStage>
     );
     _leftHand = leftHand;
     _stowed = false;
-    if (old != null) dropPotion(old, _potion);
+    if (old != null) {
+      dropPotion(old, _potion);
+      dropHandset(old, _handset);
+    }
     _failed = false;
     // (Their pages are let go late, through releaseImage.)
     for (final w in oldWeapons) {
@@ -683,6 +687,7 @@ class CharacterStageState extends State<CharacterStage>
     // hands) is played with the gear put away; it comes back for the next
     // move that fits it.
     _stow(_weapons.isNotEmpty && gearStowed(base.id, _carried().loadout));
+    _holdHandset(base.id);
     _holdPotion(
       potionMoves.contains(base.id) || potionLeftMoves.contains(base.id),
       left: potionLeftMoves.contains(base.id),
@@ -759,6 +764,17 @@ class CharacterStageState extends State<CharacterStage>
 
   /// The potion bottle of a drinking move (potion_prop.dart).
   final Node _potion = potionBottle();
+
+  /// The handset of the moves on the phone (handset_prop.dart).
+  late final Node _handset = phoneHandset();
+
+  /// Puts the handset in the hand that holds it in move [id], or away.
+  void _holdHandset(String id) {
+    final c = _char;
+    if (c == null) return;
+    if (handsetShown(id) == null) return dropHandset(c, _handset);
+    holdHandset(c, _handset, id, facetAttachPoints(c.model.spec));
+  }
 
   /// The figure whose left hand is closed on a gun, and its shape before.
   (FacetCharacter, HandShape)? _onGun;
@@ -877,6 +893,10 @@ class CharacterStageState extends State<CharacterStage>
           _play(fade: 0.25);
         }
         _anim?.update(dt);
+      }
+      if (handsetShown(hold?.id ?? widget.move) case (final from, final to)) {
+        final t = _anim?.time ?? 0;
+        _handset.visible = t >= from && t <= to;
       }
       // (A move that ends is played again after a breath: every move
       // loops here.)

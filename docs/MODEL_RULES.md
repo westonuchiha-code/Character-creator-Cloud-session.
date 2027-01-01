@@ -45,6 +45,12 @@ pushed into each other leave out what is inside the other (room objects:
 part where it is, covers it). Parts set close to each other (plant leaves,
 a lamp's pole) are placed so they touch at most, never cross.
 
+The realistic room objects (`RealKit`) do this for any shape: when a thing is
+done, the smaller of two solid pieces that run into each other is cut where it
+goes into the bigger one and what is inside is left out (`real_carve.dart`).
+A hollow thing is built as one piece (`solid`) or left open in front, so what
+is in it stays. A piece built inside out is refused.
+
 ## 4. Hidden backs are culled
 
 Faces wind counter-clockwise seen from outside; only see-through materials

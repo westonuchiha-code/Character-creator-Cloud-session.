@@ -15,6 +15,7 @@ final moreEffectGroups = <String, List<VfxEffect>>{
   'Weather': weatherEffects,
   'Guns': gunEffects,
   'Row blast': rowBlasts,
+  'On a creature': wornEffects,
 };
 
 /// The group of the [moreEffectGroups] effect called [name], or null.
@@ -43,6 +44,7 @@ final moreTintable = {
     ...smallSpells,
     ...weatherEffects,
     ...rowBlasts,
+    ...wornEffects,
   ])
     fx.name,
   ...gunTintable,
@@ -57,6 +59,7 @@ final morePackTinted = [
   spitSplat,
   drainLife,
   ...rowBlasts,
+  ...wornEffects,
 ];
 
 /// Colour versions that go into a game pack beside the library, each
@@ -66,12 +69,20 @@ List<(VfxEffect, String)> moreVariants() => [
   for (final fx in morePackTinted)
     for (final e in shootingTints.entries)
       (fx.withTint(e.value, suffix: e.key), moreGroupOf(fx.name)!),
+  // (The clean looks, as made and in the same colours.)
+  for (final MapEntry(key: name, value: clean) in cleanLooks.entries) ...[
+    (clean, moreGroupOf(name)!),
+    if (morePackTinted.any((fx) => fx.name == name))
+      for (final e in shootingTints.entries)
+        (clean.withTint(e.value, suffix: e.key), moreGroupOf(name)!),
+  ],
 ];
 
 /// The frame size of a [moreEffectGroups] effect, of one of them in one
 /// of [shootingTints], or of one of [moreVariants]; null for any other
 /// effect.
 int? moreFrame(VfxEffect fx) {
+  if (cleanLookSource(fx.name) != null) return cleanFrameSize;
   for (final e in moreEffects) {
     if (e.name == fx.name) return shootingFrame(fx);
     if (moreTintable.contains(e.name) &&

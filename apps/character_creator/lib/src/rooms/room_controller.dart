@@ -34,6 +34,13 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// gone: the first one).
   String? building;
 
+  /// The window being changed on the Buildings page (its number).
+  int window = 0;
+  void pickWindow(int n) {
+    window = n;
+    notifyListeners();
+  }
+
   /// Makes [id] the building being changed.
   void pickBuilding(String id) {
     building = id;
@@ -47,6 +54,15 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// Makes [id] the wall being changed.
   void pickLining(String id) {
     lining = id;
+    notifyListeners();
+  }
+
+  /// The style of object the Objects page shows (null: every one).
+  ObjectStyle? showStyle;
+
+  /// Shows only objects of style [s] on the Objects page (null: all).
+  void pickStyle(ObjectStyle? s) {
+    showStyle = s;
     notifyListeners();
   }
 

@@ -37,6 +37,7 @@ import 'dart:math' as math;
 import 'design.dart';
 import 'read.dart';
 import 'shop_signs.dart' show shopSign;
+import 'window_looks.dart';
 
 /// The side a building's front faces (front: +z, toward the area's
 /// front; left: -x).
@@ -96,6 +97,12 @@ enum GroundFloor {
   garage('Garage (roll-up door)'),
   stall('Market stall'),
   bays('Service bays'),
+
+  /// Wide glass double doors that open, side by side in the middle of the
+  /// front (one pair on a narrow building), under a concrete canopy on two
+  /// posts, up two low steps: a school's front doors. Behind them a plain
+  /// entry [BuildingPlan.entryDepth] deep.
+  entrance('School entrance'),
   plain('Plain');
 
   const GroundFloor(this.label);
@@ -110,6 +117,10 @@ enum UpperFloors {
   bands('Band windows'),
   portholes('Round windows'),
   glass('Glass curtain wall'),
+
+  /// Wide sliding windows in rows, a pier between each two and a thin
+  /// concrete ledge over them.
+  classrooms('Classroom windows'),
   plain('Plain');
 
   const UpperFloors(this.label);
@@ -141,7 +152,11 @@ enum WallFinish {
 
   /// Round logs laid one on another, a mountain cabin's (the snowy
   /// town, step 10c): its picture painted, not a photo tile.
-  logs('Logs', 0xFF9A6238);
+  logs('Logs', 0xFF9A6238),
+
+  /// Smooth plaster, painted even, with only faint marks under the window
+  /// sills and along its foot: its picture painted, not a photo tile.
+  plaster('Smooth plaster', 0xFFFBF4E2);
 
   const WallFinish(this.label, this.colour, [this._tile]);
   final String label;
@@ -247,11 +262,18 @@ class AreaBuilding {
     this.roofStairs = false,
     this.corners = true,
     this.crown = false,
+    this.clockTower = false,
+    this.roofFence = false,
+    this.doorsAlong = 0,
+    this.backDoor = false,
+    this.leftDoor = false,
+    this.rightDoor = false,
     this.paving = 0,
     this.pavingFront = false,
     this.units = 1,
     this.wings = const [],
     this.rooms = const {},
+    this.windows = const BuildingWindows(),
   });
 
   final String id;
@@ -321,6 +343,34 @@ class AreaBuilding {
   /// ([crown]).
   final bool awning, acUnits, fireEscape, screen, timbered, roofStairs, crown;
 
+  /// A tower in the middle of the front, standing a little out from it and
+  /// up over a flat roof, with a plain round clock (no numbers) on its
+  /// face (a boxy building 10 m wide or more, with no outside walkways).
+  /// The clock's hands are parts of their own a game can turn.
+  final bool clockTower;
+
+  /// Cells a school entrance and a clock tower are moved along the front
+  /// from its middle (to the right as it is drawn from the front; below 0,
+  /// to the left), as far as the front has room ([BuildingPlan.doorsAt]).
+  final int doorsAlong;
+
+  /// A door in its back and in its left and right sides (as seen from its
+  /// front), besides the front's own: a house's door (a school's: a pair
+  /// of its glass doors that open; a compound's: a gate), each with a step
+  /// down to the ground. Where one stands: [BuildingPlan.otherDoor].
+  final bool backDoor, leftDoor, rightDoor;
+
+  /// Whether it has a door asked for on [side] besides the front's.
+  bool doorOn(DoorSide side) => switch (side) {
+    DoorSide.front => false,
+    DoorSide.back => backDoor,
+    DoorSide.left => leftDoor,
+    DoorSide.right => rightDoor,
+  };
+
+  /// A bar fence round a flat roof, inside its parapet.
+  final bool roofFence;
+
   /// A walled compound's round corner towers.
   final bool corners;
 
@@ -348,6 +398,10 @@ class AreaBuilding {
   /// The room each door leads to (a door's key: a room's name; a wing's
   /// or a terraced house's doors keyed with its prefix, 'w1_door').
   final Map<String, String> rooms;
+
+  /// How its windows look (window_looks.dart): none of them seen
+  /// through.
+  final BuildingWindows windows;
 
   static const maxFloors = 30, minSize = 6, maxSize = 80;
   static const minStorey = 2.6, maxStorey = 4.5;
@@ -406,11 +460,18 @@ class AreaBuilding {
     bool? roofStairs,
     bool? corners,
     bool? crown,
+    bool? clockTower,
+    bool? roofFence,
+    int? doorsAlong,
+    bool? backDoor,
+    bool? leftDoor,
+    bool? rightDoor,
     double? paving,
     bool? pavingFront,
     int? units,
     List<BuildingWing>? wings,
     Map<String, String>? rooms,
+    BuildingWindows? windows,
   }) => AreaBuilding(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -448,11 +509,18 @@ class AreaBuilding {
     roofStairs: roofStairs ?? this.roofStairs,
     corners: corners ?? this.corners,
     crown: crown ?? this.crown,
+    clockTower: clockTower ?? this.clockTower,
+    roofFence: roofFence ?? this.roofFence,
+    doorsAlong: doorsAlong ?? this.doorsAlong,
+    backDoor: backDoor ?? this.backDoor,
+    leftDoor: leftDoor ?? this.leftDoor,
+    rightDoor: rightDoor ?? this.rightDoor,
     paving: paving ?? this.paving,
     pavingFront: pavingFront ?? this.pavingFront,
     units: units ?? this.units,
     wings: wings ?? this.wings,
     rooms: rooms ?? this.rooms,
+    windows: windows ?? this.windows,
   );
 
   /// Its own parts kept within their limits (no place, no wings: what a
@@ -461,6 +529,7 @@ class AreaBuilding {
     width: width.clamp(minSize, maxSize).toInt(),
     depth: depth.clamp(minSize, maxSize).toInt(),
     floors: floors.clamp(1, maxFloors).toInt(),
+    doorsAlong: doorsAlong.clamp(-maxSize ~/ 2, maxSize ~/ 2).toInt(),
     storey: (storey.clamp(minStorey, maxStorey) * 10).round() / 10,
     trim: 0xFF000000 | trim,
     accent: 0xFF000000 | accent,
@@ -538,6 +607,13 @@ class AreaBuilding {
     'roofStairs': roofStairs,
     'corners': corners,
     'crown': crown,
+    if (clockTower) 'clockTower': true,
+    if (roofFence) 'roofFence': true,
+    if (doorsAlong != 0) 'doorsAlong': doorsAlong,
+    if (backDoor) 'backDoor': true,
+    if (leftDoor) 'leftDoor': true,
+    if (rightDoor) 'rightDoor': true,
+    if (windows != const BuildingWindows()) 'windows': windows.toJson(),
   };
 
   Map<String, Object?> toJson() => {
@@ -603,6 +679,12 @@ class AreaBuilding {
       roofStairs: j['roofStairs'] == true,
       corners: j['corners'] != false,
       crown: j['crown'] == true,
+      clockTower: j['clockTower'] == true,
+      roofFence: j['roofFence'] == true,
+      doorsAlong: whole('doorsAlong', 0),
+      backDoor: j['backDoor'] == true,
+      leftDoor: j['leftDoor'] == true,
+      rightDoor: j['rightDoor'] == true,
       paving: (numOf(j['paving'])?.toDouble() ?? 0)
           .clamp(0.0, maxPaving)
           .toDouble(),
@@ -618,6 +700,7 @@ class AreaBuilding {
             if (e.key is String && e.value is String)
               e.key as String: e.value as String,
       },
+      windows: BuildingWindows.fromJson(j['windows']),
     );
   }
 
@@ -660,10 +743,17 @@ class AreaBuilding {
       other.roofStairs == roofStairs &&
       other.corners == corners &&
       other.crown == crown &&
+      other.clockTower == clockTower &&
+      other.roofFence == roofFence &&
+      other.doorsAlong == doorsAlong &&
+      other.backDoor == backDoor &&
+      other.leftDoor == leftDoor &&
+      other.rightDoor == rightDoor &&
       other.paving == paving &&
       other.pavingFront == pavingFront &&
       other.units == units &&
       _listEq(other.wings, wings) &&
+      other.windows == windows &&
       _mapEq(other.rooms, rooms);
 
   @override
@@ -685,10 +775,15 @@ class AreaBuilding {
     Object.hash(
       corners,
       crown,
+      clockTower,
+      roofFence,
+      doorsAlong,
+      Object.hash(backDoor, leftDoor, rightDoor),
       paving,
       pavingFront,
       Object.hashAll(wings),
       breakWalls,
+      windows,
     ),
     Object.hashAllUnordered(rooms.entries.map((e) => '${e.key}=${e.value}')),
   );
@@ -839,7 +934,14 @@ List<BuildingPiece> _buildingPieces(AreaBuilding b) {
       out.add(
         BuildingPiece(
           placed(
-            b.copyWith(width: w, wallColour: () => shade),
+            b.copyWith(
+              width: w,
+              wallColour: () => shade,
+              // (A side door only where its side is open: not on a wall
+              // it shares.)
+              leftDoor: b.leftDoor && k == 0,
+              rightDoor: b.rightDoor && k == n - 1,
+            ),
             '${b.id}_u${k + 1}',
             step * k,
             0,
@@ -870,7 +972,65 @@ List<BuildingPiece> _buildingPieces(AreaBuilding b) {
       ),
     );
   }
-  return out;
+  return [for (final p in out) _uncovered(p, out)];
+}
+
+/// [p] without its back or side doors that would open onto another of the
+/// building's pieces [all] (a wing against that wall).
+BuildingPiece _uncovered(BuildingPiece p, List<BuildingPiece> all) {
+  final b = p.body;
+  if (p.onTop || !(b.backDoor || b.leftDoor || b.rightDoor)) return p;
+  const c = RoomDesign.cell;
+  final (cx, cz) = b.cells;
+  final mx = (b.x + cx / 2) * c, mz = (b.z + cz / 2) * c;
+  final sn = math.sin(b.facing.yaw), cs = math.cos(b.facing.yaw);
+  final covered = <DoorSide>{};
+  for (final o in buildingDoors(b)) {
+    if (o.side == DoorSide.front) continue;
+    for (final t in const [-0.5, 0.0, 0.5]) {
+      final (ax, az) = o.side.place(o.width * t, 0.5);
+      final x = o.x + ax, z = o.z + az;
+      final rx = mx + x * cs + z * sn, rz = mz - x * sn + z * cs;
+      for (final q in all) {
+        if (identical(q, p) || q.onTop) continue;
+        final (qx, qz) = q.body.cells;
+        if (rx > q.body.x * c &&
+            rx < (q.body.x + qx) * c &&
+            rz > q.body.z * c &&
+            rz < (q.body.z + qz) * c) {
+          covered.add(o.side);
+        }
+      }
+    }
+  }
+  if (covered.isEmpty) return p;
+  return BuildingPiece(
+    b.copyWith(
+      backDoor: b.backDoor && !covered.contains(DoorSide.back),
+      leftDoor: b.leftDoor && !covered.contains(DoorSide.left),
+      rightDoor: b.rightDoor && !covered.contains(DoorSide.right),
+    ),
+    p.prefix,
+    onTop: p.onTop,
+    joined: p.joined,
+  );
+}
+
+/// The back and side doors asked for on [b] (and on its wings, a wing's
+/// after its prefix: 'w1_') that have no wall to stand in: a wing or
+/// outside stairs are there, or the wall is too low or too short.
+List<(String, DoorSide)> missingDoors(AreaBuilding b) {
+  final pieces = buildingPieces(b);
+  bool has(DoorSide s, bool Function(BuildingPiece) of) =>
+      pieces.any((p) => of(p) && buildingDoors(p.body).any((o) => o.side == s));
+  return [
+    for (final s in DoorSide.values) ...[
+      if (b.doorOn(s) && !has(s, (p) => !p.prefix.startsWith('w'))) ('', s),
+      for (final (k, w) in b.wings.indexed)
+        if (w.part.doorOn(s) && !has(s, (p) => p.prefix == 'w${k + 1}_'))
+          ('w${k + 1}_', s),
+    ],
+  ];
 }
 
 /// Terraced house [k]'s wall colour: the row's, toward its trim, a
@@ -899,14 +1059,69 @@ List<String> buildingDoorKeys(AreaBuilding b) => [
 bool _mapEq(Map<String, String> a, Map<String, String> b) =>
     a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
 
+/// Which of a building's walls a door is in, seen from its front: the way
+/// out through it is ([ox], [oz]) in the building's own space.
+enum DoorSide {
+  front(0, 1),
+  back(0, -1),
+  left(-1, 0),
+  right(1, 0);
+
+  const DoorSide(this.ox, this.oz);
+  final int ox, oz;
+
+  /// How far it is turned from the front (radians about the upright axis).
+  double get yaw => switch (this) {
+    front => 0,
+    back => math.pi,
+    left => -math.pi / 2,
+    right => math.pi / 2,
+  };
+
+  /// The place (x, z) [a] along its wall (to the right, looking at the
+  /// wall from outside) and [o] out from the middle; [along] and [out]
+  /// undo it.
+  (double, double) place(double a, double o) =>
+      (a * oz + o * ox, o * oz - a * ox);
+  double along(double x, double z) => x * oz - z * ox;
+  double out(double x, double z) => x * ox + z * oz;
+}
+
 /// A building's door: its [key], its floor, and where it is in the
 /// building's own space (metres: x along the front, z toward the front,
-/// its ground floor's floor at y 0; it faces +z there).
+/// its ground floor's floor at y 0; it faces +z there, or out through the
+/// [side] it is in). [depth]: how far in the open floor behind a back or
+/// side pair of a school's doors goes (0: a door that is only its face).
 class BuildingDoor {
-  const BuildingDoor(this.key, this.floor, this.x, this.y, this.z, this.width);
+  const BuildingDoor(
+    this.key,
+    this.floor,
+    this.x,
+    this.y,
+    this.z,
+    this.width, {
+    this.side = DoorSide.front,
+    this.depth = 0,
+  });
   final String key;
   final int floor;
   final double x, y, z, width;
+  final DoorSide side;
+  final double depth;
+}
+
+/// How far a back or side door's step stands over its floor (a slab seen
+/// on the ground, not a kerb to trip on).
+const doorStepTop = 0.01;
+
+/// The step at a back or side door whose floor is [drop] metres over the
+/// ground outside: how many rises down to the ground (0: level with it, a
+/// flat slab), how deep the slab at the door is and how far out it all
+/// reaches (m).
+({int rises, double slab, double reach}) doorStep(double drop) {
+  if (drop <= 0.04) return (rises: 0, slab: 0.55, reach: 0.55);
+  final n = (drop / 0.19).ceil();
+  return (rises: n, slab: 0.9, reach: 0.9 + (n - 1) * 0.3);
 }
 
 /// The sizes a building is laid out by, in its own space (metres): its
@@ -928,11 +1143,150 @@ class BuildingPlan {
   /// Whether it stands raised over a deck.
   bool get deck => b.deck && b.form.fronted && dz >= 7;
 
-  /// How high its ground floor stands over the pavement (a deck's).
-  double get lift => deck ? AreaBuilding.deckHeight : 0;
+  /// Whether it has a school entrance ([GroundFloor.entrance]), and
+  /// whether that has its porch (a slab, two steps, a canopy): not over a
+  /// deck, nor on a building too shallow for it.
+  bool get entrance => b.form.fronted && b.ground == GroundFloor.entrance;
+  bool get porch => entrance && !deck && dz >= 7;
 
-  /// Where its body's front stands with no walkways (a deck's back).
-  double get front => dz / 2 - (deck ? AreaBuilding.deckDepth : 0);
+  /// Whether a clock tower stands in the middle of its front.
+  bool get clockTower =>
+      b.clockTower &&
+      b.form == BuildingForm.box &&
+      b.roof == BuildingRoof.flat &&
+      !walkways &&
+      w >= 10 &&
+      dz >= 7;
+
+  /// Whether a fence stands round its roof.
+  bool get roofFence =>
+      b.roofFence && b.form == BuildingForm.box && b.roof == BuildingRoof.flat;
+
+  /// How high its ground floor stands over the pavement (a deck's, a
+  /// porch's).
+  double get lift => deck
+      ? AreaBuilding.deckHeight
+      : porch
+      ? porchHeight
+      : 0;
+
+  /// A porch's height (two steps), how far its slab runs out from the
+  /// doors and its lower step past that; how high its canopy hangs.
+  static const porchHeight = 0.3, porchDepth = 2.2, porchStep = 0.4;
+  static const canopyHeight = 2.95;
+
+  /// How far a clock tower stands out from the front, and how high it goes
+  /// over the roof.
+  static const towerOut = 0.8, towerUp = 3.4;
+
+  /// How far the front walls stand back from the footprint's front.
+  double get setBack {
+    if (deck) return AreaBuilding.deckDepth;
+    final out = clockTower ? towerOut : 0.0;
+    return porch ? out + porchDepth + porchStep : out;
+  }
+
+  bool get _threePairs => body(0).$2 - body(0).$1 >= 9.5;
+  double get _towerHalf => math.min(3.8, (body(0).$2 - body(0).$1) / 2 - 1.2);
+
+  /// The middle of a school entrance and a clock tower along the front:
+  /// the front's own, moved by [AreaBuilding.doorsAlong] as far as there
+  /// is wall for them.
+  double get doorsAt {
+    final (x0, x1, _, _) = body(0);
+    final pairs = _threePairs ? 3 : 1;
+    final doors = pairs * (pairWidth + pairPost) / 2 - pairPost / 2 + 0.9;
+    final half = math.max(
+      entrance ? doors : 0.0,
+      clockTower ? _towerHalf : 0.0,
+    );
+    final room = math.max(0.0, (x1 - x0) / 2 - half - 0.4);
+    return (x0 + x1) / 2 +
+        (b.doorsAlong * RoomDesign.cell).clamp(-room, room).toDouble();
+  }
+
+  /// A school entrance's doors: each pair's key and middle along the
+  /// front, the middle one 'door' (three pairs where there is room, one
+  /// on a narrow front), each [pairWidth] wide with a post between.
+  List<(String, double)> get entryPairs {
+    if (!entrance) return const [];
+    final c = doorsAt;
+    const step = pairWidth + pairPost;
+    return [
+      ('door', c),
+      if (_threePairs) ...[('door_left', c - step), ('door_right', c + step)],
+    ];
+  }
+
+  static const pairWidth = 1.8, pairPost = 0.2;
+
+  /// The porch's slab's sides (x).
+  (double, double) get porchSide {
+    final (a, c) = entrySpan;
+    final (x0, x1, _, _) = body(0);
+    return (math.max(x0, a - 0.9), math.min(x1, c + 0.9));
+  }
+
+  /// The entrance's opening: its left and right ends along the front.
+  (double, double) get entrySpan {
+    final pairs = entryPairs;
+    final c = pairs.first.$2;
+    final half = pairs.length * (pairWidth + pairPost) / 2 - pairPost / 2;
+    return (c - half, c + half);
+  }
+
+  /// Where the entrance's doors stand (z), how high they are, and how far
+  /// in the entry behind them goes.
+  double get entryFront => body(0).$4 + (clockTower ? towerOut : 0);
+  double get entryHeight => math.min(2.3, b.storey - 0.35);
+  double get entryDepth => math.min(3.0, entryFront + dz / 2 - 0.6);
+
+  /// The clock tower's sides (x).
+  (double, double) get tower {
+    final c = doorsAt;
+    return (c - _towerHalf, c + _towerHalf);
+  }
+
+  /// Where the roof stairs come up through the parapet (z; both 0:
+  /// none).
+  (double, double) get roofGap {
+    if (!b.roofStairs) return (0, 0);
+    final steps = (wallTop / 0.2).ceil();
+    final run = math.min(0.3, (front + dz / 2 - 1.2) / steps);
+    final z = front - 0.2 - steps * run;
+    return (z - 0.9, z);
+  }
+
+  /// The roof fence's straight runs (x0, z0, x1, z1), just inside the
+  /// parapet: open where roof stairs come up, and in front of a clock
+  /// tower's sides.
+  List<(double, double, double, double)> get fenceRuns {
+    if (!roofFence) return const [];
+    const i = 0.34;
+    final x0 = -w / 2 + i, x1 = w / 2 - i, z0 = -dz / 2 + i, z1 = front - i;
+    final (g0, g1) = roofGap;
+    final (t0, t1) = clockTower ? tower : (0.0, 0.0);
+    return [
+      (x0, z0, x1, z0),
+      if (clockTower) ...[
+        (x0, z1, t0, z1),
+        (t1, z1, x1, z1),
+      ] else
+        (x0, z1, x1, z1),
+      (x0, z0, x0, z1),
+      if (g1 > g0) ...[
+        (x1, z0, x1, g0),
+        (x1, g1, x1, z1),
+      ] else
+        (x1, z0, x1, z1),
+    ];
+  }
+
+  static const fenceHeight = 1.9;
+
+  /// Where its body's front stands with no walkways (a deck's or a
+  /// porch's back).
+  double get front => dz / 2 - setBack;
 
   /// A rounded building's corner radius (its ends' radius when they are
   /// half round); 0 for the others.
@@ -960,7 +1314,9 @@ class BuildingPlan {
           : (-w / 2, w / 2 - cut, -dz / 2, front);
     }
     final x1 = w / 2 - (stairs ? AreaBuilding.stairsWidth : 0);
-    final shopFront = level == 0 && b.ground == GroundFloor.shop;
+    final shopFront =
+        level == 0 &&
+        (b.ground == GroundFloor.shop || b.ground == GroundFloor.entrance);
     final f = walkways && !shopFront
         ? front - AreaBuilding.walkwayDepth
         : front;
@@ -1041,14 +1397,164 @@ class BuildingPlan {
   double get porchFront =>
       b.form == BuildingForm.tower ? towerRadius + 0.5 : dz / 2 - 0.1;
 
+  /// How wide a back or side house door is, and how much wall it needs.
+  static const otherWidth = 1.0, otherWall = 1.9;
+
+  /// How far a back or side door's arched porch stands out from a round
+  /// wall (a dome's, a tower's, a rounded end's, an arch hut's side).
+  static const otherPorch = 0.4;
+
+  /// Whether the door in [side] (not the front) stands in an arched porch.
+  bool porchOn(DoorSide side) => switch (b.form) {
+    BuildingForm.dome || BuildingForm.cone || BuildingForm.tower => true,
+    BuildingForm.halfDome => side != DoorSide.back,
+    BuildingForm.rounded ||
+    BuildingForm.arch => side == DoorSide.left || side == DoorSide.right,
+    _ => false,
+  };
+
+  /// Where outside stairs leave its right wall free: from its back to here
+  /// (z).
+  double get rightWallTo {
+    final f = body(0).$4;
+    if (stairs) {
+      final long = ((b.storey / 2) / 0.19).ceil() * 0.28 + 1.1;
+      return body(1).$4 - long - 0.1;
+    }
+    if (b.roofStairs &&
+        b.form == BuildingForm.box &&
+        b.roof == BuildingRoof.flat) {
+      return roofGap.$1 - 0.1;
+    }
+    return f;
+  }
+
+  /// The door in its [side] (its back, its left or its right wall), in the
+  /// middle of the wall; null where there is no wall for one.
+  /// ([taken]: the floors already open behind other doors, x0, z0, x1, z1.)
+  BuildingDoor? _otherDoor(
+    DoorSide side,
+    List<(double, double, double, double)> taken,
+  ) {
+    final name = side.name;
+    BuildingDoor at(double x, double z, [double width = otherWidth]) =>
+        BuildingDoor('${name}_door', 0, x, 0, z, width, side: side);
+    final back = side == DoorSide.back;
+    final sx = side.ox.toDouble();
+    switch (b.form) {
+      case BuildingForm.walled:
+        final wide = math.min(3.2, (back ? w : dz) - 2.0);
+        return BuildingDoor(
+          '${name}_gate',
+          0,
+          sx * w / 2,
+          0,
+          back ? -dz / 2 : 0,
+          wide,
+          side: side,
+        );
+      case BuildingForm.tower:
+        final r = towerRadius + otherPorch;
+        return at(sx * r, back ? -r : 0);
+      case BuildingForm.arch:
+        if (back) return at(0, -dz / 2);
+        // (A low hut's side is all roof.)
+        if (arch.$2 < 3) return null;
+        return at(sx * (arch.$1 + otherPorch), 0);
+      case BuildingForm.dome || BuildingForm.cone || BuildingForm.halfDome:
+        final (rx, rz, mz, _) = dome;
+        if (b.form == BuildingForm.halfDome) {
+          if (back) return at(0, mz);
+          // (Beside its flat back.)
+          return rz < 2.4 ? null : at(sx * (rx + otherPorch), mz + 1.15);
+        }
+        return at(sx * (rx + otherPorch), back ? mz - rz - otherPorch : mz);
+      case BuildingForm.rounded when !back:
+        return at(sx * (w / 2 + otherPorch), middle);
+      case BuildingForm.box || BuildingForm.containers || BuildingForm.rounded:
+        final (x0, x1, zb, zf) = body(0);
+        final x = back
+            ? (x0 + x1) / 2
+            : side == DoorSide.left
+            ? x0
+            : x1;
+        final to = side == DoorSide.right ? rightWallTo : zf;
+        if (!back && to - zb < otherWall) return null;
+        final z = back ? zb : (zb + to) / 2;
+        if (!entrance) return at(x, z);
+        // (A school's: a pair of its doors, an entry behind them as deep
+        // as there is room for; no room: a house door.)
+        final long = back ? x1 - x0 : to - zb;
+        const half = pairWidth / 2;
+        var deep = math.min(3.0, (back ? zf - zb : x1 - x0) - 0.6);
+        for (final (ax, az, cx, cz) in taken) {
+          final a = [side.along(ax - x, az - z), side.along(cx - x, cz - z)]
+            ..sort();
+          if (a.last < -half - 0.2 || a.first > half + 0.2) continue;
+          final o = math.max(
+            side.out(ax - x, az - z),
+            side.out(cx - x, cz - z),
+          );
+          deep = math.min(deep, -o - 0.4);
+        }
+        if (long < pairWidth + 0.9 || deep < 1.2) return at(x, z);
+        return BuildingDoor(
+          '${name}_door',
+          0,
+          x,
+          0,
+          z,
+          pairWidth,
+          side: side,
+          depth: deep,
+        );
+    }
+  }
+
+  /// Its back and side doors ([AreaBuilding.backDoor] and so on), where
+  /// there is wall for them.
+  late final List<BuildingDoor> otherDoors = () {
+    final out = <BuildingDoor>[];
+    final taken = [
+      if (entrance)
+        (entrySpan.$1, entryFront - entryDepth, entrySpan.$2, entryFront),
+    ];
+    for (final side in DoorSide.values) {
+      if (!b.doorOn(side)) continue;
+      final o = _otherDoor(side, taken);
+      if (o == null) continue;
+      out.add(o);
+      if (o.depth > 0) taken.add(otherEntry(o));
+    }
+    return out;
+  }();
+
+  /// The open floor behind [o], a back or side pair of a school's doors
+  /// (x0, z0, x1, z1).
+  static (double, double, double, double) otherEntry(BuildingDoor o) {
+    final (ax, az) = o.side.place(-o.width / 2, 0);
+    final (cx, cz) = o.side.place(o.width / 2, -o.depth);
+    return (
+      o.x + math.min(ax, cx),
+      o.z + math.min(az, cz),
+      o.x + math.max(ax, cx),
+      o.z + math.max(az, cz),
+    );
+  }
+
   /// An arch hut's half width and height.
   (double, double) get arch =>
       (w / 2 - 0.1, math.min(w / 2 - 0.1, b.floors * b.storey + 1.0));
 }
 
-/// [b]'s doors (in its own space: see [BuildingDoor]).
+/// [b]'s doors (in its own space: see [BuildingDoor]): its front's, then
+/// its back's and its sides'.
 List<BuildingDoor> buildingDoors(AreaBuilding b) {
   final p = BuildingPlan(b);
+  return [..._frontDoors(b, p), ...p.otherDoors];
+}
+
+List<BuildingDoor> _frontDoors(AreaBuilding b, BuildingPlan p) {
   final doors = <BuildingDoor>[];
   if (b.form == BuildingForm.arch) {
     if (b.ground != GroundFloor.plain) {
@@ -1105,6 +1611,12 @@ List<BuildingDoor> buildingDoors(AreaBuilding b) {
           ),
         );
       }
+    case GroundFloor.entrance:
+      for (final (key, x) in p.entryPairs) {
+        doors.add(
+          BuildingDoor(key, 0, x, 0, p.entryFront, BuildingPlan.pairWidth),
+        );
+      }
     case GroundFloor.plain:
       break;
   }
@@ -1150,7 +1662,33 @@ double buildingInside(RoomDesign d, AreaBuilding b, double x, double z) {
   // (A deck along the front.)
   final deck = p.deck
       ? math.min(p.w / 2 - lx.abs(), math.min(p.dz / 2 - lz, lz - p.front))
-      : double.negativeInfinity;
+      : math.max(
+          // (A porch's slab, a clock tower's foot.)
+          p.porch
+              ? math.min(
+                  p.porchSide.$2 - lx,
+                  math.min(
+                    lx - p.porchSide.$1,
+                    math.min(
+                      p.entryFront + BuildingPlan.porchDepth - lz,
+                      lz + p.dz / 2,
+                    ),
+                  ),
+                )
+              : double.negativeInfinity,
+          p.clockTower
+              ? math.min(
+                  p.tower.$2 - lx,
+                  math.min(
+                    lx - p.tower.$1,
+                    math.min(
+                      p.front + BuildingPlan.towerOut - lz,
+                      lz + p.dz / 2,
+                    ),
+                  ),
+                )
+              : double.negativeInfinity,
+        );
   double box(double x0, double x1, double z0, double z1) =>
       math.min(math.min(lx - x0, x1 - lx), math.min(lz - z0, z1 - lz));
   switch (b.form) {
@@ -1177,7 +1715,11 @@ double buildingInside(RoomDesign d, AreaBuilding b, double x, double z) {
     case BuildingForm.halfDome:
     case BuildingForm.cone:
       final (rx, rz, mz, _) = p.dome;
-      if (b.form == BuildingForm.halfDome && lz < mz) return lz - mz;
+      if (b.form == BuildingForm.halfDome && lz < mz) {
+        // (Behind its flat wall: how far from the wall, past its ends too.)
+        final past = math.max(0.0, lx.abs() - rx);
+        return -math.sqrt(past * past + (mz - lz) * (mz - lz));
+      }
       final k = math.sqrt(math.pow(lx / rx, 2) + math.pow((lz - mz) / rz, 2));
       return (1 - k) * math.min(rx, rz);
     case BuildingForm.tower:
@@ -1321,6 +1863,7 @@ enum BuildingType {
   garage('Garage'),
   workshop('Workshop'),
   autoShop('Auto shop'),
+  school('Japanese school (anime)'),
   shack('Corrugated shack'),
   terrace('Terraced row'),
   flats('Walk-up flats'),
@@ -1422,6 +1965,22 @@ enum BuildingType {
         accent: 0xFF2E5CA8,
         trim: 0xFFD83A30,
         clutter: false,
+      ),
+      school => b.copyWith(
+        width: 68,
+        depth: 26,
+        floors: 3,
+        storey: 3.6,
+        ground: GroundFloor.entrance,
+        upper: UpperFloors.classrooms,
+        roof: BuildingRoof.flat,
+        wall: WallFinish.plaster,
+        trim: 0xFFFFFFFF,
+        accent: 0xFF2E7C8C,
+        roofColour: 0xFF8C9C9A,
+        clockTower: true,
+        roofFence: true,
+        sign: false,
       ),
       shack => b.copyWith(
         width: 8,

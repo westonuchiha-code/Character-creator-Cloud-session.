@@ -370,10 +370,10 @@ void _bathPanel(_Paint p) {
 // ------------------------------------------------------- colour pictures
 
 /// A wall clock's face (64 × 64, laid once over the dial): a cream dial,
-/// minute ticks, the hours in numbers or bars ([numbers]), hands at ten
-/// past ten and a red second hand.
+/// minute ticks, the hours in numbers or bars ([numbers]). Its hands are
+/// parts of the model (home_models.dart): they turn.
 void _clockFace(_Pic p, {required bool numbers}) {
-  const ink = 0xFF26242C, red = 0xFFD8302A;
+  const ink = 0xFF26242C;
   final c = (p.w - 1) / 2;
   for (var i = 0; i < 60; i++) {
     final a = i * math.pi / 30;
@@ -409,22 +409,6 @@ void _clockFace(_Pic p, {required bool numbers}) {
       }
     }
   }
-  void hand(double turns, double len, int col, int t) {
-    final a = turns * 2 * math.pi;
-    p.line(
-      c - 3 * math.sin(a),
-      c + 3 * math.cos(a),
-      c + len * math.sin(a),
-      c - len * math.cos(a),
-      col,
-      t,
-    );
-  }
-
-  hand((10 + 10 / 60) / 12, c * 0.5, ink, 2);
-  hand(10 / 60, c * 0.78, ink, 2);
-  hand(38 / 60, c * 0.84, red, 1);
-  p.disc(c, c, 2.2, red);
   // (A soft shadow along the dial's top edge: the rim over it.)
   for (var y = 0; y < p.h; y++) {
     for (var x = 0; x < p.w; x++) {

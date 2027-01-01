@@ -48,6 +48,67 @@ bool _sameBytes(Uint8List a, Uint8List b) {
 }
 
 void main() {
+  test('a fence up a hill in the realistic look: its panels differ in where '
+      'their corners are, all else in the file once', () {
+    for (final kind in FenceKind.values) {
+      var d = RoomDesign(
+        name: 'fence',
+        width: 60,
+        depth: 40,
+        floor: 'phGrass',
+        outdoor: true,
+        style: RoomStyle.realistic,
+        fenceRuns: [
+          RoomFence(id: 'f', kind: kind, points: const [(4, 20), (56, 20)]),
+        ],
+      );
+      var hill = RoomTerrain.flat(d);
+      for (var i = 0; i < 5; i++) {
+        hill =
+            hill.brush(TerrainTool.raise, 8, 10, 9, 4, base: d.floor) ?? hill;
+      }
+      d = d.copyWith(terrain: () => hill);
+      final (j, _) = _read(exportRoomGlb(d));
+      final nodes = _maps(j['nodes']), meshes = _maps(j['meshes']);
+      final byName = {for (final n in nodes) n['name']: n};
+      // (Each mesh of a panel's lists, in order.)
+      List<Map<String, Object?>> lists(int n) {
+        final out = <Map<String, Object?>>[];
+        void walk(Map<String, Object?> node) {
+          if (node['mesh'] case final int m) {
+            for (final p in _maps(meshes[m]['primitives'])) {
+              out.add({
+                ...(p['attributes']! as Map).cast<String, Object?>(),
+                'indices': p['indices'],
+              });
+            }
+          }
+          for (final c in node['children'] as List? ?? const []) {
+            walk(nodes[c as int]);
+          }
+        }
+
+        walk(byName['obj_f_$n']!);
+        return out;
+      }
+
+      final a = lists(2), b = lists(3);
+      expect(a, isNotEmpty);
+      expect(b, hasLength(a.length));
+      var moved = 0;
+      for (final (i, one) in a.indexed) {
+        for (final MapEntry(:key, :value) in one.entries) {
+          if (key == 'POSITION') {
+            if (b[i][key] != value) moved++;
+          } else {
+            expect(b[i][key], value, reason: '${kind.name} $key');
+          }
+        }
+      }
+      expect(moved, greaterThan(0), reason: '${kind.name}: on the hill');
+    }
+  });
+
   final sizes = <String, (int, int)>{};
   // (How much of the written-out file is left at most: the first two are
   // full of copies, the plain room has next to none.)
