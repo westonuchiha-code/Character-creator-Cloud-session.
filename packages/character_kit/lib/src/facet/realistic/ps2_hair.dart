@@ -305,10 +305,10 @@ extension Ps2Hair on Ps2Model {
     final b = hat!.brim;
     if (b == null) return 0;
     var d = deg;
-    while (d < b.from - 14) {
+    while (d < b.from - 18) {
       d += 360;
     }
-    if (d > b.to + 14) return 0;
+    if (d > b.to + 18) return 0;
     return (LowHair._tab(b.down, d) + b.bow) * _size / f.headH;
   }
 
@@ -328,7 +328,8 @@ extension Ps2Hair on Ps2Model {
   /// the hat that is on it, and below its brim.
   double tieUnder(double deg) {
     if (hat == null || hat!.band > 0 || hat!.cups) return 9;
-    return hatLine(deg) - _droop(deg) - 0.09;
+    // (One turned up leaves it where the edge is.)
+    return hatLine(deg) - math.max(0, _droop(deg)) - 0.09;
   }
 
   // Whether the hair stands well off the head [deg] round.
