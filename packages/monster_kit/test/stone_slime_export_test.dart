@@ -110,32 +110,16 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 15)));
   }
 
-  test(
-    'broken open fewer times to keep to its triangles, its file says so',
-    () {
-      final d = everyStone().firstWhere((d) => d.name == 'block/many/none');
-      final m = buildMonsterModel(d, FacetLook.ps1);
-      expect(m.triangles, lessThan(3200));
-      final facts = _game(glbJson(exportMonsterGlb(m))!)['game'] as Map;
-      final set = (facts['element'] as Map)['stones'] as List;
-      // (Seven of the eight there is room for.)
-      expect(set.length, 7);
-      expect(
-        (facts['leftOut'] as Map)['elementParts'],
-        contains('fewer of its stones are broken open'),
-      );
-      // (One with all its breaks has nothing to say of them.)
-      final whole = buildMonsterModel(
-        stoneSlime('block', null, {'elementParts': 'rockGeodes'}),
-        FacetLook.ps1,
-      );
-      expect((whole.facts['element'] as Map)['stones'] as List, isNotEmpty);
-      expect(
-        (whole.facts['leftOut'] as Map?)?.containsKey('elementParts') ?? false,
-        isFalse,
-      );
-    },
-  );
+  test('the one with the most on it keeps its geodes and its triangles', () {
+    final d = everyStone().firstWhere((d) => d.name == 'block/many/none');
+    final m = buildMonsterModel(d, FacetLook.ps1);
+    expect(m.triangles, lessThan(3200));
+    final facts = _game(glbJson(exportMonsterGlb(m))!)['game'] as Map;
+    // (As many as it had before it was brought under the limit: nothing that
+    // was picked is left off.)
+    expect((facts['element'] as Map)['stones'] as List, hasLength(7));
+    expect((facts['leftOut'] as Map).containsKey('elementParts'), isFalse);
+  });
 
   test('every option of a stone slime shows, or its file says why not', () {
     final bad = <String>[];
