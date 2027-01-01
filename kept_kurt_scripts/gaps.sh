@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/954265419635/scratchpad; cp $S/zz_gaps_test.dart test/zz_gaps_test.dart; time /opt/flutter/bin/flutter test --no-pub test/zz_gaps_test.dart 2>&1 | grep -E "GAP|rror|passed|failed"; rm test/zz_gaps_test.dart

@@ -1,0 +1,1 @@
+cd "/home/user/Character-creator-Cloud-session./.claude/worktrees/more-hair/apps/character_creator"; /opt/flutter/bin/flutter test --no-pub --enable-impeller --enable-flutter-gpu tool/realistic_hair_sheet_test.dart --dart-define=OUT=$1 --dart-define=HAIRS=$2 --dart-define=BACK=$3 > $1.log 2>&1; tail -3 $1.log | cut -c1-300

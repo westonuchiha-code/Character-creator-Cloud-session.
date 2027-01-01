@@ -1,0 +1,1 @@
+cd "/home/user/Character-creator-Cloud-session."; for p in packages/character_kit/lib apps/character_creator/lib; do tar cf - $p | (cd /tmp/claude-0/s/954265419635/scratchpad/copy && tar xf -); done; cp "/home/user/Character-creator-Cloud-session."/apps/character_creator/test/*.dart /tmp/claude-0/s/954265419635/scratchpad/copy/apps/character_creator/test/

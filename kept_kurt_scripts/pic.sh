@@ -1,0 +1,2 @@
+S=/tmp/claude-0/s/954265419635/scratchpad; cd /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-a9be801d33ae4da99/apps/character_creator; cp $S/small_pictures_test.dart tool/zz_pic_test.dart
+timeout 200 /opt/flutter/bin/flutter test --enable-impeller --enable-flutter-gpu --dart-define=OUT=$S/mopstaff/pass3 --dart-define=TAG=$1 --dart-define=FER=$2 tool/zz_pic_test.dart 2>&1 | grep "rror\|passed\|failed" | head -5; rm tool/zz_pic_test.dart

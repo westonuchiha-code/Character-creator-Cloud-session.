@@ -1,0 +1,1 @@
+grep "^M" $1 | awk -F'|' '{split($5,a," ");split($6,t," ");k=$2"|"$3; if($4=="REST"){if(a[2]>0)print k" REST arm "a[2];next} if(a[2]>A[k]){A[k]=a[2];AI[k]=$4}; if(t[2]>T[k]){T[k]=t[2];TI[k]=$4}; if(a[2]>1)NA[k]++; if(t[2]>1)NT[k]++} END{for(k in NA)print k" ARM "NA[k]" moves, worst "A[k]" "AI[k]; for(k in NT)print k" TORSO "NT[k]" moves, worst "T[k]" "TI[k]}' | sort

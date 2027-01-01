@@ -1,0 +1,2 @@
+export ONLY='glassQuill/button/crimped|inkBrush/button/crimped|inkBrush/sleepy/banded|giantBrush/button/clear|combBrush/(googly|button)/clear|houseBrush/button/crimped|mopStaff/button/(crimped|clear)|striperBrush/sleepy/twine|striperBrush/button/crimped|flatBrush/button/twine|houseBrush/googly/crimped|houseBrush/button/banded|houseBrush/(googly|sleepy)/clear|mopStaff/sleepy/crimped'
+S=/tmp/claude-0/s/954265419635/scratchpad; L=$1; shift; bash $S/run3.sh $* | grep -v "^   \[\]\|vanish\|gaps" > $S/$L.log 2>&1

@@ -1,0 +1,9 @@
+import 'package:character_creator/src/glb_moves.dart' show facetRig;import 'package:character_creator/src/moves/gear_moves.dart';import 'package:character_creator/src/moves/moves.dart';import 'package:character_kit/facet.dart';import 'package:engine3d/engine3d.dart';import 'package:flutter_test/flutter_test.dart';import 'equip_fit_common.dart' show equipBases;import 'zz_meas_test.dart' as z;
+void main(){test('t',(){final ids=[for(final id in weaponClassOf.keys)if(weaponClass(id)!=WeaponClass.unarmed&&gearPlays(id,Loadout.vape))id];
+for(final bi in const String.fromEnvironment('B',defaultValue:'1,7,10').split(',').map(int.parse)){final (bn,d)=equipBases[bi];final spec=d.toSpec();final model=FacetModel.holding(spec,FacetLook.ps1,right:true,left:false);
+(int,int) run(String? wn){final rig=facetRig(model,skinned:true);var big=0.0;if(wn!=null){final wm=buildWeaponModel(z.wands[wn]!)!;big=gearBigness(wm);rig.joints['handR']!.add(Node(name:'weapon ${wm.type.id}',mesh:wm.mesh)..position=swordGripOffset(spec)..rotation=Quaternion.axisAngle(Vector3(1,0,0),swordSeat)..scale=Vector3.all(weaponScale(spec)));}
+var a=0,b=0;final per=<String,int>{};for(final id in ids){final m=gearMove(moveById(id)!,sword:true,loadout:Loadout.vape,bigRight:big);final s=Stopwatch()..start();buildClip(m,rig);per[id]=s.elapsedMilliseconds;if(id.startsWith('vape')){a+=s.elapsedMilliseconds;}else{b+=s.elapsedMilliseconds;}}
+if(const bool.fromEnvironment('PER')&&wn!=null){final l=per.entries.toList()..sort((x,y)=>y.value-x.value);print('X $bn $wn ${l.take(14).map((e)=>'${e.key}:${e.value}').join(' ')}');}
+return (a,b);}
+run(null);run('steelPen');
+for(final w in [null,'steelPen','skullBox','twinSlot','axe2.2',null]){final (a,b)=run(w);print('T|$bn|${w??'none'}|draws $a|rest $b|all ${a+b}');}}},timeout:const Timeout(Duration(minutes:30)));}

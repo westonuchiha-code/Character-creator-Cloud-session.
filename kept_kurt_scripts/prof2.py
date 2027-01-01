@@ -1,0 +1,28 @@
+p='lib/src/moves/hand_place.dart'; s=open(p).read()
+s=s.replace("const _wandLead = 0.3;","const _wandLead = 0.3;\nfinal secT=<String,int>{};final secW=Stopwatch()..start();int _s0=0;void sec(String n){final t=secW.elapsedMicroseconds;secT[n]=(secT[n]??0)+t-_s0;_s0=t;}\n",1)
+def a(m,n,after=False):
+    global s
+    if m not in s: print("no",n); return
+    s=s.replace(m,(m+"\nsec('%s');\n"%n) if after else ("sec('%s');\n"%n+m),1)
+a("  final head = joints['head'], hips = joints['hips'];\n  final chest = joints['chest'] ?? joints['spine'];\n  final spine","other")
+a("    final keys = [\n      for (var i = 0; i < last","setup")
+a("    // How deep the wand is with the arm turned","keys")
+a("    bool moved(_WandKey k)","clear1")
+a("      // The same way out for keys next to","near")
+a("      // (as far as the furthest key near it","ways")
+a("      set((v) => eased(spread(v","x")
+a("      // (over again until nothing in it is hurried)","spread")
+a("      for (final k in keys) {\n        clear(k);\n      }\n    }\n","loop")
+a("    level();\n    put();","clearlast")
+a("    // (between two keys the wand can swing in where","level")
+a("  // The keys at the lips, a few of them to choose by.","between")
+a("  // Whether the wand is in the figure or in the arm at any key","samples")
+a("  final first = _best(","coarse")
+a("  if (wandAll.isNotEmpty && touches(best)) {","best36")
+a("  // (a hold clear at every key is not","again")
+a("  // Every key: at the lips, or on its way","finer")
+a("  for (final i in us.keys) {\n    place(i);","keyed")
+a("  if (wandAll.isEmpty) return true;","place")
+a("  // (on its way the wrist turns evenly","passes")
+i=s.rindex("  return true;\n}"); s=s[:i]+"  sec('even');\n"+s[i:]
+open(p,'w').write(s)

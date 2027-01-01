@@ -1,0 +1,1 @@
+cd "/home/user/Character-creator-Cloud-session./.claude/worktrees/more-hair/apps/character_creator"; O=$1; shift; mkdir -p $O; /opt/flutter/bin/flutter test --no-pub --enable-impeller --enable-flutter-gpu tool/realistic_beard_sheet_test.dart --dart-define=OUT=$O "$@" > $O.log 2>&1; grep -v "^$" $O.log | tail -${TAIL:-4} | cut -c1-400
