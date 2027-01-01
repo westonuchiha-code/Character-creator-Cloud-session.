@@ -27,6 +27,10 @@ dependencies:
   lighting_kit:
     path: ../lighting_kit
 
+  # The bark and leaves a fairy is painted with: the outdoor photo tiles.
+  room_kit:
+    path: ../room_kit
+
   # The effects that stay on a monster (an element's embers), as the
   # preview plays them.
   vfx_kit:

@@ -4467,7 +4467,7 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **dog**, the **cat**, the **slime**, the
-**scorpion / crab**, the **walking mushroom**, the **junkyard dog** and four bosses, the
+**scorpion / crab**, the **walking mushroom**, the **fairy**, the **junkyard dog** and four bosses, the
 **junkyard ape**, the **junkyard snake**, the **junkyard bird** and the
 **junkyard cat**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
@@ -4842,6 +4842,36 @@ Giant** (2.8 m).
 Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows
 its number of legs.
+
+### Fairy
+
+The realistic woman of the Character Creator made tiny, with wings. She
+floats all the time and only touches the ground when she is knocked out.
+This is her first set of parts: four fairies as unlike each other as they
+can be, and everything on them swaps.
+
+- **Head**: Face (fair, sharp, hollow-cheeked, old crone), eyes (natural,
+  burning, milky, black holes), ears (pointed, long, round), head size;
+  Hair and horns: hair (bob, long, ragged, twigs, none), feelers and horns
+  (none, feelers, bent feelers, tall horns, antlers) and their size.
+- **Wings**: butterfly, leaf or dragonfly; whole or torn; size.
+- **Body**: skin (soft, rotted, coal, roots and moss), clothes (petal dress,
+  corset and ragged skirt, bark and leaves, shell and ragged wrap), hands
+  (soft, claws), legs (bare, holed stockings, clawed feet, trailing roots),
+  tail (none, lion, whip); height (0.12 to 0.6 m; 0.25 m to start), build,
+  leg length.
+- **Colours**: Colourway (8) and Colours (skin, hair, eyes, wings, wings by
+  the body, wing edges and veins, clothes, skirt and trim, horns and claws).
+- **Moves**: hover, battle hover, fly, worn out, claw dart (attack), spark
+  burst from her palm (cast magic), hit (tumbles in the air), guard, dodge,
+  KO (spirals down like a leaf), victory (a twirl).
+
+4 ready-made ones (Load): **Butterfly Fairy** (0.22 m), **Root Fairy**
+(0.3 m, twisted roots and moss), **Rotten Fairy** (0.25 m, holed wings,
+stitched skin) and **Coal Fairy** (0.36 m, tall horns, burning eyes).
+
+Camera shots: Whole monster, Face, Hair, feelers and horns, Side, Wings,
+Flying room (the Moves page). The caption shows her height.
 
 ### Junkyard bird (a boss)
 

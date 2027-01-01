@@ -4566,7 +4566,7 @@ acts themselves are `packages/car_kit/lib/src/acts/`.
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a dog, a cat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape, a junkyard snake, a junkyard bird, a junkyard cat (bosses) or a junkyard dog, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a dog, a cat, a slime, a scorpion / crab, a walking mushroom, a fairy, a junkyard ape, a junkyard snake, a junkyard bird, a junkyard cat (bosses) or a junkyard dog, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -4577,7 +4577,8 @@ name, the design read back, engine3d reads it with every clip; bats:
 `packages/monster_kit/test/dog_export_test.dart`; cats:
 `packages/monster_kit/test/cat_export_test.dart` and, with an element,
 `packages/monster_kit/test/element_test.dart`; slimes:
-`packages/monster_kit/test/slime_test.dart` and `slime_cube_test.dart`).
+`packages/monster_kit/test/slime_test.dart` and `slime_cube_test.dart`;
+fairies: `packages/monster_kit/test/fairy_test.dart`).
 
 | What | Value |
 |------|-------|
@@ -4751,6 +4752,22 @@ every clip):
 | Attach points | `mouth` and `core` and `back` (on `stem`), `head_top` (on `cap`, its top), `hand_L`/`hand_R` (on each `hand`; with no arms on `stem`, at its sides), `cap_front` (on `cap`, its furthest point straight ahead) |
 | Clips | `idle`, `battleIdle` (bouncing), `walk`, `run` (on the spot with a `rootSpeed`), `rest` (planted like a plain mushroom, legs folded out flat: a disguise or a sleep), `sprout` (an entrance: from planted it shivers and springs up; `emerge` at `core`; start the monster on this clip's first key), `attack` (a cap slam: `hit` at `head_top`), `capSpin` (the cap spins twice round: `hit` at `core` twice), `castMagic` (a spore puff: `cast` and `spores` at `head_top`, the spot to start a spore effect), `quake` (heavy, over everyone: squeezes down, leaps and lands on its foot: `hit` at `cap_front` as it lands), `capSwat` (quick: the cap's rim whipped across: `hit` at `cap_front`), `sleepSpores` (rocks like a cradle, then bows and shakes spores out: `cast`, then `sleep` three times, at `cap_front`), `stampCall` (three stamps, then up tall with its arms up, calling for help: `call` at `core`), `hit`, `guard` (ducked under its cap), `dodge` (a hop to its left; `rootOffset`), `ko` (staggers, sits and wilts over forward till its cap rests on the ground), `victory` (hopping). `stem` and `neck` **move as well as turn** (the stem squashes and stretches): each clip has a translation track for them, not only the root. Every key has it on or above the ground; nothing ever goes below Y = 0, so `sprout` needs no hole in the floor. `quake`, `capSwat`, `sleepSpores` and `stampCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/mushroom_attacks_test.dart`) |
 | `game` | `rig` (`mushroom`), `cap`, `stem`, `legs` (2, 4 or 6), `legType`, `arms`, `height`, `bodyHeight`, `capWidth`, `width`, `sizeClass` (`tiny` to `huge` by height), `glow` (and `glowColor`: a game may light it; the mushroom's own glow, apart from an element's), `veil`, and `element` when it has one (An element, above) |
+
+**A fairy** (the Character Creator's realistic woman made tiny, with wings)
+differs from the spider where this says (the rest is the same; checked by
+`packages/monster_kit/test/fairy_test.dart`: every wings x skin x clothes,
+every option in every dress at the sliders' ends, every move, every preset
+read back by engine3d with every clip, her corners counted joint by joint):
+
+| What | Value |
+|------|-------|
+| Ground | her bones' own pose stands on Y = 0, arms out, facing +Z; **every clip lifts her**: she floats about half her height up (`game.flyHeight`) and touches the ground only at the end of `ko`. Put her node on the ground, as any monster's, and play a clip |
+| Nodes | joints `body` (the root, her hips), `spine`, `chest`, `neck`, `head`, `upperArm`/`lowerArm`/`hand`, `upperLeg`/`lowerLeg`/`foot` + `L`/`R`, `wing`/`wingTip` and `hindWing`/`hindWingTip` + `L`/`R`, `feelerL`/`feelerR`, `tail1`-`tail3` (all always there, whatever she wears) |
+| Skin | her body follows her joints smoothly (up to 4 a vertex); each wing bends from its joint to its tip; under 3,200 triangles (ready-made ones about 2,300) |
+| Materials | `monster`, `alphaMode: MASK`: the wings' outline, their holes and the skirt's rags are in the picture's alpha, seen from both sides. Burning eyes, a coal one's cracks and a burnt hem are in the glow picture |
+| Attach points | `mouth`, `core` (on `chest`), `head_top`, `feet` (on the ground under her), `hand_L`/`hand_R` (her palms), `wing_L`/`wing_R` |
+| Clips | `idle` (hovering), `battleIdle`, `fly` (forward, on the spot, with a `rootSpeed`), `rest` (worn out, sinking low), `attack` (a dart with her claws: `hit` at `hand_R`), `castMagic` (a burst of sparks from her palm: `cast` at `hand_R`; it names the effects `interact_sparkle`, twice as it gathers, and `crit_star_burst` as it goes off, with their place, time and size), `hit` (tumbles over in the air), `guard`, `dodge` (slips aside and back: no `rootOffset`), `ko` (spirals down like a leaf and lies on her front), `victory` (twirls). Her wings beat 6 times a second and every loop holds whole beats; the once-only ones start, and all but `ko` end, on the first key of `battleIdle` |
+| `game` | `rig` (`fairy`), `height` (with horns and wings), `bodyHeight` (0.12 to 0.6 m), `wingspan`, `flyHeight`, `floats` (true), `tail` (`none`, `lion`, `whip`), `sizeClass` (`tiny` under 0.2 m, else `small`) |
 
 **A junkyard ape** (a boss, about 9 m tall: a dark frame plated in the Car
 Creator's own doors, bonnets, bumpers, wings, quarter panels, lamps and
@@ -4950,7 +4967,7 @@ Game choices left to the game: which attack it uses (`attack` or
 `spores` cue does (poison, sleep, a cloud effect) and whether a glowing
 one gives light.
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom`, `junkApe`, `junkSnake`, `junkBird`, `junkCat` or `junkDog`), `rig`,
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom`, `fairy`, `junkApe`, `junkSnake`, `junkBird`, `junkCat` or `junkDog`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
@@ -4973,7 +4990,7 @@ look the `.glb` is in (`apps/character_creator/test/monster_pictures_test.dart`)
 | File | Pixels | What |
 |------|--------|------|
 | `<name>.picture_ps1.png`, `<name>.picture_clean.png` | 256 x 256 | its face and upper body, or all of it where that shows as big. Only the bottom edge ever cuts it, so set it on the bottom of a box or frame |
-| `<name>.icon_ps1.png`, `<name>.icon_clean.png` | 128 x 128 | a close icon framed on what tells it apart: a bat's head, ears and shoulders, a spider's body, eyes and fangs, a scorpion's or crab's shell and claws, a slime's body and face, a whole rat, a dog's or cat's head and ears (a cat's whiskers run off the edges), a mushroom's cap and face, a junkyard ape's face, a junkyard snake's head and hood, a junkyard bird's hooked head, a junkyard cat's face and ears. Wings, legs and tails may run off any edge |
+| `<name>.icon_ps1.png`, `<name>.icon_clean.png` | 128 x 128 | a close icon framed on what tells it apart: a bat's head, ears and shoulders, a spider's body, eyes and fangs, a scorpion's or crab's shell and claws, a slime's body and face, a whole rat, a dog's or cat's head and ears (a cat's whiskers run off the edges), a mushroom's cap and face, a fairy's head, a junkyard ape's face, a junkyard snake's head and hood, a junkyard bird's hooked head, a junkyard cat's face and ears. Wings, legs and tails may run off any edge |
 | `<name>.icon32_ps1.png`, `<name>.icon32_clean.png` | 32 x 32 | that icon made small, every pixel the average of all it covers. For 32 pixels use this file: shrinking the 128 one with ordinary (bilinear) filtering skips pixels and looks rough |
 
 The framing is worked out from the model itself, so it holds for every

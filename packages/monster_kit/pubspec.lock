@@ -262,7 +262,7 @@ packages:
     source: hosted
     version: "6.5.4"
   room_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../room_kit"
       relative: true

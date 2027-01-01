@@ -1,6 +1,6 @@
 /// Monsters for the Monster Creator, each kind on its own skeleton (the
 /// spider, the bat, the rat, the slime, the scorpion / crab, the walking
-/// mushroom): a registry of slots, sliders, colours and colourways
+/// mushroom, the fairy): a registry of slots, sliders, colours and colourways
 /// per kind ([MonsterKit]), [buildMonsterModel] to turn a
 /// [MonsterDesign] into plain data off the UI thread, [instantiateMonster]
 /// to put it in a scene with its moves, and [exportMonsterGlb].
@@ -33,6 +33,12 @@ export 'src/dog/parts.dart';
 export 'src/dog/rig.dart';
 export 'src/dog/spec.dart';
 export 'src/elements.dart' hide burnClips, elementFlames, paintElementSkin;
+export 'src/fairy/build.dart' show buildFairyModel;
+export 'src/fairy/figure.dart' show FairyFigure, FigureMesh;
+export 'src/fairy/moves.dart' show FairyMove, fairyBeat, fairyMove, fairyMoves;
+export 'src/fairy/paint.dart' show FairyTex, fairyPageTexels;
+export 'src/fairy/parts.dart';
+export 'src/fairy/rig.dart' show FairyPose, FairyRig, FairySpec, FairyWings;
 export 'src/glb_export.dart';
 export 'src/junk_ape/build.dart' show buildJunkApeModel, junkApeSlotStarts;
 export 'src/junk_ape/moves.dart' show ApeMove, junkApeMove, junkApeMoves;

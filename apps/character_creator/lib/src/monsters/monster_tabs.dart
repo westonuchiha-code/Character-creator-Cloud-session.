@@ -58,6 +58,7 @@ List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'slime' => slimeCategories,
   'scorpionCrab' => scorpionCrabCategories,
   'mushroom' => mushroomCategories,
+  'fairy' => fairyCategories,
   'junkApe' => junkApeCategories,
   'junkSnake' => junkSnakeCategories,
   'junkBird' => junkBirdCategories,
@@ -404,6 +405,109 @@ final List<MonsterCategory> mushroomCategories = [
     MonsterPage('Moves', 'moves', _moves),
   ], const []),
 ];
+
+/// The Monster Creator's categories for a fairy: her face, wings, body and
+/// clothes.
+final List<MonsterCategory> fairyCategories = [
+  MonsterCategory(
+    'head',
+    'Head',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Face',
+        'face',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'face', 'face'),
+          ?_slot(c, 'eyes', 'face'),
+          ?_slot(c, 'ears', 'face'),
+          ?_slider(c, 'head'),
+        ],
+      ),
+      MonsterPage(
+        'Hair and horns',
+        'crown',
+        (c) => [
+          ?_slot(c, 'hair', 'crown'),
+          ?_slot(c, 'crown', 'crown'),
+          if (_has(c, 'crown')) ?_slider(c, 'crown'),
+        ],
+      ),
+    ],
+    const ['head'],
+  ),
+  MonsterCategory(
+    'wings',
+    'Wings',
+    Icons.flutter_dash_outlined,
+    [
+      MonsterPage(
+        'Wings',
+        'back',
+        (c) => [
+          ?_slot(c, 'wings', 'back'),
+          ?_slot(c, 'wingWear', 'back'),
+          ?_slider(c, 'wings'),
+        ],
+      ),
+    ],
+    const ['wings'],
+  ),
+  MonsterCategory(
+    'body',
+    'Body',
+    Icons.accessibility_new,
+    [
+      MonsterPage(
+        'Skin and clothes',
+        'full',
+        (c) => [?_slot(c, 'skin', 'full'), ?_slot(c, 'clothes', 'full')],
+      ),
+      MonsterPage(
+        'Hands, legs and tail',
+        'side',
+        (c) => [
+          ?_slot(c, 'hands', 'full'),
+          ?_slot(c, 'legs', 'full'),
+          ?_slot(c, 'tail', 'side'),
+        ],
+      ),
+      MonsterPage(
+        'Sizes',
+        'full',
+        (c) => [?_slider(c, 'size'), ?_slider(c, 'build'), ?_slider(c, 'legs')],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [
+          for (final ch in c.type.channels)
+            if (_fairyShows(c, ch.id)) _channel(c, ch),
+        ],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+/// Whether a fairy's colour [channel] shows on her as she is.
+bool _fairyShows(MonsterCtx c, String channel) => switch (channel) {
+  'hair' => _has(c, 'hair') || c.d.parts['tail'] == 'lion',
+  _ => true,
+};
 
 /// The Monster Creator's categories for a scorpion / crab: every part
 /// swaps with every other (a crab's shell with a scorpion's tail...).

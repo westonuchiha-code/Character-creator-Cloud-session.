@@ -91,6 +91,7 @@ Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'slime') return _slimeShots(m);
   if (m.design.type == 'scorpionCrab') return _scorpionCrabShots(m);
   if (m.design.type == 'mushroom') return _mushroomShots(m);
+  if (m.design.type == 'fairy') return _fairyShots(m);
   if (m.design.type == 'junkApe') return _junkApeShots(m);
   if (m.design.type == 'junkSnake') return _junkSnakeShots(m);
   if (m.design.type == 'junkBird') return _junkBirdShots(m);
@@ -530,6 +531,38 @@ Map<String, MonsterShot> _mushroomShots(MonsterModel m) {
     'side': MonsterShot(mid, span, -0.15, math.pi / 2 - 0.1),
     'back': MonsterShot(mid, span, -0.25, math.pi - 0.5),
     'moves': MonsterShot(mid, span * 1.45, -0.25, 0.6),
+  };
+}
+
+/// A fairy's shots, where she hovers: 'full' (front three-quarter), 'face',
+/// 'crown' (her hair and what grows on her head), 'side', 'back' (her
+/// wings, from behind) and 'moves' (down to the ground, where she falls).
+Map<String, MonsterShot> _fairyShots(MonsterModel m) {
+  final s = FairySpec(m.design);
+  final (lo, hi) = m.bounds;
+  final up = s.flyHeight;
+  final h = hi.y - lo.y;
+  final mid = Vector3(0, up + hi.y / 2, (lo.z + hi.z) / 2);
+  // (Her wings beat wider than they rest.)
+  final span = math.max(hi.x - lo.x, h) * 1.15;
+  final head = Vector3(0, up + s.height * 0.92, 0.05 * s.height);
+  return {
+    'full': MonsterShot(mid, span, -0.12, 0.5),
+    'face': MonsterShot(head, s.height * 0.32, -0.04, 0.3),
+    'crown': MonsterShot(
+      Vector3(0, up + (s.height * 0.8 + hi.y) / 2, 0),
+      math.max(hi.y - s.height * 0.7, s.height * 0.4) * 1.15,
+      -0.1,
+      0.45,
+    ),
+    'side': MonsterShot(mid, span, -0.1, math.pi / 2 - 0.15),
+    'back': MonsterShot(mid, span, -0.15, math.pi - 0.35),
+    'moves': MonsterShot(
+      Vector3(0, (up + hi.y) / 2, 0),
+      math.max((up + hi.y) * 1.35, span * 1.45),
+      -0.15,
+      0.6,
+    ),
   };
 }
 

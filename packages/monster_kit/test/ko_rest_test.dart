@@ -28,6 +28,8 @@ const _bodies = {
   'slime': (['body'], 0.08),
   'scorpionCrab': (['shell', 'back'], 0.02),
   'mushroom': (['stem', 'thigh'], 0.12),
+  // (On her front, wrapped in her skirt.)
+  'fairy': (['body', 'skirt'], 0.03),
 };
 
 /// The lowest corner of [m]'s pieces that are [of], in [world].
@@ -123,6 +125,7 @@ void main() {
     ('bat', 'Long-eared Bat'),
     ('scorpionCrab', 'Emperor Scorpion'),
     ('spider', 'Golden Weaver'),
+    ('fairy', 'Coal Fairy'),
   ]) {
     test('$name lies on the ground in the exported file too', () async {
       final d = MonsterKit.types[id]!.presets.firstWhere((d) => d.name == name);
