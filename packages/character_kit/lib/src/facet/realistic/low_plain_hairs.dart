@@ -8,6 +8,7 @@ import 'low_hairs.dart' show lowHairColours;
 import 'low_parts.dart';
 import 'ps2_paint.dart';
 import 'ps2_shape.dart';
+import 'body_figure.dart' show rTab;
 
 LowPart _cut(
   String id,
@@ -132,29 +133,49 @@ int mixHair(int a, int b, double t) {
 
 /// A block's columns round the head from where its hair ends ([ends]:
 /// degrees, height, ... from -180 to 180): one at each turn of it and
-/// [step] degrees apart between, every other one [ragged] shorter where it
-/// hangs free.
+/// [step] degrees apart between, in locks up to [ragged] shorter where it
+/// hangs free and [chop] over the brow (0: a blunt fringe).
 List<(double, double, double)> _ends(
   List<double> ends, {
   double step = 11,
   double ragged = 0.06,
+  double chop = 0,
   double out = 0.004,
   int seed = 1,
 }) {
   final cols = <(double, double, double)>[];
   final rnd = math.Random(seed);
-  var n = 0;
+  // (In locks two to four columns wide, each its own length and rounded at
+  // its end: never an even zigzag.)
+  var wide = 0, at = 0;
+  var own = 0.0, deep = 0.0;
   void add(double az, double h) {
+    final brow = chop > 0 && az.abs() < 42;
+    if (at >= wide) {
+      wide = 2 + rnd.nextInt(brow ? 2 : 3);
+      at = 0;
+      own = rnd.nextDouble();
+      deep = 0.3 + 0.7 * rnd.nextDouble();
+    }
+    final t = 2 * (at + 0.5) / wide - 1;
+    final up = 0.45 * own + 0.55 * deep * t * t;
+    final front = ((58 - az.abs()) / 12).clamp(0.0, 1.0);
     final free = ((0.6 - h) / 0.2).clamp(0.0, 1.0);
-    // (Never an even zigzag: a few longer ends among the rest.)
-    final up = ragged * math.pow(rnd.nextDouble(), 1.6);
-    cols.add((az, h + up * free, n.isOdd ? 0.002 : out));
-    n++;
+    // (A fringe stays under the hairline: up there it would be drawn in to
+    // the skin.)
+    final to = h + up * math.max(ragged * free, chop * front);
+    cols.add((
+      az,
+      brow ? math.min(to, math.max(h, 0.79)) : to,
+      at == 0 ? 0.0 : out,
+    ));
+    at++;
   }
 
   for (var i = 0; i + 2 < ends.length; i += 2) {
     final apart = ends[i + 2] - ends[i];
-    final cuts = math.max(1, (apart / step).round());
+    final fringe = chop > 0 && ends[i].abs() <= 42 && ends[i + 2].abs() <= 42;
+    final cuts = math.max(1, (apart / (fringe ? 6 : step)).round());
     for (var c = 0; c < cuts; c++) {
       final t = c / cuts;
       add(ends[i] + apart * t, ends[i + 1] + (ends[i + 3] - ends[i + 1]) * t);
@@ -286,6 +307,7 @@ LowPart _round(
   double waves = 4,
   double? level,
   double brow = 0.8,
+  double folds = 0.62,
   double close = 0.35,
   double step = 13,
   int rows = 10,
@@ -296,6 +318,7 @@ LowPart _round(
   bool fade = false,
   bool ears = false,
   bool back = false,
+  double chop = 0,
   int seed = 1,
 }) => _loose(
   id,
@@ -311,9 +334,10 @@ LowPart _round(
   level: level,
   brow: brow,
   close: [-180, close, 180, close],
-  closeFrom: const [0, 0.62],
+  closeFrom: [0, folds],
   step: step,
   rows: rows,
+  chop: chop,
   ragged: ragged,
   wave: wave,
   waves: waves,
@@ -326,6 +350,21 @@ LowPart _round(
   tuck: 0.15,
   seed: seed,
 );
+
+/// How thick hair is all round ([full]), but thin where it frames the face:
+/// big hair swells out behind that, and no thick wall of it stands beside
+/// the cheeks.
+List<double> _framed(List<double> full) {
+  if (full.first < 0 || full.length < 4 || rTab(full, 48) <= 0.03) return full;
+  return [
+    for (var i = 0; i < full.length; i += 2)
+      if (full[i] <= 34) ...[full[i], full[i + 1]],
+    34, rTab(full, 34) * 0.8, 46, 0.02, 56, 0.03, //
+    72, rTab(full, 72) * 0.85,
+    for (var i = 0; i < full.length; i += 2)
+      if (full[i] > 72) ...[full[i], full[i + 1]],
+  ];
+}
 
 /// Loose hair as one block, from a parting [part] degrees to the left (or
 /// the crown) to its [ends].
@@ -363,6 +402,7 @@ LowPart _loose(
   List<(double, double, double, double)> razor = const [],
   int? roots,
   bool deep = false,
+  double chop = 0,
   int seed = 1,
 }) => _cut(
   id,
@@ -383,7 +423,7 @@ LowPart _loose(
     part: part ?? 0,
     rootFront: part == null ? null : rootFront,
     rootBack: rootBack,
-    full: full,
+    full: _framed(full),
     top: top,
     tuck: tuck,
     back: back,
@@ -403,7 +443,8 @@ LowPart _loose(
       close: close,
       closeFrom: closeFrom,
       roots: const [0, 0, 30, 0.12, 60, 0.4, 100, 0.72, 150, 1],
-      round: _ends(ends, step: step, ragged: ragged, seed: seed),
+      even: true,
+      round: _ends(ends, step: step, ragged: ragged, chop: chop, seed: seed),
     ),
   ),
 );
@@ -1325,8 +1366,8 @@ final lowPlainHairs = <LowPart>[
     more: const [0xFFCDBB9C],
     sleek: const LowSleek(
       waves: 3,
-      shades: [(0, 0), (0.3, 0), (1, 1)],
-      sides: [(-64, -40, 1), (40, 64, 1)],
+      shades: [(0, 0), (0.12, 0), (1, 1)],
+      sides: [(-64, 64, 1)],
     ),
     wave: 0.014,
   ),
@@ -1382,6 +1423,7 @@ final lowPlainHairs = <LowPart>[
     wave: 0.012,
     close: const [-180, 0, -44, 0, -40, 0.55, 40, 0.55, 44, 0, 180, 0],
     seed: 6,
+    chop: 0.12,
   ),
   _loose(
     'low_hair_bob_behind_ear',
@@ -1470,6 +1512,7 @@ final lowPlainHairs = <LowPart>[
     waves: 6,
     rows: 14,
     seed: 9,
+    chop: 0.18,
   ),
   _loose(
     'low_hair_long_fade',
@@ -1477,7 +1520,7 @@ final lowPlainHairs = <LowPart>[
     0xFF241014,
     const [
       -180, -1.7, -104, -1.6, -92, -0.45, -82, -0.4, -74, -1.5, -56, -1.6, //
-      -50, -0.6, -44, 0.6, -40, 0.8, -10, 0.84, 17, 0.86, 20, 0.86, //
+      -50, -0.6, -45, 0.5, -41, 0.7, -36, 0.8, -10, 0.84, 17, 0.86, 20, 0.86, //
       44, 0.8, 48, 0.3, 54, -1.0, 60, -1.6, 74, -1.5, 82, -0.4, 92, -0.45, //
       104, -1.6, 180, -1.7,
     ],
@@ -1507,6 +1550,7 @@ final lowPlainHairs = <LowPart>[
     wave: 0.014,
     waves: 5,
     rows: 15,
+    deep: true,
     seed: 11,
   ),
   _loose(
@@ -1803,13 +1847,13 @@ final lowPlainHairs = <LowPart>[
         180,
         0.97,
         long: 0.66,
-        thick: 0.062,
-        tip: 0.8,
-        lumps: 6, //
-        lump: 0.5,
-        aim: 30,
-        hang: 0.55,
-        sides: 10,
+        thick: 0.07,
+        tip: 0.85,
+        lumps: 5, //
+        lump: 0.42,
+        aim: -10,
+        hang: 0.8,
+        sides: 9,
       ),
     ],
   ),
@@ -2089,14 +2133,14 @@ final lowPlainHairs = <LowPart>[
       LowBall(0, 180, 0.42, wide: 0.05, high: 0.046, off: 0.03, lump: 0.08),
       LowStem(
         1,
-        24,
-        0.86,
+        36,
+        0.84,
         long: 0.46,
         thick: 0.0095,
         tip: 0.6,
-        aim: 25,
-        turn: 30, //
-        hang: 0.5,
+        aim: 0,
+        turn: 24, //
+        hang: 0.92,
         rows: 12,
         sides: 5,
         both: true,
@@ -2155,8 +2199,44 @@ final lowPlainHairs = <LowPart>[
     'Big loose curls',
     0xFF4A2F22,
     const [
-      -180, -0.08, -100, -0.04, -60, 0, -48, 0.14, -43, 0.5, -36, 0.73, //
-      0, 0.8, 36, 0.73, 43, 0.5, 48, 0.14, 60, 0, 100, -0.04, 180, -0.08,
+      -180,
+      -0.08,
+      -100,
+      -0.04,
+      -60,
+      0.02,
+      -54,
+      0.138,
+      -49,
+      0.286,
+      -44,
+      0.427,
+      -38,
+      0.56,
+      -30,
+      0.671,
+      -16,
+      0.745,
+      0,
+      0.76,
+      16,
+      0.745,
+      30,
+      0.671,
+      38,
+      0.56,
+      44,
+      0.427,
+      49,
+      0.286,
+      54,
+      0.138,
+      60,
+      0.02,
+      100,
+      -0.04,
+      180,
+      -0.08,
     ],
     sleek: const LowSleek(waves: 6, curl: 0.9, locks: 26),
     full: const [0, 0.035, 45, 0.055, 90, 0.09, 180, 0.07],
@@ -2165,14 +2245,51 @@ final lowPlainHairs = <LowPart>[
     wave: 0.02,
     waves: 4,
     rows: 12,
+    chop: 0.16,
   ),
   _round(
     'low_hair_curls_fringe',
     'Round curls, curly fringe',
     0xFF3B261C,
     const [
-      -180, 0.0, -100, -0.02, -58, 0.02, -46, 0.2, -40, 0.5, -34, 0.62, //
-      0, 0.66, 34, 0.62, 40, 0.5, 46, 0.2, 58, 0.02, 100, -0.02, 180, 0.0,
+      -180,
+      0,
+      -100,
+      -0.02,
+      -60,
+      0.03,
+      -54,
+      0.121,
+      -49,
+      0.235,
+      -44,
+      0.344,
+      -38,
+      0.446,
+      -30,
+      0.532,
+      -16,
+      0.585,
+      0,
+      0.6,
+      16,
+      0.585,
+      30,
+      0.532,
+      38,
+      0.446,
+      44,
+      0.344,
+      49,
+      0.235,
+      54,
+      0.121,
+      60,
+      0.03,
+      100,
+      -0.02,
+      180,
+      0,
     ],
     more: const [0xFF7A4C2C],
     sleek: const LowSleek(
@@ -2188,6 +2305,7 @@ final lowPlainHairs = <LowPart>[
     waves: 5,
     rows: 11,
     seed: 3,
+    chop: 0.24,
   ),
   _round(
     'low_hair_afro_line_up',
@@ -2202,7 +2320,8 @@ final lowPlainHairs = <LowPart>[
     full: const [0, 0.03, 60, 0.045, 100, 0.06, 180, 0.055],
     top: 0.07,
     lump: 0.004,
-    close: 0.5,
+    close: 1,
+    folds: 0.7,
     short: _close,
     ears: true,
   ),
@@ -2211,9 +2330,48 @@ final lowPlainHairs = <LowPart>[
     'Wide afro, middle parting',
     0xFF2A1C1C,
     const [
-      -180, 0.06, -100, 0.04, -62, 0.08, -50, 0.2, -45, 0.5, -39, 0.72, //
-      -20, 0.83, 0, 0.86, 20, 0.83, 39, 0.72, 45, 0.5, 50, 0.2, 62, 0.08, //
-      100, 0.04, 180, 0.06,
+      -180,
+      0.06,
+      -100,
+      0.04,
+      -60,
+      0.1,
+      -54,
+      0.222,
+      -49,
+      0.374,
+      -44,
+      0.518,
+      -38,
+      0.655,
+      -30,
+      0.79,
+      -20,
+      0.835,
+      -12,
+      0.85,
+      0,
+      0.86,
+      12,
+      0.85,
+      20,
+      0.835,
+      30,
+      0.79,
+      38,
+      0.655,
+      44,
+      0.518,
+      49,
+      0.374,
+      54,
+      0.222,
+      60,
+      0.1,
+      100,
+      0.04,
+      180,
+      0.06,
     ],
     part: 0,
     sleek: const LowSleek(coils: 0.9),
@@ -2228,8 +2386,44 @@ final lowPlainHairs = <LowPart>[
     'Very big afro, copper lights',
     0xFF2E1D18,
     const [
-      -180, -0.04, -100, 0, -60, 0.02, -48, 0.16, -43, 0.5, -36, 0.73, //
-      0, 0.8, 36, 0.73, 43, 0.5, 48, 0.16, 60, 0.02, 100, 0, 180, -0.04,
+      -180,
+      -0.04,
+      -100,
+      0,
+      -60,
+      0.03,
+      -54,
+      0.147,
+      -49,
+      0.293,
+      -44,
+      0.431,
+      -38,
+      0.563,
+      -30,
+      0.672,
+      -16,
+      0.745,
+      0,
+      0.76,
+      16,
+      0.745,
+      30,
+      0.672,
+      38,
+      0.563,
+      44,
+      0.431,
+      49,
+      0.293,
+      54,
+      0.147,
+      60,
+      0.03,
+      100,
+      0,
+      180,
+      -0.04,
     ],
     more: const [0xFF8A4A26],
     sleek: const LowSleek(coils: 0.85, shades: [(0, 0), (0.45, 0), (1, 1)]),
@@ -2239,6 +2433,7 @@ final lowPlainHairs = <LowPart>[
     rows: 12,
     close: 0.55,
     seed: 5,
+    chop: 0.07,
   ),
   _round(
     'low_hair_flat_top_high',
@@ -2253,7 +2448,8 @@ final lowPlainHairs = <LowPart>[
     top: 0.16,
     level: 1.36,
     lump: 0.001,
-    close: 0.5,
+    close: 1,
+    folds: 0.45,
     short: _close,
     fade: true,
     ears: true,
@@ -2272,7 +2468,8 @@ final lowPlainHairs = <LowPart>[
     top: 0.1,
     level: 1.16,
     lump: 0.001,
-    close: 0.5,
+    close: 1,
+    folds: 0.45,
     short: _close,
     fade: true,
     ears: true,
@@ -2330,7 +2527,7 @@ final lowPlainHairs = <LowPart>[
     short: _close,
     fade: true,
     ears: true,
-    close: const [-180, 0.5, 180, 0.5],
+    close: const [-180, 1, 180, 1],
     rows: 9,
   ),
   _tied(
@@ -2422,15 +2619,15 @@ final lowPlainHairs = <LowPart>[
     pieces: [
       const LowStem(
         0,
-        72,
-        0.86,
+        86,
+        0.82,
         long: 0.3,
-        thick: 0.055,
-        tip: 0.4,
+        thick: 0.074,
+        tip: 0.45,
         aim: 76,
         curl: 6, //
-        flat: 0.8,
-        rows: 7,
+        flat: 0.55,
+        rows: 8,
         sides: 8,
         both: true,
       ),
@@ -2477,8 +2674,8 @@ final lowPlainHairs = <LowPart>[
         from: 34,
         to: 160,
         high: [0.02, 0.1, 0.12, 0.06],
-        wide: 0.022, //
-        side: 0.036,
+        wide: 0.03, //
+        side: 0.04,
         both: true,
         edge: 0.3,
       ),
@@ -2654,6 +2851,7 @@ final lowPlainHairs = <LowPart>[
     step: 9,
     wave: 0.008,
     seed: 27,
+    chop: 0.22,
   ),
   _loose(
     'low_hair_split_shag',
@@ -2684,6 +2882,7 @@ final lowPlainHairs = <LowPart>[
     step: 9,
     wave: 0.01,
     seed: 29,
+    chop: 0.22,
   ),
   _loose(
     'low_hair_soft_mullet',
@@ -2705,6 +2904,7 @@ final lowPlainHairs = <LowPart>[
     brow: 0.85,
     wave: 0.014,
     seed: 31,
+    chop: 0.2,
   ),
   _loose(
     'low_hair_rock_layers',
@@ -2726,6 +2926,7 @@ final lowPlainHairs = <LowPart>[
     wave: 0.012,
     rows: 12,
     seed: 33,
+    chop: 0.2,
   ),
   _loose(
     'low_hair_blown_out',
@@ -2842,8 +3043,44 @@ final lowPlainHairs = <LowPart>[
     'Big teased hair, choppy fringe',
     0xFFD9BE82,
     const [
-      -180, -0.62, -100, -0.52, -62, -0.4, -52, -0.1, -44, 0.3, -36, 0.58, //
-      0, 0.62, 36, 0.58, 44, 0.3, 52, -0.1, 62, -0.4, 100, -0.52, 180, -0.62,
+      -180,
+      -0.62,
+      -100,
+      -0.52,
+      -60,
+      -0.38,
+      -54,
+      -0.23,
+      -49,
+      -0.0416,
+      -44,
+      0.137,
+      -38,
+      0.306,
+      -30,
+      0.447,
+      -16,
+      0.545,
+      0,
+      0.56,
+      16,
+      0.545,
+      30,
+      0.447,
+      38,
+      0.306,
+      44,
+      0.137,
+      49,
+      -0.0416,
+      54,
+      -0.23,
+      60,
+      -0.38,
+      100,
+      -0.52,
+      180,
+      -0.62,
     ],
     part: null,
     more: const [0xFF7A5630],
@@ -2861,6 +3098,7 @@ final lowPlainHairs = <LowPart>[
     wave: 0.016,
     rows: 12,
     seed: 43,
+    chop: 0.28,
   ),
   _loose(
     'low_hair_puffed_sides',
@@ -2903,6 +3141,7 @@ final lowPlainHairs = <LowPart>[
     brow: 0.9,
     ragged: 0.08,
     seed: 47,
+    chop: 0.14,
   ),
   _loose(
     'low_hair_bowl_long_behind',
@@ -2972,6 +3211,7 @@ final lowPlainHairs = <LowPart>[
     wave: 0.012,
     close: const [-180, 0, -110, 0, -102, 0.4, 102, 0.4, 110, 0, 180, 0],
     seed: 53,
+    chop: 0.16,
   ),
   _loose(
     'low_hair_kid_mullet',
@@ -3008,6 +3248,7 @@ final lowPlainHairs = <LowPart>[
       0.2,
     ],
     seed: 55,
+    chop: 0.14,
   ),
   _loose(
     'low_hair_shaved_front',
@@ -3033,16 +3274,17 @@ final lowPlainHairs = <LowPart>[
     pieces: const [
       LowStem(
         0,
-        66,
-        0.62,
-        long: 0.3,
-        thick: 0.014,
-        tip: 0.4,
-        flat: 0.4, //
-        aim: -40,
-        hang: 0.9,
-        rows: 7,
-        sides: 5,
+        70,
+        0.7,
+        long: 0.44,
+        thick: 0.019,
+        tip: 0.12,
+        flat: 0.32,
+        aim: -70,
+        turn: 4,
+        hang: 0.95,
+        rows: 9,
+        sides: 6,
         both: true,
       ),
     ],
@@ -3126,8 +3368,48 @@ final lowPlainHairs = <LowPart>[
     "Bat's nest",
     0xFF111014,
     const [
-      -180, -0.16, -104, -0.1, -66, 0.04, -52, 0.2, -42, 0.46, -26, 0.64, //
-      0, 0.7, 26, 0.64, 42, 0.46, 52, 0.2, 66, 0.04, 104, -0.1, 180, -0.16,
+      -180,
+      -0.16,
+      -104,
+      -0.1,
+      -66,
+      0.04,
+      -60,
+      0.03,
+      -54,
+      0.121,
+      -49,
+      0.235,
+      -44,
+      0.344,
+      -38,
+      0.446,
+      -30,
+      0.532,
+      -16,
+      0.585,
+      0,
+      0.6,
+      16,
+      0.585,
+      30,
+      0.532,
+      38,
+      0.446,
+      44,
+      0.344,
+      49,
+      0.235,
+      54,
+      0.121,
+      60,
+      0.03,
+      66,
+      0.04,
+      104,
+      -0.1,
+      180,
+      -0.16,
     ],
     sleek: const LowSleek(coils: 0.35, waves: 3),
     full: const [0, 0.05, 50, 0.07, 90, 0.085, 180, 0.07],
@@ -3138,15 +3420,51 @@ final lowPlainHairs = <LowPart>[
     step: 9,
     rows: 11,
     seed: 65,
+    chop: 0.3,
   ),
   _round(
     'low_hair_mane',
     "Lion's mane",
     0xFFB4702C,
     const [
-      -180, -0.1, -100, -0.1, -62, -0.04, -50, 0.12, -43, 0.5, -38, 0.76, //
-      -20, 0.84, 0, 0.86, 20, 0.84, 38, 0.76, 43, 0.5, 50, 0.12, //
-      62, -0.04, 100, -0.1, 180, -0.1,
+      -180,
+      -0.1,
+      -100,
+      -0.1,
+      -60,
+      -0.02,
+      -54,
+      0.106,
+      -49,
+      0.264,
+      -44,
+      0.415,
+      -38,
+      0.557,
+      -30,
+      0.675,
+      -16,
+      0.755,
+      0,
+      0.77,
+      16,
+      0.755,
+      30,
+      0.675,
+      38,
+      0.557,
+      44,
+      0.415,
+      49,
+      0.264,
+      54,
+      0.106,
+      60,
+      -0.02,
+      100,
+      -0.1,
+      180,
+      -0.1,
     ],
     more: const [0xFF5A2E16],
     sleek: const LowSleek(waves: 1.5, shades: [(0, 0), (0.5, 0), (1, 1)]),
@@ -3159,6 +3477,7 @@ final lowPlainHairs = <LowPart>[
     close: 0.3,
     rows: 11,
     seed: 67,
+    chop: 0.12,
   ),
   // ------------------------------------------------ more tied hair
   _tied(
@@ -5280,7 +5599,8 @@ final lowPlainHairs = <LowPart>[
     top: 0.34,
     level: 2.0,
     lump: 0.001,
-    close: 0.5,
+    close: 1,
+    folds: 0.45,
     short: _close,
     fade: true,
     ears: true,

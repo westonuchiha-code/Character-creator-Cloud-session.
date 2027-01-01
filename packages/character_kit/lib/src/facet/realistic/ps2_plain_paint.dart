@@ -180,7 +180,11 @@ extension _PlainPaint on _Ps2Painter {
           final on =
               rSmooth(from - 1.5, from, w) *
               rSmooth(to + 1.5, to, w) *
-              rSmooth(0, k.shades.isEmpty ? 0.001 : 0.22, way);
+              rSmooth(
+                0,
+                k.shades.isEmpty ? 0.001 : math.min(0.22, 0.45 * e / high.h),
+                way,
+              );
           c = _mix(c, colors[color], on);
         }
         tint[o] = _mix(c, _mul(skin, 0.86), bare);

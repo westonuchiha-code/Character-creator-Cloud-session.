@@ -208,7 +208,7 @@ extension Ps2HairPieces on Ps2Model {
         }
         switch (p) {
           case LowStem():
-            _stem(p, side);
+            _stem(p, side, s);
           case LowTrail():
             _trail(p, side, s);
           case LowBall():
@@ -260,7 +260,7 @@ extension Ps2HairPieces on Ps2Model {
     );
   }
 
-  void _stem(LowStem s, double side) {
+  void _stem(LowStem s, double side, LowPlain on) {
     final z = _size;
     // (Under a hat it comes out below the hat's edge.)
     final under = hat != null && s.hang > 0.3 ? hatLine(s.deg * side) : 9.0;
@@ -269,8 +269,9 @@ extension Ps2HairPieces on Ps2Model {
     final way = (s.deg + s.turn) * side * math.pi / 180;
     final level = (math.sin(way), 0.0, math.cos(way));
     // (A bulge has a row at its widest and one at its waist.)
-    // (A round bubble has two at its widest.)
-    final per = s.lump >= 0.4 ? 3 : 2;
+    // (A round bubble has two at its widest; a big puff one more on
+    // either side of it.)
+    final per = s.lump < 0.4 ? 2 : (s.thick < 0.04 ? 3 : 4);
     final rows = s.lumps > 0 ? s.lumps * per : s.rows;
     var pitch = (low ? math.min(s.aim, -50) : s.aim) * math.pi / 180;
     var p = _sub(skin, _mul(out, 0.004 * z));
@@ -312,12 +313,25 @@ extension Ps2HairPieces on Ps2Model {
         _mul(_sub(path[rows], path[rows - 1]), 0.12),
       );
     }
+    // (A thick end that stands up is round, not a long point.)
+    if (s.hang == 0 && s.tip >= 0.4 && s.tip <= 1) {
+      path[rows] = _add(
+        path[rows - 1],
+        _mul(_sub(path[rows], path[rows - 1]), 0.4),
+      );
+    }
     double radius(int i) {
       final t = i / rows;
       if (i == rows) return 0;
       final body = _lerp(1, s.tip, t) * (1 + s.swell * math.sin(math.pi * t));
-      final waist = s.lumps == 0 || i % per != 0 ? 1.0 : 1 - s.lump;
-      return s.thick * z * body * waist;
+      final waist = s.lumps == 0
+          ? 1.0
+          : 1 - s.lump * (1 - math.sin(math.pi * (i % per) / per));
+      // (A flat lock grows out of the head narrow, never cut off square.)
+      final root = s.flat < 0.6 && s.hang > 0.3 && s.lumps == 0
+          ? _lerp(0.3, 1, rSmooth(0, 0.25, t))
+          : 1.0;
+      return s.thick * z * body * waist * root;
     }
 
     final rings = <List<V3>>[];
@@ -340,6 +354,29 @@ extension Ps2HairPieces on Ps2Model {
             ),
           ),
       ]);
+    }
+    // What stands up grows out of the hair on the head: its foot spreads and
+    // lies on it all round, however the head is shaped under it.
+    if (s.hang == 0 && s.thick >= 0.012) {
+      final level = path[1];
+      rings[0] = [
+        for (final p in rings[0])
+          () {
+            final wide = _add(path[0], _mul(_sub(p, path[0]), 1.3));
+            // (Never up along its own way: under where it stands.)
+            final foot = _add(wide, _mul(_sub(level, path[0]), -0.15));
+            final h = _heightOf(foot);
+            if (h < 0.62) {
+              final az = math.atan2(foot.$1, foot.$3 - f.headZ);
+              return _headAt(az * 180 / math.pi, math.max(h, 0.05), -0.004 * z);
+            }
+            final d = _unit(_sub(foot, _plainMid));
+            return _add(
+              _plainMid,
+              _mul(d, _skullOut(d) + 0.3 * _off(on, d) - 0.004 * z),
+            );
+          }(),
+      ];
     }
     // (A thick one is closed at its root: it can be seen from under there.)
     if (s.thick > 0.03) {
@@ -476,7 +513,7 @@ extension Ps2HairPieces on Ps2Model {
           notch *
           (r.spikes > 0 ? math.max(ends, 0.35) : ends);
       final base = _sub(skin, _mul(out, 0.006 * z));
-      final w = r.wide * z * (0.35 + 0.65 * ends);
+      final w = r.wide * z * (0.08 + 0.92 * math.sqrt(ends));
       final top = _add(base, _add(_mul(out, high), (0, 0, -r.lean * z * t)));
       V3 at(double k, double half) =>
           _add(_add(base, _mul(_sub(top, base), k)), (half, 0, 0));

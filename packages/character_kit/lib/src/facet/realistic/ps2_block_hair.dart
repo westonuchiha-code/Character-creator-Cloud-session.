@@ -17,6 +17,7 @@ class LowBlock {
     this.closeFrom = const [0, 0.2],
     this.rise = 0.55,
     this.deep = false,
+    this.even = false,
     this.fine = 11,
   });
 
@@ -54,6 +55,10 @@ class LowBlock {
   /// the head is flatter between its corners than its own round shape, and
   /// an edge that hangs free beside one on the skin showed it.
   final bool deep;
+
+  /// Its picture keeps its strands' width where the hair is spread out over
+  /// the shoulders.
+  final bool even;
 
   /// No two columns are further apart than this many degrees: more are
   /// put between them, for a round outline.
@@ -293,6 +298,29 @@ extension Ps2BlockHair on Ps2Model {
       }
       wide.add(wide.last + (j == gap ? 0.004 * _size : w));
     }
+    // (How far round each row is at each column, shared out from the face to
+    // the back on either side, so the middle and the back stay put.)
+    final face = [for (var j = 0; j < cols; j++) (all[j].$1.abs(), j)]
+        .reduce((a, b) => a.$1 <= b.$1 ? a : b)
+        .$2;
+    double roundAt(int i, int j) {
+      final flat = wide[j] / wide.last;
+      if (!b.even || i == 0) return flat;
+      final (from, to) = j <= face ? (0, face) : (face, cols - 1);
+      var own = 0.0, whole = 0.0;
+      for (var c = from; c < to; c++) {
+        final w = c == gap
+            ? 0.004 * _size
+            : _len(_sub(at[i * cols + c + 1], at[i * cols + c]));
+        whole += w;
+        if (c < j) own += w;
+      }
+      if (whole < 1e-6) return flat;
+      final u0 = wide[from] / wide.last, u1 = wide[to] / wide.last;
+      final on = rSmooth(0.3, -0.2, _heightOf(at[i * cols + j]));
+      return _lerp(flat, u0 + (u1 - u0) * own / whole, 0.75 * on);
+    }
+
     final ids = List.filled((rows + 1) * cols, 0);
     final uv = List<(double, double)>.filled(ids.length, (0, 0));
     const a = PlainAtlas.base;
@@ -306,7 +334,7 @@ extension Ps2BlockHair on Ps2Model {
             : _hairCorner(at[c]);
         if (i == 0 && crown) _outward[ids[c]] = mid;
         uv[c] = (
-          a.x + a.w * (0.004 + 0.992 * wide[j] / wide.last),
+          a.x + a.w * (0.004 + 0.992 * roundAt(i, j)),
           a.y + a.h * (0.006 + 0.985 * along[c] / longest),
         );
       }
@@ -376,7 +404,11 @@ extension Ps2BlockHair on Ps2Model {
         final az = math.atan2(p.$1, p.$3 - f.headZ) * 180 / math.pi;
         rowsOf[1].add(inAt);
         rowsOf[2].add(
-          _headAt(az, (math.max(h, 0) + 0.3).clamp(0.3, 0.6), -0.006),
+          // (Up from its edge, never down: from a fringe over the brow a
+          // straight bar of it hung across the forehead.)
+          h > 0.57
+              ? _skinUnder(_add(p, (0, 0.03 * k, 0)), 0.014)
+              : _headAt(az, (math.max(h, 0) + 0.3).clamp(0.3, 0.6), -0.006),
         );
       }
     }
