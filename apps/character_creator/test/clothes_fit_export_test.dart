@@ -108,6 +108,27 @@ void main() {
     expect(_clothes(file(wearing('skirt_pleated_mini'))), isNull);
   });
 
+  test('glasses pushed up before a wide brim say so', () {
+    final up = [
+      for (final p in lowParts)
+        if (p.slot == PartSlot.face && (p.cut as LowGlassesCut).shape.up) p,
+    ];
+    final ids = {for (final p in lowParts) p.id};
+    expect(ids, containsAll(glassesUpNotWith));
+    final hat = lowParts.firstWhere((p) => p.id == 'low_hat_tricorn');
+    expect(up, isNotEmpty);
+    for (final p in up) {
+      expect(clothesNotWith(p, [p, hat]), [hat], reason: p.id);
+      expect(clothesNotWithNote(p, [p, hat]), contains(hat.label));
+      expect(clothesNotWithNote(p, [p]), isNull);
+      final b = _clothes(
+        made(RealisticSex.female, {'face': p.id, 'head': hat.id}),
+      )!;
+      block(b);
+      expect(((b['garments'] as Map)['face'] as Map)['notWith'], [hat.id]);
+    }
+  });
+
   test('the creator writes the label under what is worn', () {
     final full = lowParts.firstWhere((p) => p.id == 'low_skirt_full');
     final row = garmentFitRow(full, 'female')!;

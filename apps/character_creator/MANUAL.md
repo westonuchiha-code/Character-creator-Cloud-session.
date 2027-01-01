@@ -540,6 +540,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   does those moves. Other clothes that don't suit some moves say so in the
   same place: a satchel when lying down, a tall hat with a hand on the
   head, a big puffer when swimming. "Clips a little" means something small.
+  Glasses pushed up on the head say so too when the hat is in their way (the
+  three-cornered one, the huge sun hat, the top hat with goggles).
   Nothing is refused, and the exported .glb says the same (EXPORTS.md, Fit
   markers: Clothes). Any long skirt or long coat made later has to have the
   label too. Both the non-anime and the anime characters have it.

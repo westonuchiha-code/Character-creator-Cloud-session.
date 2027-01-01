@@ -10605,6 +10605,10 @@ those moves.**
   (no long coat is made now); left out on any other.
 - `notCompatibleWith`: every move (its clip's name) that clearly looks bad
   in it (red), **of all the moves there are, also those not in this file**.
+- `notWith`: ids of other things this character wears that the garment does
+  not go with (left out when there are none): glasses pushed up on the head
+  float before a three-cornered hat, the huge sun hat or a hat with goggles.
+  Take one of the two off.
 - `clips`: the clips in this file that are not green, with why. Codes:
   `armInTrunk`, `armInHead`, `armInLeg`, `legInLeg`, `handInHand` (a full
   sleeve or a wide leg going into what is beside it), `sleeveInHead`,

@@ -40,6 +40,30 @@ const longGarments = <String, LongGarment>{
   'skirt_long_flowy': LongGarment.skirt,
 };
 
+/// The hats whose brim or goggles stand where pushed-up glasses go, so the
+/// glasses float out before them.
+const glassesUpNotWith = {
+  'low_hat_tricorn',
+  'low_hat_sun_huge',
+  'low_hat_top_goggles',
+};
+
+/// What else of [worn] the garment [part] does not go with.
+List<FacetPart> clothesNotWith(FacetPart part, Iterable<FacetPart> worn) => [
+  if (part.slot == PartSlot.face && part.id.endsWith('_up'))
+    for (final p in worn)
+      if (glassesUpNotWith.contains(p.id)) p,
+];
+
+/// [clothesNotWith] in words; null when it goes with all of it.
+String? clothesNotWithNote(FacetPart part, Iterable<FacetPart> worn) {
+  final not = clothesNotWith(part, worn);
+  return not.isEmpty
+      ? null
+      : 'Does not go with: ${[for (final p in not) p.label].join(', ')}. '
+            'It floats before it.';
+}
+
 /// One thing a garment does wrong in a move.
 class ClothesFitHit {
   const ClothesFitHit(this.move, this.code, this.mm, this.red);
@@ -146,7 +170,8 @@ Map<String, Object?>? clothesFitExtras(
   for (final p in worn) {
     final long = longGarments[p.id];
     final hits = clothesFitOf(p.id, body);
-    if (long == null && hits.isEmpty) continue;
+    final apart = clothesNotWith(p, worn);
+    if (long == null && hits.isEmpty && apart.isEmpty) continue;
     final not = clothesNotFor(p.id, body);
     red |= not.isNotEmpty;
     garments[p.slot.name] = {
@@ -156,6 +181,7 @@ Map<String, Object?>? clothesFitExtras(
       'marker': not.isNotEmpty ? 'red' : 'yellow',
       // (Of every move there is, in this file or not.)
       'notCompatibleWith': not,
+      if (apart.isNotEmpty) 'notWith': [for (final a in apart) a.id],
       'clips': {
         for (final c in clips)
           if (hits[c] case final l?)

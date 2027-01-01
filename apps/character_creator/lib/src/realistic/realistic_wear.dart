@@ -246,6 +246,10 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
     row,
     // (Which moves it does not suit: EXPORTS.md, Fit markers.)
     ?garmentFitRow(worn, ctx.d.sex.name),
+    if (worn != null)
+      if (clothesNotWithNote(worn, ctx.d.wear?.parts.values ?? const [])
+          case final note?)
+        NoteRow(note, warn: true),
     if (slot == PartSlot.underpants || slot == PartSlot.bra)
       NoteRow('Shown without the clothes over it. They stay on.'),
     if (slot == PartSlot.socks)
