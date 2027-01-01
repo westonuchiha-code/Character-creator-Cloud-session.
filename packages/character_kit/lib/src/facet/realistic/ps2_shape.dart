@@ -615,6 +615,17 @@ class Ps2Model {
   /// (`ps2_shoes.dart`).
   final legLayers = <String, LegLayer>{};
 
+  /// How high up its trousers are seen: to the top's hem where that hangs
+  /// over them, all the way else (infinity). Null where there is no pocket
+  /// to put a hand in: bare legs, a skirt, leggings, a bib.
+  double? get trousersSeenTo {
+    final b = bottom;
+    if (b.bare || b.bib || identical(b.shape, LowLegCuts.leggings)) return null;
+    final row = marks['hem'];
+    if (!overHips || row == null) return double.infinity;
+    return sheets.firstWhere((s) => s.name == 'trunk').rowP[row];
+  }
+
   /// The hoodie's hem.
   double get hoodieHem => f.hipsY - 0.075;
 

@@ -112,6 +112,7 @@ class EmotionTouch {
     this.rub = 0,
     this.rubs = 1,
     this.backOf = false,
+    this.tuck = false,
     this.pole,
     this.from = 0,
     this.by = 0,
@@ -141,6 +142,11 @@ class EmotionTouch {
   /// Where the elbow goes (x out to the hand's own side, y up, z
   /// forward), if not where the spot usually has it.
   final (double, double, double)? pole;
+
+  /// In the pocket, not on it: the fingers go in under the cloth as far as
+  /// hides them the whole move, the wrist stays out. Where a figure's cloth
+  /// has no room for them the hand lies on the pocket.
+  final bool tuck;
 
   /// The back of the hand laid on the spot, not the palm.
   final bool backOf;
@@ -195,7 +201,9 @@ final emotionTouch = <String, List<EmotionTouch>>{
     ),
   ],
   // (the walk with a thumb in the pocket, moves_goofy.dart)
-  'walkPocket': const [EmotionTouch('R', Spot.pocket, lift: -0.045)],
+  'walkPocket': const [
+    EmotionTouch('R', Spot.pocket, lift: -0.045, across: -0.18, tuck: true),
+  ],
   // (moves_walks.dart)
   'walkPockets': const [
     EmotionTouch('L', Spot.pocket, lift: -0.045, across: -0.18),

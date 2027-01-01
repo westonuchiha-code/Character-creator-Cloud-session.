@@ -24,6 +24,7 @@ import 'moves/rig.dart';
 import 'moves/skin_bones.dart';
 import 'moves/spacing.dart' show measureClosely;
 import 'moves/moves_crawl.dart' show crawlHands, crawlIds;
+import 'moves/hand_place.dart' show trousersSeenTo;
 import 'moves/moves_ground.dart';
 import 'realistic_arms.dart';
 
@@ -141,6 +142,7 @@ Character realisticRig(
   );
   rigSpecs[rig] = body.spec;
   measureClosely(root);
+  trousersSeenTo[root] = body.ps2?.trousersSeenTo;
   _bodyOf[rig] = body;
   return rig;
 }

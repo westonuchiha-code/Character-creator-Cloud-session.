@@ -949,7 +949,7 @@ const moveFitBase = <String, List<int>>{
   'walkHelmet': [0, 0, 0, 0, 0, 3, 0, 0],
   'walkJaunty': [0, 0, 0, 0, 0, 2, 0, 0],
   'walkLoose': [12, 0, 17, 0, 0, 2, 0, 0],
-  'walkPocket': [54, 0, 96, 0, 0, 3, 0, 0],
+  'walkPocket': [38, 0, 98, 0, 0, 3, 0, 0],
   'walkPockets': [37, 0, 96, 69, 0, 3, 0, 0],
   'walkPunch': [0, 0, 0, 0, 0, 2, 0, 0],
   'walkStomp': [0, 0, 0, 0, 0, 13, 0, 0],

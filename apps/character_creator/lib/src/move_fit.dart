@@ -333,6 +333,10 @@ class MoveFitBody {
   final Node root;
   final double size;
 
+  /// Parts that are in others on purpose (of [moveFitParts]), not measured:
+  /// a hand in a pocket.
+  Set<(int, int)> pocketed = const {};
+
   final _meshes = <_Mesh>[];
   final _bagMeshes = <Node>{};
   final _joints = <String, Node>{};
@@ -657,7 +661,7 @@ class MoveFitBody {
           for (final f in from) {
             final near = [
               for (final t in to)
-                if (_boxesMeet(f, t)) t,
+                if (!pocketed.contains((f, t)) && _boxesMeet(f, t)) t,
             ];
             if (near.isEmpty) continue;
             near.forEach(_outline);
@@ -727,12 +731,22 @@ bool moveFitKeepMeasured = false;
 /// The figure of [body] played through a clip of [duration] seconds
 /// ([pose] stands it at a time): for each of [moveFitKinds] the deepest
 /// it goes at [moveFitMoments] moments, beyond what already touches
-/// standing still ([MoveFitBody.rest]), and when.
+/// standing still ([MoveFitBody.rest]), and when. [pocketed]: the sides
+/// ('L', 'R') whose hand is in the trousers' pocket, where it belongs.
 List<(MoveFitHit, double)> measureClipFit(
   MoveFitBody body,
   double duration,
-  void Function(double t) pose,
-) {
+  void Function(double t) pose, {
+  Set<String> pocketed = const {},
+}) {
+  body.pocketed = {
+    for (final side in pocketed)
+      for (final into in ['hips', side == 'L' ? 'left thigh' : 'right thigh'])
+        (
+          moveFitParts.indexOf(side == 'L' ? 'left hand' : 'right hand'),
+          moveFitParts.indexOf(into),
+        ),
+  };
   final worst = [for (final _ in moveFitKinds) (MoveFitHit.none, 0.0)];
   final depth = [for (final _ in moveFitKinds) 0.0];
   for (var i = 0; i < moveFitMoments; i++) {
@@ -750,6 +764,7 @@ List<(MoveFitHit, double)> measureClipFit(
       }
     }
   }
+  body.pocketed = const {};
   return worst;
 }
 

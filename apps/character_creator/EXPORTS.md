@@ -1179,8 +1179,11 @@ with its own `rootSpeed`: `walkLoose` (long loose steps), `walkHeadBack`
 lunges), `walkCool` (hunched, a hand at the jacket, one arm swinging
 across), `walkPunch` (high knees and punches), `walkBouncy` (deep bouncy
 steps, arms pumping), `walkFling` (long steps, the arms flung about) and
-the calm one, `walkPocket` (upright, in no hurry, a thumb hooked in the
-pocket, put there on each body).
+the calm one, `walkPocket` (upright, in no hurry, a hand at the pocket,
+put there on each body). On the realistic characters the hand is in the
+pocket, the fingers out of sight under the cloth, the wrist out; where a
+long top hangs over the pocket, or there is none (a skirt, leggings), it
+lies on the front of the hip instead.
 `walkPunch` and `walkBouncy` are posed for closed fists (the clip's
 `hands`: `L` and `R` `fist`). They are for empty hands: a character with a
 weapon puts it away (`gear`). Test: `test/goofy_walks_test.dart`.
@@ -10901,6 +10904,7 @@ them:
 - What is measured: the character's own skinned triangles (body,
   clothes, hair, hat, a bag on the trunk) at eight moments of the clip.
   Codes: `armInTrunk` (a fore arm or hand in the hips, spine or chest),
+  (a hand in the trousers' pocket on purpose, `walkPocket`, is not one),
   `armInHead`, `armInLeg` (in a thigh or shin), `legInLeg` (a shin or
   foot in the other leg), `handInHand` (a hand or fore arm in the other),
   `underFloor` (anything of the body under the floor), `hairInBody` (the

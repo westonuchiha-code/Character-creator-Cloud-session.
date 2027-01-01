@@ -27,7 +27,7 @@ import 'moves/moves_gun.dart'
 import 'moves/moves_brush.dart'
     show brushMoveIds, brushPaint, brushPlays, brushSolved;
 import 'moves/moves_jrpg.dart' show jrpgLimit;
-import 'moves/hand_place.dart' show wallContact;
+import 'moves/hand_place.dart' show pocketedHands, wallContact;
 import 'moves/moves_emotion.dart'
     show
         emotionPoses,
@@ -674,7 +674,7 @@ FacetClip bakeGlbClip(
           measureClipFit(fitBody, d, (t) {
             restPose(rig);
             clip.apply(math.min(t, d - 1e-7));
-          }),
+          }, pocketed: pocketedHands[clip] ?? const {}),
           rig.hipsY / rig.liftRef,
           moveFitBase['$id@${lo.name}'] ?? moveFitBase[id],
         );
