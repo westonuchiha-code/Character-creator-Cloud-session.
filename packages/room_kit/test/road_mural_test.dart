@@ -182,6 +182,11 @@ void main() {
           (o) => o['name'] == m.material,
         );
         expect(material['alphaMode'], 'MASK');
+        // (Or the wall shows through it from afar in the PS1 look.)
+        final node = (json['nodes']! as List).cast<Map>().singleWhere(
+          (n) => n['name'] == q['node'],
+        );
+        expect((node['extras'] as Map)['depthBias'], greaterThanOrEqualTo(0.4));
         var seen = 0;
         var u0 = 1.0, u1 = 0.0, v0 = 1.0, v1 = 0.0;
         for (var t = 0; t + 2 < m.indices.length; t += 3) {

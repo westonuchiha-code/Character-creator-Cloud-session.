@@ -4,6 +4,13 @@ part of 'build.dart';
 // of its own (`street_mural_<street>_<number>`), a hand's breadth of quads
 // following the wall, with its own see-through picture.
 
+/// How much nearer a mural counts than it is (metres). The PS1 look moves
+/// corners to whole pixels, each face's its own way: from 40 m off, at a
+/// slant, the wall then comes out in front of paint 3.5 cm off it. (Measured
+/// from 8 to 90 m: at 5 cm patches of wall showed in most views, at 40 cm
+/// next to none; a car by the wall is nearer still.)
+const _muralBias = 0.4;
+
 /// How tall a mural's rows of quads are, about (metres).
 const _muralRow = 2.0;
 
@@ -59,7 +66,7 @@ List<RoomPart> _muralParts(RoomDesign d, StreetNet net, [RoomRegion? only]) {
         'of': st.id,
         'mural': m.index,
         if (m.wall != null) 'wallColour': colourHex(m.wall!),
-        'depthBias': 0.05,
+        'depthBias': _muralBias,
       },
     );
     _skyLit(p);

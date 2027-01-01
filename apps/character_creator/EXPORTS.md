@@ -7644,7 +7644,10 @@ its road data, `roads[].murals`, those that lie on a wall:
 
 Its picture is drawn at that size, big plain shapes, and is cut out
 (`alphaMode: MASK`): where it is clear the wall is seen. It reads left to
-right for who looks at the wall. The wall has no ribs behind it. To take
+right for who looks at the wall. The wall has no ribs behind it. Its
+`extras.depthBias` (0.4) is how many metres nearer to draw it in the depth
+test when corners are moved to whole pixels (the PS1 look), or the wall
+shows through it from afar; engine3d does so by itself. To take
 one off in a game hide its node; to put up another picture of your own give
 its material another texture (`u` runs along it 0 to 1, `v` down it). Its
 light is baked as the wall's is, by day and in the time-of-day files. One
