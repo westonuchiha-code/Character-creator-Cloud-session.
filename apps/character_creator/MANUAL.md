@@ -2393,12 +2393,18 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
 ### Room
 
 - **Width, Depth**: from 3 m up to 40 m indoors, up to 3072 m (32 of
-  a world's 96 m tiles) outdoors (half-metre steps). Up to 100 m a side is
-  one area; bigger is a world, and may hold more of everything (streets,
-  buildings, objects...) the more ground it has. The 3D view still builds
-  the whole area after every change, so past a few hundred metres it is
-  slow here: a world that size is best made by a script and exported in
-  tiles.
+  a world's 96 m tiles) outdoors. A press is half a metre up to 100 m, then
+  8 m, 16 m past 200 m and 32 m past 500 m. Any size can be typed, in
+  metres: A with a controller (it opens a small box of figures), Enter on a
+  keyboard, or the little keyboard button beside the bar with a finger. Up
+  to 100 m a side is one area; bigger is a world, and may hold more of
+  everything (streets, buildings, objects...) the more ground it has. Past
+  200 m the 3D view (and walk mode) shows it a square at a time: first all of
+  it roughly (its land, roads and buildings as plain shapes), then, round the
+  cursor or the building you are changing, as it really is, and the rest as
+  a game shows it from far off (*Export in tiles*). After a change only the
+  squares it reaches are built again, the one you are at first; the old ones
+  stay until then. Move the cursor to see another place close to.
 - **Height** (indoors): 2.2 m to 30 m (a tower's hall).
 - **Look**: Normal or Realistic, for the whole room or area, indoors or
   out. **Normal** is the bright painted look every room was made in.
@@ -4426,6 +4432,23 @@ Sunny Court about 26 MB. Where it goes: Windows and Linux:
 `Documents/Character Creator/<place>`; Android: `Asset Locker/Places/<place>`.
 The Game pack (section 15) can take whole places too.
 
+**Export in tiles** (Start menu, Save page; outdoor areas) writes a big area
+as a folder of square pieces, so a game loads only those round the player:
+- **Tile size**: 32 to 192 m a side (96 m unless you change it). Smaller
+  pieces are lighter to load, bigger ones are fewer.
+- **Other times of day**: which of them come too, when the area is set to a
+  time of day.
+- **Folder**: `<name> world` in `Documents/Character Creator` (Android:
+  `Asset Locker/Worlds`), or a new one beside it.
+- **Only what changed since the last export**: exporting again into the same
+  folder writes only the pieces your changes reach; the button says how many.
+  A change to the whole area (its size, sky, time, rain, a race track) writes
+  them all.
+
+It works in the background: a bar shows how far it is, you can leave the page
+and go on building, and Stop keeps what is finished, so the next export goes
+on from there. A big town takes minutes.
+
 Camera shots: From the corner, From the front, From above, Low down,
 Inside. The walls on the camera's side cut away so you can see in.
 
@@ -5825,6 +5848,7 @@ EXPORTS.md, "Equip set".
 | Item | `<name>.glb` + `<name>.item.json`, `.png`, inventory icon |
 | Room | `<name>.glb`, `.png` (the room design is in the Locker's Presets) |
 | Room: Export whole place | A folder: `<place>.building.json` (which door leads to which room) and every room's `<key>.room.json` and `<key>.glb` |
+| Room: Export in tiles | A folder: `<name>.world.json` (the map), `tiles/`, `far/`, `pictures/`, `backdrop.glb`, `sky.glb` (EXPORTS.md, Big worlds) |
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |

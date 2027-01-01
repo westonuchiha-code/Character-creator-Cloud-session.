@@ -84,21 +84,36 @@ Set<String> _sides(Mesh m, int axis, double at) {
 }
 
 void main() {
-  test('the grid: columns along +X, rows along +Z, the last one narrower', () {
-    final g = WorldGrid(100, 60, 32);
-    expect([g.columns, g.rows, g.count], [4, 2, 8]);
-    expect(g.id(g.index(3, 1)), '3_1');
-    expect(g.at(g.index(0, 0)), Vector3(-34, 0, -14));
-    expect(g.at(g.index(3, 1)), Vector3(62, 0, 18));
-    expect(g.lineX(1), -18);
-    // (A thing on a line is in the tile above it; outside, the nearest.)
-    expect(g.tileAt(-18, -30), g.index(1, 0));
-    expect(g.tileAt(-18.001, 2), g.index(0, 1));
-    expect(g.tileAt(-500, 500), g.index(0, 1));
-    expect(g.tileAt(49.9, 0), g.index(3, 0));
-    expect(WorldGrid(96, 96, 96).count, 1);
-    expect(WorldGrid(2000, 2000, 96).columns, 21);
-  });
+  test(
+    'the grid: columns along +X, rows along +Z, the last one what is left',
+    () {
+      final g = WorldGrid(112, 60, 32);
+      expect([g.columns, g.rows, g.count], [4, 2, 8]);
+      expect(g.id(g.index(3, 1)), '3_1');
+      expect(g.at(g.index(0, 0)), Vector3(-40, 0, -14));
+      expect(g.at(g.index(3, 1)), Vector3(56, 0, 18));
+      expect(g.lineX(1), -24);
+      // (A thing on a line is in the tile above it; outside, the nearest.)
+      expect(g.tileAt(-24, -30), g.index(1, 0));
+      expect(g.tileAt(-24.001, 2), g.index(0, 1));
+      expect(g.tileAt(-500, 500), g.index(0, 1));
+      expect(g.tileAt(49.9, 0), g.index(3, 0));
+      expect(g.box(g.index(3, 1)), (40, 2, 72, 34));
+      expect(WorldGrid(96, 96, 96).count, 1);
+      // (Less than a third of a tile left over: no sliver, the last one is
+      // that much wider. 200 m is two tiles and 8 m.)
+      final w = WorldGrid(200, 224, 96);
+      expect([w.columns, w.rows], [2, 3]);
+      expect(w.box(w.index(1, 0)), (-4, -112, 100, -16));
+      expect(w.at(w.index(1, 0)), Vector3(44, 0, -64));
+      expect(w.tileAt(99, 0), w.index(1, 1));
+      expect(WorldGrid(40, 40, 96).count, 1);
+      // (A far block has its tiles, however wide the last are.)
+      final b = WorldGrid.over(WorldGrid(400, 500, 96), 4);
+      expect([b.columns, b.rows], [1, 2]);
+      expect(WorldGrid(2000, 2000, 96).columns, 21);
+    },
+  );
 
   test('a sheet cut in tiles: all of it, once, the lines shared', () {
     final grid = WorldGrid(40, 40, 8);

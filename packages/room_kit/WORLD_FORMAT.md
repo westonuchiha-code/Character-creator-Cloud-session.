@@ -28,6 +28,12 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   along +Z, from 0 at the lowest X and Z.
 - `tileSize` is 96 by default (whole blocks of the land's 8 m chunks). Read it
   from the file; never assume it.
+- An area that is not a whole number of tiles: what is left at the right and
+  front is a narrower tile, or, less than a third of a tile, part of the tile
+  beside it, which is that much wider (200 m in 96 m tiles: 96 and 104). Such
+  a tile has `ground: [width, depth]` in the map file; its `at` is still where
+  a whole tile's middle would be. So the column at `x` is
+  `min(floor((x + size[0] / 2) / tileSize), columns - 1)`, rows the same.
 - A tile's own (0, 0, 0) is its middle at height 0: put the file at the tile's
   `at`, unturned. Heights are the world's.
 
@@ -49,6 +55,7 @@ points, normals, colours and ground pictures, and nothing has to be matched.
     "far": {"file": "tiles/2_1.far.glb", "bytes": n, "triangles": n, "pictures": [...],
             "times": {"dusk": {"file": "tiles/2_1.far.dusk.glb", "bytes": n}, ...}},
     "pictures": ["<hash>.png", ...],
+    "ground": [w, d],                      // only when it is not a whole square
     "streets": ["<id>", ...], "neighbours": {"left": "1_1", "right": "3_1", "back": "2_0", "front": "2_2"}
   }],
   "roads": [...],                      // an area's extras.roads, for the whole world, in world metres
@@ -79,6 +86,8 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   each piece's data by its node's name.
 - The design is not in any tile: it is the file `design` names, beside the map.
 
+- A far tile's and a far block's `pictures` are only those its meshes draw with
+  (often none: its colours are in its corners).
 - `far` and each entry of `times` have a `pictures` list of their own when they
   use a picture the tile's list doesn't have.
 - `skidMarks` is only here: a tile's `extras` leave it out, like `roads`, but keep
@@ -101,6 +110,9 @@ An ordinary .glb, with the same nodes, materials and extras as an area's, but:
 - What runs over an edge (land, roads, lines, kerbs, water, long
   bridges) is cut on it. Things (objects, buildings, signs) are whole in the
   tile their middle is in, and only there.
+- A tile's street node has the data (`extras.streets`) of the streets in that
+  tile only (the map file's `tiles[].streets`), each street's line whole; the
+  map file's `roads` has every road.
 - In the Clean look a tile's streets hold only the corners they need
   (`EXPORTS.md`, Light streets), the same ones at every time of day. Every
   corner on a tile's edge stays, so tiles meet corner for corner.
@@ -288,7 +300,12 @@ beyond.
 - Roads: one ribbon each, a point every 16 m, 0.4 m up and never under the
   block's land; raised roads keep their height and have sides. The biggest
   buildings as masses with their lit windows; trees only as woods (three or
-  more in a 32 m square, one mass). No lamps' pools.
+  more in a 32 m square, one mass).
+- Its lamps' light is baked in as in its tiles, at every time of day: on the
+  walls as in a far tile; on the land and the roads, whose corners are 16 m
+  apart or more, the mean of the light round each corner (a soft glow where
+  there are lamps, no round pools). A road is the colour of its carriageway,
+  without its pavements. `extras` has no `lightPools`.
 - Show a block until every one of its tiles (far or full) is ready, then
   change them all at once.
 

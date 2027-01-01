@@ -190,6 +190,9 @@ class PanelNav extends ChangeNotifier {
           _play(Blip.select);
           r.run(context);
         }
+      case NumberRow(:final onType?):
+        _play(Blip.select);
+        onType(context);
       default:
         break;
     }
@@ -602,6 +605,8 @@ class PanelNav extends ChangeNotifier {
         (buttons: const [PadButton.south], keys: 'Enter', label: 'Swatches')
       else if (r is SwitchRow)
         (buttons: const [PadButton.south], keys: 'Enter', label: 'Switch')
+      else if (r is NumberRow && r.onType != null)
+        (buttons: const [PadButton.south], keys: 'Enter', label: 'Type it')
       else if (r is ActionRow && r.enabled)
         (buttons: const [PadButton.south], keys: 'Enter', label: 'Select'),
     ];
@@ -1333,16 +1338,45 @@ class _ValueBox extends StatelessWidget {
         final p = r.position;
         if (p != null) sub = _small(p);
       case NumberRow():
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onHorizontalDragUpdate: (e) => _drag(context, e.localPosition.dx, r),
-          onTapDown: (e) => _drag(context, e.localPosition.dx, r),
-          child: _Bar(
-            fraction: r.fraction,
-            text: r.text,
-            cursor: cursor,
-            compact: compact,
+        // (Measured in its own box: a finger along it.)
+        final bar = Builder(
+          builder: (context) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragUpdate: (e) =>
+                _drag(context, e.localPosition.dx, r),
+            onTapDown: (e) => _drag(context, e.localPosition.dx, r),
+            child: _Bar(
+              fraction: r.fraction,
+              text: r.text,
+              cursor: cursor,
+              compact: compact,
+            ),
           ),
+        );
+        if (r.onType == null) return bar;
+        return Row(
+          children: [
+            Expanded(child: bar),
+            InkWell(
+              key: ValueKey('type:${rowKey(r)}'),
+              canRequestFocus: false,
+              onTap: onTap,
+              // (Without fingers on a small screen the bar keeps its room.)
+              child: SizedBox(
+                width: compact && !fingerUi(context) ? 26 : fingerSize,
+                height: fingerSize,
+                child: Center(
+                  child: pad != null
+                      ? PadGlyph(PadButton.south, pad!, size: compact ? 20 : 28)
+                      : Icon(
+                          Icons.keyboard_outlined,
+                          size: compact ? 18 : 24,
+                          color: cursor ? Cc.cyan : Cc.dim,
+                        ),
+                ),
+              ),
+            ),
+          ],
         );
       case SwitchRow():
         main = Row(
@@ -1450,11 +1484,12 @@ class _Bar extends StatelessWidget {
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        // (On one line: a long value shrinks in a narrow panel.)
+        // (On one line, however narrow the bar: a small screen's.)
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
             text,
+            maxLines: 1,
             softWrap: false,
             style: Cc.head(compact ? 15 : 19, color: cursor ? Cc.text : Cc.dim),
           ),

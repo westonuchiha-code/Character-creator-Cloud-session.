@@ -21,6 +21,7 @@ import '../pad_core.dart';
 import '../stage.dart' show StageBackdrop;
 import '../theme.dart';
 import '../triangles.dart';
+import 'big_area_view.dart';
 import 'room_builder.dart';
 import 'room_controller.dart';
 
@@ -365,6 +366,11 @@ class RoomStageState extends State<RoomStage>
   final _renderer = GpuRenderer();
   final _scene = roomScene();
   RoomView? _view;
+
+  /// A big area's tiles on show, in place of [_view] (null: a room, or an
+  /// area shown whole).
+  BigAreaView? _big;
+  List<PointLight> _bigLights = const [];
   RoomCars? _cars;
 
   /// The lighting look the design names, on the scene (lighting_kit).
@@ -375,7 +381,6 @@ class RoomStageState extends State<RoomStage>
 
   /// [d] without its look and name, as text: what the room is built
   /// from.
-  String? _builtBody;
   static String _bodyOf(RoomDesign d) =>
       jsonEncode(d.copyWith(name: '', lighting: () => null).toJson());
 
@@ -394,12 +399,12 @@ class RoomStageState extends State<RoomStage>
   /// Puts the look the room on show names on the scene, its own lamps
   /// under it (none: takes the last one off: the room's own light).
   void _lookOn() {
-    final v = _view, d = _built;
-    final look = v == null || d?.lighting == null
+    final lamps = _big != null ? _bigLights : _view?.lights, d = _built;
+    final look = lamps == null || d?.lighting == null
         ? null
         : lightingLookById(d!.lighting!);
     _grade.value = look?.grade;
-    if (look == null || v == null || d == null) {
+    if (look == null || lamps == null || d == null) {
       _preview.clear();
     } else {
       _preview.show(
@@ -407,7 +412,7 @@ class RoomStageState extends State<RoomStage>
         subject: LightSubject(_middle(d), 1.1),
         cameraTurn: _cameraTurn(d),
         time: _time,
-        lamps: v.lights,
+        lamps: lamps,
         ground: _scene.root,
       );
     }
@@ -421,8 +426,9 @@ class RoomStageState extends State<RoomStage>
   /// Done when the room on show is the controller's as it is now (or
   /// could not be built).
   Future<void> get settled async {
-    while (_building) {
+    while (_building || (_big?.busy ?? false)) {
       await _work;
+      if (!_building) await _big?.settled;
     }
   }
 
@@ -438,14 +444,20 @@ class RoomStageState extends State<RoomStage>
   Duration _last = Duration.zero;
 
   /// The room on show (null until the first is built).
-  RoomView? get shown => _view;
+  RoomView? get shown => _view ?? _big?.base;
+
+  /// The big area on show (null: a room, or an area shown whole).
+  BigAreaView? get bigArea => _big;
 
   /// The lighting look on show (null: none).
   LightingLook? get lightingLook => _preview.look;
 
   /// The design the room on show was built from.
   RoomDesign? get built => _built;
-  bool get busy => _building || widget.controller.shownDesign != _built;
+  bool get busy =>
+      _building ||
+      (_big?.busy ?? false) ||
+      widget.controller.shownDesign != _built;
 
   @override
   void initState() {
@@ -477,6 +489,7 @@ class RoomStageState extends State<RoomStage>
     if (_ghost case (_, final page)) releaseImage(page);
     triangles.dispose();
     _view?.dispose();
+    _big?.dispose();
     _cars?.dispose();
     super.dispose();
   }
@@ -580,12 +593,16 @@ class RoomStageState extends State<RoomStage>
         // (Only its lighting look or its name changed: the look alone is
         // changed.)
         final was = _built;
-        if (_view != null &&
+        if (shown != null &&
             was != null &&
             (d.lighting != was.lighting || d.name != was.name) &&
-            _bodyOf(d) == _builtBody) {
+            _bodyOf(d) == _bodyOf(was)) {
           _built = d;
           _lookOn();
+          continue;
+        }
+        if (shownByTiles(d)) {
+          await _showBig(d);
           continue;
         }
         // (Built in the worker, off the UI thread; only the pictures
@@ -613,59 +630,128 @@ class RoomStageState extends State<RoomStage>
         // goes back on over it.)
         _preview.clear();
         if (old != null) _scene.root.children.remove(old.root);
+        _dropBig();
         _scene.root.children.insert(0, v.root);
         v.light(_scene, previous: old?.lights ?? const []);
         _view = v;
         _built = d;
-        _builtBody = _bodyOf(d);
         old?.dispose();
         oldCars?.dispose();
-        final (near, far) = roomFogRange(d);
-        // (Indoors: no sky, the stage's own fog; read before an outdoor
-        // sky changes it.)
-        final fog = _fog;
-        _scene
-          ..fogNear = near
-          ..fogFar = far;
-        if (d.hasSky) {
-          roomSkyOn(_scene, d);
-        } else {
-          final (ambient, sun) = outdoorLight(d);
-          _scene
-            ..sky = 0x00000000
-            ..ambient = ambient
-            ..sunColor = sun
-            ..skyHorizon = null
-            ..skyGlow = null
-            ..fogColor = fog;
-        }
-        _lookOn();
-        _renderer.clearCache();
-        widget.cam.fit(
-          math.max(d.widthM, d.depthM),
-          d.height,
-          width: d.widthM,
-          depth: d.depthM,
-        );
-        _cursorKey = '';
-        _syncCursor();
-        _logicKey = '';
-        _syncLogic();
-        _platformsKey = '';
-        _syncPlatforms();
-        _battleKey = '';
-        _syncBattle();
-        _marksKey = '';
-        _syncMarks();
-        _buildingKey = '';
-        _syncBuilding();
-        if (mounted) setState(() {});
+        _onShow(d);
       }
     } catch (e, st) {
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
     } finally {
       _building = false;
     }
+  }
+
+  /// After [d]'s model is on the scene: its air, its look, the camera's
+  /// frame, and the editor's marks over it.
+  void _onShow(RoomDesign d) {
+    final (near, far) = roomFogRange(d);
+    // (Indoors: no sky, the stage's own fog; read before an outdoor
+    // sky changes it.)
+    final fog = _fog;
+    _scene
+      ..fogNear = near
+      ..fogFar = far;
+    if (d.hasSky) {
+      roomSkyOn(_scene, d);
+    } else {
+      final (ambient, sun) = outdoorLight(d);
+      _scene
+        ..sky = 0x00000000
+        ..ambient = ambient
+        ..sunColor = sun
+        ..skyHorizon = null
+        ..skyGlow = null
+        ..fogColor = fog;
+    }
+    _lookOn();
+    _renderer.clearCache();
+    widget.cam.fit(
+      math.max(d.widthM, d.depthM),
+      d.height,
+      width: d.widthM,
+      depth: d.depthM,
+    );
+    _cursorKey = '';
+    _syncCursor();
+    _logicKey = '';
+    _syncLogic();
+    _platformsKey = '';
+    _syncPlatforms();
+    _battleKey = '';
+    _syncBattle();
+    _marksKey = '';
+    _syncMarks();
+    _buildingKey = '';
+    _syncBuilding();
+    if (mounted) setState(() {});
+  }
+
+  /// Shows [d] by its tiles: done when there is something of it to see
+  /// (what is near follows, [BigAreaView.settled]).
+  Future<void> _showBig(RoomDesign d) async {
+    final big = _big ??= BigAreaView(onChanged: _bigChanged)
+      ..onFar = _renderer.clearCache;
+    _lookAtCursor();
+    big.show(d);
+    if (big.base == null) await big.somethingShown;
+    if (!mounted) return;
+    if (!_scene.root.children.contains(big.root)) {
+      _preview.clear();
+      if (_view case final old?) {
+        _scene.root.children.remove(old.root);
+        _scene.lights.removeWhere(old.lights.contains);
+        old.dispose();
+        _cars?.dispose();
+        _view = null;
+        _cars = null;
+      }
+      _scene.root.children.insert(0, big.root);
+    }
+    _built = d;
+    _bigChanged();
+    _onShow(d);
+  }
+
+  /// Other tiles of the big area came or went: their lights and the count.
+  void _bigChanged() {
+    final big = _big;
+    if (!mounted || big == null || _built == null) return;
+    _preview.clear();
+    _scene.lights.removeWhere(_bigLights.contains);
+    _bigLights = big.lights;
+    _scene.lights.addAll(_bigLights);
+    _lookOn();
+    triangles.count(big.root, TriangleBudget.room);
+    _renderer.clearCache();
+  }
+
+  void _dropBig() {
+    final big = _big;
+    if (big == null) return;
+    _scene.root.children.remove(big.root);
+    _scene.lights.removeWhere(_bigLights.contains);
+    _bigLights = const [];
+    _big = null;
+    big.dispose();
+  }
+
+  /// The cursor's place is what the camera follows, and what a big area
+  /// is built close to round (or the building being changed).
+  void _lookAtCursor() {
+    final c = widget.controller, d = c.design;
+    final (w, dd) = c.cursorSize;
+    final (x, z) = d.cellCentre(
+      c.cursorX + (w - 1) / 2,
+      c.cursorZ + (dd - 1) / 2,
+    );
+    widget.cam.lookAt(x, z);
+    final (fx, fz, _, _) = widget.cam.focus ?? (x, z, 0.0, 0.0);
+    _big?.lookAt(fx, fz);
   }
 
   /// The scene's own fog colour indoors (kept from [roomScene]).
@@ -909,6 +995,7 @@ class RoomStageState extends State<RoomStage>
     _ways = null;
     if (!widget.platforms) {
       _view?.restPlatforms();
+      _big?.restPlatforms();
       return;
     }
     final root = Node(name: 'ways');
@@ -1341,18 +1428,16 @@ class RoomStageState extends State<RoomStage>
     _time += dt;
     // (Running rides turn: carousels, planes, wheels.)
     _view?.animateRides(_time);
-    if (widget.platforms) _view?.animatePlatforms(_time, riders: true);
+    _big?.animateRides(_time);
+    if (widget.platforms) {
+      _view?.animatePlatforms(_time, riders: true);
+      _big?.animatePlatforms(_time, riders: true);
+    }
     if (_built case final b? when _preview.look != null) {
       _preview.update(_time, cameraTurn: _cameraTurn(b));
     }
-    if (_view != null) {
-      final c = widget.controller, d = c.design;
-      final (w, dd) = c.cursorSize;
-      final (x, z) = d.cellCentre(
-        c.cursorX + (w - 1) / 2,
-        c.cursorZ + (dd - 1) / 2,
-      );
-      widget.cam.lookAt(x, z);
+    if (shown != null) {
+      _lookAtCursor();
       widget.cam.update(dt);
     }
     _repaint.value++;
@@ -1362,6 +1447,7 @@ class RoomStageState extends State<RoomStage>
     final camera = _ready(), options = _options;
     // (The sky round the camera, inside how far the view draws.)
     _view?.skyAt(camera.position, options.drawDistance);
+    _big?.ready(camera.position, options.drawDistance);
     _renderer.paint(
       canvas,
       size,
@@ -1407,6 +1493,7 @@ class RoomStageState extends State<RoomStage>
       widget.cam.aspect = size.width / size.height;
       final cam = _ready();
       widget.cam.aspect = was;
+      _big?.ready(cam.position, _options.drawDistance);
       final img = await snapshotOver(
         _renderer,
         size,
@@ -1564,7 +1651,7 @@ class RoomStageState extends State<RoomStage>
             ),
           ),
           TriangleReadout(triangles),
-          if (_view == null)
+          if (shown == null)
             Center(
               child: Text(
                 'LOADING…',

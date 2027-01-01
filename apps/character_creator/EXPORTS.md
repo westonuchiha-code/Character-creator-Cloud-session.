@@ -10456,7 +10456,18 @@ pieces.glb                   the loose pieces fences, closed roads and what smas
   show a piece of ground whole, load every tile whose `box` touches it, not
   only those whose square does. Take a tile away by the same rule.
 
-Write one from a design (from `packages/room_kit`):
+In the Room Creator: the menu's Save page, **Export in tiles** (any outdoor
+area). It writes the folder `<name> world` in Documents/Character Creator
+(Android: `Worlds` in the Asset Locker's folder), and again only the tiles that
+were changed since. The folder also has `work/`: the exporter's own notes for
+the next export into it. A game needs none of it and may leave it out; do not
+delete it if you will export there again.
+
+A script finds the tiles a change touches with `worldTilesChanged(was, now)`
+(`packages/room_kit/lib/src/world_changes.dart`; null: every tile) and hands
+them to `exportRoomWorld`'s `only`.
+
+Or write one from a design by hand (from `packages/room_kit`):
 
 ```
 flutter test --no-pub tool/world_export_test.dart \

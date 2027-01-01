@@ -356,7 +356,8 @@ String hexOf(int c) =>
     '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 /// "Height ◀ ━━━● 104% ▶": a number between [min] and [max], moved in
-/// [steps] steps from end to end.
+/// [steps] steps from end to end, or from one of its [stops] to the
+/// next. With [onType], A on it types it.
 class NumberRow extends PageRow {
   NumberRow(
     super.label, {
@@ -365,13 +366,25 @@ class NumberRow extends PageRow {
     required this.max,
     required this.onChanged,
     int steps = 20,
+    this.stops,
+    this.onType,
     this.format,
     this.rest,
     super.id,
     super.help,
-  }) : count = steps;
+  }) : assert(stops == null || stops.length > 1),
+       count = stops == null ? steps : stops.length - 1;
   final double value, min, max;
   final ValueChanged<double> onChanged;
+
+  /// Where a press and the bar stop, from [min] up to [max], for a
+  /// number whose steps are not all the same (null: even steps). They
+  /// are the same way apart on the bar, so its small numbers keep room.
+  /// A number between two of them (typed) stays as it is.
+  final List<double>? stops;
+
+  /// Asks for the number itself (null: it cannot be typed).
+  final FutureOr<void> Function(BuildContext context)? onType;
 
   /// Steps from one end to the other.
   final int count;
@@ -383,7 +396,15 @@ class NumberRow extends PageRow {
   double get shownValue => value.clamp(min, max).toDouble();
 
   /// Where it is, 0 to 1.
-  double get fraction => max > min ? (shownValue - min) / (max - min) : 0;
+  double get fraction {
+    final v = shownValue;
+    if (stops case final s?) {
+      final i = s.indexWhere((x) => x >= v);
+      if (i <= 0) return i < 0 ? 1 : 0;
+      return (i - 1 + (v - s[i - 1]) / (s[i] - s[i - 1])) / count;
+    }
+    return max > min ? (v - min) / (max - min) : 0;
+  }
 
   String get text =>
       format?.call(shownValue) ??
@@ -398,9 +419,16 @@ class NumberRow extends PageRow {
 
   @override
   bool step(int dir) {
-    final next = (shownValue + dir * (max - min) / count)
-        .clamp(min, max)
-        .toDouble();
+    final v = shownValue;
+    final next = switch (stops) {
+      // (To the next stop that way, wherever it is now.)
+      final s? when dir > 0 => s.firstWhere(
+        (x) => x > v + 1e-9,
+        orElse: () => v,
+      ),
+      final s? => s.lastWhere((x) => x < v - 1e-9, orElse: () => v),
+      null => (v + dir * (max - min) / count).clamp(min, max).toDouble(),
+    };
     if ((next - shownValue).abs() < 1e-9) return false;
     onChanged(next);
     return true;
@@ -408,7 +436,8 @@ class NumberRow extends PageRow {
 
   /// Sets it to [t] (0 to 1) along (a finger on the bar).
   void setFraction(double t) {
-    final v = (min + t.clamp(0.0, 1.0) * (max - min)).toDouble();
+    final f = t.clamp(0.0, 1.0);
+    final v = stops?[(f * count).round()] ?? min + f * (max - min);
     if ((v - shownValue).abs() > 1e-9) onChanged(v);
   }
 }

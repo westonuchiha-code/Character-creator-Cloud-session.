@@ -43,6 +43,7 @@ export 'src/arena_data.dart';
 export 'src/road_furniture.dart';
 export 'src/puddles.dart';
 export 'src/region.dart';
+export 'src/world_changes.dart';
 export 'src/realistic_look.dart';
 export 'src/realistic_pictures.dart' show groundShade, realisticPage, softLight;
 export 'src/wet_ground.dart';

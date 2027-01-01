@@ -34,6 +34,8 @@ import 'time_of_day.dart';
 import 'world_cut.dart';
 import 'world_far.dart';
 
+part 'world_view.dart';
+
 /// Writes one file of a world: its path in the world's folder
 /// (`tiles/2_1.glb`) and its bytes.
 typedef WorldWrite = void Function(String path, Uint8List bytes);
@@ -199,6 +201,7 @@ Map<String, Object?> exportRoomWorld(
       'bytes': glb.length,
       'triangles': extras['triangles'],
       'pictures': pictures.used.toList(),
+      if (_groundOf(grid, i) case final own?) 'ground': own,
       'streets': area.streetsIn(grid, i),
       'neighbours': {
         if (c > 0) 'left': grid.id(grid.index(c - 1, r)),
@@ -280,7 +283,6 @@ Map<String, Object?> exportRoomWorld(
   // A tile's far version, at the time [w] is built at ([time] null: the
   // area's own, the far file itself; else that time's as what differs).
   final bits = <String?, List<FarBits?>>{};
-  final basics = <String?, Map<String, (RoomFinish, Uint32List)>>{};
   void farTile(_World w, int i, [String? time, bool on = false]) {
     pictures.used.clear();
     final far = w.far(i);
@@ -289,11 +291,6 @@ Map<String, Object?> exportRoomWorld(
       'tileSize': tileSize,
       ...far.bits.toJson(),
     });
-    // (The pictures every file has, for the blocks' files.)
-    basics[time] ??= {
-      for (final k in const ['floor', 'walls', 'ceiling'])
-        k: w.model.textures[k]!,
-    };
     final glb = w.farGlb(i, far.parts, pictures);
     tilePictures[i]!.addAll(pictures.used);
     final path = 'tiles/${grid.id(i)}.far';
@@ -326,6 +323,7 @@ Map<String, Object?> exportRoomWorld(
     );
   }
 
+  final blockLights = Map<RoomDesign, List<RoomLight>>.identity();
   void blocks() {
     for (var b = 0; b < blockGrid.count; b++) {
       final c0 = blockGrid.columnOf(b) * farBlockTiles;
@@ -340,6 +338,17 @@ Map<String, Object?> exportRoomWorld(
       final seen = <String>{};
       final at = blockGrid.at(b);
       final path = 'far/${blockGrid.id(b)}';
+      // (The lamps that reach it, as its tiles have them.)
+      final (x0, z0, x1, z1) = blockGrid.box(b);
+      final spread = farBlockSpread(grid.tileSize);
+      List<RoomLight> lightsOf(RoomDesign design) => [
+        for (final l in blockLights[design] ??= worldLights(design))
+          if (math.max(x0 - l.position.x, l.position.x - x1) <=
+                  4 * l.tag.range + spread &&
+              math.max(z0 - l.position.z, l.position.z - z1) <=
+                  4 * l.tag.range + spread)
+            l,
+      ];
       Uint8List glbAt(String? time, RoomDesign design) {
         pictures.used.clear();
         return _farBlockGlb(
@@ -348,7 +357,8 @@ Map<String, Object?> exportRoomWorld(
           blockGrid.id(b),
           at,
           [for (final i in own) grid.id(i)],
-          basics[time]!,
+          lightsOf(design),
+          spread,
           buildFarBlock(
             tiles: [for (final i in own) (bitsOf(time, i), grid.at(i) - at)],
             textures: const {},
@@ -693,19 +703,40 @@ const worldOtherKeys = {
   'triangles',
 };
 
+/// The size of tile [i]'s ground when it is not a whole square: one of
+/// the last ones, narrower or wider (null: a whole one).
+List<double>? _groundOf(WorldGrid grid, int i) {
+  final (x0, z0, x1, z1) = grid.box(i);
+  final w = math.min(x1, grid.width / 2) - x0;
+  final d = math.min(z1, grid.depth / 2) - z0;
+  return (w - grid.tileSize).abs() < 1e-6 && (d - grid.tileSize).abs() < 1e-6
+      ? null
+      : [round4(w), round4(d)];
+}
+
+/// Tile [i]'s own square of the area.
+RoomRegion _squareOf(WorldGrid grid, int i) {
+  final (x0, z0, x1, z1) = grid.box(i);
+  return RoomRegion(x0, z0, x1, z1);
+}
+
 /// An area built, and how its parts go into [grid]'s tiles.
 class _World {
   /// [only]: only that tile, from its own square of the area built
   /// (a world: an area past 100 m, never built whole).
-  _World(this.design, this.grid, this.look, this.area, {this.only})
-    : model = buildRoomModel(
-        design,
-        look: look,
-        allLooks: true,
-        region: only == null
-            ? null
-            : RoomRegion.round(grid.at(only).x, grid.at(only).z, grid.tileSize),
-      ) {
+  _World(
+    this.design,
+    this.grid,
+    this.look,
+    this.area, {
+    this.only,
+    bool allLooks = true,
+  }) : model = buildRoomModel(
+         design,
+         look: look,
+         allLooks: allLooks,
+         region: only == null ? null : _squareOf(grid, only),
+       ) {
     _sort();
   }
 
@@ -740,12 +771,8 @@ class _World {
   /// thing of it that sticks out.
   late final List<List<double>> _reach = [
     for (var i = 0; i < grid.count; i++)
-      [
-        grid.lineX(grid.columnOf(i)),
-        grid.lineZ(grid.rowOf(i)),
-        grid.lineX(grid.columnOf(i)) + grid.tileSize,
-        grid.lineZ(grid.rowOf(i)) + grid.tileSize,
-      ],
+      if (grid.box(i) case (final x0, final z0, final x1, final z1))
+        [x0, z0, x1, z1],
   ];
 
   /// The parts there are once, by their file.
@@ -883,7 +910,7 @@ class _World {
           p.position.y,
           p.position.z - at.z,
         ),
-        extras: _nodeExtras(p, at),
+        extras: _nodeExtras(p, at, _streetsOf(tile)),
       ),
     ));
     if (box != null) {
@@ -997,7 +1024,7 @@ class _World {
         p,
         mesh: mesh,
         position: Vector3(0, p.position.y, 0),
-        extras: _nodeExtras(p, at),
+        extras: _nodeExtras(p, at, _streetsOf(tile)),
       );
     }
     return out;
@@ -1016,7 +1043,7 @@ class _World {
         p,
         mesh: e.value,
         position: Vector3(0, p.position.y, 0),
-        extras: _nodeExtras(p, grid.at(e.key)),
+        extras: _nodeExtras(p, grid.at(e.key), _streetsOf(e.key)),
       ),
   };
 
@@ -1041,11 +1068,21 @@ class _World {
     stub: p.stub,
   );
 
+  /// The streets with any of their road in each tile, by id.
+  Set<String> _streetsOf(int tile) =>
+      _streets[tile] ??= area.streetsIn(grid, tile).toSet();
+  final _streets = <int, Set<String>>{};
+
   /// The places in a part's own extras that are the area's metres, in a
   /// tile's own (the tile's middle at [at]): a puddle's `centre`, a
   /// path's `points` and its mouths, a street's `line`, a water's
-  /// `outline`, a building's doors.
-  static Map<String, Object?> _nodeExtras(RoomPart p, Vector3 at) {
+  /// `outline`, a building's doors. Of the area's streets only the
+  /// tile's own ([streets]).
+  static Map<String, Object?> _nodeExtras(
+    RoomPart p,
+    Vector3 at,
+    Set<String> streets,
+  ) {
     final e = p.extras;
     List<Object?> moved(Object? list) => [
       for (final v in list! as List)
@@ -1063,13 +1100,11 @@ class _World {
       if (e['mouths'] is List) 'mouths': moved(e['mouths']),
       if (e.containsKey('water') && e['outline'] is List)
         'outline': moved(e['outline']),
-      if (e['streets'] case final List streets)
+      if (e['streets'] case final List all)
         'streets': [
-          for (final s in streets)
-            if (s is Map && s['line'] is List)
-              {...s, 'line': moved(s['line'])}
-            else
-              s,
+          for (final s in all.cast<Map>())
+            if (streets.contains(s['id']))
+              {...s, if (s['line'] is List) 'line': moved(s['line'])},
         ],
       if (e.containsKey('building'))
         if (e['doors'] case final List doors)
@@ -1277,8 +1312,8 @@ class _World {
       box: [
         -h,
         -h,
-        math.min(h, grid.width / 2 - at.x),
-        math.min(h, grid.depth / 2 - at.z),
+        math.min(grid.box(i).$3, grid.width / 2) - at.x,
+        math.min(grid.box(i).$4, grid.depth / 2) - at.z,
       ],
       step: grid.tileSize / farCells,
       heightAt: (x, z) => groundHeight(design, x + at.x, z + at.z),
@@ -1466,19 +1501,13 @@ class _World {
     final d = design, t = d.terrain;
     if (t == null) return null;
     final sx = d.widthM / (t.nx - 1), sz = d.depthM / (t.nz - 1);
-    final x0 = grid.lineX(grid.columnOf(i)), z0 = grid.lineZ(grid.rowOf(i));
+    final (x0, z0, x1, z1) = grid.box(i);
     final at = grid.at(i);
     // (Every point in the tile or on its edges.)
     final i0 = ((x0 + d.widthM / 2) / sx - 1e-9).ceil().clamp(0, t.nx - 1);
-    final i1 = ((x0 + grid.tileSize + d.widthM / 2) / sx + 1e-9).floor().clamp(
-      0,
-      t.nx - 1,
-    );
+    final i1 = ((x1 + d.widthM / 2) / sx + 1e-9).floor().clamp(0, t.nx - 1);
     final j0 = ((z0 + d.depthM / 2) / sz - 1e-9).ceil().clamp(0, t.nz - 1);
-    final j1 = ((z0 + grid.tileSize + d.depthM / 2) / sz + 1e-9).floor().clamp(
-      0,
-      t.nz - 1,
-    );
+    final j1 = ((z1 + d.depthM / 2) / sz + 1e-9).floor().clamp(0, t.nz - 1);
     final skid = area.skidTerrain;
     return {
       'terrain': {
@@ -1521,14 +1550,16 @@ Uint8List _farBlockGlb(
   String id,
   Vector3 at,
   List<String> tiles,
-  Map<String, (RoomFinish, Uint32List)> textures,
+  List<RoomLight> lights,
+  double spread,
   List<RoomPart> parts,
   _Pictures pictures,
 ) => exportRoomModelGlb(
-  RoomModel(design, RoomPart(design.name, children: parts), textures, const []),
+  RoomModel(design, RoomPart(design.name, children: parts), const {}, lights),
   look: look,
   tile: GlbTile(
     at: at,
+    spread: spread,
     picture: (name, px, w, h) => '../pictures/${pictures.name(px, w, h)}',
     extras: (counted) => {
       'room': design.name,
@@ -1539,7 +1570,9 @@ Uint8List _farBlockGlb(
       'up': '+Y',
       'forward': '+Z',
       'at': [at.x, 0, at.z],
-      ...counted,
+      // (Its lamps are its tiles', none of them in this file.)
+      for (final e in counted.entries)
+        if (e.key != 'lightPools') e.key: e.value,
       if (counted['bounds'] case {'min': final List lo, 'max': final List hi})
         'bounds': {
           'min': [round4(lo[0] - at.x), lo[1], round4(lo[2] - at.z)],
@@ -1623,7 +1656,7 @@ class _Area {
 
   /// The streets with any of their road in tile [i] of [grid], by id.
   List<String> streetsIn(WorldGrid grid, int i) {
-    final x0 = grid.lineX(grid.columnOf(i)), z0 = grid.lineZ(grid.rowOf(i));
+    final (x0, z0, x1, z1) = grid.box(i);
     final out = <String>[];
     for (final r in roads) {
       final half =
@@ -1633,9 +1666,9 @@ class _Area {
       for (final p in points.cast<List>()) {
         final x = p[0] as num, z = p[2] as num;
         if (x >= x0 - half &&
-            x <= x0 + grid.tileSize + half &&
+            x <= x1 + half &&
             z >= z0 - half &&
-            z <= z0 + grid.tileSize + half) {
+            z <= z1 + half) {
           out.add(r['id']! as String);
           break;
         }
@@ -1667,12 +1700,12 @@ List<RoomLight> worldLights(RoomDesign d) {
           Quaternion.axisAngle(Vector3(0, 1, 0), a),
           Vector3.all(1),
         ).transformed3(Vector3(l.x, l.y, l.z)),
-        l,
+        l.inRoom(d.lamps),
         on: o.flag('on'),
       ),
     );
   }
-  return out;
+  return out..addAll(viaductRoomLights(d));
 }
 
 /// One entry [e] of an area's list for a tile holding the nodes

@@ -7,6 +7,8 @@
 // time's far file.
 import 'dart:math' as math;
 
+import 'package:engine3d/engine3d.dart'
+    show Matrix4, Mesh, MeshBuilder, Vector3;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -303,6 +305,198 @@ void main() {
     expect(windows, greaterThan(0));
   });
 
+  test('buildings are as wide as they are at every height', () {
+    final model = buildRoomModel(d);
+    final h = d.widthM / 2;
+    final far = buildFarTile(
+      parts: [
+        for (final p in model.root.children)
+          if (p.name == 'floor' ||
+              p.name.startsWith('building_') ||
+              p.name.startsWith('obj_'))
+            p,
+      ],
+      textures: model.textures,
+      box: [-h, -h, h, h],
+      step: 8,
+      heightAt: (x, z) => 0,
+      budget: 1000000,
+    );
+    final byName = <String, RoomPart>{};
+    for (final p in model.root.all) {
+      // (A building of pieces: the main body has the building's name too,
+      // and comes after it.)
+      byName[p.name] = p;
+    }
+    var buildings = 0;
+    for (final m in far.bits.masses.where((m) => m.building)) {
+      buildings++;
+      final sides = <(Vector3, Vector3)>[];
+      void go(RoomPart q, Matrix4 at) {
+        if (!q.visible || q.stub || q.layer != 0) return;
+        if (q.extras['shadow'] == true || q.extras['ground'] != null) return;
+        if (q.material.startsWith('glow') || q.material.startsWith('shade:')) {
+          return;
+        }
+        if (q.material == 'halo') return;
+        final here =
+            at * Matrix4.compose(q.position, q.rotation, Vector3.all(1));
+        if (q.mesh case final g?) {
+          Vector3 p(int i) => here.transformed3(
+            Vector3(
+              g.positions[g.indices[i] * 3],
+              g.positions[g.indices[i] * 3 + 1],
+              g.positions[g.indices[i] * 3 + 2],
+            ),
+          );
+          for (var t = 0; t + 2 < g.indices.length; t += 3) {
+            final a = p(t), b = p(t + 1), c = p(t + 2);
+            sides.addAll([(a, b), (b, c), (c, a)]);
+          }
+        }
+        for (final c in q.children) {
+          go(c, here);
+        }
+      }
+
+      for (final c in byName[m.name]!.children) {
+        go(c, Matrix4.identity());
+      }
+      var off = 0.0;
+      for (var k = 0; k < 40; k++) {
+        final y = m.rings.first[0] + m.height * (k + 0.5) / 40;
+        final has = m.extentAt(y);
+        final own = [1e9, 1e9, -1e9, -1e9];
+        for (final (a, b) in sides) {
+          if (a.y == b.y || (a.y - y) * (b.y - y) > 0) continue;
+          final q = a + (b - a) * ((y - a.y) / (b.y - a.y));
+          own[0] = math.min(own[0], q.x);
+          own[1] = math.min(own[1], q.z);
+          own[2] = math.max(own[2], q.x);
+          own[3] = math.max(own[3], q.z);
+        }
+        var most = 0.0;
+        for (var i = 0; i < 4; i++) {
+          most = math.max(most, (own[i] - has[i]).abs());
+        }
+        off += most / 40;
+      }
+      expect(off, lessThan(0.6), reason: '${m.name}: metres off its shape');
+      expect(m.triangles, lessThanOrEqualTo(80), reason: m.name);
+    }
+    expect(buildings, greaterThan(5));
+  });
+
+  test('trees made one mass stand upright, no slab between them', () {
+    // (Two unlike trees 6 m apart, and few triangles to show them with.)
+    void box(MeshBuilder b, double x, double w, double y, double h) {
+      for (final (o, u, v) in [
+        ([x - w, y, w], [2 * w, 0.0, 0.0], [0.0, h, 0.0]),
+        ([x + w, y, -w], [-2 * w, 0.0, 0.0], [0.0, h, 0.0]),
+        ([x + w, y, w], [0.0, 0.0, -2 * w], [0.0, h, 0.0]),
+        ([x - w, y, -w], [0.0, 0.0, 2 * w], [0.0, h, 0.0]),
+        ([x - w, y + h, w], [2 * w, 0.0, 0.0], [0.0, 0.0, -2 * w]),
+      ]) {
+        b.grid(o, u, v, 1, 1);
+      }
+    }
+
+    RoomPart tree(String name, double x, double trunk, double crown) {
+      final b = MeshBuilder();
+      box(b, x, trunk, 0, 3);
+      box(b, x, crown, 3, 3);
+      return RoomPart(name, children: [RoomPart('all', mesh: b.build())]);
+    }
+
+    final land = MeshBuilder()
+      ..grid([-48, 0, 48], [96, 0, 0], [0, 0, -96], 12, 12);
+    FarTile at(int budget) => buildFarTile(
+      parts: [
+        RoomPart('floor', mesh: land.build(), material: 'floor', layer: -2),
+        tree('obj_a', 1, 0.8, 0.8),
+        tree('obj_b', 7, 0.2, 2),
+      ],
+      textures: const {},
+      box: const [-48, -48, 48, 48],
+      step: 8,
+      heightAt: (x, z) => 0,
+      budget: budget,
+    );
+    final apart = at(100000).parts.first;
+    // (What things may always have is a share of it: room for one.)
+    final one = at(80).parts.first;
+    int of(RoomPart p) => p.mesh!.triangleCount - (p.extras['land']! as int);
+    expect(of(one), inInclusiveRange(1, of(apart) - 1));
+    final m = one.mesh!, land0 = one.extras['land']! as int;
+    // At each height, its middle and its two widths.
+    final by = <int, List<double>>{};
+    for (final i in m.indices.skip(land0 * 3)) {
+      final x = m.positions[i * 3], z = m.positions[i * 3 + 2];
+      final e = by[(m.positions[i * 3 + 1] * 100).round()] ??= [x, x, z, z];
+      e[0] = math.min(e[0], x);
+      e[1] = math.max(e[1], x);
+      e[2] = math.min(e[2], z);
+      e[3] = math.max(e[3], z);
+    }
+    final mids = [for (final e in by.values) (e[0] + e[1]) / 2];
+    expect(mids.reduce(math.max) - mids.reduce(math.min), lessThan(1.2));
+    for (final e in by.values) {
+      expect((e[1] - e[0]) / (e[3] - e[2]), inInclusiveRange(0.4, 2.5));
+    }
+  });
+
+  test('a tank on a flat roof stands on it: no slope up from the walls', () {
+    Mesh box(double w, double h, double y) {
+      final b = MeshBuilder();
+      for (final (o, u, v) in [
+        ([-w, y, w], [2 * w, 0.0, 0.0], [0.0, h, 0.0]),
+        ([w, y, -w], [-2 * w, 0.0, 0.0], [0.0, h, 0.0]),
+        ([w, y, w], [0.0, 0.0, -2 * w], [0.0, h, 0.0]),
+        ([-w, y, -w], [0.0, 0.0, 2 * w], [0.0, h, 0.0]),
+        ([-w, y + h, w], [2 * w, 0.0, 0.0], [0.0, 0.0, -2 * w]),
+      ]) {
+        b.grid(o, u, v, 1, 1);
+      }
+      return b.build();
+    }
+
+    final land = MeshBuilder()
+      ..grid([-48, 0, 48], [96, 0, 0], [0, 0, -96], 12, 12);
+    final far = buildFarTile(
+      parts: [
+        RoomPart('floor', mesh: land.build(), material: 'floor', layer: -2),
+        RoomPart(
+          'building_hall',
+          children: [
+            RoomPart('walls', mesh: box(6, 9, 0)),
+            RoomPart('tank', mesh: box(1, 3, 9)),
+          ],
+        ),
+      ],
+      textures: const {},
+      box: const [-48, -48, 48, 48],
+      step: 8,
+      heightAt: (x, z) => 0,
+    );
+    final mesh = far.parts.first.mesh!, pos = mesh.positions;
+    var high = 0, wide = 0;
+    for (var t = 0; t < mesh.indices.length; t += 3) {
+      final c = [for (var k = 0; k < 3; k++) mesh.indices[t + k] * 3];
+      final top = c.map((i) => pos[i + 1]).reduce(math.max);
+      if (top < 9.5) {
+        if (top > 8.5) wide++;
+        continue;
+      }
+      high++;
+      for (final i in c) {
+        expect(pos[i].abs(), lessThan(1.2));
+        expect(pos[i + 2].abs(), lessThan(1.2));
+      }
+    }
+    expect(high, 10);
+    expect(wide, greaterThanOrEqualTo(10));
+  });
+
   test('a far file with another time\'s on it is that time\'s far file', () {
     final paths = [
       for (final t in world.tiles) 'tiles/${t['id']}.far',
@@ -324,6 +518,7 @@ void main() {
     expect(blocks, hasLength(4));
     final all = <String>[];
     final edges = <String, Map<String, double>>{};
+    final light = <String, Map<String, List<int>>>{};
     for (final b in blocks) {
       final id = b['id']! as String;
       expect(b['file'], 'far/$id.glb');
@@ -357,6 +552,9 @@ void main() {
               as int;
       var top = -double.infinity, own = -double.infinity;
       final points = edges[id] = {};
+      final dark = readMeshes(worldTileAt(glb, world.files[time['file']]!))
+          .firstWhere((m) => m.node == 'far');
+      final lit = light[id] = {};
       for (var k = 0; k < landTriangles * 3; k++) {
         final v = land.indices[k] * 3;
         top = math.max(top, land.positions[v + 1]);
@@ -365,6 +563,11 @@ void main() {
         final key =
             '${((land.positions[v] + at[0]) * 100).round()}_'
             '${((land.positions[v + 2] + at[2]) * 100).round()}';
+        // (The edge's own points, not the skirt's under them.)
+        if (land.positions[v + 1] > (points[key] ?? -double.infinity)) {
+          final c = land.indices[k] * 4;
+          lit[key] = dark.colours.sublist(c, c + 3);
+        }
         points[key] = math.max(
           points[key] ?? -double.infinity,
           land.positions[v + 1],
@@ -380,7 +583,7 @@ void main() {
       expect(top, closeTo(own, 1e-3), reason: 'block $id: its top');
     }
     expect(all..sort(), [for (final t in world.tiles) t['id']]..sort());
-    // Two blocks side by side: the same points along their edge.
+    // Two blocks side by side: the same points along their edge, as light.
     var shared = 0;
     for (final (a, b, axis) in [
       ('0_0', '1_0', 0),
@@ -399,6 +602,14 @@ void main() {
           continue;
         }
         expect(edges[b]![e.key], e.value, reason: '$a and $b at ${e.key}');
+        // (And at night the lamps' light on them, a lamp of either.)
+        for (var k = 0; k < 3; k++) {
+          expect(
+            light[b]![e.key]![k],
+            closeTo(light[a]![e.key]![k], 400),
+            reason: '$a and $b at night at ${e.key}',
+          );
+        }
         shared++;
       }
     }

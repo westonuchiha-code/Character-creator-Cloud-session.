@@ -11,7 +11,8 @@ import 'theme.dart';
 /// case, Start is done and east cancels. Otherwise it is a text box
 /// (a keyboard, or the phone's own).
 ///
-/// [allowed]: one character that may be typed; [upper]: capitals only.
+/// [allowed]: one character that may be typed; [upper]: capitals only;
+/// [number]: figures and a point only (a phone shows its number keys).
 Future<String?> askText(
   BuildContext context, {
   required String title,
@@ -19,6 +20,7 @@ Future<String?> askText(
   int maxLength = 24,
   RegExp? allowed,
   bool upper = false,
+  bool number = false,
   PadKind? pad,
 }) => showDialog<String>(
   context: context,
@@ -29,19 +31,24 @@ Future<String?> askText(
             title: title,
             initial: initial,
             maxLength: maxLength,
-            allowed: allowed,
+            allowed: number ? _figure : allowed,
             upper: upper,
+            number: number,
           )
         : PadKeyboard(
             title: title,
             initial: initial,
             maxLength: maxLength,
-            allowed: allowed,
+            allowed: number ? _figure : allowed,
             upper: upper,
+            number: number,
             kind: pad,
           ),
   ),
 );
+
+/// What a number is typed with (a comma is a point in much of Europe).
+final _figure = RegExp('[0-9.,]');
 
 class _TextBox extends StatefulWidget {
   const _TextBox({
@@ -50,11 +57,12 @@ class _TextBox extends StatefulWidget {
     required this.maxLength,
     required this.allowed,
     required this.upper,
+    required this.number,
   });
   final String title, initial;
   final int maxLength;
   final RegExp? allowed;
-  final bool upper;
+  final bool upper, number;
 
   @override
   State<_TextBox> createState() => _TextBoxState();
@@ -90,6 +98,9 @@ class _TextBoxState extends State<_TextBox> {
       autofocus: true,
       style: Cc.head(18, color: Cc.text),
       maxLength: widget.maxLength,
+      keyboardType: widget.number
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : null,
       textCapitalization: widget.upper
           ? TextCapitalization.characters
           : TextCapitalization.words,
@@ -124,11 +135,12 @@ class PadKeyboard extends StatefulWidget {
     this.maxLength = 24,
     this.allowed,
     this.upper = false,
+    this.number = false,
   });
   final String title, initial;
   final int maxLength;
   final RegExp? allowed;
-  final bool upper;
+  final bool upper, number;
   final PadKind kind;
 
   @override
@@ -137,6 +149,10 @@ class PadKeyboard extends StatefulWidget {
 
 class PadKeyboardState extends State<PadKeyboard> {
   static const _rows = ['1234567890', 'QWERTYUIOP', "ASDFGHJKL'", 'ZXCVBNM-!?'];
+  static const _figures = ['123', '456', '789', '.0'];
+
+  /// How many keys wide it is: ten letters, or a small box of figures.
+  int get _across => widget.number ? 5 : 10;
 
   late String text = widget.initial;
   late bool _caps = widget.upper || widget.initial.isEmpty;
@@ -258,15 +274,20 @@ class PadKeyboardState extends State<PadKeyboard> {
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: widget.number
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
             children: [
-              Text(
-                widget.title.toUpperCase(),
-                style: Cc.head(key > 50 ? 20 : 14, color: Cc.amber),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: key * _across),
+                child: Text(
+                  widget.title.toUpperCase(),
+                  style: Cc.head(key > 50 ? 20 : 14, color: Cc.amber),
+                ),
               ),
               const SizedBox(height: 6),
               Container(
-                width: key * 10,
+                width: key * _across,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 8,
@@ -312,74 +333,90 @@ class PadKeyboardState extends State<PadKeyboard> {
                 ),
               ),
               const SizedBox(height: 8),
-              FocusTraversalGroup(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final (r, row) in _rows.indexed)
+              SizedBox(
+                width: key * _across,
+                child: FocusTraversalGroup(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (r, row)
+                          in (widget.number ? _figures : _rows).indexed)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final c in row.split(''))
+                              _Key(
+                                width: key,
+                                height: key,
+                                label: _caps ? c : c.toLowerCase(),
+                                enabled: _may(c),
+                                // (With a name already there the cursor starts on
+                                // DONE: A keeps it.)
+                                autofocus:
+                                    r == 1 &&
+                                    c == (widget.number ? '5' : 'Q') &&
+                                    widget.initial.isEmpty,
+                                onTap: () => type(c),
+                              ),
+                            if (widget.number && r == _figures.length - 1)
+                              _Key(
+                                width: key,
+                                height: key,
+                                icon: Icons.backspace_outlined,
+                                onTap: rubOut,
+                              ),
+                          ],
+                        ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (final c in row.split(''))
+                          if (!widget.number) ...[
                             _Key(
-                              width: key,
+                              width: key * 2,
                               height: key,
-                              label: _caps ? c : c.toLowerCase(),
-                              enabled: _may(c),
-                              // (With a name already there the cursor starts on
-                              // DONE: A keeps it.)
-                              autofocus:
-                                  r == 1 && c == 'Q' && widget.initial.isEmpty,
-                              onTap: () => type(c),
+                              label: _caps ? 'ABC' : 'abc',
+                              enabled: !widget.upper,
+                              onTap: shift,
                             ),
+                            _Key(
+                              width: key * 3,
+                              height: key,
+                              label: 'SPACE',
+                              enabled: _may(' '),
+                              onTap: () => type(' '),
+                            ),
+                            _Key(
+                              width: key * 2,
+                              height: key,
+                              icon: Icons.backspace_outlined,
+                              onTap: rubOut,
+                            ),
+                          ],
+                          _Key(
+                            width: key * 3,
+                            height: key,
+                            label: 'DONE',
+                            strong: true,
+                            autofocus: widget.initial.isNotEmpty,
+                            onTap: done,
+                          ),
                         ],
                       ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _Key(
-                          width: key * 2,
-                          height: key,
-                          label: _caps ? 'ABC' : 'abc',
-                          enabled: !widget.upper,
-                          onTap: shift,
-                        ),
-                        _Key(
-                          width: key * 3,
-                          height: key,
-                          label: 'SPACE',
-                          enabled: _may(' '),
-                          onTap: () => type(' '),
-                        ),
-                        _Key(
-                          width: key * 2,
-                          height: key,
-                          icon: Icons.backspace_outlined,
-                          onTap: rubOut,
-                        ),
-                        _Key(
-                          width: key * 3,
-                          height: key,
-                          label: 'DONE',
-                          strong: true,
-                          autofocus: widget.initial.isNotEmpty,
-                          onTap: done,
-                        ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
               SizedBox(
-                width: key * 10,
+                width: key * _across,
                 child: Wrap(
                   runSpacing: 4,
                   children: [
                     hint(PadButton.south, 'Type'),
                     hint(PadButton.west, 'Rub out'),
-                    hint(PadButton.north, 'Space'),
-                    if (!widget.upper) hint(PadButton.l1, 'Aa'),
+                    if (!widget.number) hint(PadButton.north, 'Space'),
+                    if (!widget.upper && !widget.number)
+                      hint(PadButton.l1, 'Aa'),
                     hint(PadButton.start, 'Done'),
                     hint(PadButton.east, 'Cancel'),
                   ],

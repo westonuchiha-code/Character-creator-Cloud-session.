@@ -37,6 +37,7 @@ class RoomCtx {
     this.onBattleView,
     this.onBattleCameraHere,
     this.ask,
+    this.askNumber,
     this.items = const [],
     this.cars = const [],
     List<String> rooms = const [],
@@ -81,6 +82,9 @@ class RoomCtx {
   /// camera, and making the camera's view the battle camera.
   final VoidCallback? onSpots, onBattleView, onBattleCameraHere;
   final Future<String?> Function(String title, String initial, int max)? ask;
+
+  /// Asks for a number, [now] the one there is.
+  final Future<String?> Function(String title, String now)? askNumber;
 
   RoomDesign get d => controller.design;
   void set(RoomDesign next) => controller.set(next);
@@ -210,33 +214,76 @@ ChoiceRow _finishRow(
   ], id: 'finish:$label');
 }
 
+/// Where Width and Depth stop, in cells, up to [max]: every half metre to
+/// 100 m, then every 8 m to 200 m, 16 m to 500 m and 32 m past that (so
+/// every size that is whole 96 m tiles is one of them).
+@visibleForTesting
+List<double> sizeStops(int max) {
+  final out = <double>[];
+  for (var v = RoomDesign.minSize; v < max;) {
+    out.add(v.toDouble());
+    final step = v < 200
+        ? 1
+        : v < 400
+        ? 16
+        : v < 1000
+        ? 32
+        : 64;
+    v = step == 1 ? v + 1 : (v ~/ step + 1) * step;
+  }
+  return out..add(max.toDouble());
+}
+
+/// The metres in [text] as cells (null: no number).
+int? _cellsTyped(String text) {
+  final m = double.tryParse(text.trim().replaceAll(',', '.'));
+  return m == null || !m.isFinite ? null : (m / RoomDesign.cell).round();
+}
+
+/// The room's Width or Depth: small steps while it is small, bigger ones
+/// past 100 m, and any size typed.
+NumberRow _sizeRow(
+  RoomCtx ctx,
+  String label,
+  int value,
+  RoomDesign Function(int cells) apply,
+) {
+  const min = RoomDesign.minSize;
+  final max = RoomDesign.maxSizeFor(ctx.d.outdoor);
+  void set(int cells) =>
+      ctx.controller.setKeeping(apply(cells), 'Something would no longer fit');
+  return NumberRow(
+    label,
+    value: value.toDouble(),
+    min: min.toDouble(),
+    max: max.toDouble(),
+    stops: sizeStops(max),
+    format: (v) => _metres(v * RoomDesign.cell),
+    onChanged: (v) => set(v.round()),
+    onType: switch (ctx.askNumber) {
+      null => null,
+      final ask => (_) async {
+        String plain(int cells) =>
+            _metres(cells * RoomDesign.cell).replaceAll('m', '');
+        final range = '${plain(min)} to ${plain(max)}';
+        final text = await ask('$label in metres, $range', plain(value));
+        if (text == null || text.trim().isEmpty) return;
+        final cells = _cellsTyped(text);
+        if (cells == null || cells < min || cells > max) {
+          ctx.controller.refuse('$label goes from $range metres');
+          return;
+        }
+        set(cells);
+      },
+    },
+  );
+}
+
 List<PageRow> _roomRows(RoomCtx ctx) {
   final d = ctx.d;
   return [
-    NumberRow(
-      'Width',
-      value: d.width.toDouble(),
-      min: RoomDesign.minSize.toDouble(),
-      max: RoomDesign.maxSizeFor(d.outdoor).toDouble(),
-      steps: RoomDesign.maxSizeFor(d.outdoor) - RoomDesign.minSize,
-      format: (v) => _metres(v * RoomDesign.cell),
-      onChanged: (v) => ctx.controller.setKeeping(
-        d.copyWith(width: v.round()),
-        'Something would no longer fit',
-      ),
-    ),
-    NumberRow(
-      'Depth',
-      value: d.depth.toDouble(),
-      min: RoomDesign.minSize.toDouble(),
-      max: RoomDesign.maxSizeFor(d.outdoor).toDouble(),
-      steps: RoomDesign.maxSizeFor(d.outdoor) - RoomDesign.minSize,
-      format: (v) => _metres(v * RoomDesign.cell),
-      onChanged: (v) => ctx.controller.setKeeping(
-        d.copyWith(depth: v.round()),
-        'Something would no longer fit',
-      ),
-    ),
+    _sizeRow(ctx, 'Width', d.width, (v) => d.copyWith(width: v)),
+    _sizeRow(ctx, 'Depth', d.depth, (v) => d.copyWith(depth: v)),
     if (!d.outdoor)
       NumberRow(
         'Height',

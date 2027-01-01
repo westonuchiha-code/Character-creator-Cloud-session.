@@ -666,6 +666,20 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     pad: inputMode == InputMode.pad ? padKind : null,
   );
 
+  // (On a controller's keys the number starts empty: it is quicker to
+  // type than to rub out. A box starts with it picked, to type over.)
+  Future<String?> _askNumber(String title, String now) {
+    final pad = inputMode == InputMode.pad;
+    return askText(
+      context,
+      title: pad ? '$title (now $now)' : title,
+      initial: pad ? '' : now,
+      maxLength: 8,
+      number: true,
+      pad: pad ? padKind : null,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -787,6 +801,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     onBattleView: lookThroughBattle,
     onBattleCameraHere: battleCameraHere,
     ask: _ask,
+    askNumber: _askNumber,
     items: [
       for (final i in s.items?.items ?? const <GameItemDesign>[])
         (
@@ -1477,6 +1492,10 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   @visibleForTesting
   Future<PackPlace> Function()? placePlace;
 
+  /// Where worlds are written (tests: a folder of their own).
+  @visibleForTesting
+  Future<WorldPlace?> Function()? worldPlace;
+
   bool _placeBusy = false;
 
   /// Exports a whole place: asks which (the one this room is of first),
@@ -1581,6 +1600,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         },
         onShot: (d) => _goShot(_shot + d + _shots.length),
         loadLabel: 'Load room',
+        tiles: ctl.design.outdoor,
         lighting: ctl.design.lighting,
         onLighting: (d) => ctl.set(
           ctl.design.copyWith(
@@ -1613,6 +1633,13 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         await exportPng();
       case 'place':
         await exportPlace();
+      case 'tiles':
+        await openWorldExport(
+          context,
+          design: ctl.design,
+          look: s.look,
+          place: worldPlace,
+        );
       case 'random':
         final ready = await ReadyRooms.load();
         if (!mounted) return;
