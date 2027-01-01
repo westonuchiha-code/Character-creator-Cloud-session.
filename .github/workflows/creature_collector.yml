@@ -58,8 +58,8 @@ jobs:
       - name: Write the exported people, places and pieces into the app's assets
         working-directory: apps/creature_collector/tool/export
         run: flutter pub get && flutter test test/export_test.dart
-      - name: Check that the game opens with what was written
-        run: test -f assets/exports/home_bedroom.glb && flutter test test/widget_test.dart
+      - name: Check that the game opens with what was written, and every area with everybody in it
+        run: test -f assets/exports/home_bedroom.glb && flutter test test/widget_test.dart test/arriving_test.dart
       - name: "Build APK (retried: downloads sometimes fail)"
         run: |
           for attempt in 1 2 3; do
