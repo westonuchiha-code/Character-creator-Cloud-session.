@@ -1,0 +1,3 @@
+import 'package:flutter_test/flutter_test.dart';import 'package:room_kit/room_kit.dart';import 'package:room_kit/src/rails.dart';import 'package:room_kit/src/tracks.dart';
+void main(){test('x',(){for(final d in roomSamples)for(final l in trackLinesOf(d)){final s=trackLengthSides(l,right:false);print('${d.name} ${l.track.id} joined ${l.joined} samples ${l.samples.length} sides ${s.length} first ${s.first} last ${s.last} gaps ${l.samples.where((q)=>q.gap).length} pieces ${l.track.pieces.length}');
+for(final r in trackSections(l))print('  ${r.ring} ${r.sections.first.id} ${r.sections.first.style.name} ${r.sections.length} posts ${r.sections.map((s)=>s.posts.length).reduce((a,b)=>a>b?a:b)}');}});}

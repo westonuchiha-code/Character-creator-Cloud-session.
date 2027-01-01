@@ -1,0 +1,10 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+import 'package:character_creator/src/rooms/room_controller.dart';
+import 'package:character_creator/src/rooms/room_tabs.dart';
+import 'package:character_creator/src/rows.dart';
+import '../../test/room_rows.dart';
+void main() => test('x', () { TestWidgetsFlutterBinding.ensureInitialized();
+  final c = RoomController(); final ctx = RoomCtx(c, onHold: (_) {});
+  for (final d in [groundArea(), trackArea()]) { final w = Stopwatch()..start(); final a = roomLook(d); final ms = w.elapsedMilliseconds; c.load(d);
+   print('RS ${d.name}: ${ms}ms same=${roomLook(d) == a} rows ${[for (final k in roomCategories) k.rows(ctx).where((r) => r is ChoiceRow || r is NumberRow || r is SwitchRow || r is ColourRow).length]}'); } }, timeout: const Timeout(Duration(minutes: 5)));

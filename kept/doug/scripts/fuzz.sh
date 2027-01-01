@@ -1,0 +1,2 @@
+. /tmp/claude-0/s/106461917821/scratchpad/env.sh; cd "/home/user/Character-creator-Cloud-session./apps/character_creator"
+timeout 400 flutter test --no-pub build/probe/fuzz_test.dart --dart-define=WHICH=$1 --dart-define=SECS=${3:-25} --dart-define=SEED=${2:-1} > /tmp/claude-0/s/106461917821/scratchpad/walk/fuzz_$1.log 2>&1; grep "\[E\]\|passed\|rror:" /tmp/claude-0/s/106461917821/scratchpad/walk/fuzz_$1.log | grep -v ALSA | tail -2

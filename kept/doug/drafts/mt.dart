@@ -1,0 +1,926 @@
+import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:material_ui/material_ui.dart';
+import 'package:monster_kit/monster_kit.dart';
+
+import '../rows.dart';
+import 'monster_controller.dart';
+import 'monster_render.dart';
+
+/// What a monster page needs: the monster, how to change it, the look its
+/// pictures are drawn in and what draws them, and the move on show.
+class MonsterCtx {
+  MonsterCtx(
+    this.controller,
+    this.look,
+    this.thumbs, {
+    this.move = 'idle',
+    this.onMove,
+  });
+  final MonsterController controller;
+  final FacetLook look;
+  final MonsterThumbs thumbs;
+
+  /// The move the preview plays, and how to play another.
+  final String move;
+  final ValueChanged<String>? onMove;
+
+  MonsterDesign get d => controller.design;
+  MonsterType get type => controller.type;
+  void set(MonsterDesign next, {String? group}) =>
+      controller.set(next, group: group);
+}
+
+/// One page of a category: its name, the camera shot it opens on (see
+/// [monsterShots]), its rows.
+class MonsterPage {
+  const MonsterPage(this.label, this.view, this.rows);
+  final String label, view;
+  final List<PageRow> Function(MonsterCtx ctx) rows;
+}
+
+/// A category of the top bar, with its pages; [areas]: the monster_kit
+/// areas "shuffle" changes here (none: it plays a move at random).
+class MonsterCategory {
+  const MonsterCategory(this.id, this.label, this.icon, this.pages, this.areas);
+  final String id, label;
+  final IconData icon;
+  final List<MonsterPage> pages;
+  final List<String> areas;
+}
+
+/// The categories of [t]'s monster (each kind has its own body, so its
+/// own pages).
+List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
+  'bat' => batCategories,
+  'rat' => ratCategories,
+  'slime' => slimeCategories,
+  'scorpionCrab' => scorpionCrabCategories,
+  'mushroom' => mushroomCategories,
+  _ => monsterCategories,
+};
+
+/// The Monster Creator's categories for a walking mushroom: its cap,
+/// stem, legs, arms, face and extras all swap with each other.
+final List<MonsterCategory> mushroomCategories = [
+  MonsterCategory(
+    'cap',
+    'Cap',
+    Icons.beach_access_outlined,
+    [
+      MonsterPage(
+        'Cap',
+        'cap',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'cap', 'full'),
+          ?_slot(c, 'pattern', 'cap'),
+        ],
+      ),
+      MonsterPage('Underside', 'under', (c) => [?_slot(c, 'under', 'under')]),
+      MonsterPage(
+        'Sizes',
+        'full',
+        (c) => [
+          ?_slider(c, 'capSize'),
+          ?_slider(c, 'capHeight'),
+          ?_slider(c, 'capTilt'),
+        ],
+      ),
+    ],
+    const ['cap'],
+  ),
+  MonsterCategory(
+    'body',
+    'Stem',
+    Icons.egg_outlined,
+    [
+      MonsterPage(
+        'Stem',
+        'full',
+        (c) => [
+          ?_slot(c, 'stem', 'full'),
+          ?_slider(c, 'size'),
+          ?_slider(c, 'stemHeight'),
+          ?_slider(c, 'stemWidth'),
+        ],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'face',
+    'Face',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Face',
+        'face',
+        (c) => [
+          ?_slot(c, 'eyes', 'face'),
+          ?_slot(c, 'mouth', 'face'),
+          ?_slider(c, 'eyeSize'),
+        ],
+      ),
+    ],
+    const ['face'],
+  ),
+  MonsterCategory(
+    'arms',
+    'Arms',
+    Icons.back_hand_outlined,
+    [
+      MonsterPage(
+        'Arms',
+        'arms',
+        (c) => [
+          ?_slot(c, 'arms', 'arms'),
+          if (_has(c, 'arms')) ?_slider(c, 'armLength'),
+        ],
+      ),
+    ],
+    const ['arms'],
+  ),
+  MonsterCategory(
+    'legs',
+    'Legs',
+    Icons.directions_walk,
+    [
+      MonsterPage(
+        'Legs',
+        'legs',
+        (c) => [
+          ?_slot(c, 'legCount', 'full'),
+          ?_slot(c, 'legs', 'legs'),
+          ?_slider(c, 'legLength'),
+          ?_slider(c, 'legThickness'),
+        ],
+      ),
+    ],
+    const ['legs'],
+  ),
+  MonsterCategory(
+    'extras',
+    'Extras',
+    Icons.auto_awesome_outlined,
+    [
+      MonsterPage(
+        'Extras',
+        'full',
+        (c) => [
+          ?_slot(c, 'ring', 'full'),
+          ?_slot(c, 'drips', 'cap'),
+          ?_slot(c, 'topper', 'cap'),
+          ?_slot(c, 'glow', 'under'),
+        ],
+      ),
+    ],
+    const ['extras'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [
+          for (final ch in c.type.channels)
+            // (The glow's colour shows on one that glows.)
+            if (ch.id != 'glow' || _has(c, 'glow')) _channel(c, ch),
+        ],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+/// The Monster Creator's categories for a scorpion / crab: every part
+/// swaps with every other (a crab's shell with a scorpion's tail...).
+final List<MonsterCategory> scorpionCrabCategories = [
+  MonsterCategory(
+    'body',
+    'Shell & back',
+    Icons.shield_outlined,
+    [
+      MonsterPage(
+        'Shell',
+        'full',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'shell', 'full'),
+          ?_slot(c, 'back', 'body'),
+          ?_slot(c, 'plates', 'body'),
+        ],
+      ),
+      MonsterPage('Markings', 'top', (c) => [?_slot(c, 'pattern', 'top')]),
+      MonsterPage(
+        'Sizes',
+        'side',
+        (c) => [?_slider(c, 'size'), ?_slider(c, 'shell'), ?_slider(c, 'back')],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'claws',
+    'Claws',
+    Icons.back_hand_outlined,
+    [
+      MonsterPage(
+        'Claws',
+        'claws',
+        (c) => [?_slot(c, 'claws', 'claws'), ?_slot(c, 'clawHold', 'claws')],
+      ),
+      MonsterPage(
+        'Sizes',
+        'claws',
+        (c) => [?_slider(c, 'clawSize'), ?_slider(c, 'armLength')],
+      ),
+    ],
+    const ['claws'],
+  ),
+  MonsterCategory(
+    'tail',
+    'Tail',
+    Icons.gesture,
+    [
+      MonsterPage(
+        'Tail',
+        'tail',
+        (c) => [
+          ?_slot(c, 'tail', 'tail'),
+          if (_has(c, 'tail')) ...[
+            ?_slot(c, 'tailTip', 'tail'),
+            ?_slider(c, 'tailLength'),
+            ?_slider(c, 'tailThickness'),
+          ],
+        ],
+      ),
+    ],
+    const ['tail'],
+  ),
+  MonsterCategory(
+    'legs',
+    'Legs',
+    Icons.pest_control_outlined,
+    [
+      MonsterPage(
+        'Legs',
+        'full',
+        (c) => [
+          ?_slot(c, 'legCount', 'full'),
+          ?_slot(c, 'legType', 'side'),
+          ?_slot(c, 'stance', 'side'),
+        ],
+      ),
+      MonsterPage(
+        'Leg look',
+        'side',
+        (c) => [
+          ?_slot(c, 'legMarks', 'side'),
+          ?_slot(c, 'legFinish', 'side'),
+          ?_slider(c, 'legLength'),
+          ?_slider(c, 'legThickness'),
+        ],
+      ),
+    ],
+    const ['legs'],
+  ),
+  MonsterCategory(
+    'head',
+    'Eyes & feelers',
+    Icons.visibility_outlined,
+    [
+      MonsterPage(
+        'Eyes',
+        'face',
+        (c) => [
+          ?_slot(c, 'eyes', 'face'),
+          ?_slot(c, 'eyeLook', 'face'),
+          ?_slot(c, 'feelers', 'face'),
+        ],
+      ),
+    ],
+    const ['head'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+/// The Monster Creator's categories for a spider.
+final List<MonsterCategory> monsterCategories = [
+  MonsterCategory(
+    'body',
+    'Body',
+    Icons.egg_outlined,
+    [
+      MonsterPage(
+        'Shape',
+        'full',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'carapace', 'full'),
+          ?_slot(c, 'waist', 'side'),
+          ?_slot(c, 'abdomen', 'full'),
+          ?_slot(c, 'fan', 'back'),
+          ?_slot(c, 'hair', 'full'),
+        ],
+      ),
+      MonsterPage(
+        'Sizes',
+        'side',
+        (c) => [
+          ?_slider(c, 'size'),
+          ?_slider(c, 'carapace'),
+          ?_slider(c, 'abdomen'),
+        ],
+      ),
+      MonsterPage(
+        'Markings',
+        'top',
+        (c) => [?_slot(c, 'carapaceMark', 'top'), ?_slot(c, 'pattern', 'top')],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'legs',
+    'Legs',
+    Icons.pest_control_outlined,
+    [
+      MonsterPage(
+        'Legs',
+        'full',
+        (c) => [
+          ?_slot(c, 'legCount', 'full'),
+          ?_slot(c, 'legType', 'side'),
+          ?_slot(c, 'frontLegs', 'full'),
+          ?_slot(c, 'stance', 'side'),
+        ],
+      ),
+      MonsterPage(
+        'Leg look',
+        'side',
+        (c) => [
+          ?_slot(c, 'legMarks', 'side'),
+          ?_slot(c, 'legFinish', 'side'),
+          ?_slider(c, 'legLength'),
+          ?_slider(c, 'legThickness'),
+        ],
+      ),
+    ],
+    const ['legs'],
+  ),
+  MonsterCategory(
+    'head',
+    'Eyes & jaws',
+    Icons.visibility_outlined,
+    [
+      MonsterPage(
+        'Eyes',
+        'face',
+        (c) => [?_slot(c, 'eyes', 'face'), ?_slot(c, 'eyeLook', 'face')],
+      ),
+      MonsterPage(
+        'Jaws',
+        'face',
+        (c) => [
+          ?_slot(c, 'jaws', 'face'),
+          ?_slider(c, 'jaws'),
+          ?_slot(c, 'palps', 'face'),
+        ],
+      ),
+    ],
+    const ['head'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'full', _moves),
+  ], const []),
+];
+
+/// The Monster Creator's categories for a bat.
+final List<MonsterCategory> batCategories = [
+  MonsterCategory(
+    'head',
+    'Head',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Head',
+        'face',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'head', 'face'),
+          ?_slot(c, 'eyes', 'face'),
+          ?_slot(c, 'eyeLook', 'face'),
+        ],
+      ),
+      MonsterPage(
+        'Ears & nose',
+        'face',
+        (c) => [
+          ?_slot(c, 'ears', 'face'),
+          ?_slot(c, 'tragus', 'face'),
+          ?_slot(c, 'nose', 'face'),
+          ?_slot(c, 'teeth', 'face'),
+        ],
+      ),
+      MonsterPage(
+        'Sizes',
+        'face',
+        (c) => [
+          ?_slider(c, 'head'),
+          ?_slider(c, 'ears'),
+          ?_slider(c, 'nose'),
+          if (_has(c, 'teeth')) ?_slider(c, 'fangs'),
+        ],
+      ),
+    ],
+    const ['head'],
+  ),
+  MonsterCategory(
+    'wings',
+    'Wings',
+    Icons.flight_outlined,
+    [
+      MonsterPage(
+        'Wings',
+        'top',
+        (c) => [
+          ?_slot(c, 'wingShape', 'top'),
+          ?_slot(c, 'wingEdge', 'top'),
+          ?_slot(c, 'thumb', 'top'),
+          ?_slider(c, 'size'),
+          ?_slider(c, 'wingWidth'),
+        ],
+      ),
+      MonsterPage(
+        'Wing look',
+        'top',
+        (c) => [?_slot(c, 'membraneLook', 'top'), ?_slot(c, 'membrane', 'top')],
+      ),
+    ],
+    const ['wings'],
+  ),
+  MonsterCategory(
+    'body',
+    'Body',
+    Icons.pets_outlined,
+    [
+      MonsterPage(
+        'Body',
+        'side',
+        (c) => [
+          ?_slot(c, 'build', 'side'),
+          ?_slot(c, 'fur', 'side'),
+          ?_slot(c, 'furLook', 'top'),
+        ],
+      ),
+      MonsterPage(
+        'Tail & feet',
+        'back',
+        (c) => [?_slot(c, 'tail', 'back'), ?_slot(c, 'feet', 'back')],
+      ),
+      MonsterPage(
+        'Sizes',
+        'side',
+        (c) => [
+          ?_slider(c, 'body'),
+          ?_slider(c, 'legs'),
+          if (_has(c, 'tail')) ?_slider(c, 'tail'),
+        ],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+/// The Monster Creator's categories for a rat.
+final List<MonsterCategory> ratCategories = [
+  MonsterCategory(
+    'head',
+    'Head',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Head',
+        'face',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'head', 'face'),
+          ?_slot(c, 'nose', 'face'),
+          ?_slot(c, 'eyes', 'face'),
+          ?_slot(c, 'eyeLook', 'face'),
+        ],
+      ),
+      MonsterPage(
+        'Ears & teeth',
+        'face',
+        (c) => [
+          ?_slot(c, 'ears', 'face'),
+          ?_slot(c, 'teeth', 'face'),
+          ?_slot(c, 'whiskers', 'face'),
+        ],
+      ),
+      MonsterPage(
+        'Sizes',
+        'face',
+        (c) => [
+          ?_slider(c, 'head'),
+          ?_slider(c, 'ears'),
+          ?_slider(c, 'whiskers'),
+          ?_slider(c, 'teeth'),
+        ],
+      ),
+    ],
+    const ['head'],
+  ),
+  MonsterCategory(
+    'body',
+    'Body',
+    Icons.pets_outlined,
+    [
+      MonsterPage(
+        'Body',
+        'side',
+        (c) => [?_slot(c, 'build', 'side'), ?_slot(c, 'coat', 'side')],
+      ),
+      MonsterPage(
+        'Markings',
+        'top',
+        (c) => [?_slot(c, 'marking', 'top'), ?_slot(c, 'furLook', 'top')],
+      ),
+      MonsterPage(
+        'Sizes',
+        'side',
+        (c) => [?_slider(c, 'size'), ?_slider(c, 'body')],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'tail',
+    'Legs & tail',
+    Icons.gesture,
+    [
+      MonsterPage(
+        'Legs',
+        'side',
+        (c) => [?_slot(c, 'legs', 'side'), ?_slider(c, 'legs')],
+      ),
+      MonsterPage(
+        'Tail',
+        'back',
+        (c) => [
+          ?_slot(c, 'tail', 'back'),
+          if (_has(c, 'tail')) ...[
+            ?_slot(c, 'tailLook', 'back'),
+            ?_slider(c, 'tail'),
+          ],
+        ],
+      ),
+    ],
+    const ['tail'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+/// The Monster Creator's categories for a slime.
+final List<MonsterCategory> slimeCategories = [
+  MonsterCategory(
+    'body',
+    'Body',
+    Icons.bubble_chart_outlined,
+    [
+      MonsterPage(
+        'Shape',
+        'full',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'shape', 'full'),
+          ?_slot(c, 'surface', 'full'),
+        ],
+      ),
+      MonsterPage(
+        'Finish',
+        'full',
+        (c) => [?_slot(c, 'finish', 'full'), ?_slot(c, 'base', 'side')],
+      ),
+      MonsterPage(
+        'Sizes',
+        'side',
+        (c) => [
+          ?_slider(c, 'size'),
+          ?_slider(c, 'height'),
+          ?_slider(c, 'width'),
+        ],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'face',
+    'Face',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Face',
+        'face',
+        (c) => [?_slot(c, 'eyes', 'face'), ?_slot(c, 'mouth', 'face')],
+      ),
+      MonsterPage(
+        'Sizes',
+        'face',
+        (c) => [
+          ?_slider(c, 'face'),
+          ?_slider(c, 'eyeSize'),
+          ?_slider(c, 'eyeGap'),
+          ?_slider(c, 'mouthSize'),
+        ],
+      ),
+    ],
+    const ['face'],
+  ),
+  MonsterCategory(
+    'extras',
+    'Tendrils & top',
+    Icons.gesture,
+    [
+      MonsterPage(
+        'Tendrils',
+        'full',
+        (c) => [
+          ?_slot(c, 'tendrils', 'full'),
+          if (_has(c, 'tendrils')) ?_slider(c, 'tendrilLength'),
+        ],
+      ),
+      MonsterPage('On top', 'full', (c) => [?_slot(c, 'top', 'full')]),
+    ],
+    const ['extras'],
+  ),
+  MonsterCategory(
+    'inside',
+    'Inside',
+    Icons.blur_circular,
+    [
+      MonsterPage(
+        'Inside',
+        'inside',
+        (c) => [
+          ?_slot(c, 'inside', 'inside'),
+          if (_has(c, 'inside')) ?_slider(c, 'insideSize'),
+        ],
+      ),
+    ],
+    const ['inside'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+// ------------------------------------------------------------ helpers
+
+/// A row choosing from [results]: left and right step through them (over
+/// the ones that cannot be chosen), A opens a grid of pictures of the
+/// monster with each one from [view]; a choice that cannot be chosen
+/// shows why.
+ChoiceRow _row(
+  MonsterCtx ctx,
+  String label,
+  List<(String, MonsterDesign, bool, String?)> results, {
+  required String view,
+  String? id,
+  List<String?>? tips,
+}) => ChoiceRow(
+  label,
+  [
+    for (final (i, (name, result, on, why)) in results.indexed)
+      Choice(
+        name,
+        selected: on,
+        tip: tips?[i],
+        blocked: why == null ? null : () => why,
+        pick: () => ctx.set(result),
+        preview: why != null ? null : () => ctx.controller.startPreview(result),
+        picture: () => MonsterThumb(
+          thumbs: ctx.thumbs,
+          design: result,
+          view: view,
+          look: ctx.look,
+        ),
+      ),
+  ],
+  id: id,
+  endPreview: ctx.controller.endPreview,
+);
+
+ChoiceRow? _slot(MonsterCtx ctx, String id, String view) {
+  final slot = ctx.type.slot(id);
+  if (slot == null) return null;
+  final d = ctx.d;
+  final on = slot.valueIn(d);
+  return _row(
+    ctx,
+    slot.label,
+    [
+      for (final o in slot.options)
+        (
+          o.label,
+          slot.setIn(d, o.id),
+          o.id == on,
+          o.id == on ? null : slot.whyNot(d, o.id),
+        ),
+    ],
+    tips: [
+      for (final o in slot.options)
+        o.note.isEmpty ? o.label : '${o.label} – ${o.note}',
+    ],
+    view: view,
+    id: 'part:$id',
+  );
+}
+
+/// Whether the monster has a part of [slot] at all (a tail, tendrils): what
+/// changes that part is offered only then.
+bool _has(MonsterCtx ctx, String slot) =>
+    !const {'none', 'hidden', 'off'}.contains(ctx.d.parts[slot]);
+
+NumberRow? _slider(MonsterCtx ctx, String id) {
+  final s = ctx.type.slider(id);
+  if (s == null) return null;
+  return NumberRow(
+    s.label,
+    id: 'size:$id',
+    value: s.valueIn(ctx.d),
+    min: s.min,
+    max: s.max,
+    rest: s.start,
+    steps: 20,
+    format: (v) =>
+        s.unit == 'm' ? '${v.toStringAsFixed(2)} m' : '${(v * 100).round()}%',
+    onChanged: (v) => ctx.set(s.setIn(ctx.d, v), group: 'size $id'),
+  );
+}
+
+ColourRow _channel(MonsterCtx ctx, MonsterChannel ch) {
+  MonsterDesign with_(int? c) => c == null
+      ? ctx.d
+      : ctx.d.copyWith(colors: {...ctx.d.colors, ch.id: 0xFF000000 | c});
+  return ColourRow(
+    ch.label,
+    id: 'colour:${ch.id}',
+    value: ch.valueIn(ctx.d),
+    palette: [for (final c in ch.swatches) ('', c)],
+    onPick: (c) {
+      if (c != null) ctx.set(with_(c), group: 'colour ${ch.id}');
+    },
+    onPreview: (c) => ctx.controller.startPreview(with_(c)),
+    endPreview: ctx.controller.endPreview,
+  );
+}
+
+/// Whether [d] wears the colourway [w] (its colours and finishes).
+bool monsterWears(MonsterType t, MonsterDesign d, MonsterColorway w) =>
+    w.colors.entries.every(
+      (e) => t.channel(e.key)?.valueIn(d) == (0xFF000000 | e.value),
+    ) &&
+    w.parts.entries.every((e) => t.slot(e.key)?.valueIn(d) == e.value);
+
+List<PageRow> _colourway(MonsterCtx ctx) => [
+  _row(
+    ctx,
+    'Colourway',
+    [
+      for (final w in ctx.type.colorways)
+        (w.label, w.applyTo(ctx.d), monsterWears(ctx.type, ctx.d, w), null),
+    ],
+    view: 'full',
+    id: 'colourway',
+  ),
+  ?_slot(ctx, 'legFinish', 'side'),
+  ?_slot(ctx, 'membrane', 'top'),
+];
+
+/// Which kind of monster it is: each starts from its own first monster
+/// (undo brings the last one back).
+ChoiceRow _kind(MonsterCtx ctx) => _row(
+  ctx,
+  'Monster',
+  [
+    for (final t in MonsterKit.types.values)
+      (
+        t.label,
+        t.id == ctx.d.type ? ctx.d : MonsterKit.repair(t.start),
+        t.id == ctx.d.type,
+        null,
+      ),
+  ],
+  view: 'full',
+  id: 'kind',
+);
+
+/// The moves the preview plays (every one goes into the .glb).
+List<PageRow> _moves(MonsterCtx ctx) => [
+  ChoiceRow(
+    'Move',
+    [
+      for (final m in ctx.type.moves)
+        Choice(
+          m.label,
+          selected: m.id == ctx.move,
+          pick: () => ctx.onMove?.call(m.id),
+        ),
+    ],
+    id: 'move',
+    grid: false,
+  ),
+  NoteRow('Every move goes into the exported .glb as a named clip.'),
+];
+
+/// The ready-made monsters, and whether [d] is each.
+List<(String, MonsterDesign, bool)> readyMonsters(MonsterDesign d) => [
+  for (final r in (MonsterKit.of(d.type) ?? spiderType).presets)
+    (r.name, r, sameMonster(d, r)),
+];

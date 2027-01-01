@@ -1,0 +1,489 @@
+diff --git a/apps/character_creator/lib/src/rooms/room_controller.dart b/apps/character_creator/lib/src/rooms/room_controller.dart
+index e2a0bd5..423d1e0 100644
+--- a/apps/character_creator/lib/src/rooms/room_controller.dart
++++ b/apps/character_creator/lib/src/rooms/room_controller.dart
+@@ -50,6 +50,8 @@ class RoomController extends ChangeNotifier with SaveSlots {
+     if (_undo.length > history) _undo.removeAt(0);
+     _redo.clear();
+     _design = d;
++    // (A smaller room: the cursor stays in it.)
++    clampCursor();
+     notifyListeners();
+   }
+ 
+@@ -80,13 +82,24 @@ class RoomController extends ChangeNotifier with SaveSlots {
+     _undo.clear();
+     _redo.clear();
+     _design = repairRoom(d);
++    _letGo();
++    chosenMark = null;
++    building = null;
++    logicPick = null;
++    cursorLevel = 0;
++    clampCursor();
++    notifyListeners();
++  }
++
++  /// The room under the hand is another one (loaded, undone, redone):
++  /// nothing of the one before stays in hand, and a brush stroke ends.
++  void _letGo() {
+     held = null;
+     heldOpening = null;
+     heldSpot = null;
++    heldMark = null;
+     _incoming = const [];
+-    logicPick = null;
+-    cursorLevel = 0;
+-    notifyListeners();
++    endStroke();
+   }
+ 
+   void _step(
+@@ -98,10 +111,8 @@ class RoomController extends ChangeNotifier with SaveSlots {
+     final (d, s) = from.removeLast();
+     _design = d;
+     slot = s;
+-    held = null;
+-    heldOpening = null;
+-    heldSpot = null;
+-    _incoming = const [];
++    _letGo();
++    clampCursor();
+     notifyListeners();
+   }
+ 
+@@ -179,8 +190,10 @@ class RoomController extends ChangeNotifier with SaveSlots {
+ 
+   void clampCursor() {
+     final (w, d) = cursorSize;
+-    cursorX = cursorX.clamp(0, _design.width - w);
+-    cursorZ = cursorZ.clamp(0, _design.depth - d);
++    // (A thing bigger than the room keeps to its back left corner: it
++    // shows that it does not fit.)
++    cursorX = cursorX.clamp(0, math.max(0, _design.width - w));
++    cursorZ = cursorZ.clamp(0, math.max(0, _design.depth - d));
+   }
+ 
+   void moveCursor(int dx, int dz) {
+@@ -1101,9 +1114,16 @@ List<int> roomBytes(RoomDesign d) =>
+ /// Reads a room back from the Asset Locker's bytes (a [FormatException]
+ /// if it is something else).
+ RoomDesign roomFromBytes(List<int> bytes) {
+-  final d = RoomDesign.fromJson(jsonDecode(utf8.decode(bytes)));
+-  if (d == null) throw const FormatException('Not a room');
+-  return repairRoom(d);
++  final json = jsonDecode(utf8.decode(bytes));
++  try {
++    final d = RoomDesign.fromJson(json);
++    if (d != null) return repairRoom(d);
++  } on Object {
++    // (Broken inside: a word where a number goes, a number past any
++    // room's.)
++    throw const FormatException('The room is broken');
++  }
++  throw const FormatException('Not a room');
+ }
+ 
+ /// Whether the Asset Locker's [bytes] are a room.
+diff --git a/apps/character_creator/lib/src/rooms/room_home.dart b/apps/character_creator/lib/src/rooms/room_home.dart
+index 19e7bb4..d0a7df1 100644
+--- a/apps/character_creator/lib/src/rooms/room_home.dart
++++ b/apps/character_creator/lib/src/rooms/room_home.dart
+@@ -95,11 +95,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
+   /// hand down, B is done; a click or tap does what A does there.
+   bool spotting = false;
+ 
++  bool get _hasSpots =>
++      marking ? ctl.design.marks.isNotEmpty : ctl.design.battle != null;
++
+   void startSpotting() {
+-    if (spotting) return;
+-    if (marking ? ctl.design.marks.isEmpty : ctl.design.battle == null) {
+-      return;
+-    }
++    if (spotting || !_hasSpots) return;
+     spotting = true;
+     padScopes.add(_spotPad);
+     sfx.play(Blip.select);
+@@ -313,6 +313,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
+     stopPointing();
+     stopShaping();
+     stopSculpting();
++    stopSpotting();
+     nav.closeLayers();
+     final w = RoomWalk(ctl.design, who);
+     s.walker = who;
+@@ -380,6 +381,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
+     if (w == null) return;
+     final d = w.design;
+     if (d != ctl.design) ctl.set(d);
++    // (They ended in another of the building's rooms: that one is not
++    // the save this one was.)
++    if (w.wentOn) ctl.startSlot();
+     w.dispose();
+     setState(() => walk = null);
+     _dpadAt.clear();
+@@ -691,6 +695,13 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
+       sfx.play(Blip.error);
+       _snack(p);
+     }
++    // (What was being worked on is gone, undone or another room loaded:
++    // its mode ends, or the buttons would do nothing until B.)
++    if (sculpting && ctl.design.terrain == null) stopSculpting();
++    if (spotting && !_hasSpots) stopSpotting();
++    if (pointing && ctl.design.object(ctl.picked ?? '') == null) {
++      stopPointing();
++    }
+     setState(() {});
+   }
+ 
+@@ -1135,7 +1146,10 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
+ 
+   Future<Uint8List?> picture(int size) async {
+     final st = _stageKey.currentState;
+-    if (st == null || st.shown == null) return null;
++    // (A room just loaded or changed is still being built: its picture,
++    // not the one's before it.)
++    await st?.settled;
++    if (st == null || !st.mounted || st.shown == null) return null;
+     final img = await st.snapshot(ui.Size(size + 0.0, size + 0.0));
+     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+     return bytes?.buffer.asUint8List();
+@@ -1162,7 +1176,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
+   Future<void> save() async {
+     final lib = s.library!;
+     final name = await askRoomName();
+-    if (name == null) return;
++    if (name == null || !mounted) return;
+     ctl.rename(name);
+     final d = ctl.design;
+     final id = s.savedId ??= newSaveId();
+@@ -1228,7 +1242,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
+     final pick = await showLoad<(RoomDesign, bool)>(
+       context,
+       title: 'LOAD',
+-      first: mine.isEmpty ? 0 : 2,
++      first: mine.isEmpty ? 0 : 3,
+       pad: inputMode == InputMode.pad ? padKind : null,
+       tabs: [
+         LoadTab('Ready-made', [
+diff --git a/apps/character_creator/lib/src/rooms/room_stage.dart b/apps/character_creator/lib/src/rooms/room_stage.dart
+index 72fbcc8..45dedca 100644
+--- a/apps/character_creator/lib/src/rooms/room_stage.dart
++++ b/apps/character_creator/lib/src/rooms/room_stage.dart
+@@ -366,10 +366,11 @@ class RoomStageState extends State<RoomStage>
+   /// The look's picture grade (null: none), for the live picture.
+   final _grade = ValueNotifier<LookGrade?>(null);
+ 
+-  /// [d] without its look, as text: what the room is built from.
++  /// [d] without its look and name, as text: what the room is built
++  /// from.
+   String? _builtBody;
+   static String _bodyOf(RoomDesign d) =>
+-      jsonEncode(d.copyWith(lighting: () => null).toJson());
++      jsonEncode(d.copyWith(name: '', lighting: () => null).toJson());
+ 
+   /// The middle of the room, at a person's chest: what a look's own
+   /// lights stand round.
+@@ -408,6 +409,16 @@ class RoomStageState extends State<RoomStage>
+ 
+   RoomDesign? _built;
+   bool _building = false;
++  Future<void> _work = Future.value();
++
++  /// Done when the room on show is the controller's as it is now (or
++  /// could not be built).
++  Future<void> get settled async {
++    while (_building) {
++      await _work;
++    }
++  }
++
+   Node? _cursor;
+   String _cursorKey = '';
+   Node? _logic;
+@@ -548,17 +559,21 @@ class RoomStageState extends State<RoomStage>
+     _scene.root.add(_buildingBox!);
+   }
+ 
+-  Future<void> _rebuild() async {
+-    if (_building) return;
++  void _rebuild() {
++    if (!_building) _work = _buildNow();
++  }
++
++  Future<void> _buildNow() async {
+     _building = true;
+     try {
+       while (mounted && widget.controller.shownDesign != _built) {
+         final d = widget.controller.shownDesign;
+-        // (Only its lighting look changed: the look alone is changed.)
++        // (Only its lighting look or its name changed: the look alone is
++        // changed.)
+         final was = _built;
+         if (_view != null &&
+             was != null &&
+-            d.lighting != was.lighting &&
++            (d.lighting != was.lighting || d.name != was.name) &&
+             _bodyOf(d) == _builtBody) {
+           _built = d;
+           _lookOn();
+@@ -774,19 +789,31 @@ class RoomStageState extends State<RoomStage>
+     if (key == _ghostKey) return _ghost?.$1;
+     if (_ghostBuilding) return null;
+     _ghostBuilding = true;
+-    itemObjectNode(h).then((g) {
+-      _ghostBuilding = false;
+-      if (!mounted) {
+-        if (g != null) releaseImage(g.$2);
+-        return;
+-      }
+-      final old = _ghost;
+-      _ghost = g;
+-      _ghostKey = key;
+-      if (old != null) releaseImage(old.$2);
+-      _cursorKey = '-';
+-      _syncCursor();
+-    });
++    itemObjectNode(h).then(
++      (g) {
++        _ghostBuilding = false;
++        if (!mounted) {
++          if (g != null) releaseImage(g.$2);
++          return;
++        }
++        final old = _ghost;
++        _ghost = g;
++        _ghostKey = key;
++        if (old != null) releaseImage(old.$2);
++        _cursorKey = '-';
++        _syncCursor();
++      },
++      onError: (Object e, StackTrace st) {
++        // (No ghost: the frame alone shows where it goes, and the next
++        // item in hand is built as ever.)
++        FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
++        _ghostBuilding = false;
++        final old = _ghost;
++        _ghost = null;
++        _ghostKey = key;
++        if (old != null) releaseImage(old.$2);
++      },
++    );
+     return null;
+   }
+ 
+@@ -1224,13 +1251,16 @@ class RoomStageState extends State<RoomStage>
+     return cam;
+   }
+ 
+-  /// The current frame as a picture ([size] in pixels), no cursor.
++  /// The current frame as a picture ([size] in pixels): the room alone,
++  /// none of the editor's marks (the cursor, the links, the battle's and
++  /// the marked spots' rings, the box round a building).
+   Future<ui.Image> snapshot(ui.Size size) async {
+     final lines = Backdrop.linesFor(widget.look);
+     await BackdropCache.instance.ensure(widget.backdrop, size, lines);
+-    final cursor = _cursor, logic = _logic;
+-    cursor?.visible = false;
+-    logic?.visible = false;
++    final marks = [_cursor, _logic, _battle, _marks, _buildingBox];
++    for (final n in marks) {
++      n?.visible = false;
++    }
+     try {
+       final was = widget.cam.aspect;
+       widget.cam.aspect = size.width / size.height;
+@@ -1253,8 +1283,9 @@ class RoomStageState extends State<RoomStage>
+       _renderer.clearCache();
+       return await gradedImage(img, _preview.grade);
+     } finally {
+-      cursor?.visible = true;
+-      logic?.visible = true;
++      for (final n in marks) {
++        n?.visible = true;
++      }
+     }
+   }
+ 
+diff --git a/apps/character_creator/lib/src/rooms/room_tabs.dart b/apps/character_creator/lib/src/rooms/room_tabs.dart
+index c816336..b50d647 100644
+--- a/apps/character_creator/lib/src/rooms/room_tabs.dart
++++ b/apps/character_creator/lib/src/rooms/room_tabs.dart
+@@ -418,13 +418,19 @@ List<PageRow> _roomRows(RoomCtx ctx) {
+         'Rough rock walls (a cave)',
+         id: 'rough',
+         value: d.rough,
+-        onChanged: (v) => ctx.set(d.copyWith(rough: v)),
++        onChanged: (v) => ctx.controller.setKeeping(
++          d.copyWith(rough: v),
++          'Something on the walls would no longer fit',
++        ),
+       ),
+       SwitchRow(
+         'Crumbled, open to the sky (a ruin)',
+         id: 'crumbled',
+         value: d.crumbled,
+-        onChanged: (v) => ctx.set(d.copyWith(crumbled: v)),
++        onChanged: (v) => ctx.controller.setKeeping(
++          d.copyWith(crumbled: v),
++          'Something on the walls would no longer fit',
++        ),
+       ),
+       // (An arch along the room: a sewer's tunnel, a cellar, a crypt.)
+       if (!d.rough && !d.crumbled)
+@@ -432,7 +438,10 @@ List<PageRow> _roomRows(RoomCtx ctx) {
+           'Arched ceiling (a tunnel, a vault)',
+           id: 'vaulted',
+           value: d.vaulted,
+-          onChanged: (v) => ctx.set(d.copyWith(vaulted: v)),
++          onChanged: (v) => ctx.controller.setKeeping(
++            d.copyWith(vaulted: v),
++            'Something on the walls would no longer fit',
++          ),
+         ),
+     ],
+     HeadingRow('Floor plan'),
+@@ -1149,13 +1158,14 @@ List<PageRow> _trackRows(RoomCtx ctx) {
+                 : '${v > 0 ? '+' : '−'}${_metres(v.abs())}',
+             onChanged: (v) => setPiece(k, p.copyWith(rise: v)),
+           ),
++        // (One step under the narrowest: as before.)
+         NumberRow(
+           'Width at its end',
+           id: 'trackPieceW:${t.id}:$k',
+-          value: p.width ?? 0,
+-          min: 0,
++          value: p.width ?? RoomTrack.minWidth - 0.5,
++          min: RoomTrack.minWidth - 0.5,
+           max: RoomTrack.maxWidth,
+-          steps: (RoomTrack.maxWidth * 2).round(),
++          steps: ((RoomTrack.maxWidth - RoomTrack.minWidth) * 2).round() + 1,
+           format: (v) => v < RoomTrack.minWidth ? 'as before' : _metres(v),
+           onChanged: (v) => setPiece(
+             k,
+@@ -1571,7 +1581,7 @@ List<PageRow> _lineRows(RoomCtx ctx, RoomStreet s) {
+         icon: Icons.more_horiz,
+         run: (_) {
+           final (next, n) = lineStreet(ctx.d, s.id, type, gap: gap);
+-          if (n > 0) c.set(next);
++          n > 0 ? c.set(next) : c.refuse('There is no room for $name along it');
+         },
+       ),
+   ];
+@@ -1595,7 +1605,10 @@ List<PageRow> fenceRows(RoomCtx ctx, {String? street, String? building}) {
+     } else if (i >= 0) {
+       runs[i] = n;
+     } else {
+-      if (runs.length >= maxFenceRuns) return;
++      if (runs.length >= maxFenceRuns) {
++        ctx.controller.refuse('The area has all the fences it can');
++        return;
++      }
+       runs.add(n);
+     }
+     ctx.controller.set(d.copyWith(fenceRuns: runs));
+@@ -1681,7 +1694,10 @@ List<PageRow> closureRows(RoomCtx ctx, String street) {
+     } else if (i >= 0) {
+       all[i] = n;
+     } else {
+-      if (all.length >= maxClosures) return;
++      if (all.length >= maxClosures) {
++        ctx.controller.refuse('The area has all the closed roads it can');
++        return;
++      }
+       all.add(n);
+     }
+     ctx.controller.set(d.copyWith(closures: all));
+diff --git a/apps/character_creator/lib/src/rooms/room_walk.dart b/apps/character_creator/lib/src/rooms/room_walk.dart
+index 96c4ab4..f6076bf 100644
+--- a/apps/character_creator/lib/src/rooms/room_walk.dart
++++ b/apps/character_creator/lib/src/rooms/room_walk.dart
+@@ -115,6 +115,12 @@ class RoomWalk {
+     );
+   }
+ 
++  bool _disposed = false;
++
++  /// Whether they went through to another of a building's rooms: the one
++  /// they are in ([design]) is not the one the walk began in.
++  bool wentOn = false;
++
+   /// Ready to walk: the room and the character are built.
+   bool get ready => _view != null && char != null;
+ 
+@@ -163,11 +169,19 @@ class RoomWalk {
+   /// Builds the room and puts [model] in it, at the room's start.
+   Future<void> load(FacetModel model) async {
+     await _rebuild();
++    if (_disposed) return;
+     // (Under a look the walker takes the scene's light.)
+     final c = await GraphicsSafety.gpuWork(
+       () => instantiateFacet(model, lit: _lightLook != null),
+     );
+-    if (_lightLook != null) _blots ??= await shadowImage();
++    final blots = _lightLook == null ? null : await shadowImage();
++    // (Left while they were being built: let go of.)
++    if (_disposed) {
++      c.dispose();
++      if (blots != null) releaseImage(blots);
++      return;
++    }
++    _blots = blots;
+     joinRoomSort(c.root);
+     scene.root.add(c.root);
+     char = c;
+@@ -249,13 +263,17 @@ class RoomWalk {
+     if (_building) return;
+     _building = true;
+     try {
+-      while (_built != design) {
++      while (!_disposed && _built != design) {
+         final d = design;
+         final v = await GraphicsSafety.gpuWork(
+           // (Without the battle set-up: its far backdrop stands past the
+           // walk's fog.)
+           () => instantiateRoom(buildRoomModel(d.copyWith(battle: () => null))),
+         );
++        if (_disposed) {
++          v.dispose();
++          return;
++        }
+         final old = _view;
+         // (The look comes off before the room's own light is set and
+         // goes back on over it.)
+@@ -419,6 +437,7 @@ class RoomWalk {
+     final trip = buildingTrip(design, thing);
+     if (trip == null) return;
+     design = trip.to.design;
++    wentOn = true;
+     map = WalkMap(design);
+     final (ax, az, ay, af) = arrivalSpot(map, trip.arrive);
+     x = ax;
+@@ -467,6 +486,8 @@ class RoomWalk {
+     final before = design;
+     design = u.design;
+     final v = _view;
++    final relook = u.changed.isNotEmpty && _preview.look != null;
++    if (relook) _preview.clear();
+     var rebuild = v == null;
+     for (final id in u.changed) {
+       final was = valueOf(before, id), now = valueOf(design, id);
+@@ -500,6 +521,9 @@ class RoomWalk {
+       }
+     }
+     _swingT = 0;
++    // (The look holds the lamps' own light while it is on: taken off
++    // while one is switched, or it would put the old light back.)
++    if (relook) _lookOn();
+     if (rebuild) _rebuild();
+   }
+ 
+@@ -735,6 +759,7 @@ class RoomWalk {
+   }
+ 
+   void dispose() {
++    _disposed = true;
+     _preview.clear();
+     if (_blots case final i?) releaseImage(i);
+     _blots = null;

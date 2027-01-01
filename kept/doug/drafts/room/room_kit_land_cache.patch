@@ -1,0 +1,334 @@
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/arcade_cars.g.dart lib/src/arcade_cars.g.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/arcade_cars.g.dart	2026-12-26 17:42:42.667244793 +0000
++++ lib/src/arcade_cars.g.dart	2026-12-26 18:12:29.023350979 +0000
+@@ -2484,8 +2484,7 @@
+       'P6Dv72fU/78bX671/cI6AR0vEAy9/sfiv84Jpjhs8Z/r/9gncLLDz2U/oZafU/v76Gu9PqCtvseS'
+       'B8+s/+urv/vaB0Pz57ejO/8tnd/nPYD3h+L/32UjaP7r+j/Y+uB1E/+t3KH4BDIX/Ncxxozez6Fz'
+       'c3o/P8u31/WAev2vtg+eXf/fV3/3tQ+G5s9vR9davXqOsNu+gNb4R/n/3et/wP84X1fx3/F+s0v7'
+-      '8LQGsCv/Ef//f3/n9SE='
+-      ,
++      '8LQGsCv/Ef//f3/n9SE=',
+   'hotHatch':
+       'eJzsvXl8FVW2/r2SkJCBjBwgCSEJQyPYyCDYODSCE6KAIqLd4sSQMBkJxIAgQ53DoLYikxhUEBAR'
+       'WlsRCTQgzRBAIQ5twBFEQQIEJJIwJ5Dk/PpZa+9TU+R2v/fevv3e2/kv3089z157WLVrV+2qcytF'
+@@ -4247,8 +4246,7 @@
+       'n+v/A/X9/fzq/59N3WL2Xd4DmKn58eQGxQuf3f/j4d/mBHMY9vDP9X/sE6jsCLzsJ9Tyc2Z/H3tt'
+       '+wPa6ns8efCZ9X999Xdf++DZ+PnplPP9h8b/93S3h/vOewMFGfAs3Ofwb+v/YOsD103493KH4hMI'
+       'L/BvY4wFvZ/D5ubsfn6eb2/rAW3/r7UPPrv+v6/+7msfPBs/P51qetvx2zu/A5jt/taYYXf8f3X/'
+-      'D/Cf5usq/CvuF6u8D089gF3xj/j//wOPTO69'
+-      ,
++      'D/Cf5usq/CvuF6u8D089gF3xj/j//wOPTO69',
+   'retroCoupe':
+       'eJzsnXd8VVW6959AEkpIIAVIPQFsKJLQjCgIqIO0oAKKiqKAhC4EghAFss+BqMAoBinCUJUmiAoE'
+       'RVQgNCkyDt2GgBASOgk1QOC8PmWdtcvBO/e+78w7997hL/1+1u/3PKvuvfbZe6UlVOrx6ivpaUOS'
+@@ -6027,8 +6025,7 @@
+       'Nv7jnGAaw1X8c/0f+wSF7FhX/IRKfk6d76PvdX9AU32PJQ+eWf/XV3/3tQ9ejZ/fTvX4p5hAU76/'
+       'rkfYjBfuOuf/vkNWVPCv6v9g6wdc1+Dfyh0KxouawDK/wDHGjL7PoXNz+jw/y7fX9YC6/1fbB8+u'
+       '/++rv/vaB6/Gz2+nUm8n7PaP/YPfAG6IGdza5/++u/8n4J/ydYx/WZM+waQPTz2AbfGP+P//ARz4'
+-      'U1k='
+-      ,
++      'U1k=',
+   'kei4x4':
+       'eJzsvXl8FUW6//80WVhDyAJkI2GHhDXqjAsCYRlAJIoDKjCDbCbshFVAlj5HwJULYRFRlIgIosx2'
+       'AQVFSWR1YZzAFVFEQZGAAiEJCEgSzm+epU5Vd4Mz977unTvf+xv+0verP596qp6q6q4+VZ1fQa3h'
+@@ -7794,8 +7791,7 @@
+       'j51+g84ZPLv/x8S/ygkmMWzgn+v/2CeYk+/PfkIjP6fO99HPuj+gq77HkgePrP8bqr+H2gfPxs9v'
+       'p5T+D7pbnenf3t9vnQ1k5AxJBjwL90n8q/o/2PoB1y34t3KHgnHHS/kFjjEW9H0OnZvT5/lZvr2u'
+       'B9T9v9o+eHT9/1D9PdQ+eDZ+fjtp/LbV6rXj/6Ts/pZ8wZ34/+7+n4B/ztcR/t3c3MA/1QmGOGFP'
+-      '/CP+//85eSi/'
+-      ,
++      '/CP+//85eSi/',
+   'keiTruck':
+       'eJzsnXl8VUW271dOZuaEKAkgQUVEQZAZRQQFBZVBmzhAiwwSkEGCDIqA7HMUh24VBQFbQRAFVBqv'
+       'CuKADEFBjIICgjOCMgRaGoLYhECS8/q31qpTewj27Xffu+/ar/mP72f/frWq1qo6u/aUq6jKoPF3'
+@@ -9469,6 +9465,5 @@
+       'GrNYr40Z+T+uHSjeY8/3kHv2N/X76zx/bP+fSNffz9v+/2yp5/zStjta74v2C6drBn3v/7H5D2uC'
+       'cYbr/GP/H8YEc1iLcUKtPqfu76PP9f6Apv4eSx88s/+vq/3u6h/0zc9Pl1jOP9avF70feOzeQNp3'
+       'UHsE++I+yr/q/xNf33Od4N+qHVJMQGvnmP+HHOMKns+ha3P6fn5WbK/7AfX+X+0fPLv/v6v97uof'
+-      '9M3PT5em/flWn3/If5j3nyrdUdsb9AD/r97/4/lf2Pxz3n+2iMfwsAewLf+S//8fC+JH1A=='
+-      ,
++      '9M3PT5em/flWn3/If5j3nyrdUdsb9AD/r97/4/lf2Pxz3n+2iMfwsAewLf+S//8fC+JH1A==',
+ };
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/design.dart lib/src/design.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/design.dart	2026-12-26 17:42:42.679244794 +0000
++++ lib/src/design.dart	2026-12-26 18:12:29.855351029 +0000
+@@ -1132,45 +1132,87 @@
+     double? snow,
+     double? wet,
+     AreaBackdrop? backdrop,
+-  }) => RoomDesign(
+-    name: name ?? this.name,
+-    width: width ?? this.width,
+-    depth: depth ?? this.depth,
+-    height: height ?? this.height,
+-    floor: floor ?? this.floor,
+-    walls: walls ?? this.walls,
+-    ceiling: ceiling ?? this.ceiling,
+-    openings: openings ?? this.openings,
+-    objects: objects ?? this.objects,
+-    cut: cut ?? this.cut,
+-    outdoor: outdoor ?? this.outdoor,
+-    fence: fence ?? this.fence,
+-    sky: sky ?? this.sky,
+-    skyFade: skyFade == null ? this.skyFade : skyFade(),
+-    time: time == null ? this.time : time(),
+-    lighting: lighting == null ? this.lighting : lighting(),
+-    decks: decks ?? this.decks,
+-    areas: areas ?? this.areas,
+-    paths: paths ?? this.paths,
+-    streets: streets ?? this.streets,
+-    tracks: tracks ?? this.tracks,
+-    landforms: landforms ?? this.landforms,
+-    buildings: buildings ?? this.buildings,
+-    fenceRuns: fenceRuns ?? this.fenceRuns,
+-    closures: closures ?? this.closures,
+-    linings: linings ?? this.linings,
+-    wires: wires ?? this.wires,
+-    terrain: terrain == null ? this.terrain : terrain(),
+-    battle: battle == null ? this.battle : battle(),
+-    marks: marks ?? this.marks,
+-    waters: waters ?? this.waters,
+-    rough: rough ?? this.rough,
+-    crumbled: crumbled ?? this.crumbled,
+-    vaulted: vaulted ?? this.vaulted,
+-    snow: snow ?? this.snow,
+-    wet: wet ?? this.wet,
+-    backdrop: backdrop ?? this.backdrop,
+-  );
++  }) {
++    final out = RoomDesign(
++      name: name ?? this.name,
++      width: width ?? this.width,
++      depth: depth ?? this.depth,
++      height: height ?? this.height,
++      floor: floor ?? this.floor,
++      walls: walls ?? this.walls,
++      ceiling: ceiling ?? this.ceiling,
++      openings: openings ?? this.openings,
++      objects: objects ?? this.objects,
++      cut: cut ?? this.cut,
++      outdoor: outdoor ?? this.outdoor,
++      fence: fence ?? this.fence,
++      sky: sky ?? this.sky,
++      skyFade: skyFade == null ? this.skyFade : skyFade(),
++      time: time == null ? this.time : time(),
++      lighting: lighting == null ? this.lighting : lighting(),
++      decks: decks ?? this.decks,
++      areas: areas ?? this.areas,
++      paths: paths ?? this.paths,
++      streets: streets ?? this.streets,
++      tracks: tracks ?? this.tracks,
++      landforms: landforms ?? this.landforms,
++      buildings: buildings ?? this.buildings,
++      fenceRuns: fenceRuns ?? this.fenceRuns,
++      closures: closures ?? this.closures,
++      linings: linings ?? this.linings,
++      wires: wires ?? this.wires,
++      terrain: terrain == null ? this.terrain : terrain(),
++      battle: battle == null ? this.battle : battle(),
++      marks: marks ?? this.marks,
++      waters: waters ?? this.waters,
++      rough: rough ?? this.rough,
++      crumbled: crumbled ?? this.crumbled,
++      vaulted: vaulted ?? this.vaulted,
++      snow: snow ?? this.snow,
++      wet: wet ?? this.wet,
++      backdrop: backdrop ?? this.backdrop,
++    );
++    // (Only its things, name, light or spots changed: its land is the
++    // same, and what is worked out from it is kept.)
++    if (width == null &&
++        depth == null &&
++        height == null &&
++        floor == null &&
++        walls == null &&
++        ceiling == null &&
++        openings == null &&
++        cut == null &&
++        outdoor == null &&
++        fence == null &&
++        decks == null &&
++        areas == null &&
++        paths == null &&
++        streets == null &&
++        tracks == null &&
++        landforms == null &&
++        buildings == null &&
++        fenceRuns == null &&
++        closures == null &&
++        linings == null &&
++        wires == null &&
++        terrain == null &&
++        waters == null &&
++        rough == null &&
++        crumbled == null &&
++        vaulted == null &&
++        snow == null &&
++        wet == null) {
++      _land[out] = land;
++    }
++    return out;
++  }
++
++  static final _land = Expando<RoomDesign>('land');
++
++  /// The design this one's land (terrain, streets, water, buildings,
++  /// fences) was made in: itself, or the one it is a copy of with only
++  /// other things changed. What is worked out from the land is kept by it.
++  RoomDesign get land => _land[this] ?? this;
+ 
+   /// [o] in place of the object with its id.
+   RoomDesign withObject(PlacedObject o) =>
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/fences.dart lib/src/fences.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/fences.dart	2026-12-26 17:42:42.679244794 +0000
++++ lib/src/fences.dart	2026-12-26 18:12:28.768510433 +0000
+@@ -259,7 +259,7 @@
+ 
+ /// [d]'s fence runs, each laid a panel at a time (see [RoomFence]).
+ List<FenceRunLayout> fenceLayout(RoomDesign d) =>
+-    _layouts[d] ??= [for (final f in d.fenceRuns) _lay(d, f)];
++    _layouts[d.land] ??= [for (final f in d.fenceRuns) _lay(d, f)];
+ 
+ /// A leg of a run: points along it (x, z) every quarter metre or so,
+ /// each usable or not.
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/grade.dart lib/src/grade.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/grade.dart	2026-12-26 17:42:42.683244794 +0000
++++ lib/src/grade.dart	2026-12-26 18:12:28.769508846 +0000
+@@ -476,7 +476,7 @@
+ final _grades = Expando<GradeNet>();
+ 
+ /// [d]'s straight-graded lines (made once per design).
+-GradeNet gradeNetOf(RoomDesign d) => _grades[d] ??= GradeNet.of(d);
++GradeNet gradeNetOf(RoomDesign d) => _grades[d.land] ??= GradeNet.of(d);
+ 
+ /// The land at grid point ([gx], [gz]) graded for streets and paths
+ /// (buildings left out): under a street or a path that may not bend, the
+@@ -616,7 +616,7 @@
+ /// where lower the wall stands on its footing, and its yard keeps the
+ /// land's shape; its gate has a pad of its own, cut and filled like a
+ /// door's, so the gateway meets level ground.
+-List<BuildingPad> buildingPadsOf(RoomDesign d) => _pads[d] ??= [
++List<BuildingPad> buildingPadsOf(RoomDesign d) => _pads[d.land] ??= [
+   for (final b in d.buildings)
+     for (final pc in buildingPieces(b))
+       if (!pc.onTop)
+@@ -702,7 +702,7 @@
+ /// ([RoomFinish.bends] false), each levelled to its plane.
+ List<LevelledPatch> levelledPatches(RoomDesign d) => _levelOf(d).patches;
+ 
+-_Levelled _levelOf(RoomDesign d) => _levelled[d] ??= _level(d);
++_Levelled _levelOf(RoomDesign d) => _levelled[d.land] ??= _level(d);
+ 
+ _Levelled _level(RoomDesign d) {
+   final t = d.terrain;
+@@ -872,7 +872,7 @@
+ 
+ /// [d]'s terrain as drawn where it is graded ([FineLand]), made once per
+ /// design.
+-FineLand fineLandOf(RoomDesign d) => _fine[d] ??= FineLand(d);
++FineLand fineLandOf(RoomDesign d) => _fine[d.land] ??= FineLand(d);
+ 
+ /// Whether [d]'s terrain is graded (cut and filled for streets, paths,
+ /// levelled patches or building pads), so it is drawn as [FineLand].
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/ground.dart lib/src/ground.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/ground.dart	2026-12-26 17:42:42.683244794 +0000
++++ lib/src/ground.dart	2026-12-26 18:14:57.170676318 +0000
+@@ -296,10 +296,15 @@
+ double groundAtCell(RoomDesign d, int x, int z) =>
+     groundAtGrid(d, x + 0.5, z + 0.5);
+ 
++/// The ground at cells' corners and middles, kept by their land: every
++/// thing placed is checked against the ground under every other.
++final _known = Expando<Map<int, double>>();
++
+ /// The lowest and highest the ground is over [cells] (their corners).
+ (double, double) groundSpan(RoomDesign d, Iterable<(int, int)> cells) {
+   var lo = double.infinity, hi = double.negativeInfinity;
+   if (d.terrain != null) {
++    final known = _known[d.land] ??= {};
+     for (final (x, z) in cells) {
+       for (final (u, v) in const [
+         (0.0, 0.0),
+@@ -308,7 +313,9 @@
+         (1.0, 1.0),
+         (0.5, 0.5),
+       ]) {
+-        final h = groundAtGrid(d, x + u, z + v);
++        final gx = x + u, gz = z + v;
++        final h = known[(gx * 2).round() * 0x100000 + (gz * 2).round()] ??=
++            groundAtGrid(d, gx, gz);
+         lo = math.min(lo, h);
+         hi = math.max(hi, h);
+       }
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/landforms.dart lib/src/landforms.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/landforms.dart	2026-12-26 17:42:42.683244794 +0000
++++ lib/src/landforms.dart	2026-12-26 18:12:28.769612888 +0000
+@@ -350,7 +350,7 @@
+ final _sets = Expando<LandformSet>();
+ 
+ /// [d]'s landforms (worked out once a design).
+-LandformSet landformsOf(RoomDesign d) => _sets[d] ??= LandformSet.of(d);
++LandformSet landformsOf(RoomDesign d) => _sets[d.land] ??= LandformSet.of(d);
+ 
+ /// The highest landform ground at room-space ([x], [z]) of [d] (minus
+ /// infinity where there is none).
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/linings.dart lib/src/linings.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/linings.dart	2026-12-26 17:42:42.683244794 +0000
++++ lib/src/linings.dart	2026-12-26 18:12:28.769683248 +0000
+@@ -229,7 +229,7 @@
+ 
+ /// [d]'s linings, each laid a span at a time (see [RoomLining]).
+ List<LiningLayout> liningLayout(RoomDesign d) =>
+-    _layouts[d] ??= [for (final l in d.linings) _lay(d, l)];
++    _layouts[d.land] ??= [for (final l in d.linings) _lay(d, l)];
+ 
+ /// How long a span is (points a metre apart).
+ const _spanPoints = 8;
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/puddles.dart lib/src/puddles.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/puddles.dart	2026-12-26 17:42:42.715244796 +0000
++++ lib/src/puddles.dart	2026-12-26 18:12:28.769744333 +0000
+@@ -42,7 +42,7 @@
+ final _cache = Expando<List<StreetPuddle>>();
+ 
+ /// [d]'s puddles (none indoors or without streets).
+-List<StreetPuddle> streetPuddles(RoomDesign d) => _cache[d] ??= _place(d);
++List<StreetPuddle> streetPuddles(RoomDesign d) => _cache[d.land] ??= _place(d);
+ 
+ int _hash(int a, int b, int c) {
+   var h = (a * 374761393 + b * 668265263 + c * 1274126177) & 0x7FFFFFFF;
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/streets.dart lib/src/streets.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/streets.dart	2026-12-26 17:42:42.719244796 +0000
++++ lib/src/streets.dart	2026-12-26 18:12:28.769917653 +0000
+@@ -1563,7 +1563,7 @@
+ final _nets = Expando<StreetNet>();
+ 
+ /// [d]'s streets as one shape (made once per design).
+-StreetNet streetNetOf(RoomDesign d) => _nets[d] ??= StreetNet.of(d);
++StreetNet streetNetOf(RoomDesign d) => _nets[d.land] ??= StreetNet.of(d);
+ 
+ /// How far a pavement lifts what stands at ([x], [z]) over the land
+ /// (metres): its kerb's height on a pavement (or a median), else 0.
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/tracks.dart lib/src/tracks.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/tracks.dart	2026-12-26 17:42:42.723244796 +0000
++++ lib/src/tracks.dart	2026-12-26 18:12:28.770057965 +0000
+@@ -1037,7 +1037,7 @@
+ final _lines = Expando<List<TrackLine>>();
+ 
+ /// [d]'s tracks' shapes (made once per design; outdoors only).
+-List<TrackLine> trackLinesOf(RoomDesign d) => _lines[d] ??= [
++List<TrackLine> trackLinesOf(RoomDesign d) => _lines[d.land] ??= [
+   if (d.outdoor)
+     for (final t in d.tracks) TrackLine.of(d, t),
+ ];
+diff -ru /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/water.dart lib/src/water.dart
+--- /home/user/Character-creator-Cloud-session./.claude/worktrees/agent-af69c51f081de4006/packages/room_kit/lib/src/water.dart	2026-12-26 17:42:42.727244796 +0000
++++ lib/src/water.dart	2026-12-26 18:12:28.770153231 +0000
+@@ -619,7 +619,7 @@
+ final _shapes = Expando<List<WaterShape>>();
+ 
+ /// [d]'s waters laid on its land (made once per design).
+-List<WaterShape> waterShapesOf(RoomDesign d) => _shapes[d] ??= [
++List<WaterShape> waterShapesOf(RoomDesign d) => _shapes[d.land] ??= [
+   if (d.outdoor && d.terrain != null)
+     for (final w in d.waters) WaterShape.of(d, w),
+ ];
