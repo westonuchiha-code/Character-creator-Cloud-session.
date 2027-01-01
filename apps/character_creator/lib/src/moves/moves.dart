@@ -44,6 +44,7 @@ import 'moves_remix.dart';
 import 'leg_spacing.dart';
 import 'moves_stick.dart';
 import 'moves_vape.dart' show vapeEvents;
+import 'stack_track.dart' show settleStack;
 import 'spacing.dart';
 import 'steady_arms.dart';
 
@@ -1860,6 +1861,7 @@ final moves = <Move>[
   ...gearMoves,
   ...mannerMoves,
   ...climbMoves,
+  ...platformMoves,
   ...emotionPoses,
   ...photoPoses,
   ...rideMoves,
@@ -2233,6 +2235,18 @@ AnimationClip buildClip(Move m, Character c) {
     leanOnStick(m.id, c.root, c.joints, clip, size, () => restPose(c));
   }
   fitClimb(m.id, c, clip);
+  if (c.rig == 'human') {
+    // (a hand or foot with no keys of its own gets some to be put with)
+    if (platformHeld(m.id) && !platformHung.contains(m.id)) {
+      _dense(c, clip, keys.length, const [
+        'upperArmL', 'lowerArmL', 'handL', //
+        'upperArmR', 'lowerArmR', 'handR',
+        'upperLegL', 'lowerLegL', 'footL',
+        'upperLegR', 'lowerLegR', 'footR',
+      ]);
+    }
+    fitPlatform(m.id, c, clip);
+  }
   fitRide(m.id, c, clip);
   // (the low-poly bodies: riding, the legs are put on the board last, so
   // the arms are given room from them where they are now)
@@ -2274,12 +2288,15 @@ AnimationClip buildClip(Move m, Character c) {
       c,
       clip,
       () => restPose(c),
-      push: jump.takeOff - 0.17,
+      // (out of a run the foot stays down till it leaves)
+      push: m.id == 'longJump' ? jump.takeOff + 0.04 : jump.takeOff - 0.17,
       off: jump.takeOff,
       apex: jump.apex,
       down: jump.land,
     );
   }
+  // (two monitors carried: where they leave the arms, now all is placed)
+  settleStack(c.root, clip);
   return clip;
 }
 
@@ -2288,12 +2305,16 @@ AnimationClip buildClip(Move m, Character c) {
 /// (the posters' 'proneRead' too: propped on the elbows).
 const _asPosed = {
   'robot', 'lie', 'pushUp', 'proneRead', ...onFloorMoves, ...climbIds, //
+  ...platformHung,
 };
 
 // Moves whose legs are held by something: a ladder's rungs, a board, a
 // ledge.
 bool _legsPosed(String id) =>
-    climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride');
+    climbIds.contains(id) ||
+    platformHung.contains(id) ||
+    id.startsWith('ledge') ||
+    id.startsWith('ride');
 
 /// Whether the arms of move [id] are given room from the body (not the
 /// moves left as posed, nor those whose hands are placed to touch).

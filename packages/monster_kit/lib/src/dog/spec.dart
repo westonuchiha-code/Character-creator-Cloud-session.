@@ -76,6 +76,42 @@ class DogEarSpec {
   Vector3 get foldAt => base + up * (height * fold);
 }
 
+/// A big cat's head, drawn as an outline: how wide it is, and where its
+/// top and its underside run, in head units, at each place along it (0 the
+/// back of the skull, 1 the stop, 2 the tip of the muzzle).
+abstract final class _BigHead {
+  static const _at = [
+    0.0, 0.1, 0.3, 0.55, 0.8, 1.0, 1.14, 1.28, 1.46, 1.68, 1.86, 1.97, 2.0, //
+  ];
+  static const _wide = [
+    0.0, 0.72, 1.16, 1.42, 1.5, 1.46, 1.3, 1.0, 0.84, 0.88, 0.84, 0.64, 0.0, //
+  ];
+  static const _top = [
+    0.3, 0.8, 1.12, 1.26, 1.24, 1.12, 0.96, 0.74, 0.56, 0.4, 0.26, 0.1, -0.2, //
+  ];
+  static const _low = [
+    0.0, -0.62, -0.9, -1.02, -1.04, -1.02, -1.0, -0.98, -0.96, -0.94, //
+    -0.9, -0.82, -0.3,
+  ];
+
+  static double _of(List<double> ys, double q) {
+    final x = q.clamp(0.0, 2.0);
+    var i = 0;
+    while (i + 2 < _at.length && x > _at[i + 1]) {
+      i++;
+    }
+    final t = (x - _at[i]) / (_at[i + 1] - _at[i]);
+    return ys[i] + (ys[i + 1] - ys[i]) * t;
+  }
+
+  static double wide(double q) => _of(_wide, q);
+  static double top(double q) => _of(_top, q);
+  static double low(double q) => _of(_low, q);
+
+  /// Where it is widest: low, at the cheeks.
+  static double mid(double q) => top(q) * 0.42 + low(q) * 0.58;
+}
+
 class DogSpec {
   DogSpec._(this.design);
   final MonsterDesign design;
@@ -100,6 +136,10 @@ class DogSpec {
   late final double u;
   late final double bulk;
 
+  /// How heavy its shoulders and thighs are, and how big its paws (1: as
+  /// its build's bones make them; a big cat's are more).
+  late final double muscle, pawK;
+
   /// The trunk (body space): the chest deep in front, tucked up at the
   /// loin, the rump round.
   late final Section trunk;
@@ -112,6 +152,13 @@ class DogSpec {
 
   /// The head's shape and its unit (about half the skull's width).
   late final Section head;
+
+  /// Whether its head is a big cat's: a broad skull, a deep blunt muzzle,
+  /// a heavy brow over small eyes.
+  bool get bigHead => cat && headKind == 'bigCat';
+
+  /// The rings the head is lofted through (s).
+  late final List<double> headRings;
   late final double hu;
 
   /// Where along the head (s) the forehead steps down to the muzzle.
@@ -197,6 +244,9 @@ class DogSpec {
     colors = {for (final c in t.channels) c.id: c.valueIn(d)};
     u = z('size');
     bulk = z('bulk');
+    double extra(String id) => t.slider(id)?.valueIn(d) ?? 1.0;
+    muscle = extra('muscle') * (build == 'bigCat' ? 1.22 : 1.0);
+    pawK = extra('paws') * (build == 'bigCat' ? 1.22 : 1.0);
 
     // The build: trunk length, chest depth and width, how far the belly
     // tucks up, leg length, bone, neck length, head size.
@@ -208,6 +258,9 @@ class DogSpec {
             'cobby' => (0.7, 0.5, 0.4, 0.04, 0.78, 1.05, 0.5, 1.26),
             'large' => (0.86, 0.48, 0.36, 0.1, 1.0, 1.08, 0.66, 1.12),
             'kitten' => (0.64, 0.44, 0.33, 0.08, 0.7, 0.9, 0.5, 1.5),
+            // (A big one: long and deep in the chest, thick bones, a
+            // strong neck, its head small for its body.)
+            'bigCat' => (0.94, 0.42, 0.3, 0.5, 1.06, 1.1, 1.0, 0.88),
             _ => (0.76, 0.42, 0.3, 0.16, 0.95, 0.82, 0.6, 1.15),
           }
         : switch (build) {
@@ -245,7 +298,8 @@ class DogSpec {
       // (The withers stand a little over the back; the croup slopes off.)
       lift: (s) =>
           dd *
-          (0.05 * _bell(s, 0.62, 0.22) +
+          ((build == 'bigCat' ? 0.05 + 0.1 * muscle : 0.05) *
+                  _bell(s, 0.62, 0.22) +
               // (A cat's rump stands higher than the middle of its back.)
               (cat ? 0.07 * _bell(s, -0.5, 0.35) : 0) -
               0.08 * _smooth(-0.55, -1, s)),
@@ -258,10 +312,20 @@ class DogSpec {
     // The neck: up and forward from the chest's front.
     final neckLen = 0.2 * u * neckK * z('neck');
     neckJoint = Vector3(0, -0.12 * dd, zAtT(0.86));
-    final neckDir = Vector3(0, 0.62, 0.78)..normalize();
+    // (A big cat carries its head low, in line with its back.)
+    final neckDir =
+        (build == 'bigCat' ? Vector3(0, 0.4, 0.92) : Vector3(0, 0.62, 0.78))
+          ..normalize();
     headJoint = neckJoint + neckDir * neckLen;
     neckRadius =
-        (cat ? 0.19 : 0.165) * u * math.pow(bulk, 0.5) * (0.6 + 0.4 * bone);
+        (build == 'bigCat'
+            ? 0.14 + 0.03 * muscle
+            : cat
+            ? 0.19
+            : 0.165) *
+        u *
+        math.pow(bulk, 0.5) *
+        (0.6 + 0.4 * bone);
 
     // The head: a skull and a muzzle, stepped at the stop.
     hu = (cat ? 0.19 : 0.16) * u * z('head') * headK;
@@ -273,6 +337,8 @@ class DogSpec {
             'round' => (0.14, 2.75, 2.4, 1.45, 1.2, 0.95, 0.8, 0.46, 0.8),
             'flat' => (0.02, 2.8, 2.45, 1.55, 1.35, 0.95, 0.85, 0.36, 1.0),
             'broad' => (0.22, 3.05, 2.2, 1.65, 1.3, 1.0, 0.84, 0.42, 0.6),
+            // (Its outline is drawn further down: [_BigHead].)
+            'bigCat' => (1.0, 2.9, 2.1, 1.72, 1.55, 1.36, 1.24, 0.36, 0.5),
             _ => (0.2, 2.5, 2.25, 1.25, 0.95, 0.9, 0.74, 0.42, 0.6),
           }
         : switch (headKind) {
@@ -307,21 +373,53 @@ class DogSpec {
     // (The head hangs forward of the neck's top, the muzzle a little
     // down.)
     final hc = headJoint + Vector3(0, 0.3 * hu, headLen / 2 - 0.55 * hu);
-    head = Section(
-      centre: hc,
-      length: headLen,
-      width: hw,
-      top: (s) => math.max(ch * cranium(s), snout(mh0, mh1, s)) * hu / 2,
-      bottom: (s) =>
-          math.max(ch * 0.82 * cranium(s), snout(mh0 * 0.62, mh1 * 0.5, s)) *
-          hu /
-          2,
-      lift: lift,
-      e: 2.2,
-    );
+    // (A place on a big cat's outline: 0 the back of the skull .. 1 the
+    // stop .. 2 the tip of the muzzle.)
+    double along(double s) =>
+        s < stop ? (s + 1) / (stop + 1) : 1 + (s - stop) / (1 - stop);
+    headRings = bigHead
+        ? [
+            for (final q in const [
+              0.1, 0.3, 0.55, 0.8, 1.0, 1.14, 1.28, 1.46, 1.68, 1.86, 1.97, //
+            ])
+              q < 1 ? q * (stop + 1) - 1 : stop + (q - 1) * (1 - stop),
+          ]
+        : [
+            -0.9,
+            -0.66,
+            -0.4,
+            for (final f in const [-0.55, -0.12, 0.2, 0.5, 0.76, 0.93])
+              stop + (1 - stop) * f,
+          ];
+    head = bigHead
+        ? Section(
+            centre: hc,
+            length: headLen,
+            width: (s) => _BigHead.wide(along(s)) * hu,
+            top: (s) => (_BigHead.top(along(s)) - _BigHead.mid(along(s))) * hu,
+            bottom: (s) =>
+                (_BigHead.mid(along(s)) - _BigHead.low(along(s))) * hu,
+            lift: (s) => _BigHead.mid(along(s)) * hu,
+            e: 2.5,
+          )
+        : Section(
+            centre: hc,
+            length: headLen,
+            width: hw,
+            top: (s) => math.max(ch * cranium(s), snout(mh0, mh1, s)) * hu / 2,
+            bottom: (s) =>
+                math.max(
+                  ch * 0.82 * cranium(s),
+                  snout(mh0 * 0.62, mh1 * 0.5, s),
+                ) *
+                hu /
+                2,
+            lift: lift,
+            e: 2.2,
+          );
     final h = head;
     double zAt(double s) => h.centre.z + s * headLen / 2;
-    mouthY = (s) => h.centre.y + lift(s) - h.bottom(s) * 0.62;
+    mouthY = (s) => h.centre.y + h.lift!(s) - h.bottom(s) * 0.62;
 
     // The lower jaw, under the muzzle.
     final sj = stop - 0.1 * (1 - stop);
@@ -332,10 +430,16 @@ class DogSpec {
     jaw = Section(
       centre: Vector3(0, 0, jawJoint.z + jLen / 2),
       length: jLen,
-      width: (js) => hw(headS(js)) * 0.8 * _rnd(js, 3.2),
+      width: (js) =>
+          h.width(headS(js)) * (bigHead ? 0.88 : 0.8) * _rnd(js, 3.2),
       top: (js) => 0.05 * hu * _rnd(js, 3),
       bottom: (js) =>
-          (0.34 - 0.14 * (js + 1) / 2) * hu * mh0 / 1.05 * _rnd(js, 2.6),
+          (bigHead
+              // (Deep, and square at the chin.)
+              ? 0.6 - 0.1 * (js + 1) / 2
+              : (0.34 - 0.14 * (js + 1) / 2) * mh0 / 1.05) *
+          hu *
+          _rnd(js, 2.6),
       lift: (js) => mouthY(headS(js)) - 0.03 * hu,
       e: 2.2,
     );
@@ -345,7 +449,7 @@ class DogSpec {
       zAt(sj) + jLen * 0.3,
     );
     tongueLength = jLen * 0.78;
-    tongueWidth = hw(headS(0.2)) * 0.95;
+    tongueWidth = h.width(headS(0.2)) * 0.95;
 
     // Eyes: on the front of the skull, looking forward and a little out.
     final er =
@@ -354,6 +458,7 @@ class DogSpec {
           'slit' => 0.37,
           'wide' => 0.44,
           'sleepy' => 0.36,
+          'wild' => bigHead ? 0.27 : 0.29,
           'small' => 0.18,
           'big' => 0.39,
           'round' => 0.33,
@@ -361,7 +466,14 @@ class DogSpec {
         } *
         hu;
     // (A cat's: low on the front of the face, looking straight ahead.)
-    final es = stop + (cat ? 0.21 : -0.12) * cr, ea = cat ? 1.0 : 0.86;
+    final es = bigHead
+            ? stop + 0.25 * (1 - stop)
+            : stop + (cat ? 0.21 : -0.12) * cr,
+        ea = bigHead
+            ? 0.74
+            : cat
+            ? 1.0
+            : 0.86;
     eyeAcross = 0.5 + ea / (2 * math.pi);
     eyeAlong = (1 - es) / 2;
     eye = (
@@ -384,6 +496,7 @@ class DogSpec {
       'tufted' => (1.2, 1.35, 0.72, 1.0, 0.0, 0.0),
       'folded' => (1.05, 1.25, 0.76, 0.4, 0.25, 1.0),
       'curled' => (1.3, 1.25, 0.72, 0.55, 0.15, -1.0),
+      'catRound' => (0.62, 0.92, 0.92, 1.0, 0.0, 0.0),
       'tipped' => (1.55, 1.05, 0.62, 0.62, 0.35, 0.9),
       'button' => (1.35, 1.1, 0.7, 0.4, 0.3, 1.0),
       'rose' => (1.25, 1.0, 0.8, 0.42, 0.95, -0.35),
@@ -411,23 +524,38 @@ class DogSpec {
     );
 
     // The nose on the muzzle's tip.
-    noseAt = h.point(0.985, 0.3) + Vector3(0, 0, 0.012 * hu);
-    noseSize = cat
+    noseAt = bigHead
+        ? Vector3(0, h.centre.y + 0.06 * hu, zAt(1) + 0.1 * hu)
+        : h.point(0.985, 0.3) + Vector3(0, 0, 0.012 * hu);
+    noseSize = bigHead
+        ? 0.5 * hu
+        : cat
         ? 0.3 * hu
         : (0.42 + 0.2 * (mw1 / 0.85).clamp(0.5, 1.6)) * hu;
 
     // Fangs: an upper pair behind the nose, a lower pair in front of
     // them.
     // (A cat's are fine, and hidden until it opens its mouth.)
-    final fk = cat ? 0.55 : 1.0;
+    final fk = bigHead
+        ? 1.3
+        : cat
+        ? 0.55
+        : 1.0;
     fangWidth = 0.13 * hu * fk;
     final fs = _lerp(stop, 1, 0.74);
-    final fx = hw(fs) * (cat ? 0.42 : 0.62);
+    // (A big cat's show, over the lip.)
+    final fx =
+        h.width(fs) *
+        (bigHead
+            ? 0.76
+            : cat
+            ? 0.42
+            : 0.62);
     final ur = Vector3(fx, mouthY(fs) + 0.05 * hu, zAt(fs));
     upperFang = (ur, ur + Vector3(0, -0.2 * hu * fk, 0.03 * hu));
     final fl = _lerp(stop, 1, 0.84);
     final lr = Vector3(
-      hw(fl) * (cat ? 0.34 : 0.5),
+      h.width(fl) * (cat ? 0.34 : 0.5),
       mouthY(fl) - 0.06 * hu,
       zAt(fl),
     );
@@ -463,7 +591,7 @@ class DogSpec {
         elbow,
         wrist,
         paw,
-        Vector3(paw.x, ground + legR * 0.5, paw.z + legR * 2.6),
+        Vector3(paw.x, ground + legR * 0.5, paw.z + legR * 2.6 * pawK),
         legR,
       );
     }
@@ -485,7 +613,7 @@ class DogSpec {
         knee,
         hock,
         paw,
-        Vector3(paw.x, ground + legR * 0.5, paw.z + legR * 2.6),
+        Vector3(paw.x, ground + legR * 0.5, paw.z + legR * 2.6 * pawK),
         legR,
       );
     }
@@ -508,6 +636,7 @@ class DogSpec {
       'catLong' => (1.0, 0.03, const [-0.62, 0.0, 0.2, 0.3, 0.35]),
       'catUp' => (1.0, 0.03, const [1.35, 0.12, 0.0, -0.15, -0.5]),
       'fluffy' => (0.95, 0.062, const [-0.3, 0.1, 0.2, 0.25, 0.25]),
+      'catThick' => (0.95, 0.046, const [-0.75, 0.05, 0.2, 0.35, 0.45]),
       'catBob' => (0.2, 0.04, const [0.6, 0.2, 0.2, 0.2, 0.2]),
       'curled' => (0.62, 0.034, const [1.9, 0.75, 0.8, 0.8, 0.8]),
       'sickle' => (0.62, 0.03, const [1.2, 0.35, 0.35, 0.3, 0.25]),

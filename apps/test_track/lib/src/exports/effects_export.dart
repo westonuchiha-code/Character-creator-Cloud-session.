@@ -8,14 +8,22 @@ import 'dart:convert';
 import '../sim/vec.dart';
 import 'glb.dart';
 
-/// An effect's sheet: one row of square frames.
+/// The grounds a wheel throws up something of, by the name in their rigs
+/// (`racing_rig_tyre_spray_<ground>_<strength>`): what the asset tool
+/// exports and `TyreSmoke` lays under the wheels.
+const sprayedGrounds = ['dirt', 'gravel', 'grass', 'snow'];
+
+/// An effect's sheet: square frames in rows.
 class Flipbook {
   Flipbook._(Json j)
     : name = j['name']! as String,
       image = j['image']! as String,
       frames = (j['frameCount']! as num).toInt(),
+      columns = ((j['columns'] ?? j['frameCount'])! as num).toInt(),
+      rows = ((j['rows'] ?? 1) as num).toInt(),
       fps = (j['fps']! as num).toDouble(),
       loop = j['loop'] == true,
+      additive = j['blend'] == 'additive',
       metres = (j['billboardMetres']! as num).toDouble(),
       pivotX = ((j['pivot']! as List)[0] as num).toDouble(),
       pivotY = ((j['pivot']! as List)[1] as num).toDouble(),
@@ -31,8 +39,14 @@ class Flipbook {
   /// Its name and its picture's file.
   final String name, image;
   final int frames;
+
+  /// How the picture lays its frames out, from the top left.
+  final int columns, rows;
   final double fps;
   final bool loop;
+
+  /// Its light is added to what is behind it (sparks, flashes).
+  final bool additive;
 
   /// How much world a frame covers, and the point of it (from its top
   /// left) that stands on what it is laid on.

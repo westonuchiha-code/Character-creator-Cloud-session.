@@ -32,7 +32,8 @@ const _items = String.fromEnvironment(
   defaultValue:
       'healthCanister.mint,healthCase.orange,armorHelmet.white,'
       'armorPlate.cobalt,armorVest.olive,ammoBag.denim,powerRing.gold,'
-      'powerSneaker.sunset,powerShades.violet,powerMedal.silver',
+      'powerSneaker.sunset,powerShades.violet,powerMedal.silver,'
+      'powerFlame.ember',
 );
 const _bg = 0xFF9A9CA2;
 

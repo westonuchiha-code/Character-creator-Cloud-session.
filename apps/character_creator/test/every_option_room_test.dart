@@ -17,6 +17,10 @@ void main() {
       ),
     },
     data: const {
+      // (Indoor lamps are not baked: a game lights them, and can switch
+      // them.)
+      'lampBrightness': 'each lamp node: extras.logic.light.power',
+      'lampReach': 'each lamp node: extras.logic.light.range',
       // What only a game reads, all in the area's extras (EXPORTS.md,
       // "Room: `<name>.glb`").
       'glow': 'extras.skyFade: the game draws the sky',
@@ -25,6 +29,15 @@ void main() {
       'streetSpeed:street1': 'extras.roads: speedClass and speedKmh',
       'pathShortcut:path1': 'extras.shortcuts: its road ends and its way',
       'trackLaps:track1': 'extras.tracks: the laps of a race',
+      'arenaStarts:arena1': 'extras.arenas: the start places',
+      'arenaWallWay:arena1 = As made':
+          'the same wall: "As made" is its first colourway, "Original"',
+      'arenaWallWay:arena1 = Original':
+          'the same wall: "As made" is its first colourway, "Original"',
+      'arenaGateWay:arena1 = As made':
+          'the same arch: "As made" is its first colourway, "Original"',
+      'arenaGateWay:arena1 = Original':
+          'the same arch: "As made" is its first colourway, "Original"',
       'fenceColours:street1 = As made':
           'the same piece: "As made" is its first colourway, "Original"',
       'fenceColours:street1 = Original':

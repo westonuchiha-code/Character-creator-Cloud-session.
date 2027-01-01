@@ -22,7 +22,8 @@ import 'package:image/image.dart' as img;
   ) as Map<String, Object?>;
   final o = 20 + jsonLen;
   final binLen = bd.getUint32(o, Endian.little);
-  return (json, glb.sublist(o + 8, o + 8 + binLen));
+  // (The shadow it stands in is checked in the app's ground_shadow_test.dart.)
+  return (glbJsonWithoutShadow(json), glb.sublist(o + 8, o + 8 + binLen));
 }
 
 /// The bytes of image [i].
@@ -215,7 +216,8 @@ void main() {
       }),
     );
     final info = exportFacetGlbInfo(FacetModel.build(d.toSpec()));
-    final images = (info.json['images'] as List).cast<Map>();
+    final images = (glbJsonWithoutShadow(info.json)['images'] as List)
+        .cast<Map>();
     final viewOf = {for (final im in images) im['name']: im['bufferView']};
     // (No mouth: the mouth shapes that leave the brows alone are the
     // neutral face; the open ones raise the brows alike.)

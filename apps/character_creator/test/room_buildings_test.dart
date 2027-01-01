@@ -33,6 +33,41 @@ void main() {
     ], isEmpty);
   });
 
+  test('windows: looks, colour, one window of its own, in the .glb', () {
+    final c = RoomController(_area);
+    choice(c, 'addBuilding', BuildingType.house.label).pick();
+    expect(c.design.buildings.first.windows.isPlain, isTrue);
+    row<SwitchRow>(c, 'building:look:curtains').onChanged(true);
+    row<SwitchRow>(c, 'building:look:blinds').onChanged(true);
+    row<ColourRow>(c, 'building:cloth').onPick(0xFF884444);
+    row<NumberRow>(c, 'building:share').onChanged(0.5);
+    row<ChoiceRow>(c, 'building:window').choices[1].pick();
+    choice(c, 'building:windowLook', WindowLook.dirty.label).pick();
+    choice(c, 'building:windowLit', 'Always lit').pick();
+    row<SwitchRow>(c, 'building:windowBoards').onChanged(true);
+    expect(
+      c.design.buildings.first.windows,
+      const BuildingWindows(
+        looks: [WindowLook.curtains, WindowLook.blinds],
+        cloth: 0xFF884444,
+        share: 0.5,
+        picks: {1: WindowPick(look: WindowLook.dirty, lit: true, boards: true)},
+      ),
+    );
+    final glb = glbJson(exportRoomGlb(c.design));
+    expect(
+      (glb['materials']! as List).any(
+        (m) => (m as Map)['name'] == windowPanesMaterial,
+      ),
+      isTrue,
+    );
+    final ids = [
+      for (final r in rows(c))
+        if (r.selectable) r.id,
+    ];
+    expect(ids.toSet().length, ids.length);
+  });
+
   test('add from every type; pick one; change it', () {
     final c = RoomController(_area);
     for (final t in [BuildingType.house, BuildingType.fort]) {
@@ -76,6 +111,15 @@ void main() {
     expect(c.design.buildings, hasLength(1));
   });
 
+  test('a clock tower is offered only where one can stand', () {
+    final c = RoomController(_area);
+    bool offered() => rows(c).any((r) => r.id == 'building:clockTower');
+    choice(c, 'addBuilding', BuildingType.school.label).pick();
+    expect(offered(), isTrue);
+    choice(c, 'addBuilding', BuildingType.house.label).pick();
+    expect(offered(), isFalse);
+  });
+
   test('a door leads to a room, in the design and the .glb', () {
     final c = RoomController(
       _area.copyWith(buildings: [BuildingType.house.make('h', 10, 10)]),
@@ -90,6 +134,30 @@ void main() {
     choice(c, 'buildingRoom:door', 'No room').pick();
     expect(c.design.buildings.single.rooms, isEmpty);
   });
+
+  test(
+    'a back door: switched on, linked, in the .glb; a note when covered',
+    () {
+      final c = RoomController(
+        _area.copyWith(buildings: [BuildingType.house.make('h', 10, 10)]),
+      );
+      row<SwitchRow>(c, 'building:backDoor').onChanged(true);
+      expect(c.design.buildings.single.backDoor, isTrue);
+      choice(c, 'buildingRoom:back_door', 'Hall').pick();
+      final nodes = glbJson(exportRoomGlb(c.design))['nodes']! as List;
+      final door = nodes.firstWhere(
+        (n) => (n as Map)['name'] == 'h_door_back_door',
+      );
+      expect(((door as Map)['extras'] as Map)['room'], 'Hall');
+      bool noted() => rows(c).any(
+        (r) => r is NoteRow && r.label.startsWith('No wall for a back door'),
+      );
+      expect(noted(), isFalse);
+      row<ActionRow>(c, 'addWing').run(_NoContext());
+      choice(c, 'wing0:side', WingSide.back.label).pick();
+      expect(noted(), isTrue);
+    },
+  );
 
   test('wings: added, changed, their doors linked, removed', () {
     final c = RoomController(

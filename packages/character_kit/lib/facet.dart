@@ -92,6 +92,7 @@ export 'src/facet/gear_fit_markers.dart';
 export 'src/facet/move_fit_markers.dart';
 export 'src/facet/export_size.dart';
 export 'src/facet/glb_design.dart';
+export 'src/facet/ground_shadow.dart';
 export 'src/facet/hair.dart'
     show HairFit, buildBobHair, buildHatHair, buildSpikesHair;
 export 'src/facet/hair_paint.dart' show hairTakesJewels;
@@ -110,6 +111,7 @@ export 'src/facet/mesh.dart'
 export 'src/facet/painter.dart' show Painter, mixColor, shadeColor;
 export 'src/facet/parts.dart';
 export 'src/facet/presets.dart';
+export 'src/facet/shadow_picture.dart';
 export 'src/facet/spec.dart';
 export 'src/facet/wardrobe/print_panel.dart'
     show
@@ -155,7 +157,7 @@ export 'src/facet/wardrobe/materials.dart'
         materialTexel,
         photoTile,
         photoTileIds;
-export 'src/facet/wardrobe/bags.dart' show bagParts, waistParts;
+export 'src/facet/wardrobe/bags.dart' show bagParts, torsoSurface, waistParts;
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
 export 'src/facet/wardrobe/clips.dart' show hairClipParts;
 export 'src/facet/wardrobe/socks.dart' show socksShow;
@@ -180,6 +182,12 @@ export 'src/facet/wardrobe/necklaces.dart'
 export 'src/facet/wardrobe/outfits.dart';
 export 'src/facet/wardrobe/treatments.dart' show Treatment;
 export 'src/facet/wardrobe/street_jp.dart';
+export 'src/facet/wardrobe/scarf.dart' show scarfParts;
+export 'src/facet/wardrobe/badges.dart' show badgeParts;
+export 'src/facet/wardrobe/capes.dart' show capeParts;
+export 'src/facet/wardrobe/gloves.dart' show gloveParts;
+export 'src/facet/wardrobe/waistcoats.dart' show waistcoatParts;
+export 'src/facet/wardrobe/wizard_outfits.dart' show wizardOutfits;
 export 'src/facet/wardrobe/wardrobe.dart';
 export 'src/facet/wardrobe/underclothes.dart' show underclothes, bareParts;
 export 'src/facet/footprint.dart';

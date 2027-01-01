@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Between the notes",
+  "about": "Quarter tones, thick as fog and just as hard to hold",
+  "kind": "Pad",
+  "voice": {"volume": -6.0, "notes": 16},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "triangle", "level": 0.4, "semis": 12},
+  "scale": {"tuning": "quarter_tones"},
+  "chord": {"kind": "own", "own1": 3, "own2": 7, "own3": 14},
+  "filter": {"type": "smooth_low", "cutoff": 1500, "envelope": 0},
+  "amp": {"attack": 1.1, "decay": 1, "sustain": 1, "release": 2.4},
+  "phaser": {"mix": 0.3, "rate": 0.12},
+  "room": {"mix": 0.5, "time": 6, "dark": 0.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 3, "velocity": 0.8},
+    {"note": "E4", "at": 3.1, "for": 3.2, "velocity": 0.8}
+  ]
+}

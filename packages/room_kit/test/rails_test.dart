@@ -6,6 +6,7 @@ import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
+import 'sky_big_area.dart';
 import 'world_files.dart';
 
 /// A node's mesh in a .glb: each triangle's three corners.
@@ -469,6 +470,69 @@ void main() {
       expect(got, closeTo(want, want * 0.03), reason: side);
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('the inside of a tight, wide bend: every post its own section\'s', () {
+    // (Its posts stand close together there: far over 7 to a section.)
+    final d = RoomDesign(
+      name: 'Tight bend',
+      width: 160,
+      depth: 160,
+      floor: 'phGrass',
+      outdoor: true,
+      tracks: const [
+        RoomTrack(
+          id: 'track1',
+          x: 60,
+          z: 60,
+          width: 13,
+          left: TrackSide.guardrail,
+          right: TrackSide.guardrail,
+          pieces: [
+            TrackPiece(length: 14),
+            TrackPiece(kind: TrackPieceKind.curve, radius: 9, angle: 180),
+            TrackPiece(length: 14),
+          ],
+        ),
+      ],
+    );
+    final glb = exportRoomGlb(d, look: FacetLook.clean);
+    final rails = (glbJson(glb)['extras'] as Map)['railRuns'] as Map;
+    _check(glb, rails);
+    final posts = [
+      for (final r in (rails['runs'] as List).cast<Map>())
+        for (final s in (r['sections'] as List).cast<Map>())
+          (s['posts'] as List).length,
+    ];
+    expect(posts.reduce((a, b) => a > b ? a : b), greaterThan(7));
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a track in the sky: its rails break too, nothing but air behind', () {
+    final big = bigSkyArea();
+    final d = big.copyWith(
+      tracks: [
+        big.tracks.single.copyWith(
+          left: TrackSide.guardrail,
+          right: TrackSide.concrete,
+        ),
+      ],
+    );
+    final glb = exportRoomGlb(d, look: FacetLook.clean);
+    final rails = (glbJson(glb)['extras'] as Map)['railRuns'] as Map;
+    _check(glb, rails);
+    expect(
+      (rails['kinds'] as Map).keys,
+      containsAll(['guardrail', 'concrete']),
+    );
+    var n = 0;
+    for (final r in (rails['runs'] as List).cast<Map>()) {
+      for (final s in (r['sections'] as List).cast<Map>()) {
+        n++;
+        expect(s['open'], isTrue, reason: '${s['id']} ${s['behind']}');
+        expect(s['drop'], greaterThan(15), reason: '${s['id']}');
+      }
+    }
+    expect(n, greaterThan(1000));
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('every guardrail and parapet in sections, its triangles its own', () {
     for (final look in [FacetLook.ps1, FacetLook.clean]) {

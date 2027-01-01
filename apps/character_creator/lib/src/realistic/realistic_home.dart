@@ -795,6 +795,13 @@ class RealisticHomeState extends State<RealisticHome> {
       all,
     ));
     if (!mounted) return;
+    // (The props its clips show, each its own file: EXPORTS.md, Props; the
+    // monitor of the stack moves too, where every move goes in.)
+    final props = await runInBackground(realisticPropsJob, (
+      design.toJson(),
+      all,
+    ));
+    if (!mounted) return;
     final name = Exports.fileName(design.name, 'character');
     final msg = await Exports.save(
       services.exporter,
@@ -804,6 +811,7 @@ class RealisticHomeState extends State<RealisticHome> {
       mimeType: 'model/gltf-binary',
       companions: {
         clipsSidecarSuffix: ?glbClipsSidecarBytes(glb),
+        for (final (suffix, bytes) in props) suffix: bytes,
         // (What it carries: each its own file, named as in the packs.)
         for (final (slot, w) in [
           ('rightHand', design.rightHand),

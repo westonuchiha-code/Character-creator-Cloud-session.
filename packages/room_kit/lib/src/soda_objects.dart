@@ -727,7 +727,10 @@ RoomObjectType _type(
   agTop(f),
   f,
   small: true,
-  tags: RoomTags(swap: swap),
+  tags: RoomTags(
+    swap: swap,
+    breaks: id == 'sdGlass' ? const BreakTag('smashes', speed: 1) : null,
+  ),
 );
 
 /// The soda: cans, then bottles.

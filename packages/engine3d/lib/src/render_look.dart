@@ -19,7 +19,8 @@ import 'scene.dart';
 /// ('nearest' or 'linear'), `mipmaps`, `lighting` ('vertex' = per corner
 /// as the PS1, 'pixel'), `antiAlias`, `perspectiveCorrectTextures`
 /// (false in the PS1 look: affine texture warp is the engine's, not the
-/// file's).
+/// file's), `brightLight` ('keepHue' with [RenderOptions.keepHue], else
+/// left out).
 Map<String, Object?> renderLookJson({
   RenderOptions options = const RenderOptions(),
   bool? nearest,
@@ -51,6 +52,7 @@ Map<String, Object?> renderLookJson({
         ? 'pixel'
         : 'vertex',
     'antiAlias': options.antiAlias,
+    if (options.keepHue) 'brightLight': 'keepHue',
     'perspectiveCorrectTextures': options.smoothTextures,
   };
 }

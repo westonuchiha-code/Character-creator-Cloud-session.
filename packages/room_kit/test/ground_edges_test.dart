@@ -300,6 +300,52 @@ void main() {
       }
     }, timeout: long);
 
+    test('by day the ground a light can reach is as bright as the ground '
+        'round it: no paler patch, in the open and in a yard', () async {
+      for (final outdoor in [true, false]) {
+        var d = repairRoom(
+          RoomDesign(
+            name: 'Garden',
+            width: 40,
+            depth: 40,
+            floor: 'phGrass',
+            outdoor: outdoor,
+            openSky: !outdoor,
+          ),
+        );
+        for (final x in [8, 13, 18, 23, 28]) {
+          d = placeObject(d, 'gvGlowFlowers', x, 20, 0).$1!;
+        }
+        final glb = exportRoomGlb(
+          withTimeOfDay(d, DayTime.day, lightsOn: true),
+        );
+        final gain =
+            ((_nodes(glbJson(glb))['floor_lit']!['extras'] as Map)['gain']
+                    as num)
+                .toDouble();
+        final ms = await _meshes(glb);
+        final plain = ms['floor']!, lit = ms['floor_lit']!;
+        final all = {
+          for (final i in {...plain.$3})
+            (plain.$1[i].x, plain.$1[i].z): plain.$2[i],
+        };
+        var met = 0;
+        for (final i in {...lit.$3}) {
+          final c = all[(lit.$1[i].x, lit.$1[i].z)];
+          if (c == null) continue;
+          met++;
+          for (final s in [16, 8, 0]) {
+            expect(
+              (lit.$2[i] >> s & 255) * gain,
+              closeTo(c >> s & 255, 3),
+              reason: 'outdoor $outdoor at ${lit.$1[i]}',
+            );
+          }
+        }
+        expect(met, greaterThan(3));
+      }
+    }, timeout: long);
+
     test('at night the ground under a floodlight is in its lit twin', () async {
       final d = withTimeOfDay(yard(), DayTime.night);
       final glb = exportRoomGlb(d);

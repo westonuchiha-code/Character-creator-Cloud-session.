@@ -101,9 +101,16 @@ RoomFinish _photo(
 /// rest). Each kind's set: [dungeonKindFinishes].
 final dungeonFinishes = <RoomFinish>[
   // Cave.
-  _photo('dgCaveRock', 'Cave rock', _wc, 'caveRock', 0xFF6C6070),
-  _photo('dgCaveOchre', 'Ochre rock', _wc, 'caveRock', 0xFF9A7A5A),
-  _photo('dgCaveCrystal', 'Crystal rock', _wc, 'caveRock', 0xFF3E6A78),
+  _photo('dgCaveRock', 'Cave rock', _wc, 'caveRock', 0xFF6C6070, bends: true),
+  _photo('dgCaveOchre', 'Ochre rock', _wc, 'caveRock', 0xFF9A7A5A, bends: true),
+  _photo(
+    'dgCaveCrystal',
+    'Crystal rock',
+    _wc,
+    'caveRock',
+    0xFF3E6A78,
+    bends: true,
+  ),
   _photo('dgCaveDirt', 'Cave dirt', _f, 'caveDirt', 0xFF7A6250, bends: true),
   _photo(
     'dgCaveScree',

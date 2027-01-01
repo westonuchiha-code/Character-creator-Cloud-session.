@@ -16,16 +16,24 @@
 ///    kerbs and lines, flat or raised (`track_*_surface_*`,
 ///    `track_*_paint_*`, `track_*_lines`), and the floor under each
 ///    building. Their faces steeper than
-///    [AreaOptions.steepest] are not ground: lower than a step they
-///    are climbed (kerbs), taller they are walls (a cutting's side, a
-///    raised track's skirt, a level's retaining wall).
+///    [AreaOptions.steepest] are not ground to drive on: lower than a
+///    step they are climbed (kerbs), taller they are walls (a cutting's
+///    side, a raised track's skirt, a level's retaining wall). Where
+///    such a face leans back it is still there under a car that comes
+///    down on it (`SurfaceInfo.steep`): no wheel stands on it, the body
+///    slides off it.
 ///  * walls from the export's own collision lines: guardrails
-///    (`roads[].rails`) and track barriers (`tracks[].barriers`).
-///  * walls from the meshes, where the export gives no line: a bridge's
-///    concrete (parapets, piers), a track's gantry, buildings, fences
-///    and walls, and every object that does not break. The undersides
-///    of a bridge's deck and a gantry's beam are ceilings: solid from
-///    below.
+///    (`roads[].rails`), bridge parapets (`roads[].bridges[].parapets`,
+///    as many runs a side as there are) and track barriers
+///    (`tracks[].barriers`).
+///  * walls from the export's own simple shapes (`solids`, upright
+///    blocks): buildings, and every object that does not break. One
+///    without `solids` stops nothing.
+///  * walls from the meshes, where the export gives neither: a bridge's
+///    concrete (piers, the deck's faces), a track's gantry, fences and
+///    walls. The undersides of a bridge's deck and a gantry's beam are
+///    ceilings: solid from below.
+///  * ramps to jump (`extras.ramps`) are ground, by their mesh.
 ///  * things that break (cones, crates, barrels: `extras.breakables`)
 ///    are listed in [Area.breakables] and are not solid: breaking them
 ///    is a later step.
@@ -37,6 +45,7 @@ import 'dart:typed_data';
 import '../exports/glb.dart';
 import '../sim/ground.dart';
 import '../sim/vec.dart';
+import 'rails.dart';
 import 'roads.dart';
 import 'tracks.dart';
 
@@ -125,6 +134,7 @@ class Area {
     required this.roads,
     required this.tracks,
     required this.breakables,
+    required this.rails,
     required this._ground,
     required this._ceilings,
     required this._walls,
@@ -143,13 +153,45 @@ class Area {
     AreaOptions options = const AreaOptions(),
   }) => _AreaBuilder(id, glb, options).build();
 
+  /// Reads one tile of a big world (WORLD_FORMAT.md): a file like an
+  /// area's whose roads and skid marks are kept once for the world.
+  /// [worldRoads] are the streets through it, in world metres, and
+  /// ([atX], [atZ]) is where the tile's own zero stands in the world:
+  /// their guardrails become its walls and their lanes its safe spots
+  /// (in the tile's own space; [Area.roads] stays empty); the solid
+  /// barriers of [worldTracks] (the world's race tracks, world metres)
+  /// become walls the same way. [skidMarks] is the world's, and so is
+  /// [worldRails] (its map's `railRuns`: what a hit does to each kind).
+  factory Area.tile(
+    String id,
+    GlbFile glb, {
+    required List<Road> worldRoads,
+    List<Track> worldTracks = const [],
+    required double atX,
+    required double atZ,
+    Json? skidMarks,
+    Json? worldRails,
+    AreaOptions options = const AreaOptions(),
+  }) => _AreaBuilder(
+    id,
+    glb,
+    options,
+    worldRoads: worldRoads,
+    worldTracks: worldTracks,
+    atX: atX,
+    atZ: atZ,
+    worldSkid: skidMarks,
+    worldRails: worldRails,
+  ).build();
+
   final String id, name;
 
   /// The .glb's file extras, whole (`skidMarks`, `weather`, `design`
   /// and all the rest).
   final Json extras;
 
-  /// The box round the area.
+  /// The box round the area: its ground's sides, its lowest and
+  /// highest point (a tile's: round everything in it).
   final Vec3 boundsMin, boundsMax;
 
   /// Every ground a wheel can stand on here.
@@ -157,6 +199,16 @@ class Area {
   final List<Road> roads;
   final List<Track> tracks;
   final List<Breakable> breakables;
+
+  /// The sections of its guardrails and the like that can break.
+  final List<RailSection> rails;
+
+  /// Which of them are broken ([RailBook]): one for the whole drive.
+  set railBook(RailBook? book) {
+    for (final r in rails) {
+      r.book = book;
+    }
+  }
 
   /// Safe places to put a car back: along every lane where it is its
   /// full width and at every track respawn, each checked to be on the
@@ -392,6 +444,9 @@ class _Walls {
     this.kind,
     this.source,
     this.sources,
+    this.rail,
+    this.ends,
+    this.rails,
     this.minX,
     this.minZ,
     this.cell,
@@ -406,9 +461,21 @@ class _Walls {
   final Uint8List kind;
   final Uint16List source;
   final List<String> sources;
+
+  /// The section of [rails] a piece is of (-1: none), and which of its
+  /// ends are the section's own (1: its start is `from`, 2: its end `to`).
+  final Int32List rail;
+  final Uint8List ends;
+  final List<RailSection> rails;
+  final _probe = WallHit();
+
   final double minX, minZ, cell;
   final int nx, nz;
   final Int32List start, items;
+
+  /// In [ends]: it stops only what comes from the right of it, looking from
+  /// its start to its end.
+  static const oneSided = 4;
 
   /// How far round a piece it is listed in the squares: a circle (its
   /// radius, the wall's thickness, a step's move) must fit in this.
@@ -428,6 +495,9 @@ class _Walls {
     double leanZ,
     WallHit out,
   ) {
+    out
+      ..breakable = null
+      ..end = null;
     // (A circle just past the area's edge, in the next area, still
     // meets this area's walls along that edge.)
     if (x < minX - reach ||
@@ -446,6 +516,45 @@ class _Walls {
     for (var k = start[c]; k < start[c + 1]; k++) {
       final w = items[k];
       final t = w * 7;
+      if (ends[w] & oneSided != 0) {
+        // (What fell in behind a rock face is let out through it, not
+        // pushed into the hill.)
+        final ex = d[t + 2] - d[t], ez = d[t + 3] - d[t + 1];
+        if (ex * (fromZ - d[t + 1]) - ez * (fromX - d[t]) <= 0) continue;
+      }
+      if (rail[w] >= 0) {
+        final r = rails[rail[w]];
+        if (!r.stops) continue;
+        if ((r.openAtFrom || r.openAtTo)) {
+          final overlap = _pastEnd(w, r, fromX, fromZ, x, z, radius);
+          if (overlap != null) {
+            // (Only when it is there at the car's heights too.)
+            if (overlap > _clip &&
+                wallAgainstCircle(
+                  d[t],
+                  d[t + 1],
+                  d[t + 2],
+                  d[t + 3],
+                  d[t + 6],
+                  d[t + 4],
+                  d[t + 5],
+                  yLow,
+                  yHigh,
+                  leanX,
+                  leanZ,
+                  x,
+                  z,
+                  x,
+                  z,
+                  radius,
+                  _probe..depth = 0,
+                )) {
+              out.end = r;
+            }
+            continue;
+          }
+        }
+      }
       if (wallAgainstCircle(
         d[t],
         d[t + 1],
@@ -471,8 +580,48 @@ class _Walls {
     if (best < 0) return false;
     out
       ..kind = WallKind.values[kind[best]]
-      ..source = sources[source[best]];
+      ..source = sources[source[best]]
+      ..breakable = rail[best] < 0 ? null : rails[rail[best]];
     return true;
+  }
+
+  /// A car's side may take this much of a rail's open end with it, metres,
+  /// without tearing it.
+  static const _clip = 0.35;
+
+  /// Whether the circle is against piece [w] of section [r] by way of the
+  /// gap beside it (past its open end, or already between its two faces
+  /// a step ago: it cannot have got there through its face): how far along
+  /// the section it reaches, metres. Null: it is against the face, or a
+  /// closed end.
+  double? _pastEnd(
+    int w,
+    RailSection r,
+    double fromX,
+    double fromZ,
+    double x,
+    double z,
+    double radius,
+  ) {
+    final d = data, t = w * 7;
+    final ax = d[t], az = d[t + 1];
+    final ex = d[t + 2] - ax, ez = d[t + 3] - az;
+    final len = math.sqrt(ex * ex + ez * ez);
+    if (len < 1e-6) return null;
+    final reach = radius + d[t + 6];
+    double off(double px, double pz) =>
+        ((ex * (pz - az) - ez * (px - ax)) / len).abs();
+    final now = off(x, z);
+    if (now >= reach) return null;
+    final along = ((x - ax) * ex + (z - az) * ez) / len;
+    final past = along < 0
+        ? (ends[w] & 1 != 0 && r.openAtFrom ? -along : -1.0)
+        : along > len
+        ? (ends[w] & 2 != 0 && r.openAtTo ? along - len : -1.0)
+        : 0.0;
+    if (past > 0) return math.sqrt(reach * reach - now * now) - past;
+    if (off(fromX, fromZ) >= reach - 0.05) return null;
+    return past < 0 ? 0 : reach;
   }
 }
 
@@ -489,15 +638,47 @@ class _WallPiece {
     this.half,
     this.kind,
     this.source,
+    this.rail,
+    this.ends,
   );
   final double ax, az, bx, bz, half;
   double yMin, yMax;
   final WallKind kind;
-  final int source;
+  final int source, rail, ends;
 }
 
 class _AreaBuilder {
-  _AreaBuilder(this.id, this.glb, this.options);
+  _AreaBuilder(
+    this.id,
+    this.glb,
+    this.options, {
+    this.worldRoads,
+    this.worldTracks,
+    this.atX = 0,
+    this.atZ = 0,
+    this.worldSkid,
+    this.worldRails,
+  });
+
+  /// A tile's: the world's streets through it and where it stands, and
+  /// the world's skid marks (see [Area.tile]).
+  final List<Road>? worldRoads;
+  final List<Track>? worldTracks;
+  final double atX, atZ;
+  final Json? worldSkid;
+
+  /// The world's `railRuns` (its kinds; its tiles have the sections).
+  final Json? worldRails;
+
+  late final List<RailSection> _rails = readRails(
+    glb.extras['railRuns'] as Json?,
+    world: worldRails,
+  );
+
+  /// Its guardrails, bridge walls and track barriers are said section by
+  /// section: their lines are not walls a second time.
+  late final bool _bySection =
+      glb.extras['railRuns'] != null || worldRails != null;
 
   final String id;
   final GlbFile glb;
@@ -514,28 +695,208 @@ class _AreaBuilder {
   final _sourceIndex = <String, int>{};
   final _breakables = <Breakable>[];
 
-  late final Json _skid = (glb.extras['skidMarks'] as Json?) ?? const {};
+  late final Json _skid =
+      worldSkid ?? (glb.extras['skidMarks'] as Json?) ?? const {};
   late final Json _skidMaterials = (_skid['materials'] as Json?) ?? const {};
   late final Json _skidGrounds = (_skid['grounds'] as Json?) ?? const {};
-  late final Json? _skidTerrain = _skid['terrain'] as Json?;
+  late final Json? _skidTerrain =
+      (_skid['terrain'] ?? glb.extras['skidTerrain']) as Json?;
   late final Json? _terrain = glb.extras['terrain'] as Json?;
+
+  /// By bridge, the feet of the parapets whose lines are walls (in this
+  /// area's space): their concrete is not a second wall.
+  final _parapetFeet = <String, List<Vec3>>{};
+
+  /// Whether a face of [bridge]'s concrete reaching up to [top] at
+  /// ([x], [z]) is its parapet's: over the deck's road there.
+  bool _isParapet(String bridge, double x, double z, double top) {
+    final feet = _parapetFeet[bridge];
+    if (feet == null || feet.isEmpty) return false;
+    var best = double.infinity, y = 0.0;
+    for (final p in feet) {
+      final d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z);
+      if (d < best) {
+        best = d;
+        y = p.y;
+      }
+    }
+    return top > y + 0.1;
+  }
+
+  /// The nodes of the jump ramps (EXPORTS.md, `extras.ramps`).
+  late final _ramps = {
+    for (final r in (glb.extras['ramps'] as List?) ?? const [])
+      if (r is Json) r['node'],
+  };
 
   Area build() {
     final x = glb.extras;
-    if (x['kind'] != 'room') {
+    // (A world's tile says `worldTile`; a whole area `room`.)
+    if (x['kind'] != 'room' && x['kind'] != 'worldTile') {
       throw FormatException('$id: not a room export (kind ${x['kind']})');
     }
     final bounds = x['bounds'];
     if (bounds is! Json) throw FormatException('$id: extras.bounds missing');
-    final (minX, minY, minZ) = jsonXyz(bounds['min'], '$id: bounds.min');
-    final (maxX, maxY, maxZ) = jsonXyz(bounds['max'], '$id: bounds.max');
+    var (minX, minY, minZ) = jsonXyz(bounds['min'], '$id: bounds.min');
+    var (maxX, maxY, maxZ) = jsonXyz(bounds['max'], '$id: bounds.max');
+    // (A whole area's `bounds` take in its far backdrop too: its ground
+    // is `width` by `depth` round its middle.)
+    if ((x['width'], x['depth']) case (final num w, final num d)) {
+      (minX, maxX) = (-w / 2, w / 2);
+      (minZ, maxZ) = (-d / 2, d / 2);
+    }
 
     final roads = readRoads(x);
     final tracks = readTracks(x);
+    for (final r in [...roads, ...?worldRoads]) {
+      for (final b in r.bridges) {
+        if (b.parapets.isEmpty) continue;
+        _parapetFeet[b.id] = [
+          for (final p in b.parapets)
+            for (final q in p.points)
+              if (q.x - atX >= minX - 4 &&
+                  q.x - atX <= maxX + 4 &&
+                  q.z - atZ >= minZ - 4 &&
+                  q.z - atZ <= maxZ + 4)
+                Vec3(q.x - atX, q.y, q.z - atZ),
+        ];
+      }
+    }
     for (final r in glb.roots) {
       _visit(r, _Role.none, '');
     }
-    for (final r in roads) {
+    // A tile: the world's guardrails and track barriers, the lengths
+    // of them in this tile or just past its edge.
+    void clipped(
+      List<Vec3> points,
+      List<double> lowest,
+      WallKind kind,
+      String source,
+      double half,
+      double height,
+    ) {
+      final here = <Vec3>[];
+      final ground = <double>[];
+      void flush() {
+        if (here.length > 1) {
+          _line(
+            here,
+            kind,
+            source,
+            half,
+            height,
+            lowest: ground.length == here.length ? ground : null,
+          );
+        }
+        here.clear();
+        ground.clear();
+      }
+
+      final n = points.length;
+      bool near(Vec3 p) =>
+          p.x >= minX - 4 &&
+          p.x <= maxX + 4 &&
+          p.z >= minZ - 4 &&
+          p.z <= maxZ + 4;
+      for (var i = 0; i < n; i++) {
+        final w = points[i];
+        final p = Vec3(w.x - atX, w.y, w.z - atZ);
+        final before = i > 0 && here.isNotEmpty;
+        if (near(p) || before) {
+          here.add(p);
+          if (lowest.length == n) ground.add(lowest[i]);
+        }
+        if (!near(p)) {
+          flush();
+          // (The piece leading in from outside starts at this point.)
+          if (i + 1 < n) {
+            final next = points[i + 1];
+            if (near(Vec3(next.x - atX, next.y, next.z - atZ))) {
+              here.add(p);
+              if (lowest.length == n) ground.add(lowest[i]);
+            }
+          }
+        }
+      }
+      flush();
+    }
+
+    for (final r
+        in _bySection ? const <Road>[] : worldRoads ?? const <Road>[]) {
+      for (final rail in r.rails) {
+        clipped(
+          rail.points,
+          rail.ground,
+          WallKind.rail,
+          r.id,
+          options.railHalfThickness,
+          rail.height,
+        );
+      }
+      for (final b in r.bridges) {
+        for (final p in b.parapets) {
+          clipped(
+            p.middle,
+            [for (final q in p.middle) q.y - b.deckDepth],
+            WallKind.bridge,
+            b.id,
+            p.thickness / 2,
+            p.height,
+          );
+        }
+      }
+    }
+    // The rock and the walls a mountain road is cut into. (What stands
+    // behind them is the land, 1.2 m further back.)
+    for (final (r, x0, z0) in [
+      for (final r in worldRoads ?? const <Road>[]) (r, atX, atZ),
+      for (final r in roads) (r, 0.0, 0.0),
+    ]) {
+      for (final f in r.faces) {
+        if (!f.solid || f.heights.length != f.line.length) continue;
+        final src = _sourceOf(r.id);
+        for (var i = 0; i + 1 < f.line.length; i++) {
+          final a = f.line[i], b = f.line[i + 1];
+          final ax = a.x - x0, az = a.z - z0, bx = b.x - x0, bz = b.z - z0;
+          if (math.max(ax, bx) < minX - 4 ||
+              math.min(ax, bx) > maxX + 4 ||
+              math.max(az, bz) < minZ - 4 ||
+              math.min(az, bz) > maxZ + 4) {
+            continue;
+          }
+          final ha = f.heights[i], hb = f.heights[i + 1];
+          // (Laid so that its open side is on the right of it: a rise's is
+          // the road's, a drop's the other.)
+          final turned = f.left == f.drop;
+          _piece(
+            turned ? bx : ax,
+            turned ? bz : az,
+            turned ? ax : bx,
+            turned ? az : bz,
+            f.drop ? math.min(a.y - ha, b.y - hb) : math.min(a.y, b.y) - 0.3,
+            f.drop ? math.min(a.y, b.y) : math.max(a.y + ha, b.y + hb),
+            0,
+            WallKind.barrier,
+            src,
+            ends: _Walls.oneSided,
+          );
+        }
+      }
+    }
+    for (final t in worldTracks ?? const <Track>[]) {
+      for (final b in t.barriers) {
+        if (!b.solid || _section(b.style)) continue;
+        clipped(
+          b.points,
+          const [],
+          b.style == 'guardrail' ? WallKind.rail : WallKind.barrier,
+          t.id,
+          b.thickness / 2,
+          b.height,
+        );
+      }
+    }
+    for (final r in _bySection ? const <Road>[] : roads) {
       for (final rail in r.rails) {
         _line(
           rail.points,
@@ -546,14 +907,28 @@ class _AreaBuilder {
           lowest: rail.ground,
         );
       }
+      for (final b in r.bridges) {
+        for (final p in b.parapets) {
+          _line(
+            p.middle,
+            WallKind.bridge,
+            b.id,
+            p.thickness / 2,
+            p.height,
+            lowest: [for (final q in p.middle) q.y - b.deckDepth],
+          );
+        }
+      }
     }
     for (final t in tracks) {
       for (final b in t.barriers) {
-        if (!b.solid) continue;
+        if (!b.solid || _section(b.style)) continue;
         final kind = b.style == 'guardrail' ? WallKind.rail : WallKind.barrier;
         _line(b.points, kind, t.id, b.thickness / 2, b.height);
       }
     }
+
+    _rails.indexed.forEach(_railWall);
 
     final area = Area._(
       id: id,
@@ -565,6 +940,7 @@ class _AreaBuilder {
       roads: roads,
       tracks: tracks,
       breakables: _breakables,
+      rails: _rails,
       ground: _groundMesh(_tris, _triSurface, minX, minZ, maxX, maxZ),
       ceilings: _groundMesh(
         _ceilingTris,
@@ -580,6 +956,48 @@ class _AreaBuilder {
     return area;
   }
 
+  /// A track's barriers of [style] are in the sections.
+  bool _section(String style) =>
+      _bySection &&
+      (style == 'guardrail' || style == 'concrete' || style == 'fence');
+
+  /// The wall of section [r], the [i]th.
+  void _railWall((int, RailSection) section) {
+    final (i, r) = section;
+    final wall = r.kind.name == 'parapet' || r.kind.name == 'viaduct';
+    // (A bridge's wall stands out from its line, the rest along it.)
+    final half = r.kind.name == 'guardrail'
+        ? options.railHalfThickness
+        : r.thickness / 2;
+    final out = wall ? r.front * -half : Vec3.zero;
+    var low = math.min(r.from.y, r.to.y) - (wall ? 0.6 : 0.2);
+    for (final p in r.posts) {
+      low = math.min(low, p.at.y);
+    }
+    final src = _sourceOf(r.owner);
+    final kind = switch (r.kind.name) {
+      'guardrail' => WallKind.rail,
+      'parapet' || 'viaduct' => WallKind.bridge,
+      _ => WallKind.barrier,
+    };
+    for (var k = 0; k + 1 < r.line.length; k++) {
+      final a = r.line[k] + out, b = r.line[k + 1] + out;
+      _piece(
+        a.x,
+        a.z,
+        b.x,
+        b.z,
+        math.min(low, math.min(a.y, b.y) - 0.2),
+        math.max(a.y, b.y) + r.height,
+        half,
+        kind,
+        src,
+        rail: i,
+        ends: (k == 0 ? 1 : 0) | (k + 2 == r.line.length ? 2 : 0),
+      );
+    }
+  }
+
   // ---- which node is what.
 
   void _visit(int node, _Role inherited, String owner) {
@@ -588,7 +1006,9 @@ class _AreaBuilder {
     final e = glb.extrasOf(node);
     var role = inherited;
     var source = owner;
-    if (e['object'] != null) {
+    if (e['object'] != null && _ramps.contains(name)) {
+      role = _Role.ground; // driven on, by its mesh
+    } else if (e['object'] != null) {
       // A Room Creator object: solid unless it breaks.
       final logic = e['logic'];
       final breaks = logic is Json ? logic['breaks'] : null;
@@ -646,10 +1066,47 @@ class _AreaBuilder {
     } else if (name.startsWith('puddle_')) {
       role = _Role.skip;
     }
-    if (role != _Role.none && role != _Role.skip) _mesh(node, role, source);
+    if (role == _Role.object || role == _Role.building) {
+      // (Their meshes may be joined with others' in a world's tile:
+      // never asked.)
+      _solids(node, e['solids'], role, source);
+    } else if (role != _Role.none && role != _Role.skip) {
+      _mesh(node, role, source);
+    }
     if (role == _Role.skip) return;
     for (final c in glb.childrenOf(node)) {
       _visit(c, role, source);
+    }
+  }
+
+  /// The simple shapes of a building's or an object's node (EXPORTS.md,
+  /// Solids): each an outline seen from above, in the node's own space,
+  /// from its bottom to its top.
+  void _solids(int node, Object? solids, _Role role, String source) {
+    if (solids is! List || solids.isEmpty) return;
+    final src = _sourceOf(source);
+    final kind = role == _Role.building ? WallKind.building : WallKind.object;
+    final m = glb.worldMatrices[node];
+    for (final s in solids) {
+      if (s is! Json) continue;
+      final outline = s['outline'];
+      if (outline is! List) continue;
+      final bottom = (s['bottom']! as num).toDouble();
+      final top = (s['top']! as num).toDouble();
+      // (A node stands upright: turned round +Y, moved, sized.)
+      final y0 = m[5] * bottom + m[13], y1 = m[5] * top + m[13];
+      final at = [
+        for (final p in outline)
+          (
+            m[0] * ((p as List)[0] as num) + m[8] * (p[1] as num) + m[12],
+            m[2] * (p[0] as num) + m[10] * (p[1] as num) + m[14],
+          ),
+      ];
+      for (var i = 0; i < at.length; i++) {
+        final (ax, az) = at[i];
+        final (bx, bz) = at[(i + 1) % at.length];
+        _piece(ax, az, bx, bz, y0, y1, 0, kind, src);
+      }
     }
   }
 
@@ -683,6 +1140,15 @@ class _AreaBuilder {
           _triSurface.add(_surfaceOf(material, road, cxm, czm));
         } else {
           _steep(ax, ay, az, bx, by, bz, cx, cy, cz, WallKind.ground, src);
+          if (ny > 0.03) {
+            // (A face that leans back, seen from above: the land goes
+            // on under a falling car there, though no wheel stands on
+            // it.)
+            final a = -nx / ny, b = -nz / ny;
+            _tris.addAll([ax, az, bx, bz, cx, cz, a, b, ay - a * ax - b * az]);
+            final cxm = (ax + bx + cx) / 3, czm = (az + bz + cz) / 3;
+            _triSurface.add(_surfaceOf(material, road, cxm, czm, steep: true));
+          }
         }
         return;
       }
@@ -704,12 +1170,19 @@ class _AreaBuilder {
         return;
       }
       if (ny.abs() >= 0.75) return; // a top
+      if (role == _Role.bridge &&
+          _isParapet(
+            source,
+            (ax + bx + cx) / 3,
+            (az + bz + cz) / 3,
+            math.max(ay, math.max(by, cy)),
+          )) {
+        return;
+      }
       final kind = switch (role) {
         _Role.bridge => WallKind.bridge,
         _Role.gantry => WallKind.gantry,
-        _Role.building => WallKind.building,
-        _Role.fence => WallKind.fence,
-        _ => WallKind.object,
+        _ => WallKind.fence,
       };
       _steep(ax, ay, az, bx, by, bz, cx, cy, cz, kind, src);
     });
@@ -720,23 +1193,42 @@ class _AreaBuilder {
     return _sources.length - 1;
   });
 
+  /// The finish of its floor: a file's own extras say, or, in a world's
+  /// tile, the floor's node does (`ground: phMeadow`).
+  late final String? _floor =
+      (glb.extras['floor'] as String?) ??
+      [
+        for (var i = 0; i < glb.nodes.length; i++)
+          if (glb.nameOf(i) == 'floor')
+            if (glb.extrasOf(i)['ground'] case final String g) g,
+      ].firstOrNull;
+
   /// The ground a triangle of [material] is: by the material, or on
   /// blended terrain by the ground painted heaviest there.
-  int _surfaceOf(String material, bool road, double x, double z) {
+  int _surfaceOf(
+    String material,
+    bool road,
+    double x,
+    double z, {
+    bool steep = false,
+  }) {
     var finish = material;
     var key = material;
     if (material.startsWith('ground:')) {
       finish = material.substring(7);
     } else if (material == 'floor') {
-      finish = (glb.extras['floor'] as String?) ?? 'floor';
+      finish = _floor ?? 'floor';
     } else if (material.startsWith('terrain:')) {
-      finish = _terrainGroundAt(x, z) ?? (glb.extras['floor'] as String?) ?? '';
+      finish = _terrainGroundAt(x, z) ?? _floor ?? '';
       key = 'terrain>$finish';
     }
-    return _surfaceIndex.putIfAbsent('$key|$road', () {
+    return _surfaceIndex.putIfAbsent('$key|$road|$steep', () {
       String? set;
       var kind = SurfaceKind.hard;
-      if (_skidMaterials.containsKey(material) && key == material) {
+      // (A world's skid marks are for every tile: its `floor` entry,
+      // if it has one, is no tile's own floor, whose finish decides.)
+      final own = worldSkid == null || material != 'floor';
+      if (own && _skidMaterials.containsKey(material) && key == material) {
         set = _skidMaterials[material] as String?;
         kind = surfaceKindOfSkidSet(set);
       } else if (_skidGrounds.containsKey(finish)) {
@@ -749,7 +1241,8 @@ class _AreaBuilder {
           finish: finish,
           skidSet: set,
           kind: kind,
-          road: road,
+          road: road && !steep,
+          steep: steep,
         ),
       );
       return _surfaces.length - 1;
@@ -835,16 +1328,30 @@ class _AreaBuilder {
     double yMax,
     double half,
     WallKind kind,
-    int source,
-  ) {
+    int source, {
+    int rail = -1,
+    int ends = 0,
+  }) {
     var a = (ax * 100).round(), b = (az * 100).round();
     var c = (bx * 100).round(), d = (bz * 100).round();
     if (a > c || (a == c && b > d)) {
       (a, b, c, d) = (c, d, a, b);
     }
-    final key = '$a,$b,$c,$d,${kind.index}';
+    final key = '$a,$b,$c,$d,${kind.index},$rail';
     final list = _pieces[key];
-    final p = _WallPiece(ax, az, bx, bz, yMin, yMax, half, kind, source);
+    final p = _WallPiece(
+      ax,
+      az,
+      bx,
+      bz,
+      yMin,
+      yMax,
+      half,
+      kind,
+      source,
+      rail,
+      ends,
+    );
     if (list == null) {
       _pieces[key] = [p];
       _pieceOrder.add(key);
@@ -905,11 +1412,20 @@ class _AreaBuilder {
       }
     }
     final cell = options.wallCell;
+    // (A section is whole in one tile, over its edge where it runs so.)
+    for (final p in all) {
+      if (p.rail < 0) continue;
+      minX = math.min(minX, math.min(p.ax, p.bx));
+      maxX = math.max(maxX, math.max(p.ax, p.bx));
+      minZ = math.min(minZ, math.min(p.az, p.bz));
+      maxZ = math.max(maxZ, math.max(p.az, p.bz));
+    }
     final nx = math.max(1, ((maxX - minX) / cell).ceil());
     final nz = math.max(1, ((maxZ - minZ) / cell).ceil());
     final data = Float32List(all.length * 7);
     final kind = Uint8List(all.length);
     final source = Uint16List(all.length);
+    final rail = Int32List(all.length), ends = Uint8List(all.length);
     final lists = List.generate(nx * nz, (_) => <int>[]);
     for (final (i, p) in all.indexed) {
       data
@@ -922,6 +1438,8 @@ class _AreaBuilder {
         ..[i * 7 + 6] = p.half;
       kind[i] = p.kind.index;
       source[i] = p.source;
+      rail[i] = p.rail;
+      ends[i] = p.ends;
       const r = _Walls.reach;
       final x0 = ((math.min(p.ax, p.bx) - r - minX) / cell).floor();
       final x1 = ((math.max(p.ax, p.bx) + r - minX) / cell).floor();
@@ -939,6 +1457,9 @@ class _AreaBuilder {
       kind,
       source,
       _sources,
+      rail,
+      ends,
+      _rails,
       minX,
       minZ,
       cell,
@@ -1043,6 +1564,33 @@ class _AreaBuilder {
     }
 
     final out = <RoadSpot>[];
+    // (A tile: the world's lanes where they run through it.)
+    for (final r in worldRoads ?? const <Road>[]) {
+      for (final l in r.lanes) {
+        for (var i = 0; i < l.points.length; i++) {
+          if (!l.fullAt(i)) continue;
+          final w = l.points[i];
+          final p = Vec3(w.x - atX, w.y, w.z - atZ);
+          if (p.x < area.boundsMin.x ||
+              p.x > area.boundsMax.x ||
+              p.z < area.boundsMin.z ||
+              p.z > area.boundsMax.z) {
+            continue;
+          }
+          if (!safe(p, l.directionAt(i))) continue;
+          out.add(
+            RoadSpot(
+              position: p,
+              forward: l.directionAt(i),
+              on: r.id,
+              lane: l.id,
+              s: l.s[i],
+              track: false,
+            ),
+          );
+        }
+      }
+    }
     for (final r in area.roads) {
       for (final l in r.lanes) {
         for (var i = 0; i < l.points.length; i++) {

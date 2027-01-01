@@ -649,39 +649,47 @@ class ExportFigure extends Figure {
     required bool prop,
   }) async {
     final gx = (glbChunks(g.glb).$1['extras'] as Map?) ?? const {};
-    final on =
-        g.on ??
-        gx['attach'] as String? ??
-        switch (gx['carry']) {
-          'leftForearm' => 'shield_L',
-          'leftHand' => 'grip_L',
-          _ => 'grip_R',
-        };
-    final node = nodes[on];
-    if (node == null) {
-      throw FormatException('$name has no attach node "$on"');
-    }
-    final model = await loadGltfModel(g.glb, name: '${gx['gear'] ?? on}');
-    final k = (attach[on]?['gearScale'] as num?)?.toDouble() ?? 1;
-    final holder = Node(
-      name: '${prop ? 'prop' : 'gear'}:$on',
-      scale: Vector3.all(k),
-    )..add(model.node);
-    // (Held things sit on the hand: a little bias, as the stage's.)
-    holder.visit(Matrix4.identity(), (n, _) {
-      n.depthBias = math.max(n.depthBias, 0.02);
-    });
-    node.add(holder);
-    if (!prop) _gear.add(holder);
-    if (prop) {
-      _props.add((
-        holder,
-        [
-          for (final c in (gx['clips'] as List?) ?? const [])
-            if (c is Map) c,
-        ],
-      ));
-      holder.visible = false;
+    // (A prop may go on several nodes: the two monitors of a stack.)
+    final own = gx['attach'];
+    final all = g.on != null
+        ? [g.on!]
+        : own is List
+        ? own.cast<String>()
+        : [
+            own as String? ??
+                switch (gx['carry']) {
+                  'leftForearm' => 'shield_L',
+                  'leftHand' => 'grip_L',
+                  _ => 'grip_R',
+                },
+          ];
+    for (final on in all) {
+      final node = nodes[on];
+      if (node == null) {
+        throw FormatException('$name has no attach node "$on"');
+      }
+      final model = await loadGltfModel(g.glb, name: '${gx['gear'] ?? on}');
+      final k = (attach[on]?['gearScale'] as num?)?.toDouble() ?? 1;
+      final holder = Node(
+        name: '${prop ? 'prop' : 'gear'}:$on',
+        scale: Vector3.all(k),
+      )..add(model.node);
+      // (Held things sit on the hand: a little bias, as the stage's.)
+      holder.visit(Matrix4.identity(), (n, _) {
+        n.depthBias = math.max(n.depthBias, 0.02);
+      });
+      node.add(holder);
+      if (!prop) _gear.add(holder);
+      if (prop) {
+        _props.add((
+          holder,
+          [
+            for (final c in (gx['clips'] as List?) ?? const [])
+              if (c is Map) c,
+          ],
+        ));
+        holder.visible = false;
+      }
     }
   }
 

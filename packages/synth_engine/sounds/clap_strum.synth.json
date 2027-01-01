@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Crowd of hands",
+  "about": "One press, five hands, none of them together",
+  "kind": "Drums",
+  "voice": {"volume": 6.8, "notes": 16},
+  "osc1": {"level": 0},
+  "mix": {"noise": 0.9, "colour": 0.75},
+  "chord": {"kind": "own", "own1": 1, "own2": 2, "own3": 3, "own4": 4, "strum": 0.011},
+  "filter": {"type": "smooth_band", "cutoff": 1500, "resonance": 0.35, "envelope": 0, "keys": 1},
+  "amp": {"attack": 0.001, "decay": 0.07, "sustain": 0, "release": 0.05},
+  "room": {"mix": 0.25, "time": 0.9},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 0.5, "for": 0.15, "velocity": 0.8},
+    {"note": "C4", "at": 0.75, "for": 0.1, "velocity": 0.4},
+    {"note": "C4", "at": 1, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 1.5, "for": 0.2, "velocity": 1}
+  ]
+}

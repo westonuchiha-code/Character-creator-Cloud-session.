@@ -46,22 +46,32 @@ class _TrackMesh {
     Vector3? facing,
     double metres = 0.5,
     (double, double) Function(Vector3 p)? uvOf,
+    List<(double, double)>? uvs,
   }) {
     var n = (b - a).cross(d - a);
     if (n.length2 < 1e-14) n = (c - b).cross(a - b);
     if (n.length2 < 1e-14) return;
     n.normalize();
     if (facing != null && n.dot(facing) < 0) {
-      quad(d, c, b, a, colour, metres: metres, uvOf: uvOf);
+      quad(
+        d,
+        c,
+        b,
+        a,
+        colour,
+        metres: metres,
+        uvOf: uvOf,
+        uvs: uvs?.reversed.toList(),
+      );
       return;
     }
     final ab = (b - a).length, ad = (d - a).length;
     (double, double) uv(Vector3 p, double u, double v) =>
         uvOf?.call(p) ?? (u / metres, v / metres);
-    final (ua, va) = uv(a, 0, 0);
-    final (ub, vb) = uv(b, ab, 0);
-    final (uc, vc) = uv(c, ab, ad);
-    final (ud, vd) = uv(d, 0, ad);
+    final (ua, va) = uvs?[0] ?? uv(a, 0, 0);
+    final (ub, vb) = uvs?[1] ?? uv(b, ab, 0);
+    final (uc, vc) = uvs?[2] ?? uv(c, ab, ad);
+    final (ud, vd) = uvs?[3] ?? uv(d, 0, ad);
     // (A triangle with no area covers nothing: a quad folded to a
     // triangle (two corners on one point) is one triangle.)
     bool some(Vector3 p, Vector3 q, Vector3 r) =>
@@ -75,6 +85,78 @@ class _TrackMesh {
     }
     if (acd) {
       _i.addAll([ia, ic, _v(d, n, ud, vd, colour)]);
+      _t.add(tag);
+    }
+  }
+
+  /// A flat face as [quad], [a] and [d] of colour [near], [b] and [c] of
+  /// colour [far].
+  void quadShaded(
+    Vector3 a,
+    Vector3 b,
+    Vector3 c,
+    Vector3 d,
+    int near,
+    int far,
+    Vector3 facing,
+  ) {
+    var n = (b - a).cross(d - a);
+    if (n.length2 < 1e-14) return;
+    n.normalize();
+    final back = n.dot(facing) < 0;
+    if (back) n = -n;
+    final at = [
+      for (final (p, c) in [(a, near), (b, far), (c, far), (d, near)])
+        _v(p, n, 0, 0, c),
+    ];
+    _i.addAll(
+      back
+          ? [at[0], at[2], at[1], at[0], at[3], at[2]]
+          : [at[0], at[1], at[2], at[0], at[2], at[3]],
+    );
+    _tagRest();
+  }
+
+  /// A soft lump round [mid], [half] its half sizes, shaded round, each
+  /// corner's colour by how far up it faces ([colour], -1 to 1).
+  void lump(Vector3 mid, Vector3 half, int Function(double up) colour) {
+    const sides = 7;
+    const rows = [-0.95, -0.45, 0.2, 0.75];
+    final first = _p.length ~/ 3;
+    int point(Vector3 n) => _v(
+      mid + Vector3(n.x * half.x, n.y * half.y, n.z * half.z),
+      n,
+      0,
+      0,
+      colour(n.y),
+    );
+    for (final (k, y) in rows.indexed) {
+      final r = math.sqrt(1 - y * y);
+      for (var j = 0; j < sides; j++) {
+        final a = (j + (k.isOdd ? 0.5 : 0)) * 2 * math.pi / sides;
+        point(Vector3(math.cos(a) * r, y, math.sin(a) * r));
+      }
+    }
+    final top = point(Vector3(0, 1, 0)), low = point(Vector3(0, -1, 0));
+    for (var k = 0; k + 1 < rows.length; k++) {
+      for (var j = 0; j < sides; j++) {
+        final a = first + k * sides + j;
+        final b = first + k * sides + (j + 1) % sides;
+        final c = a + sides, d = b + sides;
+        _i.addAll(k.isEven ? [a, c, b, b, c, d] : [a, d, b, a, c, d]);
+      }
+    }
+    for (var j = 0; j < sides; j++) {
+      final a = first + (rows.length - 1) * sides;
+      _i.addAll([a + j, top, a + (j + 1) % sides]);
+      _i.addAll([first + j, first + (j + 1) % sides, low]);
+    }
+    _tagRest();
+  }
+
+  /// Marks the triangles just drawn as [tag]'s.
+  void _tagRest() {
+    while (_t.length < _i.length ~/ 3) {
       _t.add(tag);
     }
   }
@@ -235,7 +317,12 @@ void _trackParts(
   if (!d.outdoor || d.tracks.isEmpty) return;
   for (final l in trackLinesOf(d)) {
     if (l.track.pieces.isEmpty) continue;
-    if (only != null && !l.samples.any((q) => only.holds(q.x, q.z, 16))) {
+    // (A floating track's clouds and balloons stand farther out than its
+    // own edge: a square with only those over it has them too.)
+    if (only != null &&
+        !l.samples.any((q) => only.holds(q.x, q.z, 16)) &&
+        !(l.track.anyFloats &&
+            skySupports(l).any((s) => only.holds(s.at.$1, s.at.$3, 24)))) {
       continue;
     }
     parts.add(_track(d, l, finishes));
@@ -292,6 +379,8 @@ RoomPart _track(RoomDesign d, TrackLine l, Map<String, RoomFinish> finishes) {
   for (var i = 0; i + 1 < n + (loop ? 1 : 0); i++) {
     final a = samples[i], b = samples[(i + 1) % n];
     if (a.gap || b.gap) continue;
+    // (Up in the air: sky_track_build.dart's.)
+    if (b.float || (a.float && i + 1 == n)) continue;
     final piece = a.piece >= 0 ? t.pieces[a.piece] : null;
     final curve = piece?.kind == TrackPieceKind.curve;
     final kerbs = curve && t.kerbs != TrackKerbs.none;
@@ -414,26 +503,34 @@ RoomPart _track(RoomDesign d, TrackLine l, Map<String, RoomFinish> finishes) {
     final fwd = Vector3(q.fx, 0, q.fz);
     final next = i + 1 < n ? samples[i + 1] : null;
     final prev = i > 0 ? samples[i - 1] : null;
+    if (q.float) continue;
     if (!q.gap && next != null && next.gap) across(q, fwd);
     if (!q.gap && prev != null && prev.gap) across(q, -fwd);
   }
   if (!loop) {
-    across(samples.first, -Vector3(samples.first.fx, 0, samples.first.fz));
-    across(samples.last, Vector3(samples.last.fx, 0, samples.last.fz));
+    if (!samples.first.float) {
+      across(samples.first, -Vector3(samples.first.fx, 0, samples.first.fz));
+    }
+    if (!samples.last.float) {
+      across(samples.last, Vector3(samples.last.fx, 0, samples.last.fz));
+    }
   }
 
   // ------------------------------------- laid over it: lines and pads
-  final over = _TrackMesh();
+  final over = _TrackMesh(), overSky = _TrackMesh();
   final (start, finish) = trackStartFinish(l);
   // A cell over the surface from [s0] to [s1] along, [o0] to [o1] across.
   void cell(_TrackMesh m, double s0, double s1, double o0, double o1, int c) {
     final a = l.sampleAt(s0), b = l.sampleAt(s1);
     if (a.gap || b.gap) return;
+    final floats = a.float && b.float;
+    if (floats && identical(m, over)) m = overSky;
+    final h = floats ? _skyOver : _tkOver;
     m.quad(
-      at(a, o0, _tkOver),
-      at(a, o1, _tkOver),
-      at(b, o1, _tkOver),
-      at(b, o0, _tkOver),
+      at(a, o0, h),
+      at(a, o1, h),
+      at(b, o1, h),
+      at(b, o0, h),
       c,
       facing: up,
     );
@@ -514,9 +611,16 @@ RoomPart _track(RoomDesign d, TrackLine l, Map<String, RoomFinish> finishes) {
         final s = a + (e - a) * (k + 0.5) / count;
         final q = l.sampleAt(s);
         final solid = l.sideAt(q.piece, right: outRight).solid;
-        final o = sgn * (q.width / 2 + (solid ? trackShoulder - 0.15 : 1.0));
+        final o =
+            sgn *
+            (q.width / 2 +
+                (solid
+                    ? trackShoulder - 0.15
+                    : q.float
+                    ? skyRim - 0.15
+                    : 1.0));
         final foot = at(q, o);
-        if (!solid) foot.y = q.base;
+        if (!solid && !q.float) foot.y = q.base;
         _chevron(obj('tex:worn'), foot, q, p.turn);
       }
     }
@@ -560,13 +664,29 @@ RoomPart _track(RoomDesign d, TrackLine l, Map<String, RoomFinish> finishes) {
       ),
     );
   }
+  if (!overSky.isEmpty) {
+    kids.add(
+      RoomPart(
+        'track_${id}_sky_lines',
+        mesh: overSky.build(),
+        material: paint(_tkWhite),
+        extras: {
+          'track': id,
+          'trackPart': 'lines',
+          'floats': true,
+          'depthBias': 0.01,
+        },
+      ),
+    );
+  }
+  if (t.anyFloats) kids.addAll(_skyTrackParts(d, l, finishes));
   for (final e in pads.entries) {
     kids.add(
       RoomPart(
         'track_${id}_boost_${e.key}',
         mesh: e.value.build(),
         material: 'glow',
-        layer: -1,
+        layer: t.pieceFloats(e.key) ? 0 : -1,
         extras: {'track': id, 'trackPart': 'boost', 'piece': e.key},
       ),
     );
@@ -828,8 +948,11 @@ void _trackBarriers(
           final mesh = obj('tex:worn');
           for (final s in posts[i]) {
             final q = l.sampleAt(s);
-            final foot = at(q, sgn * (q.width / 2 + 0.9));
-            foot.y = q.base;
+            final foot = at(
+              q,
+              sgn * (q.width / 2 + (q.float ? skyRim - 0.12 : 0.9)),
+            );
+            if (!q.float) foot.y = q.base;
             final pf = Vector3(q.fx, 0, q.fz);
             final po = Vector3(-q.fz, 0, q.fx) * sgn;
             mesh.box(

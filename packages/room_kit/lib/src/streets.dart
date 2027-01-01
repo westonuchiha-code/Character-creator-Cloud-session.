@@ -1095,6 +1095,10 @@ class _Seg {
   }
 }
 
+/// How wide a gap between two pavements (a building's lot and a street's
+/// or another lot's) has to be to stay unpaved (metres).
+const lotGap = 0.6;
+
 /// A building's paved lot: its walls' box (room space metres), the
 /// pavement's width out from them, whether only across its front (the
 /// way [fx], [fz]).
@@ -1115,7 +1119,10 @@ class _Lot {
   /// How far ([x], [z]) is outside its pavement (below 0: on it): out to
   /// [paving] from its walls, not under them (a little under, so it meets
   /// them whole), only in front of its front wall if [front].
-  double outside(double x, double z) {
+  double outside(double x, double z) => _at(x, z).$1;
+
+  /// [outside], and whether ([x], [z]) is out past its building's walls.
+  (double, bool) _at(double x, double z) {
     final cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     final hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
     final dx = (x - cx).abs() - hx, dz = (z - cz).abs() - hz;
@@ -1129,7 +1136,7 @@ class _Lot {
       final reach = fx.abs() * hx + fz.abs() * hz;
       v = math.max(v, reach - 0.2 - ((x - cx) * fx + (z - cz) * fz));
     }
-    return v;
+    return (v, e > -0.2);
   }
 }
 
@@ -2005,22 +2012,63 @@ class StreetNet {
 
   /// [outer] with the buildings' paved lots (AreaBuilding.paving): how
   /// far ([x], [z]) is outside every pavement, the streets' and the
-  /// lots' (theirs joined to the streets'). The land is graded for the
-  /// streets alone ([outer]); a lot's pavement lies on its building's
-  /// levelled pad. ([past] as [road]'s.)
+  /// lots'. Where they meet, their edges run on straight; a gap between
+  /// two too narrow for ground of its own ([lotGap]) is paved over. The
+  /// land is graded for the streets alone ([outer]); a lot's pavement
+  /// lies on its building's levelled pad, level with its floor
+  /// (grade.dart). ([past] as [road]'s.)
   double paved(double x, double z, {double past = double.infinity}) {
     final streetsOnly = outer(x, z, past: past);
     if (streets.isEmpty || _lots.isEmpty) return streetsOnly;
     var f = streetsOnly;
     for (final i in _lotGrid.at(x, z)) {
-      f = smoothMin(f, _lots[i].outside(x, z), streetCornerRadius * 0.5);
+      f = math.min(f, _lots[i].outside(x, z));
+    }
+    if (f > 0 && f < lotGap) {
+      f = math.min(f, _narrowGap(x, z));
     }
     if (f < _nearSure || past <= _nearSure) return f;
     f = streetsOnly;
     for (final l in _lots) {
-      f = smoothMin(f, l.outside(x, z), streetCornerRadius * 0.5);
+      f = math.min(f, l.outside(x, z));
     }
     return f;
+  }
+
+  /// How far ([x], [z]), off every pavement, is outside a gap too narrow
+  /// to stay unpaved ([lotGap]): between a lot's edge and another's, or
+  /// the streets', that face each other there (the less they do, the
+  /// narrower it has to be; two in one line are no gap). Its end, where
+  /// it opens out, runs straight across it.
+  double _narrowGap(double x, double z) {
+    const e = 0.02;
+    // (Each pavement near: how far it is, and the way away from it.)
+    final near = <(double, double, double)>[];
+    void add(double v, double Function(double x, double z) far) {
+      if (v >= lotGap) return;
+      final gx = far(x + e, z) - far(x - e, z);
+      final gz = far(x, z + e) - far(x, z - e);
+      final len = math.sqrt(gx * gx + gz * gz);
+      if (len > 1e-9) near.add((v, gx / len, gz / len));
+    }
+
+    add(outer(x, z), outer);
+    for (final i in _lotGrid.at(x, z)) {
+      final l = _lots[i];
+      // (Not under its building.)
+      final (v, out) = l._at(x, z);
+      if (out) add(v, l.outside);
+    }
+    var least = double.infinity;
+    for (var i = 0; i < near.length; i++) {
+      for (var j = i + 1; j < near.length; j++) {
+        final (a, ax, az) = near[i];
+        final (b, bx, bz) = near[j];
+        final facing = -(ax * bx + az * bz);
+        if (facing > 0) least = math.min(least, a + b - lotGap * facing);
+      }
+    }
+    return least;
   }
 
   late final BoxGrid _lotGrid = BoxGrid([

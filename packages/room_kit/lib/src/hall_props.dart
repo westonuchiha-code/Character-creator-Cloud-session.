@@ -603,6 +603,7 @@ final hallObjects = <RoomObjectType>[
     2,
     0.4,
     _fruitCrate,
+    tags: const RoomTags(breaks: BreakTag('smashes', speed: 2)),
   ),
   RoomObjectType('hlMapBoard', 'Map board', 'Shop', 3, 1, 1.62, _mapBoard),
   RoomObjectType(
@@ -628,7 +629,16 @@ final hallObjects = <RoomObjectType>[
       light: LightTag(0, 1.35, 0, colour: 0xFFFF9CD0, range: 7),
     ),
   ),
-  RoomObjectType('hlUrn', 'Tall urn', 'Adventure', 1, 1, 0.92, _urn),
+  RoomObjectType(
+    'hlUrn',
+    'Tall urn',
+    'Adventure',
+    1,
+    1,
+    0.92,
+    _urn,
+    tags: const RoomTags(breaks: BreakTag('smashes', speed: 1.5)),
+  ),
 ];
 
 List<int> _all(_Tones t) => [t.mid, t.light, t.dark];

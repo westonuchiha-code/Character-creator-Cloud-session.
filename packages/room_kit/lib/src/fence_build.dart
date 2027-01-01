@@ -40,7 +40,13 @@ List<RoomPart> _fenceParts(RoomDesign d, [RoomRegion? only]) {
         value: t.tags.startValue,
         colourway: run.fence.colourway,
       );
-      final (first, panel) = built[(t, o.colourway)] ??= (o.id, _object(t, o));
+      // (In the realistic look painted here, once for its kind, before it
+      // is bent to the slope: its copies then differ in where their
+      // corners are and in nothing else, and a file holds the rest once.)
+      final (first, panel) = built[(t, o.colourway)] ??= (
+        o.id,
+        d.realistic ? _realisticThing(_object(t, o), '') : _object(t, o),
+      );
       final part = _copyOf(panel, first, o.id)
         ..position.setValues(mx, y, mz)
         ..rotation.setFrom(Quaternion.axisAngle(up, p.turn));

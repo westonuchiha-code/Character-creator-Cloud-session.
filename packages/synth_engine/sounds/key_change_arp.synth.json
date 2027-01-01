@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "One key, a song",
+  "about": "Hold one key after another: each brings its own running chord",
+  "kind": "Patterns",
+  "voice": {"volume": 2.6, "notes": 16},
+  "osc1": {"wave": "pulse", "width": 0.3, "level": 0.7},
+  "osc2": {"wave": "saw", "level": 0.3, "cents": 8},
+  "scale": {"keep": "minor", "root": "A"},
+  "chord": {"kind": "in_key_seven"},
+  "tempo": {"bpm": 132},
+  "arp": {"mode": "up_down", "length": "1/16", "octaves": 2, "gate": 0.5},
+  "filter": {"type": "ladder_low24", "cutoff": 1700, "resonance": 0.3, "envelope": 1.5},
+  "fenv": {"attack": 0.001, "decay": 0.12, "sustain": 0.1},
+  "amp": {"attack": 0.002, "decay": 0.2, "sustain": 0.4, "release": 0.1},
+  "echo": {"mix": 0.28, "sync": "1/8d", "feedback": 0.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 1.8, "velocity": 0.8},
+    {"note": "F3", "at": 1.818, "for": 1.8, "velocity": 0.8},
+    {"note": "C4", "at": 3.636, "for": 1.8, "velocity": 0.8},
+    {"note": "G3", "at": 5.455, "for": 1.8, "velocity": 0.85}
+  ]
+}

@@ -457,7 +457,11 @@ RoomObjectType liningSpanType(
   final reach = liningDepth(object) + liningFront(object);
   return RoomObjectType(
     object,
-    rock ? 'Cut rock face' : 'Cedar wall',
+    rock
+        ? 'Cut rock face'
+        : object == 'ntdPineWall'
+        ? 'Wall of dark pines'
+        : 'Cedar wall',
     'Forest',
     ((x1 - x0 + 2 * reach) / RoomDesign.cell).ceil(),
     ((z1 - z0 + 2 * reach) / RoomDesign.cell).ceil(),
@@ -471,7 +475,7 @@ RoomObjectType liningSpanType(
             capEnd: capEnd,
             seed: seed,
           )
-        : (k) => _flCedars(
+        : (k) => (object == 'ntdPineWall' ? _dwPineWall : _flCedars)(
             k,
             p,
             height: height,

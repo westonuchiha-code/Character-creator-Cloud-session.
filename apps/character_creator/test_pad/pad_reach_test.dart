@@ -563,6 +563,8 @@ void main() {
             await _roomPlace(tester, r, d);
           case 'openings':
             await _roomOpenings(tester, r, d);
+          case 'platforms':
+            await _roomPlatforms(tester, r, d, ci);
           case 'terrain':
             await _roomTerrain(tester, r, size);
           case 'battle':
@@ -774,6 +776,7 @@ void main() {
       ('ammo', ['Pistol round', 'Open ammo crate']),
       ('bomb', ['Smoke grenade', 'Mine on legs']),
       ('pickup', ['Health canister', 'Power medallion']),
+      ('food', ['Slice of toast', 'Toast with a bite taken']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {
@@ -1449,6 +1452,121 @@ Future<void> _roomOpenings(
   await d.press(PadButton.south, 3);
   expect(r.category.id, 'place', reason: 'A on a style goes to Place');
   expect(r.ctl.heldOpening, isNotNull, reason: 'with it in hand');
+}
+
+/// Platforms: A on one of the four carries it to Place, A puts it down;
+/// back on the page every row is reached for every way of moving, and
+/// every row of one that turns and one with a path works.
+Future<void> _roomPlatforms(
+  WidgetTester tester,
+  RoomHomeState r,
+  _Driver d,
+  int page,
+) async {
+  final nav = r.panelNav, c = r.ctl;
+  c.load(const RoomDesign(name: 'Hall', width: 30, depth: 30));
+  await tester.pump();
+  await d.reach();
+  final before = d.state();
+  await d.press(PadButton.south, 2);
+  final grid = nav.layer! as GridLayer;
+  expect(
+    PanelNav.cellCount(nav.rowOf(d.rows, grid)!),
+    PlatformMade.values.length,
+  );
+  await d.press(PadButton.east, 2);
+  expect(nav.layer, isNull, reason: 'B closes the grid');
+  expect(d.state(), before, reason: 'B leaves the room as it was');
+  await d.press(PadButton.south, 2);
+  await d.press(PadButton.south, 3);
+  expect(r.category.id, 'place', reason: 'A on a platform goes to Place');
+  expect(c.held?.platform, isNotNull, reason: 'with it in hand');
+  c
+    ..cursorX = 13
+    ..cursorZ = 13;
+  await tester.pump();
+  await d.press(PadButton.south, 2);
+  // (Its page has a Remove: each way of moving starts from this room.)
+  final room = c.design, put = room.objects.single;
+  expect(put.platform, isNotNull, reason: 'A puts it down');
+  r.goCategory(page);
+  await tester.pump();
+  for (final k in PlatformKind.values) {
+    final (next, why) = changePlatform(room, put.id, put.platform!.moving(k));
+    expect(why, isNull, reason: k.name);
+    c
+      ..set(next!)
+      ..pickPlatform(put.id);
+    await tester.pump();
+    await d.press(PadButton.down);
+    await d.reach();
+    if (k != PlatformKind.turn && k != PlatformKind.path) continue;
+    // (Past the first row: it goes to Place, as seen above.)
+    await d.press(PadButton.down);
+    await d.everyRow();
+    await d.backOut();
+    expect(r.category.id, 'platforms', reason: 'the page never left');
+  }
+  // Over a pit in a yard: put down by A, brought level with the floor by A
+  // on its row; hung in a frame it cannot be, and the page says why.
+  c.load(
+    const RoomDesign(
+      name: 'Yard',
+      width: 30,
+      depth: 30,
+      openSky: true,
+      pits: [RoomPit(id: 'pit1', x: 8, z: 8, width: 14, depth: 14, deep: 5)],
+    ),
+  );
+  c.holdPlatform(PlatformMade.stone);
+  r.goCategory(roomCategories.indexWhere((e) => e.id == 'place'));
+  c
+    ..cursorX = 13
+    ..cursorZ = 13;
+  await tester.pump();
+  await d.press(PadButton.south, 2);
+  final over = c.design.objects.single;
+  expect(over.platform, isNotNull, reason: 'A puts it down over the pit');
+  r.goCategory(page);
+  await tester.pump();
+  await d.reach();
+  Future<void> goTo(String key) async {
+    for (var i = 0; i < 60; i++) {
+      await d.press(PadButton.up);
+    }
+    for (var i = 0; i < 60 && d.cursor.$2 != key; i++) {
+      await d.press(PadButton.down);
+    }
+    expect(d.cursor.$2, key, reason: 'the row $key is reached');
+  }
+
+  await goTo('platformLevel');
+  await d.press(PadButton.south, 2);
+  expect(c.design.objects.single.platform!.top, 0);
+  await goTo('platform:top');
+  for (var i = 0; i < 10; i++) {
+    await d.press(PadButton.left);
+  }
+  expect(c.design.objects.single.platform!.top, lessThan(0));
+  await goTo('platformKind');
+  final low = c.design;
+  final kinds = PlatformKind.values;
+  // (Round to Swing: the page keeps it as it was, and says why.)
+  c.set(
+    changePlatform(
+      low,
+      over.id,
+      low.objects.single.platform!.moving(
+        kinds[kinds.indexOf(PlatformKind.swing) - 1],
+      ),
+    ).$1!,
+  );
+  await tester.pump();
+  final before2 = c.design;
+  await d.press(PadButton.right);
+  await tester.pump(const Duration(milliseconds: 300));
+  expect(c.design, before2, reason: 'no frame over the pit');
+  expect(find.textContaining(platformFramePit), findsWidgets);
 }
 
 /// Logic with the pad: pick the switch, Link to points the cursor (the

@@ -34,6 +34,7 @@ class SurfaceInfo {
     required this.skidSet,
     required this.kind,
     this.road = false,
+    this.steep = false,
   });
 
   /// The .glb material's name (`ground:phAsphalt`, `floor`): the key of
@@ -51,6 +52,11 @@ class SurfaceInfo {
   /// A street's or a track's own surface (road, pavement, kerb, deck),
   /// not the land.
   final bool road;
+
+  /// A bank's or a cliff's face, too steep to drive on: no wheel
+  /// stands on it, but a car's body comes down on it and slides off
+  /// (so nothing falls through the land where it is steep).
+  final bool steep;
 
   static const plain = SurfaceInfo(
     material: 'ground:phAsphalt',
@@ -80,6 +86,17 @@ class GroundHit {
 /// later).
 enum WallKind { rail, barrier, bridge, building, fence, object, ground, gantry }
 
+/// A length of wall a hard enough hit breaks.
+abstract interface class BreakableWall {
+  /// It still stops a car.
+  bool get stops;
+
+  /// Takes a hit of [strength] (m/s into it, for a car of the export's
+  /// ordinary weight): it may bend or break. Null: it holds. Else a car
+  /// goes through it: how strong a hit that takes.
+  double? hit(double strength);
+}
+
 /// The answer to [DriveGround.deepestWall].
 class WallHit {
   /// The way out of the wall (level, one long).
@@ -92,6 +109,15 @@ class WallHit {
 
   /// What it belongs to: a street, track, building or object id.
   String source = '';
+
+  /// It is a wall that can break (null: it never does).
+  BreakableWall? breakable;
+
+  /// The open end of a wall, beside a gap broken in it, that the circle
+  /// has come against from the gap: never a wall that pushes (it would
+  /// catch a car going through), only something more to break. Set
+  /// whether or not a wall was found.
+  BreakableWall? end;
 }
 
 abstract interface class DriveGround {
@@ -111,7 +137,8 @@ abstract interface class DriveGround {
   /// heights are at the circle's middle and climb [leanX] and [leanZ] a
   /// metre along X and Z (a tilted car's floor and roof). A circle that
   /// crossed a wall on the way is put back on the side it came from, so
-  /// nothing passes through at any speed. False: it touches none.
+  /// nothing passes through at any speed. False: it touches none ([out]'s
+  /// `end` is set all the same when it is at a broken wall's open end).
   bool deepestWall(
     double fromX,
     double fromZ,
@@ -173,7 +200,10 @@ class FlatGround implements DriveGround {
     WallHit out,
   ) {
     var found = false;
-    out.depth = 0;
+    out
+      ..depth = 0
+      ..breakable = null
+      ..end = null;
     for (final w in walls) {
       found |= wallAgainstCircle(
         w[0],

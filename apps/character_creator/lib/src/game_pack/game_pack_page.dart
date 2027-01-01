@@ -119,6 +119,7 @@ class GamePackPageState extends State<GamePackPage> {
   /// the racing HUD in style [id].
   static String uiThemeId(String id) => 'ui:$id';
   static String uiStyleId(String id) => 'hud:$id';
+  static String uiTouchId(String id) => 'touch:$id';
 
   /// Whether there is anything to pack.
   bool get anything => picked.isNotEmpty || withEffects || withFonts;
@@ -246,6 +247,10 @@ class GamePackPageState extends State<GamePackPage> {
         uiStyles: [
           for (final h in racingStyles)
             if (picked.contains(uiStyleId(h.id))) h.id,
+        ],
+        uiTouch: [
+          for (final h in racingStyles)
+            if (picked.contains(uiTouchId(h.id))) h.id,
         ],
         portraits: withPortraits
             ? (c) => packPortraitsOf(c.design, widget.look)
@@ -471,11 +476,11 @@ class GamePackPageState extends State<GamePackPage> {
           ),
         ),
       // The Game UI kit, a theme and a racing HUD style at a time (the
-      // whole kit is 26 MB, nearly all of it the racing HUD).
+      // whole kit is 44 MB, nearly all of it the racing HUD).
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
         child: Text(
-          'Game UI (${uiThemes.length + racingStyles.length})',
+          'Game UI (${uiThemes.length + racingStyles.length * 2})',
           style: Cc.head(15),
         ),
       ),
@@ -484,7 +489,9 @@ class GamePackPageState extends State<GamePackPage> {
         child: Text(
           'Menu and battle pieces (arrows, cursors, buttons, prompts, '
           'numbers, icons, windows, bars) in each theme ticked, and the '
-          'racing HUD in each style ticked.',
+          'racing HUD in each style ticked. Touch controls (steering, '
+          'gas, thumb stick, buttons) come with a racing HUD style, or '
+          'alone.',
           style: Cc.label(12, color: Cc.dim),
         ),
       ),
@@ -497,8 +504,13 @@ class GamePackPageState extends State<GamePackPage> {
         ),
         (
           'racing',
-          'Racing HUD, every style (about 25 MB)',
+          'Racing HUD, every style (about 43 MB)',
           [for (final h in racingStyles) uiStyleId(h.id)],
+        ),
+        (
+          'touch',
+          'Touch controls for a phone, every style (about 18 MB)',
+          [for (final h in racingStyles) uiTouchId(h.id)],
         ),
       ])
         CheckboxListTile(
@@ -535,6 +547,18 @@ class GamePackPageState extends State<GamePackPage> {
             child: Icon(Icons.speed_outlined),
           ),
           title: Text('Racing HUD: ${h.name}'),
+        ),
+      for (final h in racingStyles)
+        CheckboxListTile(
+          key: ValueKey('pack touch ${h.id}'),
+          dense: true,
+          value: picked.contains(uiTouchId(h.id)),
+          onChanged: busy ? null : (_) => _toggle(uiTouchId(h.id)),
+          secondary: const SizedBox.square(
+            dimension: 40,
+            child: Icon(Icons.touch_app_outlined),
+          ),
+          title: Text('Touch controls: ${h.name}'),
         ),
       // An equip set per player character ticked: its bare body and the
       // clothes of every character packed (and its own), fitted to it.

@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Vaulted fifths",
+  "about": "Low men in open fifths under stone",
+  "kind": "Voices",
+  "voice": {"volume": -2.3, "notes": 16},
+  "morph": {"level": 0.8, "wave": "choir", "place": 0.2},
+  "osc1": {"level": 0},
+  "chord": {"kind": "fifth_octave"},
+  "scale": {"keep": "phrygian", "root": "E", "tuning": "fifths"},
+  "filter": {"type": "smooth_low", "cutoff": 3000, "envelope": 0},
+  "lfo1": {"rate": 4.6, "fade": 0.8, "pitch": 0.08},
+  "amp": {"attack": 0.18, "decay": 0.2, "sustain": 1, "release": 0.6},
+  "ensemble": {"mix": 0.35},
+  "room": {"mix": 0.45, "time": 5, "size": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E3", "at": 0, "for": 1.3, "velocity": 0.8},
+    {"note": "F3", "at": 1.3, "for": 0.6, "velocity": 0.7},
+    {"note": "G3", "at": 1.9, "for": 0.6, "velocity": 0.8},
+    {"note": "F3", "at": 2.5, "for": 0.6, "velocity": 0.7},
+    {"note": "E3", "at": 3.1, "for": 2, "velocity": 0.85}
+  ]
+}

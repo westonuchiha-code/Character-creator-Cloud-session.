@@ -242,18 +242,20 @@ class _Merge {
     part = Int32List(n);
     weld = Int32List(corners);
     tri = Int32List(t * 3);
-    // (Corners within a fifth of a millimetre are in one place.)
+    // (Corners within half a millimetre are in one place: two squares'
+    // cuts of one line can be a quarter apart, and a corner taken out of
+    // one side only would leave the other's standing in it.)
     final placed = <(int, int, int), int>{};
     int? spot(double x, double y, double z) {
-      const g = 2500.0;
+      const g = 1000.0;
       for (final kx in {(x * g - 0.5).floor(), (x * g + 0.5).floor()}) {
         for (final ky in {(y * g - 0.5).floor(), (y * g + 0.5).floor()}) {
           for (final kz in {(z * g - 0.5).floor(), (z * g + 0.5).floor()}) {
             final v = placed[(kx, ky, kz)];
             if (v != null &&
-                (pos[v * 3] - x).abs() < 2e-4 &&
-                (pos[v * 3 + 1] - y).abs() < 2e-4 &&
-                (pos[v * 3 + 2] - z).abs() < 2e-4) {
+                (pos[v * 3] - x).abs() < 5e-4 &&
+                (pos[v * 3 + 1] - y).abs() < 5e-4 &&
+                (pos[v * 3 + 2] - z).abs() < 5e-4) {
               return v;
             }
           }
@@ -280,7 +282,7 @@ class _Merge {
         final there = spot(x, y, z);
         weld[o + v] = there ?? o + v;
         if (there == null) {
-          placed[((x * 2500).floor(), (y * 2500).floor(), (z * 2500).floor())] =
+          placed[((x * 1000).floor(), (y * 1000).floor(), (z * 1000).floor())] =
               o + v;
         }
         if (film != null) {
@@ -524,10 +526,14 @@ class _Merge {
       for (final (i, ((ambient, sunColour), _)) in light.indexed) {
         for (var c = 0; c < 3; c++) {
           lit[v * _tones + i * 3 + c] = _lin(
-            chan(own, c) *
-                (chan(ambient, c) +
-                    chan(sunColour, c) * facing +
-                    lamps[i * 3 + c]),
+            // (The day's own light no further than the picture, as the
+            // export bakes it: only the lamps go past.)
+            math.min(
+                  1.0,
+                  chan(own, c) *
+                      (chan(ambient, c) + chan(sunColour, c) * facing),
+                ) +
+                chan(own, c) * lamps[i * 3 + c],
           );
         }
       }

@@ -1,0 +1,14 @@
+name: export_assets
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter: {sdk: flutter}
+  engine3d: {path: "../../../../packages/engine3d"}
+  lighting_kit: {path: "../../../../packages/lighting_kit"}
+  character_kit: {path: "../../../../packages/character_kit"}
+  room_kit: {path: "../../../../packages/room_kit"}
+dev_dependencies:
+  flutter_test: {sdk: flutter}
+flutter:
+  uses-material-design: false

@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'arena_data.dart';
 import 'build.dart' show buildingsNear, roomClearanceOk;
 import 'catalogue.dart';
 import 'design.dart';
@@ -98,6 +99,15 @@ class BattleSpace {
         _line((p.x - ux, p.z - uz), (p.x + ux, p.z + uz), t?.height ?? 1.2);
       }
     }
+    for (final (_, things) in arenaThings(d)) {
+      for (final p in things) {
+        // (An arch is walked through, and a car's way in.)
+        if (p.part == ArenaPart.arch) continue;
+        final along = arenaAlong(p);
+        final ux = along.$1 * p.length / 2, uz = along.$2 * p.length / 2;
+        _line((p.x - ux, p.z - uz), (p.x + ux, p.z + uz), p.type.height);
+      }
+    }
     for (final run in liningLayout(d)) {
       final deep = liningDepth(run.lining.kind.object);
       for (final s in run.spans) {
@@ -154,7 +164,7 @@ class BattleSpace {
       final a = i * math.pi / 4, r = i == 8 ? 0.0 : room - 0.05;
       final px = x + math.cos(a) * r, pz = z + math.sin(a) * r;
       final c = _cell(px, pz);
-      if (!d.isFloor(c.$1, c.$2)) return false;
+      if (!d.isGround(c.$1, c.$2)) return false;
       if ((groundHeight(d, px, pz) - y).abs() > 0.3) return false;
       for (final (from, to) in _cells[c] ?? const <(double, double)>[]) {
         if (to > y + 0.15 && from < y + tall) return false;
@@ -217,7 +227,7 @@ class BattleSpace {
   /// no floor.
   bool taken(double x, double z) {
     final c = _cell(x, z);
-    if (!d.isFloor(c.$1, c.$2)) return true;
+    if (!d.isGround(c.$1, c.$2)) return true;
     final y = groundHeight(d, x, z);
     for (final (from, to) in _cells[c] ?? const <(double, double)>[]) {
       if (to > y + 0.15 && from < y + 2) return true;

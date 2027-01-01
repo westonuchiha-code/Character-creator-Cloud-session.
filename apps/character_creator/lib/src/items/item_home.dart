@@ -375,6 +375,7 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
       'ammo' => Icons.adjust,
       'bomb' => Icons.crisis_alert,
       'pickup' => Icons.volunteer_activism,
+      'food' => Icons.breakfast_dining_outlined,
       _ => Icons.local_drink,
     };
     Widget art(GameItemDesign r) =>

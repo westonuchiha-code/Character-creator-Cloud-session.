@@ -106,7 +106,7 @@ Future<({Node node, List<Map> roads, Map json})> exportedRoads(
   final j = glbJson(glb);
   return (
     node: await loadGltf(glb),
-    roads: ((j['extras']! as Map)['roads'] as List).cast<Map>(),
+    roads: ((j['extras']! as Map)['roads'] as List? ?? const []).cast<Map>(),
     json: j,
   );
 }

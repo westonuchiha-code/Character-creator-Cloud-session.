@@ -1,5 +1,5 @@
-// The Room Creator's Surroundings page: the far backdrop, the pole
-// wires and the walls of trees and rock picked with its rows, saved in
+// The Room Creator's Surroundings page: the far backdrop, the open sea,
+// the pole wires and the walls of trees and rock picked with its rows, saved in
 // the room's file, and in the exported .glb as a game reads them; indoors
 // only a note.
 import 'dart:convert';
@@ -60,6 +60,91 @@ void main() {
       roomCategories.map((c) => c.id).toSet().length,
       roomCategories.length,
     );
+  });
+
+  test('the open sea: its sides, how far in, level, far shapes and look '
+      'picked, saved and exported', () {
+    // (On flat ground with a patch of its own: the ground stays as it is.)
+    final c = RoomController(
+      const RoomDesign(
+        name: 'Beach',
+        width: 60,
+        depth: 60,
+        floor: 'phGrass',
+        outdoor: true,
+        areas: [GroundArea(id: 'patch', x: 4, z: 4)],
+      ),
+    );
+    expect(seaOf(c.design), isNull);
+    expect(nodes(c.design), isNot(contains('area_sea')));
+    expect(has(c, 'seaLevelKind'), isFalse);
+    row<SwitchRow>(c, 'sea:front').onChanged(true);
+    expect(c.problem, isNull);
+    expect(c.design.terrain, isNotNull);
+    expect(groundFinishHere(c.design, -11.5, -11.5), 'phDirt');
+    row<NumberRow>(c, 'seaIn:front').onChanged(9);
+    row<SwitchRow>(c, 'sea:right').onChanged(true);
+    choice(c, 'seaLevelKind', 'Set').pick();
+    row<NumberRow>(c, 'seaLevel').onChanged(-0.5);
+    for (final s in SeaShape.values) {
+      row<SwitchRow>(c, 'seaFar:${s.name}').onChanged(true);
+    }
+    row<SwitchRow>(c, 'seaFar:ships').onChanged(false);
+    final id = seaOf(c.design)!.water.id;
+    choice(c, 'waterShore:$id', 'White sand').pick();
+    final w = seaOf(c.design)!.water;
+    expect(w.sides.keys, {RoomWall.front, RoomWall.right});
+    expect(w.sides[RoomWall.front], 9);
+    expect(w.level, -0.5);
+    expect(w.far, {SeaShape.islets, SeaShape.headland});
+    expect(w.shore, 'phSandWhite');
+    expect(roomFromBytes(roomBytes(c.design)).waters, [w]);
+    // A game: which sides, how high, its nodes.
+    final sea = extras(c.design)['sea'] as Map;
+    expect(sea['sides'], unorderedEquals(['front', 'right']));
+    expect(sea['level'], -0.5);
+    expect(nodes(c.design), containsAll((sea['nodes'] as List).cast<String>()));
+    // (The Terrain page says where it is, and still has its lakes.)
+    final terrain = roomCategories.firstWhere((x) => x.id == 'terrain');
+    final there = terrain.rows(RoomCtx(c, onHold: (_) {}));
+    expect(there.any((r) => r.id == 'addLake'), isTrue);
+    expect(there.any((r) => r.id == 'waterW:$id'), isFalse);
+    // Off again, side by side: no sea.
+    row<SwitchRow>(c, 'sea:front').onChanged(false);
+    row<SwitchRow>(c, 'sea:right').onChanged(false);
+    expect(c.design.waters, isEmpty);
+    expect(extras(c.design)['sea'], isNull);
+  });
+
+  test('the open sea on from a lake that reaches the side: its height and '
+      'colour', () {
+    var d = const RoomDesign(
+      name: 'Lake',
+      width: 60,
+      depth: 60,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    d = d.copyWith(
+      terrain: () => RoomTerrain.flat(d),
+      waters: const [
+        RoomWater(
+          id: 'lake',
+          points: [(30, 58)],
+          width: 20,
+          length: 14,
+          colour: 0xFF204060,
+        ),
+      ],
+    );
+    final c = RoomController(d);
+    final level = waterShapesOf(c.design).single.levels.single;
+    row<SwitchRow>(c, 'sea:front').onChanged(true);
+    final sea = seaOf(c.design)!;
+    expect(sea.water.sides, {RoomWall.front: 0.0});
+    expect(sea.water.colour, 0xFF204060);
+    expect(sea.levels.single, level);
+    expect(c.design.waters.length, 2);
   });
 
   test('the far backdrop: every kind picked, saved and exported', () {

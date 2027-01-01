@@ -1,0 +1,361 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Sunken hall",
+  "width": 32,
+  "depth": 40,
+  "cell": 0.5,
+  "height": 12.0,
+  "floor": "dgRuinFlags",
+  "walls": "dgRuinBlocks",
+  "ceiling": "dgRuinCourses",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "at": 14,
+      "width": 3,
+      "style": "archway"
+    },
+    {
+      "id": "door2",
+      "kind": "door",
+      "wall": "left",
+      "at": 34,
+      "width": 2,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "dwBrazier1",
+      "type": "dwBrazier",
+      "x": 21,
+      "z": 33,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      }
+    },
+    {
+      "id": "dwBrazier2",
+      "type": "dwBrazier",
+      "x": 9,
+      "z": 33,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      }
+    },
+    {
+      "id": "dwBrazier3",
+      "type": "dwBrazier",
+      "x": 21,
+      "z": 26,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      }
+    },
+    {
+      "id": "dgPillarBroken1",
+      "type": "dgPillarBroken",
+      "x": 27,
+      "z": 35,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 4,
+      "z": 37,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dwTorch1",
+      "type": "dwTorch",
+      "x": 0,
+      "z": 32,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      }
+    },
+    {
+      "id": "dwTorch2",
+      "type": "dwTorch",
+      "x": 0,
+      "z": 38,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      }
+    },
+    {
+      "id": "dwBrazier4",
+      "type": "dwBrazier",
+      "x": 23,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      },
+      "level": 1
+    },
+    {
+      "id": "dwBrazier5",
+      "type": "dwBrazier",
+      "x": 23,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      },
+      "level": 1
+    },
+    {
+      "id": "dwBrazier6",
+      "type": "dwBrazier",
+      "x": 13,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      },
+      "level": 1
+    },
+    {
+      "id": "dwAltar1",
+      "type": "dwAltar",
+      "x": 6,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "swap"
+      ],
+      "state": "empty",
+      "flags": {
+        "alt": false
+      },
+      "level": 1
+    },
+    {
+      "id": "dwBrazier7",
+      "type": "dwBrazier",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      },
+      "level": 1
+    }
+  ],
+  "decks": [
+    {
+      "id": "low",
+      "x": 23,
+      "z": 20,
+      "width": 9,
+      "depth": 10,
+      "height": 1.6,
+      "stairs": [
+        {
+          "id": "steps1",
+          "kind": "stairs",
+          "side": "front",
+          "at": 25,
+          "width": 4
+        }
+      ],
+      "solid": true,
+      "lip": 0.2
+    },
+    {
+      "id": "middle",
+      "x": 23,
+      "z": 6,
+      "width": 9,
+      "depth": 14,
+      "height": 3.4,
+      "stairs": [
+        {
+          "id": "steps2",
+          "kind": "stairs",
+          "side": "front",
+          "at": 27,
+          "width": 4,
+          "base": 1.6
+        }
+      ],
+      "solid": true,
+      "lip": 0.2
+    },
+    {
+      "id": "high",
+      "x": 0,
+      "z": 0,
+      "width": 23,
+      "depth": 7,
+      "height": 5.2,
+      "stairs": [
+        {
+          "id": "steps3",
+          "kind": "stairs",
+          "side": "right",
+          "at": 6,
+          "width": 1,
+          "base": 3.4
+        }
+      ],
+      "solid": true,
+      "lip": 0.2
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 8.5,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 9.6,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -7.6,
+      "z": 7.5,
+      "facing": 270
+    },
+    {
+      "kind": "chest",
+      "x": -6.0,
+      "z": -9.0,
+      "facing": 0
+    }
+  ],
+  "pits": [
+    {
+      "id": "chasm",
+      "x": 11,
+      "z": 10,
+      "width": 9,
+      "depth": 14,
+      "deep": 9.0,
+      "walls": "dgRuinCourses",
+      "edge": "border"
+    },
+    {
+      "id": "pool",
+      "x": 1,
+      "z": 10,
+      "width": 7,
+      "depth": 14,
+      "deep": 3.0,
+      "edge": "border",
+      "liquid": "water",
+      "level": 0.3,
+      "colour": "#2EA6B4"
+    },
+    {
+      "id": "shallows",
+      "x": 1,
+      "z": 24,
+      "width": 7,
+      "depth": 6,
+      "deep": 0.8,
+      "edge": "border",
+      "liquid": "water",
+      "level": 0.3,
+      "colour": "#2EA6B4",
+      "stairs": [
+        {
+          "id": "poolSteps",
+          "kind": "stairs",
+          "side": "front",
+          "at": 3,
+          "width": 3
+        }
+      ]
+    }
+  ],
+  "vaulted": true
+}

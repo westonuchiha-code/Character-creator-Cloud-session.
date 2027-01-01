@@ -27,6 +27,11 @@ dependencies:
   lighting_kit:
     path: ../lighting_kit
 
+  # The effects that stay on a monster (an element's embers), as the
+  # preview plays them.
+  vfx_kit:
+    path: ../vfx_kit
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

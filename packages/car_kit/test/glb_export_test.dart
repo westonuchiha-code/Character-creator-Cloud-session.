@@ -5,7 +5,9 @@
 // creator draws with everything shut (what it shows only now and then
 // is hidden: test/car_glb_data_test.dart), opens in engine3d's reader with
 // all of them, and can be rebuilt from the file alone.
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart'
@@ -48,6 +50,20 @@ void main() {
             expect(accessors[i]['componentType'], 5123, reason: why);
             expect(accessors[i]['normalized'], isTrue, reason: why);
           }
+        }
+
+        // Parts alike share their lists: none is in the file twice.
+        final bin = ByteData.sublistView(glb).getUint32(12, Endian.little) + 28;
+        final views = (json['bufferViews'] as List).cast<Map>();
+        final seen = <String>{};
+        for (final a in accessors) {
+          final v = views[a['bufferView'] as int];
+          final at = bin + (v['byteOffset'] as int);
+          final list = base64.encode(
+            Uint8List.sublistView(glb, at, at + (v['byteLength'] as int)),
+          );
+          final what = {...a, 'bufferView': null, 'target': v['target']};
+          expect(seen.add('$what $list'), isTrue, reason: '$why: $what twice');
         }
 
         // Size: the stated box is the file's own triangles'.

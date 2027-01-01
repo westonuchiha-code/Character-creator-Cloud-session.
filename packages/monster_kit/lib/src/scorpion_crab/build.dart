@@ -9,10 +9,11 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:character_kit/facet.dart' show FacetLook, TexRect;
 import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
+import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
 import '../spider/spec.dart' show Lofted;
@@ -39,6 +40,171 @@ MonsterModel buildScorpionCrabModel(
   }
 
   final up = Vector3(0, 1, 0);
+
+  /// One big growth of the shell ([ScorpionCrabSpec.plates]) at [p] out
+  /// along [n], [r] thick at its foot; a thorn curves toward [lean]. A
+  /// [small] one is a single plain shape.
+  void growth(
+    Mesher m,
+    Vector3 p,
+    Vector3 n,
+    Vector3 lean,
+    double r,
+    int i, {
+    bool small = false,
+  }) {
+    var side = n.cross(lean);
+    if (side.length < 1e-6) side = Vector3(1, 0, 0);
+    side.normalize();
+    final over = side.cross(n)..normalize();
+    if (small && const {'cones', 'thorns', 'armour'}.contains(s.plates)) {
+      spikeAt(m, p, n, lean, r * 3, r * 0.9, ScTex.spike);
+      return;
+    }
+    switch (s.plates) {
+      case 'cones':
+        tubeAlong(
+          m,
+          [p - n * (r * 0.3), p + n * (r * 1.2), p + n * (r * 3)],
+          [r * 1.1, r * 0.62, 0],
+          over,
+          6,
+          ScTex.spike,
+        );
+      case 'thorns':
+        final long = r * 6.5;
+        tubeAlong(
+          m,
+          [
+            p - n * (r * 0.4),
+            p + n * (long * 0.35) + over * (long * 0.05),
+            p + n * (long * 0.66) + over * (long * 0.24),
+            p + n * (long * 0.8) + over * (long * 0.56),
+          ],
+          [r, r * 0.72, r * 0.42, 0],
+          over,
+          4,
+          ScTex.spike,
+        );
+      case 'armour':
+        tubeAlong(
+          m,
+          [
+            p - n * (r * 0.3),
+            p + n * (r * 1.1) + over * (r * 0.4),
+            p + n * (r * 1.9) + over * (r * 1.7),
+          ],
+          [r * 0.95, r * 0.62, 0],
+          over,
+          4,
+          ScTex.spike,
+        );
+      case 'crystals':
+        for (var c = 0; c < (small ? 1 : 3); c++) {
+          final a = i * 1.9 + c * 2.1;
+          final dir =
+              n +
+              (side * math.cos(a) + over * math.sin(a)) * (c == 0 ? 0.12 : 0.6);
+          dir.normalize();
+          final w = r * const [0.72, 0.5, 0.36][c];
+          final long = r * const [4.2, 2.5, 1.7][c];
+          final at = p + (dir - n * dir.dot(n)) * (r * 0.5);
+          tubeAlong(
+            m,
+            [at - n * (r * 0.3), at + dir * (long * 0.72), at + dir * long],
+            [w * 0.85, w, 0],
+            over,
+            5,
+            ScTex.crystal,
+          );
+        }
+      case 'barnacles':
+        for (var c = 0; c < (small ? 1 : 3); c++) {
+          final a = i * 1.7 + c * 2.2;
+          final at =
+              p +
+              (side * math.cos(a) + over * math.sin(a)) *
+                  (c == 0 ? 0 : r * 1.15);
+          _vent(m, at, n, r * const [0.95, 0.6, 0.45][c]);
+        }
+      case 'coral':
+        _fan(m, p, n, i.isEven ? side : (side + over).normalized(), r * 3, i);
+    }
+  }
+
+  /// A heavy plate over [l] between [front] and [back] along it, standing
+  /// off it toward its back edge, spikes along that edge.
+  void plateOver(Mesher m, Lofted l, Vector3 at, double front, double back) {
+    const cols = 8, reach = 1.78;
+    final lift = 0.06 * u * math.sqrt(l.width / (0.4 * u));
+    Vector3 q(double sv, int c, double off) {
+      final a = -reach + 2 * reach * c / cols;
+      return l.point(sv, a) + l.normal(sv, a) * off + at;
+    }
+
+    (double, double) uv(double sv, int c) => ScTex.shell.at(
+      0.5 + (-reach + 2 * reach * c / cols) / (2 * math.pi),
+      (1 - sv) / 2,
+    );
+    final rows = [front, (front + back) / 2, back];
+    final offs = [lift * 0.12, lift * 0.62, lift];
+    final mid = l.point((front + back) / 2, math.pi) + at;
+    for (var c = 0; c < cols; c++) {
+      for (var j = 0; j < 2; j++) {
+        m.face(
+          [
+            q(rows[j], c, offs[j]),
+            q(rows[j], c + 1, offs[j]),
+            q(rows[j + 1], c + 1, offs[j + 1]),
+            q(rows[j + 1], c, offs[j + 1]),
+          ],
+          [
+            uv(rows[j], c),
+            uv(rows[j], c + 1),
+            uv(rows[j + 1], c + 1),
+            uv(rows[j + 1], c),
+          ],
+          inside: mid,
+          sort: up * (lift * 0.5),
+        );
+      }
+      // Its thick back edge.
+      m.face(
+        [
+          q(back, c, lift),
+          q(back, c + 1, lift),
+          q(back, c + 1, -lift * 0.2),
+          q(back, c, -lift * 0.2),
+        ],
+        [
+          ScTex.knob.at(0, 0.1),
+          ScTex.knob.at(1, 0.1),
+          ScTex.knob.at(1, 0.95),
+          ScTex.knob.at(0, 0.95),
+        ],
+        inside: l.point(front, 0) + at,
+      );
+    }
+    for (final c in const [1, 4, 7]) {
+      growth(
+        m,
+        q(back + 0.04, c, lift * 0.8),
+        l.normal(back, -reach + 2 * reach * c / cols),
+        Vector3(0, 0, -1),
+        (c == 4 ? 0.036 : 0.05) * u * math.sqrt(l.width / (0.4 * u)),
+        c,
+      );
+    }
+  }
+
+  final grown = const {
+    'cones',
+    'thorns',
+    'armour',
+    'crystals',
+    'barnacles',
+    'coral',
+  }.contains(s.plates);
 
   /// The shell plates' extras on lofted [l] (world at [at]) at the
   /// places [where] (s along, a round), sized by [k].
@@ -90,6 +256,17 @@ MonsterModel buildScorpionCrabModel(
             );
           }
       }
+    }
+  }
+
+  final seats = _elementSeats(s, rig, body);
+
+  /// The barnacles its jets blow out of, on the piece they stand on.
+  void vents(Mesher m, String joint) {
+    for (final e in seats) {
+      if (e.kind != 'jet' || e.joint != joint) continue;
+      final n = e.out.normalized(), r = e.tall * 0.17;
+      _vent(m, e.at - n * (r * 0.75), n, r);
     }
   }
 
@@ -150,6 +327,74 @@ MonsterModel buildScorpionCrabModel(
         pointed: false,
       );
     }
+  } else if (grown) {
+    final k = math.sqrt(sh.width / (0.5 * u)) * u;
+    // (Behind a hermit's shell's mouth they would be inside it.)
+    final first = s.backKind == 'spiral' ? -0.2 : -1.0;
+    if (s.plates == 'armour') {
+      const edges = [(0.93, 0.36), (0.42, -0.12), (-0.06, -0.62)];
+      for (final (f, b) in edges) {
+        if (b >= first) plateOver(front, sh, body, f, b);
+      }
+    }
+    for (final (i, (sv, a, r)) in switch (s.plates) {
+      'cones' => const [
+        (0.1, 0.42, 0.05),
+        (-0.05, -0.45, 0.042),
+        (-0.5, 0.05, 0.04),
+        (0.5, -0.12, 0.026),
+        (-0.35, 0.95, 0.032),
+        (-0.3, -1.0, 0.036),
+        (0.45, 1.0, 0.024),
+        (0.4, -0.95, 0.022),
+      ],
+      'thorns' => const [
+        (0.55, 1.35, 0.018),
+        (0.55, -1.35, 0.018),
+        (0.2, 1.3, 0.026),
+        (0.2, -1.3, 0.026),
+        (-0.2, 1.25, 0.03),
+        (-0.2, -1.25, 0.03),
+        (-0.6, 1.1, 0.026),
+        (-0.6, -1.1, 0.026),
+        (0.05, 0.5, 0.017),
+        (0.05, -0.5, 0.017),
+        (-0.4, 0.45, 0.022),
+        (-0.4, -0.45, 0.022),
+      ],
+      'crystals' => const [
+        (-0.15, 0.1, 0.055),
+        (-0.4, -0.55, 0.036),
+        (-0.45, 0.7, 0.032),
+        (0.2, -0.7, 0.022),
+        (0.25, 0.85, 0.02),
+      ],
+      'barnacles' => const [
+        (0.25, 0.75, 0.03),
+        (0.1, -0.35, 0.036),
+        (-0.05, -1.05, 0.03),
+        (-0.1, 0.25, 0.024),
+        (-0.55, 0.15, 0.04),
+        (-0.5, 1.05, 0.034),
+        (0.55, -0.7, 0.02),
+      ],
+      'coral' => const [
+        (-0.1, 0.35, 0.05),
+        (-0.15, -0.5, 0.044),
+        (-0.55, 0.0, 0.055),
+        (0.15, 1.1, 0.032),
+        (0.1, -1.15, 0.036),
+        (-0.5, 0.95, 0.036),
+      ],
+      _ => const <(double, double, double)>[],
+    }.indexed) {
+      if (sv < first) continue;
+      final n = sh.normal(sv, a);
+      final lean = s.plates == 'thorns'
+          ? Vector3(0, a.abs() > 1 ? 1 : 0.2, a.abs() > 1 ? -0.35 : -1)
+          : Vector3(0, 0, -1);
+      growth(front, sh.point(sv, a) + body, n, lean, r * k, i);
+    }
   } else if (s.plates != 'smooth') {
     final where = <(double, double)>[];
     if (s.plates == 'crest') {
@@ -171,6 +416,59 @@ MonsterModel buildScorpionCrabModel(
     }
     plateBits(front, sh, body, where, math.sqrt(s.shell.width / (0.4 * u)));
   }
+  if (s.eyeKind == 'glare' || s.eyeKind == 'single') {
+    // Heavy brows, down to the middle over a glare.
+    for (final e in s.eyes) {
+      final r = e.radius, at = e.at + body;
+      final (inner, outer) = s.eyeKind == 'single'
+          ? (Vector3(-1.5, 0.45, 0.1), Vector3(1.5, 0.45, 0.1))
+          : e.at.x > 0
+          ? (Vector3(-1.5, -0.1, 0.55), Vector3(1.8, 1.35, -0.2))
+          : (Vector3(1.5, -0.1, 0.55), Vector3(-1.8, 1.35, -0.2));
+      final top = (inner + outer) / 2 + Vector3(0, 0.35, 0.45);
+      tubeAlong(
+        front,
+        [at + inner * r, at + top * r, at + outer * r],
+        [r * 0.3, r * 0.5, r * 0.22],
+        up,
+        5,
+        ScTex.stalk,
+        pointed: false,
+      );
+    }
+  }
+  vents(front, 'body');
+  if (s.jaws != 'plain') {
+    final fangs = s.jaws == 'fangs';
+    final k = math.sqrt(sh.width / (0.5 * u));
+    for (final side in const [1.0, -1.0]) {
+      final at = sh.point(0.84, side * (fangs ? 2.55 : 2.2)) + body;
+      final long = math.min((fangs ? 0.12 : 0.17) * u * k, at.y * 0.8);
+      final out = Vector3(side, 0, 0);
+      final ahead = Vector3(0, 0, 1);
+      tubeAlong(
+        front,
+        fangs
+            ? [
+                at + up * (long * 0.15),
+                at - up * (long * 0.45) + ahead * (long * 0.35),
+                at - up * long + ahead * (long * 0.2) - out * (long * 0.12),
+              ]
+            : [
+                at,
+                at + ahead * (long * 0.7) + out * (long * 0.35),
+                at +
+                    ahead * (long * 1.2) -
+                    out * (long * 0.35) -
+                    up * (long * 0.2),
+              ],
+        [long * 0.2, long * 0.16, 0],
+        up,
+        5,
+        ScTex.spike,
+      );
+    }
+  }
   piece('shell', 'body', front);
 
   // ------------------------------------------------------------- back
@@ -190,6 +488,22 @@ MonsterModel buildScorpionCrabModel(
       final k = math.sqrt(b.width / (0.3 * u)).clamp(0.6, 1.4).toDouble();
       if (s.plates == 'ridged') {
         knuckleAt(bm, b.point(0.2, 0) + body, up, 0.016 * u * k, ScTex.knob);
+      } else if (s.plates == 'armour') {
+        plateOver(bm, b, body, 0.75, -0.6);
+      } else if (grown) {
+        // (A growth or two on each, not the same on every one.)
+        final i = s.backPlates.indexOf(b);
+        for (final a in i.isEven ? const [0.5, -0.8] : const [-0.35, 0.9]) {
+          growth(
+            bm,
+            b.point(0.1, a) + body,
+            b.normal(0.1, a),
+            Vector3(0, 0, -1),
+            0.02 * u * k * (a.abs() > 0.6 ? 0.8 : 1),
+            i,
+            small: true,
+          );
+        }
       } else if (s.plates != 'smooth') {
         plateBits(bm, b, body, switch (s.plates) {
           'crest' => const [(0.1, 0.0)],
@@ -254,7 +568,10 @@ MonsterModel buildScorpionCrabModel(
         ],
         inside: at + t0 * r0,
       );
-      if (s.plates == 'spines' || s.plates == 'crest' || s.plates == 'knobs') {
+      if (grown ||
+          s.plates == 'spines' ||
+          s.plates == 'crest' ||
+          s.plates == 'knobs') {
         // Along the outside of the first whorl.
         // (path[0] is its mouth; the coil starts at path[1].)
         final centre = (path[1] + path[9]) / 2;
@@ -263,7 +580,9 @@ MonsterModel buildScorpionCrabModel(
           final out = (p - centre)..x = 0;
           out.normalize();
           final at = p + out * (s.spiralRadii[i] * 0.9);
-          if (s.plates == 'knobs') {
+          if (grown) {
+            growth(bm, at, out, path[i + 1] - path[i], 0.034 * u, i);
+          } else if (s.plates == 'knobs') {
             knuckleAt(bm, at, out, 0.02 * u, ScTex.knob);
           } else {
             spikeAt(
@@ -279,6 +598,7 @@ MonsterModel buildScorpionCrabModel(
         }
       }
     }
+    vents(bm, 'back');
     piece('back', 'back', bm);
   }
 
@@ -303,6 +623,23 @@ MonsterModel buildScorpionCrabModel(
             ScTex.tail,
             pointed: false,
           );
+          // (On top: a curled one's first two would point at the ground.)
+          final straight = tail.kind == 'straight';
+          if (grown && (straight || i > 1)) {
+            final th = tail.thetas[i];
+            final dorsal =
+                Vector3(0, math.cos(th), -math.sin(th)) *
+                (straight ? -1.0 : 1.0);
+            growth(
+              tm,
+              pts[i] + along * 0.5 + dorsal * (r * 0.9),
+              dorsal,
+              -along,
+              r * 0.4,
+              i,
+              small: true,
+            );
+          }
           if (s.plates == 'crest' || s.plates == 'spines') {
             final th = tail.thetas[i];
             final dorsal = Vector3(0, math.cos(th), -math.sin(th));
@@ -377,6 +714,7 @@ MonsterModel buildScorpionCrabModel(
     final spiny = s.clawKind == 'spiny';
     final raptor = s.clawKind == 'raptor';
     final mitts = s.clawKind == 'mitts';
+    final cleaver = s.clawKind == 'cleaver';
     final outward = Vector3(c.side.toDouble(), 0.3, 0)..normalize();
 
     void spikes(
@@ -425,7 +763,7 @@ MonsterModel buildScorpionCrabModel(
 
     final fm = Mesher(w[1]);
     knuckleAt(fm, w[1], w[2] - w[1], ar * 1.1, ScTex.arm);
-    final fr = ar * (raptor ? 1.25 : 1.1);
+    final fr = ar * (raptor || cleaver ? 1.25 : 1.1);
     tubeAlong(
       fm,
       [w[1], (w[1] + w[2]) / 2, w[2]],
@@ -437,6 +775,7 @@ MonsterModel buildScorpionCrabModel(
     );
     if (spiny) spikes(fm, w[1], w[2], up, 2, fr, 0.035 * u);
     if (raptor) spikes(fm, w[1], w[2], -p.open, 3, fr, 0.04 * u);
+    vents(fm, 'fore$sx');
     piece('fore$sx', 'fore$sx', fm);
 
     final hm = Mesher(w[2]);
@@ -464,6 +803,51 @@ MonsterModel buildScorpionCrabModel(
     );
     if (spiny) spikes(hm, w[2], w[3], p.open, 3, pr * 0.9, 0.04 * u);
     if (raptor) spikes(hm, w[2], w[3], -p.open, 3, pr * 0.9, 0.045 * u);
+    // Teeth down the inside of its fingers, a big one in the middle.
+    void teeth(Mesher m, List<Vector3> path, Vector3 way) {
+      for (final (i, f) in const [0.3, 0.75, 1.2, 1.6].indexed) {
+        final a = path[f.floor()], b = path[f.floor() + 1];
+        spikeAt(
+          m,
+          a + (b - a) * (f % 1) + way * (fr0 * 0.75),
+          way,
+          b - a,
+          fr0 * const [0.8, 1.15, 0.85, 0.55][i],
+          fr0 * 0.36,
+          ScTex.spike,
+        );
+      }
+    }
+
+    if (cleaver) {
+      teeth(hm, fixed, p.open);
+      spikes(hm, w[2], w[3], p.open, 3, pr * 0.92, pr * 0.42);
+    }
+    if (grown) {
+      // The shell's growths on the outside of its hand.
+      // (On top of one that opens sideways.)
+      final flat = p.hinge.y.abs() > 0.7;
+      final out =
+          p.hinge * ((flat ? p.hinge.y : p.hinge.x * c.side) < 0 ? -1.0 : 1.0);
+      for (final (i, (f, turn, r)) in const [
+        (0.5, 0.75, 0.32),
+        (0.28, -0.1, 0.22),
+        (0.78, 0.15, 0.2),
+      ].indexed) {
+        final n = out + p.open * turn;
+        n.y = math.max(n.y, 0.12);
+        n.normalize();
+        growth(
+          hm,
+          w[2] + (w[3] - w[2]) * f + n * (pr * 0.78),
+          n,
+          w[2] - w[3],
+          pr * r * (s.plates == 'thorns' ? 0.6 : 1),
+          i,
+          small: i > 0 && const {'barnacles', 'crystals'}.contains(s.plates),
+        );
+      }
+    }
     piece('hand$sx', 'hand$sx', hm);
 
     final dm = Mesher(moving.first);
@@ -478,6 +862,7 @@ MonsterModel buildScorpionCrabModel(
       ScTex.finger,
       pointed: !mitts,
     );
+    if (cleaver) teeth(dm, moving, -p.open);
     piece('finger$sx', 'finger$sx', dm);
   }
 
@@ -621,6 +1006,20 @@ MonsterModel buildScorpionCrabModel(
 
     final sm = Mesher(p[1]);
     knuckleAt(sm, p[1], p[2] - p[1], r * 0.95, ScTex.thigh);
+    if (const {'armour', 'thorns', 'cones'}.contains(s.plates)) {
+      // A spike on each knee.
+      final n = ((p[1] - p[0]).normalized() - (p[2] - p[1]).normalized());
+      n.normalize();
+      growth(
+        sm,
+        p[1] + n * (r * 0.7),
+        n,
+        p[1] - p[2],
+        r * 0.5,
+        l.pair,
+        small: true,
+      );
+    }
     tubeAlong(
       sm,
       [p[1], (p[1] + p[2]) / 2, p[2]],
@@ -671,6 +1070,18 @@ MonsterModel buildScorpionCrabModel(
         ScTex.foot,
         pointed: false,
       );
+    } else if (s.legType == 'blade') {
+      // A sickle: deep, thin, bowed out and coming to a point.
+      final bow = (outward + up * 0.4) * (r * 0.8);
+      tubeAlong(
+        fm,
+        [p[2], p[2] + along * 0.3 + bow, p[2] + along * 0.68 + bow * 0.7, p[3]],
+        [r * 0.7, r * 1.15, r * 0.7, r * 0.05],
+        up,
+        k,
+        ScTex.foot,
+        flatSide: 0.5,
+      );
     } else {
       tubeAlong(
         fm,
@@ -686,10 +1097,26 @@ MonsterModel buildScorpionCrabModel(
 
   // ------------------------------------------------------ moves, attach
   final low = _lowPoints(pieces);
-  final clips = <MonsterClip>[
+  var clips = <MonsterClip>[
     if (moves)
       for (final mv in scorpionCrabMoves) _bake(rig, mv, low),
   ];
+
+  // An element's weed and jets, each on a joint of its own.
+  final joints = [
+    for (final j in rig.joints) MonsterJoint(j, rig.parent[j], rig.bind[j]!),
+  ];
+  if (seats.isNotEmpty) {
+    final grows = elementFlames(
+      s.design,
+      seats,
+      weed: ScTex.weed,
+      weedTexels: scorpionCrabPageTexels,
+    );
+    joints.addAll(grows.joints);
+    pieces.addAll(grows.pieces);
+    clips = burnClips(clips, joints, seats);
+  }
 
   final mouthAt = s.shell.point(0.9, math.pi) + Vector3(0, 0, 0.05 * u);
   final topY = s.shell.point(0.1, 0).y;
@@ -761,20 +1188,35 @@ MonsterModel buildScorpionCrabModel(
 
   final scale = look.textureScale;
   final page = paintScorpionCrabPage(s, scale);
+  final size = (scorpionCrabPageTexels * scale).round();
+  final glowMap = paintElementSkin(
+    s.design,
+    page,
+    size,
+    scale,
+    _elementPatches(s),
+  );
   final model = MonsterModel(
     design: s.design,
     look: look,
-    joints: [
-      for (final j in rig.joints) MonsterJoint(j, rig.parent[j], rig.bind[j]!),
-    ],
+    joints: joints,
     pieces: pieces,
     page: page,
-    pageSize: (scorpionCrabPageTexels * scale).round(),
+    pageSize: size,
+    glowPage: seats.any((e) => e.lit)
+        ? paintElementPage(s.design, scale)
+        : null,
+    glowPageSize: seats.any((e) => e.lit) ? elementPageTexels * scale : 0,
+    glowMap: glowMap,
+    effects: elementEffects(s.design, [
+      ('core', math.max(sh.width, sh.length) * 1.5),
+      if (s.claws.isNotEmpty) ('claw_L', sh.width * 0.9),
+    ], mouthMetres: sh.width * 0.75),
     clips: clips,
     attach: attach,
     facts: {},
   );
-  final (lo, hi) = model.bounds;
+  final (lo, hi) = elementBodyBounds(model);
   final span = math.max(hi.x - lo.x, hi.z - lo.z);
   model.facts.addAll({
     'rig': 'scorpionCrab',
@@ -796,8 +1238,263 @@ MonsterModel buildScorpionCrabModel(
         ? 'large'
         : 'huge',
     'clearLegs': s.clearLegs,
+    if (hasElement(s.design)) 'element': elementFacts(s.design, seats),
   });
   return model;
+}
+
+/// A barnacle [r] wide at its foot, its mouth open along [n].
+void _vent(Mesher m, Vector3 p, Vector3 n, double r) {
+  var a = Vector3(0, 0, 1) - n * n.z;
+  if (a.length < 0.1) a = Vector3(1, 0, 0) - n * n.x;
+  a.normalize();
+  final b = n.cross(a);
+  const k = 6;
+  Vector3 at(double rad, double h, int i) =>
+      p +
+      n * h +
+      a * (math.cos(2 * math.pi * i / k) * rad) +
+      b * (math.sin(2 * math.pi * i / k) * rad);
+  (double, double) uv(double rad, int i) => ScTex.vent.at(
+    0.5 + 0.5 * rad * math.cos(2 * math.pi * i / k),
+    0.5 + 0.5 * rad * math.sin(2 * math.pi * i / k),
+  );
+  for (var i = 0; i < k; i++) {
+    m.face(
+      [
+        at(r, -r * 0.3, i),
+        at(r, -r * 0.3, i + 1),
+        at(r * 0.58, r * 0.85, i + 1),
+        at(r * 0.58, r * 0.85, i),
+      ],
+      [uv(1, i), uv(1, i + 1), uv(0.66, i + 1), uv(0.66, i)],
+      inside: p - n * r,
+      sort: n * (r * 0.5),
+    );
+  }
+  m.face(
+    [for (var i = 0; i < k; i++) at(r * 0.58, r * 0.85, i)],
+    [for (var i = 0; i < k; i++) uv(0.66, i)],
+    inside: p - n * r,
+    sort: n * r,
+  );
+}
+
+/// A fan of coral [high] standing on [p] along [n], spread along [wide]:
+/// ragged fingers, seen from both sides.
+void _fan(Mesher m, Vector3 p, Vector3 n, Vector3 wide, double high, int seed) {
+  final thick = wide.cross(n)..normalize();
+  const fingers = 5;
+  for (var i = 0; i < fingers; i++) {
+    final f = (i / (fingers - 1) - 0.5) * 2;
+    final tall =
+        high * (1 - 0.35 * f * f) * (0.78 + 0.32 * ((i * 3 + seed) % 4) / 3);
+    final dir = (n + wide * (f * 0.85)).normalized();
+    final across = (wide - dir * wide.dot(dir)).normalized();
+    final foot = p + wide * (f * high * 0.14) - n * (high * 0.08);
+    final mid = foot + dir * (tall * 0.6);
+    final tip = foot + dir * tall + across * (f * tall * 0.1);
+    final pts = [
+      foot - across * (high * 0.09),
+      foot + across * (high * 0.09),
+      mid + across * (high * 0.19),
+      tip,
+      mid - across * (high * 0.17),
+    ];
+    final uv = [
+      ScTex.spike.at(0.05, 0.3),
+      ScTex.spike.at(0.05, 0.7),
+      ScTex.spike.at(0.6, 0.9),
+      ScTex.spike.at(0.97, 0.5),
+      ScTex.spike.at(0.6, 0.1),
+    ];
+    for (final side in const [1.0, -1.0]) {
+      m.face(pts, uv, inside: mid - thick * (side * high));
+    }
+  }
+}
+
+/// Where the weed hangs and the jets stand on [s] (none: it has none).
+List<ElementSeat> _elementSeats(
+  ScorpionCrabSpec s,
+  ScorpionCrabRig rig,
+  Vector3 body,
+) {
+  final groups = elementSeatGroups(s.design);
+  if (groups.isEmpty) return const [];
+  final k = s.design.sizes['elementSize'] ?? 1.0;
+  final sh = s.shell;
+  final big = math.sqrt(sh.width * sh.length) * k;
+  final out = <ElementSeat>[];
+  // (A hermit's back end is inside its shell.)
+  final hermit = s.backKind == 'spiral';
+  if (groups.contains('weed')) {
+    for (final (sv, a, tall) in [
+      (0.35, 1.5, 0.34),
+      (0.1, -1.5, 0.42),
+      if (!hermit) ...const [
+        (-0.3, 1.5, 0.46),
+        (-0.42, -1.45, 0.36),
+        (-0.8, 0.7, 0.4),
+        (-0.8, -0.35, 0.3),
+      ],
+    ]) {
+      out.add(
+        ElementSeat(
+          'shell',
+          'body',
+          sh.point(sv, a) + body,
+          sh.normal(sv, a),
+          tall * big,
+          kind: 'weed',
+        ),
+      );
+    }
+    for (final c in s.claws) {
+      final p = c.points(c.rest);
+      out
+        ..add(
+          ElementSeat(
+            'claw',
+            'fore${c.suffix}',
+            (p.elbow + p.wrist) / 2 + body - Vector3(0, c.armRadius * 0.6, 0),
+            Vector3(0, -1, 0),
+            0.26 * big,
+            kind: 'weed',
+          ),
+        )
+        ..add(
+          ElementSeat(
+            'claw',
+            'hand${c.suffix}',
+            p.wrist +
+                (p.knuckle - p.wrist) * 0.4 +
+                body -
+                Vector3(0, c.palmRadius * 0.6, 0),
+            Vector3(0, -1, 0),
+            0.22 * big,
+            kind: 'weed',
+          ),
+        );
+    }
+  }
+  // (None reaches the ground as it stands.)
+  for (final (i, e) in out.indexed) {
+    final room = 0.92 * e.at.y;
+    if (e.tall > room) {
+      out[i] = ElementSeat(
+        e.group,
+        e.joint,
+        e.at,
+        e.out,
+        room,
+        wide: e.tall / room,
+        kind: e.kind,
+      );
+    }
+  }
+  if (groups.contains('jet')) {
+    for (final (sv, a, tall) in [
+      if (hermit) ...const [(0.1, 0.8, 0.5), (0.1, -0.8, 0.42)] else ...const [
+        (-0.28, 0.62, 0.75),
+        (-0.4, -0.55, 0.58),
+        (-0.7, 0.1, 0.4),
+      ],
+    ]) {
+      final n = sh.normal(sv, a);
+      final r = tall * big * 0.17;
+      out.add(
+        ElementSeat(
+          'shell',
+          'body',
+          sh.point(sv, a) + n * (r * 0.75) + body,
+          n,
+          tall * big,
+          kind: 'jet',
+        ),
+      );
+    }
+    if (s.backKind == 'segments') {
+      final b = s.backPlates[2];
+      final tall = 0.5 * big;
+      out.add(
+        ElementSeat(
+          'shell',
+          'back',
+          b.point(0, 0.3) + b.normal(0, 0.3) * (tall * 0.13) + body,
+          b.normal(0, 0.3),
+          tall,
+          kind: 'jet',
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+/// Where an element's skin goes on the page: the shell, the back, the
+/// tail, the claws and the legs.
+List<ElementPatch> _elementPatches(ScorpionCrabSpec s) {
+  final cell = 0.085 * s.u;
+  Vector3 Function(double, double) on(Lofted l) =>
+      (u, v) => l.point(1 - 2 * v, (u - 0.5) * 2 * math.pi) / cell;
+  // (Its belly keeps its skin.)
+  double top(double u, double v) =>
+      1 - (((u - 0.5).abs() * 2 - 0.6) / 0.12).clamp(0.0, 1.0);
+  // A tube's own size, so a light on a leg is as round as on the shell;
+  // [much] of it, fading out by [to] along.
+  var n = 0.0;
+  ElementPatch tube(
+    TexRect t,
+    double long,
+    double r,
+    double much, {
+    double to = 2,
+  }) {
+    final o = n += 3.7;
+    return ElementPatch(
+      t,
+      6,
+      3,
+      much: (u, v) => much * (1 - ((u - to) / 0.25 + 0.5).clamp(0.0, 1.0)),
+      place: (u, v) {
+        final a = 2 * math.pi * v;
+        return Vector3(
+          20 + o + r * math.sin(a) / cell,
+          r * math.cos(a) / cell,
+          u * long / cell,
+        );
+      },
+    );
+  }
+
+  return [
+    ElementPatch(ScTex.shell, 9, 5, much: top, place: on(s.shell)),
+    if (s.backPlates.isNotEmpty)
+      ElementPatch(
+        ScTex.back,
+        9,
+        s.backKind == 'segments' ? 1 : 5,
+        much: top,
+        place: on(s.backPlates[s.backPlates.length ~/ 2]),
+      ),
+    if (s.backKind == 'spiral') const ElementPatch(ScTex.spiral, 8, 8),
+    if (s.tail case final t?) ...[
+      tube(ScTex.tail, (t.points[1] - t.points[0]).length, t.radii[0], 1),
+      tube(ScTex.tip, 3 * t.radii[0], t.radii[0], 1),
+    ],
+    if (s.claws.firstOrNull case final c?) ...[
+      tube(ScTex.arm, c.armLength, c.armRadius, 0.6),
+      tube(ScTex.palm, c.palmLength, c.palmRadius, 1),
+      // (Only its root: a claw's edge is worn clean.)
+      tube(ScTex.finger, c.fingerLength, c.fingerRadius, 0.7, to: 0.55),
+    ],
+    if (s.legs.firstOrNull case final l?) ...[
+      tube(ScTex.thigh, l.lengths[0], l.radius, 0.7),
+      tube(ScTex.shin, l.lengths[1], l.radius * 0.8, 0.55),
+      tube(ScTex.foot, l.lengths[2], l.radius * 0.6, 0.4, to: 0.5),
+    ],
+  ];
 }
 
 /// A segmented tail's tip of [kind] at [at] along [dir] ([curl]: the way
@@ -959,6 +1656,59 @@ ScPose _aboveGround(
   return p;
 }
 
+/// The lowest point of [joints] in [p].
+double _lowestOf(
+  ScorpionCrabRig rig,
+  ScPose p,
+  Map<String, List<Vector3>> low,
+  bool Function(String joint) joints,
+) {
+  final world = rig.world(p);
+  var lo = double.infinity;
+  low.forEach((j, points) {
+    if (!joints(j)) return;
+    final w = world[j]!;
+    for (final v in points) {
+      lo = math.min(lo, w.transformed3(v).y);
+    }
+  });
+  return lo;
+}
+
+/// How much straighter the tail of one lying on its back ([p]: how its
+/// fall ends) is laid out, by the least that keeps it out of the ground:
+/// its body lies on the ground, not on its tail.
+double _tailLaid(
+  ScorpionCrabRig rig,
+  ScPose p,
+  Map<String, List<Vector3>> low,
+) {
+  if (rig.tailJoints.isEmpty) return 0;
+  bool tail(String j) => j.startsWith('tail');
+  p.offset.y -= _lowestOf(rig, p, low, (j) => !tail(j));
+  final told = p.tailCurl;
+  bool clear(double by) {
+    p.tailCurl = told - by;
+    return _lowestOf(rig, p, low, tail) >= -0.002 * rig.spec.u;
+  }
+
+  // (Steps first: a long one can clear, touch, then clear again.)
+  var under = 0.0, by = 0.0;
+  while (by < 6 && !clear(by)) {
+    under = by;
+    by += 0.2;
+  }
+  for (var k = 0; k < 8 && by > 0; k++) {
+    final m = (under + by) / 2;
+    if (clear(m)) {
+      by = m;
+    } else {
+      under = m;
+    }
+  }
+  return by;
+}
+
 MonsterClip _bake(
   ScorpionCrabRig rig,
   ScMove mv,
@@ -971,15 +1721,19 @@ MonsterClip _bake(
   };
   final place = Float32List((n + 1) * 3);
   final prev = <String, Quaternion>{};
+  final laid = mv.id == 'ko'
+      ? _tailLaid(rig, mv.pose(rig, mv.duration), low)
+      : 0.0;
   for (var i = 0; i <= n; i++) {
     final t = math.min(mv.duration, i / monsterClipFps);
     times[i] = t;
     // (A loop's last key is its first.)
-    final pose = _aboveGround(
-      rig,
-      mv.pose(rig, mv.loop && i == n ? 0 : t),
-      low,
-    );
+    final told = mv.pose(rig, mv.loop && i == n ? 0 : t);
+    if (laid > 0) {
+      final k = (t / mv.duration * 2.5 - 0.3).clamp(0.0, 1.0);
+      told.tailCurl -= laid * k * k * (3 - 2 * k);
+    }
+    final pose = _aboveGround(rig, told, low);
     final (at, turns) = rig.local(pose);
     place[i * 3] = at.x;
     place[i * 3 + 1] = at.y;

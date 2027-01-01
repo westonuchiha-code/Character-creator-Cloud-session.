@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Saucer passes",
+  "about": "Its path was drawn: near, over, away",
+  "kind": "Game effects",
+  "voice": {"volume": -18.0, "notes": 16},
+  "osc1": {"wave": "triangle", "level": 0.7},
+  "osc2": {"wave": "sine", "level": 0.5, "semis": 7},
+  "draw1": {"time": 2.6, "points": 5, "point": [-0.5, 0.1, 0.6, -0.1, -1], "wide": [0.6, 0.5, 0.35, 1], "line": "smooth"},
+  "draw2": {"time": 2.6, "points": 3, "point": [-1, 1, -1], "wide": [0.45, 0.55], "line": "smooth"},
+  "lfo1": {"rate": 9, "pitch": 1.2},
+  "filter": {"type": "smooth_low", "cutoff": 5000, "envelope": 0},
+  "amp": {"attack": 0.1, "decay": 0.2, "sustain": 1, "release": 0.3},
+  "flanger": {"mix": 0.35},
+  "room": {"mix": 0.3, "time": 2.5},
+  "links": [
+    {"from": "draw1", "to": "voice.tune", "by": 0.15},
+    {"from": "draw2", "to": "voice.volume", "by": 0.35},
+    {"from": "draw1", "to": "osc1.pan", "by": 0.4},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A4", "at": 0, "for": 2.6, "velocity": 0.9}
+  ]
+}

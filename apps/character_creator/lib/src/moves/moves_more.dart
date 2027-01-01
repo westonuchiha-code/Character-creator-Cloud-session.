@@ -790,6 +790,15 @@ const jumpTimings = <String, JumpTiming>{
     height: 0.95,
     distance: 1.8,
   ),
+  // (moves_platform.dart)
+  'longJump': JumpTiming(
+    takeOff: 0.22,
+    apex: 0.58,
+    land: 0.98,
+    end: 1.3,
+    height: 0.5,
+    distance: 4,
+  ),
 };
 
 double _smoothstep(double a, double b, double x) =>

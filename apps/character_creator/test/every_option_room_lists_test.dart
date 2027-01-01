@@ -5,7 +5,8 @@
 // the name and a dungeon's number are in the files.
 import 'package:character_creator/src/game_pack/place_export.dart'
     show placeRoomJob;
-import 'package:character_creator/src/rooms/room_tabs.dart' show logicThings;
+import 'package:character_creator/src/rooms/room_tabs.dart'
+    show logicThings, styledName;
 import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/rows.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
@@ -43,7 +44,7 @@ void main() {
     final add = choices(things, 'objects', 'Add', room);
     expect([
       for (final t in roomObjects)
-        if (!add.contains(t.label)) '${t.id}: ${t.label}',
+        if (!add.contains(styledName(t))) '${t.id}: ${styledName(t)}',
     ], isEmpty);
     expect(
       choices(things, 'objects', 'items', room),
@@ -140,6 +141,13 @@ void main() {
       expect(all, contains(('spots', 'addMark_${k.name}')));
     }
     for (final k in WaterKind.values) {
+      // (The sea has no button: it is on the sides switched on.)
+      if (k == WaterKind.sea) {
+        for (final w in RoomWall.values) {
+          expect(all, contains(('surround', 'sea:${w.name}')));
+        }
+        continue;
+      }
       final name = '${k.name[0].toUpperCase()}${k.name.substring(1)}';
       expect(all, contains(('terrain', 'add$name')));
     }

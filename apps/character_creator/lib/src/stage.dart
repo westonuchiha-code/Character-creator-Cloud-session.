@@ -23,7 +23,10 @@ import 'moves/gear_state.dart';
 import 'moves/moves.dart';
 import 'moves/fists.dart';
 import 'moves/moves_gun.dart' show gunHolds;
+import 'moves/handset_prop.dart';
 import 'moves/potion_prop.dart';
+import 'moves/stack_prop.dart';
+import 'moves/stack_track.dart' show stackTracks;
 import 'moves/rig.dart';
 import 'pad_core.dart';
 import 'moves_picker.dart' show PortraitPose, stagePlay;
@@ -632,7 +635,10 @@ class CharacterStageState extends State<CharacterStage>
     );
     _leftHand = leftHand;
     _stowed = false;
-    if (old != null) dropPotion(old, _potion);
+    if (old != null) {
+      dropPotion(old, _potion);
+      dropHandset(old, _handset);
+    }
     _failed = false;
     // (Their pages are let go late, through releaseImage.)
     for (final w in oldWeapons) {
@@ -681,6 +687,7 @@ class CharacterStageState extends State<CharacterStage>
     // hands) is played with the gear put away; it comes back for the next
     // move that fits it.
     _stow(_weapons.isNotEmpty && gearStowed(base.id, _carried().loadout));
+    _holdHandset(base.id);
     _holdPotion(
       potionMoves.contains(base.id) || potionLeftMoves.contains(base.id),
       left: potionLeftMoves.contains(base.id),
@@ -737,8 +744,37 @@ class CharacterStageState extends State<CharacterStage>
     }
   }
 
+  /// The two monitors of the stack moves (stack_prop.dart): made the first
+  /// time one plays.
+  StackProp? _stack;
+
+  /// Puts the two monitors where the move playing now has them, or takes
+  /// them away.
+  void _placeStack() {
+    final c = _char, anim = _anim;
+    if (c == null || anim == null) return;
+    final clip =
+        anim.clips[_holding == null ? widget.move : stagePlay.held?.move];
+    if (_stack == null) {
+      if (clip == null || stackTracks[clip] == null) return;
+      _scene.root.add((_stack = StackProp()).root);
+    }
+    _stack!.place(clip, c.root, anim.time);
+  }
+
   /// The potion bottle of a drinking move (potion_prop.dart).
   final Node _potion = potionBottle();
+
+  /// The handset of the moves on the phone (handset_prop.dart).
+  late final Node _handset = phoneHandset();
+
+  /// Puts the handset in the hand that holds it in move [id], or away.
+  void _holdHandset(String id) {
+    final c = _char;
+    if (c == null) return;
+    if (handsetShown(id) == null) return dropHandset(c, _handset);
+    holdHandset(c, _handset, id, facetAttachPoints(c.model.spec));
+  }
 
   /// The figure whose left hand is closed on a gun, and its shape before.
   (FacetCharacter, HandShape)? _onGun;
@@ -858,6 +894,10 @@ class CharacterStageState extends State<CharacterStage>
         }
         _anim?.update(dt);
       }
+      if (handsetShown(hold?.id ?? widget.move) case (final from, final to)) {
+        final t = _anim?.time ?? 0;
+        _handset.visible = t >= from && t <= to;
+      }
       // (A move that ends is played again after a breath: every move
       // loops here.)
       final m = moveById(widget.move);
@@ -868,6 +908,7 @@ class CharacterStageState extends State<CharacterStage>
         _play(fade: 0.25);
       }
       c.animate(_time);
+      _placeStack();
       _preview.update(_time, cameraTurn: _cameraTurn);
       final ctl = widget.controller;
       if (ctl.mood == null && ctl.expression == null) {
@@ -929,6 +970,7 @@ class CharacterStageState extends State<CharacterStage>
           ..play(posed.id, fade: 0, from: pose!.at)
           ..update(0);
         c.animate(_time);
+        _placeStack();
       }
       final t = _time;
       final img = await snapshotOver(

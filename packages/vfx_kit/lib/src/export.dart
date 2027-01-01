@@ -2,14 +2,25 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'effect.dart';
+import 'hit_sizes.dart';
+import 'light.dart';
 import 'png.dart';
 import 'racing.dart' show racingEffects, racingFrame;
 import 'render.dart';
 import 'blood_fx.dart';
 import 'road.dart' show roadEffects, rimSparkFrame;
-import 'shooting.dart' show isShooting, isWasteland, moreFrame, shootingFrame;
+import 'shooting.dart'
+    show
+        cleanLookName,
+        cleanLookSource,
+        isShooting,
+        isWasteland,
+        moreFrame,
+        rowBlastSides,
+        shootingFrame;
 import 'spatter.dart';
 
 /// The frame size (pixels, square) [fx] is exported at: its drawing's
@@ -21,8 +32,10 @@ int exportFrameSize(VfxEffect fx) => fx.frameSizeAt(drawnFrameSize(fx));
 /// [racingFrame]) and the rim sparks (road.dart: [rimSparkFrame]) are
 /// drawn 64 pixels a metre, so their frames are as big as they need;
 /// the shooting effects (shooting.dart: [shootingFrame]) about 40 a
-/// metre; every other effect 64.
+/// metre; a hit in one of its sizes (hit_sizes.dart) what that size
+/// says; every other effect 64.
 int drawnFrameSize(VfxEffect fx) {
+  if (fx.drawnPixels case final n?) return n;
   if (racingEffects.contains(fx)) return racingFrame(fx);
   if (roadEffects.contains(fx)) return rimSparkFrame(fx);
   if (isShooting(fx) || isWasteland(fx)) return shootingFrame(fx);
@@ -38,8 +51,15 @@ FxImage renderSheet(VfxEffect fx, {int? drawnSize}) {
   final frames = renderFrames(fx, size: drawnSize, room: true);
   final frameSize = frames.first.width;
   final sheet = FxImage(frameSize * frames.length, frameSize);
+  if (frames.first.glow != null) sheet.glow = Uint8List(sheet.rgba.length ~/ 4);
   for (final (k, f) in frames.indexed) {
     for (var y = 0; y < frameSize; y++) {
+      sheet.glow?.setRange(
+        y * sheet.width + k * frameSize,
+        y * sheet.width + (k + 1) * frameSize,
+        f.glow!,
+        y * frameSize,
+      );
       sheet.rgba.setRange(
         (y * sheet.width + k * frameSize) * 4,
         (y * sheet.width + (k + 1) * frameSize) * 4,
@@ -67,9 +87,16 @@ FxImage exportSheet(VfxEffect fx, {int? drawnSize}) {
   final size = row.height, cols = sheetColumns(fx.frames, size);
   if (cols == fx.frames) return row;
   final sheet = FxImage(cols * size, (fx.frames / cols).ceil() * size);
+  if (row.glow != null) sheet.glow = Uint8List(sheet.rgba.length ~/ 4);
   for (var k = 0; k < fx.frames; k++) {
     final left = k % cols * size, top = k ~/ cols * size;
     for (var y = 0; y < size; y++) {
+      sheet.glow?.setRange(
+        (top + y) * sheet.width + left,
+        (top + y) * sheet.width + left + size,
+        row.glow!,
+        y * row.width + k * size,
+      );
       sheet.rgba.setRange(
         ((top + y) * sheet.width + left) * 4,
         ((top + y) * sheet.width + left + size) * 4,
@@ -107,6 +134,8 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
           : 'x and y: frames laid side by side and stacked meet without seams',
     },
   'blend': fx.blend.name,
+  ...pictureLightJson(fx),
+  if (fx.smooth) 'filter': 'linear',
   'premultipliedAlpha': false,
   'billboardMetres': fx.frameMetres,
   'pivot': [fx.framePivotX, fx.framePivotY],
@@ -115,6 +144,9 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
     'flat':
         'lay it flat on the ground at the pivot, not facing the camera: '
         'right in the frame along +x, up along -z',
+  ...hitSizeJson(fx),
+  if (rowBlastSides(fx.name) case final sides?)
+    'joins': {'set': 'blast_row', 'metres': fx.billboardMetres, 'sides': sides},
   if (fx.reachMetres != null) 'reachMetres': fx.reachMetres,
   if (fx.travelSeconds != null) 'travelSeconds': fx.travelSeconds,
   if (fx.tint != 0xFFFFFFFF) 'tint': argbHex(fx.tint),
@@ -125,14 +157,50 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
     'colour': fx.name.substring(base.length + 1),
     'leaves': bloodLeaves[base],
   },
+  // (Its other looks, or the effect it is another look of.)
+  if (cleanLookName(fx.name) case final clean?) 'looks': {'clean': clean},
+  if (cleanLookSource(fx.name) case final own?) ...{
+    'look': 'clean',
+    'lookOf': own,
+  },
   'effect': fx.toJson(),
 };
 
-/// Writes `<name>.png` and `<name>.vfx.json` into [dir]; returns the PNG.
+/// How [fx]'s picture is lit, for its sidecar (EXPORTS.md, Effects:
+/// Light): `light`, and for a mixed one the picture that says where it
+/// glows and how much of each frame does.
+Map<String, Object?> pictureLightJson(VfxEffect fx) {
+  final how = pictureLight(fx);
+  return {
+    'light': how.name,
+    if (how == PictureLight.mixed) ...{
+      'glowImage': glowImageName(fx),
+      'glowFrames': glowFrames(renderFrames(fx)),
+    },
+  };
+}
+
+/// The file name of the glow picture of [fx] (a mixed one).
+String glowImageName(VfxEffect fx) => '${fx.name}.glow.png';
+
+/// The pictures of [fx], by file name: its sheet and, for one that partly
+/// glows, its glow picture, laid out the same.
+Map<String, Uint8List> effectPictures(VfxEffect fx, {int? drawnSize}) {
+  final sheet = exportSheet(fx, drawnSize: drawnSize);
+  return {
+    '${fx.name}.png': encodePng(sheet),
+    if (sheet.glow != null) glowImageName(fx): encodePng(glowImage(sheet)),
+  };
+}
+
+/// Writes `<name>.png`, `<name>.vfx.json` and, for an effect that partly
+/// glows, `<name>.glow.png` into [dir]; returns the PNG.
 File exportEffect(VfxEffect fx, String dir, {int? drawnSize}) {
   Directory(dir).createSync(recursive: true);
-  final png = File('$dir/${fx.name}.png')
-    ..writeAsBytesSync(encodePng(exportSheet(fx, drawnSize: drawnSize)));
+  for (final e in effectPictures(fx, drawnSize: drawnSize).entries) {
+    File('$dir/${e.key}').writeAsBytesSync(e.value);
+  }
+  final png = File('$dir/${fx.name}.png');
   File('$dir/${fx.name}.vfx.json').writeAsStringSync(
     const JsonEncoder.withIndent('  ')
         .convert(sidecar(fx, drawnSize: drawnSize)),

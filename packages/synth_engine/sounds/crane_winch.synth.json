@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Dock crane",
+  "about": "It strains, slips a little and pulls again",
+  "kind": "Machines",
+  "voice": {"volume": -4.4, "notes": 16},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.4, "cents": 14},
+  "mix": {"noise": 0.15},
+  "draw1": {"time": 3.2, "play": "round", "points": 8, "point": [-0.6, 0.1, 0.2, -0.3, 0.3, 0.45, 0.1, -0.6], "wide": [0.6, 0.5, 0.12, 0.5, 0.7, 0.3, 0.9], "line": "smooth"},
+  "filter": {"type": "ladder_low24", "cutoff": 900, "resonance": 0.35, "envelope": 0, "drive": 0.5},
+  "chop": {"depth": 0.35, "rate": 19},
+  "dirt": {"drive": 9},
+  "amp": {"attack": 0.15, "decay": 0.2, "sustain": 1, "release": 0.4},
+  "room": {"mix": 0.2, "time": 1.6},
+  "links": [
+    {"from": "draw1", "to": "voice.tune", "by": 0.2},
+    {"from": "draw1", "to": "filter.cutoff", "by": 0.15},
+    {"from": "draw1", "to": "dirt.drive", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "G1", "at": 0, "for": 6, "velocity": 0.9}
+  ]
+}

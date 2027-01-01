@@ -964,6 +964,40 @@ void main() {
     }
   });
 
+  test('an effect that partly glows is packed with its glow picture', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Fx',
+      things: const [],
+      effects: ['wreck_fireball', 'tyre_smoke_heavy'],
+      look: FacetLook.ps1,
+      buildEffect: (n) async => packEffectJob(n),
+    );
+    expect(r.failed, isEmpty);
+    final list = jsonDecode(
+      File('${tmp.path}/Fx/$packListFile').readAsStringSync(),
+    ) as Map;
+    Map listed(String n) => (list['things'] as List).cast<Map>().firstWhere(
+      (e) => e['kind'] == 'effect' && e['name'] == n,
+    );
+    Map vfxOf(String n) => jsonDecode(
+      File('${tmp.path}/Fx/effects/$n.vfx.json').readAsStringSync(),
+    ) as Map;
+    final fire = vfxOf('wreck_fireball');
+    expect(fire['light'], 'mixed');
+    final glow = (listed('wreck_fireball')['sidecars'] as Map)['glow'] as Map;
+    expect(glow['file'], 'effects/${fire['glowImage']}');
+    expect(File('${tmp.path}/Fx/${glow['file']}').lengthSync(), glow['bytes']);
+    expect(vfxOf('tyre_smoke_heavy')['light'], 'scene');
+    expect(
+      (listed('tyre_smoke_heavy')['sidecars'] as Map).containsKey('glow'),
+      isFalse,
+    );
+  });
+
   test('a bloody effect packed: its flipbook names the spatters it '
       'leaves, and the spatter textures come with it', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');
@@ -1436,6 +1470,10 @@ void main() {
         (
           'racing',
           [for (final h in racingStyles) GamePackPageState.uiStyleId(h.id)],
+        ),
+        (
+          'touch',
+          [for (final h in racingStyles) GamePackPageState.uiTouchId(h.id)],
         ),
       ]) {
         final box = find.byKey(ValueKey('pack ui $key'));

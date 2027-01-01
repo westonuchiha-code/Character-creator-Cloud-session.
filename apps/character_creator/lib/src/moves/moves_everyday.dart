@@ -28,6 +28,7 @@
 import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:room_kit/room_kit.dart' show roomObjects;
 
 import 'free_arm.dart' show freeArm, freeArmLeft;
 import 'hand_place.dart' show DeckFeet, HandAim, HandGoal, HandScene, faceReach;
@@ -35,13 +36,17 @@ import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
+import 'moves_planted.dart';
 import 'rig.dart';
+import 'stack_track.dart';
 
 part 'moves_everyday_beats.dart';
 part 'moves_everyday_first.dart';
 part 'moves_everyday_hatch.dart';
+part 'moves_everyday_phone.dart';
 part 'moves_everyday_seat.dart';
 part 'moves_everyday_shop.dart';
+part 'moves_everyday_stack.dart';
 part 'moves_everyday_stand.dart';
 part 'moves_everyday_talk.dart';
 part 'moves_everyday_things.dart';
@@ -84,9 +89,18 @@ class Held {
     this.from,
     this.to,
     this.size,
+    this.turn,
+    this.shape = 'fist',
     this.open = false,
   });
   final String item, hand;
+
+  /// How far (degrees about Y; 0: facing +Z) what it is taken from or put
+  /// back on is turned, where that matters (a phone).
+  final double? turn;
+
+  /// The shape of the hand round it.
+  final String shape;
 
   /// Held with open hands (flat on a box's sides), not in a fist.
   final bool open;
@@ -120,6 +134,7 @@ class Everyday {
     this.startsAt,
     this.endsAt,
     this.deck,
+    this.stack,
   });
   final String id, label;
   final double duration;
@@ -154,6 +169,9 @@ class Everyday {
   /// The feet while they stand on something higher than the floor the
   /// root is on.
   final DeckFeet? deck;
+
+  /// What it does with two monitors carried one on the other.
+  final StackPlay? stack;
 
   /// Moments a game may want to mark (a hammer's `hit`, a weld's
   /// `sparksOn` and `sparksOff`): (name, seconds).
@@ -1024,6 +1042,8 @@ final everydayAll = <Everyday>[
   ...everydayWork,
   ...everydayShop,
   ...everydayThings,
+  ...everydayStack,
+  ...everydayPhone,
   ...everydayStand,
   ...everydayTalk,
   ...everydayBeats,
@@ -1046,6 +1066,8 @@ final everydayGroups = <(String, List<String>)>[
   ('Everyday: work', [for (final e in everydayWork) e.id]),
   ('Everyday: shops', [for (final e in everydayShop) e.id]),
   ('Everyday: with things', [for (final e in everydayThings) e.id]),
+  ('Everyday: carrying a stack', [for (final e in everydayStack) e.id]),
+  ('Everyday: on the phone', [for (final e in everydayPhone) e.id]),
   ('Everyday: standing about', [for (final e in everydayStand) e.id]),
   ('Everyday: talking', [for (final e in everydayTalk) e.id]),
   ('Everyday: scene beats', [for (final e in everydayBeats) e.id]),
@@ -1063,6 +1085,7 @@ final everydayHands =
         double? top,
         List<(double, double)> rests,
         DeckFeet? deck,
+        StackPlay? stack,
       })
     >{
       for (final e in [...everydayAll, ...everydayFirst])
@@ -1073,6 +1096,7 @@ final everydayHands =
             top: e.seatAt == null ? null : e.furniture.first.top,
             rests: e.rests,
             deck: e.deck,
+            stack: e.stack,
           ),
     };
 
@@ -1273,6 +1297,7 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
               if (h.from case final p?) 'from': p3(p),
               if (h.to case final p?) 'to': p3(p),
               if (h.size case final p?) 'size': p3(p),
+              'turn': ?h.turn,
             },
         ],
     },
@@ -1280,11 +1305,11 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
 }
 
 /// The hand shapes move [id] is posed for where a hand holds something
-/// (`L`, `R`: `fist`); empty for a move that holds nothing.
+/// ([Held.shape]); empty for a move that holds nothing.
 Map<String, String> everydayHandShapes(String id) => {
   for (final h in everydayById[id]?.held ?? const <Held>[])
     if (!h.open) ...{
-      if (h.hand != 'left') 'R': 'fist',
-      if (h.hand != 'right') 'L': 'fist',
+      if (h.hand != 'left') 'R': h.shape,
+      if (h.hand != 'right') 'L': h.shape,
     },
 };

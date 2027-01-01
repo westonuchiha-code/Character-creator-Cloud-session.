@@ -299,13 +299,14 @@ class RoomWalk {
         scene
           ..fogNear = near
           ..fogFar = far;
-        if (d.outdoor) {
+        if (d.hasSky) {
           roomSkyOn(scene, d);
         } else {
+          final (ambient, sun) = outdoorLight(d);
           scene
             ..sky = 0x00000000
-            ..ambient = roomAmbient
-            ..sunColor = roomSunColour
+            ..ambient = ambient
+            ..sunColor = sun
             ..skyHorizon = null
             ..skyGlow = null;
         }
@@ -340,12 +341,13 @@ class RoomWalk {
     _swing(dt);
     final c = char;
     if (c == null) return;
+    _underfoot(dt);
     // The camera: turned by hand, else it swings in behind a walker.
     camYaw += turn * dt;
     camPitch = (camPitch + tilt * dt).clamp(-1.1, 0.25);
     _camIdle = turn != 0 || tilt != 0 ? 0 : _camIdle + dt;
     final push = math.min(1.0, math.sqrt(mx * mx + my * my));
-    if (pose == WalkPose.standing && push > 0.12) {
+    if (pose == WalkPose.standing && push > 0.12 && _drop == null) {
       // (Up on the stick is away from the camera.)
       final fx = -math.sin(camYaw), fz = -math.cos(camYaw);
       final rx = math.cos(camYaw), rz = -math.sin(camYaw);
@@ -383,12 +385,76 @@ class RoomWalk {
       _rideCamera(dt);
     }
     _shownY += (y - _shownY) * (1 - math.exp(-dt * 14));
-    if (pose != WalkPose.standing) _shownY = y;
+    if (pose != WalkPose.standing || _drop != null) _shownY = y;
+    if (_hop > 0) _shownY = y + _hop;
     _place();
     c.animate(time);
     final f = c.faceAt(time);
     if (f != c.face) c.setFace(f);
     _look();
+  }
+
+  /// Falling off a platform that went from under them: how fast, and how
+  /// long so far (null: not falling). And how far up a spring has them
+  /// over it, and how fast they rise.
+  double? _drop;
+  double _dropT = 0, _hop = 0, _hopV = 0;
+
+  /// The last place they stood on the room's own floor.
+  (double, double, double)? _firm;
+
+  static const _gravity = 9.8;
+
+  /// The platforms moved on, and the walker with the one they stand on:
+  /// thrown up by a spring, dropped by one that goes from under them (and
+  /// then back where they last stood on the floor).
+  void _underfoot(double dt) {
+    if (map.platforms.isEmpty) return;
+    final fall = _drop;
+    if (fall != null) {
+      map.unridden(dt);
+      _view?.showPlatforms(map.platforms);
+      _dropT += dt;
+      _drop = fall + _gravity * dt;
+      y -= _drop! * dt;
+      final pit = map.pitUnder(x, z);
+      if (_dropT > 1.2 || (pit != null && y < -pit)) {
+        final (bx, bz, by) = _firm ?? map.start();
+        x = bx;
+        z = bz;
+        y = by;
+        _drop = null;
+        _anim.play('idle', fade: 0);
+      }
+      return;
+    }
+    // (Seated, or in the air over a spring: nobody is on it.)
+    if (pose != WalkPose.standing || _hop > 0) {
+      map.unridden(dt);
+      _view?.showPlatforms(map.platforms);
+      if (_hop == 0) return;
+      _hopV -= _gravity * dt;
+      _hop = math.max(0, _hop + _hopV * dt);
+      return;
+    }
+    final c = map.carried(dt, x, z, y);
+    _view?.showPlatforms(map.platforms);
+    x = c.x;
+    z = c.z;
+    // (Its own height at once: feet do not lag behind it.)
+    _shownY += c.y - y;
+    y = c.y;
+    facing += c.turned;
+    camYaw += c.turned;
+    if (c.launch > 0) {
+      _hopV = math.sqrt(2 * _gravity * c.launch);
+      _hop = 1e-3;
+    } else if (c.fell) {
+      _drop = 0;
+      _dropT = 0;
+    } else if (map.firm(x, z, y)) {
+      _firm = (x, z, y);
+    }
   }
 
   static double _turnToward(double a, double b, double most) {
@@ -450,6 +516,9 @@ class RoomWalk {
     design = trip.to.design;
     wentOn = true;
     map = WalkMap(design);
+    _firm = null;
+    _drop = null;
+    _hop = 0;
     final (ax, az, ay, af) = arrivalSpot(map, trip.arrive);
     x = ax;
     z = az;
@@ -496,6 +565,7 @@ class RoomWalk {
   void _apply(WalkUse u) {
     final before = design;
     design = u.design;
+    if (map.platforms.isNotEmpty) map = WalkMap(design, from: map);
     final v = _view;
     final relook = u.changed.isNotEmpty && _preview.look != null;
     if (relook) _preview.clear();
@@ -719,7 +789,7 @@ class RoomWalk {
     );
     final p = target - f * dist;
     final d = design;
-    if (!d.outdoor) {
+    if (!d.hasSky) {
       final (cx, cz) = map.cellAt(p.x, p.z);
       if (d.isFloor(cx, cz)) p.y = math.min(p.y, d.height - 0.25);
     }

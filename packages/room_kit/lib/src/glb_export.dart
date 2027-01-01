@@ -15,10 +15,12 @@ import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart'
     show Surf, itemAlpha, itemClearJson, straightPage;
 
+import 'arena_data.dart';
 import 'build.dart';
 import 'catalogue.dart';
 import 'design.dart';
 import 'rail_export.dart';
+import 'heights.dart';
 import 'road_stunts.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
@@ -51,6 +53,13 @@ int _linear16(double v) {
 /// picture (EXPORTS.md, "Light pools"): how far over its daytime
 /// brightness a strong light can lift it at night.
 const roomLitGain = 2.5;
+
+/// The least room over its own brightness an arena area's ground needs to
+/// have a lit twin at all: bright ground (sand, snow, pool paint) shows a
+/// light well as it is, and a sheet of it lifted a little beside one that
+/// cannot be would show the line between them. (Not the streets:
+/// street_merge.dart weighs them as they are lit without this.)
+const roomLitRoom = 1.3;
 
 /// How strongly an area's lights must light a corner of the ground, all
 /// on at full night (1: as bright as the day's sun makes it), for it to
@@ -102,6 +111,10 @@ Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
       look: look,
     );
 
+/// The end of the name of the file beside a room's whose windows throw
+/// light: the same room, its windows dark.
+const windowsDarkSuffix = '.windowsdark.glb';
+
 /// An outdoor area set to a time of day ([RoomDesign.time]): its other
 /// times' files, to go beside its .glb, by their suffixes
 /// ([timeOfDaySuffix]: `.dawn.glb`, ...): the same area at each, built
@@ -110,8 +123,12 @@ Map<String, Uint8List> roomTimeOfDayFiles(
   RoomDesign d, {
   FacetLook look = FacetLook.ps1,
 }) {
+  // (Indoors: the room with its windows dark, if any throws light.)
+  if (!d.outdoor && d.openings.any((o) => o.shines)) {
+    return {windowsDarkSuffix: exportRoomGlb(withWindowsDark(d), look: look)};
+  }
   final now = d.time;
-  if (now == null || !d.outdoor) return const {};
+  if (now == null || !d.hasSky) return const {};
   // (This file: its time with its lights as they are; beside it every
   // other time, and a time whose lights are the game's choice both ways.)
   final json = timeOfDayJson(d)!;
@@ -154,6 +171,58 @@ class GlbTile {
   /// pictures' sizes, the filter, `lightPools`): in place of an area's,
   /// whose lists are the whole area's.
   final Map<String, Object?> Function(Map<String, Object?> counted) extras;
+}
+
+/// What a file says of [d]'s open sea (null: none): its level, its
+/// sides, its nodes past the area's edge (those under [root]), how far it
+/// is drawn from the area's middle, and the fog a view needs to show its
+/// horizon.
+Map<String, Object?>? seaGameData(RoomDesign d, RoomPart root) {
+  final s = seaOf(d);
+  if (s == null) return null;
+  final (near, far) = roomFogRange(d);
+  return {
+    'id': s.water.id,
+    'node': 'water_${s.water.id}',
+    'level': round4(s.levels.first),
+    'sides': [for (final w in s.water.sides.keys) w.name],
+    'nodes': [
+      for (final p in root.children)
+        if (p.name.startsWith('area_sea')) p.name,
+    ],
+    'far': [for (final f in s.water.far) f.name],
+    'radius': round4(areaSeaRadius(d)),
+    'fog': {'near': round4(near), 'far': round4(far)},
+  };
+}
+
+/// What a file says of [d]'s paving that lies bent over a hill
+/// ([hillyPatches]; null: none). A world's tile: only those with a point
+/// [inTile] says it holds (of the terrain's grid), their middles in its
+/// own metres (its middle at [at]).
+List<Map<String, Object?>>? bentOverHillsData(
+  RoomDesign d, {
+  bool Function(int i, int j)? inTile,
+  Vector3? at,
+}) {
+  final hilly = hillyPatches(d);
+  if (hilly.isEmpty) return null;
+  final notes = hillyPatchNotes(d), nx = d.terrain!.nx;
+  final out = [
+    for (final (k, p) in hilly.indexed)
+      if (inTile == null || p.points.any((q) => inTile(q % nx, q ~/ nx)))
+        {
+          'ground': p.ground,
+          'middle': [
+            round4(p.middle(d).$1 - (at?.x ?? 0)),
+            round4(p.middle(d).$2 - (at?.z ?? 0)),
+          ],
+          'points': p.points.length,
+          'offFlat': round4(p.strays),
+          'note': notes[k],
+        },
+  ];
+  return out.isEmpty ? null : out;
 }
 
 /// [m] as a .glb; [look] sets its textures' filter. [shareLists] false:
@@ -266,8 +335,14 @@ Uint8List exportRoomModelGlb(
   // night: one whose pools are baked in now, or one with a time of day,
   // whose other times' files must have this one's meshes.)
   final strong = [
-    if (m.design.outdoor && (pools.isNotEmpty || m.design.time != null))
+    if (m.design.hasSky && (pools.isNotEmpty || m.design.time != null))
       ...m.lights,
+  ];
+  // (Indoors, the soft light round each window that throws some
+  // (window_build.dart), always baked: the room's own light.)
+  final windows = [
+    for (final l in m.lights)
+      if (l.on && l.direction != null) l,
   ];
   double chan(int c, int s) => (c >> s & 0xFF) / 255;
   final nodes = <Map<String, Object?>>[];
@@ -289,6 +364,7 @@ Uint8List exportRoomModelGlb(
         (name.contains(':') ||
             name == 'backdrop' ||
             name == 'dim' ||
+            name == trackClearMaterial ||
             name == haloMaterial ||
             name == wetShineMaterial ||
             name == skyMaterial ||
@@ -305,6 +381,7 @@ Uint8List exportRoomModelGlb(
   // (less where its own brightest texels leave less room), and that
   // gain. Null: a material with no picture.
   final lits = <String, (int, Uint32List, double)>{};
+  final partLits = <String, (int, Uint32List, double)>{};
   final litOf = Map<RoomPart, (int, String, double)>.identity();
   (String, double)? litTwin(String material) {
     final name = material == 'floor'
@@ -328,6 +405,52 @@ Uint8List exportRoomModelGlb(
       gain,
     );
     return (name, gain);
+  }
+
+  // The twin [name] of a terrain's own picture, only the part of it that
+  // the triangles [lit] of [mesh] show: such a picture never repeats and
+  // covers a whole block of land, a lamp's pool a few metres of it.
+  // Returns the twin's name and where each corner is on it. (Null: a
+  // picture that repeats, or a pool as wide as the block: all of it.)
+  final cut = <String>{};
+  (String, Float32List)? litPart(String name, Mesh mesh, List<int> lit) {
+    if (!name.startsWith('terrain:')) return null;
+    final (size, px, gain) = lits[name]!;
+    var u0 = 1.0, v0 = 1.0, u1 = 0.0, v1 = 0.0;
+    for (final i in lit) {
+      final u = mesh.uvs[i * 2], v = mesh.uvs[i * 2 + 1];
+      u0 = math.min(u0, u);
+      v0 = math.min(v0, v);
+      u1 = math.max(u1, u);
+      v1 = math.max(v1, v);
+    }
+    if (u0 < 0 || v0 < 0 || u1 > 1 || v1 > 1) return null;
+    // (Some of what is round it too, and whole steps of 64 texels, for
+    // its smaller copies.)
+    const step = 64, round = 32;
+    int from(double v) =>
+        math.max(0, ((v * size - round) / step).floor() * step);
+    int to(double v) => ((v * size + round) / step).ceil() * step;
+    final side = math.max(to(u1) - from(u0), to(v1) - from(v0));
+    if (side >= size) return null;
+    final x = math.min(from(u0), size - side);
+    final y = math.min(from(v0), size - side);
+    final part = Uint32List(side * side);
+    for (var r = 0; r < side; r++) {
+      part.setRange(r * side, (r + 1) * side, px, (y + r) * size + x);
+    }
+    // (One to a block's part of the land; were there more, each its own.)
+    var own = name;
+    for (var k = 2; !cut.add(own); k++) {
+      own = '$name$k';
+    }
+    partLits[own] = (side, part, gain);
+    final uv = Float32List(mesh.uvs.length);
+    for (final i in lit) {
+      uv[i * 2] = (mesh.uvs[i * 2] * size - x) / side;
+      uv[i * 2 + 1] = (mesh.uvs[i * 2 + 1] * size - y) / side;
+    }
+    return (own, uv);
   }
 
   // [bake]: the light baked in even where the part's own material would
@@ -364,8 +487,9 @@ Uint8List exportRoomModelGlb(
     // material darkens it.)
     final baked =
         bake ||
-        (p.material != 'backdrop' &&
+        (!isBackdropMaterial(p.material) &&
             p.material != 'puddle' &&
+            !p.material.startsWith(castMaterial) &&
             p.material != haloMaterial &&
             p.material != wetShineMaterial &&
             p.material != shadowMaterial &&
@@ -383,6 +507,9 @@ Uint8List exportRoomModelGlb(
         ? litTwin(material ?? p.material)
         : null;
     final raw = twin == null ? null : Float64List(n * 3);
+    // (An arena's floodlights over its open ground: [roomLitRoom].)
+    final arenaGround =
+        m.design.arenas.isNotEmpty && p.extras['street'] == null;
     // (How strongly the area's lights would light each corner at full
     // night, all of them on: which corners go to the twin. The same at
     // every time of day and with the lights off, so every time's file
@@ -440,6 +567,17 @@ Uint8List exportRoomModelGlb(
         kr = chan(ambient, 16) + chan(sunColour, 16) * d;
         kg = chan(ambient, 8) + chan(sunColour, 8) * d;
         kb = chan(ambient, 0) + chan(sunColour, 0) * d;
+        // (The day's light alone lifts ground to its own picture and no
+        // further, as [ch] has it: a lit twin's too, whose picture could
+        // show more, or a paler patch would lie round every lamp by day.
+        // Only the lamps go past it.)
+        if (raw != null) {
+          double most(double k, int s) =>
+              math.min(k, 1 / math.max(1e-6, chan(c, s) * chan(shade, s)));
+          kr = most(kr, 16);
+          kg = most(kg, 8);
+          kb = most(kb, 0);
+        }
         if (pools.isNotEmpty && at != null) {
           final w = at.transform3(
             Vector3(
@@ -470,14 +608,48 @@ Uint8List exportRoomModelGlb(
             kb += chan(l.tag.colour, 0) * k;
           }
         }
+        if (windows.isNotEmpty && at != null) {
+          final w = at.transform3(
+            Vector3(
+              mesh.positions[i * 3],
+              mesh.positions[i * 3 + 1],
+              mesh.positions[i * 3 + 2],
+            ),
+          );
+          for (final l in windows) {
+            final v = l.position - w;
+            final dist = v.length + 1e-6, r = l.tag.range;
+            final k =
+                math.max(0.0, nn.dot(v) / dist) *
+                RoomView.lightIntensity *
+                l.tag.power *
+                lightCone(l, -v.x / dist, -v.y / dist, -v.z / dist) /
+                (1 + dist * dist / (r * r) * 4);
+            kr += chan(l.tag.colour, 16) * k;
+            kg += chan(l.tag.colour, 8) * k;
+            kb += chan(l.tag.colour, 0) * k;
+          }
+        }
       }
       // (A colour [shade] multiplies in before the light is clamped, as
       // the Creator's renderer has it: a dark glow part's dim shade.)
       int ch(int v, double k, int s) => _linear16(v * k * chan(shade, s));
       if (raw != null) {
-        raw[i * 3] = (c >> 16 & 0xFF) * kr * chan(shade, 16);
-        raw[i * 3 + 1] = (c >> 8 & 0xFF) * kg * chan(shade, 8);
-        raw[i * 3 + 2] = (c & 0xFF) * kb * chan(shade, 0);
+        // (The sky's own light has stopped at the picture's full
+        // brightness above: only what a lamp adds goes past it. On an
+        // arena's ground a corner its lamps don't reach stays there too,
+        // as on the plain triangles beside these, so the two meet without
+        // a line.)
+        double lift(int v, double k, int s) {
+          final full = v * k * chan(shade, s);
+          return arenaGround && reach![i] <= roomLitReach
+              ? math.min(255, full)
+              : full;
+        }
+
+        raw[i * 3] = lift(c >> 16 & 0xFF, kr, 16);
+        raw[i * 3 + 1] = lift(c >> 8 & 0xFF, kg, 8);
+        raw[i * 3 + 2] = lift(c & 0xFF, kb, 0);
       }
       colours[i * 4] = ch(c >> 16 & 0xFF, kr, 16);
       colours[i * 4 + 1] = ch(c >> 8 & 0xFF, kg, 8);
@@ -515,11 +687,23 @@ Uint8List exportRoomModelGlb(
       n,
       'VEC2',
     );
-    Map<String, Object?> primitive(Uint16List cols, List<int> ix, int mat) => {
+    Map<String, Object?> primitive(
+      Uint16List cols,
+      List<int> ix,
+      int mat, [
+      Float32List? own,
+    ]) => {
       'attributes': {
         'POSITION': position,
         'NORMAL': normal,
-        'TEXCOORD_0': uv,
+        'TEXCOORD_0': own == null
+            ? uv
+            : accessor(
+                view(bytesOf(own), target: _arrayBuffer, use: 'TEXCOORD_0'),
+                _float,
+                n,
+                'VEC2',
+              ),
         'COLOR_0': accessor(
           view(
             bytesOf(cols),
@@ -554,7 +738,7 @@ Uint8List exportRoomModelGlb(
     // the two meet without a seam and the pool has room to shine.
     var rest = mesh.indices as List<int>;
     if (twin != null && raw != null) {
-      final (name, gain) = twin;
+      var (name, gain) = twin;
       bool over(int v) => reach![v] > roomLitReach;
       final lit = <int>[], plain = <int>[];
       final ix = mesh.indices;
@@ -562,7 +746,7 @@ Uint8List exportRoomModelGlb(
         (over(ix[t]) || over(ix[t + 1]) || over(ix[t + 2]) ? lit : plain)
             .addAll([ix[t], ix[t + 1], ix[t + 2]]);
       }
-      if (lit.isNotEmpty && gain > 1.02) {
+      if (lit.isNotEmpty && gain > (arenaGround ? roomLitRoom : 1.02)) {
         final cols = Uint16List(n * 4);
         for (var i = 0; i < n; i++) {
           for (var k = 0; k < 3; k++) {
@@ -570,9 +754,11 @@ Uint8List exportRoomModelGlb(
           }
           cols[i * 4 + 3] = 0xFFFF;
         }
+        final part = litPart(name, mesh, lit);
+        if (part != null) name = part.$1;
         meshes.add({
           'name': '${p.name}_lit',
-          'primitives': [primitive(cols, lit, materialIndex(name))],
+          'primitives': [primitive(cols, lit, materialIndex(name), part?.$2)],
         });
         litOf[p] = (meshes.length - 1, name, gain);
         rest = plain;
@@ -694,7 +880,7 @@ Uint8List exportRoomModelGlb(
     if (p.layer != 0) extras = {...extras, 'layer': p.layer};
     // (A far backdrop: its rows drawn far to near where they overlap, as
     // the Creator draws them. engine3d's loader reads it: Node.sortGroup.)
-    if (p.material == 'backdrop') {
+    if (isBackdropMaterial(p.material)) {
       extras = {...extras, 'sortGroup': roomBackdropSortGroup};
     }
     if (extras['materials']
@@ -811,13 +997,18 @@ Uint8List exportRoomModelGlb(
     sizes[key] = [f.size, f.size];
     images.add(image(key, px, f.size, f.size));
   }
+  // (The ground just past an area's edge is the floor's picture.)
+  const pastEdge = 'backdrop:ground';
   final texNames = [
     for (final n in names)
-      if (n.contains(':') && itemMaterialOf(n) == null) n,
+      if (n.contains(':') && itemMaterialOf(n) == null && n != pastEdge) n,
   ];
   // (Each picture once: a texture's 'tex:', 'glow:' and 'dim:' materials
   // share its picture, named 'tex:<id>'; a ground's by its own name.)
-  String pictureOf(String n) => m.textures.containsKey(n) || lits.containsKey(n)
+  String pictureOf(String n) =>
+      m.textures.containsKey(n) ||
+          lits.containsKey(n) ||
+          partLits.containsKey(n)
       ? n
       : 'tex:${n.split(':').last}';
   final pictures = [
@@ -833,7 +1024,7 @@ Uint8List exportRoomModelGlb(
   ];
   for (final n in pictures) {
     // (A ground's lit twin: its picture, brighter.)
-    if (lits[n] case (final size, final px, _)) {
+    if (partLits[n] ?? lits[n] case (final size, final px, _)) {
       sizes[n] = [size, size];
       images.add(image(n, px, size, size));
       continue;
@@ -879,6 +1070,7 @@ Uint8List exportRoomModelGlb(
       };
     }
     var tex = ['floor', 'walls', 'ceiling'].indexOf(name);
+    if (name == pastEdge) tex = 0;
     if (texNames.contains(name)) tex = 3 + pictures.indexOf(pictureOf(name));
     final dim = name == 'dim' || name.startsWith('dim:');
     return {
@@ -886,15 +1078,19 @@ Uint8List exportRoomModelGlb(
       'pbrMetallicRoughness': {
         if (tex >= 0) 'baseColorTexture': {'index': tex},
         if (name == 'glass') 'baseColorFactor': [1, 1, 1, 0.35],
+        if (name == trackClearMaterial)
+          'baseColorFactor': [1, 1, 1, trackClearAlpha],
         if (dim) 'baseColorFactor': [roomGlbDim, roomGlbDim, roomGlbDim, 1],
         'metallicFactor': 0,
         'roughnessFactor': 1,
       },
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
       if (name == 'glass' ||
+          name == trackClearMaterial ||
           name == haloMaterial ||
           name == wetShineMaterial ||
           name == skyGlowMaterial ||
+          name.startsWith(castMaterial) ||
           name == shadowMaterial)
         'alphaMode': 'BLEND',
       // (A mural: cut out where its wall shows.)
@@ -903,6 +1099,16 @@ Uint8List exportRoomModelGlb(
         'alphaMode': 'MASK',
         'alphaCutoff': 0.5,
       },
+      // (A race track's see-through deck, as engine3d draws it.)
+      if (name == trackClearMaterial)
+        'extras': {
+          'clear': {
+            'tint': trackClear.tint,
+            'cover': trackClear.cover,
+            'edge': trackClear.edge,
+            'shine': trackClear.shine,
+          },
+        },
       // (A shadow: what is under it multiplied by its picture, as
       // engine3d's clear surfaces filter; white changes nothing.)
       if (name == shadowMaterial)
@@ -916,8 +1122,10 @@ Uint8List exportRoomModelGlb(
           'blend': 'multiply',
         },
       if (name == 'glass' ||
+          name == trackClearMaterial ||
           name == 'backdrop' ||
           name == haloMaterial ||
+          name.startsWith(castMaterial) ||
           name == skyMaterial ||
           name == skyGlowMaterial)
         'doubleSided': true,
@@ -926,15 +1134,18 @@ Uint8List exportRoomModelGlb(
       // nothing.)
       // (The sky's clouds: its colours as they are, no fog on them.)
       // (The far backdrop too: its haze is in its colours.)
-      if (name == skyMaterial || name == 'backdrop')
+      if (name == skyMaterial || isBackdropMaterial(name))
         'extras': {'fogged': false},
       if (name == haloMaterial ||
+          name.startsWith(castMaterial) ||
           name == wetShineMaterial ||
           name == skyGlowMaterial)
         'extras': {
           'clear': {
             for (final c in [
-              name == haloMaterial
+              name.startsWith(castMaterial)
+                  ? castClear
+                  : name == haloMaterial
                   ? haloClear
                   : name == skyGlowMaterial
                   ? skyGlowClear
@@ -994,6 +1205,14 @@ Uint8List exportRoomModelGlb(
             'floor': d.floor,
             'walls': d.walls,
             'ceiling': d.ceiling,
+            // (The wall that differs, the lower band and the mouldings.)
+            if (!d.trim.plain) 'wallTrim': d.trim.toJson(),
+            // (The lamps' brightness and reach, already in each lamp's own
+            // `light`, and the room's own light, already baked in.)
+            if (d.lamps != RoomLamps.standard) ...{
+              'lamps': d.lamps.toJson(),
+              if (!d.outdoor) 'light': ?m.root.extras['light'],
+            },
             // (An arched ceiling: the way it runs, how far it rises and the
             // height it springs from on its long walls: vault.dart.)
             if (vaultRise(d) case (final alongX, final rise) when rise > 0)
@@ -1010,13 +1229,26 @@ Uint8List exportRoomModelGlb(
             'wallRuns': [for (final r in d.wallRuns) r.toJson()],
             'outdoor': d.outdoor,
             if (d.outdoor) ...{'fence': d.fence, 'sky': colourHex(d.sky)},
+            // (A walled yard: no ceiling, whole walls this thick, a sky.)
+            if (d.openSky) ...{
+              'openSky': true,
+              'sky': colourHex(d.sky),
+              'wallThickness': roomWallDepth(d),
+            },
             // (The sky's fade to the horizon and its glow: room_sky.dart.)
-            if (d.outdoor && d.skyFade != null) 'skyFade': d.skyFade!.toJson(),
+            if (d.hasSky && d.skyFade != null) 'skyFade': d.skyFade!.toJson(),
             'levels': [
               {'level': 0, 'height': 0},
               if (d.decks.isNotEmpty) {'level': 1, 'decks': d.decks.length},
             ],
             'decks': [for (final k in d.decks) deckInfo(d, k)],
+            // (Pits, and where a room with heights is solid and walked:
+            // heights.dart.)
+            if (hasHeights(d)) ...{
+              'pits': [for (final p in d.pits) pitInfo(d, p)],
+              'walk': roomWalkSurfaces(d),
+              'solids': roomSolids(d),
+            },
             // (Outdoor ground, version 4: the patches (the last on top: a
             // cell's height is its patch's plane, else 0) and the paths.)
             if (d.areas.isNotEmpty)
@@ -1028,11 +1260,13 @@ Uint8List exportRoomModelGlb(
             // (The far backdrop round the area: its kind and its node.)
             if (d.outdoor && d.backdrop != AreaBackdrop.none)
               'backdrop': {'kind': d.backdrop.name, 'node': 'area_backdrop'},
+            // (The open sea past its edge.)
+            'sea': ?seaGameData(d, m.root),
             // (What is in the sky: its node (a game keeps it round its camera
             // and draws it first), its parts, and each time of day's look of
             // them: the clouds' colours, the stars' strength, where the sun
             // and the moon stand and their colours.)
-            if (d.outdoor) ...{
+            if (d.hasSky) ...{
               // (The light it is baked with, as on its root node, and what a
               // game puts on the things it adds.)
               'light': ?m.root.extras['light'],
@@ -1058,6 +1292,8 @@ Uint8List exportRoomModelGlb(
                 'triangles':
                     'each square split from its back left corner '
                     '(-x, -z) to its front right',
+                // (Paving painted over land too hilly to lay it flat.)
+                'bentOverHills': ?bentOverHillsData(d),
               },
             // (A battle set-up: its spots, camera and backdrop by node name.)
             if (d.battle case final b?)
@@ -1117,6 +1353,11 @@ Uint8List exportRoomModelGlb(
             'render': renderLookJson(nearest: nearest),
             'vertexColors':
                 'COLOR_0 = baked light, sRGB shade decoded to linear',
+            // (The windows that throw light: their casts, switched by a
+            // game, their colours and the soft light baked round each;
+            // the same room with them dark is a file beside it.)
+            if (windowLightData(m) case final ws when ws.isNotEmpty)
+              'windowLights': {'windows': ws, 'darkFile': windowsDarkSuffix},
             // (At night: the pools of the lights on, baked into COLOR_0 as
             // strongly as it is night; a game lighting them itself does not
             // light them twice.)
@@ -1158,6 +1399,7 @@ Uint8List exportRoomModelGlb(
                   ...breakables(d),
                   ...wallBreakables(m.root),
                   ...closureBreakables(d),
+                  ...arenaBreakables(d),
                 ]
                 case final bs when bs.isNotEmpty)
               'breakables': bs,
@@ -1203,6 +1445,18 @@ Uint8List exportRoomModelGlb(
                 'pieces': {
                   for (final p in m.root.children)
                     if (p.name == 'closure_pieces')
+                      for (final c in p.children) c.name: c.extras,
+                },
+              },
+            // (Arenas: each one's edge, walls, gates, start and respawn
+            // places, and the hidden loose chunks its walls throw,
+            // arena_data.dart.)
+            if (arenaGameData(d) case final all when all.isNotEmpty)
+              'arenas': {
+                'arenas': all,
+                'pieces': {
+                  for (final p in m.root.children)
+                    if (p.name == 'arena_pieces')
                       for (final c in p.children) c.name: c.extras,
                 },
               },
@@ -1320,8 +1574,9 @@ List<Map<String, Object?>> wallBreakables(RoomPart root) {
 
 List<Map<String, Object?>> breakables(RoomDesign d) => [
   for (final o in d.objects)
-    if (roomObjectType(o.type)?.tags.breaks case final b?)
-      {'node': 'obj_${o.id}', 'object': o.type, ...b.toJson()},
+    if (roomObjectType(o.type) case final t?)
+      if (breaksJson(t, o) case final b?)
+        {'node': 'obj_${o.id}', 'object': o.type, ...b},
   if (d.outdoor)
     for (final run in fenceLayout(d))
       for (final p in run.panels)

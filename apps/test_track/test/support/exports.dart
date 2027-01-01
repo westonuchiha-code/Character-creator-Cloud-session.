@@ -9,10 +9,12 @@ import 'package:test_track/src/exports/asset_catalog.dart';
 import 'package:test_track/src/exports/car_export.dart';
 import 'package:test_track/src/scene/tyre_smoke.dart';
 import 'package:test_track/src/sim/car_spec.dart';
+import 'package:test_track/src/ui/ui_kit.dart';
 import 'package:test_track/src/world/area.dart';
 import 'package:test_track/src/world/world.dart';
 
 import '../../tool/export_assets.dart';
+import '../../tool/export_ui.dart';
 
 const areaIds = [
   'town_streets',
@@ -31,16 +33,21 @@ AssetCatalog exports() {
   if (ready != null) return ready;
   final dir = Directory(exportsFolder)..createSync(recursive: true);
   final manifest = File.fromUri(dir.uri.resolve(manifestFile));
-  bool whole() =>
-      manifest.existsSync() &&
-      AssetCatalog.parse(manifest.readAsStringSync()).version == exportsVersion;
-  if (!whole()) {
+  // (With the areas for testing, which the app's own export leaves out.)
+  bool whole() {
+    if (!manifest.existsSync()) return false;
+    final c = AssetCatalog.parse(manifest.readAsStringSync());
+    return c.version == exportsVersion && c.areas.isNotEmpty;
+  }
+
+  if (!whole() || !uiExported(dir.path)) {
     final lock = File.fromUri(
       Directory.systemTemp.uri.resolve('test_track_exports.lock'),
     ).openSync(mode: FileMode.write);
     try {
       lock.lockSync(FileLock.blockingExclusive);
-      if (!whole()) exportAssets(dir.path);
+      if (!whole()) exportAssets(dir.path, testAreas: true);
+      if (!uiExported(dir.path)) exportUi(dir.path);
     } finally {
       lock.closeSync();
     }
@@ -73,6 +80,16 @@ Future<SmokeKit> smokeKit() async {
     rigs: exports().rigs,
     text: (f) async => file(f).readAsStringSync(),
     bytes: (f) async => file(f).readAsBytesSync(),
+  );
+}
+
+UiKit? _kit;
+
+/// The screens' pieces, read once a test file.
+Future<UiKit> uiKit() async {
+  exports();
+  return _kit ??= await UiKit.load(
+    (f) async => File('$exportsFolder/ui/$f').readAsBytesSync(),
   );
 }
 

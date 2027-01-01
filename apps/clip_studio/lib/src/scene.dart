@@ -24,6 +24,7 @@ import 'package:room_kit/room_kit.dart'
         instantiateRoom,
         lookIndex,
         objectPlacement,
+        outdoorLight,
         roomObjectType,
         roomSeats;
 
@@ -591,7 +592,15 @@ class SceneJob {
       room = await instantiateRoom(
         buildRoomModel(_loadRoom(r), allLooks: true),
       );
-      place = BuiltPlace(_roomScene()..root.add(room.root));
+      final scene = _roomScene();
+      // (Indoors: as bright as the room is of itself.)
+      if (room.model.design case final d when !d.outdoor) {
+        final (ambient, sun) = outdoorLight(d);
+        scene
+          ..ambient = ambient
+          ..sunColor = sun;
+      }
+      place = BuiltPlace(scene..root.add(room.root));
       room.light(place.scene);
     } else {
       final set = StageSet.values.where((s) => s.name == r.set).firstOrNull;

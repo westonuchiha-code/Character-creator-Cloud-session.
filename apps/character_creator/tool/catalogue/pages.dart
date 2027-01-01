@@ -274,6 +274,7 @@ List<SeenRow> roomRows() {
       battlePlaces.first,
       ?sizes[mezzanineSample.name],
       _wallRoad(),
+      ?sizes['Platform hall'],
     ],
     load: c.load,
     design: () => c.design,
@@ -283,7 +284,7 @@ List<SeenRow> roomRows() {
           (cat.label, () => cat.rows(ctx)),
     ],
     json: (d) => d.toJson(),
-    skip: (_, r) => const {'Add', 'items', 'wrecks'}.contains(r.id),
+    skip: (_, r) => const {'Add', 'items', 'wrecks', 'platform'}.contains(r.id),
     samePage: true,
     idOf: (PageRow r) => rowKey(r).replaceAll(RegExp(r'\d+'), '#'),
   );

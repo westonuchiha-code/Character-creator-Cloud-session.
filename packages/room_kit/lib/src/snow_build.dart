@@ -170,7 +170,9 @@ bool _takesSnow(String material) =>
         material == 'dim' ||
         material == 'glass' ||
         material == 'clear' ||
-        material == 'backdrop' ||
+        material == trackClearMaterial ||
+        material.startsWith('track:') ||
+        isBackdropMaterial(material) ||
         material == haloMaterial ||
         material == shadowMaterial ||
         material == skyMaterial ||
@@ -224,7 +226,7 @@ void _snowCover(RoomDesign d, RoomPart root) {
   for (final (p, m, shown, _) in all) {
     final mesh = p.mesh;
     if (!shown || mesh == null || p.layer < 0) continue;
-    if (p.material == 'backdrop' ||
+    if (isBackdropMaterial(p.material) ||
         p.material == skyMaterial ||
         p.material == skyGlowMaterial) {
       continue;

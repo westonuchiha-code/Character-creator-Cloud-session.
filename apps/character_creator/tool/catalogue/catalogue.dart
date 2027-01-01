@@ -357,7 +357,11 @@ Sheet _rooms() {
     s.thing(
       d.name,
       null,
-      '${d.outdoor ? 'outdoors' : 'indoors'}, '
+      '${d.openSky
+          ? 'a walled yard'
+          : d.outdoor
+          ? 'outdoors'
+          : 'indoors'}, '
       '${Sheet.metres(d.width * RoomDesign.cell)} x ${Sheet.metres(d.depth * RoomDesign.cell)} m',
     );
   }
@@ -377,6 +381,18 @@ Sheet _rooms() {
     'three or four of these.',
   );
   s.together('Colourway', worldColourways.map((c) => (c.label, c.id)));
+  s.head('Object styles');
+  s.say(
+    'An object is made in the cartoon style (for the anime characters) '
+    'unless its line says realistic (for the non-anime ones). An exported '
+    "object's `style` says which, and `otherStyles` names the same thing in "
+    'another style.',
+  );
+  s.together('Style', ObjectStyle.values.map((x) => (x.label, x.name)));
+  s.together('In the realistic style', [
+    for (final o in roomObjects)
+      if (o.isRealistic) (o.label, o.id),
+  ]);
   for (final g in groups) {
     s.head('Objects: $g');
     for (final o in roomObjects.where((o) => o.group == g)) {
@@ -387,12 +403,18 @@ Sheet _rooms() {
         o.label,
         o.id,
         [
+          if (o.isRealistic) 'realistic style',
+          if (o.versionOf case final v?) 'its cartoon one `$v`',
           '${Sheet.metres(o.w * RoomDesign.cell)} x ${Sheet.metres(o.d * RoomDesign.cell)} '
               'x ${Sheet.metres(o.height)} m',
           if (o.mount != RoomMount.floor) 'on the ${o.mount.name}',
           if (t.stateList case final l? when l.isNotEmpty)
             'states ${l.join(', ')}',
-          if (t.looks case final l? when l.isNotEmpty) 'looks ${l.join(', ')}',
+          // (Past the one it has as it comes: the swap, unless it is drawn
+          // the same and so not offered, then the more looks.)
+          if ([if (!t.swapAlike) ?t.swap, ...?t.looks] case final l
+              when l.isNotEmpty)
+            'more looks ${l.join(', ')}',
           if (t.breaks != null) 'breaks',
           if (own.isNotEmpty)
             'colours ${_ways(own.map((w) => w.label))}'
@@ -432,6 +454,7 @@ Sheet _rooms() {
   s.together('Kind', BuildingType.values.map((t) => (t.label, t.name)));
   s.together('Style', BuildingStyle.values.map((t) => (t.label, t.name)));
   s.together('Colourway', buildingColourways.map((t) => (t.label, t.id)));
+  s.together('Sign picture', shopSigns.map((t) => (t.label, t.id)));
   s.head('Skies');
   s.together('Sky', roomSkies.map((x) => (x.$2, null)));
   s.together('Horizon', roomHorizons.map((x) => (x.$2, null)));
@@ -559,9 +582,14 @@ Sheet _effects() {
     'effects.md',
     'Effects, blood, paint, mud, energy and emotes',
     'Made by `packages/vfx_kit`. A flipbook is `<name>.png` with '
-        '`<name>.vfx.json`. (loop): it goes round; (tints): its colour can '
-        'be picked when it is saved; (voxel): it also comes as a model of '
-        'cubes.',
+        '`<name>.vfx.json` (its `light` says whether it glows by itself '
+        'or takes the light of the place). (loop): it goes round; (tints): its colour can '
+        'be picked when it is saved; (sizes): a hit that also comes as '
+        '`<name>_small` (${HitSize.small.metres} m across), `_medium` '
+        '(${HitSize.medium.metres} m) and `_large` (${HitSize.large.metres} m, '
+        'about a person tall); (voxel): it also comes as a model of '
+        'cubes; (clean look): it also comes at full resolution with smooth '
+        'edges, `<name>_clean`.',
   );
   final voxels = {for (final v in voxelEffects) v.name};
   final items = effectItems();
@@ -574,7 +602,9 @@ Sheet _effects() {
         [
           if (i.fx?.loop ?? false) 'loop',
           if (i.tintable) 'tints',
+          if (i.sized) 'sizes',
           if (voxels.contains(i.name)) 'voxel',
+          if (cleanLooks.containsKey(i.name)) 'clean look',
         ].join(', '),
       );
     }

@@ -13,7 +13,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
-    show argbToPng, turnNoseXToZ, turnNoseXToZList;
+    show argbToPng, turnNoseXToZ, turnNoseXToZList, withGroundShadow;
 import 'package:engine3d/engine3d.dart'
     show Clear, Mesh, Vector3, renderLookJson;
 
@@ -359,8 +359,14 @@ Uint8List exportVehicleGlb(VehicleModel m) {
   bd.setUint32(o, binLen, Endian.little);
   bd.setUint32(o + 4, 0x004E4942, Endian.little); // 'BIN\0'
   out.setRange(o + 8, o + 8 + bin.length, bin);
-  return out;
+  // (The shadow it stands in, hidden: EXPORTS.md, Shadows under what
+  // moves.)
+  return withGroundShadow(out, open: vehicleShadowOpen);
 }
+
+/// What is narrower than this, seen from above, is left out of a
+/// vehicle's shadow (metres): an aerial, a mirror's arm.
+const vehicleShadowOpen = 0.2;
 
 /// Whether triangle [t] of [mesh] (a piece of [m]) is see-through: the
 /// page's texel at its middle is not fully covered (the glass). The

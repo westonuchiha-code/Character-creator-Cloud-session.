@@ -5,7 +5,8 @@
 // it, engine3d reads it back.
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show FacetLook, glbJson;
+import 'package:character_kit/facet.dart'
+    show FacetLook, glbJson, glbJsonWithoutShadow;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
@@ -51,7 +52,9 @@ void main() {
         );
       }
       final materials = (json['materials']! as List).cast<Map>();
-      for (final mesh in (json['meshes']! as List).cast<Map>()) {
+      // (The shadow under it is the same in every one.)
+      for (final mesh
+          in (glbJsonWithoutShadow(json)['meshes']! as List).cast<Map>()) {
         for (final p in (mesh['primitives']! as List).cast<Map>()) {
           final maps =
               (((p['extensions']! as Map)['KHR_materials_variants']!

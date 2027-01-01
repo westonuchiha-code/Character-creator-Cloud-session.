@@ -62,6 +62,37 @@ Px _grid(List<String> rows, int size) {
 
 /// More command icons (16 x 16), beside icons.dart's.
 const moreCommandGrids = <String, List<String>>{
+  'about': [
+    '....bbbbbb....',
+    '..bbccccccbb..',
+    '.bccbbwwbbbbB.',
+    '.bcbbbwwbbbbB.',
+    'bcbbbbbbbbbbbB',
+    'bcbbbwwwbbbbbB',
+    'bcbbbbwwbbbbbB',
+    'bbbbbbwwbbbbbB',
+    'bbbbbbwwbbbbbB',
+    'bbbbbbwwbbbbbB',
+    '.bbbbwwwwbbbB.',
+    '.bbbbbbbbbbBB.',
+    '..BBbbbbbbBB..',
+    '....BBBBBB....',
+  ],
+  'saved': [
+    '.yyyyy........',
+    'ytttttY.......',
+    'yttttttYYYYYY.',
+    'yYYYYYYYYYYYYN',
+    'yYwwwwwwwwwwYN',
+    'yYwllllllllwYN',
+    'yyyyyyyyyyyyyY',
+    'yttttttttttttY',
+    'ytyyyyyyyyyyyY',
+    'ytyyyyyyyyyyyY',
+    'yyyyyyyyyyyyyY',
+    'yyyyyyyyyyyyyY',
+    '.YYYYYYYYYYYY.',
+  ],
   'talk': [
     '..llllllllll..',
     '.lwwwwwwwwwwl.',
@@ -393,6 +424,50 @@ const itemKindGrids = <String, List<String>>{
     '..wwwwwwwwwww.',
     '..llllllllll..',
   ],
+  // A slice of toast, a pat of butter on it.
+  'toast': [
+    '..nnnn..nnnn..',
+    '.nnTTnnnnTTnN.',
+    'nnTttTTTTttTnN',
+    'nTttttttttttTN',
+    'nTttttttttttTN',
+    '.nTttywyyttTN.',
+    '.nTttwyyyYtTN.',
+    '.nTttyyyyYtTN.',
+    '.nTtttYYYYtTN.',
+    '.nTttttttttTN.',
+    '.nTTttttttTTN.',
+    '.nnTTTTTTTTnN.',
+    '..NNNNNNNNNN..',
+  ],
+  // A life: a heart.
+  'life': [
+    '..rrrr..rrrr..',
+    '.rpwprrrrrrrR.',
+    'rpwprrrrrrrrrR',
+    'rppprrrrrrrrrR',
+    'rpprrrrrrrrrrR',
+    'rrrrrrrrrrrrrR',
+    '.rrrrrrrrrrrR.',
+    '..rrrrrrrrrR..',
+    '...rrrrrrrR...',
+    '....rrrrrR....',
+    '.....rrrR.....',
+    '......rR......',
+  ],
+  // Speed: a running shoe, the wind behind it.
+  'speed': [
+    '...bb...bb....',
+    '...bbkkbbb....',
+    'cc.bcbbbwbw...',
+    '...bcbbbbwbbb.',
+    'cc.bbbbbbbbbll',
+    '...BBbbbbblwww',
+    '...BBBBBBBlwww',
+    'cc.yyyyyyyyyyy',
+    '...wwwwwwwwwww',
+    '...ggg.ggg.gg.',
+  ],
 };
 
 /// A vehicle's parts (12 x 12), in the status panel's order.
@@ -481,7 +556,11 @@ List<UiPiece> screenPlainPieces() {
         id: 'icon_$id',
         group: 'Icons',
         frames: [_grid(g, 16)],
-        about: 'Menu command: ${id.replaceAll('_', ' ')}',
+        about: switch (id) {
+          'about' => 'About this game, information',
+          'saved' => 'My saved things (a folder)',
+          _ => 'Menu command: ${id.replaceAll('_', ' ')}',
+        },
       ),
     UiPiece(
       id: 'icon_mail',

@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Door of light",
+  "about": "A chord climbs and opens as a sealed door gives way",
+  "kind": "Game effects",
+  "voice": {"volume": -7.3, "notes": 16, "unison": 4, "detune": 18},
+  "osc1": {"wave": "saw", "level": 0.4},
+  "osc2": {"wave": "sine", "level": 0.5, "semis": 12},
+  "chord": {"kind": "sus4", "open": "on", "strum": 0.08},
+  "draw1": {"time": 2, "points": 4, "point": [-1, -0.5, 1, 1], "wide": [1, 0.7, 0.3], "line": "smooth"},
+  "filter": {"type": "smooth_low", "cutoff": 1800, "envelope": 0},
+  "amp": {"attack": 0.2, "decay": 0.3, "sustain": 1, "release": 1.6},
+  "room": {"mix": 0.35, "time": 4, "shimmer": 0.4},
+  "links": [
+    {"from": "draw1", "to": "filter.cutoff", "by": 0.35},
+    {"from": "draw1", "to": "room.mix", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "G3", "at": 0, "for": 2.1, "velocity": 0.9}
+  ]
+}

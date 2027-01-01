@@ -44,4 +44,58 @@ void main() {
     expect(coplanarLayers(flat.root), isNotEmpty);
     expect(coplanarLayers(_tv(group: 5).root), isEmpty);
   });
+
+  test('two thin wires crossing: the nearer one is over the other, '
+      'in a thing built with real gaps', () {
+    // (The near wire runs far back at one end, so its middle is farther
+    // than the short one's; they cross on a hundredth of a pixel.)
+    Mesh wire(Vector3 a, Vector3 b, Vector3 side) {
+      final m = MeshBuilder();
+      for (final p in [a - side, b - side, b + side, a + side]) {
+        m.vertex(p.x, p.y, p.z, 0, 0, 1, 0, 0);
+      }
+      m
+        ..triangle(0, 1, 2)
+        ..triangle(0, 2, 3);
+      return m.build();
+    }
+
+    final near = Node(
+      name: 'near',
+      mesh: wire(
+        Vector3(-0.2, 0, 0.1),
+        Vector3(1, 0, -2),
+        Vector3(0, 0.001, 0),
+      ),
+      material: Surface(color: 0xFFFFFFFF, doubleSided: true),
+      sortGroup: 5,
+      sortSlack: 0.0005,
+    );
+    final far = Node(
+      name: 'far',
+      mesh: wire(
+        Vector3(0, -0.2, -0.3),
+        Vector3(0, 0.2, -0.3),
+        Vector3(0.001, 0, 0),
+      ),
+      material: Surface(color: 0xFF000000, doubleSided: true),
+      sortGroup: 5,
+      sortSlack: 0.0005,
+    );
+    final scene = Scene(sky: 0xFF000000)..root.add(Node(children: [near, far]));
+    bool nearerLast() {
+      final r = Renderer();
+      flushFrame(r, scene, flushCamera(visibleBounds(scene.root)!, 0, 0), 128);
+      final frame = r.lastOrder;
+      final last = frame.lastIndexWhere((t) => t.node == far);
+      expect(last, greaterThanOrEqualTo(0));
+      return frame.indexWhere((t) => t.node == near) > last;
+    }
+
+    expect(nearerLast(), isTrue);
+    // (Any other thing, a body: its parts may pass through each other, and
+    // it is drawn as it always was.)
+    near.sortSlack = null;
+    expect(nearerLast(), isFalse);
+  });
 }

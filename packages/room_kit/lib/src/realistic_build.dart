@@ -20,9 +20,6 @@ const _roundFrom = 0.009, _roundMost = 0.05, _roundSide = 0.7;
 /// all over, by the way their faces turn.
 const _softThings = {'wcSacks'};
 
-/// Faces meeting flatter than this are one round surface.
-final _creaseCos = math.cos(50 * math.pi / 180);
-
 /// How far something keeps the light off a corner (metres), on things
 /// and on the room itself.
 const _thingReach = 0.8, _shellReach = 1.1;
@@ -39,6 +36,8 @@ bool _keepsMaterial(String material) =>
     material == wetShineMaterial ||
     material == shadowMaterial ||
     material == 'puddle' ||
+    material.startsWith(castMaterial) ||
+    material == windowPanesMaterial ||
     _glowPart(material) ||
     itemMaterialOf(material) != null;
 
@@ -69,6 +68,8 @@ RoomModel _realisticModel(RoomModel m) {
     if (p.name.startsWith('obj_')) {
       final id = p.name.substring(4);
       final o = d.object(id);
+      // (A fence's panel is painted already: fence_build.dart.)
+      if (o == null && p.extras.containsKey('fence')) return p;
       final out = _realisticThing(p, o?.type ?? '');
       if (!d.outdoor && o != null && !_hung(up)) {
         final t = roomObjectType(o.type);
@@ -196,8 +197,16 @@ Vector3 _turned(Matrix4 at, Vector3 n) =>
 RoomPart _realisticThing(RoomPart p, String type) {
   final tris = <_ShadeTri>[];
   final bends = <_Side, Vector3>{};
+  // (A realistic thing is as round as it was made.)
+  final made = roomObjectType(type)?.isRealistic ?? false;
   void gather(RoomPart q, Matrix4 up, {required bool shown}) {
-    final seen = shown && q.visible && q.extras['visible'] != false;
+    // (What a game turns, a clock's hand, leaves no shade behind it:
+    // [Movable.rest].)
+    final seen =
+        shown &&
+        q.visible &&
+        q.extras['visible'] != false &&
+        !q.extras.containsKey('rest');
     final at = identical(q, p)
         ? up
         : up.multiplied(
@@ -208,9 +217,11 @@ RoomPart _realisticThing(RoomPart p, String type) {
             q.material != 'glass' &&
             q.material != 'clear') {
       if (seen) _addTris(tris, mesh, at);
-      _softThings.contains(type)
-          ? _addSoftBends(bends, mesh, at)
-          : _addBends(bends, mesh, at);
+      if (_softThings.contains(type)) {
+        _addSoftBends(bends, mesh, at);
+      } else if (!made) {
+        _addBends(bends, mesh, at);
+      }
     }
     for (final c in q.children) {
       gather(c, at, shown: seen);
@@ -296,13 +307,13 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
     (byStuff[s] ??= []).add(t);
   }
   if (byStuff.isEmpty) return _as(p);
-  final normals = _roundNormals(mesh);
+  final normals = roundNormals(mesh);
   final parts = <RoomPart>[];
   final order = byStuff.keys.toList()
     ..sort((a, b) => byStuff[b]!.length.compareTo(byStuff[a]!.length));
   final colourOf = <(RealStuff, int), int>{};
   for (final s in order) {
-    final out = _RealMesh(mesh, s, shade);
+    final out = _RealMesh(mesh, s, shade, floor: _grassFloor[type]);
     for (final t in byStuff[s]!) {
       out.triangle(
         t,
@@ -315,9 +326,7 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
       RoomPart(
         first ? p.name : '${p.name}_${s.name}',
         mesh: out.build(),
-        material: s == RealStuff.picture
-            ? 'tex:rp_$texture'
-            : 'tex:${s.texture}',
+        material: s.drawn ? 'tex:rp_$texture' : 'tex:${s.texture}',
         position: first ? p.position.clone() : null,
         rotation: first ? p.rotation.clone() : null,
         extras: first ? p.extras : null,
@@ -331,67 +340,6 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
   }
   parts.first.children.addAll(parts.skip(1));
   return parts.first;
-}
-
-/// Each triangle corner's normal: smooth across faces that meet flatter
-/// than [_creaseCos], sharp elsewhere.
-Float32List _roundNormals(Mesh m) {
-  final ix = m.indices, n = ix.length;
-  final face = Float32List(n), area = Float32List(n);
-  final at = <(int, int, int), List<int>>{};
-  for (var t = 0; t < n; t += 3) {
-    final a = _v3(m.positions, ix[t]);
-    var f = (_v3(m.positions, ix[t + 1]) - a).cross(
-      _v3(m.positions, ix[t + 2]) - a,
-    );
-    // (Facing as its own corners say, whichever way round it is.)
-    final own =
-        _v3(m.normals, ix[t]) +
-        _v3(m.normals, ix[t + 1]) +
-        _v3(m.normals, ix[t + 2]);
-    f = f.length2 < 1e-16 ? own * 1e-9 : (f.dot(own) < 0 ? -f : f);
-    area.fillRange(t, t + 3, f.length);
-    if (f.length2 > 0) f.normalize();
-    face.setRange(t, t + 3, f.storage);
-    for (var k = 0; k < 3; k++) {
-      final p = ix[t + k] * 3;
-      (at[(
-                (m.positions[p] * 5000).round(),
-                (m.positions[p + 1] * 5000).round(),
-                (m.positions[p + 2] * 5000).round(),
-              )] ??=
-              [])
-          .add(t + k);
-    }
-  }
-  final out = Float32List(n * 3);
-  for (final corners in at.values) {
-    for (final c in corners) {
-      final f = c ~/ 3 * 3;
-      var x = 0.0, y = 0.0, z = 0.0;
-      for (final o in corners) {
-        final g = o ~/ 3 * 3;
-        if (face[f] * face[g] +
-                face[f + 1] * face[g + 1] +
-                face[f + 2] * face[g + 2] <
-            _creaseCos) {
-          continue;
-        }
-        // (A big face counts for more: a block's bevel bends, its flat
-        // sides stay flat.)
-        final w = area[g];
-        x += face[g] * w;
-        y += face[g + 1] * w;
-        z += face[g + 2] * w;
-      }
-      final l = math.sqrt(x * x + y * y + z * z);
-      final k = l < 1e-15 ? 0.0 : 1 / l;
-      out[c * 3] = l < 1e-15 ? 0 : x * k;
-      out[c * 3 + 1] = l < 1e-15 ? 1 : y * k;
-      out[c * 3 + 2] = l < 1e-15 ? 0 : z * k;
-    }
-  }
-  return out;
 }
 
 /// What a thing's parts are shaded and rounded by: what is in their
@@ -528,7 +476,7 @@ void _addBends(Map<_Side, Vector3> out, Mesh m, Matrix4 at) {
 /// As [_addBends], for a soft thing ([_softThings]): every side goes out
 /// on the curve that the normals of its two ends make.
 void _addSoftBends(Map<_Side, Vector3> out, Mesh m, Matrix4 at) {
-  final normals = _roundNormals(m);
+  final normals = roundNormals(m);
   for (var t = 0; t < m.indices.length; t += 3) {
     for (var k = 0; k < 3; k++) {
       final l = (k + 1) % 3;
@@ -549,15 +497,27 @@ int _between(int a, int b) {
   return (a & 0xFF000000) | half(16) | half(8) | half(0);
 }
 
+/// The ground between the blades of a patch of tall grass: as light all
+/// over, the darker the taller it is. (Its few corners, each under a
+/// blade or not, would make every patch a square of its own.)
+const _grassFloor = {
+  'ntdGrassKnee': 0.8, 'ntdGrassKnee2': 0.8, //
+  'ntdGrassDeep': 0.72, 'ntdGrassDeep2': 0.72,
+  'ntdGrassHead': 0.64, 'ntdGrassHead2': 0.64,
+};
+
 /// The triangles of one part that are one stuff, being put together.
 class _RealMesh {
-  _RealMesh(this.from, this.stuff, this.shade) {
+  _RealMesh(this.from, this.stuff, this.shade, {this.floor}) {
     final b = from.bounds;
     long = [b[3] - b[0], b[4] - b[1], b[5] - b[2]];
   }
   final Mesh from;
   final RealStuff stuff;
   final _Shade? shade;
+
+  /// How light its flat ground is, all of it the same ([_grassFloor]).
+  final double? floor;
   late final List<double> long;
 
   final pos = <double>[], nor = <double>[], uv = <double>[], sort = <double>[];
@@ -587,8 +547,7 @@ class _RealMesh {
       RealStuff.boards => long[b] > long[a],
       _ => false,
     };
-    (double, double) uvAt(Vector3 q, (double, double) own) =>
-        stuff == RealStuff.picture
+    (double, double) uvAt(Vector3 q, (double, double) own) => stuff.drawn
         ? own
         : turn
         ? (q[b] / stuff.metres, q[a] / stuff.metres)
@@ -673,7 +632,9 @@ class _RealMesh {
     );
     return _known[key] ??= () {
       var k = 1.0;
-      if (shade case (final tree, final at, :final ground, bends: _)) {
+      if (floor != null && p.y < 0.04 && n.y > 0.9) {
+        k = floor!;
+      } else if (shade case (final tree, final at, :final ground, bends: _)) {
         k =
             _lit[(
               r(p.x, 1000),

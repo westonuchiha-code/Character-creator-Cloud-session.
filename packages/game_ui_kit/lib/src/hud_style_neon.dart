@@ -2,6 +2,7 @@
 // and magenta light, a ticked rev arc, a tilted map that turns with the
 // car. For street racing after dark.
 import 'hud_smooth.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class NeonStyle extends SmoothStyle {
@@ -244,6 +245,42 @@ class NeonStyle extends SmoothStyle {
       alpha: colour == null ? 0.5 : 1,
     );
     if (colour != null) g.disc(x, y, r - 7, solid(colour));
+  }
+
+  int _touchLight(TouchBox b) => switch (b.kind) {
+    'touch_brake' => warn,
+    'touch_drift' ||
+    'touch_boost' ||
+    'touch_attack' ||
+    'touch_cast' ||
+    'touch_shoot' ||
+    'touch_throw' => pink,
+    _ => cyan,
+  };
+  @override
+  int get touchRoom => 36;
+  @override
+  bool get touchLines => true;
+  @override
+  int touchInk(TouchBox b) => b.lit ? 0xFFFFFFFF : _touchLight(b);
+
+  /// A tube bent round eight corners, a second thin one inside it.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    final c = _touchLight(b), a = b.off ? 0.35 : 1.0;
+    final o = b.inset(b.u * 1.5), i = b.inset(b.u * 6);
+    g.poly(o.cutCorners(), solid(b.knob ? 0xD8060A1E : 0x6E060A1E));
+    if (b.lit || b.ready) {
+      g.poly(o.cutCorners(), solid(c), alpha: b.lit ? 0.5 : 0.16);
+    }
+    g.stroke(o.cutCorners(), b.u * 1.7, solid(c), closed: true, alpha: a);
+    g.stroke(
+      i.cutCorners(),
+      b.u * 0.7,
+      solid(b.lit ? 0xFFFFFFFF : c),
+      closed: true,
+      alpha: a * 0.6,
+    );
   }
 
   @override

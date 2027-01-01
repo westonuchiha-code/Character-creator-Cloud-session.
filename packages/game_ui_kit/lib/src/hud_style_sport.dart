@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import 'hud_smooth.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class SportStyle extends SmoothStyle {
@@ -313,6 +314,51 @@ class SportStyle extends SmoothStyle {
       square: true,
     );
     callWord(g, text, cx, y, size, colour == 0xFFFFFFFF ? warn : 0xFFFFFFFF);
+  }
+
+  @override
+  double get touchEase => 0;
+  @override
+  int touchInk(TouchBox b) => b.lit ? red : ink;
+
+  /// A block with two corners cut on the slash, a white line round the
+  /// lower cut.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    final s = b.h * 0.3, l = b.u * 1.5;
+    final x0 = b.x + l, y0 = b.y + l, x1 = b.x + b.w - l, y1 = b.y + b.h - l;
+    final fill = b.lit
+        ? 0xF0FFFFFF
+        : (b.off ? 0x808A0A14 : (b.ready || b.knob ? 0xF0E8202C : 0xA8D8121E));
+    g.poly([
+      x0 + s,
+      y0,
+      x1,
+      y0,
+      x1,
+      y1 - s,
+      x1 - s,
+      y1,
+      x0,
+      y1,
+      x0,
+      y0 + s,
+    ], solid(fill));
+    final c = solid(b.lit ? red : 0xFFFFFFFF);
+    g.stroke(
+      [x1, y0 + b.h * 0.2, x1, y1 - s, x1 - s, y1, x0, y1],
+      b.u * 2,
+      c,
+      square: true,
+      alpha: b.off ? 0.5 : 1,
+    );
+    g.stroke(
+      [x0, y0 + s + b.u * 5, x0, y0 + s, x0 + s, y0, x0 + s + b.u * 5, y0],
+      b.u * 1.2,
+      c,
+      square: true,
+      alpha: b.off ? 0.5 : 1,
+    );
   }
 
   @override

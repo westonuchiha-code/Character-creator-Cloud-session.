@@ -33,7 +33,8 @@ const skyNode = 'area_sky';
 
 /// How far out an area's sky stands from its middle (metres): past its
 /// backdrop. (A game moves it with its camera: [RoomView.skyAt].)
-double skyRadius(RoomDesign d) => areaBackdropRadii(d).$2 + 40;
+double skyRadius(RoomDesign d) =>
+    math.max(areaBackdropRadii(d).$2 + 40, areaSeaRadius(d) * 1.2);
 
 /// How far out a view keeps the sky's dome, of how far it draws: the
 /// stars, the sun and the moon stand a little past it (behind the
@@ -186,6 +187,20 @@ Map<String, Object?> thingLightJson(RoomDesign d) {
     return 0xFF000000 | c[0] << 16 | c[1] << 8 | c[2];
   }
 
+  // (Indoors there is no sky: the room's own light and its way.)
+  if (!d.hasSky) {
+    return {
+      'multiply': colourHex(colour(1)),
+      'tint': colourHex(colour(1 / strength)),
+      'strength': round4(strength),
+      'direction': [
+        round4(roomSunDirection.x),
+        round4(roomSunDirection.y),
+        round4(roomSunDirection.z),
+      ],
+      'colour': colourHex(sun),
+    };
+  }
   final sky = SkyLook.of(d);
   int bright(int c) => (c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255);
   final moon = bright(sky.moon) > bright(sky.sun);

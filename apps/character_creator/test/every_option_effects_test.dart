@@ -17,7 +17,7 @@ import 'package:character_creator/src/effects_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vfx_kit/vfx_kit.dart'
-    show mudColours, mudDataFile, paintColours, paintDataFile;
+    show HitSize, mudColours, mudDataFile, paintColours, paintDataFile;
 
 import 'every_option_common.dart' show printOfGlb;
 
@@ -179,19 +179,25 @@ void main() {
         final tints = i.tintable ? i.tints.keys.toList() : ['as made'];
         for (final t in tints) {
           page.tintAt = tints.indexOf(t);
-          for (final voxel in [
-            false,
-            if (EffectsPageState.hasVoxels(i)) true,
+          for (final (size, voxel) in [
+            for (final z in [null, if (i.sized) ...HitSize.values])
+              for (final v in [false, if (EffectsPageState.hasVoxels(i)) true])
+                (z, v),
           ]) {
             page.voxel = voxel;
-            final what = '${i.name}, $t${voxel ? ', voxel' : ''}';
+            page.hitSize = size;
+            final what =
+                '${i.name}, $t${size == null ? '' : ', ${size.name}'}'
+                '${voxel ? ', voxel' : ''}';
             final made = '${i.name}, ${tints.first}${voxel ? ', voxel' : ''}';
             await tester.runAsync(() async {
               expect(await page.exportList([i], into: out.dir), 1);
               // (As made: the effect's own name; else its colour after it.)
               final name = i.tintable && i.tints[t] != null
                   ? i.fx!.withTint(i.tints[t]!, suffix: t).name
-                  : i.name;
+                  : size == null
+                  ? i.name
+                  : '${i.name}_${size.name}';
               if (!voxel) return out.flipbook(name, what, made: made);
               final glb = out.file('$name.voxel.glb', what);
               final vox = out.file('$name.vox', what);

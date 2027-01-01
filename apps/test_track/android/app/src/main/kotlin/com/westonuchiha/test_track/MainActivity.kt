@@ -5,6 +5,7 @@ import android.view.MotionEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodChannel
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -13,11 +14,22 @@ import kotlin.math.max
 /// keys, through Flutter).
 ///   EventChannel "test_track/pad": a list of 8 doubles, in the order of
 ///   lib/src/game/android_pad.dart.
+///   MethodChannel "test_track/package", "path": where the installed
+///   package is, for reading the tracks' files straight out of it
+///   (lib/src/exports/package_source.dart).
 class MainActivity : FlutterActivity() {
     private var sink: EventChannel.EventSink? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "test_track/package")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "path") {
+                    result.success(applicationInfo.sourceDir)
+                } else {
+                    result.notImplemented()
+                }
+            }
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "test_track/pad").setStreamHandler(
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {

@@ -304,6 +304,7 @@ class RoomStage extends StatefulWidget {
     this.backdrop = Backdrop.dark,
     this.placing = false,
     this.logic = false,
+    this.platforms = false,
     this.pointing = false,
     this.shaping = false,
     this.sculpting = false,
@@ -319,6 +320,10 @@ class RoomStage extends StatefulWidget {
   final RoomCam cam;
   final FacetLook look;
   final Backdrop backdrop;
+
+  /// The Platforms page: moving platforms move, their ways drawn.
+  final bool platforms;
+
   final bool placing, logic, pointing, shaping;
 
   /// Sculpting the terrain: the brush shows round the cursor, following
@@ -480,6 +485,7 @@ class RoomStageState extends State<RoomStage>
     if (widget.controller.shownDesign != _built) _rebuild();
     _syncCursor();
     _syncLogic();
+    _syncPlatforms();
     _syncBattle();
     _syncMarks();
     _syncBuilding();
@@ -621,13 +627,14 @@ class RoomStageState extends State<RoomStage>
         _scene
           ..fogNear = near
           ..fogFar = far;
-        if (d.outdoor) {
+        if (d.hasSky) {
           roomSkyOn(_scene, d);
         } else {
+          final (ambient, sun) = outdoorLight(d);
           _scene
             ..sky = 0x00000000
-            ..ambient = roomAmbient
-            ..sunColor = roomSunColour
+            ..ambient = ambient
+            ..sunColor = sun
             ..skyHorizon = null
             ..skyGlow = null
             ..fogColor = fog;
@@ -644,6 +651,8 @@ class RoomStageState extends State<RoomStage>
         _syncCursor();
         _logicKey = '';
         _syncLogic();
+        _platformsKey = '';
+        _syncPlatforms();
         _battleKey = '';
         _syncBattle();
         _marksKey = '';
@@ -721,19 +730,20 @@ class RoomStageState extends State<RoomStage>
           b.grid([x0 + ox, 0, z0 + oz + sz], [sx, 0, 0], [0, 0, -sz], 1, 1);
         }
       }
-      final root = Node(name: 'cursor', position: Vector3(0, 0.015, 0))
-        ..add(
-          Node(
-            name: 'frame',
-            mesh: b.build(),
-            material: Surface(
-              color: fits ? 0xFF3CE0FF : 0xFFFF4A4A,
-              lit: false,
-              fogged: false,
-            ),
-            layer: 1,
-          ),
-        );
+      final root =
+          Node(name: 'cursor', position: Vector3(0, d.floorOf(spot) + 0.015, 0))
+            ..add(
+              Node(
+                name: 'frame',
+                mesh: b.build(),
+                material: Surface(
+                  color: fits ? 0xFF3CE0FF : 0xFFFF4A4A,
+                  lit: false,
+                  fogged: false,
+                ),
+                layer: 1,
+              ),
+            );
       _cursor = root;
       _scene.root.add(root);
       return;
@@ -882,6 +892,81 @@ class RoomStageState extends State<RoomStage>
       );
     }
     _logic = root;
+    _scene.root.add(root);
+  }
+
+  Node? _ways;
+  String _platformsKey = '';
+
+  /// The moving platforms' ways as lines over their tops (the Platforms
+  /// page): the one being changed thick, with its outline at the far end.
+  void _syncPlatforms() {
+    final c = widget.controller, d = c.design;
+    final key = widget.platforms ? '${identityHashCode(d)},${c.platform}' : '';
+    if (key == _platformsKey) return;
+    _platformsKey = key;
+    if (_ways != null) _scene.root.children.remove(_ways);
+    _ways = null;
+    if (!widget.platforms) {
+      _view?.restPlatforms();
+      return;
+    }
+    final root = Node(name: 'ways');
+    final all = [
+      for (final o in d.objects)
+        if (o.platform != null) o,
+    ];
+    final pick =
+        all.where((o) => o.id == c.platform).firstOrNull ?? all.firstOrNull;
+    for (final o in all) {
+      final mine = identical(o, pick);
+      final m = platformMotionIn(d, o)!, p = o.platform!;
+      final (x, y, z, turn) = objectPlacement(d, o);
+      final at = Node(
+        name: 'way',
+        position: Vector3(x, y + p.top + 0.04, z),
+        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), turn),
+      );
+      // (A spring's: as high as it throws.)
+      final way = m.kind == PlatformKind.spring
+          ? [const (0.0, 0.0, 0.0), (0.0, m.launch, 0.0)]
+          : m.kind == PlatformKind.turn
+          ? _swept(p, m)
+          : m.way;
+      final points = [for (final (x, y, z) in way) Vector3(x, y, z)];
+      final colour = mine ? 0xFFFFB02A : 0xFF3CE0FF;
+      final thick = mine ? 0.06 : 0.03;
+      _beams(
+        at,
+        [...points, if (m.closed && m.kind != PlatformKind.turn) points.first],
+        colour,
+        thick,
+      );
+      if (mine) {
+        final (w, _, dd) = p.size;
+        for (final e in {
+          if (m.kind != PlatformKind.turn) ...[points.first, points.last],
+        }) {
+          _beams(
+            at,
+            [
+              for (final (sx, sz) in const [
+                (-1, -1),
+                (1, -1),
+                (1, 1),
+                (-1, 1),
+                (-1, -1),
+              ])
+                e + Vector3(sx * w / 2, 0, sz * dd / 2),
+            ],
+            colour,
+            0.03,
+          );
+        }
+      }
+      root.add(at);
+    }
+    _ways = root;
     _scene.root.add(root);
   }
 
@@ -1172,23 +1257,39 @@ class RoomStageState extends State<RoomStage>
           for (final (x, z) in openingCells(d, w)) (x, z, 1, 1),
       ],
       d,
-      0,
+      w == null ? 0 : d.floorOf(w),
       colour,
       e,
     );
   }
 
-  /// An arc of thin beams from [a] up and over to [b], a block at its
-  /// end.
-  static Node _arc(Vector3 a, Vector3 b, int colour, double thick) {
-    final root = Node(name: 'link');
+  /// How far out a platform that turns sweeps: a ring round its axis.
+  static List<PlatformPoint> _swept(RoomPlatform p, PlatformMotion m) {
+    final (w, _, d) = p.size;
+    final (ax, _, az) = m.about;
+    final far =
+        math.sqrt(ax * ax + az * az) +
+        (p.round ? w / 2 : math.sqrt(w * w + d * d) / 2);
+    return [
+      for (var i = 0; i <= 32; i++)
+        (
+          ax + far * math.cos(i / 16 * math.pi),
+          0,
+          az - far * math.sin(i / 16 * math.pi),
+        ),
+    ];
+  }
+
+  /// Thin beams from each of [points] to the next, under [root].
+  static void _beams(
+    Node root,
+    List<Vector3> points,
+    int colour,
+    double thick,
+  ) {
     final surface = Surface(color: colour, lit: false, fogged: false);
-    final rise = 0.25 + 0.12 * (b - a).length;
-    Vector3 at(double t) =>
-        a + (b - a) * t + Vector3(0, rise * 4 * t * (1 - t), 0);
-    const n = 12;
-    for (var i = 0; i < n; i++) {
-      final p = at(i / n), q = at((i + 1) / n);
+    for (var i = 0; i + 1 < points.length; i++) {
+      final p = points[i], q = points[i + 1];
       final dir = q - p;
       final len = dir.length;
       if (len < 1e-4) continue;
@@ -1206,6 +1307,18 @@ class RoomStageState extends State<RoomStage>
         ),
       );
     }
+  }
+
+  /// An arc of thin beams from [a] up and over to [b], a block at its
+  /// end.
+  static Node _arc(Vector3 a, Vector3 b, int colour, double thick) {
+    final root = Node(name: 'link');
+    final surface = Surface(color: colour, lit: false, fogged: false);
+    final rise = 0.25 + 0.12 * (b - a).length;
+    Vector3 at(double t) =>
+        a + (b - a) * t + Vector3(0, rise * 4 * t * (1 - t), 0);
+    const n = 12;
+    _beams(root, [for (var i = 0; i <= n; i++) at(i / n)], colour, thick);
     root.add(
       Node(
         name: 'tip',
@@ -1228,6 +1341,7 @@ class RoomStageState extends State<RoomStage>
     _time += dt;
     // (Running rides turn: carousels, planes, wheels.)
     _view?.animateRides(_time);
+    if (widget.platforms) _view?.animatePlatforms(_time, riders: true);
     if (_built case final b? when _preview.look != null) {
       _preview.update(_time, cameraTurn: _cameraTurn(b));
     }
@@ -1387,6 +1501,7 @@ class RoomStageState extends State<RoomStage>
     _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     _syncCursor();
     _syncLogic();
+    _syncPlatforms();
     _syncBattle();
     _syncMarks();
     return Listener(
@@ -1665,6 +1780,52 @@ class _FinishPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FinishPainter old) => old.finish != finish;
+}
+
+/// A window's glass ([pattern] in [tint]), in a window of [shape].
+class GlassPicture extends StatelessWidget {
+  const GlassPicture(this.pattern, this.tint, this.shape, {super.key});
+  final String pattern, tint;
+  final TallShape shape;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _GlassPainter(
+      windowGlassId(
+        pattern,
+        tint,
+        shape,
+        1.5,
+        shape == TallShape.round ? 1.5 : 2.2,
+      ),
+    ),
+    size: Size.infinite,
+  );
+}
+
+class _GlassPainter extends CustomPainter {
+  _GlassPainter(this.id);
+  final String id;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = windowGlassTexture(id)!, px = t.pixels;
+    final s = math.min(size.width / t.w, size.height / t.h);
+    final ox = (size.width - s * t.w) / 2, oy = (size.height - s * t.h) / 2;
+    final paint = Paint();
+    for (var y = 0; y < t.h; y++) {
+      for (var x = 0; x < t.w; x++) {
+        paint.color = Color(px[y * t.w + x]);
+        canvas.drawRect(
+          Rect.fromLTWH(ox + x * s, oy + y * s, s + 0.5, s + 0.5),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GlassPainter old) => old.id != id;
 }
 
 /// A picture of a door or window style ([style]: a style id, or

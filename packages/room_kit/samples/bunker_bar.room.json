@@ -63,7 +63,9 @@
       "z": 2,
       "turn": 0,
       "on": "tvCounter1",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -73,7 +75,9 @@
       "z": 3,
       "turn": 2,
       "on": "tvCounter1",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "gold"
     },
@@ -166,7 +170,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {}
     },
@@ -177,7 +182,9 @@
       "z": 5,
       "turn": 0,
       "on": "vgBarrel1",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -220,7 +227,9 @@
       "z": 9,
       "turn": 1,
       "on": "wcDrumTable1",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "red"
     },
@@ -243,7 +252,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {}
     },
@@ -254,7 +264,9 @@
       "z": 7,
       "turn": 3,
       "on": "wcCrateTable1",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "blue"
     },
@@ -309,7 +321,9 @@
       "z": 6,
       "turn": 0,
       "on": "wcDrumTable2",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "lime"
     },
@@ -342,7 +356,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {},
       "colourway": "tar"
@@ -354,7 +369,9 @@
       "z": 9,
       "turn": 0,
       "on": "vgBarrel2",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {

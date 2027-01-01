@@ -441,6 +441,19 @@ CharacterDesign _wearing(CharacterDesign d, String slot) {
       if (full['clear'] case final c?) bare['clear'] = c;
       scope(ColorScope.top);
       scope(ColorScope.outer);
+    case pieceOuter when FacetParts.top(d.outer)?.ownUnder ?? false:
+      // (Worn over a top: over a bare chest, so nothing it wears under
+      // itself as a top of its own, a waistcoat's vest, comes with it.)
+      bare['top'] = underBareChest.id;
+      bare['outer'] = full['outer'];
+      bare['outerOpen'] = full['outerOpen'];
+      // (Its colours: its own if it has them, else the top's.)
+      final own = fullColors.keys.any(
+        (k) => ColorScope.split(k as String)?.$1 == ColorScope.outer,
+      );
+      scope(own ? ColorScope.outer : ColorScope.top, ColorScope.outer);
+      finishes.remove('outer');
+      if (fullFinishes['outer'] case final f?) finishes['outer'] = f;
     case pieceOuter:
       bare['top'] = full['outer'];
       // (Its colours: its own if it has them, else the top's.)
@@ -830,6 +843,7 @@ const equipClashes = <(String, String)>[
   ('armour_breastplate_glass', 'top_crop_sweater'),
   ('armour_breastplate_glass', 'top_crop_tee'),
   ('armour_breastplate_glass', 'top_lace_vneck'),
+  ('armour_breastplate_glass', 'vest_caped'),
   ('armour_breastplate_pauldrons', 'shirt_shooting_warmup'),
   ('armour_breastplate_pauldrons_glass', 'body'),
   ('armour_breastplate_pauldrons_glass', 'coat_long'),
@@ -848,6 +862,7 @@ const equipClashes = <(String, String)>[
   ('armour_breastplate_pauldrons_glass', 'tee_boxy_oversized'),
   ('armour_breastplate_pauldrons_glass', 'top_crop_sweater'),
   ('armour_breastplate_pauldrons_glass', 'top_lace_vneck'),
+  ('armour_breastplate_pauldrons_glass', 'vest_caped'),
   ('armour_greaves', 'baggyPants'),
   ('armour_greaves', 'jeans_baggy_wide'),
   ('armour_greaves', 'jeans_flared'),
@@ -883,9 +898,6 @@ const equipClashes = <(String, String)>[
   ('armour_half_plate_glass', 'top_crop_hoodie'),
   ('armour_half_plate_glass', 'top_crop_sweater'),
   ('armour_leather_cuirass', 'shirt_shooting_warmup'),
-  ('armour_tassets', 'tights_opaque'),
-  ('armour_tassets_leather', 'tights_opaque'),
-  ('armour_tassets_mail', 'tights_opaque'),
   ('coat_long', 'armour_breastplate_pauldrons'),
   ('coat_long', 'armour_breastplate_pauldrons_glass'),
   ('coat_long', 'armour_half_plate_glass'),
@@ -915,6 +927,9 @@ const equipClashes = <(String, String)>[
   ('coat_long', 'top_lace_vneck'),
   ('coat_long', 'top_tied_shirt'),
   ('coat_long', 'top_tube'),
+  ('coat_long', 'vest_caped'),
+  ('coat_long', 'vest_knit_argyle'),
+  ('coat_long', 'vest_waistcoat_stars'),
   ('hoodie_pullover_kangaroo', 'armour_tassets'),
   ('hoodie_pullover_kangaroo', 'armour_tassets_mail'),
   ('hoodie_two_tone', 'armour_tassets'),
@@ -957,6 +972,9 @@ const equipClashes = <(String, String)>[
   ('jacket_bolero', 'top_crop_tee'),
   ('jacket_bolero', 'top_lace_vneck'),
   ('jacket_bolero', 'top_tied_shirt'),
+  ('jacket_bolero', 'vest_caped'),
+  ('jacket_bolero', 'vest_knit_argyle'),
+  ('jacket_bolero', 'vest_waistcoat_stars'),
   ('jacket_clear_vinyl', 'armour_breastplate_pauldrons'),
   ('jacket_clear_vinyl', 'armour_half_plate'),
   ('jacket_clear_vinyl', 'armour_half_plate_glass'),
@@ -971,6 +989,7 @@ const equipClashes = <(String, String)>[
   ('jacket_clear_vinyl', 'top_crop_tee'),
   ('jacket_clear_vinyl', 'top_lace_vneck'),
   ('jacket_clear_vinyl', 'top_tied_shirt'),
+  ('jacket_clear_vinyl', 'vest_caped'),
   ('jacket_crop_bomber', 'armour_breastplate_pauldrons'),
   ('jacket_crop_bomber', 'armour_breastplate_pauldrons_glass'),
   ('jacket_crop_bomber', 'armour_half_plate_glass'),
@@ -986,6 +1005,7 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_bomber', 'shirt_flannel_tied'),
   ('jacket_crop_bomber', 'shirt_short_button'),
   ('jacket_crop_bomber', 'shirt_short_button_pen'),
+  ('jacket_crop_bomber', 'vest_caped'),
   ('jacket_crop_denim', 'armour_breastplate_pauldrons'),
   ('jacket_crop_denim', 'armour_breastplate_pauldrons_glass'),
   ('jacket_crop_denim', 'armour_half_plate_glass'),
@@ -1010,6 +1030,9 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_denim', 'sweat_crewneck_raglan'),
   ('jacket_crop_denim', 'top_crop_hoodie'),
   ('jacket_crop_denim', 'top_crop_sweater'),
+  ('jacket_crop_denim', 'vest_caped'),
+  ('jacket_crop_denim', 'vest_knit_argyle'),
+  ('jacket_crop_denim', 'vest_waistcoat_stars'),
   ('jacket_crop_moto', 'armour_breastplate'),
   ('jacket_crop_moto', 'armour_breastplate_glass'),
   ('jacket_crop_moto', 'armour_breastplate_pauldrons'),
@@ -1042,6 +1065,9 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_moto', 'top_crop_hoodie'),
   ('jacket_crop_moto', 'top_crop_sweater'),
   ('jacket_crop_moto', 'top_lace_vneck'),
+  ('jacket_crop_moto', 'vest_caped'),
+  ('jacket_crop_moto', 'vest_knit_argyle'),
+  ('jacket_crop_moto', 'vest_waistcoat_stars'),
   ('jacket_crop_puffer', 'armour_breastplate'),
   ('jacket_crop_puffer', 'armour_breastplate_glass'),
   ('jacket_crop_puffer', 'armour_breastplate_pauldrons'),
@@ -1074,6 +1100,9 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_puffer', 'top_lace_vneck'),
   ('jacket_crop_puffer', 'top_tied_shirt'),
   ('jacket_crop_puffer', 'top_tube'),
+  ('jacket_crop_puffer', 'vest_caped'),
+  ('jacket_crop_puffer', 'vest_knit_argyle'),
+  ('jacket_crop_puffer', 'vest_waistcoat_stars'),
   ('jacket_crop_track', 'armour_breastplate_pauldrons'),
   ('jacket_crop_track', 'armour_breastplate_pauldrons_glass'),
   ('jacket_crop_track', 'armour_half_plate_glass'),
@@ -1093,6 +1122,7 @@ const equipClashes = <(String, String)>[
   ('jacket_crop_track', 'shirt_short_button_pen'),
   ('jacket_crop_track', 'sweat_crewneck_raglan'),
   ('jacket_crop_track', 'top_crop_sweater'),
+  ('jacket_crop_track', 'vest_caped'),
   ('jacket_track_sequin', 'armour_breastplate_pauldrons'),
   ('jacket_track_sequin', 'armour_breastplate_pauldrons_glass'),
   ('jacket_track_sequin', 'armour_half_plate_glass'),
@@ -1106,6 +1136,7 @@ const equipClashes = <(String, String)>[
   ('jacket_track_sequin', 'shirt_short_button_pen'),
   ('jacket_track_sequin', 'top_crop_sweater'),
   ('jacket_track_sequin', 'top_tube'),
+  ('jacket_track_sequin', 'vest_caped'),
   ('jacket_track_stripe', 'armour_breastplate_pauldrons'),
   ('jacket_track_stripe', 'armour_breastplate_pauldrons_glass'),
   ('jacket_track_stripe', 'armour_half_plate_glass'),
@@ -1119,6 +1150,7 @@ const equipClashes = <(String, String)>[
   ('jacket_track_stripe', 'shirt_short_button_pen'),
   ('jacket_track_stripe', 'top_crop_sweater'),
   ('jacket_track_stripe', 'top_tube'),
+  ('jacket_track_stripe', 'vest_caped'),
   ('jacket_windbreaker_colourblock', 'armour_breastplate'),
   ('jacket_windbreaker_colourblock', 'armour_breastplate_pauldrons'),
   ('jacket_windbreaker_colourblock', 'armour_breastplate_pauldrons_glass'),
@@ -1128,6 +1160,7 @@ const equipClashes = <(String, String)>[
   ('jacket_windbreaker_colourblock', 'jacket_crop_puffer'),
   ('jacket_windbreaker_colourblock', 'jersey_hockey'),
   ('jacket_windbreaker_colourblock', 'overalls_denim_baggy'),
+  ('jacket_windbreaker_colourblock', 'overalls_denim_strap_down'),
   ('jacket_windbreaker_colourblock', 'shirt_chambray_button'),
   ('jacket_windbreaker_colourblock', 'shirt_shooting_warmup'),
   ('jacket_windbreaker_colourblock', 'shirt_short_button'),
@@ -1136,10 +1169,10 @@ const equipClashes = <(String, String)>[
   ('jacket_windbreaker_colourblock', 'top_crop_longsleeve'),
   ('jacket_windbreaker_colourblock', 'top_crop_tee'),
   ('jacket_windbreaker_colourblock', 'top_tied_shirt'),
+  ('jacket_windbreaker_colourblock', 'vest_caped'),
   ('jeans_baggy_wide', 'socks_crew_white'),
   ('jeans_flared', 'socks_crew_white'),
   ('jeans_skinny', 'socks_crew_white'),
-  ('jeans_skinny', 'tights_opaque'),
   ('jersey_basketball_tank', 'body'),
   ('jersey_hockey', 'armour_tassets'),
   ('jersey_hockey', 'armour_tassets_leather'),
@@ -1148,7 +1181,6 @@ const equipClashes = <(String, String)>[
   ('jersey_hockey', 'body'),
   ('jersey_hockey', 'jeans_baggy_wide'),
   ('jersey_hockey', 'jeans_flared'),
-  ('jersey_hockey', 'jeans_skinny'),
   ('jersey_hockey', 'longShorts'),
   ('jersey_hockey', 'overalls_denim_baggy'),
   ('jersey_hockey', 'overalls_denim_strap_down'),
@@ -1172,21 +1204,23 @@ const equipClashes = <(String, String)>[
   ('overalls_denim_strap_down', 'socks_crew_white'),
   ('pants_cargo_baggy', 'socks_crew_white'),
   ('pants_jogger_cuffed', 'socks_crew_white'),
-  ('pants_jogger_cuffed', 'tights_opaque'),
   ('pants_leather_slim', 'socks_crew_white'),
   ('pants_parachute_shiny', 'socks_crew_white'),
   ('pants_track_sequin', 'socks_crew_white'),
-  ('pants_track_sequin', 'tights_opaque'),
   ('pants_track_sidestripe', 'socks_crew_white'),
-  ('pants_track_sidestripe', 'tights_opaque'),
   ('shirt_shooting_warmup', 'shorts_bike'),
   ('shirt_shooting_warmup', 'shorts_short'),
+  ('shorts_skater_baggy', 'socks_crew_white'),
   ('sweat_crewneck_raglan', 'armour_tassets'),
   ('sweat_crewneck_raglan', 'armour_tassets_mail'),
   ('tee_boxy_oversized', 'shortsAndSlouchSocks'),
   ('tee_long_pocket', 'shortsAndSlouchSocks'),
   ('top_crop_tank', 'body'),
   ('top_tube', 'body'),
+  ('vest_knit_argyle', 'body'),
+  ('vest_knit_argyle', 'shirt_short_button'),
+  ('vest_knit_argyle', 'shirt_short_button_pen'),
+  ('vest_waistcoat_stars', 'body'),
 ];
 
 /// Garments too big to go under others (nothing is let out for them:
@@ -2134,7 +2168,11 @@ EquipPiece? _accessoryPiece(
 /// The height of the lowest ring of the top [d] wears on [s] (its hem):
 /// the torso's rings under it are the seat of what is worn below.
 double _topHemY(CharacterDesign d, FacetSpec s) {
-  final topP = FacetParts.top(d.top);
+  // (What is worn over a top has the torso's rings: its own hem.)
+  final outerP = FacetParts.top(d.outer);
+  final topP = outerP != null && outerP.ownUnder
+      ? outerP
+      : FacetParts.top(d.top);
   final bodyP = FacetParts.body(d.body);
   final bottomP = FacetParts.bottom(d.bottom);
   final fit = topP?.fit;

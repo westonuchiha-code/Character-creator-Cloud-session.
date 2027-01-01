@@ -53,6 +53,10 @@ class NtKit {
   final ShapeKit k;
   final _meshes = <(int, String?), MeshBuilder>{};
 
+  /// The (colour, texture) that is a sheet lying on the ground under the
+  /// rest ([ShapePart.lying]).
+  (int, String?)? lying;
+
   /// A flat triangle [a], [b], [c] (counter-clockwise from outside) in
   /// [colour], its texture coordinates [ua], [ub], [uc].
   void tri(
@@ -103,6 +107,7 @@ class NtKit {
         // (The Photo look: the owner's photo grain in its place.)
         alt: e.key.$2 == null ? null : naturePhotoOf(e.key.$2!),
         map: const TexMap.mesh(),
+        lying: e.key == lying,
       );
     }
     _meshes.clear();

@@ -82,7 +82,12 @@ GlbPrint printOfGlb(Uint8List glb, {bool pieces = false}) {
                     'TEXCOORD_0',
                     'COLOR_0',
                   ])
-                    accessor((p['attributes'] as Map)[a] as int),
+                    // (None is told apart: a lamp's halo has no picture,
+                    // so no TEXCOORD_0.)
+                    switch ((p['attributes'] as Map)[a]) {
+                      final int i => accessor(i),
+                      _ => _hash(utf8.encode('no $a')),
+                    },
                 ].fold(0, (h, x) => (h ^ x) * 0x100000001b3),
             for (final i in json['images'] as List? ?? const [])
               _hash(view((i as Map)['bufferView'] as int)),

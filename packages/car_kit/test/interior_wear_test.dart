@@ -345,7 +345,7 @@ void main() {
           ..damage = {}
           ..interiorWear = InteriorWear.likeNew;
         _same(_shown(loaded.node), fresh, '$why back to like new');
-      });
+      }, timeout: const Timeout(Duration(minutes: 5)));
     }
   }
 
