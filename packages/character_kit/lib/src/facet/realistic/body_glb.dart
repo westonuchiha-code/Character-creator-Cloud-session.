@@ -274,14 +274,14 @@ RealisticBodyExport exportRealisticBody(
   Map<String, Object?> clipSet = const {},
 }) {
   final body = RealisticBody.build(design);
-  final s = body.spec;
+  final s = body.spec, look = design.paintedFace;
   // The low-poly figure: one piece, one small picture.
   final low = body.ps2;
   final marks = low == null ? null : SkinMarkPlaces.of(design, low);
   Ps2Picture paintLow({bool openJacket = false, bool openShoe = false}) =>
       Ps2Picture.of(
         low!,
-        design.face,
+        look,
         size: picture >= 512 ? 512 : 256,
         abs: design.shape.abs,
         tone: design.shape.tone,
@@ -346,17 +346,12 @@ RealisticBodyExport exportRealisticBody(
       };
   // ---- the face's pictures: the face at rest, then every other, each
   // its own image and texture (ones that come out the same share one).
-  final painter = RFacePainter.of(design.face, design.sex);
+  final painter = RFacePainter.of(look, design.sex);
   // (The low-poly figure's are the same faces, laid round its own head
   // as its picture is: a small piece of it.)
   final laid = low == null
       ? null
-      : Ps2FacePictures.of(
-          low,
-          design.face,
-          size: lowPicture!.size,
-          marks: marks,
-        );
+      : Ps2FacePictures.of(low, look, size: lowPicture!.size, marks: marks);
   final side = laid?.side ?? RFacePainter.size;
   final faceTextures = <String, int>{};
   final moodSet = faces ? moodFaceSet(faceSets) : null;
@@ -464,7 +459,7 @@ RealisticBodyExport exportRealisticBody(
     final picture = body.skirtPicture;
     final open = picture == null && (skirt.part.paint as LowSkirtPaint).open;
     final p = picture == null
-        ? LowSkirtPicture.of(low!, skirt, design.face, size: lowPicture!.size)
+        ? LowSkirtPicture.of(low!, skirt, look, size: lowPicture!.size)
         : LowPanelPicture.skirt(
             skirt,
             picture,
@@ -558,11 +553,11 @@ RealisticBodyExport exportRealisticBody(
         continue;
       }
     }
-    final pic = LowHeadPicture.of(low!, p.page, design.face);
+    final pic = LowHeadPicture.of(low!, p.page, look);
     final called = p.page == RPage.gear ? 'gear' : p.name;
     final glass = p.page == RPage.frame || p.page == RPage.lens;
-    // (Glasses: small, a quarter of the figure's picture.)
-    final size = lowPicture!.size ~/ (glass ? 2 : 1);
+    // (Glasses and a beard: small, a quarter of the figure's picture.)
+    final size = lowPicture!.size ~/ (glass || p.page == RPage.beard ? 2 : 1);
     headMaterial[p] = materials.length;
     if (p.page != RPage.lens) {
       images.add({
@@ -758,6 +753,7 @@ RealisticBodyExport exportRealisticBody(
             RPage.top => topMaterial,
             RPage.shoe => shoeMaterial,
             RPage.hair ||
+            RPage.beard ||
             RPage.hat ||
             RPage.frame ||
             RPage.lens ||

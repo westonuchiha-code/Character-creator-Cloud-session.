@@ -23,6 +23,7 @@ import 'ps2_reach.dart' show ps2BustLift;
 import 'ps2_shape.dart';
 import 'skin_mark_places.dart';
 
+part 'ps2_beard_paint.dart';
 part 'ps2_bib_paint.dart';
 part 'ps2_coat_paint.dart';
 part 'ps2_denim_paint.dart';
@@ -1377,6 +1378,7 @@ class _Ps2Painter {
       }
       c = _mix(c, fc, seen);
     }
+    c = beardRoots(c, deg, h, hx, seen, l);
     // The ear's soft shade on the head behind it.
     final ex = (ad - 108) / 13, ey = (h - 0.43) / 0.13;
     final er = math.sqrt(ex * ex + ey * ey);

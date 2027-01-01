@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-
 import '../body.dart';
 import '../fit.dart';
 import '../layer.dart';

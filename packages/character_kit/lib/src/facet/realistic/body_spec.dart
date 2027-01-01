@@ -7,7 +7,7 @@ import 'dart:math' as math;
 
 import '../blood_wear.dart';
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
-import '../parts.dart' show FacetParts, PartSlot;
+import '../parts.dart' show ColorChannel, FacetParts, PartSlot;
 import '../spec.dart';
 import '../weapons.dart';
 import 'body_figure.dart';
@@ -255,6 +255,19 @@ class RealisticDesign {
           colors,
           pictures[PartSlot.bottom.name] == LowCloths.finer,
         );
+
+  /// The face as it is painted: with the roots of a beard that is a piece
+  /// of its own round the mouth, and the moustache in the beard's colour.
+  RFaceLook get paintedFace {
+    final w = wear;
+    if (w?.at(PartSlot.beard) == null) return face;
+    return face.grown(
+      w!.colors[ColorChannel.beard] ??
+          w.colors[ColorChannel.hair] ??
+          w.hair.own[ColorChannel.hair] ??
+          0xFF332016,
+    );
+  }
 
   /// The low-poly look: the whole figure dressed in this outfit, one
   /// mesh with mitten hands and one small painted picture
