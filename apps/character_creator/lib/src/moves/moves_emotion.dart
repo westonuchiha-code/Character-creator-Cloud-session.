@@ -151,6 +151,8 @@ class EmotionTouch {
 
   /// How far over to the other side the spot is, in parts of half the
   /// shoulders' width (the right hand on the heart: on the left).
+  /// A pocket or the belt: in parts of half the waist's width (less than
+  /// 0: further out to its own side).
   final double across;
 
   /// Held this much further off (metres, Juno's size): a hand over the
@@ -196,8 +198,8 @@ final emotionTouch = <String, List<EmotionTouch>>{
   'walkPocket': const [EmotionTouch('R', Spot.pocket, lift: -0.045)],
   // (moves_walks.dart)
   'walkPockets': const [
-    EmotionTouch('L', Spot.pocket, lift: -0.045),
-    EmotionTouch('R', Spot.pocket, lift: -0.045),
+    EmotionTouch('L', Spot.pocket, lift: -0.045, across: -0.18),
+    EmotionTouch('R', Spot.pocket, lift: -0.045, across: -0.18),
   ],
   'walkCatwalk': const [
     EmotionTouch('L', Spot.hip),

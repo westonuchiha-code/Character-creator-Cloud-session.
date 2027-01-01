@@ -2234,6 +2234,8 @@ AnimationClip buildClip(Move m, Character c) {
       // (Hit with a gun in the hands: they stay as far from the chest as
       // they were made room for when ready.)
       !isGunHit(m.id) &&
+      // (Hands in the pockets belong against the clothes.)
+      !walkerPocketed.contains(m.id) &&
       !_legsPosed(m.id)) {
     void room() {
       final own = List.of(clip.channels);

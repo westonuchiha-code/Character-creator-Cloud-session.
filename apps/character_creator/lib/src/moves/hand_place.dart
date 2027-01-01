@@ -5319,7 +5319,18 @@ double? _meets(
   if (t.spot == Spot.pocket || t.spot == Spot.belt) {
     final belt = t.spot == Spot.belt;
     final y = hipsAt.y + (belt ? 0.12 : -0.02) * trunk;
-    final x = s * waist(y) * (belt ? 0.72 : 0.62);
+    // (further out to the side: on the trousers' own outline, not on a
+    // jacket's wider hem over them)
+    var wide = waist(y);
+    if (t.across != 0) {
+      for (var o = 0.3 * size; o > 0.05 * size; o -= 0.01 * size) {
+        final hit = _frontRay(root, arms, s * o, y - 0.09 * size, double.nan);
+        if (hit.isNaN) continue;
+        wide = o;
+        break;
+      }
+    }
+    final x = s * wide * ((belt ? 0.72 : 0.62) - t.across);
     final front = _frontRay(root, arms, x, y, hipsAt.z + 0.08 * size);
     return (
       'hips',

@@ -43,6 +43,9 @@ const walkerRoot = <String, String>{
   'runFlail': 'speed',
 };
 
+/// Hands in the pockets: nothing moves them off the clothes again.
+const walkerPocketed = {'walkPockets'};
+
 double _wave(double p) => math.cos(2 * math.pi * p);
 
 /// A walk's steps, all of a kind but for what is named.

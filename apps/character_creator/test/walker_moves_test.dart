@@ -11,9 +11,10 @@ import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_walks.dart';
 import 'package:character_creator/src/moves/moves_remix.dart' show fieldRoot;
 import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_kit/facet.dart';
-import 'package:engine3d/engine3d.dart' show Matrix4, Vector3;
+import 'package:engine3d/engine3d.dart' show Matrix4, Vector3, loadGltfModel;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'equip_fit_common.dart' show equipBases;
@@ -98,6 +99,46 @@ void main() {
         expect((z - mean).abs(), lessThan(0.045), reason: '$name held hands');
       }
       c.dispose();
+    }, timeout: const Timeout(Duration(minutes: 5)));
+  }
+
+  // (a jacket's hem is wider than the trousers under it: the hand was put
+  // on the hem, then moved off it again, and hung beside the hip)
+  for (final (name, who) in const [
+    (
+      'a man in a jacket',
+      {
+        'body': 'male',
+        'outfit': 'hoodie',
+        'top': 'low_jacket_denim',
+        'bottom': 'low_jeans_straight',
+      },
+    ),
+    ('a woman', {'body': 'female', 'outfit': 'cropTank'}),
+  ]) {
+    test('$name: both hands stay on the pockets', () async {
+      const id = 'walkPockets';
+      final glb = realisticGlbJob((
+        {'kind': 'character', 'model': 'realistic', 'name': name, ...who},
+        const [id],
+        false,
+        64,
+      ));
+      final m = await loadGltfModel(glb);
+      final clip = m.animations[id]!;
+      for (var i = 0; i < 12; i++) {
+        clip.apply(clip.duration * i / 12);
+        final at = <String, Vector3>{};
+        m.node.visit(Matrix4.identity(), (n, world) {
+          if (n.name case final key?) at[key] ??= world.getTranslation();
+        });
+        final hips = at['hips']!;
+        for (final (hand, s) in const [('grip_L', 1), ('grip_R', -1)]) {
+          final d = at[hand]! - hips;
+          expect(d.x * s, inInclusiveRange(0.09, 0.15), reason: '$hand at $i');
+          expect(d.z, inInclusiveRange(0.0, 0.2), reason: '$hand at $i');
+        }
+      }
     }, timeout: const Timeout(Duration(minutes: 5)));
   }
 
