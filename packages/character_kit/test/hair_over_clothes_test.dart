@@ -390,7 +390,7 @@ void main() {
           ),
         );
         final at = _placed(body);
-        for (final (deg, most) in const [(12.0, 20), (30.0, 40)]) {
+        for (final (deg, most) in const [(12.0, 20), (30.0, 5)]) {
           final (middle, _) = _band(body, _lookingUp(body, at, deg), 180);
           if (middle > most) {
             bad.add('${p.id} at $deg: ${middle.toStringAsFixed(1)} cm2');

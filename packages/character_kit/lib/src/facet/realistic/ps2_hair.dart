@@ -340,8 +340,7 @@ extension Ps2Hair on Ps2Model {
       for (var d = 0; d <= 8; d++) {
         final z = _bodyZ(p.$1, p.$2 - 0.01 * d * _size, front: false);
         if (z == null) continue;
-        near = (1 - 0.08 * d) * rSmooth(far, close, z - p.$3);
-        break;
+        near = math.max(near, (1 - 0.08 * d) * rSmooth(far, close, z - p.$3));
       }
       return near * rSmooth(high, low, h);
     }
