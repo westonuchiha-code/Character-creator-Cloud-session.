@@ -1541,7 +1541,37 @@ class Ps2Model {
     _head();
 
     _buildHandShapes();
+    _keepShape();
     _straightWaist();
+  }
+
+  // A row left out under a skirt ([_underSkirt]) goes back in where her
+  // shape would be a cm off without it.
+  void _keepShape() {
+    final s = sheets.firstWhere((s) => s.name == 'trunk');
+    while (s.joined.isNotEmpty) {
+      var worst = 0, off = 0.0095;
+      for (final r in s.joined) {
+        var up = r - 1, down = r + 1;
+        while (s.joined.contains(up)) {
+          up--;
+        }
+        while (s.joined.contains(down)) {
+          down++;
+        }
+        for (var j = 0; j < s.cols; j++) {
+          final a = corners[s.at(up, j)].at, b = corners[s.at(down, j)].at;
+          final p = corners[s.at(r, j)].at;
+          final k = (a.$2 - p.$2) / (a.$2 - b.$2);
+          final x = a.$1 + (b.$1 - a.$1) * k - p.$1;
+          final z = a.$3 + (b.$3 - a.$3) * k - p.$3;
+          final far = math.sqrt(x * x + z * z);
+          if (far > off) (worst, off) = (r, far);
+        }
+      }
+      if (worst == 0) return;
+      s.joined = {...s.joined}..remove(worst);
+    }
   }
 
   /// The most triangles a figure is, all it wears with it.

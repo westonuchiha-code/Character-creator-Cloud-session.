@@ -427,6 +427,14 @@ void main() {
       'low_tee_shoulder_layer',
       'low_top_off_shoulder_corset',
       'low_top_scrubber',
+      'low_blouse_plaid_puff',
+      'low_clear_dress_photos',
+      'low_corset_splatter',
+      'low_sweat_off_number',
+      'low_swim_one_strapless',
+      'low_top_eyes_shoulder',
+      'low_top_fur_points',
+      'low_top_net_buckles',
     };
     for (final sex in RealisticSex.values) {
       for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
