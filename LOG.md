@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2027-01-01 (hair, `more-hair`): earrings hang under hair that covers the ear instead of standing out through it in pieces (about 40 of the cuts with the hoops), and outside where the ear shows. earrings_under_hair_test: every cut, both earrings, three sizes, the exported file.
 - 2027-01-01 (hair, `more-hair`): long hair lying on a hood or collar is now carried by the cloth, not the head alone, so it stays over it when the head tips back (cheer, looking up). Hood across the hair over every cut, both bodies: 2,582 -> 126 cm2 at 12 degrees, 10,409 -> 1,038 at 30; no cut worse by more than 3 cm2. Bobs still swing with the head. Tests in hair_over_clothes_test read the joints from the exported file.
 - 2027-01-01 (hair, `more-hair`): the mullets', shags', bat's nest's and short choppy fringes no longer end in one straight line across the forehead. Locks could only be cut shorter, and a high fringe has no room for that under the hairline; they may hang lower now too (`low`, only on these eight cuts). Test in hair_pieces_test.
 - 2027-01-01 (hair, `hair-hats`, then `more-hair`), faults the main session saw in the new haircuts, each put right in the hair's own making:

@@ -478,7 +478,7 @@ extension Ps2Hair on Ps2Model {
             final o = _add(_add(_mul(p, u), _mul(q, v)), _mul(r, w));
             final z = cloth(o.$1, o.$2);
             if (z == null) continue;
-            final over = o.$3 - (z - 0.012 * _size);
+            final over = o.$3 - (z - 0.008 * _size);
             // (Far in front of it: that is hair down the other side.)
             if (over <= 0.0005 || over > 0.17) continue;
             for (final (id, k) in [(a, u), (b, v), (c, w)]) {
