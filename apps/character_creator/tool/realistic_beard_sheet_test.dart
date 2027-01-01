@@ -134,7 +134,14 @@ void main() {
         hangArms(model.node, 9);
         final f = RealisticBody.build(_design(a)).ps2!.f;
         for (final (v, (look, yaw, tall, up)) in views.indexed) {
-          final target = Vector3(0, f.chinY + up * f.headH, f.headZ);
+          // (Its own height, and its head's size.)
+          final tallAs = double.parse(_height);
+          final headAs = tallAs * double.parse(_head);
+          final target = Vector3(
+            0,
+            f.chinY * tallAs + up * f.headH * headAs,
+            f.headZ * tallAs,
+          );
           const fov = 22.0;
           final cam = Camera(
             yaw: yaw,
@@ -145,7 +152,11 @@ void main() {
           cam.position =
               target -
               cam.forward *
-                  (tall * f.headH / 2 / math.tan(fov / 2 * math.pi / 180));
+                  (tall *
+                      f.headH *
+                      headAs /
+                      2 /
+                      math.tan(fov / 2 * math.pi / 180));
           final scene = Scene(sky: 0xFF7C868C, fogNear: 50, fogFar: 90)
             ..root.add(model.node);
           final img = await r.renderImage(

@@ -183,6 +183,33 @@ void main() {
       }
     });
 
+    test('${sex.label}: a hat open at the top is on a whole head', () {
+      // (A beanie worn as hair comes off for it; the crown is under it.)
+      var open = 0;
+      for (final hat in _hats) {
+        final shape = (hat.cut as LowHatCut).shape;
+        if (shape.band == 0 && !shape.cups) continue;
+        open++;
+        double top(String hair) {
+          final d = _on(sex, hair: hair, hat: hat.id);
+          final low = RealisticBody.build(d).ps2!;
+          final p = low.part(d.spec, hands: false).pos;
+          var y = -1e9;
+          for (var i = 1; i < p.length; i += 3) {
+            y = math.max(y, p[i]);
+          }
+          return y;
+        }
+
+        expect(
+          top('low_hair_beanie'),
+          closeTo(top('low_hair_shaved'), 1e-4),
+          reason: hat.id,
+        );
+      }
+      expect(open, greaterThan(1));
+    });
+
     test('${sex.label}: hair is flat under every hat', () {
       final bad = <String>[];
       for (final hat in _hats) {

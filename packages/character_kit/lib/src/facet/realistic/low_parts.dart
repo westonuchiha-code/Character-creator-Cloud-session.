@@ -173,7 +173,19 @@ class LowWear {
     _ => null,
   };
   LowPart get shoes => parts[PartSlot.shoes]!;
-  LowPart get hair => parts[PartSlot.hair]!;
+
+  /// (A hat goes on in place of a beanie that is worn as hair: under one
+  /// open at the top, a headband or ear defenders, the cropped head the
+  /// beanie was on is there.)
+  LowPart get hair {
+    final worn = parts[PartSlot.hair]!;
+    if (!identical(worn.cut, LowHairCut.beanie)) return worn;
+    return switch (parts[PartSlot.head]?.cut) {
+      LowHatCut(:final shape) when shape.band > 0 || shape.cups =>
+        FacetParts.lowPart(PartSlot.hair, 'low_hair_shaved')!,
+      _ => worn,
+    };
+  }
 
   /// The colour [ch] of [part] as worn: the one chosen, or its own. (A
   /// beard's is the hair's until it has one.)

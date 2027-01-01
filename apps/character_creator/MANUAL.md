@@ -6257,7 +6257,14 @@ A chooses, B closes):
 - **Face** (the view goes to the face): **Beard** (None, Goatee, Circle
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
-  moustache joins round the mouth. Any head can have them.
+  moustache joins round the mouth. Any head can have them. For a full or
+  long beard see **Beards** with the clothes: **Short full beard, Big full
+  beard, Long beard** and **Long beard, one braid**, real shapes that hang
+  from the jaw over whatever is worn. Each goes with the moustache or
+  without, on either body, any head and any size. A beard is in the hair's
+  colour until you pick one for it (grey and white are among its ready
+  colours), and the moustache takes the beard's colour; the braid's ties
+  have a colour too.
   **Eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
   Lens implant, Titanium implant...) and **Teeth** a creature's mouth
   (Vampire fangs, Shark teeth, Serpent fangs and tongue, Orc tusks, Steel
