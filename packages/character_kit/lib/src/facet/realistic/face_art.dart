@@ -100,6 +100,10 @@ enum RHeadAge { young, adult, older, elderly }
 
 /// The owner's face sheets, as tiles.
 abstract final class RFaceArt {
+  static RTile? overEyes, overMouth;
+  static int pose = 0;
+  static RTile readTile(img.Image im) => _read(im.convert(numChannels: 4), 0, 0, tile, tile);
+
   /// A tile's side.
   static const tile = 160;
 

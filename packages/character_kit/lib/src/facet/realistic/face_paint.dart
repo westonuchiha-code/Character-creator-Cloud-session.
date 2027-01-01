@@ -163,7 +163,14 @@ class RFaceParts {
   final double blush, tears, sweat, shade;
 
   /// The face at rest.
-  static const rest = RFaceParts();
+  static RFaceParts get rest => RFaceArt.overMouth == null
+      ? const RFaceParts()
+      : RFaceParts(
+          eyeR: 8 + RFaceArt.pose, eyeL: 8 + RFaceArt.pose,
+          mouthSet: RMouthSet.mouths, mouth: 3 + RFaceArt.pose,
+          browR: BrowState(raise: RFaceArt.pose == 3 ? 0.75 : RFaceArt.pose == 2 ? -0.5 : 0, tilt: RFaceArt.pose == 2 ? 0.75 : 0),
+          browL: BrowState(raise: RFaceArt.pose == 3 ? 0.75 : RFaceArt.pose == 2 ? -0.5 : 0, tilt: RFaceArt.pose == 2 ? 0.75 : 0),
+        );
 
   String get key =>
       '$eyeR,$eyeL,${mouthSet.index},$mouth,${mouthFlip ? 1 : 0},'
@@ -1319,7 +1326,7 @@ class RFacePainter {
   }) => _eyes.putIfAbsent((index, half), () {
     final machine = look.iris?.machine;
     if (machine != null) return RFaceArt.robotEyes(machine, index);
-    final src = RFaceArt.of(_eyeSheet(half), index);
+    final src = RFaceArt.overEyes ?? RFaceArt.of(_eyeSheet(half), index);
     final t = _toned(src, _clear, edge: _eyeEdge);
     // (In the head's own sockets' shade: the skin and the lids wholly,
     // the white of the eye half, the iris not at all: its colour is
@@ -1338,6 +1345,7 @@ class RFacePainter {
         }
       }
     }
+    if (RFaceArt.overEyes != null) return t;
     for (final (x0, x1) in const [(38, 80), (80, 122)]) {
       final (cx, cy) = _pupil(src, x0, x1);
       double white(int o) {
@@ -1394,6 +1402,8 @@ class RFacePainter {
   RTile mouth(RMouthSet set, int index, {bool half = false}) =>
       look.teeth != null && set == RMouthSet.ja
       ? mouth(RMouthSet.en, _jaAsEn[index])
+      : RFaceArt.overMouth != null
+      ? RFaceArt.overMouth!
       : set == RMouthSet.own
       ? _ownLips
       : _mouths.putIfAbsent((set, index, half), () {
