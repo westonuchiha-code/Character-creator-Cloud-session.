@@ -626,6 +626,8 @@ class Ps2Model {
     // (On the body the trousers' crotch is the body's.)
     _crotchY = bottom.close && !overHips ? f.crotchY - 0.014 : top.crotch(this);
 
+    final skirt = (wear.skirt?.cut as LowBottomCut?)?.skirt;
+    final short = skirt != null && !skirt.long;
     // The trousers' own top, [ease] off the body.
     V3 Function(double) lower(double y, double off) {
       final ease = bottom.bare
@@ -634,7 +636,7 @@ class Ps2Model {
           ? off * 0.5
           : off;
       final b = _body(math.max(y, cr));
-      return (deg) => _seat(
+      V3 at(double deg) => _seat(
         _ring(
           _seatDeg(deg),
           y,
@@ -645,6 +647,9 @@ class Ps2Model {
           2.6,
         ),
       );
+      // (In a short skirt her hips are as with no top over them: the skirt
+      // is cut to those.)
+      return short ? (deg) => _waistRound(at(deg)) : at;
     }
 
     top.trunk(this, row, lower);

@@ -2548,6 +2548,30 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
       'yellow wornUnderFloor': 'fallDespair 60, fallCollapse 58',
     },
   },
+  'low_hat_turban': {
+    'female': {
+      'red armInWorn': 'standScratchHead 85',
+      'yellow armInWorn':
+          'emoConfusion 48, emoNervousLaugh 47, emoBoredom 46, '
+          'emoFlirtyWink 46, emoTerror 46, poseHandsBehindHead 46, '
+          'dramaHideFace 37, emoCrying 37, emoGrief 37, emoJoyTears 37, '
+          'emoShame 37, emoSleepiness 37, emoTease 37, poseArmOnHead 37, '
+          'poseArmOnHeadMirror 37, wipeBrow 37, emoPanic 34, emoDizzy 33, '
+          'emoFrustration 33',
+    },
+    'male': {
+      'red armInWorn':
+          'standScratchHead 90, emoConfusion 66, emoNervousLaugh 63, '
+          'poseArmOnHead 62, poseArmOnHeadMirror 62, emoBoredom 61, '
+          'emoFlirtyWink 61, emoTerror 61, poseHandsBehindHead 61',
+      'yellow armInWorn':
+          'sleep 58, poseHandInHair 53, emoPanic 51, '
+          'poseHandInHairMirror 47, dogeza 35, emoCrying 35, emoJoyTears 35, '
+          'emoSleepiness 35, emoTease 35, wipeBrow 35, dramaHideFace 27, '
+          'emoGrief 27, emoShame 27',
+      'yellow hairInBody': 'poseArmOnHeadMirror 37, poseArmOnHead 36',
+    },
+  },
   'low_hat_western': {
     'female': {
       'yellow armInWorn':
@@ -2586,6 +2610,17 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
       'yellow wornUnderFloor': 'ko 59, revive 45',
     },
   },
+  'low_hoodie_sleeveless': {
+    'female': {
+      'yellow handInHand':
+          'emoContempt 28, emoHollowDread 28, emoUnimpressed 28, '
+          'leanWall 28, poseArmsFolded 28, poseArmsFoldedMirror 28',
+    },
+    'male': {
+      'yellow handInHand': 'poseArmsFoldedMirror 31',
+      'yellow hemInLeg': 'limitOverdrive 28, kickHighRound 26',
+    },
+  },
   'low_hoodie_spine': {
     'female': {'yellow armInTrunk': 'swimOut 32, ledgeQuickUp 29'},
     'male': {
@@ -2602,6 +2637,19 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
     'male': {
       'yellow handInHand': 'poseArmsFolded 29',
       'yellow hemInLeg': 'limitOverdrive 28',
+    },
+  },
+  'low_jacket_blazer': {
+    'female': {
+      'yellow armInTrunk': 'swimOut 40, ledgeQuickUp 36, ledgeJumpUp 28',
+      'yellow handInHand': 'poseArmsFolded 28',
+    },
+    'male': {
+      'yellow armInTrunk': 'swimOut 29, ledgeQuickUp 27',
+      'yellow handInHand': 'poseArmsFolded 33',
+      'yellow hemInLeg':
+          'kickHighRound 40, limitOverdrive 28, wallClimb 28, '
+          'ledgeClimbUp 26, poseSitBack 26',
     },
   },
   'low_jacket_blouson': {
@@ -2805,6 +2853,18 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
       'yellow armInTrunk': 'swimOut 39, ledgeQuickUp 38, ledgeJumpUp 30',
       'yellow handInHand': 'standCrossedRock 42',
       'yellow hemInLeg': 'wallClimb 35, kneelChildTalk 33, limitOverdrive 26',
+    },
+  },
+  'low_jacket_suit_bare': {
+    'female': {
+      'yellow armInTrunk':
+          'swimOut 48, ledgeQuickUp 45, ledgeJumpUp 38, robot 33, lie 31',
+      'yellow handInHand': 'standArmsCrossed 30',
+      'yellow hemInLeg': 'wallClimb 26',
+    },
+    'male': {
+      'yellow armInTrunk': 'swimOut 36, ledgeQuickUp 35, ledgeJumpUp 27',
+      'yellow hemInLeg': 'wallClimb 28',
     },
   },
   'low_jacket_tuxedo': {
@@ -3085,6 +3145,8 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
       'yellow hemInLeg': 'limitOverdrive 28',
     },
   },
+  'low_neck_bow_tie': {'female': {}, 'male': {}},
+  'low_neck_bow_tie_dots': {'female': {}, 'male': {}},
   'low_neck_chain_heap': {
     'female': {
       'yellow bagInBody': 'sadKneel 49',
@@ -3122,6 +3184,33 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
   'low_neck_studded_choker': {
     'female': {},
     'male': {'yellow hairInBody': 'pushUp 32, riverBow 27'},
+  },
+  'low_neck_tie': {
+    'female': {
+      'yellow bagInLeg':
+          'oldSchoolShake 46, kickPunt 36, fieldKnees 34, kickFront 26',
+    },
+    'male': {
+      'yellow bagInLeg': 'kickPunt 36, oldSchoolShake 34, fieldKnees 30',
+    },
+  },
+  'low_neck_tie_dots': {
+    'female': {
+      'yellow bagInLeg':
+          'oldSchoolShake 46, kickPunt 36, fieldKnees 34, kickFront 26',
+    },
+    'male': {
+      'yellow bagInLeg': 'kickPunt 36, oldSchoolShake 34, fieldKnees 30',
+    },
+  },
+  'low_neck_tie_striped': {
+    'female': {
+      'yellow bagInLeg':
+          'oldSchoolShake 46, kickPunt 36, fieldKnees 34, kickFront 26',
+    },
+    'male': {
+      'yellow bagInLeg': 'kickPunt 36, oldSchoolShake 34, fieldKnees 30',
+    },
   },
   'low_parka_check': {
     'female': {
@@ -3946,6 +4035,32 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
       'yellow armInTrunk': 'swimOut 40, ledgeQuickUp 39, ledgeJumpUp 30',
       'yellow handInHand': 'poseArmsFolded 29',
       'yellow hemInLeg': 'wallClimb 30',
+    },
+  },
+  'low_shirt_kurta': {
+    'female': {
+      'yellow armInTrunk':
+          'swimOut 45, ledgeQuickUp 41, ledgeJumpUp 32, robot 28, lie 26',
+      'yellow hemInLeg': 'wallClimb 28',
+    },
+    'male': {
+      'yellow armInTrunk': 'swimOut 33, ledgeQuickUp 32',
+      'yellow handInHand': 'poseArmsFolded 29',
+      'yellow hemInLeg': 'wallClimb 30, kickHighRound 26',
+    },
+  },
+  'low_shirt_rolled': {
+    'female': {
+      'yellow armInLeg': 'boxPickUp 30, boxPutDown 30',
+      'yellow hemInLeg': 'wallClimb 28',
+    },
+    'male': {
+      'yellow armInLeg': 'boxPutDown 32, boxPickUp 31',
+      'yellow armInTrunk': 'ledgeQuickUp 27, swimOut 27',
+      'yellow handInHand': 'poseArmsFolded 29',
+      'yellow hemInLeg':
+          'wallClimb 41, kickHighRound 29, partyCrawl 29, repairCrouch 29, '
+          'hatchIn 28, limitOverdrive 28',
     },
   },
   'low_shirt_scraps': {
@@ -5010,6 +5125,66 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'boxPutDown 29, shortDropBounce 26, kickHighRound 24, lie 23, '
           'sadKneel 21, fallWornOut 19, land 19, dramaHairToss 18, '
           'kneelChildTalk 17, kneelChildUp 11, kneelToChild 11',
+    },
+  },
+  'low_skirt_pinstripe': {
+    'female': {
+      'red legThroughCloth':
+          'kickHandstand 170, dogeza 93, fallKneesHands 93, '
+          'groundPoundStart 93, hatchIn 93, ladderClimbTop 93, seizaBow 93, '
+          'stoolIdle 93, doubleJump 92, stackKnockedOver 92, stoolSit 92, '
+          'fallCurlUp 90, secondHop 90, standUp 90, sit 89, stoolDrink 89, '
+          'benchSit 88, benchUp 88, groundPoundLand 88, kickKungFu 88, '
+          'offBalance 88, sofaFlop 88, crawl 87, benchListen 86, fall 86, '
+          'ledgeClimbUp 86, fallSlipGetUp 85, wallKickLeft 85, revive 84, '
+          'stoolOff 84, hatchOut 83, kickFront 83, partyCrawl 83, '
+          'bedGetUp 82, runCrash 82, bedGetIn 81, fallBuckle 81, '
+          'landHard 81, fallThrownBack 80, longJump 80, kickLowFlurry 79, '
+          'boxDuck 78, fallWornOut 78, jumpBig 77, kickSnap 77, '
+          'shortSpinDrop 77, poseSitBack 76, minePlace 75, getUp 74, '
+          'ladderClimb 74, fallSlipFeetUp 67, kickSpinBack 67, '
+          'wallKickRight 67, repairCrouch 66, shrineBow 66, benchLaugh 64, '
+          'groundPoundFall 64, dramaScream 62, jumpBigForward 61, pushUp 60, '
+          'stackGetUp 59, dramaSplits 57, emoGrief 56, emoSulk 56, '
+          'shortDropBounce 52',
+      'yellow clothOffFloor':
+          'landHard 111, crawl 108, emoGrief 100, seizaBow 81, dogeza 73, '
+          'fallCollapse 69, fallFaceFirst 66, kneel 64, fallKneesHands 60, '
+          'emoLoneliness 58',
+      'yellow legThroughCloth':
+          'cheerBunnyHop 48, kickJump 48, lie 47, kneelChildTalk 42, '
+          'land 41, kneelToChild 39, wallClimb 39, kneelChildUp 38, '
+          'boxPickUp 36, cheerFlip 36, kneel 33, emoLoneliness 29, '
+          'dramaHairToss 27, boxPutDown 21, kickSideDouble 14, '
+          'runningMan 13, riverKnees 12',
+    },
+    'male': {
+      'red legThroughCloth':
+          'kickHandstand 174, fallBuckle 95, seizaBow 95, crawl 94, '
+          'ladderClimb 94, ladderClimbTop 92, stoolDrink 92, stoolIdle 92, '
+          'stoolSit 90, wallKickLeft 90, standUp 88, fall 87, '
+          'fallThrownBack 87, minePlace 87, wallKickRight 86, benchSit 85, '
+          'benchUp 85, fallCurlUp 83, fallSlipFeetUp 83, jumpBig 83, '
+          'kickKungFu 83, shrineBow 83, doubleJump 82, fallSlipGetUp 82, '
+          'stoolOff 82, kickFront 81, fallKneesHands 80, groundPoundFall 79, '
+          'hatchOut 79, kickLowFlurry 79, kickSpinBack 79, runCrash 79, '
+          'hatchIn 78, secondHop 78, bedGetIn 76, getUp 76, '
+          'groundPoundStart 76, kickJump 76, swimOut 76, bedGetUp 74, '
+          'kickSnap 74, offBalance 74, pushUp 74, landHard 73, revive 72, '
+          'groundPoundLand 71, boxDuck 70, sit 69, longJump 64, '
+          'poseSitBack 63, poseSitBackMirror 62, fallWornOut 55, '
+          'jumpBigForward 55, stackGetUp 55, dramaSplits 54, lie 54, '
+          'wallClimb 53',
+      'yellow clothOffFloor':
+          'crawl 126, fallKneesHands 79, seizaBow 76, fallCollapse 72, '
+          'landHard 64, fallFaceFirst 60',
+      'yellow legThroughCloth':
+          'partyCrawl 48, dogeza 44, stackKnockedOver 43, repairCrouch 42, '
+          'kneel 41, boxPickUp 40, boxPutDown 40, shortSpinDrop 40, '
+          'shortDropBounce 39, emoSulk 38, kneelChildUp 35, '
+          'kneelChildTalk 34, kneelToChild 34, kickSideDouble 33, '
+          'sadKneel 26, kickSpinHigh 20, ledgeClimbUp 18, dramaHairToss 16, '
+          'kickHighRound 14, crouchWalk 13, sofaFlop 13, pickUp 11',
     },
   },
   'low_skirt_pleats_chains': {
@@ -6395,6 +6570,13 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'limitOverdrive 28',
     },
   },
+  'low_tee_striped_short': {
+    'female': {},
+    'male': {
+      'yellow handInHand': 'emoContentment 26, eshakuFolded 26',
+      'yellow hemInLeg': 'limitOverdrive 28',
+    },
+  },
   'low_tee_thorns': {
     'female': {},
     'male': {'yellow hemInLeg': 'wallClimb 30, kickHighRound 28'},
@@ -6470,6 +6652,17 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
   'low_top_contrast_laces': {
     'female': {},
     'male': {'yellow hemInLeg': 'limitOverdrive 28'},
+  },
+  'low_top_crochet_squares': {
+    'female': {
+      'yellow handInHand':
+          'poseArmsFoldedMirror 33, emoHollowDread 28, emoContempt 26, '
+          'emoUnimpressed 26, leanWall 26, poseArmsFolded 26',
+    },
+    'male': {
+      'yellow handInHand': 'standCrossedRock 28',
+      'yellow hemInLeg': 'limitOverdrive 28',
+    },
   },
   'low_top_eyes_shoulder': {'female': {}, 'male': {}},
   'low_top_flight': {
@@ -6870,6 +7063,8 @@ const clothesFitTable = <String, Map<String, Map<String, String>>>{
           'emoLoneliness 22, dramaSplits 21, land 20',
     },
   },
+  'low_waist_braces': {'female': {}, 'male': {}},
+  'low_waist_braces_striped': {'female': {}, 'male': {}},
   'low_waist_satchel': {
     'female': {
       'red bagInBody': 'shyTwist 74',

@@ -140,7 +140,10 @@ class LowSkirtBody {
 
   /// The skirt [part] on [body]: the figure's own skin (its arms out of
   /// the way), [hipsY] and [size] the figure's; [under]: the top's hem it
-  /// goes up under, if there is one; [painted]: it is in a picture painted
+  /// goes up under, if there is one (a long one is cut to hang from there;
+  /// any other is the very skirt it is under a short top, [body] the figure
+  /// with no top on, and only what the top hides is left out: [cover] is
+  /// the figure with it on); [painted]: it is in a picture painted
   /// elsewhere, where a tier ends on the line the next begins on; [thin]:
   /// its lining, only seen from below, has a row less.
   static LowSkirtBody build(
@@ -151,9 +154,12 @@ class LowSkirtBody {
     Map<String, Vector3> bind, {
     required double size,
     double? under,
+    RPart? cover,
     bool painted = false,
     bool thin = false,
   }) {
+    final hides = cover == null ? null : under;
+    if (hides != null) under = null;
     final slices = _Slices(body);
     final waist = spec.hipsY - 0.004 + k.rise * size;
     var top = waist;
@@ -514,6 +520,12 @@ class LowSkirtBody {
       return sum;
     }
 
+    final seat = _Seat.of(body, spec, zMid, top, hemY)
+      ..long = k.long
+      .._lay(rig, mesh, slices, zMid, size);
+    if (hides != null && hides + 0.008 < top) {
+      _tuck(mesh, _Slices(cover!), hides, zMid, size);
+    }
     return LowSkirtBody._(
       part,
       k,
@@ -523,10 +535,70 @@ class LowSkirtBody {
       round(strips.first.first.at),
       round(strips.last.last.at),
       waist - top,
-      _Seat.of(body, spec, zMid, top, hemY)
-        ..long = k.long
-        .._lay(rig, mesh, slices, zMid, size),
+      seat,
     );
+  }
+
+  // Leaves out what of it [mesh] is up under a top's hem at [under]: its
+  // edge is just in behind that then, and goes with it.
+  static void _tuck(
+    RPart mesh,
+    _Slices top,
+    double under,
+    double zMid,
+    double size,
+  ) {
+    const wide = cols + 1;
+    final y = under + 0.008;
+    final high = [for (var v = 0; v < mesh.count; v++) mesh.pos[v * 3 + 1] > y];
+    // (A top dips in between the cheeks.)
+    final all = top.reach(under + 0.004, zMid, cols);
+    final own = top.outline(under + 0.004, zMid, cols);
+    final hem = [
+      for (var c = 0; c < cols; c++)
+        own[c] > 0 ? math.min(all[c], own[c]) : all[c],
+    ];
+    // (The lining: the last rows.)
+    final inner = mesh.count - (rows + 1) * wide;
+    final idx = <int>[];
+    for (var t = 0; t < mesh.idx.length; t += 3) {
+      final tri = mesh.idx.sublist(t, t + 3);
+      if (!tri.every((v) => high[v])) idx.addAll(tri);
+    }
+    mesh.idx
+      ..clear()
+      ..addAll(idx);
+    // Each corner out of sight goes down its column to the edge, between
+    // the last that is hidden and the first that shows.
+    final pos = [...mesh.pos], nor = [...mesh.nor], uv = [...mesh.uv];
+    for (final v in idx.toSet()) {
+      if (!high[v]) continue;
+      var w = v + wide;
+      while (w < mesh.count && high[w]) {
+        w += wide;
+      }
+      final u = w - wide;
+      if (w >= mesh.count || pos[u * 3 + 1] - pos[w * 3 + 1] < 1e-6) continue;
+      final f = (pos[u * 3 + 1] - y) / (pos[u * 3 + 1] - pos[w * 3 + 1]);
+      double mid(List<double> of, int n, int i) =>
+          of[u * n + i] * (1 - f) + of[w * n + i] * f;
+      final c = v % wide % cols;
+      final x = mid(pos, 3, 0), z = mid(pos, 3, 2) - zMid;
+      final far = math.sqrt(x * x + z * z);
+      final to = math.min(
+        far,
+        hem[c] - (v < inner ? 0.004 : 0.004 + 0.004 * size),
+      );
+      final at = Vector3(x * to / far, y, zMid + z * to / far);
+      mesh.pos.setAll(v * 3, [at.x, at.y, at.z]);
+      mesh.nor.setAll(v * 3, [for (var i = 0; i < 3; i++) mid(nor, 3, i)]);
+      mesh.uv.setAll(v * 2, [for (var i = 0; i < 2; i++) mid(uv, 2, i)]);
+      final bones = top.bones(at).entries.toList();
+      for (var k = 0; k < 4; k++) {
+        mesh.joints[v * 4 + k] = k < bones.length ? bones[k].key : 0;
+        mesh.weights[v * 4 + k] = k < bones.length ? bones[k].value : 0;
+      }
+    }
   }
 
   // (Which way round a tier's ripples start.)
