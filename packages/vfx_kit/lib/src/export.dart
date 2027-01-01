@@ -13,7 +13,14 @@ import 'render.dart';
 import 'blood_fx.dart';
 import 'road.dart' show roadEffects, rimSparkFrame;
 import 'shooting.dart'
-    show isShooting, isWasteland, moreFrame, rowBlastSides, shootingFrame;
+    show
+        cleanLookName,
+        cleanLookSource,
+        isShooting,
+        isWasteland,
+        moreFrame,
+        rowBlastSides,
+        shootingFrame;
 import 'spatter.dart';
 
 /// The frame size (pixels, square) [fx] is exported at: its drawing's
@@ -128,6 +135,7 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
     },
   'blend': fx.blend.name,
   ...pictureLightJson(fx),
+  if (fx.smooth) 'filter': 'linear',
   'premultipliedAlpha': false,
   'billboardMetres': fx.frameMetres,
   'pivot': [fx.framePivotX, fx.framePivotY],
@@ -148,6 +156,12 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
   if (bloodEffectBase(fx.name) case final base?) ...{
     'colour': fx.name.substring(base.length + 1),
     'leaves': bloodLeaves[base],
+  },
+  // (Its other looks, or the effect it is another look of.)
+  if (cleanLookName(fx.name) case final clean?) 'looks': {'clean': clean},
+  if (cleanLookSource(fx.name) case final own?) ...{
+    'look': 'clean',
+    'lookOf': own,
   },
   'effect': fx.toJson(),
 };

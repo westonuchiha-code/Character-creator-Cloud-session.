@@ -26,7 +26,14 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show WeaponKind, cupRest, weaponType;
+import 'package:character_kit/facet.dart'
+    show
+        AttachPoint,
+        WeaponKind,
+        attachPointsOf,
+        cupHandOf,
+        cupRest,
+        weaponType;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -66,6 +73,7 @@ import 'stack_track.dart';
 import 'spacing.dart' show armInBody, measureRoom, measuredClosely;
 
 part 'hand_everyday.dart';
+part 'hand_phone.dart';
 part 'hand_wheel.dart';
 
 /// The moves whose right hand holds a mic to the mouth.
@@ -5061,10 +5069,8 @@ final pocketedHands = Expando<Set<String>>();
       deep = math.max(deep, near - (qz - push));
       if (qz - push > near + 0.004 * size) bare++;
     }
-    // (some of it is seen going in, or the arm ends in the clothes: a third
-    // of it, or where a belly hangs over the wrist as much as there is)
+    // (some of it is seen going in, or the arm ends in the clothes)
     if (bare < heel.length * 0.15) continue;
-    final little = bare < heel.length * 0.3 ? size : 0.0;
     final cost = deep + (0.0002 * deg + 0.0002 * swing + 0.002 * aside) * size;
     if (cost < least) {
       least = cost;

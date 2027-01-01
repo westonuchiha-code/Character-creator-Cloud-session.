@@ -228,6 +228,22 @@ void main() {
       expect(bad, isEmpty);
     });
 
+    test('${sex.label}: the slopes and the phone are both in clipSet', () {
+      final glb = realisticGlbJob((
+        RealisticDesign.dressed(sex: sex).toJson(),
+        ['walk', 'walkUpSlope', 'phoneTalk'],
+        false,
+        64,
+      ));
+      final length = ByteData.sublistView(glb).getUint32(12, Endian.little);
+      final json = jsonDecode(
+        utf8.decode(Uint8List.sublistView(glb, 20, 20 + length)),
+      ) as Map;
+      final set = (json['extras'] as Map)['clipSet'] as Map;
+      expect((set['ground'] as Map).keys, contains('slope'));
+      expect((set['props'] as Map).keys, contains('phoneHandset'));
+    });
+
     test('${sex.label}: two slopes mixed walk the one between', () async {
       final glb = realisticGlbJob((
         RealisticDesign.dressed(sex: sex).toJson(),

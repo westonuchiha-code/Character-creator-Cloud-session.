@@ -15,7 +15,8 @@ import 'gear_floor.dart';
 import 'glb_moves.dart';
 import 'moves/realistic_stand.dart';
 import 'moves/gear_moves.dart' show gearMove;
-import 'moves/moves_everyday.dart' show everydayById, everydayFirstMove;
+import 'moves/moves_everyday.dart'
+    show everydayById, everydayFirstMove, phoneHands;
 import 'moves/moves_gun.dart'
     show firstPersonOf, gunHoldOf, gunLeftShapes, isGunReload;
 import 'moves/moves.dart' show Move, moveById;
@@ -46,35 +47,14 @@ void hangArms(Node figure, num degrees) {
   }
 }
 
-/// A skeleton of [body]'s joints with its skin on it (one mesh,
-/// `skin:body`, as the base set's rigs have theirs), for the moves to be
-/// played on.
-///
-/// [hands]: the hand shape it has on each side (`L`, `R`; the straight
-/// one otherwise), so a fist laid on the chest is measured as a fist.
-Character realisticRig(
-  RealisticBody body, {
-  Map<String, String> hands = const {},
-}) {
-  final at = facetBindJoints(body.spec);
-  final root = Node(name: 'actor');
-  final joints = <String, Node>{};
-  for (final name in facetJoints) {
-    final up = realisticJointParents[name];
-    final n = Node(
-      name: name,
-      position: up == null ? at[name]! : at[name]! - at[up]!,
-    );
-    (up == null ? root : joints[up]!).add(n);
-    joints[name] = n;
-  }
-  // The skin as one mesh. It is made with the arms out in an A (its
-  // shoulders and hips are shaped so); the joints here stand as every
-  // character's do, arms straight down, so a move's turns mean on it
-  // what they mean on any other. The moves measure the body as it is
-  // bound (how long a hand is, where its palm lies, how thick an arm):
-  // so it is bound here as the joints stand, not in the A.
-  final skin = body.skinWith(hands);
+/// [skin] of [body] with its joints ([at]) as they stand at rest, the arms
+/// straight down: its points, their ways and what each follows.
+({
+  Float32List pos,
+  Float32List nor,
+  ({Uint16List joints, Float32List weights}) bent,
+})
+_hungSkin(RealisticBody body, Map<String, Vector3> at, RealisticSkin skin) {
   final bind = realisticBind(body.spec);
   final down = [
     for (final j in facetJoints)
@@ -109,6 +89,70 @@ Character realisticRig(
     pos.setAll(v * 3, [q.x, q.y, q.z]);
     nor.setAll(v * 3, [m.x, m.y, m.z]);
   }
+  return (pos: pos, nor: nor, bent: bent);
+}
+
+/// The points of [body]'s cup hand on [side] (`L`, `R`), from the hand's
+/// joint.
+List<Vector3> _cupHand(
+  RealisticBody body,
+  Map<String, Vector3> at,
+  String side,
+) {
+  final (:pos, nor: _, :bent) = _hungSkin(
+    body,
+    at,
+    body.skinWith({side: 'cup'}),
+  );
+  final hand = facetJoints.indexOf('hand$side'), wrist = at['hand$side']!;
+  return [
+    for (var v = 0; v < pos.length ~/ 3; v++)
+      if ([
+            for (var k = v * 4; k < v * 4 + 4; k++)
+              if (bent.joints[k] == hand) bent.weights[k],
+          ].fold(0.0, (a, b) => a + b) >
+          0.9)
+        Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]) - wrist,
+  ];
+}
+
+/// A skeleton of [body]'s joints with its skin on it (one mesh,
+/// `skin:body`, as the base set's rigs have theirs), for the moves to be
+/// played on.
+///
+/// [hands]: the hand shape it has on each side (`L`, `R`; the straight
+/// one otherwise), so a fist laid on the chest is measured as a fist.
+Character realisticRig(
+  RealisticBody body, {
+  Map<String, String> hands = const {},
+}) {
+  final at = facetBindJoints(body.spec);
+  final root = Node(name: 'actor');
+  attachPointsOf[root] = realisticAttachPoints(
+    body.spec,
+    body.design.sex,
+    body.design.face.outline,
+    body.ps2,
+  );
+  cupHandOf[root] = (side) => _cupHand(body, at, side);
+  final joints = <String, Node>{};
+  for (final name in facetJoints) {
+    final up = realisticJointParents[name];
+    final n = Node(
+      name: name,
+      position: up == null ? at[name]! : at[name]! - at[up]!,
+    );
+    (up == null ? root : joints[up]!).add(n);
+    joints[name] = n;
+  }
+  // The skin as one mesh. It is made with the arms out in an A (its
+  // shoulders and hips are shaped so); the joints here stand as every
+  // character's do, arms straight down, so a move's turns mean on it
+  // what they mean on any other. The moves measure the body as it is
+  // bound (how long a hand is, where its palm lies, how thick an arm):
+  // so it is bound here as the joints stand, not in the A.
+  final skin = body.skinWith(hands);
+  final (:pos, :nor, :bent) = _hungSkin(body, at, skin);
   final mesh = Mesh(
     positions: pos,
     normals: nor,
@@ -265,6 +309,8 @@ FacetClip bakeRealisticClip(String id, Character rig) {
       ...own.first,
       ...?crawlHands[id],
       ...?everydayById[id]?.shapes,
+      // (round a phone's handset)
+      ...?phoneHands[id],
       // (the left hand on a gun)
       if (gunHoldOf(id) != null &&
           body?.design.leftArm == null &&

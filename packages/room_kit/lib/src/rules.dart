@@ -751,11 +751,28 @@ bool inDoorway(RoomDesign d, double x, double z, {double margin = 0}) {
       final dx = x - (x0 + x1) / 2, dz = z - (z0 + z1) / 2;
       // (Into its own space: its front toward +z.)
       final lx = dx * c - dz * s, lz = dx * s + dz * c;
+      final plan = BuildingPlan(body);
       for (final o in buildingDoors(body)) {
         if (o.floor != 0) continue;
+        if (o.side != DoorSide.front) {
+          // (Out past its step.)
+          final a = o.side.along(lx - o.x, lz - o.z);
+          final out = o.side.out(lx - o.x, lz - o.z);
+          if (a.abs() <= o.width / 2 + doorwayClearSide + margin &&
+              out >= -margin &&
+              out <=
+                  (plan.lift > 0 ? doorStep(plan.lift).reach : 0) +
+                      doorwayClearDepth +
+                      margin) {
+            return true;
+          }
+          continue;
+        }
+        // (From the foot of a porch's steps.)
+        final out = plan.porch ? plan.dz / 2 : o.z;
         if ((lx - o.x).abs() <= o.width / 2 + doorwayClearSide + margin &&
             lz >= o.z - margin &&
-            lz <= o.z + doorwayClearDepth + margin) {
+            lz <= out + doorwayClearDepth + margin) {
           return true;
         }
       }

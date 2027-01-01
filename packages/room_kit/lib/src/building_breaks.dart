@@ -630,12 +630,15 @@ _BreachBuild _breachBuild(
   void litFace(String s, List<(double, double)>? poly) {
     final l = litM(s);
     l.colour = _litColours[seed % _litColours.length];
-    l.uvAt = _litMap(
-      [at(ua, va, z0), at(ub, va, z0), at(ub, vb, z0), at(ua, vb, z0)],
-      q.n,
-      litRowShop,
-      seed,
-    );
+    // (No painted shop where the building's windows have looks.)
+    l.uvAt = b.windows.looks.isNotEmpty
+        ? (_) => _litPlainUv
+        : _litMap(
+            [at(ua, va, z0), at(ub, va, z0), at(ub, vb, z0), at(ua, vb, z0)],
+            q.n,
+            litRowShop,
+            seed,
+          );
     faceWith(l, poly, z0);
   }
 

@@ -334,7 +334,9 @@ void main() {
       expect(end.y, lessThan(0.45));
       expect(end.z, greaterThan(0.2));
     }
-    final prop = _json(realisticMonitorJob((design.toJson(), 'r')));
+    final props = realisticPropsJob((design.toJson(), true));
+    expect(props.where((p) => p.$1 == stackFileSuffix), hasLength(1));
+    final prop = _json(props.firstWhere((p) => p.$1 == stackFileSuffix).$2);
     expect((prop['extras']! as Map)['prop'], stackPropId);
   });
 

@@ -52,7 +52,6 @@ import '../theme.dart';
 import '../weapons/weapon_controller.dart' show WeaponLibrary, weaponFromBytes;
 import '../weapons/weapon_render.dart' show WeaponThumbs;
 import '../widgets.dart' show compactUi;
-import '../stack_export.dart' show stackFileSuffix;
 import 'realistic_jobs.dart';
 import 'realistic_marks.dart';
 import 'realistic_stage.dart';
@@ -796,6 +795,13 @@ class RealisticHomeState extends State<RealisticHome> {
       all,
     ));
     if (!mounted) return;
+    // (The props its clips show, each its own file: EXPORTS.md, Props; the
+    // monitor of the stack moves too, where every move goes in.)
+    final props = await runInBackground(realisticPropsJob, (
+      design.toJson(),
+      all,
+    ));
+    if (!mounted) return;
     final name = Exports.fileName(design.name, 'character');
     final msg = await Exports.save(
       services.exporter,
@@ -805,6 +811,7 @@ class RealisticHomeState extends State<RealisticHome> {
       mimeType: 'model/gltf-binary',
       companions: {
         clipsSidecarSuffix: ?glbClipsSidecarBytes(glb),
+        for (final (suffix, bytes) in props) suffix: bytes,
         // (What it carries: each its own file, named as in the packs.)
         for (final (slot, w) in [
           ('rightHand', design.rightHand),
@@ -816,13 +823,6 @@ class RealisticHomeState extends State<RealisticHome> {
               w.toJson(),
               savedLook(services.settings).index,
             )),
-        // (The monitor its stack moves carry two of: only the file of every
-        // move has them.)
-        if (all)
-          stackFileSuffix: await runInBackground(realisticMonitorJob, (
-            design.toJson(),
-            design.name,
-          )),
         // (Its own arms and the camera, for a game seen through its eyes.)
         if (design.rightHand case final w? when gunInfo(w) != null)
           firstPersonSuffix: ?await runInBackground(realisticFirstPersonJob, (

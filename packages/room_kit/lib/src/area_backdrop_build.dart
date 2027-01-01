@@ -7,13 +7,72 @@ part of 'build.dart';
   return (corner + 10, corner + 70);
 }
 
+/// Whether [material] is the far backdrop's: its colours (`backdrop`), or
+/// the area's own ground carried on past its edge (`backdrop:ground`,
+/// farther off `backdrop:ground_1`, `_2`). Its light and haze are in its
+/// colours: it is drawn as it is, with no fog.
+bool isBackdropMaterial(String material) =>
+    material == 'backdrop' || material.startsWith('backdrop:');
+
+/// The ground past an area's edge: how far out (metres) each of its
+/// pictures starts, and how much of the way to white that picture is.
+/// The farther, the fainter the ground's texels (the haze itself is in
+/// the corners' colours, so every time of day has the same pictures);
+/// past the last, plain colour.
+const _pastEdge = [(0.0, 0.0), (15.0, 0.35), (36.0, 0.65), (72.0, 1.0)];
+
+/// The picture of the area's ground [px] ([f]'s) [k] of the way to white,
+/// a quarter the size (it is only ever seen from far off).
+(RoomFinish, Uint32List) _farGround(RoomFinish f, Uint32List px, double k) {
+  final by = f.size >= 256 ? 4 : 1, n = f.size ~/ by;
+  final out = Uint32List(n * n);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      var r = 0, g = 0, b = 0;
+      for (var j = 0; j < by; j++) {
+        for (var i = 0; i < by; i++) {
+          final c = px[(y * by + j) * f.size + x * by + i];
+          r += c >> 16 & 255;
+          g += c >> 8 & 255;
+          b += c & 255;
+        }
+      }
+      int pale(int sum) {
+        final v = sum / (by * by);
+        return (v + (255 - v) * k).round();
+      }
+
+      out[y * n + x] = 0xFF000000 | pale(r) << 16 | pale(g) << 8 | pale(b);
+    }
+  }
+  return (f.sized(n), out);
+}
+
+/// The mean colour of [px], each channel 0..1.
+(double, double, double) _meanOf(Uint32List px) {
+  var r = 0, g = 0, b = 0;
+  for (final c in px) {
+    r += c >> 16 & 255;
+    g += c >> 8 & 255;
+    b += c & 255;
+  }
+  final n = px.length * 255;
+  return (r / n, g / n, b / n);
+}
+
 /// The area's far backdrop (area_backdrop.dart; `area_backdrop`): a
 /// skirt of ground (a harbour's: water) from the area's edge out under
-/// it, then rows of silhouettes standing round it, each row farther,
+/// it, the area's own ground ([floor]) carried on past its edge and
+/// fading into the distance (`area_backdrop_ground`..., their pictures
+/// added to [textures]), then rows of silhouettes standing round it, each row farther,
 /// taller and more the sky's colour. Unlit, not fogged: the haze is in
 /// its colours; a dark sky darkens them and lights the windows and
 /// beacons.
-RoomPart _areaBackdrop(RoomDesign d) {
+RoomPart _areaBackdrop(
+  RoomDesign d,
+  RoomFinish floor,
+  Map<String, (RoomFinish, Uint32List)> textures,
+) {
   final kind = d.backdrop;
   final sky = d.skyFade?.horizon ?? d.sky;
   final (rNear, _) = areaBackdropRadii(d);
@@ -79,60 +138,136 @@ RoomPart _areaBackdrop(RoomDesign d) {
   // ---- The skirt: from the area's edge out past the last row.
   final water = kind == AreaBackdrop.harbour;
   final hw = d.widthM / 2, hd = d.depthM / 2;
-  const n = 160;
   final outer = rNear + 90;
   // (Under snow the land past the area's edge is white as the area is.)
   final land = snowy(ground);
-  final skirtNear = water
-      ? shade(0xFF3E7C96, 0.9)
-      : shade(_bdMix(land, sky, 0.12), 0.8);
+  final skirtNear = shade(0xFF3E7C96, 0.9);
   final skirtFar = water
       ? _bdMix(shade(0xFF3E7C96, 0.9), sky, 0.75)
       // (A desert's land runs on to its dunes in their own colour.)
       : kind == AreaBackdrop.mesas
       ? far(snowy(_bdMix(ground, 0xFFF0A468, 0.55)), 0.16)
       : _bdMix(shade(land, 0.7), sky, 0.7);
-  for (var i = 0; i < (coast == null ? n : 0); i++) {
-    final a0 = i / n * 2 * math.pi, a1 = (i + 1) / n * 2 * math.pi;
-    (double, double) edge(double a) {
-      final cx = math.cos(a), sz = math.sin(a);
-      final k = math.min(
-        cx.abs() < 1e-9 ? double.infinity : hw / cx.abs(),
-        sz.abs() < 1e-9 ? double.infinity : hd / sz.abs(),
-      );
-      return (cx * k, sz * k);
+  // (Round it, a corner at each of the area's own.)
+  final round = [
+    for (var i = 0; i < 160; i++) i / 160 * 2 * math.pi,
+    for (final (x, z) in [(hw, hd), (-hw, hd), (-hw, -hd), (hw, -hd)])
+      (math.atan2(z, x) + 2 * math.pi) % (2 * math.pi),
+  ]..sort();
+  for (var i = round.length - 1; i > 0; i--) {
+    if (round[i] - round[i - 1] < 1e-6) round.removeAt(i);
+  }
+  double edge(double a) => math.min(
+    math.cos(a).abs() < 1e-9 ? double.infinity : hw / math.cos(a).abs(),
+    math.sin(a).abs() < 1e-9 ? double.infinity : hd / math.sin(a).abs(),
+  );
+  // (A strip of it [m] between [s0] and [s1] metres past the edge, or out
+  // to [outer]; [colour]: at a corner so far past the edge, [t] of the
+  // way out; its picture lies as the area's own does.)
+  void strip(
+    _TerrainMesh m,
+    double s0,
+    double? s1,
+    int Function(double s, double t) colour, [
+    double metres = 0,
+  ]) {
+    int vert(double a, double? s) {
+      final e = edge(a), r = s == null ? outer : e + s;
+      final x = math.cos(a) * r, z = math.sin(a) * r;
+      final (u, v) = metres > 0 ? (x / metres, z / metres) : (0.0, 0.0);
+      final c = colour(r - e, (r - e) / (outer - e));
+      m._vert(x, skirtY, z, 0, 1, 0, u, v, c);
+      return m._n - 1;
     }
 
-    final (ix0, iz0) = edge(a0);
-    final (ix1, iz1) = edge(a1);
-    final v = m._n;
-    m
-      .._vert(ix0, skirtY, iz0, 0, 1, 0, 0, 0, skirtNear)
-      .._vert(ix1, skirtY, iz1, 0, 1, 0, 0, 0, skirtNear)
-      .._vert(
-        math.cos(a0) * outer,
-        skirtY,
-        math.sin(a0) * outer,
-        0,
-        1,
-        0,
-        0,
-        0,
-        skirtFar,
-      )
-      .._vert(
-        math.cos(a1) * outer,
-        skirtY,
-        math.sin(a1) * outer,
-        0,
-        1,
-        0,
-        0,
-        0,
-        skirtFar,
-      )
-      .._tri(v, v + 2, v + 1)
-      .._tri(v + 1, v + 2, v + 3);
+    for (var i = 0; i < round.length; i++) {
+      final a0 = round[i], a1 = round[(i + 1) % round.length];
+      final v = vert(a0, s0);
+      vert(a1, s0);
+      vert(a0, s1);
+      vert(a1, s1);
+      m
+        .._tri(v, v + 1, v + 2)
+        .._tri(v + 1, v + 3, v + 2);
+    }
+  }
+
+  final past = <RoomPart>[];
+  if (coast != null) {
+    // (By the sea, sea_build.dart lays the land past the edge.)
+  } else if (water) {
+    strip(m, 0, null, (s, t) => _bdMix(skirtNear, skirtFar, t));
+  } else {
+    // (The area's ground as it is drawn: its picture, under its light,
+    // a terrain's a shade darker (terrain_build.dart).)
+    final (f, px) = d.realistic
+        ? realisticFinish(floor, floor.pixels(), material: 'floor')
+        : (floor, floor.pixels());
+    final (ambient, sun) = outdoorLight(d);
+    final up = -roomSunDirection.normalized().y;
+    final tone = d.terrain == null ? 1.0 : 0.95;
+    double lit(int sh) =>
+        math.min(1, ((ambient >> sh & 255) + (sun >> sh & 255) * up) / 255) *
+        tone;
+    final (gr, gg, gb) = _meanOf(px);
+    final near = [gr * lit(16), gg * lit(8), gb * lit(0)];
+    // (The colour seen [s] metres out, [t] of the way: the ground's own
+    // over the first picture, then into the far one.)
+    final hazeFrom = _pastEdge[1].$1;
+    double seen(int ch, double s, double t) {
+      if (s <= hazeFrom) return near[ch];
+      final t0 = hazeFrom * t / s;
+      final far = (skirtFar >> (16 - ch * 8) & 255) / 255;
+      return near[ch] + (far - near[ch]) * (t - t0) / (1 - t0);
+    }
+
+    for (var k = 0; k < _pastEdge.length; k++) {
+      final (from, pale) = _pastEdge[k];
+      final last = k == _pastEdge.length - 1;
+      final (tf, tpx) = k == 0
+          ? (f, px)
+          : last
+          ? (f, Uint32List(1)..[0] = 0xFFFFFFFF)
+          : _farGround(f, px, pale);
+      final (mr, mg, mb) = _meanOf(tpx);
+      final mean = [mr, mg, mb];
+      int colour(double s, double t) {
+        var c = 0xFF;
+        for (var ch = 0; ch < 3; ch++) {
+          final v = seen(ch, s, t) / math.max(mean[ch], 1 / 255);
+          c = c << 8 | (v.clamp(0.0, 1.0) * 255).round();
+        }
+        return c;
+      }
+
+      if (last) {
+        strip(m, from, null, colour);
+        continue;
+      }
+      // (Cut finer close to: a triangle is no longer than about twice as
+      // far off.)
+      final to = _pastEdge[k + 1].$1;
+      final cuts = [
+        from,
+        if (k == 0) ...[2.0, 6.0] else (from + to) / 2,
+        to,
+      ];
+      final g = _TerrainMesh();
+      for (var i = 0; i + 1 < cuts.length; i++) {
+        strip(g, cuts[i], cuts[i + 1], colour, f.metres);
+      }
+      final name = k == 0 ? 'ground' : 'ground_$k';
+      textures['backdrop:$name'] = (tf, tpx);
+      past.add(
+        RoomPart(
+          'area_backdrop_$name',
+          mesh: g.build(),
+          material: 'backdrop:$name',
+          layer: -3,
+          extras: {'area': 'backdrop', 'ground': d.floor},
+        ),
+      );
+    }
   }
 
   // (Smooth bumps round the ring: landscape's noise, wrapped round.)
@@ -864,6 +999,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
     material: 'backdrop',
     layer: -3,
     extras: {'area': 'backdrop', 'backdrop': kind.name},
+    children: past,
   );
 }
 

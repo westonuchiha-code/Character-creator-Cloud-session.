@@ -42,6 +42,8 @@ Future<(List<List<(double, double, int)>>, double)> _peaks(RoomDesign d) async {
   final root = (await loadGltfModel(exportRoomGlb(d))).node;
   Mesh? mesh;
   void find(Node n, bool inside) {
+    // (Not the area's own ground carried on under it.)
+    if (n.name.startsWith('area_backdrop_ground')) return;
     final here = inside || n.name == 'area_backdrop';
     if (here && n.mesh != null) mesh = n.mesh;
     for (final c in n.children) {

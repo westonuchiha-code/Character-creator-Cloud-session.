@@ -282,6 +282,17 @@ Every move any character can play (both creators), as the Moves page groups them
 - Get up after being knocked over `stackGetUp`* (2.8 s)
 - Run into someone, fall and jump up `runCrash`* (2.3 s)
 
+## Everyday: on the phone
+
+- Pick up the phone (once) `phonePickUp`* (2.8 s)
+- Talk on the phone (loop) `phoneTalk`* (loop)
+- Listen on the phone (loop) `phoneListen`* (loop)
+- Hang up the phone (once) `phoneHangUp`* (2.6 s)
+- Pick up the phone (once), left hand `phonePickUpLeft`* (2.8 s)
+- Talk on the phone (loop), left hand `phoneTalkLeft`* (loop)
+- Listen on the phone (loop), left hand `phoneListenLeft`* (loop)
+- Hang up the phone (once), left hand `phoneHangUpLeft`* (2.6 s)
+
 ## Everyday: standing about
 
 - Stand easy, the weight on one leg (loop) `standEasy`* (loop)
@@ -1000,3 +1011,5 @@ Every move any character can play (both creators), as the Moves page groups them
 
 - Potion bottle `potion`: in drinkPotion
 - Potion bottle (left hand) `potionLeft`: in useItem
+- Phone handset `phoneHandset`: in phonePickUp, phoneTalk, phoneListen, phoneHangUp
+- Phone handset (left hand) `phoneHandsetLeft`: in phonePickUpLeft, phoneTalkLeft, phoneListenLeft, phoneHangUpLeft

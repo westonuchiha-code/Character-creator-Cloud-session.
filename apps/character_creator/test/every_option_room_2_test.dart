@@ -18,6 +18,11 @@ void main() {
         'picks a building; each is a node of its own',
         (f) => '${f['nodes']}'.contains('building_'),
       ),
+      for (final of in ['building', 'wing0'])
+        '$of:window': (
+          "picks a window; its own choices are in its building's `windows`",
+          (f) => '$f'.contains('windows: {looks: '),
+        ),
       'lining': (
         'picks a wall along the area; each is a node of its own',
         (f) => '${f['nodes']}'.contains('lining_'),

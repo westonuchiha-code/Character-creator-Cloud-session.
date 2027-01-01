@@ -1036,6 +1036,21 @@ void _nose(Mesher m, BatSpec s, Vector3 body) {
 class _Low {
   final rigid = <String, List<Vector3>>{};
   final skinned = <(Vector3, List<(String, double)>)>[];
+
+  /// The same without its ears, and its ears alone: a fallen one lies on
+  /// its body, its ears laid out.
+  late final body = _part((j) => !j.startsWith('ear'));
+  late final ears = _part((j) => j.startsWith('ear'));
+
+  _Low _part(bool Function(String joint) of) => _Low()
+    ..rigid.addAll({
+      for (final e in rigid.entries)
+        if (of(e.key)) e.key: e.value,
+    })
+    ..skinned.addAll([
+      for (final p in skinned)
+        if (of(p.$2.first.$1)) p,
+    ]);
 }
 
 _Low _lowPoints(List<MonsterPiece> pieces, BatRig rig) {
@@ -1090,6 +1105,57 @@ double _lowest(BatRig rig, Map<String, Matrix4> world, _Low low) {
   return lo;
 }
 
+/// How much further a fallen bat tips, from how [pose] tells it, for its
+/// body to lie on the ground and not only its head.
+double _tipDown(BatRig rig, BatPose pose, _Low low) {
+  final trunk = low._part((j) => j == 'body');
+  final told = pose.pitch;
+  var best = 0.0, least = double.infinity;
+  for (var k = 0; k <= 60; k++) {
+    // (Out from how it is told, both ways: the least that does.)
+    final by = 0.02 * ((k + 1) ~/ 2) * (k.isOdd ? 1 : -1);
+    pose.pitch = told + by;
+    final world = rig.world(pose);
+    final gap = _lowest(rig, world, trunk) - _lowest(rig, world, low.body);
+    if (gap < least - 0.004 * rig.spec.u) {
+      least = gap;
+      best = by;
+    }
+  }
+  pose.pitch = told;
+  return best;
+}
+
+/// How much further the ears of a fallen bat ([pose]: how its fall ends)
+/// tip, by the least that lays them along the ground: it lies on its body,
+/// not on its ears.
+double _earsLaid(BatRig rig, BatPose pose, _Low low) {
+  final u = rig.spec.u;
+  pose.offset.y -= _lowest(rig, rig.world(pose), low.body) - 0.002 * u;
+  final told = pose.ears;
+  // (Joined across the head they move a quarter as far.)
+  final far = rig.spec.earKind == 'joined' ? 4.0 : 1.0;
+  bool clear(double by) {
+    pose.ears = told + by * far;
+    return _lowest(rig, rig.world(pose), low.ears) >= 0.001 * u;
+  }
+
+  var under = 0.0, by = 0.0;
+  while (by < 4 && !clear(by)) {
+    under = by;
+    by += 0.1;
+  }
+  for (var k = 0; k < 8 && by > 0; k++) {
+    final m = (under + by) / 2;
+    if (clear(m)) {
+      by = m;
+    } else {
+      under = m;
+    }
+  }
+  return by * far;
+}
+
 MonsterClip _bake(BatRig rig, BatMove mv, _Low low) {
   final s = rig.spec;
   final duration = mv.duration(s);
@@ -1100,6 +1166,13 @@ MonsterClip _bake(BatRig rig, BatMove mv, _Low low) {
   };
   final place = Float32List((n + 1) * 3);
   final prev = <String, Quaternion>{};
+  var tip = 0.0, ears = 0.0;
+  if (mv.id == 'ko') {
+    final end = mv.pose(rig, duration, duration);
+    tip = _tipDown(rig, end, low);
+    end.pitch += tip;
+    ears = _earsLaid(rig, end, low);
+  }
   for (var i = 0; i <= n; i++) {
     final t = math.min(duration, i / monsterClipFps);
     times[i] = t;
@@ -1108,6 +1181,16 @@ MonsterClip _bake(BatRig rig, BatMove mv, _Low low) {
     final pose = mv.pose(rig, at, duration);
     // Never through the ground; set on it when it rests there.
     final grounded = mv.onGround?.call(at / duration) ?? false;
+    if (mv.id == 'ko') {
+      // (Its ears are laid out as it comes down, before it lands on them.)
+      double ease(double from, double to) {
+        final k = ((at / duration - from) / (to - from)).clamp(0.0, 1.0);
+        return k * k * (3 - 2 * k);
+      }
+
+      pose.pitch += tip * ease(0.45, 0.65);
+      pose.ears += ears * ease(0.25, 0.55);
+    }
     for (var k = 0; k < 3; k++) {
       final lo = _lowest(rig, rig.world(pose), low);
       if (grounded) {

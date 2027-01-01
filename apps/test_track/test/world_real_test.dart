@@ -113,6 +113,16 @@ void main() {
       view.dispose();
     });
     expect(place.problem, isNull);
+    // The ground far out has pictures of its own, found beside the map.
+    final far = st.backdropView!;
+    expect(far.pictureFiles, isNotEmpty);
+    for (final f in far.pictureFiles) {
+      expect(File('${dir.path}/$f').existsSync(), isTrue, reason: f);
+    }
+    expect(
+      far.meshes.where((m) => m.node.material!.texture != null),
+      isNotEmpty,
+    );
     // The wet films and puddles are in files of their own that nothing
     // here asks for: none of them is drawn.
     var wet = 0;

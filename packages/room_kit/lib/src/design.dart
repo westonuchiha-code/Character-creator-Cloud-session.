@@ -31,6 +31,7 @@ import 'limits.dart';
 import 'packed.dart';
 import 'platforms.dart' show RoomPlatform;
 import 'read.dart';
+import 'window_looks.dart';
 
 export 'area_backdrop.dart';
 export 'ground.dart';
@@ -267,6 +268,7 @@ class RoomOpening {
     this.light,
     this.power = 1,
     this.level = 0,
+    this.pane,
   });
   final String id;
   final OpeningKind kind;
@@ -283,6 +285,9 @@ class RoomOpening {
   /// A door that is locked (shut: a key or a lever opens it in a game).
   final bool locked;
   final String? style;
+
+  /// A window's look (window_looks.dart; null: its style's own glass).
+  final InsideWindow? pane;
   final double lift;
 
   /// A tall window's own height and sill (metres; null: its style's),
@@ -421,6 +426,7 @@ class RoomOpening {
     int? Function()? light,
     double? power,
     int? level,
+    InsideWindow? Function()? pane,
   }) => RoomOpening(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -441,6 +447,7 @@ class RoomOpening {
     light: light == null ? this.light : light(),
     power: power ?? this.power,
     level: level ?? this.level,
+    pane: pane == null ? this.pane : pane(),
   );
 
   Map<String, Object?> toJson() => {
@@ -466,6 +473,7 @@ class RoomOpening {
     },
     if (shines) ...{'light': colourHex(light!), if (power != 1) 'power': power},
     if (level != 0) 'level': level,
+    if (pane != null && kind == OpeningKind.window) 'pane': pane!.toJson(),
   };
 
   static RoomOpening? fromJson(Object? j) {
@@ -499,6 +507,7 @@ class RoomOpening {
       light: colourFromHex(j['light']),
       power: (numOf(j['power'])?.toDouble() ?? 1).clamp(minPower, maxPower),
       level: numOf(j['level']) == 1 ? 1 : 0,
+      pane: InsideWindow.fromJson(j['pane']),
     );
   }
 
@@ -523,7 +532,8 @@ class RoomOpening {
       other.tint == tint &&
       other.light == light &&
       other.power == power &&
-      other.level == level;
+      other.level == level &&
+      other.pane == pane;
 
   @override
   int get hashCode => Object.hash(
@@ -540,6 +550,7 @@ class RoomOpening {
     locked,
     line,
     Object.hash(tall, sillAt, glass, tint, light, power, level),
+    pane,
   );
 }
 

@@ -438,6 +438,7 @@ Character facetRig(
   };
   final at = model.bindJoints;
   final root = Node(name: 'actor');
+  noteFigure(root, model.spec);
   final joints = <String, Node>{};
   for (final name in facetJoints) {
     final up = parents[name];

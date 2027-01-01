@@ -362,6 +362,7 @@ class MonsterStageState extends State<MonsterStage>
           : math.min(_moveTime, c.duration);
       _monster!.pose(_moveId, t);
     }
+    _monster?.playEffects(_time);
     _repaint.value++;
   }
 
@@ -370,6 +371,7 @@ class MonsterStageState extends State<MonsterStage>
 
   void _paint(ui.Canvas canvas, ui.Size size, {double pixelRatio = 1}) {
     final cam = widget.cam.camera;
+    _monster?.faceEffects(cam);
     _floor.visible = cam.position.y > 0.005 && widget.cam.pitch > -1.4;
     _renderer.paint(
       canvas,

@@ -1259,7 +1259,9 @@ RealisticBodyExport exportRealisticBody(
       'paintedLight': paintedLight,
       'animationFps': 30,
       if (clips.isNotEmpty) 'clips': {for (final c in clips) c.name: c.extras},
-      ...extras,
+      // (a group with nothing in it is left out)
+      for (final MapEntry(:key, :value) in extras.entries)
+        if (value is! Map || value.isNotEmpty) key: value,
       'design': design.toJson(),
     },
   };
