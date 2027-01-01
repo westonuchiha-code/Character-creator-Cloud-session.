@@ -1,7 +1,7 @@
 // The non-anime figures' necklaces, earrings, wrist pieces, belts,
 // chains, tied shirts and bum bags:
-// in the exported file on both bodies, all on one picture, and lying on
-// whatever top is worn.
+// in the exported file on both bodies, on one picture (or a second, for what
+// would be painted over another piece), and lying on whatever top is worn.
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -46,10 +46,10 @@ RealisticDesign _on(
 void main() {
   test('there is something for the neck, ears, wrists, waist and back', () {
     int of(PartSlot s) => _gear.where((p) => p.slot == s).length;
-    expect(of(PartSlot.neck), 32);
+    expect(of(PartSlot.neck), 37);
     expect(of(PartSlot.ears), 2);
     expect(of(PartSlot.wrists), 13);
-    expect(of(PartSlot.waist), 20);
+    expect(of(PartSlot.waist), 22);
     expect(of(PartSlot.back), 11);
     for (final p in _gear) {
       expect(p.colorways.length, greaterThanOrEqualTo(3), reason: p.id);
@@ -85,36 +85,88 @@ void main() {
       }
     });
 
-    test('${sex.label}: worn together they share one picture', () {
-      final glb = exportRealisticBody(
-        _on(sex, const {
-          'top': 'low_tank_crop',
-          'neck': 'low_neck_cross_drop',
-          'ears': 'low_ear_chunky_hoops',
-          'wrists': 'low_wrist_bandana',
-          'waist': 'low_belt_hip_chains',
-          'back': 'low_bag_hiking',
-        }),
-        faces: false,
-        picture: 128,
-      ).glb;
-      final j = _json(glb);
-      final nodes = (j['nodes']! as List).cast<Map>();
-      final mats = {
-        for (final name in _nodes.values)
-          (((j['meshes']! as List)[nodes.singleWhere(
-                            (n) => n['name'] == name,
-                          )['mesh']
-                          as int]
-                      as Map)['primitives']
-                  as List)
-              .single['material'],
-      };
-      expect(mats, hasLength(1));
-      expect(
-        (j['images']! as List).where((i) => (i as Map)['name'] == 'gear'),
-        hasLength(1),
-      );
+    test('${sex.label}: worn together they share a picture, '
+        'a second only for what would lie over another piece', () {
+      // (Which picture each is on: none painted over another.)
+      for (final (clothes, pictures) in const [
+        (
+          {
+            'neck': 'low_neck_cross_drop',
+            'ears': 'low_ear_chunky_hoops',
+            'wrists': 'low_wrist_bandana',
+          },
+          {'necklace': 'gear', 'earrings': 'gear', 'bracelets': 'gear'},
+        ),
+        (
+          {
+            'neck': 'low_neck_cross_drop',
+            'ears': 'low_ear_chunky_hoops',
+            'wrists': 'low_wrist_bandana',
+            'waist': 'low_belt_hip_chains',
+            'back': 'low_bag_hiking',
+          },
+          {
+            'necklace': 'gear',
+            'earrings': 'gear',
+            'bracelets': 'gear',
+            'belt': 'gear',
+            'bag': 'gear2',
+          },
+        ),
+      ]) {
+        final d = _on(sex, {'top': 'low_tank_crop', ...clothes});
+        final glb = exportRealisticBody(d, faces: false, picture: 128).glb;
+        final j = _json(glb);
+        List<Map> all(String of) => (j[of]! as List).cast<Map>();
+        final on = <String, String>{};
+        final materials = <String, Set<Object?>>{};
+        for (final name in _nodes.values) {
+          final node = all('nodes').where((n) => n['name'] == name);
+          if (node.isEmpty) continue;
+          final mesh = all('meshes')[node.single['mesh'] as int];
+          final prim = (mesh['primitives'] as List).single as Map;
+          final mat = all('materials')[prim['material'] as int];
+          final map =
+              (mat['pbrMetallicRoughness'] as Map)['baseColorTexture'] as Map;
+          final texture = all('textures')[map['index'] as int];
+          final image = all('images')[texture['source'] as int];
+          on[name] = image['name'] as String;
+          (materials[on[name]!] ??= {}).add(prim['material']);
+        }
+        expect(on, pictures);
+        // One material to a picture, and no picture twice or unused.
+        for (final m in materials.values) {
+          expect(m, hasLength(1));
+        }
+        expect([
+          for (final i in all('images'))
+            if ((i['name'] as String).startsWith('gear')) i['name'],
+        ], unorderedEquals(pictures.values.toSet()));
+        // What shares one has a place of its own there; what is on the
+        // second would not have had on the first.
+        final m = RealisticBody.build(d).ps2!;
+        bool over(PartSlot a, PartSlot b) => m.gear[a]!.any(
+          (s) => m.gear[b]!.any(
+            (o) =>
+                s.rect.x < o.rect.x + o.rect.w &&
+                o.rect.x < s.rect.x + s.rect.w &&
+                s.rect.y < o.rect.y + o.rect.h &&
+                o.rect.y < s.rect.y + s.rect.h,
+          ),
+        );
+        for (final page in m.gearPages) {
+          for (final a in page) {
+            for (final b in page) {
+              if (a != b) expect(over(a, b), isFalse, reason: '$a $b');
+            }
+          }
+        }
+        for (final page in m.gearPages.skip(1)) {
+          for (final a in page) {
+            expect(m.gearPages.first.any((b) => over(a, b)), isTrue);
+          }
+        }
+      }
     });
 
     test('${sex.label}: loose sleeves cover what is on the wrists', () {

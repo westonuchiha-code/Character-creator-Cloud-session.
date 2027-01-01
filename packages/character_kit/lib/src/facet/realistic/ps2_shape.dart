@@ -1864,7 +1864,26 @@ class Ps2Model {
     final bottom = wear.clearAt(PartSlot.bottom);
     final (on, nor) = place(spec, shape: shape, tweaks: tweaks);
     // (Clear of what is beneath it: both lie close on the shoulders.)
-    final at = [for (final (i, p) in on.indexed) _add(p, _mul(nor[i], 0.009))];
+    const off = 0.009;
+    final at = [for (final (i, p) in on.indexed) _add(p, _mul(nor[i], off))];
+    if (top) {
+      // (From its collar's foot down over the shoulders what is beneath may
+      // be cut higher, or stand further out, than it is: there it is as far
+      // out from the same place on that.)
+      final (under, out) = inside.place(spec, shape: shape, tweaks: tweaks);
+      final own = sheets.firstWhere((s) => s.name == 'trunk');
+      final its = inside.sheets.firstWhere((s) => s.name == 'trunk');
+      final moved = <int>{};
+      for (var r = -1; r <= 2; r++) {
+        for (var j = 0; j < own.cols; j++) {
+          final i = own.ids[(marks['arm']! + r) * own.cols + j];
+          final k = its.ids[(inside.marks['arm']! + r) * its.cols + j];
+          if (!moved.add(i)) continue;
+          final short = off - _dot(_sub(at[i], under[k]), out[k]);
+          if (short > 0) at[i] = _add(at[i], _mul(out[k], short));
+        }
+      }
+    }
     final part = RPart(
       'film',
       RPage.film,
