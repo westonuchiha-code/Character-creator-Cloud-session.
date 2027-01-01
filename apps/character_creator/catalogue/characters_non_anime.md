@@ -9,9 +9,15 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 
 ## Face
 
+- **Face**: 20 women's and 20 men's whole faces (`face.head` 0 to 39, the women first), on either body
+- **Skin tone**: 41, or the face's own
+- **Eye shape**: 42, or the face's own
+- **Eyebrows**: 42, or the face's own
+- **Nose**: 42, or the face's own
+- **Lips**: 42, or the face's own
 - **Beard**: None `none`, Goatee `goatee`, Circle beard `circle`, Soul patch `soulPatch`
 - **Moustache**: on or off
-- **Eyes**: Cat `cat`, Goat `goat`, Frog `frog`, Snake `snake`, Dragon `dragon`, Owl `owl`, Octopus `octopus`, Lizard `lizard`, Undead `undead`, Demon `demon`, Glowing `glowing`, Robot `robot`, Targeting `targeting`, Hypnotic `hypnotic`, Star `star`, Double `twin`, Lens implant `camera`, Robot: android `android`, Robot: screen `screen`, Titanium implant `titanium`
+- **Creature eyes**: Cat `cat`, Goat `goat`, Frog `frog`, Snake `snake`, Dragon `dragon`, Owl `owl`, Octopus `octopus`, Lizard `lizard`, Undead `undead`, Demon `demon`, Glowing `glowing`, Robot `robot`, Targeting `targeting`, Hypnotic `hypnotic`, Star `star`, Double `twin`, Lens implant `camera`, Robot: android `android`, Robot: screen `screen`, Titanium implant `titanium`
 - **Teeth**: Vampire fangs `vampire`, Shark teeth `shark`, Serpent fangs and tongue `serpent`, Orc tusks `orc`, Steel teeth `robot`
 
 ## Clothes > Outfit
@@ -269,7 +275,7 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 
 ## Clothes > Glasses
 
-- **Colours of your own**: Frame, Marbling, Lens, Wire, Frame metal, Studs, Spiral, Behind the spiral, Spots, Lower half
+- **Colours of your own**: Frame, Marbling, Lens, Wire, Frame metal, Studs, Spiral, Behind the spiral, Spots, Lower half, Bridge
 - **Also**: Reset colours
 
 ### Clothes > Glasses: Glasses (`accessories.face`)
@@ -289,6 +295,7 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Leopard glasses `low_glasses_leopard`: Pink, Snow, Lime
 - Huge square glasses `low_glasses_square_huge`: Tomato, Cobalt, Mint
 - Round glasses, thick frames `low_glasses_round_thick`: Brown into honey, Wine into pink, Navy into sky
+- Round glasses, metal bridge `low_glasses_round_bridge`: Bottle green and gold, Brick and copper, Violet and silver
 
 ## Clothes > Top
 

@@ -115,6 +115,12 @@ void main() {
       expect(identical(stage.built, page.seen), isTrue);
     }
 
+    // (It opens on the main man; these pages are tried on a plain new
+    // character, whose clothes are in their own colours.)
+    expect(page.shown.toJson(), mainMan().toJson());
+    page.set(RealisticDesign.dressed());
+    await tester.pump();
+
     // The preview is the exported file read back: it carries the design.
     await shown();
     expect(
@@ -184,6 +190,9 @@ void main() {
     await pad(PadButton.r1);
     expect(realisticPages[page.page], 'Face');
     expect(page.cam.shot, RealisticShot.face);
+    while (page.nav.current?.label != 'Beard') {
+      await pad(PadButton.down);
+    }
     expect(page.shown.face.beard, RBeard.none);
     for (final b in [...RBeard.values.skip(1), RBeard.none]) {
       await pad(PadButton.right);
