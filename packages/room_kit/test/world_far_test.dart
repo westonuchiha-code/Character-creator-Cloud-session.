@@ -518,6 +518,7 @@ void main() {
     expect(blocks, hasLength(4));
     final all = <String>[];
     final edges = <String, Map<String, double>>{};
+    final light = <String, Map<String, List<int>>>{};
     for (final b in blocks) {
       final id = b['id']! as String;
       expect(b['file'], 'far/$id.glb');
@@ -551,6 +552,9 @@ void main() {
               as int;
       var top = -double.infinity, own = -double.infinity;
       final points = edges[id] = {};
+      final dark = readMeshes(worldTileAt(glb, world.files[time['file']]!))
+          .firstWhere((m) => m.node == 'far');
+      final lit = light[id] = {};
       for (var k = 0; k < landTriangles * 3; k++) {
         final v = land.indices[k] * 3;
         top = math.max(top, land.positions[v + 1]);
@@ -559,6 +563,11 @@ void main() {
         final key =
             '${((land.positions[v] + at[0]) * 100).round()}_'
             '${((land.positions[v + 2] + at[2]) * 100).round()}';
+        // (The edge's own points, not the skirt's under them.)
+        if (land.positions[v + 1] > (points[key] ?? -double.infinity)) {
+          final c = land.indices[k] * 4;
+          lit[key] = dark.colours.sublist(c, c + 3);
+        }
         points[key] = math.max(
           points[key] ?? -double.infinity,
           land.positions[v + 1],
@@ -574,7 +583,7 @@ void main() {
       expect(top, closeTo(own, 1e-3), reason: 'block $id: its top');
     }
     expect(all..sort(), [for (final t in world.tiles) t['id']]..sort());
-    // Two blocks side by side: the same points along their edge.
+    // Two blocks side by side: the same points along their edge, as light.
     var shared = 0;
     for (final (a, b, axis) in [
       ('0_0', '1_0', 0),
@@ -593,6 +602,14 @@ void main() {
           continue;
         }
         expect(edges[b]![e.key], e.value, reason: '$a and $b at ${e.key}');
+        // (And at night the lamps' light on them, a lamp of either.)
+        for (var k = 0; k < 3; k++) {
+          expect(
+            light[b]![e.key]![k],
+            closeTo(light[a]![e.key]![k], 400),
+            reason: '$a and $b at night at ${e.key}',
+          );
+        }
         shared++;
       }
     }

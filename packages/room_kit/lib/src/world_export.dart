@@ -283,7 +283,6 @@ Map<String, Object?> exportRoomWorld(
   // A tile's far version, at the time [w] is built at ([time] null: the
   // area's own, the far file itself; else that time's as what differs).
   final bits = <String?, List<FarBits?>>{};
-  final basics = <String?, Map<String, (RoomFinish, Uint32List)>>{};
   void farTile(_World w, int i, [String? time, bool on = false]) {
     pictures.used.clear();
     final far = w.far(i);
@@ -292,11 +291,6 @@ Map<String, Object?> exportRoomWorld(
       'tileSize': tileSize,
       ...far.bits.toJson(),
     });
-    // (The pictures every file has, for the blocks' files.)
-    basics[time] ??= {
-      for (final k in const ['floor', 'walls', 'ceiling'])
-        k: w.model.textures[k]!,
-    };
     final glb = w.farGlb(i, far.parts, pictures);
     tilePictures[i]!.addAll(pictures.used);
     final path = 'tiles/${grid.id(i)}.far';
@@ -329,6 +323,7 @@ Map<String, Object?> exportRoomWorld(
     );
   }
 
+  final blockLights = Map<RoomDesign, List<RoomLight>>.identity();
   void blocks() {
     for (var b = 0; b < blockGrid.count; b++) {
       final c0 = blockGrid.columnOf(b) * farBlockTiles;
@@ -343,6 +338,17 @@ Map<String, Object?> exportRoomWorld(
       final seen = <String>{};
       final at = blockGrid.at(b);
       final path = 'far/${blockGrid.id(b)}';
+      // (The lamps that reach it, as its tiles have them.)
+      final (x0, z0, x1, z1) = blockGrid.box(b);
+      final spread = farBlockSpread(grid.tileSize);
+      List<RoomLight> lightsOf(RoomDesign design) => [
+        for (final l in blockLights[design] ??= worldLights(design))
+          if (math.max(x0 - l.position.x, l.position.x - x1) <=
+                  4 * l.tag.range + spread &&
+              math.max(z0 - l.position.z, l.position.z - z1) <=
+                  4 * l.tag.range + spread)
+            l,
+      ];
       Uint8List glbAt(String? time, RoomDesign design) {
         pictures.used.clear();
         return _farBlockGlb(
@@ -351,7 +357,8 @@ Map<String, Object?> exportRoomWorld(
           blockGrid.id(b),
           at,
           [for (final i in own) grid.id(i)],
-          basics[time]!,
+          lightsOf(design),
+          spread,
           buildFarBlock(
             tiles: [for (final i in own) (bitsOf(time, i), grid.at(i) - at)],
             textures: const {},
@@ -1543,14 +1550,16 @@ Uint8List _farBlockGlb(
   String id,
   Vector3 at,
   List<String> tiles,
-  Map<String, (RoomFinish, Uint32List)> textures,
+  List<RoomLight> lights,
+  double spread,
   List<RoomPart> parts,
   _Pictures pictures,
 ) => exportRoomModelGlb(
-  RoomModel(design, RoomPart(design.name, children: parts), textures, const []),
+  RoomModel(design, RoomPart(design.name, children: parts), const {}, lights),
   look: look,
   tile: GlbTile(
     at: at,
+    spread: spread,
     picture: (name, px, w, h) => '../pictures/${pictures.name(px, w, h)}',
     extras: (counted) => {
       'room': design.name,
@@ -1561,7 +1570,9 @@ Uint8List _farBlockGlb(
       'up': '+Y',
       'forward': '+Z',
       'at': [at.x, 0, at.z],
-      ...counted,
+      // (Its lamps are its tiles', none of them in this file.)
+      for (final e in counted.entries)
+        if (e.key != 'lightPools') e.key: e.value,
       if (counted['bounds'] case {'min': final List lo, 'max': final List hi})
         'bounds': {
           'min': [round4(lo[0] - at.x), lo[1], round4(lo[2] - at.z)],
@@ -1689,12 +1700,12 @@ List<RoomLight> worldLights(RoomDesign d) {
           Quaternion.axisAngle(Vector3(0, 1, 0), a),
           Vector3.all(1),
         ).transformed3(Vector3(l.x, l.y, l.z)),
-        l,
+        l.inRoom(d.lamps),
         on: o.flag('on'),
       ),
     );
   }
-  return out;
+  return out..addAll(viaductRoomLights(d));
 }
 
 /// One entry [e] of an area's list for a tile holding the nodes

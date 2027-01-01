@@ -155,6 +155,7 @@ class GlbTile {
     required this.at,
     required this.picture,
     required this.extras,
+    this.spread = 0,
   });
 
   /// Where the file's (0, 0, 0) is in the world: its lights are the
@@ -171,6 +172,12 @@ class GlbTile {
   /// pictures' sizes, the filter, `lightPools`): in place of an area's,
   /// whose lists are the whole area's.
   final Map<String, Object?> Function(Map<String, Object?> counted) extras;
+
+  /// How far round each corner of level ground its lamps' light is the
+  /// mean of, metres each way (0: the light at the corner itself): a far
+  /// block's corners are farther apart than a lamp's pool is wide, and
+  /// would each have all of one or none.
+  final double spread;
 }
 
 /// What a file says of [d]'s open sea (null: none): its level, its
@@ -356,6 +363,8 @@ Uint8List exportRoomModelGlb(
   // (The accessor each list of a mesh is in, by the list itself.)
   final sharedLists = Map<Object, int>.identity();
   final names = [...roomGlbMaterials];
+  // (The materials something of the file has.)
+  final asked = <int>{};
   int materialIndex(String m) {
     // (Clear plastic exports as the windows' glass.)
     final name = m == 'clear' ? 'glass' : m;
@@ -373,7 +382,9 @@ Uint8List exportRoomModelGlb(
       names.add(name);
       i = names.length - 1;
     }
-    return i < 0 ? names.indexOf('objects') : i;
+    if (i < 0) i = names.indexOf('objects');
+    asked.add(i);
+    return i;
   }
 
   // A ground material's lit twin (`<material>~lit`; the floor's:
@@ -555,6 +566,7 @@ Uint8List exportRoomModelGlb(
     for (var i = 0; i < n; i++) {
       final c = cols == null ? 0xFFFFFFFF : cols[i];
       var kr = 1.0, kg = 1.0, kb = 1.0;
+      List<int>? around;
       if (baked) {
         final nn = turn.transformed(
           Vector3(
@@ -578,7 +590,54 @@ Uint8List exportRoomModelGlb(
           kg = most(kg, 8);
           kb = most(kb, 0);
         }
-        if (pools.isNotEmpty && at != null) {
+        // (Ground whose corners are far apart: the light round each.)
+        final wide = tile?.spread ?? 0;
+        if (pools.isNotEmpty && at != null && wide > 0 && nn.y > 0.7) {
+          final w = at.transform3(
+            Vector3(
+              mesh.positions[i * 3],
+              mesh.positions[i * 3 + 1],
+              mesh.positions[i * 3 + 2],
+            ),
+          );
+          final near = [
+            for (final l in pools)
+              if (l.objectId != owner &&
+                  (l.position.x - w.x).abs() < 4 * l.tag.range + wide &&
+                  (l.position.z - w.z).abs() < 4 * l.tag.range + wide)
+                l,
+          ];
+          final sum = [0.0, 0.0, 0.0];
+          const side = 8;
+          for (var s = 0; s < side * side; s++) {
+            final ox = ((s % side + 0.5) / side * 2 - 1) * wide;
+            final oz = ((s ~/ side + 0.5) / side * 2 - 1) * wide;
+            final light = [kr, kg, kb];
+            for (final l in near) {
+              final r = l.tag.range;
+              final dx = l.position.x - w.x - ox;
+              final dy = l.position.y - w.y + (nn.x * ox + nn.z * oz) / nn.y;
+              final dz = l.position.z - w.z - oz;
+              final d2 = dx * dx + dy * dy + dz * dz;
+              if (d2 > 16 * r * r) continue;
+              final dist = math.sqrt(d2) + 1e-6;
+              final k =
+                  math.max(0.0, (nn.x * dx + nn.y * dy + nn.z * dz) / dist) *
+                  RoomView.lightIntensity *
+                  l.tag.power *
+                  l.tag.beamAt(dy / dist) *
+                  night /
+                  (1 + d2 / (r * r) * 4);
+              for (var j = 0; j < 3; j++) {
+                light[j] += chan(l.tag.colour, 16 - j * 8) * k;
+              }
+            }
+            for (var j = 0; j < 3; j++) {
+              sum[j] += _linear16((c >> (16 - j * 8) & 0xFF) * light[j]);
+            }
+          }
+          around = [for (final v in sum) (v / side / side).round()];
+        } else if (pools.isNotEmpty && at != null) {
           final w = at.transform3(
             Vector3(
               mesh.positions[i * 3],
@@ -654,6 +713,7 @@ Uint8List exportRoomModelGlb(
       colours[i * 4] = ch(c >> 16 & 0xFF, kr, 16);
       colours[i * 4 + 1] = ch(c >> 8 & 0xFF, kg, 8);
       colours[i * 4 + 2] = ch(c & 0xFF, kb, 0);
+      if (around != null) colours.setAll(i * 4, around);
       colours[i * 4 + 3] = 0xFFFF;
       if (tints != null) {
         final t = tints[i];
@@ -992,13 +1052,21 @@ Uint8List exportRoomModelGlb(
   };
   // (Each picture's size, by its name: the extras' `textureSizes`.)
   final sizes = <String, List<int>>{};
-  for (final key in ['floor', 'walls', 'ceiling']) {
+  // (The ground just past an area's edge is the floor's picture.)
+  const pastEdge = 'backdrop:ground';
+  // (One file of a world has only those something in it uses.)
+  final own = [
+    for (final key in const ['floor', 'walls', 'ceiling'])
+      if (tile == null ||
+          asked.contains(names.indexOf(key)) ||
+          key == 'floor' && names.contains(pastEdge))
+        key,
+  ];
+  for (final key in own) {
     final (f, px) = m.textures[key]!;
     sizes[key] = [f.size, f.size];
     images.add(image(key, px, f.size, f.size));
   }
-  // (The ground just past an area's edge is the floor's picture.)
-  const pastEdge = 'backdrop:ground';
   final texNames = [
     for (final n in names)
       if (n.contains(':') && itemMaterialOf(n) == null && n != pastEdge) n,
@@ -1052,7 +1120,8 @@ Uint8List exportRoomModelGlb(
         'name': name,
         'pbrMetallicRoughness': {
           'baseColorTexture': {
-            'index': 3 + pictures.length + itemImages.indexOf('item:$id'),
+            'index':
+                own.length + pictures.length + itemImages.indexOf('item:$id'),
           },
           'baseColorFactor': [1, 1, 1, alpha],
           'metallicFactor': 0,
@@ -1069,9 +1138,11 @@ Uint8List exportRoomModelGlb(
         if (itemClearJson(im, how) case final look?) 'extras': {'clear': look},
       };
     }
-    var tex = ['floor', 'walls', 'ceiling'].indexOf(name);
+    var tex = own.indexOf(name);
     if (name == pastEdge) tex = 0;
-    if (texNames.contains(name)) tex = 3 + pictures.indexOf(pictureOf(name));
+    if (texNames.contains(name)) {
+      tex = own.length + pictures.indexOf(pictureOf(name));
+    }
     final dim = name == 'dim' || name.startsWith('dim:');
     return {
       'name': name,

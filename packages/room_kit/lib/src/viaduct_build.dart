@@ -380,6 +380,9 @@ double _vdHalf(StreetNet net, int k, double s) {
   return (e.right - e.left) / 2 * 0.48;
 }
 
+/// Every viaduct's lamps in [d] as lights, for a world's files.
+List<RoomLight> viaductRoomLights(RoomDesign d) => _viaductLights(d);
+
 /// Every viaduct's lamps in [d] as lights ([only]: those that may throw
 /// light there).
 List<RoomLight> _viaductLights(RoomDesign d, [RoomRegion? only]) {

@@ -20,6 +20,7 @@ import 'design.dart';
 import 'region.dart';
 import 'world_cut.dart';
 import 'world_export.dart';
+import 'world_far.dart' show farBlockSpread;
 
 /// The lists of a design whose entries are placed on the ground.
 const _placed = {
@@ -175,17 +176,18 @@ Set<String>? worldTilesChanged(
   }
 
   // The lights: a tile's build takes in each that is nearer than four
-  // times as far as it shines, and 8 m (build.dart).
+  // times as far as it shines, and 8 m (build.dart); a far block's land
+  // in each that is as near to what it takes the mean of.
+  final wide = math.max(8.0, farBlockSpread(tileSize.toDouble()));
   Map<String, (String, RoomLight)> lightsOf(RoomDesign d) => {
-    for (final l in worldLights(d))
-      l.objectId: ('${l.position} ${l.on} ${l.tag.hashCode}', l),
+    for (final l in worldLights(d)) l.objectId: (_told(l), l),
   };
   final lit = lightsOf(was), litNow = lightsOf(now);
   for (final id in {...lit.keys, ...litNow.keys}) {
     if (lit[id]?.$1 == litNow[id]?.$1) continue;
     for (final l in [lit[id]?.$2, litNow[id]?.$2]) {
       if (l == null) continue;
-      final round = math.max(0.0, 4 * l.tag.range + 8 - regionRound);
+      final round = math.max(0.0, 4 * l.tag.range + wide - regionRound);
       mark(l.position.x, l.position.z, round);
     }
   }
@@ -238,6 +240,12 @@ Set<String>? worldTilesChanged(
   // (The files there are once go with the first tile.)
   if (out.isNotEmpty) out.add(grid.id(0));
   return out;
+}
+
+/// What there is to a light.
+String _told(RoomLight l) {
+  final t = l.tag, b = t.beam;
+  return '${l.position} ${l.on} ${t.colour} ${t.range} ${t.power} $b';
 }
 
 /// The entries of a list in a design's file by their ids (a mark has

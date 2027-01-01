@@ -86,6 +86,8 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   each piece's data by its node's name.
 - The design is not in any tile: it is the file `design` names, beside the map.
 
+- A far tile's and a far block's `pictures` are only those its meshes draw with
+  (often none: its colours are in its corners).
 - `far` and each entry of `times` have a `pictures` list of their own when they
   use a picture the tile's list doesn't have.
 - `skidMarks` is only here: a tile's `extras` leave it out, like `roads`, but keep
@@ -298,7 +300,12 @@ beyond.
 - Roads: one ribbon each, a point every 16 m, 0.4 m up and never under the
   block's land; raised roads keep their height and have sides. The biggest
   buildings as masses with their lit windows; trees only as woods (three or
-  more in a 32 m square, one mass). No lamps' pools.
+  more in a 32 m square, one mass).
+- Its lamps' light is baked in as in its tiles, at every time of day: on the
+  walls as in a far tile; on the land and the roads, whose corners are 16 m
+  apart or more, the mean of the light round each corner (a soft glow where
+  there are lamps, no round pools). A road is the colour of its carriageway,
+  without its pavements. `extras` has no `lightPools`.
 - Show a block until every one of its tiles (far or full) is ready, then
   change them all at once.
 

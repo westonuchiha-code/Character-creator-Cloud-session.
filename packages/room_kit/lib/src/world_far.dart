@@ -23,6 +23,11 @@ import 'world_cut.dart';
 const farCells = 12;
 const farBlockStride = 4;
 
+/// How far round each corner of its land a far block takes the mean of the
+/// lamps' light, in a world of [tileSize] m tiles: halfway to the next.
+double farBlockSpread(double tileSize) =>
+    tileSize / farCells * farBlockStride / 2;
+
 /// A far block is this many tiles a side.
 const farBlockTiles = 4;
 
