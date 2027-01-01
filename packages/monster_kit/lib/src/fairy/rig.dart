@@ -11,11 +11,13 @@ import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
 import 'figure.dart';
+import 'paint.dart' show fairySkirtOf;
 import 'parts.dart';
+import 'shape.dart';
 
 /// What a fairy is made to: her choices, and her figure.
 class FairySpec {
-  FairySpec(this.design) {
+  FairySpec(this.design, {this.bodyTriangles = 1560}) {
     final t = fairyType;
     String part(String id) => t.slot(id)!.valueIn(design);
     double size(String id) => t.slider(id)!.valueIn(design);
@@ -26,8 +28,14 @@ class FairySpec {
     crown = part('crown');
     wings = part('wings');
     torn = part('wingWear') == 'torn';
+    sheer = part('wingSkin') == 'sheer';
+    clothTorn = part('clothWear') == 'torn';
+    neck = part('neck');
+    belt = part('belt');
     skin = part('skin');
     clothes = part('clothes');
+    final own = part('skirt');
+    skirt = own == 'match' ? fairySkirtOf[clothes]! : own;
     hands = part('hands');
     legs = part('legs');
     tail = part('tail');
@@ -37,14 +45,16 @@ class FairySpec {
     colors = {for (final c in t.channels) c.id: c.valueIn(design)};
     figure = FairyFigure.build(
       head: switch (face) {
-        'sharp' => 6,
-        'hollow' => 3,
-        'crone' => 13,
+        'sharp' || 'beast' || 'mantis' => 6,
+        'hollow' || 'skull' => 3,
+        'crone' || 'hag' => 13,
+
         _ => 14,
       },
       // (Her own hair pieces are all cut from the one bob.)
       hair: hasHair ? 'low_hair_block_bob' : 'low_hair_shaved',
-      hand: hands == 'claws' ? 'spread' : 'relaxed',
+      triangles: bodyTriangles,
+      hand: hands == 'soft' ? 'relaxed' : 'spread',
       proportions: Proportions(
         head: size('head'),
         legs: size('legs'),
@@ -52,19 +62,49 @@ class FairySpec {
       ),
     );
     k = height / figure.spec.height;
+    shape = FairyShape(this);
   }
 
   final MonsterDesign design;
+
+  /// How many triangles her own figure is thinned to.
+  final int bodyTriangles;
   late final String face, eyes, ears, hair, crown, wings;
   late final String skin, clothes, hands, legs, tail;
-  late final bool torn;
+
+  /// Her skirt: the one chosen, or the one her top brings.
+  late final String skirt;
+
+  /// What is round her neck and shoulders, and on her belt.
+  late final String neck, belt;
+
+  /// Her wings and her clothes torn; her wings see-through.
+  late final bool torn, clothTorn, sheer;
   late final double crownSize, wingSize, height;
   late final Map<String, int> colors;
   late final FairyFigure figure;
 
+  /// Her figure and joints as her face, arms and legs reshape them.
+  late final FairyShape shape;
+
   /// Metres of hers for one of the full-sized figure's.
   late final double k;
+
+  /// Tails that swing through every move, and what of her is furred.
+  bool get swayTail => const {'fox', 'newt', 'plume'}.contains(tail);
+  bool get furred =>
+      hands == 'fur' ||
+      face == 'beast' ||
+      const {'faun', 'bird'}.contains(legs);
   bool get hasHair => const {'bob', 'long', 'ragged'}.contains(hair);
+
+  /// How far out her arms hang more (radians), clear of a wide skirt.
+  double get armRoom => switch (skirt) {
+    'web' => 0.27,
+    'cap' || 'bell' => 0.15,
+    'plumes' || 'patch' || 'plates' => 0.08,
+    _ => 0,
+  };
 
   /// How high her feet are over the ground as she hovers.
   double get flyHeight => height * 0.55;
@@ -151,6 +191,7 @@ class FairyPose {
     this.feelers = 0,
     this.tailCurl = 0,
     this.tailSway = 0,
+    this.tailWave = const [0, 0, 0],
   }) : at = at ?? Vector3.zero();
   Vector3 at;
   double yaw, pitch, roll, waist, chest, chestYaw;
@@ -159,6 +200,9 @@ class FairyPose {
   FairyLeg legL, legR;
   FairyWings wings;
   double feelers, tailCurl, tailSway;
+
+  /// A wave down her tail, over its sway: each joint's turn more.
+  List<double> tailWave;
 
   /// The way from this to [b], [t] of it.
   FairyPose to(FairyPose b, double t) {
@@ -196,7 +240,7 @@ Quaternion _other(Quaternion q) => Quaternion(q.x, -q.y, -q.z, q.w);
 /// The joints, named and placed (metres, standing on the ground).
 class FairyRig {
   FairyRig(this.spec) {
-    final b = spec.figure.bind;
+    final b = spec.shape.bind;
     void add(String j, String? up, Vector3 at) {
       joints.add(j);
       parent[j] = up;
@@ -271,7 +315,7 @@ class FairyRig {
   Map<String, Quaternion> _leg(FairyLeg l) => {
     'upperLeg': _turn(_z, l.spread) * _turn(_x, -l.lift),
     'lowerLeg': _turn(_x, l.knee),
-    'foot': _turn(_x, l.toe),
+    'foot': _turn(_x, l.toe * (spec.shape.legShape?.swing ?? 1)),
   };
 
   Map<String, Quaternion> _wings(FairyWings w) => {
@@ -293,9 +337,13 @@ class FairyRig {
           _turn(_x, p.headPitch * 0.6) *
           _turn(_z, p.headRoll),
       'feelerL': _turn(_x, p.feelers) * _turn(_z, -p.feelers * 0.4),
-      'tail1': _turn(_y, p.tailSway) * _turn(_x, p.tailCurl),
-      'tail2': _turn(_y, p.tailSway * 0.8) * _turn(_x, p.tailCurl * 0.8),
-      'tail3': _turn(_y, p.tailSway * 0.8) * _turn(_x, p.tailCurl * 0.8),
+      'tail1': _turn(_y, p.tailSway + p.tailWave[0]) * _turn(_x, p.tailCurl),
+      'tail2':
+          _turn(_y, p.tailSway * 0.8 + p.tailWave[1]) *
+          _turn(_x, p.tailCurl * 0.8),
+      'tail3':
+          _turn(_y, p.tailSway * 0.8 + p.tailWave[2]) *
+          _turn(_x, p.tailCurl * 0.8),
     };
     out['feelerR'] = _other(out['feelerL']!);
     final w = _wings(p.wings);

@@ -367,6 +367,9 @@ Clear monsterClear(MonsterModel model) => switch ((
     edge: 0.4,
     shine: 0.55,
   ),
+  // (How thin her wings are is in their picture: the skin lets most of
+  // what is behind it through, the veins none.)
+  ('fairy', _) => const Clear(tint: 0, cover: 1, edge: 0, shine: 0),
   ('bat', _) => const Clear(tint: 0.75, cover: 0.4, edge: 0.3, shine: 0.2),
   ('slime', 'cloudy') => const Clear(
     tint: 0.8,
@@ -391,13 +394,33 @@ bool cloudyCrystal(MonsterModel model) {
   return clear.isNotEmpty && clear.every((p) => p.name.startsWith('crystal_'));
 }
 
+/// [page] with each colour as strong as its own alpha, as the engine has
+/// its pictures (a page with only whole colours and holes is the same).
+Uint32List _premultiplied(Uint32List page) {
+  final out = Uint32List.fromList(page);
+  for (var i = 0; i < out.length; i++) {
+    final c = out[i], a = c >>> 24;
+    if (a == 0 || a == 255) continue;
+    int by(int v) => (v * a + 127) ~/ 255;
+    out[i] =
+        a << 24 | by(c >> 16 & 255) << 16 | by(c >> 8 & 255) << 8 | by(c & 255);
+  }
+  return out;
+}
+
 /// Puts [model] in a scene. It carries its own light (painted, and baked
 /// into its facets) unless [lit].
 Future<Monster> instantiateMonster(
   MonsterModel model, {
   bool lit = false,
 }) async {
-  final page = await imageFromArgb(model.page, model.pageSize, model.pageSize);
+  final page = await imageFromArgb(
+    model.facts['seeThroughWings'] == true
+        ? _premultiplied(model.page)
+        : model.page,
+    model.pageSize,
+    model.pageSize,
+  );
   // (A page with holes in it, a mushroom's net veil: fog would fill them.)
   final solid = Surface(
     texture: page,

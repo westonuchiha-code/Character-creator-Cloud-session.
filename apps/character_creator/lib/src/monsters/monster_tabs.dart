@@ -447,6 +447,7 @@ final List<MonsterCategory> fairyCategories = [
         'back',
         (c) => [
           ?_slot(c, 'wings', 'back'),
+          ?_slot(c, 'wingSkin', 'back'),
           ?_slot(c, 'wingWear', 'back'),
           ?_slider(c, 'wings'),
         ],
@@ -459,10 +460,20 @@ final List<MonsterCategory> fairyCategories = [
     'Body',
     Icons.accessibility_new,
     [
+      MonsterPage('Skin', 'full', (c) => [?_slot(c, 'skin', 'full')]),
       MonsterPage(
-        'Skin and clothes',
+        'Clothes',
         'full',
-        (c) => [?_slot(c, 'skin', 'full'), ?_slot(c, 'clothes', 'full')],
+        (c) => [
+          ?_slot(c, 'clothes', 'full'),
+          ?_slot(c, 'skirt', 'full'),
+          ?_slot(c, 'clothWear', 'full'),
+        ],
+      ),
+      MonsterPage(
+        'Worn',
+        'full',
+        (c) => [?_slot(c, 'neck', 'full'), ?_slot(c, 'belt', 'full')],
       ),
       MonsterPage(
         'Hands, legs and tail',
@@ -505,7 +516,12 @@ final List<MonsterCategory> fairyCategories = [
 
 /// Whether a fairy's colour [channel] shows on her as she is.
 bool _fairyShows(MonsterCtx c, String channel) => switch (channel) {
-  'hair' => _has(c, 'hair') || c.d.parts['tail'] == 'lion',
+  'hair' =>
+    _has(c, 'hair') ||
+        const {'lion', 'fox', 'plume'}.contains(c.d.parts['tail']) ||
+        c.d.parts['hands'] == 'fur' ||
+        c.d.parts['face'] == 'beast' ||
+        const {'faun', 'bird'}.contains(c.d.parts['legs']),
   _ => true,
 };
 

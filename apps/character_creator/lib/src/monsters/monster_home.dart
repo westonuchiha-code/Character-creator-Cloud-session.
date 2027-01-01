@@ -87,6 +87,7 @@ class MonsterHomeState extends State<MonsterHome>
       s.factory = MonsterFactory(inline: studio.factory.inline);
       s.thumbs = MonsterThumbs(s.factory!, enabled: studio.thumbs.enabled);
     }
+    s.factory!.open = true;
     if (!s.lookRead) {
       s.lookRead = true;
       s.look = savedLook(Shell.of(context).settings);
@@ -107,6 +108,7 @@ class MonsterHomeState extends State<MonsterHome>
     ctl.endPreview();
     nav.dispose();
     _root.dispose();
+    s.factory?.open = false;
     super.dispose();
   }
 

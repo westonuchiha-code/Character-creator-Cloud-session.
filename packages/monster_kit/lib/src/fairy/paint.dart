@@ -15,7 +15,14 @@ import 'package:character_kit/realistic.dart' show PAtlas, PRect;
 import 'package:engine3d/engine3d.dart';
 import 'package:room_kit/room_kit.dart' show naturePhotoTile;
 
+import 'figure.dart' show keepLast;
+import 'parts.dart' show fairyType;
 import 'rig.dart';
+import 'shape.dart' show FairyShape, fairyArmShapes, fairyFaceShapes;
+
+part 'clothes_paint.dart';
+part 'tears.dart';
+part 'wing_paint.dart';
 
 /// How many texels a side the page has at its finest.
 const fairyPageTexels = 1024;
@@ -36,6 +43,34 @@ abstract final class FairyTex {
   static const tail = TexRect(896, 768, 64, 128);
   static const tuft = TexRect(960, 768, 64, 64);
   static const knob = TexRect(576, 832, 64, 64);
+
+  // What only some fairies have (left empty on the others).
+  static const fur = TexRect(512, 896, 64, 128);
+  static const feather = TexRect(576, 896, 64, 128);
+  static const plume = TexRect(640, 896, 64, 128);
+  static const moth = TexRect(704, 896, 64, 128);
+  static const newt = TexRect(768, 896, 64, 128);
+  static const foxTail = TexRect(832, 896, 64, 128);
+
+  /// The pale end of it, for the locks there.
+  static const foxTip = TexRect(880, 896, 16, 128);
+  static const eyeball = TexRect(896, 896, 64, 64);
+  static const fin = TexRect(960, 896, 64, 64);
+  static const bat = TexRect(896, 960, 64, 64);
+  static const chitin = TexRect(960, 960, 64, 64);
+  static const deer = TexRect(640, 832, 64, 32);
+  static const collar = TexRect(640, 864, 32, 32);
+  static const nose = TexRect(672, 864, 32, 32);
+  static const scale = TexRect(832, 832, 64, 64);
+  static const hoof = TexRect(960, 832, 64, 64);
+
+  // Small things worn, where her skin's own picture is never shown (the
+  // ears she has not got, a fist's hands).
+  static const plate = TexRect(272, 320, 64, 64);
+  static const ruff = TexRect(336, 320, 64, 64);
+  static const charm = TexRect(400, 320, 64, 64);
+  static const strap = TexRect(272, 388, 128, 20);
+  static const belt = TexRect(272, 410, 128, 20);
 }
 
 /// The square of the wing's own plane each wing picture is of (her
@@ -124,6 +159,8 @@ class FairyPaint {
     if (spec.hasHair) _hair();
     _skirt();
     _bits();
+    _grown();
+    _worn();
   }
 
   final FairySpec spec;
@@ -217,6 +254,7 @@ class FairyPaint {
   double _neckline(double a) {
     final sh = spec.figure.bind['upperArmL']!.y;
     final front = _soft(1.0, 0.2, a.abs());
+    if (fairyMoreTops.contains(spec.clothes)) return _moreNeck(a, sh);
     return switch (spec.clothes) {
       // (Heart-shaped in front, its points over the chest.)
       'petal' => sh - 0.052 + 0.026 * front * math.pow(math.sin(a * 5), 2),
@@ -303,15 +341,46 @@ class FairyPaint {
           if (spec.legs == 'stockings' && (leg || foot)) {
             c = _stocking(c, p);
           }
-          if (head) c = _face(c, p, nn);
-          if (trunk || (leg && p.y > f.bind['upperLegL']!.y - 0.115)) {
+          if (const {'boots', 'wraps'}.contains(spec.legs) && (leg || foot)) {
+            c = _legwear(c, p, foot: foot);
+          }
+          final other = fairyFaceShapes.contains(spec.face);
+          final limb =
+              arm || !(head || cap || trunk || leg || foot) && p.x.abs() > 0.22;
+          c = _kind(c, p, arm: limb, leg: leg || foot);
+          if (other && within(PAtlas.neck, x, y)) c = _otherFace(c, p);
+          if (head || cap && hairless && other) c = _face(c, p, nn);
+          if (arm &&
+              const {'scraps', 'silk', 'beetle'}.contains(spec.clothes)) {
+            final sh = f.bind['upperArmL']!, e = f.bind['lowerArmL']!;
+            final d = (e - sh).normalized();
+            final q = Vector3(p.x.abs(), p.y, p.z) - sh;
+            final t = q.dot(d) / (e - sh).length;
+            final a = math.atan2(q.z, q.dot(d.cross(Vector3(0, 0, 1))));
+            if (!spec.clothTorn || !_sleeveGone(t, a, p.x > 0)) {
+              c = _sleeve(c, t, a, p);
+            }
+          }
+          // (Breeches go on down her thighs.)
+          final low = spec.skirt == 'breeches' ? 0.235 : 0.115;
+          final hem = f.bind['upperLegL']!.y - low;
+          if (trunk || (leg && p.y > hem)) {
             final a = math.atan2(p.x, p.z + 0.01);
             final top = _neckline(a);
             if (p.y < top) {
+              final bare = c;
               final (cc, gg) = _dress(p, a, top);
               c = cc;
               glow = gg;
-            } else {
+              if (low > 0.2 && p.y < hem + 0.02) {
+                c = _lift(_c('trim'), p.y > hem + 0.016 ? -0.45 : -0.05);
+              }
+              if (spec.clothTorn) {
+                final (g, lined) = _holed(p, a, top - p.y);
+                c = _frayed(c, bare, g, lined, p, a);
+                if (g > 0) glow = 0;
+              }
+            } else if (!spec.clothTorn || _holed(p, a, 0.001).$1 <= 0) {
               c = _lift(c, -0.35 * _soft(top + 0.012, top, p.y));
             }
           }
@@ -422,7 +491,417 @@ class FairyPaint {
     return _lift(of, g * 0.3 - 0.12 + (hole > 0.8 && !band ? -0.25 : 0));
   }
 
+  // ------------------------------------------------- an animal's own parts
+
+  /// Her fur's colour where its hairs run along [u], [v] across them.
+  int _furAt(double u, double v) {
+    final s = 0.55 * _noise(v * 30, u * 3, 7) + 0.45 * _noise(v * 70, u * 5, 9);
+    final tuft = _noise(v * 9, u * 7, 13);
+    final c = mixColor(_c('hair'), 0xFF6A5A48, 0.3 * tuft);
+    return _lift(c, s * 0.66 - 0.34 - 0.16 * _soft(0.6, 0.3, tuft));
+  }
+
+  int _shell(double u, double v) {
+    final g = _grain('plate', u, v);
+    return _lift(mixColor(_c('horn'), _c('skin'), 0.22), g * 0.28 + 0.02);
+  }
+
+  /// Her skin [c] at [p] as it turns to fur, feathers or shell.
+  int _kind(int c, Vector3 p, {required bool arm, required bool leg}) {
+    final b = spec.figure.bind;
+    if (leg && spec.shape.legShape != null) {
+      final h = b['upperLegL']!.y, k = b['lowerLegL']!.y;
+      final a = math.atan2(p.x.abs() - 0.075, p.z);
+      final t = (h - p.y) / (h - k) + 0.3 * (_noise(a * 5 + 20, 2, 5) - 0.5);
+      final on = _soft(0.12, 0.28, t);
+      if (on <= 0) return c;
+      if (spec.legs == 'insect') {
+        final q = ((h - p.y) * 9) % 1;
+        return mixColor(
+          c,
+          _lift(_shell(a * 30, p.y * 300), -0.35 * _soft(0.86, 1.0, q)),
+          on,
+        );
+      }
+      if (spec.legs == 'bird') {
+        // Her feathers thin out down her shin, and its scales show.
+        final j = b['footL']!.y;
+        final low = (k - p.y) / (k - j) + 0.5 * (_noise(a * 6 + 9, 4, 6) - 0.5);
+        final thin = _soft(0.1, 0.62, low);
+        final q = (p.y * 62) % 1;
+        final bare = _lift(
+          mixColor(_c('horn'), _c('wingGlow'), 0.42),
+          0.2 * q - 0.14 - (q < 0.14 ? 0.35 : 0),
+        );
+        return mixColor(
+          c,
+          mixColor(_down(p.y * (24 + 16 * thin), a * 2.4), bare, thin),
+          on,
+        );
+      }
+      return mixColor(c, _furAt(p.y * 4, a * 0.8 + 3), on);
+    }
+    if (arm && fairyArmShapes.contains(spec.hands)) {
+      final sh = b['upperArmL']!, e = b['lowerArmL']!;
+      final d = (e - sh).normalized();
+      final q = Vector3(p.x.abs(), p.y, p.z) - sh;
+      final a = math.atan2(q.z, q.dot(d.cross(Vector3(0, 0, 1))));
+      final t =
+          q.dot(d) / (e - sh).length + 0.3 * (_noise(a * 4 + 20, 6, 5) - 0.5);
+      switch (spec.hands) {
+        case 'fur':
+          return mixColor(
+            c,
+            _furAt(t * 1.4, a * 0.8 + 3),
+            _soft(0.5, 0.75, t) * _soft(2.25, 1.95, t),
+          );
+        case 'mantis':
+          return mixColor(c, _shell(t * 60, a * 30), _soft(0.6, 0.85, t));
+        default:
+          // Stained dark from her fingers to her elbows.
+          final g = _grain('hide', t * 50, a * 30);
+          return mixColor(
+            c,
+            _lift(_c('horn'), g * 0.25 - 0.3),
+            0.92 * _soft(0.95, 1.75, t),
+          );
+      }
+    }
+    return c;
+  }
+
+  /// Small feathers laid over each other, points down ([u] up, [v] round).
+  int _down(double u, double v) {
+    final row = u.floorToDouble();
+    final w = v + (row % 2) * 0.5;
+    final s = (w - w.floorToDouble() - 0.5) * 2, t = u - row;
+    final tip = t - 0.45 * s * s;
+    final of = mixColor(_c('hair'), _c('wing'), 0.18);
+    return _lift(
+      of,
+      0.3 * t -
+          0.16 +
+          (s.abs() < 0.08 ? 0.12 : 0) -
+          0.28 * _soft(0.1, 0.0, tip) +
+          0.15 * (_hash(w.floor(), row.toInt(), 8) - 0.5),
+    );
+  }
+
+  /// Her face's own marks, where it is drawn out into another kind's.
+  int _otherFace(int c, Vector3 p) {
+    final h = spec.shape.inHead(p), x = h.x.abs(), y = h.y;
+    final front = _soft(0.1, 0.35, h.z);
+    double spot(double cx, double cy, double rx, double ry) => math.sqrt(
+      (x - cx) * (x - cx) / (rx * rx) + (y - cy) * (y - cy) / (ry * ry),
+    );
+    final lips = _soft(1.25, 0.8, spot(0, 0.18, 0.17, 0.07));
+    switch (spec.face) {
+      case 'hag':
+        // Creases from her nose to her chin, under her eyes and across her
+        // brow; her nose end raw.
+        if (front <= 0) return c;
+        double crease(double d) => _soft(0.022, 0.0, d.abs()) * front;
+        final wob = 0.014 * (_noise(h.x * 14 + 9, y * 14, 3) - 0.5);
+        var deep = 0.0;
+        for (final at in const [0.1, 0.16, 0.235]) {
+          deep = math.max(
+            deep,
+            crease(x - at - 0.35 * (0.36 - y) * 0.5 + wob) *
+                _soft(0.42, 0.3, y) *
+                _soft(-0.06, 0.08, y),
+          );
+        }
+        for (final at in const [0.45, 0.49]) {
+          deep = math.max(
+            deep,
+            crease(y - at - 1.6 * (x - 0.21) * (x - 0.21) + wob) *
+                _soft(0.06, 0.12, x) *
+                _soft(0.36, 0.28, x),
+          );
+        }
+        for (final at in const [0.79, 0.84, 0.9]) {
+          deep = math.max(
+            deep,
+            crease(y - at + 0.25 * x * x + wob) * _soft(0.34, 0.2, x),
+          );
+        }
+        c = _lift(c, -0.42 * deep);
+        c = mixColor(
+          c,
+          0xFF96403A,
+          0.4 * front * _soft(1.2, 0.4, spot(0, 0.33, 0.1, 0.1)),
+        );
+        final wart = math.sqrt(math.pow(h.x - 0.17, 2) + math.pow(y - 0.26, 2));
+        return mixColor(c, 0xFF4A2A22, 0.8 * front * _soft(0.024, 0.014, wart));
+      case 'beast':
+        c = mixColor(c, _lift(_c('skin'), -0.02), 0.75 * lips * front);
+        // Fur from her cheeks, brow and jaw back, thinning down her neck.
+        final a = math.atan2(h.x, h.z);
+        final edge = 0.1 * (_noise(a * 9 + 30, y * 9, 4) - 0.5);
+        final round = math.max(
+          math.max(
+            _soft(0.2, 0.36, x + 0.12 * (y - 0.35).abs() + edge),
+            _soft(0.74, 0.86, y + edge),
+          ),
+          1 - front,
+        );
+        c = mixColor(
+          c,
+          _furAt(y * 1.5 - front * x, a * 1.6 + 8),
+          0.94 * round * _soft(-0.62, -0.2, y + 2 * edge),
+        );
+        if (front < 0.3) return c;
+        final dark = mixColor(0xFF2A1A1A, _c('skin'), 0.1);
+        c = mixColor(
+          c,
+          dark,
+          0.7 * _soft(1.5, 0.9, spot(0, 0.38, 0.085, 0.07)),
+        );
+        // A pale muzzle, its whiskers' roots, her lips.
+        c = _lift(c, 0.14 * front * _soft(1.3, 0.5, spot(0, 0.14, 0.2, 0.14)));
+        for (final (wx, wy) in const [
+          (0.1, 0.25), (0.135, 0.235), (0.115, 0.21), (0.15, 0.2), //
+        ]) {
+          final d = math.sqrt(math.pow(x - wx, 2) + math.pow(y - wy, 2));
+          c = mixColor(c, dark, 0.7 * _soft(0.011, 0.005, d));
+        }
+        if (x < 0.011 && y > 0.19 && y < 0.34) c = mixColor(c, dark, 0.8);
+        final line = (y - FairyShape.beastMouth(x)).abs();
+        return mixColor(
+          c,
+          dark,
+          0.92 * _soft(0.026, 0.008, line) * _soft(0.29, 0.24, x),
+        );
+      case 'skull':
+        final g = _grain('bone', (h.x + h.z) * 130 + 64, y * 130);
+        final bone = mixColor(0xFFD2C5A6, _c('skin'), 0.25);
+        // (Bare bone, sinking into the skin of her neck.)
+        final a = math.atan2(h.x, h.z);
+        final end = y + 0.22 * (_noise(a * 5 + 30, y * 3, 4) - 0.5);
+        final on = _soft(-0.5, 0.06, end);
+        c = mixColor(c, _lift(bone, g * 0.3 - 0.08), 0.94 * on);
+        // Sinews down from her jaw, and shade under it.
+        final cord = (_noise(a * 7 + 40, y * 1.5, 9) - 0.5).abs();
+        final neck = on * _soft(0.12, -0.08, end);
+        c = _lift(c, (0.16 * _soft(0.16, 0.05, cord) - 0.34) * neck);
+        // The same bone under her hair, in its shade.
+        if (spec.hasHair) {
+          final under = math.max(_soft(0.72, 0.84, y), _soft(0.33, 0.43, x));
+          c = mixColor(c, _lift(_c('hair'), -0.3), 0.62 * under);
+        }
+        final crack = (h.x - 0.13 - 0.05 * _noise(y * 30, 3, 4)).abs();
+        if (y > 0.76 && h.z > 0 && crack < 0.008) c = _lift(c, -0.6);
+        if (front < 0.3) return c;
+        c = mixColor(
+          c,
+          0xFF2A1E1C,
+          0.6 * _soft(1.2, 0.3, spot(0.3, 0.2, 0.09, 0.13)),
+        );
+        c = mixColor(
+          c,
+          0xFF0E0A0C,
+          _soft(1.15, 0.8, spot(0.2, 0.6, 0.125, 0.115)),
+        );
+        // The hole of her nose, a heart upside down.
+        final nose = spot(0.028, 0.34 - 0.5 * x, 0.045, 0.075);
+        c = mixColor(c, 0xFF0E0A0C, _soft(1.1, 0.8, nose));
+        if (x < 0.23 && y > 0.05 && y < 0.285) {
+          final top = y > 0.17;
+          final n = x * 17 + (top ? 0.5 : 0.35);
+          final s = (n - n.floorToDouble() - 0.5).abs() * 2;
+          final end = (top ? y - 0.17 : 0.17 - y) / 0.115;
+          final gum = _soft(0.85, 1.0, end + 0.35 * s * s);
+          c = mixColor(
+            c,
+            _lift(bone, 0.18 - 0.5 * _soft(0.6, 1.0, s)),
+            1 - gum,
+          );
+          c = mixColor(c, 0xFF1A1010, _soft(0.1, 0.02, end) + 0.4 * gum);
+        }
+        return c;
+      case 'mantis':
+        c = mixColor(
+          c,
+          _shell((h.x + h.z) * 60, y * 60),
+          0.6 * math.max(_soft(0.62, 0.82, y), 1 - front) * _soft(-0.5, 0, y),
+        );
+        if (front < 0.3) return c;
+        c = mixColor(c, _c('skin'), 0.85 * lips);
+        // A narrow lip over the dark her jaws close on.
+        final lip =
+            _soft(0.02, 0.0, (y - 0.21 + 1.5 * x * x).abs()) *
+            _soft(0.15, 0.1, x);
+        final gape = _soft(1.15, 0.7, spot(0, 0.08, 0.085, 0.11));
+        return mixColor(c, 0xFF181210, 0.85 * math.max(gape, lip));
+    }
+    return c;
+  }
+
+  /// The tiles of what she alone has.
+  void _grown() {
+    final skin = _c('skin'), horn = _c('horn'), eye = _c('eyes');
+    final wing = _c('wing'), edge = _c('wingEdge'), near = _c('wingGlow');
+    final legs = spec.legs, tail = spec.tail;
+    if (spec.furred || tail == 'fox') {
+      _fill(FairyTex.fur, (u, v) => _lift(_furAt(u, v * 2), 0.12 * u));
+    }
+    if (legs == 'bird' || tail == 'plume') {
+      _fill(FairyTex.feather, (u, v) => _down(-u * 4 + 9, v * 5));
+    }
+    if (tail == 'plume') {
+      _fill(FairyTex.plume, (u, v) {
+        final s = (v - 0.5) * 2, x = s.abs();
+        final barb = ((u * 15 - x * 1.6) % 1);
+        final loose = 0.8 + 0.2 * _noise(u * 22, s.sign * 3 + 5, 4);
+        if (x > 0.08 && (x > loose || barb < 0.14 && x > 0.72)) return 0;
+        var c = mixColor(
+          mixColor(wing, _c('trim'), 0.45),
+          edge,
+          0.4 * _soft(0.6, 0, u),
+        );
+        // An eye near its end.
+        final d = math.sqrt(math.pow((u - 0.8) * 3.9, 2) + s * s * 0.9);
+        c = mixColor(c, near, _soft(0.74, 0.64, d));
+        c = mixColor(c, edge, _soft(0.5, 0.42, d));
+        c = mixColor(c, _lift(eye, 0.1), _soft(0.27, 0.2, d));
+        if (x < 0.07) return _lift(edge, 0.2);
+        return _lift(c, barb < 0.3 ? -0.14 : 0.04);
+      });
+    }
+    if (spec.crown == 'moth') {
+      _fill(FairyTex.moth, (u, v) {
+        final x = ((v - 0.5) * 2).abs();
+        final comb = (u * 17 - x * 2.4) % 1;
+        if (x > 0.1 && comb > 0.5 - 0.15 * x) return 0;
+        return _lift(mixColor(horn, near, 0.3 + 0.45 * x), 0.1 - 0.2 * comb);
+      });
+    }
+    if (tail == 'newt') {
+      _fill(FairyTex.newt, (u, v) {
+        final a = (v - 0.5).abs() * 2;
+        final d = _crack(u * 22, v * 13, 6);
+        final spot = _noise(u * 9, v * 6, 12);
+        var c = _lift(skin, _grain('hide', u * 60, v * 60) * 0.25 - 0.06);
+        c = _lift(c, -0.3 * _soft(0.16, 0.02, d));
+        c = mixColor(c, _lift(wing, -0.35), 0.8 * _soft(0.56, 0.66, spot));
+        return _lift(c, 0.1 - 0.15 * a);
+      });
+    }
+    if (tail == 'newt' || spec.ears == 'fin') {
+      _fill(FairyTex.fin, (u, v) {
+        final n = v * 4, s = (n - n.floorToDouble() - 0.5).abs() * 2;
+        if (u > 1 - 0.2 * (1 - s) * (1 - s) - 0.03 * _noise(v * 30, 1, 2)) {
+          return 0;
+        }
+        if (s > 0.8) return _lift(mixColor(skin, edge, 0.25 + 0.5 * u), 0.05);
+        final c = mixColor(skin, wing, _soft(0.05, 0.6, u));
+        return _lift(c, 0.18 * (1 - s) + 0.1 * _grain('glass', u * 60, v * 60));
+      });
+    }
+    if (tail == 'fox') {
+      _fill(FairyTex.foxTail, (u, v) {
+        final c = _furAt(u * 2, v * 2.4);
+        final pale = _soft(0.6, 0.76, u + 0.16 * (_noise(v * 22, 4, 6) - 0.5));
+        final g = _noise(v * 50, u * 5, 3);
+        return mixColor(c, _lift(0xFFE0D6C2, g * 0.3 - 0.3), 0.85 * pale);
+      });
+    }
+    if (spec.eyes == 'moon' || spec.eyes == 'insect') {
+      _fillAt(FairyTex.eyeball, (u, v, at) {
+        final x = (u - 0.5) * 2, y = (v - 0.5) * 2;
+        final d = math.sqrt(x * x + y * y);
+        final gx = x + 0.3, gy = y + 0.34;
+        final shine = math.sqrt(gx * gx + gy * gy);
+        if (spec.eyes == 'moon') {
+          var c = mixColor(0xFFDDE4E2, eye, 0.5 * _soft(0.66, 0.2, d));
+          c = _lift(c, -0.45 * _soft(0.55, 1.0, d));
+          c = mixColor(c, 0xFF0A080C, _soft(0.17, 0.13, d));
+          final glow = 0.75 * _soft(0.62, 0.3, d) * _soft(0.13, 0.17, d);
+          _shine(at, c, glow);
+          return mixColor(c, _white, 0.9 * _soft(0.11, 0.06, shine));
+        }
+        final cell = _crack(x * 7 + 20, y * 7 + 20, 21);
+        var c = _lift(eye, -0.35 - 0.3 * _soft(0.5, 1, d));
+        c = _lift(c, 0.22 * _soft(0.05, 0.4, cell));
+        c = mixColor(c, 0xFF0A0808, 0.7 * _soft(0.1, 0.03, cell));
+        return mixColor(c, _white, 0.6 * _soft(0.34, 0.05, shine));
+      });
+    }
+    if (spec.ears == 'bat') {
+      _fill(FairyTex.bat, (u, v) {
+        final rib = ((v - 0.5) * (1.5 - u) * 7).abs() % 1;
+        var c = mixColor(skin, 0xFF8A3834, 0.28 * _soft(0.9, 0.2, u));
+        c = _lift(c, -0.3 * _soft(0.45, 0, (v - 0.5).abs()) * (1 - u));
+        if (rib < 0.16) c = _lift(c, 0.12);
+        return _lift(c, _grain('hide', u * 60, v * 60) * 0.2 - 0.12 * u);
+      });
+    }
+    if (spec.ears == 'deer') {
+      _fill(FairyTex.deer, (u, v) {
+        final x = ((v - 0.5) * 2).abs();
+        final inner = _soft(0.75, 0.5, x + 0.25 * _noise(u * 24, v * 9, 5));
+        final fur = spec.furred
+            ? _furAt(u, v * 2)
+            : _lift(skin, _noise(v * 30, u * 4, 6) * 0.3 - 0.2);
+        return mixColor(
+          fur,
+          _lift(mixColor(skin, 0xFFB05048, 0.3), -0.25 * (1 - u)),
+          0.9 * inner * _soft(1, 0.85, u),
+        );
+      });
+    }
+    if (legs == 'insect' || spec.hands == 'mantis' || spec.face == 'mantis') {
+      _fill(FairyTex.chitin, (u, v) {
+        final c = _shell(u * 50, v * 40);
+        return _lift(
+          c,
+          0.3 * u * u - 0.12 + 0.14 * _soft(0.2, 0, (v - 0.3).abs()),
+        );
+      });
+    }
+    if (const {'moth', 'ram', 'stalks'}.contains(spec.crown)) {
+      _fill(FairyTex.collar, (u, v) {
+        final g = _grain('hide', u * 50, v * 50);
+        final of = spec.crown == 'stalks' ? 0.75 : 0.35;
+        return _lift(mixColor(skin, horn, of * u), g * 0.25 - 0.08);
+      });
+    }
+    if (spec.face == 'beast') {
+      _fill(FairyTex.nose, (u, v) {
+        final x = (u - 0.5).abs(), y = v - 0.5;
+        final hole = math.sqrt(
+          math.pow((x - 0.24) / 0.13, 2) +
+              math.pow((y - 0.07 + 0.25 * (x - 0.24)) / 0.1, 2),
+        );
+        var c = _lift(0xFF3A2624, _grain('hide', u * 40, v * 40) * 0.2);
+        c = mixColor(
+          c,
+          _white,
+          0.28 * _soft(0.3, 0.05, (y + 0.24).abs()) * _soft(0.4, 0, x),
+        );
+        if (x < 0.03 && y > 0) c = _lift(c, -0.5);
+        return mixColor(c, 0xFF060404, _soft(1.1, 0.8, hole));
+      });
+    }
+    if (legs == 'bird') {
+      _fill(FairyTex.scale, (u, v) {
+        final n = u * 15, t = n - n.floorToDouble();
+        final c = mixColor(horn, near, 0.42);
+        return _lift(c, 0.2 * t - 0.1 - (t < 0.14 ? 0.35 : 0) - 0.1 * v);
+      });
+    }
+    if (legs == 'faun') {
+      _fill(FairyTex.hoof, (u, v) {
+        final ring = math.sin(u * 30 + _noise(v * 5, 2, 3) * 2) * 0.07;
+        return _lift(horn, ring + _grain('bone', u * 30, v * 60) * 0.25 - 0.06);
+      });
+    }
+  }
+
   int _face(int c, Vector3 p, Vector3 n) {
+    if (fairyFaceShapes.contains(spec.face)) {
+      return _otherFace(c, p);
+    }
     if (n.z < 0.15 || spec.face != 'hollow') return c;
     // Sunk cheeks and eyes.
     final b = spec.figure.bind['head']!, top = spec.figure.top;
@@ -470,6 +949,23 @@ class FairyPaint {
               );
               c = mixColor(c, _lift(ball, -0.35 * _soft(0.6, 1.1, lid)), open);
               page[at] = mixColor(c, 0xFF90907C, 0.5 * _soft(0.4, 0.2, d));
+            case 'moon' || 'insect':
+              // (The ball itself is her own piece: dark round its rim.
+              // An insect's own lids are gone into her skin.)
+              final bare = kind == 'insect'
+                  ? mixColor(old, _c('skin'), _soft(3.6, 2.6, d))
+                  : old;
+              page[at] = mixColor(
+                bare,
+                kind == 'insect' ? _lift(_c('skin'), -0.55) : 0xFF140E12,
+                (kind == 'insect' ? 0.55 : 0.85) * _soft(2.4, 1.2, d),
+              );
+            case 'goat':
+              var c = mixColor(old, 0xFF241418, 0.45 * _soft(3.4, 1.4, d));
+              final ball = _lift(eye, 0.15 - 0.5 * _soft(0.5, 1.9, d));
+              c = mixColor(c, ball, open);
+              final bar = math.max(dx.abs() / 0.95, dy.abs() / 0.3);
+              page[at] = mixColor(c, 0xFF0A0608, open * _soft(1.1, 0.85, bar));
             case 'black':
               final hole = _soft(3.1, 1.6, math.sqrt(dx * dx * 0.7 + dy * dy));
               page[at] = mixColor(old, 0xFF060406, hole);
@@ -504,6 +1000,7 @@ class FairyPaint {
   /// Her clothes at [p] on her trunk, [a] round it, under their edge at
   /// [top]; and how much of it glows.
   (int, double) _dress(Vector3 p, double a, double top) {
+    if (fairyMoreTops.contains(spec.clothes)) return _moreDress(p, a, top);
     final cloth = _c('cloth'), trim = _c('trim');
     final waist = spec.figure.bind['spine']!.y;
     // Light from above, darker in at the waist.
@@ -594,115 +1091,126 @@ class FairyPaint {
   }
 
   void _skirt() {
-    final cloth = _c('cloth'), trim = _c('trim');
+    if (spec.skirt == 'breeches') return;
     _fillAt(FairyTex.skirt, (u, v, at) {
-      switch (spec.clothes) {
-        case 'corset':
-          // Two torn layers.
-          final n = _noise(u * 26, 1, 3), m = _noise(u * 60, 4, 5);
-          final strip = _noise(u * 11 + 5, 9, 2);
-          final hem = 0.56 + 0.42 * strip - 0.2 * n * m;
-          final under = 0.72 + 0.28 * _noise(u * 17 + 9, 2, 8) - 0.1 * m;
-          final top = v < hem;
-          if (!top && v > under) return 0;
-          final hole = _noise(u * 15, v * 11, 14);
-          if (hole > 0.83 && v > 0.3) return 0;
-          final g =
-              clothAt(
-                top ? 'denim_black' : 'mesh_white',
-                (u * 256).floor(),
-                (v * 256).floor(),
-              ) ??
-              0;
-          final fold = math.sin(u * math.pi * 26 + 2 * n) * 0.12;
-          final near = top ? hem - v : under - v;
-          return _lift(
-            top ? trim : mixColor(cloth, trim, 0.2),
-            g * 0.35 +
-                fold -
-                0.12 -
-                (near < 0.02 || hole > 0.79 && v > 0.3 ? 0.35 : 0) -
-                0.2 * _soft(0.08, 0, v) -
-                0.3 * _soft(0.55, 0.95, v) * _noise(u * 9, v * 6, 4),
-          );
-        case 'bark':
-          // Rows of leaves, the last ones' points hanging.
-          int? hit;
-          for (var row = 0; row < 4; row++) {
-            final v0 = row * 0.2 - 0.03, l = 0.4;
-            final w = u * 11 + (row % 2) * 0.5;
-            final i = w.floor() % 11;
-            final long = l * (0.8 + 0.28 * _hash(i, row, 6));
-            final t = (v - v0) / long;
-            if (t < 0 || t > 1) continue;
-            final s = (w - w.floorToDouble() - 0.5) * 2;
-            final wide =
-                1.04 * math.sqrt(math.sin(math.pi * (0.22 + 0.78 * t)));
-            if (s.abs() > wide) continue;
-            final k = _hash(i, row, 12);
-            final of = k > 0.72
-                ? mixColor(trim, 0xFFB07828, 0.65)
-                : k > 0.45
-                ? mixColor(trim, cloth, 0.3)
-                : trim;
-            final g = _grain('leaf', u * 300, v * 260);
-            final rib = s.abs() < 0.07 ? 0.22 : 0.0;
-            final side = ((t * 7 + s.abs() * 1.6) % 1) < 0.18 ? 0.08 : 0.0;
-            hit = _lift(
-              of,
-              g * 0.3 +
-                  rib +
-                  side -
-                  0.4 * _soft(wide - 0.22, wide, s.abs()) -
-                  0.18 * _soft(0.5, 0, t),
-            );
-          }
-          return hit ?? 0;
-        case 'shell':
-          // Burnt strips, still glowing at their ends.
-          final w = u * 13, i = w.floor();
-          final s = (w - i - 0.5).abs() * 2;
-          final hem =
-              0.45 +
-              0.52 * _hash(i, 2, 4) -
-              0.1 * _noise(u * 90, 3, 3) -
-              0.16 * s * s;
-          final gap = v > 0.18 && s > 0.9 - 0.25 * v;
-          if (v > hem || gap) return 0;
-          if (v > 0.35 && _noise(u * 34, v * 20, 9) > 0.86) return 0;
-          final g = _grain('leather', u * 200, v * 200);
-          final burn = _soft(0.05, 0.0, hem - v);
-          if (burn > 0.2) _shine(at, trim, burn);
-          return mixColor(
-            _lift(cloth, g * 0.35 + 0.1 - 0.2 * s - 0.2 * v),
-            trim,
-            burn,
-          );
-        default:
-          // Big petals, a second row showing between them.
-          int? petal(double shift, double long, int n, double dark) {
-            final w = u * n + shift;
-            final i = w.floor() % n;
-            final s = (w - w.floorToDouble() - 0.5) * 2;
-            final hem =
-                long * (0.94 + 0.06 * _hash(i, n, 3)) -
-                0.3 * math.pow(s.abs(), 2.4);
-            if (v > hem) return null;
-            final g = _grain('leaf', u * 160, v * 90);
-            final vein = ((s * 6 * (1.2 - 0.3 * v)) % 1) < 0.13 ? 0.07 : 0.0;
-            final base = mixColor(cloth, trim, _soft(0.02, 0.42, v));
-            return _lift(
-              mixColor(base, _white, 0.3 * _soft(0.55, 1.0, v / hem)),
-              g * 0.08 -
-                  vein -
-                  dark -
-                  0.3 * _soft(0.75, 1.0, s.abs()) -
-                  (hem - v < 0.014 ? 0.18 : 0),
-            );
-          }
-          return petal(0, 0.9, 8, 0) ?? petal(0.5, 1.0, 8, 0.2) ?? 0;
-      }
+      final c = _skirtAt(u, v, at);
+      return spec.clothTorn && c != 0 ? _ripped(c, u, v) : c;
     });
+    // (Petals and leaves are whole as they are.)
+    if (spec.clothTorn || !const {'petal', 'leaves'}.contains(spec.skirt)) {
+      _hung();
+    }
+  }
+
+  int _skirtAt(double u, double v, int at) {
+    final cloth = _c('cloth'), trim = _c('trim');
+    switch (spec.skirt) {
+      case 'rags':
+        // Two torn layers.
+        final n = _noise(u * 26, 1, 3), m = _noise(u * 60, 4, 5);
+        final strip = _noise(u * 11 + 5, 9, 2);
+        final hem = 0.56 + 0.42 * strip - 0.2 * n * m;
+        final under = 0.72 + 0.28 * _noise(u * 17 + 9, 2, 8) - 0.1 * m;
+        final top = v < hem;
+        if (!top && v > under) return 0;
+        final hole = _noise(u * 15, v * 11, 14);
+        if (hole > 0.83 && v > 0.3) return 0;
+        final g =
+            clothAt(
+              top ? 'denim_black' : 'mesh_white',
+              (u * 256).floor(),
+              (v * 256).floor(),
+            ) ??
+            0;
+        final fold = math.sin(u * math.pi * 26 + 2 * n) * 0.12;
+        final near = top ? hem - v : under - v;
+        return _lift(
+          top ? trim : mixColor(cloth, trim, 0.2),
+          g * 0.35 +
+              fold -
+              0.12 -
+              (near < 0.02 || hole > 0.79 && v > 0.3 ? 0.35 : 0) -
+              0.2 * _soft(0.08, 0, v) -
+              0.3 * _soft(0.55, 0.95, v) * _noise(u * 9, v * 6, 4),
+        );
+      case 'leaves':
+        // Rows of leaves, the last ones' points hanging.
+        int? hit;
+        for (var row = 0; row < 4; row++) {
+          final v0 = row * 0.2 - 0.03, l = 0.4;
+          final w = u * 11 + (row % 2) * 0.5;
+          final i = w.floor() % 11;
+          final long = l * (0.8 + 0.28 * _hash(i, row, 6));
+          final t = (v - v0) / long;
+          if (t < 0 || t > 1) continue;
+          final s = (w - w.floorToDouble() - 0.5) * 2;
+          final wide = 1.04 * math.sqrt(math.sin(math.pi * (0.22 + 0.78 * t)));
+          if (s.abs() > wide) continue;
+          final k = _hash(i, row, 12);
+          final of = k > 0.72
+              ? mixColor(trim, 0xFFB07828, 0.65)
+              : k > 0.45
+              ? mixColor(trim, cloth, 0.3)
+              : trim;
+          final g = _grain('leaf', u * 300, v * 260);
+          final rib = s.abs() < 0.07 ? 0.22 : 0.0;
+          final side = ((t * 7 + s.abs() * 1.6) % 1) < 0.18 ? 0.08 : 0.0;
+          hit = _lift(
+            of,
+            g * 0.3 +
+                rib +
+                side -
+                0.4 * _soft(wide - 0.22, wide, s.abs()) -
+                0.18 * _soft(0.5, 0, t),
+          );
+        }
+        return hit ?? 0;
+      case 'strips':
+        // Burnt strips, still glowing at their ends.
+        final w = u * 13, i = w.floor();
+        final s = (w - i - 0.5).abs() * 2;
+        final hem =
+            0.45 +
+            0.52 * _hash(i, 2, 4) -
+            0.1 * _noise(u * 90, 3, 3) -
+            0.16 * s * s;
+        final gap = v > 0.18 && s > 0.9 - 0.25 * v;
+        if (v > hem || gap) return 0;
+        if (v > 0.35 && _noise(u * 34, v * 20, 9) > 0.86) return 0;
+        final g = _grain('leather', u * 200, v * 200);
+        final burn = _soft(0.05, 0.0, hem - v);
+        if (burn > 0.2) _shine(at, trim, burn);
+        return mixColor(
+          _lift(cloth, g * 0.35 + 0.1 - 0.2 * s - 0.2 * v),
+          trim,
+          burn,
+        );
+      case 'petal':
+        // Big petals, a second row showing between them.
+        int? petal(double shift, double long, int n, double dark) {
+          final w = u * n + shift;
+          final i = w.floor() % n;
+          final s = (w - w.floorToDouble() - 0.5) * 2;
+          final hem =
+              long * (0.94 + 0.06 * _hash(i, n, 3)) -
+              0.3 * math.pow(s.abs(), 2.4);
+          if (v > hem) return null;
+          final g = _grain('leaf', u * 160, v * 90);
+          final vein = ((s * 6 * (1.2 - 0.3 * v)) % 1) < 0.13 ? 0.07 : 0.0;
+          final base = mixColor(cloth, trim, _soft(0.02, 0.42, v));
+          return _lift(
+            mixColor(base, _white, 0.3 * _soft(0.55, 1.0, v / hem)),
+            g * 0.08 -
+                vein -
+                dark -
+                0.3 * _soft(0.75, 1.0, s.abs()) -
+                (hem - v < 0.014 ? 0.18 : 0),
+          );
+        }
+        return petal(0, 0.9, 8, 0) ?? petal(0.5, 1.0, 8, 0.2) ?? 0;
+      default:
+        return _newSkirt(u, v, at);
+    }
   }
 
   void _fillAt(TexRect r, int? Function(double u, double v, int at) f) {
@@ -719,12 +1227,98 @@ class FairyPaint {
 
   // --------------------------------------------------------------- wings
 
+  static final _wings = <String, (Uint32List, Uint32List?)>{};
+
+  /// One wing's picture, kept while nothing that it shows is changed.
   void _wing(TexRect r, bool hind) {
+    final x0 = (r.x * _k).round(), y0 = (r.y * _k).round();
+    final w = (r.w * _k).round(), h = (r.h * _k).round();
+    Uint32List cut(Uint32List of) => Uint32List.fromList([
+      for (var j = 0; j < h; j++)
+        ...Uint32List.sublistView(
+          of,
+          (y0 + j) * size + x0,
+          (y0 + j) * size + x0 + w,
+        ),
+    ]);
+    final (made, glow) = keepLast(
+      _wings,
+      '$hind $w ${spec.wings} ${spec.torn} ${spec.sheer} ${_c('wing')} '
+      '${_c('wingGlow')} ${_c('wingEdge')}',
+      () {
+        final had = _glows;
+        _glows = false;
+        _paintWing(r, hind);
+        final lit = _glows;
+        _glows = had;
+        return (cut(page), lit ? cut(_glow) : null);
+      },
+      most: 8,
+    );
+    if (glow != null) _glows = true;
+    for (var j = 0; j < h; j++) {
+      final at = (y0 + j) * size + x0;
+      page.setRange(at, at + w, made, j * w);
+      if (glow != null) _glow.setRange(at, at + w, glow, j * w);
+    }
+  }
+
+  void _paintWing(TexRect r, bool hind) {
     final (x0, y0, side) = hind ? fairyHindBox : fairyWingBox;
-    _fill(r, (u, v) {
+    final ink = FairyWingInk();
+    _fillAt(r, (u, v, at) {
       final x = x0 + u * side, y = y0 + (1 - v) * side;
-      return fairyWingTexel(spec, x, y, hind: hind);
+      ink
+        ..solid = 0
+        ..glow = 0;
+      final c = fairyWingTexel(spec, x, y, hind: hind, ink: ink);
+      if (c == 0) return 0;
+      if (ink.glow > 0) _shine(at, c, ink.glow);
+      if (!spec.sheer) return c;
+      // See-through: the skin is thin, its veins and edges are not.
+      final a = (255 * (0.3 + 0.66 * ink.solid.clamp(0.0, 1.0))).round();
+      return c & 0xFFFFFF | a << 24;
     });
+    if (spec.torn) _joined(r, -x0 / side, 1 + y0 / side);
+  }
+
+  /// Keeps of a torn wing in [r] only what still hangs together with its
+  /// root at ([u], [v]): a scrap torn right round has fallen off.
+  void _joined(TexRect r, double u, double v) {
+    final x0 = (r.x * _k).round(), y0 = (r.y * _k).round();
+    final w = (r.w * _k).round(), h = (r.h * _k).round();
+    var from = -1;
+    var near = double.infinity;
+    for (var i = 0; i < w * h; i++) {
+      if (page[(y0 + i ~/ w) * size + x0 + i % w] == 0) continue;
+      final dx = i % w + 0.5 - u * w, dy = i ~/ w + 0.5 - v * h;
+      if (dx * dx + dy * dy < near) {
+        near = dx * dx + dy * dy;
+        from = i;
+      }
+    }
+    if (from < 0) return;
+    final kept = Uint8List(w * h)..[from] = 1;
+    final next = [from];
+    while (next.isNotEmpty) {
+      final i = next.removeLast(), x = i % w;
+      for (final (o, on) in [
+        (i - 1, x > 0),
+        (i + 1, x < w - 1),
+        (i - w, i >= w),
+        (i + w, i < w * (h - 1)),
+      ]) {
+        if (!on || kept[o] != 0) continue;
+        if (page[(y0 + o ~/ w) * size + x0 + o % w] == 0) continue;
+        kept[o] = 1;
+        next.add(o);
+      }
+    }
+    for (var i = 0; i < w * h; i++) {
+      if (kept[i] != 0) continue;
+      page[(y0 + i ~/ w) * size + x0 + i % w] = 0;
+      _glow[(y0 + i ~/ w) * size + x0 + i % w] = 0;
+    }
   }
 
   void _hair() {
@@ -781,6 +1375,14 @@ class FairyPaint {
         mixColor(skin, 0xFFB04038, coal ? 0.0 : 0.25 * hollow + 0.18 * u),
         -0.4 * hollow + 0.05,
       );
+      if (spec.face == 'skull') {
+        final g = _grain('bone', u * 50, v * 50);
+        c = mixColor(
+          c,
+          _lift(0xFFC8BA9C, g * 0.3 - 0.1),
+          0.8 * _soft(0.7, 0, u),
+        );
+      }
       if (spec.skin == 'root') {
         c = _lift(c, _grain('bark', u * 30, v * 30) * 0.4);
         c = mixColor(c, 0xFF9A3020, 0.4 * _soft(0.35, 1, u));
@@ -848,7 +1450,9 @@ int fairyWingTexel(
   double y, {
   required bool hind,
   bool shapeOnly = false,
+  FairyWingInk? ink,
 }) {
+  final to = ink ?? FairyWingInk();
   final wing = s.colors['wing']!, near = s.colors['wingGlow']!;
   final edge = s.colors['wingEdge']!;
   final r = math.sqrt(x * x + y * y);
@@ -866,10 +1470,24 @@ int fairyWingTexel(
         0.62 * math.pow(_noise(turn, 2, seed), 2.2) +
         0.07 * _noise(turn * 5, 7, seed);
     final hole = _noise(x * 11 + 20, y * 11 + 20, seed + 2);
-    final bite = (hole - 0.76) * 3 * _soft(0.25, 0.5, t);
-    return math.max(rip, bite);
+    final out = _soft(0.25, 0.5, t);
+    final bite = (hole - 0.76) * 3 * out;
+    // (By her back there are none, so no frayed edge either.)
+    final less = fairyMoreWings.contains(s.wings) ? 0.2 * (1 - out) : 0;
+    return math.max(rip, bite - less);
   }
 
+  if (fairyMoreWings.contains(s.wings)) {
+    return _moreWing(
+      s,
+      x,
+      y,
+      hind: hind,
+      shapeOnly: shapeOnly,
+      gone: gone,
+      ink: to,
+    );
+  }
   switch (s.wings) {
     case 'leaf':
       final a = (hind ? -44 : 36) * math.pi / 180;
@@ -907,6 +1525,11 @@ int fairyWingTexel(
       if (g0 > -0.06) out = mixColor(out, 0xFF2A1A12, 0.75);
       if (side) out = mixColor(out, edge, 0.75);
       if (rib) out = _lift(edge, 0.08);
+      to.solid = rib
+          ? 1
+          : side
+          ? 0.85
+          : 0.6 * _soft(0.8, 1, t);
       return out;
     case 'dragonfly':
       final a = (hind ? -24 : 19) * math.pi / 180;
@@ -938,6 +1561,7 @@ int fairyWingTexel(
         return 0;
       }
       if (spar || rim || vein) {
+        to.solid = 1;
         return _lift(edge, spar ? 0.12 : 0);
       }
       final cell = _hash((d * 17).floor(), (c * 24 + 8).floor(), seed + 3);
@@ -949,7 +1573,10 @@ int fairyWingTexel(
             0.1 * _grain('glass', x * 160, y * 160),
       );
       // (A dark mark at the front near the tip.)
-      if (d > 0.84 && d < 0.92 && c > 0) out = mixColor(out, edge, 0.8);
+      if (d > 0.84 && d < 0.92 && c > 0) {
+        out = mixColor(out, edge, 0.8);
+        to.solid = 0.9;
+      }
       return out;
     default:
       const fore = [
@@ -978,7 +1605,12 @@ int fairyWingTexel(
       final t = r / math.max(reach, 1e-6);
       if (t > 1) return 0;
       if (shapeOnly) return edge;
-      final g0 = gone(t, deg / 9 + 30);
+      var g0 = gone(t, deg / 9 + 30);
+      if (torn && hind) {
+        // (Not through the neck its lowest piece hangs by.)
+        final dx = x - 0.285, dy = y + 0.455;
+        g0 -= 0.25 * _soft(0.1, 0.03, math.sqrt(dx * dx + dy * dy));
+      }
       if (g0 > 0) return 0;
       // Veins fanning out, a closed cell by the body.
       final fan = deg / (hind ? 13 : 9.5) + 0.35 * math.sin(r * 6);
@@ -1002,6 +1634,9 @@ int fairyWingTexel(
           }
         }
       }
+      to.solid = off < 0.0055 || (t - 0.42).abs() * reach < 0.007
+          ? 1
+          : 0.9 * dark;
       return out;
   }
 }

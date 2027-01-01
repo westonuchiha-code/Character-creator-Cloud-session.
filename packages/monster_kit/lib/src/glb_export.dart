@@ -604,7 +604,12 @@ Uint8List exportMonsterGlb(
             1,
             1,
             1,
-            m.facts['finish'] == 'cloudy' || cloudyCrystal(m) ? 0.66 : 0.45,
+            // (A fairy's wings have theirs in the picture itself.)
+            m.facts['rig'] == 'fairy'
+                ? 1
+                : m.facts['finish'] == 'cloudy' || cloudyCrystal(m)
+                ? 0.66
+                : 0.45,
           ],
           'metallicFactor': 0,
           'roughnessFactor': 0.2,
@@ -612,6 +617,11 @@ Uint8List exportMonsterGlb(
         'extensions': {'KHR_materials_unlit': <String, Object?>{}},
         'alphaMode': 'BLEND',
         'doubleSided': true,
+        // (A fairy's lit veins are in her see-through wings.)
+        if (m.glowMap != null && m.facts['rig'] == 'fairy') ...{
+          'emissiveTexture': {'index': glowMapTexture},
+          'emissiveFactor': [1, 1, 1],
+        },
         // (How the stage draws it: engine3d's Clear.)
         if (clear.isNotEmpty)
           'extras': {

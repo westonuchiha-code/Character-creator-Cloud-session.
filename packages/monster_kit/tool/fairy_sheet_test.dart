@@ -3,8 +3,11 @@
 //   views.png    each of WHO (ready-made names): front, three-quarter,
 //                side, back and her face
 //   scale.png    WHO in the air beside a grown woman
-//   <move>.png   each of WHO through MOVE, FPS pictures a second
-//   film/        MOVE frame by frame
+//   <move>.png   each of WHO through MOVES, FPS pictures a second, CELL wide,
+//                SPAN of her heights in view
+//   still_<name>.png  each of WHO big, from her front corner and behind
+//   parts.png    PARTS ('slot=option+slot=option@shot', by commas; shots
+//                face, full, legs, arms, back, side) on the start fairy
 //
 //   OUT=/some/dir MODE=views,scale WHO='Coal Fairy' \
 //     flutter test --enable-impeller --enable-flutter-gpu \
@@ -141,6 +144,63 @@ void main() {
         ..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
       await l.load();
     }
+    if (modes.contains('parts')) {
+      const w = 560.0, h = 620.0;
+      final list = env['PARTS']!.split(',');
+      final per = int.parse(env['PER'] ?? '5');
+      final rows = (list.length / per).ceil();
+      final rec = ui.PictureRecorder();
+      final c = ui.Canvas(rec);
+      for (final (i, one) in list.indexed) {
+        final [what, shot] = one.split('@');
+        final d =
+            (env['ON'] == null
+                    ? t.start
+                    : t.presets.firstWhere((p) => p.name == env['ON']))
+                .copyWith();
+        final m = await instantiateMonster(
+          buildMonsterModel(
+            MonsterKit.repair(
+              d.copyWith(
+                parts: {
+                  ...d.parts,
+                  for (final o in what.split('+'))
+                    o.split('=').first: o.split('=').last,
+                },
+              ),
+            ),
+            FacetLook.clean,
+          ),
+        );
+        m.pose(env['POSE'] ?? 'idle', double.parse(env['AT'] ?? '0.5'));
+        final u = m.model.facts['bodyHeight']! as double;
+        final mid = m.joints['body']!.position;
+        final (at, span, pitch, yaw) = switch (shot) {
+          'face' => (Vector3(0, 0.38, 0.02), 0.34, -0.02, 0.5),
+          'profile' => (Vector3(0, 0.38, 0.05), 0.34, 0.0, math.pi / 2 - 0.1),
+          'head' => (Vector3(0, 0.43, 0), 0.5, -0.05, 0.4),
+          'legs' => (Vector3(0, -0.25, 0), 0.72, -0.05, 0.9),
+          'arms' => (Vector3(0, 0.12, 0.05), 0.85, -0.02, 0.35),
+          'back' => (Vector3(0, -0.15, 0), 1.1, -0.15, math.pi - 0.5),
+          'side' => (Vector3(0, -0.15, -0.1), 1.1, -0.05, math.pi / 2),
+          _ => (Vector3(0, 0, 0), 1.35, -0.08, 0.6),
+        };
+        _draw(c, ui.Rect.fromLTWH(i % per * w, i ~/ per * h, w, h), [
+          m.root,
+        ], _shot(mid + at * u, span * u, pitch, yaw));
+        _words(
+          c,
+          '${what.split('+').map((o) => '${t.slot(o.split('=').first)!.label}: '
+              '${t.slot(o.split('=').first)!.options.firstWhere((q) => q.id == o.split('=').last).label}').join(', ')}'
+          '  (${m.model.triangles})',
+          i % per * w + 10,
+          i ~/ per * h + 8,
+          18,
+        );
+      }
+      await _save(rec, per * w, rows * h, '$out/${env['NAME'] ?? 'parts'}.png');
+      return;
+    }
     final cast = <Monster>[];
     for (final d in t.presets.where((d) => who?.contains(d.name) ?? true)) {
       final sw = Stopwatch()..start();
@@ -194,6 +254,24 @@ void main() {
         '$out/${env['NAME'] ?? 'views'}.png',
       );
     }
+    if (modes.contains('stills')) {
+      // Each one big, from her front corner and from behind.
+      const w = 1000.0, h = 1300.0;
+      for (final m in cast) {
+        m.pose(env['POSE'] ?? 'idle', double.parse(env['AT'] ?? '0.5'));
+        final u = tall(m);
+        final rec = ui.PictureRecorder();
+        final c = ui.Canvas(rec);
+        for (final (k, yaw) in const [0.45, math.pi - 0.6].indexed) {
+          _draw(c, ui.Rect.fromLTWH(k * w, 0, w, h), [
+            m.root,
+          ], _shot(off(m) + Vector3(0, u * 0.06, 0), u * 1.36, -0.05, yaw));
+        }
+        _words(c, m.model.design.name, 16, 12);
+        final name = m.model.design.name.toLowerCase().replaceAll(' ', '_');
+        await _save(rec, 2 * w, h, '$out/still_$name.png');
+      }
+    }
     if (modes.contains('scale')) {
       const w = 1500.0, h = 1300.0;
       final rec = ui.PictureRecorder();
@@ -220,7 +298,7 @@ void main() {
     if (modes.contains('move')) {
       final fps = int.parse(env['FPS'] ?? '10');
       for (final id in (env['MOVES'] ?? 'idle').split(',')) {
-        const w = 380.0, h = 380.0;
+        final w = double.parse(env['CELL'] ?? '380'), h = w;
         final clip = cast.first.model.clip(id)!;
         final n = (clip.duration * fps).round() + (clip.loop ? 0 : 1);
         final per = math.min(n, 9);
@@ -247,7 +325,7 @@ void main() {
                   u * (id == 'ko' ? 0.85 : 1.12),
                   u * (id == 'attack' ? 0.3 : 0),
                 ),
-                u * 2.75,
+                u * double.parse(env['SPAN'] ?? '2.75'),
                 -0.12,
                 double.parse(env['YAW'] ?? '0.8'),
               ),
