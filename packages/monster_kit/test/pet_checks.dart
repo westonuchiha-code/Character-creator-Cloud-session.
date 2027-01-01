@@ -86,6 +86,106 @@ Iterable<Vector3> vertices(
   }
 }
 
+/// The widest gap there may be under the chin ([petThroatGap]).
+const petThroatMost = 0.12;
+
+/// How far the neck's skin ever is from under the back of the jaw, over
+/// every key of every move (and standing), as a share of the head's unit;
+/// and where that was.
+(double, String) petThroatGap(MonsterModel m) {
+  final s = DogSpec(m.design);
+  final torso = m.pieces.firstWhere((p) => p.name == 'torso');
+  final skin = torso.skin!, mesh = torso.mesh;
+  final at = m.joint(torso.joint).bind;
+  final head = m.joint('head').bind;
+  final chin = m.joint('body').bind + s.jaw.point(-0.35, math.pi) - head;
+  double headShare(int v) {
+    var w = 0.0;
+    for (var q = 0; q < 4; q++) {
+      if (skin.joints[skin.index[v * 4 + q]] == 'head') {
+        w += skin.weight[v * 4 + q];
+      }
+    }
+    return w;
+  }
+
+  // (Only the skin near the head: the rest is never the nearest.)
+  final faces = [
+    for (var i = 0; i + 2 < mesh.indices.length; i += 3)
+      if ([0, 1, 2].any((c) => headShare(mesh.indices[i + c]) > 0.05))
+        [mesh.indices[i], mesh.indices[i + 1], mesh.indices[i + 2]],
+  ];
+  // Each of their corners: against each joint it follows, by how much.
+  final corners = <int, List<(String, Vector3, double)>>{};
+  for (final v in {for (final f in faces) ...f}) {
+    final from =
+        at +
+        Vector3(
+          mesh.positions[v * 3],
+          mesh.positions[v * 3 + 1],
+          mesh.positions[v * 3 + 2],
+        );
+    corners[v] = [
+      for (var q = 0; q < 4; q++)
+        if (skin.weight[v * 4 + q] > 0)
+          () {
+            final j = skin.joints[skin.index[v * 4 + q]];
+            return (j, from - m.joint(j).bind, skin.weight[v * 4 + q]);
+          }(),
+    ];
+  }
+  double gap(Map<String, Matrix4> world) {
+    final p = world['head']!.transformed3(chin);
+    final now = <int, Vector3>{};
+    corners.forEach((v, follows) {
+      final to = Vector3.zero();
+      for (final (j, from, w) in follows) {
+        to.add(world[j]!.transformed3(from) * w);
+      }
+      now[v] = to;
+    });
+    var least = double.infinity;
+    for (final f in faces) {
+      final d = _toTriangle(p, now[f[0]]!, now[f[1]]!, now[f[2]]!);
+      least = math.min(least, d);
+    }
+    return least / s.hu;
+  }
+
+  var worst = gap({
+    for (final j in m.joints) j.name: Matrix4.translation(j.bind),
+  });
+  var where = 'standing';
+  for (final c in m.clips) {
+    for (var i = 0; i < c.times.length; i++) {
+      final g = gap(clipWorld(m, c, i));
+      if (g <= worst) continue;
+      worst = g;
+      where = '${c.id} at ${c.times[i].toStringAsFixed(2)}';
+    }
+  }
+  return (worst, where);
+}
+
+/// How far [p] is from the triangle [a] [b] [c].
+double _toTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c) {
+  double toEdge(Vector3 a, Vector3 b) {
+    final ab = b - a, long = ab.length2;
+    final k = long < 1e-18 ? 0.0 : ((p - a).dot(ab) / long).clamp(0.0, 1.0);
+    return (p - (a + ab * k)).length;
+  }
+
+  final n = (b - a).cross(c - a);
+  if (n.length2 > 1e-24) {
+    final inside =
+        (b - a).cross(p - a).dot(n) >= 0 &&
+        (c - b).cross(p - b).dot(n) >= 0 &&
+        (a - c).cross(p - c).dot(n) >= 0;
+    if (inside) return (p - a).dot(n).abs() / n.length;
+  }
+  return math.min(toEdge(a, b), math.min(toEdge(b, c), toEdge(c, a)));
+}
+
 /// Every option of every slot on every build, and every build at the
 /// sliders' ends.
 List<MonsterDesign> everyBase(MonsterType t, Map<String, double> sizes) {
@@ -481,6 +581,31 @@ void petBuildChecks(Pet pet, String build) {
     }
     // ignore: avoid_print
     print('worst slip ${(worst * 100).toStringAsFixed(3)}% of the size');
+  });
+
+  test('the throat runs up under the jaw, in every move', () {
+    final made = [
+      for (final p in t.presets)
+        if (p.parts['build'] == build) p,
+    ];
+    var worst = 0.0, where = '';
+    // (Of the options, the ones the neck and the head are shaped by.)
+    final shaped = [
+      for (final d in designs)
+        if (!d.name.contains('=') ||
+            d.name.contains(' head=') ||
+            d.name.contains(' coat='))
+          d,
+    ];
+    expect(shaped.length, greaterThan(10));
+    for (final d in [...made, ...shaped, ..._ends(pet, build)]) {
+      final m = modelOf(d);
+      final gap = petThroatGap(m);
+      if (gap.$1 > worst) (worst, where) = (gap.$1, '${d.name} ${gap.$2}');
+      expect(gap.$1, lessThan(petThroatMost), reason: '${d.name} ${gap.$2}');
+    }
+    // ignore: avoid_print
+    print('widest gap under a chin ${worst.toStringAsFixed(3)} ($where)');
   });
 
   test('no paw goes into the body, in any move', () {

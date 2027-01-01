@@ -31,10 +31,14 @@ double _lerp(double a, double b, double t) => a + (b - a) * t;
 /// toward +X), where its faces count as inside, how far along the
 /// picture it is, and what its corners follow.
 class _Ring {
-  _Ring(this.pts, this.v, this.weights);
+  _Ring(this.pts, this.v, Map<String, double> weights)
+    : weights = List.filled(pts.length, weights);
+
+  /// Each corner following its own.
+  _Ring.each(this.pts, this.v, this.weights);
   final List<Vector3> pts;
   final double v;
-  final Map<String, double> weights;
+  final List<Map<String, double>> weights;
 
   Vector3 get mid =>
       pts.fold(Vector3.zero(), (a, b) => a + b) / pts.length.toDouble();
@@ -89,7 +93,7 @@ void _loft(
           r.at(i / k, b.v),
         ],
         inside: inside,
-        weights: [a.weights, a.weights, b.weights, b.weights],
+        weights: [a.weights[i], a.weights[i1], b.weights[i1], b.weights[i]],
       );
     }
   }
@@ -109,7 +113,7 @@ void _loft(
           r.at((i + 0.5) / k, ring.v),
         ],
         inside: inside,
-        weights: [ring.weights, ring.weights, ring.weights],
+        weights: [ring.weights[i], ring.weights[i1], ring.weights[i]],
       );
     }
   }
@@ -233,6 +237,17 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
   final chestWide = tr.width(0.8);
   final nr = s.neckRadius * puff;
   const neckT = [0.1, 0.34, 0.62, 0.9, 1.08];
+  // (Its end goes with the head: the throat, under the jaw, all of the
+  // way, so a head thrown right back takes it along; the nape half, so it
+  // folds behind the skull instead of kinking.)
+  List<Map<String, double>> headShare(double by) => [
+    for (var i = 0; i < k; i++)
+      () {
+        final nape = (1 - math.cos(2 * math.pi * i / k)) / 2;
+        final head = by * (1 - 0.5 * nape);
+        return {'neck': 1 - head, 'head': head};
+      }(),
+  ];
   for (final t in neckT) {
     final e = _smooth(0, 0.7, t);
     // (The first rings lean from the trunk's upright into the neck's
@@ -245,7 +260,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     final c = c0 + (c1 - c0) * _smooth(-0.15, 0.5, t);
     final ringUp = (up + (neckUp - up) * e).normalized();
     rings.add(
-      _Ring(
+      _Ring.each(
         _oval(
           body + c,
           ringUp,
@@ -256,15 +271,40 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
           k,
         ),
         neckV * (1 - t / 1.08),
-        t > 0.75
-            ? {
-                'neck': 1 - 0.5 * _smooth(0.75, 1.08, t),
-                'head': 0.5 * _smooth(0.75, 1.08, t),
-              }
-            : {
+        t > 0.5
+            ? headShare(_smooth(0.5, 1.02, t))
+            : List.filled(k, {
                 'chest': 1 - _smooth(-0.05, 0.42, t),
                 'neck': _smooth(-0.05, 0.42, t),
-              },
+              }),
+      ),
+    );
+  }
+  // The throat's end: up from under the neck into the jaw, so there is no
+  // cut edge and no gap under the chin.
+  final under = rings.last.pts.first - body, chin = s.jaw.point(-0.35, math.pi);
+  final hinge = s.jawJoint;
+  for (final (f, tuck, slim) in const [
+    (0.5, 0.0, 0.88),
+    (0.92, 0.0, 0.7),
+    (1.0, 0.8, 0.4),
+  ]) {
+    final low = under + (chin - under) * f + (hinge - chin) * tuck;
+    final lean = (neckUp + (up - neckUp) * f).normalized();
+    final high = math.max(0.1 * hu, (hinge - low).dot(lean));
+    rings.add(
+      _Ring.each(
+        _oval(
+          body + low + lean * high,
+          lean,
+          xx,
+          math.min(nr * 0.92, s.jaw.width(-0.3)) * slim,
+          0.1 * hu,
+          high,
+          k,
+        ),
+        0,
+        headShare(1),
       ),
     );
   }
@@ -274,7 +314,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     rings,
     DogTex.torso,
     first: body + tr.point(-1, 0) + Vector3(0, -0.2 * tr.bottom(-0.94), 0),
-    last: body + s.headJoint + neckAxis * (0.2 * nr),
+    last: body + hinge,
   );
   piece('torso', 'body', torso);
 
