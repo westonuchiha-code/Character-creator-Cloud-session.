@@ -288,7 +288,7 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
     return bytes?.buffer.asUint8List();
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final was = ctl.design.name.trim();
     final name = await askSaveName(
@@ -323,7 +323,7 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -406,7 +406,7 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
   /// The item as a 3D model with its game data beside it
   /// (`<name>.glb` and `<name>.item.json`); the model is kept in the
   /// Locker's Models too.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final job = (d.toJson(), s.look.index);
@@ -420,13 +420,7 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
-    );
-    await Exports.save(
-      services.exporter,
-      '$base.item.json',
-      utf8.encode(side),
-      pad: inputMode == InputMode.pad,
-      mimeType: 'application/json',
+      companions: {'.item.json': utf8.encode(side)},
     );
     final locker = services.locker;
     if (locker.ready) {
@@ -440,9 +434,9 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -466,13 +460,13 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   bool _iconBusy = false;
 
   /// A small menu picture of the item (icons.dart), saved to the
   /// Locker's Pictures under its name.
-  Future<void> makeIcon() async {
+  Future<void> makeIcon() => tellTrouble(_snack, () async {
     if (_iconBusy) return;
     final locker = Shell.of(context).locker;
     if (!locker.ready && !await locker.connect()) {
@@ -506,7 +500,7 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
     } finally {
       _iconBusy = false;
     }
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(

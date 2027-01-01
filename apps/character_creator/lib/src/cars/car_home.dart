@@ -385,7 +385,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
     return bytes?.buffer.asUint8List();
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final was = ctl.design.name.trim();
     final name = await askSaveName(
@@ -420,7 +420,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -490,7 +490,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
   /// The car as a .glb (car_kit's `exportCarGlb`: nose +Z, everything
   /// shut; EXPORTS.md, "Cars"; every damage stage in it as
   /// [carDamageSetting] says), to the exports folder and the Locker.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final glb = await runInBackground(carGlbDamageJob, (
@@ -518,9 +518,9 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -544,7 +544,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(
