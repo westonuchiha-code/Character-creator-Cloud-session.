@@ -4859,28 +4859,39 @@ its number of legs.
 
 The realistic woman of the Character Creator made tiny, with wings. She
 floats all the time and only touches the ground when she is knocked out.
-This is her first set of parts: four fairies as unlike each other as they
-can be, and everything on them swaps.
+Every part swaps with every other, at any size. Parts that are not a
+woman's grow out of her: fur, feathers, shell and bone run into her skin,
+and animal legs start at her hips.
 
-- **Head**: Face (fair, sharp, hollow-cheeked, old crone), eyes (natural,
-  burning, milky, black holes), ears (pointed, long, round), head size;
-  Hair and horns: hair (bob, long, ragged, twigs, none), feelers and horns
-  (none, feelers, bent feelers, tall horns, antlers) and their size.
+- **Head**: Face (fair, sharp, hollow-cheeked, old crone, hooked nose and
+  chin, muzzle, skull, mantis with jaws that close sideways), eyes (natural,
+  burning, milky, black holes, big round moon eyes that glow, insect, goat),
+  ears (pointed, long, round, deer, bat, fins, none), head size; Hair and
+  horns: hair (bob, long, ragged, twigs, none), feelers and horns (none,
+  feelers, bent feelers, tall horns, antlers, moth feathers, curled horns,
+  four soft horns) and their size.
 - **Wings**: butterfly, leaf or dragonfly; whole or torn; size.
 - **Body**: skin (soft, rotted, coal, roots and moss), clothes (petal dress,
-  corset and ragged skirt, bark and leaves, shell and ragged wrap), hands
-  (soft, claws), legs (bare, holed stockings, clawed feet, trailing roots),
-  tail (none, lion, whip); height (0.12 to 0.6 m; 0.25 m to start), build,
+  corset and ragged skirt, bark and leaves, shell and ragged wrap), arms
+  and hands (soft, claws, long stained arms with claws, furred with claws,
+  mantis hooks), legs (bare, holed stockings, clawed feet, trailing roots,
+  faun with hooves, bird, insect), tail (none, lion, whip, fox, newt,
+  plumes; they sway in every move); height (0.12 to 0.6 m; 0.25 m to start), build,
   leg length.
-- **Colours**: Colourway (8) and Colours (skin, hair, eyes, wings, wings by
+- **Colours**: Colourway (11) and Colours (skin, hair, eyes, wings, wings by
   the body, wing edges and veins, clothes, skirt and trim, horns and claws).
+  Fur and feathers take the hair's colour, shell, hooves and bird's feet the
+  horns', plumes and fins the wings'.
 - **Moves**: hover, battle hover, fly, worn out, claw dart (attack), spark
   burst from her palm (cast magic), hit (tumbles in the air), guard, dodge,
   KO (spirals down like a leaf), victory (a twirl).
 
-4 ready-made ones (Load): **Butterfly Fairy** (0.22 m), **Root Fairy**
+7 ready-made ones (Load): **Butterfly Fairy** (0.22 m), **Root Fairy**
 (0.3 m, twisted roots and moss), **Rotten Fairy** (0.25 m, holed wings,
-stitched skin) and **Coal Fairy** (0.36 m, tall horns, burning eyes).
+stitched skin), **Coal Fairy** (0.36 m, tall horns, burning eyes), **Faun
+Fairy** (0.28 m, muzzle, goat eyes, curled horns, fox tail), **Mantis
+Fairy** (0.24 m, insect eyes, jaws, hooks) and **Bone Fairy** (0.32 m, a
+skull with moon eyes, bird legs, plumes).
 
 Camera shots: Whole monster, Face, Hair, feelers and horns, Side, Wings,
 Flying room (the Moves page). The caption shows her height.

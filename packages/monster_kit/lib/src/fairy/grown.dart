@@ -40,6 +40,7 @@ class FairyGrown {
     ?_ears(),
     ?_crown(),
     ?_eyes(),
+    ?_mouth(),
     ?_tail(),
   ];
 
@@ -56,6 +57,7 @@ class FairyGrown {
     Vector3? up,
     double u0 = 0,
     double u1 = 1,
+    bool shut = false,
   }) {
     final n = path.length, d = deep ?? wide;
     final lens = <double>[0];
@@ -108,7 +110,7 @@ class FairyGrown {
         );
       }
     }
-    if (wide.last > 0) {
+    if (shut && wide.last > 0) {
       m.face(
         [for (final p in rings.last) p * k],
         [for (var j = 0; j < sides; j++) r.at(u1 * 0.98, j / sides)],
@@ -128,11 +130,12 @@ class FairyGrown {
     double long,
     double wide,
     TexRect r,
-    _Weights w,
-  ) {
+    _Weights w, {
+    double lift = 0.2,
+  }) {
     final d = down.normalized();
     final o = (out - d * out.dot(d)).normalized(), b = d.cross(o);
-    final tip = at + d * long + o * (long * 0.2);
+    final tip = at + d * long + o * (long * lift);
     final base = [
       at + o * (wide * 0.5),
       at + b * wide - o * (wide * 0.25),
@@ -159,14 +162,16 @@ class FairyGrown {
       final up = (knee - heel).normalized();
       final foot = {'foot$side': 1.0}, shin = {'lowerLeg$side': 1.0};
       final thigh = {'upperLeg$side': 1.0};
+
       Vector3 at(double y, double z, [double dx = 0]) =>
           Vector3(heel.x + x * dx, y, z);
 
-      /// Locks round her leg [t] down it (1 at her knee).
+      /// Short locks lying along her shin, [t] down her leg (1 at her knee,
+      /// 2 at her heel).
       void locks(double t, int n, double long, double wide, TexRect r) {
         final p = s.shape.legMiddle(t, side);
         final q = s.shape.legMiddle(t + 0.05, side);
-        final own = t < 1 ? 0.066 - 0.02 * t : 0.05 - 0.018 * (t - 1);
+        final own = 0.05 - 0.018 * (t - 1);
         final thick = own * s.shape.legRound(t);
         for (var i = 0; i < n; i++) {
           final a = 2 * math.pi * (i + (t * 7 % 1)) / n;
@@ -179,7 +184,8 @@ class FairyGrown {
             long * (i.isEven ? 1 : 0.8),
             wide,
             r,
-            t < 0.97 ? thigh : shin,
+            shin,
+            lift: 0.05,
           );
         }
       }
@@ -215,11 +221,12 @@ class FairyGrown {
               4,
               FairyTex.hoof,
               (_) => foot,
+              shut: true,
               deep: const [0.02, 0.036, 0.044],
             );
           }
-          locks(0.92, 5, 0.07, 0.026, FairyTex.fur);
-          locks(1.3, 4, 0.07, 0.024, FairyTex.fur);
+          locks(1.3, 5, 0.06, 0.02, FairyTex.fur);
+          locks(1.62, 4, 0.05, 0.016, FairyTex.fur);
           for (var i = 0; i < 4; i++) {
             final a = math.pi * (0.25 + 0.5 * i);
             final o = Vector3(math.sin(a), 0, math.cos(a));
@@ -243,7 +250,7 @@ class FairyGrown {
               at(heel.y * 0.55, -shape.back * 0.45),
               at(0.022, shape.toe - 0.012),
             ],
-            const [0.011, 0.0185, 0.0115, 0.0145],
+            const [0.011, 0.02, 0.014, 0.0165],
             5,
             FairyTex.scale,
             (i) => i == 0 ? shin : foot,
@@ -260,8 +267,8 @@ class FairyGrown {
                 from + d * (long * 0.55) + Vector3(0, 0.004, 0),
                 from + d * long + Vector3(0, -0.006, 0),
               ],
-              const [0.0125, 0.0105, 0.0085],
-              4,
+              const [0.014, 0.0125, 0.0105],
+              3,
               FairyTex.scale,
               (_) => foot,
             );
@@ -279,8 +286,8 @@ class FairyGrown {
               (_) => foot,
             );
           }
-          locks(1.02, 6, 0.1, 0.03, FairyTex.feather);
-          locks(1.4, 5, 0.085, 0.024, FairyTex.feather);
+          locks(1.16, 6, 0.065, 0.02, FairyTex.feather);
+          locks(1.4, 4, 0.05, 0.014, FairyTex.feather);
         case 'insect':
           _limb(
             m,
@@ -358,9 +365,9 @@ class FairyGrown {
       final low = under.y < 0 ? under : under * -1.0;
       if (s.hands == 'fur') {
         for (final (c, n, r, long, on) in [
-          (e - (e - sh) * 0.06, 4, 0.036, 0.06, fore),
-          (e + (w - e) * 0.5, 4, 0.04, 0.065, fore),
-          (e + (w - e) * 0.9, 4, 0.03, 0.05, hand),
+          (e - (e - sh) * 0.06, 3, 0.036, 0.06, fore),
+          (e + (w - e) * 0.5, 3, 0.04, 0.065, fore),
+          (e + (w - e) * 0.9, 3, 0.03, 0.05, hand),
         ]) {
           for (var i = 0; i < n; i++) {
             final a = 2 * math.pi * (i + 0.4) / n;
@@ -388,8 +395,8 @@ class FairyGrown {
         (i) => i == 0 ? fore : hand,
         deep: const [0.016, 0.027, 0.028, 0.022, 0.014, 0],
       );
-      for (var i = 0; i < 5; i++) {
-        final c = e + (w - e) * (0.2 + 0.16 * i);
+      for (var i = 0; i < 4; i++) {
+        final c = e + (w - e) * (0.22 + 0.2 * i);
         final o = (z + low * 0.45).normalized();
         _lock(
           m,
@@ -402,8 +409,8 @@ class FairyGrown {
           fore,
         );
       }
-      for (var i = 0; i < 4; i++) {
-        final c = w + d * (0.05 + 0.034 * i) + z * (0.018 + 0.009 * i);
+      for (var i = 0; i < 3; i++) {
+        final c = w + d * (0.055 + 0.044 * i) + z * (0.018 + 0.009 * i);
         _lock(m, c, z - d * 0.3, d, 0.032, 0.007, FairyTex.chitin, hand);
       }
     }
@@ -530,8 +537,8 @@ class FairyGrown {
         final d = (to - at).normalized();
         _limb(
           m,
-          [at - d * 0.012, at + d * 0.007, at + d * 0.02],
-          [r * 1.9, r * 1.55, r * 1.02],
+          [at - d * 0.008, at + d * 0.018],
+          [r * 1.9, r * 1.02],
           6,
           FairyTex.collar,
           (_) => skin,
@@ -580,10 +587,10 @@ class FairyGrown {
           }
         case 'ram':
           final p = path(const [
-            (0.05, -0.032, 0.035), (0.085, 0.012, 0.01), //
-            (0.125, 0.002, -0.05), (0.14, -0.06, -0.075),
-            (0.145, -0.115, -0.04), (0.155, -0.115, 0.025),
-            (0.175, -0.07, 0.055),
+            (0.05, -0.032, 0.035), (0.076, 0.022, 0.008), //
+            (0.118, 0.034, -0.045), (0.16, 0.0, -0.068),
+            (0.178, -0.042, -0.035), (0.172, -0.044, 0.022),
+            (0.168, -0.008, 0.05),
           ]);
           root(p[0], p[1], 0.022);
           _limb(
@@ -638,13 +645,19 @@ class FairyGrown {
     for (final x in const [1.0, -1.0]) {
       final (at, look) = s.shape.eye(x);
       final n = insect ? Vector3(x * 0.62, 0.12, 0.78).normalized() : look;
-      final wide = (insect ? 0.19 : 0.122) * size;
-      final tall = (insect ? 0.225 : 0.122) * size;
+      final wide = (insect ? 0.19 : 0.14) * size;
+      final tall = (insect ? 0.225 : 0.14) * size;
       final c = insect
           ? s.shape.fromHead(
-              Vector3(x * (s.face == 'mantis' ? 0.26 : 0.225), 0.615, 0.4),
+              Vector3(
+                x *
+                    (s.face == 'mantis' ? 0.26 : 0.225) *
+                    (s.hasHair ? 0.86 : 1),
+                s.hasHair ? 0.575 : 0.615,
+                s.hasHair ? 0.48 : 0.4,
+              ),
             )
-          : at - n * (0.072 * size);
+          : at - n * ((s.face == 'skull' ? 0.065 : 0.072) * size);
       var a = Vector3(0, 1, 0) - n * n.y;
       a.normalize();
       // (An insect's lean in over its brow.)
@@ -653,7 +666,7 @@ class FairyGrown {
         a = (a - b0 * (x * 0.28 * b0.x)).normalized();
       }
       final b = a.cross(n).normalized();
-      const sides = 10;
+      const sides = 9;
       // (Rings from its rim, in her head, to its middle.)
       final rings = [
         for (final e in const [1.5, 1.0, 0.5])
@@ -703,6 +716,86 @@ class FairyGrown {
     return _done('eyes', 'head', m);
   }
 
+  // ------------------------------------------------- her nose, her jaws
+
+  MonsterPiece? _mouth() {
+    final shape = s.shape, size = shape.headSize;
+    final m = _m('head')..defaultWeights = {'head': 1};
+    Vector3 on(double x, double y, double out) =>
+        shape.onFace(x, y) + Vector3(0, 0, out * size);
+    switch (s.face) {
+      case 'beast':
+        // The bare pad of her nose, set in the end of her muzzle.
+        final c = on(0, 0.33, 0);
+        const rim = [
+          (-0.085, 0.045), (0.0, 0.07), (0.085, 0.045), //
+          (0.06, -0.035), (0.0, -0.075), (-0.06, -0.035),
+        ];
+        List<Vector3> ring(double k, double z) => [
+          for (final (x, y) in rim)
+            c + Vector3(x * k, y * k, z - 0.5 * x.abs() - 0.5 * y) * size,
+        ];
+        final a = ring(1.12, -0.03), b = ring(0.82, 0.045);
+        const t = FairyTex.nose;
+        (double, double) uv(double x, double y) =>
+            t.at(0.5 + x * 5, 0.5 - y * 5.6);
+        for (var i = 0; i < 6; i++) {
+          final j = (i + 1) % 6;
+          final (x0, y0) = rim[i];
+          final (x1, y1) = rim[j];
+          m.face(
+            [a[i] * k, a[j] * k, b[j] * k, b[i] * k],
+            [
+              uv(x0, y0), uv(x1, y1), //
+              uv(x1 * 0.75, y1 * 0.75), uv(x0 * 0.75, y0 * 0.75),
+            ],
+            inside: c * k,
+          );
+          m.face(
+            [b[i] * k, b[j] * k, (c + Vector3(0, 0, 0.055 * size)) * k],
+            [
+              uv(x0 * 0.75, y0 * 0.75),
+              uv(x1 * 0.75, y1 * 0.75),
+              t.at(0.5, 0.5),
+            ],
+            inside: c * k,
+          );
+        }
+      case 'mantis':
+        // Two jaws that close sideways, and a feeler beside each.
+        final mid = on(0, 0.12, 0);
+        for (final x in const [1.0, -1.0]) {
+          final all = {'head': 1.0};
+          _limb(
+            m,
+            [
+              on(x * 0.09, 0.17, -0.07),
+              mid + Vector3(x * 0.15, 0.03, -0.05) * size,
+              mid + Vector3(x * 0.13, -0.09, 0.05) * size,
+              mid + Vector3(x * 0.015, -0.19, 0.07) * size,
+            ],
+            [0.045 * size, 0.056 * size, 0.045 * size, 0],
+            5,
+            FairyTex.chitin,
+            (_) => all,
+          );
+          _limb(
+            m,
+            [
+              on(x * 0.12, 0.17, -0.05),
+              mid + Vector3(x * 0.24, -0.02, 0.0) * size,
+              mid + Vector3(x * 0.21, -0.2, 0.09) * size,
+            ],
+            [0.018 * size, 0.014 * size, 0],
+            3,
+            FairyTex.chitin,
+            (_) => all,
+          );
+        }
+    }
+    return _done(s.face == 'beast' ? 'nose' : 'jaws', 'head', m);
+  }
+
   // -------------------------------------------------------------- her tail
 
   MonsterPiece? _tail() {
@@ -735,14 +828,14 @@ class FairyGrown {
           m,
           path,
           const [0.02, 0.022, 0.032, 0.05, 0.066, 0.073, 0.067, 0.045, 0],
-          6,
+          5,
           FairyTex.foxTail,
           (i) => on(far[i]),
           up: up,
         );
         // (Locks standing off it, so its outline is fur.)
-        for (var i = 3; i < 8; i++) {
-          final r = const [0.05, 0.066, 0.073, 0.067, 0.045][i - 3];
+        for (var i = 4; i < 8; i++) {
+          final r = const [0.066, 0.073, 0.067, 0.045][i - 4];
           final d = path[math.min(i + 1, 8)] - path[i - 1];
           for (var q = 0; q < 3; q++) {
             final a = 2 * math.pi * (q + 0.5 * (i % 2)) / 3;
@@ -767,7 +860,7 @@ class FairyGrown {
           m,
           path,
           wide,
-          6,
+          5,
           FairyTex.newt,
           (i) => on(far[i]),
           deep: const [
@@ -776,7 +869,7 @@ class FairyGrown {
           up: up,
         );
         // A frill down the top of it, and under its end.
-        for (final (v, from) in const [(1.0, 1), (-1.0, 4)]) {
+        for (final (v, from) in const [(1.0, 1), (-1.0, 5)]) {
           for (var i = from; i < 8; i++) {
             List<Vector3> edge(int q) {
               final d = (path[math.min(q + 1, 8)] - path[q - 1]).normalized();
@@ -792,11 +885,12 @@ class FairyGrown {
 
             final a = edge(i), b = edge(i + 1);
             const t = FairyTex.fin;
-            final q0 = (i % 2) / 2, q1 = q0 + 0.5;
+            // (Inside the tile's own points: a smooth edge, as a newt's is.)
+            final q0 = (i % 4) / 4, q1 = q0 + 0.25;
             for (final n in const [1.0, -1.0]) {
               m.face(
                 [a[0] * k, b[0] * k, b[1] * k, a[1] * k],
-                [t.at(0, q0), t.at(0, q1), t.at(1, q1), t.at(1, q0)],
+                [t.at(0, q0), t.at(0, q1), t.at(0.76, q1), t.at(0.76, q0)],
                 inside: ((a[0] + b[1]) / 2 + Vector3(n * 0.1, 0, 0)) * k,
                 weights: [
                   on(far[i]),
@@ -833,15 +927,20 @@ class FairyGrown {
             final f = (l - far[q]) / (far[q + 1] - far[q]);
             final c = path[q] + (path[q + 1] - path[q]) * f;
             final x = math.sin(a) * long * u;
-            final w = 0.05 * math.sqrt(math.sin(math.pi * (0.06 + 0.9 * u)));
+            // (Narrow where it leaves her, broad by its eye.)
+            final w =
+                0.09 *
+                math.sqrt(
+                  math.sin(math.pi * (0.03 + 0.93 * math.pow(u, 1.25))),
+                );
             final p = c + Vector3(x, -0.1 * a.abs() * u, 0) + up * (0.004 * i);
             // (Laid like a roof, each leaning out from the middle.)
-            final b = Vector3(math.cos(a), -math.sin(a), 0) * w;
+            final b = Vector3(math.cos(a * 1.3), -math.sin(a * 1.3), 0) * w;
             return [p - b, p + b];
           }
 
-          const cuts = [0.0, 0.33, 0.67, 1.0];
-          for (var q = 0; q < 3; q++) {
+          const cuts = [0.0, 0.25, 0.5, 0.78, 1.0];
+          for (var q = 0; q < 4; q++) {
             final p = at(cuts[q]), r = at(cuts[q + 1]);
             final wa = on(0.06 + long * cuts[q]);
             final wb = on(0.06 + long * cuts[q + 1]);

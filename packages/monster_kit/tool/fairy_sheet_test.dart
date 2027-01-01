@@ -3,7 +3,9 @@
 //   views.png    each of WHO (ready-made names): front, three-quarter,
 //                side, back and her face
 //   scale.png    WHO in the air beside a grown woman
-//   <move>.png   each of WHO through MOVE, FPS pictures a second
+//   <move>.png   each of WHO through MOVES, FPS pictures a second, CELL wide,
+//                SPAN of her heights in view
+//   still_<name>.png  each of WHO big, from her front corner and behind
 //   parts.png    PARTS ('slot=option+slot=option@shot', by commas; shots
 //                face, full, legs, arms, back, side) on the start fairy
 //
@@ -252,6 +254,24 @@ void main() {
         '$out/${env['NAME'] ?? 'views'}.png',
       );
     }
+    if (modes.contains('stills')) {
+      // Each one big, from her front corner and from behind.
+      const w = 1000.0, h = 1300.0;
+      for (final m in cast) {
+        m.pose(env['POSE'] ?? 'idle', double.parse(env['AT'] ?? '0.5'));
+        final u = tall(m);
+        final rec = ui.PictureRecorder();
+        final c = ui.Canvas(rec);
+        for (final (k, yaw) in const [0.45, math.pi - 0.6].indexed) {
+          _draw(c, ui.Rect.fromLTWH(k * w, 0, w, h), [
+            m.root,
+          ], _shot(off(m) + Vector3(0, u * 0.06, 0), u * 1.36, -0.05, yaw));
+        }
+        _words(c, m.model.design.name, 16, 12);
+        final name = m.model.design.name.toLowerCase().replaceAll(' ', '_');
+        await _save(rec, 2 * w, h, '$out/still_$name.png');
+      }
+    }
     if (modes.contains('scale')) {
       const w = 1500.0, h = 1300.0;
       final rec = ui.PictureRecorder();
@@ -278,7 +298,7 @@ void main() {
     if (modes.contains('move')) {
       final fps = int.parse(env['FPS'] ?? '10');
       for (final id in (env['MOVES'] ?? 'idle').split(',')) {
-        const w = 380.0, h = 380.0;
+        final w = double.parse(env['CELL'] ?? '380'), h = w;
         final clip = cast.first.model.clip(id)!;
         final n = (clip.duration * fps).round() + (clip.loop ? 0 : 1);
         final per = math.min(n, 9);
@@ -305,7 +325,7 @@ void main() {
                   u * (id == 'ko' ? 0.85 : 1.12),
                   u * (id == 'attack' ? 0.3 : 0),
                 ),
-                u * 2.75,
+                u * double.parse(env['SPAN'] ?? '2.75'),
                 -0.12,
                 double.parse(env['YAW'] ?? '0.8'),
               ),

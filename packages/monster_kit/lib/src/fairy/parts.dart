@@ -47,6 +47,7 @@ final fairyType = MonsterType(
       MonsterOption('deer', 'Deer'),
       MonsterOption('bat', 'Bat'),
       MonsterOption('fin', 'Fins'),
+      MonsterOption('none', 'None'),
     ], area: 'head'),
     MonsterSlot('hair', 'Hair', [
       MonsterOption('bob', 'Bob'),
@@ -484,6 +485,7 @@ final fairyPresets = <MonsterDesign>[
     {
       'face': 'mantis',
       'eyes': 'insect',
+      'ears': 'none',
       'hair': 'none',
       'crown': 'moth',
       'wings': 'dragonfly',

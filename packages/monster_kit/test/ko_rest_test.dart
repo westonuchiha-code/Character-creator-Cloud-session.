@@ -126,6 +126,7 @@ void main() {
     ('scorpionCrab', 'Emperor Scorpion'),
     ('spider', 'Golden Weaver'),
     ('fairy', 'Coal Fairy'),
+    ('fairy', 'Faun Fairy'),
   ]) {
     test('$name lies on the ground in the exported file too', () async {
       final d = MonsterKit.types[id]!.presets.firstWhere((d) => d.name == name);

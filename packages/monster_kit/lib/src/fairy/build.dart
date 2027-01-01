@@ -681,8 +681,8 @@ class _FairyBuilder {
           // (An animal's thighs go forward, and wider.)
           final (on, more) = s.shape.underSkirt(y);
           w *= more;
-          final mid = (front + back) / 2 + on;
-          final deep = (front - back) / 2 * more;
+          final mid = (front + back) / 2 + on * 0.3;
+          final deep = (front - back) / 2;
           return [
             for (var i = 0; i <= cols; i++)
               () {
@@ -962,7 +962,7 @@ MonsterClip _bake(FairyRig rig, FairyMove mv, _Low low) {
     final t = mv.duration * i / n;
     times[i] = t;
     final pose = mv.pose(mv.loop && i == n ? 0 : t);
-    if (s.swayTail) _wave(pose, mv, t);
+    if (s.swayTail) _wave(pose, mv, t, s.tail == 'plume');
     // Never through the ground; on it when she lies there.
     if (mv.id == 'ko') {
       final lo = low.of(rig.world(pose)) - 0.002 * s.height;
@@ -1001,18 +1001,21 @@ MonsterClip _bake(FairyRig rig, FairyMove mv, _Low low) {
   );
 }
 
-/// Her new tails swing in every move: a wave running down them, whole
-/// turns in a loop, rising from nothing and back in the others, and dying
-/// away as she falls.
-void _wave(FairyPose p, FairyMove mv, double t) {
+/// Her new tails swing in every move: a wave running down them, in whole
+/// turns (so every move starts and ends where the battle hover does), and
+/// dying away as she falls.
+const _lift = 0.16;
+
+void _wave(FairyPose p, FairyMove mv, double t, bool fan) {
   final x = t / mv.duration;
   final turns = math.max(1, (mv.duration / 1.1).round());
   final a = 2 * math.pi * turns * x;
-  final big = mv.loop
-      ? 1.0
-      : mv.id == 'ko'
-      ? math.sin(math.pi * math.min(1, x / 0.82))
-      : math.sin(math.pi * x);
+  // (A fan trails up behind her as she drops, and never props her up.)
+  if (fan && mv.id == 'ko') {
+    final up = (x / 0.5).clamp(0.0, 1.0);
+    p.tailCurl += _lift * up * up * (3 - 2 * up);
+  }
+  final big = mv.id == 'ko' ? ((0.82 - x) / 0.4).clamp(0.0, 1.0) : 1.0;
   p.tailWave = [
     for (var i = 0; i < 3; i++) (0.14 + 0.07 * i) * big * math.sin(a - 0.8 * i),
   ];

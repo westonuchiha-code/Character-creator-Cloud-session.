@@ -4,7 +4,9 @@
 // her wings joined to her back, every move over the ground (lying on it
 // only when knocked out), loops closing, battle moves starting and ending
 // in her battle hover, and her .glb opening in engine3d with her wings,
-// parts, clips and effects.
+// parts, clips and effects. Her grown parts: every option shows, the
+// heaviest of all together stays under budget, a new tail sways in every move
+// and in the file, and a torn wing is one piece with no loose scraps.
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -343,6 +345,189 @@ void main() {
       expect(m.clip('fly')!.rootSpeed, greaterThan(0));
     }
   }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('every option of every slot shows: no two build the same fairy', () {
+    for (final s in t.slots) {
+      final seen = <String, String>{};
+      for (final o in s.options) {
+        final m = buildMonsterModel(
+          MonsterKit.repair(
+            t.start.copyWith(parts: {...t.start.parts, s.id: o.id}),
+          ),
+          FacetLook.ps1,
+        );
+        final key = [
+          Object.hashAll(m.page),
+          for (final p in m.pieces)
+            '${p.name} ${Object.hashAll(p.mesh.positions)}',
+        ].join('|');
+        expect(seen[key], isNull, reason: '${s.id}: ${o.id} as ${seen[key]}');
+        seen[key] = o.id;
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('the heaviest option of every slot together is under budget', () {
+    final heavy = <String, String>{};
+    for (final s in t.slots) {
+      var most = -1;
+      for (final o in s.options) {
+        final n = buildMonsterModel(
+          MonsterKit.repair(
+            t.start.copyWith(parts: {...t.start.parts, s.id: o.id}),
+          ),
+          FacetLook.ps1,
+        ).triangles;
+        if (n > most) {
+          most = n;
+          heavy[s.id] = o.id;
+        }
+      }
+    }
+    final m = buildMonsterModel(
+      MonsterKit.repair(t.start.copyWith(parts: heavy)),
+      FacetLook.ps1,
+    );
+    expect(m.triangles, lessThan(3200), reason: '$heavy');
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('a torn wing is one piece: no scrap floats loose past a tear', () {
+    for (final w in t.slot('wings')!.options) {
+      for (final look in [FacetLook.ps1, FacetLook.clean]) {
+        final m = buildMonsterModel(
+          MonsterKit.repair(
+            t.start.copyWith(
+              parts: {...t.start.parts, 'wings': w.id, 'wingWear': 'torn'},
+            ),
+          ),
+          look,
+        );
+        final n = m.pageSize, k = n / fairyPageTexels;
+        for (final r in const [FairyTex.wing, FairyTex.hindWing]) {
+          final x0 = (r.x * k).round(), y0 = (r.y * k).round();
+          final wide = (r.w * k).round(), high = (r.h * k).round();
+          final left = {
+            for (var y = 0; y < high; y++)
+              for (var x = 0; x < wide; x++)
+                if (m.page[(y0 + y) * n + x0 + x] >>> 24 != 0) y * wide + x,
+          };
+          expect(left.length, greaterThan(wide * high * 0.08));
+          var pieces = 0;
+          while (left.isNotEmpty) {
+            pieces++;
+            final next = [left.first];
+            left.remove(next.first);
+            while (next.isNotEmpty) {
+              final i = next.removeLast(), x = i % wide;
+              for (final o in [
+                if (x > 0) i - 1,
+                if (x < wide - 1) i + 1,
+                i - wide,
+                i + wide,
+              ]) {
+                if (left.remove(o)) next.add(o);
+              }
+            }
+          }
+          expect(pieces, 1, reason: '${w.id} ${look.name} at ${r.x},${r.y}');
+        }
+      }
+    }
+  });
+
+  test(
+    'a fox, newt or plume tail sways in every move, and in the file',
+    () async {
+      // (The lion's and the whip move only where a move of hers swings them.)
+      const swaying = {'fox', 'newt', 'plume'};
+      for (final o in t.slot('tail')!.options) {
+        if (!swaying.contains(o.id)) continue;
+        final m = buildMonsterModel(
+          MonsterKit.repair(
+            t.start.copyWith(parts: {...t.start.parts, 'tail': o.id}),
+          ),
+          FacetLook.ps1,
+        );
+        expect(m.facts['tail'], o.id);
+        final tail = m.pieces.singleWhere((p) => p.name == 'tail');
+        expect(tail.skin!.joints, containsAll(['tail1', 'tail2', 'tail3']));
+        final g = await loadGltfModel(exportMonsterGlb(m), name: o.id);
+        for (final c in m.clips) {
+          for (final j in const ['tail1', 'tail2', 'tail3']) {
+            final r = c.rotations[j]!;
+            var turn = 0.0;
+            for (var i = 4; i < r.length; i += 4) {
+              var dot = 0.0;
+              for (var q = 0; q < 4; q++) {
+                dot += r[q] * r[i + q];
+              }
+              turn = math.max(turn, 2 * math.acos(dot.abs().clamp(0.0, 1.0)));
+            }
+            expect(turn, greaterThan(0.03), reason: '${o.id} ${c.id} $j');
+          }
+          // Read back: the end of her tail turns against its root there too.
+          final clip = g.animations[c.id]!..loop = false;
+          List<double> at(double time) {
+            clip.apply(time);
+            late List<double> out;
+            g.node.visit(Matrix4.identity(), (n, _) {
+              if (n.name == 'tail2') {
+                final q = n.rotation;
+                out = [q.x, q.y, q.z, q.w];
+              }
+            });
+            return out;
+          }
+
+          final a = at(0);
+          var turn = 0.0;
+          for (var i = 1; i < 12; i++) {
+            final b = at(c.duration * i / 12);
+            var dot = 0.0;
+            for (var q = 0; q < 4; q++) {
+              dot += a[q] * b[q];
+            }
+            turn = math.max(turn, 2 * math.acos(dot.abs().clamp(0.0, 1.0)));
+          }
+          expect(
+            turn,
+            greaterThan(0.02),
+            reason: '${o.id} ${c.id} in the file',
+          );
+        }
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
+  test('what grows on her starts inside her skin', () {
+    for (final (slot, options, piece) in const [
+      ('legs', ['faun', 'bird', 'insect'], 'lower_legs'),
+      ('hands', ['fur', 'mantis'], 'arms'),
+      ('ears', ['deer', 'bat', 'fin'], 'ears'),
+      ('eyes', ['moon', 'insect'], 'eyes'),
+      ('face', ['beast'], 'nose'),
+      ('face', ['mantis'], 'jaws'),
+      ('tail', ['fox', 'newt', 'plume'], 'tail'),
+    ]) {
+      for (final o in options) {
+        final d = MonsterKit.repair(
+          t.start.copyWith(parts: {...t.start.parts, slot: o, 'hair': 'none'}),
+        );
+        final m = buildMonsterModel(d, FacetLook.ps1);
+        final rest = {
+          for (final j in m.joints) j.name: Matrix4.translation(j.bind),
+        };
+        final grown = _of(m, rest, [piece]);
+        expect(grown, isNotEmpty, reason: '$slot $o');
+        expect(
+          _near(grown, _of(m, rest, const ['body'])) / d.sizes['size']!,
+          lessThan(0.03),
+          reason: '$slot $o',
+        );
+      }
+    }
+  });
 
   for (final d in [t.start, ...t.presets]) {
     test('.glb: ${d.name}', () async {

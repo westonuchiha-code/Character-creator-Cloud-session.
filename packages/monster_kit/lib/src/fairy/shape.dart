@@ -54,8 +54,8 @@ const fairyLegShapes = <String, FairyLegShape>{
     back: 0.085,
     toe: 0.02,
     round: [
-      (0, 1), (0.25, 1.02), (0.7, 1.28), (1, 1.42), (1.35, 1.15), //
-      (1.8, 0.92), (2, 1.0),
+      (0, 1), (0.25, 1.06), (0.5, 1.2), (0.78, 1.18), (1, 1.1), //
+      (1.3, 1.02), (1.7, 0.92), (2, 1.0),
     ],
     swing: 0.35,
   ),
@@ -65,8 +65,8 @@ const fairyLegShapes = <String, FairyLegShape>{
     back: 0.1,
     toe: 0.025,
     round: [
-      (0, 1), (0.25, 1.04), (0.65, 1.3), (1, 1.45), (1.3, 1.25), //
-      (1.7, 0.75), (2, 0.55),
+      (0, 1), (0.25, 1.08), (0.48, 1.24), (0.75, 1.16), (1, 0.98), //
+      (1.3, 0.78), (1.65, 0.6), (2, 0.5),
     ],
     swing: 0.3,
   ),
@@ -105,7 +105,8 @@ class FairyShape {
     }
     var m = f.body;
     if (leg != null) m = _noFeet(m);
-    if (face) m = _finer(m);
+    if (face) m = _finer(m, 0.15);
+    if (s.face == 'beast') m = _finer(m, 0.1);
     final pos = List.of(m.pos);
     final moved = List.filled(m.count, false);
     void put(int i, Vector3 p) {
@@ -164,6 +165,29 @@ class FairyShape {
   Vector3 inHead(Vector3 p) => (p - _head) / _size;
   Vector3 fromHead(Vector3 h) => _head + h * _size;
 
+  /// The foremost point of her reshaped face [x] across and [y] up, in heads.
+  Vector3 onFace(double x, double y) {
+    final at = fromHead(Vector3(x, y, 0));
+    var best = -double.infinity;
+    final t = body.idx;
+    for (var i = 0; i + 2 < t.length; i += 3) {
+      final a = body.at(t[i]), b = body.at(t[i + 1]), c = body.at(t[i + 2]);
+      final d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+      if (d.abs() < 1e-12) continue;
+      final u = ((b.y - c.y) * (at.x - c.x) + (c.x - b.x) * (at.y - c.y)) / d;
+      final v = ((c.y - a.y) * (at.x - c.x) + (a.x - c.x) * (at.y - c.y)) / d;
+      if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+      best = math.max(best, u * a.z + v * b.z + (1 - u - v) * c.z);
+    }
+    return Vector3(at.x, at.y, best.isFinite ? best : at.z + 0.5 * _size);
+  }
+
+  /// How high a muzzle's mouth is, [x] from its middle: down from under
+  /// her nose, and up again along her cheeks.
+  static double beastMouth(double x) => x < 0.1
+      ? 0.2 - 0.055 * math.sin(math.pi / 2 * x / 0.1)
+      : 0.145 + 2.6 * (x - 0.1) * (x - 0.1);
+
   /// Where [p] of her head goes.
   Vector3 faceAt(Vector3 p) {
     final h = inHead(p), x = h.x.abs(), side = h.x < 0 ? -1.0 : 1.0;
@@ -177,9 +201,11 @@ class FairyShape {
       double out = 0,
       double up = 0,
       double wide = 0,
+      bool blunt = false,
     }) {
       final a = (x - cx) / rx, b = (h.y - cy) / ry;
-      final k = math.exp(-(a * a + b * b)) * front;
+      final r = a * a + b * b;
+      final k = math.exp(blunt ? -r * r : -r) * front;
       dz += out * k;
       dy += up * k;
       dx += wide * k;
@@ -197,10 +223,17 @@ class FairyShape {
         push(0.17, 0.71, 0.13, 0.06, out: 0.07);
       case 'beast':
         // A short muzzle, her nose at its end.
-        push(0, 0.17, 0.17, 0.1, out: 0.24, up: 0.01);
-        push(0, 0.35, 0.13, 0.1, out: 0.13, up: 0.07);
-        push(0, 0.5, 0.1, 0.08, out: 0.1);
-        push(0, 0.02, 0.14, 0.08, out: 0.12, up: 0.08);
+        // (Blunt: as far out at its sides as in its middle.)
+        push(0, 0.2, 0.165, 0.15, out: 0.36, blunt: true);
+        push(0, 0.38, 0.11, 0.11, out: 0.14, up: 0.02);
+        push(0, 0.5, 0.1, 0.07, out: 0.12);
+        push(0, 0.0, 0.13, 0.08, out: 0.12, up: 0.1);
+        // The line of her mouth, drawn in.
+        dz -=
+            0.055 *
+            front *
+            math.exp(-math.pow((h.y - beastMouth(x)) / 0.032, 2)) *
+            _soft(0.27, 0.2, x);
         push(0.27, 0.2, 0.1, 0.13, out: -0.05, wide: -0.04);
         push(0.26, 0.5, 0.1, 0.08, out: 0.03, wide: 0.05);
         push(0.17, 0.72, 0.12, 0.06, out: 0.04, up: 0.03);
@@ -221,7 +254,9 @@ class FairyShape {
           (-0.25, 1.0), (-0.06, 0.5), (0.1, 0.52), (0.3, 0.78), //
           (0.55, 1.2), (0.75, 1.16), (0.95, 1.0),
         ], h.y);
-        dx += x * (k - 1) * _soft(-0.3, 0.15, h.z);
+        // (Not so broad under hair, or her temples come through it.)
+        dx +=
+            x * ((s.hasHair ? math.min(k, 1) : k) - 1) * _soft(-0.3, 0.15, h.z);
     }
     return fromHead(h + Vector3(dx * side, dy, dz));
   }
@@ -363,18 +398,23 @@ class FairyShape {
   // ------------------------------------------------------- finer, and lit
 
   /// The long edges of her face cut in half, so it has corners to shape.
-  FigureMesh _finer(FigureMesh m) {
+  FigureMesh _finer(FigureMesh m, double long) {
     final pos = List.of(m.pos), nor = List.of(m.nor), uv = List.of(m.uv);
     final joints = List.of(m.joints), weights = List.of(m.weights);
     bool on(int i) {
       final h = inHead(m.at(i));
-      return h.z > 0.3 && h.y > -0.12 && h.y < 0.68 && h.x.abs() < 0.36;
+      // (The second time only the end of a muzzle and its mouth.)
+      if (long < 0.15) {
+        return h.z > 0.5 && h.y > 0.04 && h.y < 0.44 && h.x.abs() < 0.25;
+      }
+      final top = s.face == 'beast' ? 0.54 : 0.68;
+      return h.z > 0.3 && h.y > -0.12 && h.y < top && h.x.abs() < 0.36;
     }
 
     final cut = <(int, int), int>{};
     int? half(int a, int b) {
       if (!on(a) || !on(b)) return null;
-      if ((m.at(a) - m.at(b)).length < 0.15 * _size) return null;
+      if ((m.at(a) - m.at(b)).length < long * _size) return null;
       return cut.putIfAbsent(a < b ? (a, b) : (b, a), () {
         final n = pos.length ~/ 3;
         for (var q = 0; q < 3; q++) {
