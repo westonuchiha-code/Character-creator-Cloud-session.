@@ -6415,6 +6415,16 @@ A chooses, B closes):
   shells, rain ponchos and knitted ponchos, all to the hips, one of each in
   **clear plastic** with its own tint to change. The top worn under one
   is part of it and has a colour of its own.
+  **Dressed up** (sixteen pieces): a blazer with bound edges over a shirt, a suit
+  jacket worn open on a bare chest (on a woman a plain top is under it), a
+  shirt with its sleeves rolled up, a kurta shirt to the hips with threadwork,
+  a short-sleeved striped tee, crocheted squares over a plain top, a
+  sleeveless hoodie and a short pinstriped skirt. On the **Neck** page three
+  **ties** and two **bow ties**: they go with any top, close a shirt's collar,
+  slip in where a jacket or a V neck closes, and lie round the bare neck
+  where there is no collar. On the **Belt** page two pairs of **braces**: what
+  hangs over the hips goes in at the waist while they are on, and they need
+  trousers or a skirt to hold. Among the hats a **turban**.
   **Bottoms** has 46 more pairs beside the first ones: loose floral shorts,
   tight high knit shorts with zigzags, jeans
   (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
