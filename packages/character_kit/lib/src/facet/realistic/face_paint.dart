@@ -1852,6 +1852,24 @@ class RFacePainter {
     }
   }
 
+  /// How much of a place of the face is hair painted on it (a moustache, a
+  /// beard or its roots), 0-1. With its colour there ([r], [g], [b], 0-255):
+  /// only where that is the hair's, not lips or teeth drawn over it.
+  double hairAt(int x, int y, [int? r, int? g, int? b]) {
+    final i = (y * _n + x) * 4;
+    final over = _moustache?.px[i + 3] ?? 0;
+    final t = _beard;
+    var under = t?.px[i + 3] ?? 0;
+    if (t != null && under > 0 && r != null && g != null && b != null) {
+      final off =
+          (r / 255 - t.px[i]).abs() +
+          (g / 255 - t.px[i + 1]).abs() +
+          (b / 255 - t.px[i + 2]).abs();
+      under *= rSmooth(0.35, 0.12, off);
+    }
+    return math.max(over, under);
+  }
+
   RTile _compose(RFaceParts p) {
     final t = _under.copy();
     final set = p.mouthSet;
