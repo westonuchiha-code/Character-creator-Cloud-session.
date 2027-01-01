@@ -511,6 +511,12 @@ extension StoneParts on StoneHeap {
       c.stone = q;
       if (out != null) c.studs.add(out);
     }
+    for (final (_, i, q, _, out) in rest.reversed) {
+      if (stay() <= most) break;
+      if (!identical(chunks[i].stone, q)) continue;
+      chunks[i].stone = whole[i];
+      if (out != null) chunks[i].studs.remove(out);
+    }
     final all = [
       for (final t in tried)
         if (identical(chunks[t.$2].stone, t.$3)) t,

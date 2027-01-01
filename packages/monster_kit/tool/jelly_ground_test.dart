@@ -3,7 +3,6 @@
 // them from LOAD, for two versions of the code to measure the same ones.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';

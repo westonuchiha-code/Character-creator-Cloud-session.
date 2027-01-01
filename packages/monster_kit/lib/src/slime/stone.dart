@@ -85,7 +85,12 @@ typedef StoneMouth = ({
 
 /// The stones of a slime.
 class StoneHeap {
-  StoneHeap(this.spec, {this.plain = 0, this.wanted = const []}) {
+  StoneHeap(
+    this.spec, {
+    this.plain = 0,
+    this.wanted = const [],
+    this.most = 9,
+  }) {
     _cut();
   }
   final SlimeSpec spec;
@@ -95,6 +100,9 @@ class StoneHeap {
   /// skin; and where those set in its stones are.
   final List<RockSeat> wanted;
   final seats = <RockSeat>[];
+
+  /// How many of its stones are broken open on those at most.
+  final int most;
 
   /// What there was no room for on it (the slot), and why.
   final missing = <String, String>{};
@@ -1276,6 +1284,21 @@ class StoneHeap {
       shared: shared,
       held: ready != null,
     );
+    // (Kept off each other they may have come up a little: all set down.)
+    for (var k = 0; k < keys && !ko; k++) {
+      final t = mv.loop && k == keys - 1 ? 0.0 : k / (keys - 1) * length;
+      var low = double.infinity;
+      for (final (i, b) in bodies.indexed) {
+        if (chunks[i].loose) continue;
+        b.start(out[k][i].$1, out[k][i].$2);
+        low = math.min(low, b.lowest);
+      }
+      final by = low - high(t) - 0.004 * s.u;
+      if (by <= 0) continue;
+      for (final (i, (x, q)) in [...out[k]].indexed) {
+        if (!chunks[i].loose) out[k][i] = (x - Vector3(0, by, 0), q);
+      }
+    }
     return (
       out,
       mv.id == 'threat'
@@ -1894,6 +1917,19 @@ class _Body {
       if (x.y + y < -by) return true;
     }
     return false;
+  }
+
+  /// How high its lowest corner is.
+  double get lowest {
+    turned();
+    var low = double.infinity;
+    for (var i = 0; i < tips.length; i += 3) {
+      low = math.min(
+        low,
+        r[3] * tips[i] + r[4] * tips[i + 1] + r[5] * tips[i + 2],
+      );
+    }
+    return x.y + low;
   }
 
   /// Kept on the ground at [floor], and from sliding on it.

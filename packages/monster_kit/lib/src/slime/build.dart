@@ -439,11 +439,25 @@ StoneHeap stoneHeap(SlimeSpec s, SlimeRig rig) {
           shine,
         ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
   late StoneHeap heap;
-  for (var plain = 0; plain < 8; plain++) {
-    heap = StoneHeap(s, plain: plain, wanted: wanted);
+  for (var plain = 0; plain < 14; plain++) {
+    // (Cut no plainer than so: fewer broken open then.)
+    heap = StoneHeap(
+      s,
+      plain: plain,
+      wanted: wanted,
+      most: plain < 12 ? 9 : 14 - plain,
+    );
     final used = heap.pieces(rig).fold(lit, (n, p) => n + p.mesh.triangleCount);
     // (What is set in it has its own room, as plain as that must be.)
     if (used <= slimeBudget - (wanted.isEmpty ? 0 : 700)) break;
+    if (plain < 7 || wanted.isEmpty) continue;
+    // (Where that is hard to come by: just what it takes.)
+    final set = rockPieces(
+      heap.seats,
+      (j) => heap.chunks.firstWhere((c) => c.joint == j).at,
+      slimeBudget - used,
+    ).pieces.fold<int>(used, (n, p) => n + p.mesh.triangleCount);
+    if (set <= slimeBudget + 40) break;
   }
   return heap;
 }
@@ -481,6 +495,14 @@ MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
     );
     // (Their pictures stand in the quarter of its page that is free.)
     moveUvs(made.pieces, 0, 0.5);
+    // (Worn flat on the ground, like the stones they stand in.)
+    for (final p in made.pieces) {
+      final at = p.mesh.positions;
+      final floor = -heap.chunks.firstWhere((c) => c.joint == p.joint).at.y;
+      for (var i = 1; i < at.length; i += 3) {
+        if (at[i] < floor) at[i] = floor;
+      }
+    }
     pieces.addAll(made.pieces);
     stones = made.seats;
   }
