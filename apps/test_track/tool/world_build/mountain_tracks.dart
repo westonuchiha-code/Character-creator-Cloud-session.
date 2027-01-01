@@ -622,7 +622,7 @@ RaceTrack rally() {
       () {
         final (x, z, _) = line.at(s);
         final on = (s - lip) / (mouth - lip);
-        return (x, z, line.heightAt(s) + 22 - 14 * on);
+        return (x, z, line.heightAt(s) + 13 - 6 * on);
       }(),
   ];
   final all = [for (var s = 0.0; s < line.length; s += 6) line.at(s)];
@@ -639,7 +639,7 @@ RaceTrack rally() {
     dirt: 'phDirt',
     kicker: 2.6,
     pace: 0.6,
-    ground: 'wlCracked',
+    ground: 'phSandCoral',
     // The mesa's west cliff, and the low country east and south of it.
     country: (x, z) {
       final t = ((z + 640) / 760).clamp(0.0, 1.0);

@@ -291,6 +291,12 @@ class DraftGround implements DriveGround {
       skidSet: 'snow',
       kind: SurfaceKind.snow,
     ),
+    final g when g.startsWith('phSand') => const SurfaceInfo(
+      material: 'floor',
+      finish: 'phSand',
+      skidSet: 'sand',
+      kind: SurfaceKind.sand,
+    ),
     final g when g.startsWith('wl') || g == 'phDirt' || g == 'phEarth' => _dirt,
     _ => _grass,
   };

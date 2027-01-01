@@ -830,7 +830,8 @@ class _Dresser {
   // ------------------------------------------------------- the dirt rally
 
   /// Cut rock along a side of the road from [from] to [to], its foot [o]
-  /// metres past the edge.
+  /// metres past the edge, stepping up over its first 16 m and down over
+  /// its last.
   void rock(
     double from,
     double to, {
@@ -839,25 +840,34 @@ class _Dresser {
     double height = 6,
     String colour = 'Red canyon',
   }) {
-    final points = <(int, int)>[];
-    for (var s = from; s <= to; s += 4) {
-      final (x, z, _, _) = beside(s, right, o);
-      final p = (
-        ((x + hw) / RoomDesign.cell).floor(),
-        ((z + hd) / RoomDesign.cell).floor(),
+    void span(double a, double b, double tall) {
+      final points = <(int, int)>[];
+      final n = math.max(1, ((b - a) / 4).round());
+      for (var k = 0; k <= n; k++) {
+        final (x, z, _, _) = beside(a + (b - a) * k / n, right, o);
+        final p = (
+          ((x + hw) / RoomDesign.cell).floor(),
+          ((z + hd) / RoomDesign.cell).floor(),
+        );
+        if (points.isEmpty || points.last != p) points.add(p);
+      }
+      linings.add(
+        RoomLining(
+          id: 'rock${linings.length + 1}',
+          kind: LiningKind.rock,
+          colourway: colourOf(roomObjectType('ntfRockFace')!, colour),
+          height: tall,
+          // (A lining faces right of the way it is drawn: the road.)
+          points: right ? points.reversed.toList() : points,
+        ),
       );
-      if (points.isEmpty || points.last != p) points.add(p);
     }
-    linings.add(
-      RoomLining(
-        id: 'rock${linings.length + 1}',
-        kind: LiningKind.rock,
-        colourway: colourOf(roomObjectType('ntfRockFace')!, colour),
-        height: height,
-        // (A lining faces right of the way it is drawn: the road.)
-        points: right ? points.reversed.toList() : points,
-      ),
-    );
+
+    span(from, from + 8, height * 0.4);
+    span(from + 8, from + 16, height * 0.72);
+    span(from + 16, to - 16, height);
+    span(to - 16, to - 8, height * 0.72);
+    span(to - 8, to, height * 0.4);
   }
 
   void desert() {
@@ -874,9 +884,9 @@ class _Dresser {
       rock(lip + 34, to('Ravine mouth') - 14, right: right, height: 8.5);
     }
     final edge = from('Cliff edge');
-    rock(edge + 60, edge + 150, right: true, colour: 'Sandstone');
+    rock(edge + 60, edge + 150, right: true);
     rock(edge + 235, edge + 330, right: true, height: 7);
-    rock(edge + 395, edge + 455, right: true, colour: 'Sandstone');
+    rock(edge + 395, edge + 455, right: true);
     // Posts along the cliff, close enough to read its edge by.
     for (var s = edge - 40; s < to('Cliff edge') + 20; s += 8) {
       by(
