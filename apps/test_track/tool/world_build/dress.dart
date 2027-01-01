@@ -25,7 +25,16 @@ RoomDesign dressTrack(
     ..plunges()
     ..gates()
     ..signs();
-  t.race == 6 ? k.town() : k.pass();
+  switch (t.race) {
+    case 6:
+      k.town();
+    case 11:
+      k.drift();
+    case 12:
+      k.cliff();
+    default:
+      k.pass();
+  }
   return d.copyWith(
     objects: k.objects,
     buildings: k.buildings,
@@ -237,7 +246,12 @@ class _Dresser {
       (
         'start',
         t.start,
-        t.race == 6 ? TrackBanner.sunburst : TrackBanner.zigzag,
+        switch (t.race) {
+          6 => TrackBanner.sunburst,
+          11 => TrackBanner.stripes,
+          12 => TrackBanner.sunburst,
+          _ => TrackBanner.zigzag,
+        },
       ),
       if (!t.line.closed) ('finish', t.finish, TrackBanner.chequer),
     ]) {
@@ -249,7 +263,7 @@ class _Dresser {
           z: ((z + hd) / RoomDesign.cell - 0.5).round(),
           heading: (math.atan2(fx, fz) * 180 / math.pi).round() % 360,
           width: t.width,
-          surface: 'phAsphaltGrey',
+          surface: t.style == StreetStyle.town ? 'phAsphalt' : 'phAsphaltGrey',
           kerbs: TrackKerbs.none,
           lines: false,
           left: TrackSide.none,
@@ -320,7 +334,12 @@ class _Dresser {
     for (final (s, id) in t.warnings) {
       sign(s, id);
     }
-    final red = t.race == 6 ? 'Hot pink' : 'Red';
+    final red = switch (t.race) {
+      6 => 'Hot pink',
+      11 => 'Blue',
+      12 => 'Hot pink',
+      _ => 'Red',
+    };
     for (final c in t.line.corners) {
       var turned = 0.0, tight = 1e9, from = -1.0, to = 0.0;
       for (final p in t.line.pieces) {
@@ -405,6 +424,23 @@ class _Dresser {
       if (patch > 0.12) return ('ntTreeRound', 'Blossom', 2.6);
       if (patch > -0.12) return ('ntTreeTall', null, 2.6);
       return ('ntfTreeThin', one < 0.5 ? 'Blossom' : null, 2.2);
+    }
+    if (t.race == 12) {
+      // Winter: indigo and frosted needles, no leaf anywhere.
+      if (tall && one < 0.4) return ('ntfCedar', 'Blue cedar', 2.8);
+      if (patch > 0.2) return ('ntTreePine', 'Midnight indigo', 2.2);
+      if (patch > -0.1) return ('ntfCedar', 'Frosted mint', 2.6);
+      return ('ntTreePine', one < 0.6 ? 'Frosted mint' : 'Blue spruce', 2.2);
+    }
+    if (t.race == 11) {
+      // Autumn: red high up, gold low down, plum cedars standing in both.
+      if (tall && one < 0.35) return ('ntfCedar', 'Plum dusk', 2.8);
+      if (one > 0.93) return ('ntfCedar', 'Plum dusk', 2.8);
+      final gold = patch + (0.5 - up) * 0.5;
+      if (gold > 0.22) return ('ntfTreeThin', 'Ginkgo gold', 2.2);
+      if (gold > 0.02) return ('ntTreeSpread', 'Ginkgo gold', 2.6);
+      if (gold > -0.2) return ('ntTreeTall', 'Ember fall', 2.6);
+      return ('ntTreeRound', 'Ember fall', 2.6);
     }
     if (tall && one < 0.3) return ('ntfCedar', null, 2.8);
     if (patch > 0.25) return ('ntTreeRound', 'Jacaranda', 2.6);
@@ -571,6 +607,182 @@ class _Dresser {
       ('ntGrassTall', 'Pink plume', 0.8),
       ('ntGrassTall', 'Rust', 0.8),
       ('ntFern', null, 1.0),
+    ]);
+  }
+
+  // ------------------------------------------------------- the drift track
+
+  /// The middle of corner [name], and whether it turns right.
+  (double, bool) _corner(String name) {
+    final c = t.line.corners.firstWhere((c) => c.name == name);
+    final mid = (c.from + c.to) / 2;
+    return (mid, t.line.pieces.firstWhere((p) => p.end > mid).angle > 0);
+  }
+
+  /// Lamps round the outside of every bend of [names].
+  void bendLamps(Set<String> names, String colour) {
+    for (final name in names) {
+      final (mid, right) = _corner(name);
+      for (final on in [-26.0, 0.0, 26.0]) {
+        lamp(mid + on, !right, 'sfLampTall', colour);
+      }
+    }
+  }
+
+  void drift() {
+    bendLamps(const {
+      'First stair',
+      'Second stair',
+      'Third stair',
+      'Fourth stair',
+      'Double heart',
+      'Snake two',
+      'Snake four',
+      'The big slide',
+      'Top rung',
+      'Middle rung',
+      'Bottom rung',
+      'Throw left',
+      'Throw right again',
+    }, 'Grape');
+    lamp(t.start + 10, false, 'sfLampTall', 'Grape');
+    lamp(t.finish - 14, true, 'sfLampTall', 'Grape');
+    // Painted tyres where a slide turns in.
+    for (final (n, name) in const [
+      'Second stair',
+      'Third stair',
+      'Fourth stair',
+      'Double heart',
+      'Snake one',
+      'Snake three',
+      'The big slide',
+      'Top rung',
+      'Middle rung',
+      'Bottom rung',
+    ].indexed) {
+      final (mid, right) = _corner(name);
+      for (final on in [-2.6, 0.0, 2.6]) {
+        by(
+          mid + on,
+          right,
+          1.9,
+          'tkTyreWall',
+          colour: n.isEven ? 'Blue and white' : 'Yellow and black',
+          room: 0.6,
+          steep: 3,
+        );
+      }
+    }
+    // The great cedar in the arms of the big slide, its shrine before it.
+    {
+      final (mid, right) = _corner('The big slide');
+      for (final o in [13.0, 16.0, 19.0]) {
+        final (x, z, _, _) = beside(mid, right, o);
+        if (put('ntfCedarGiant', x, z, colour: 'Gold cedar', room: 3, steep: 2)) {
+          by(mid, right, o - 6, 'frShrine', colour: 'Indigo', room: 1.6);
+          break;
+        }
+      }
+    }
+    // Drinks, a bench and a map by the start; an inn by the finish.
+    {
+      final x = t.pads[0].x - ox, z = t.pads[0].z - oz;
+      put('hlMapBoard', x + 2, z - 9, turn: 0, colour: 'Sunset sea');
+      put('sfBench', x + 6, z - 9, turn: 0, colour: 'Yellow', room: 1.2);
+      put('grVending', x - 2, z - 9, turn: 0, room: 0.6);
+      put('grVending', x - 3.2, z - 9, turn: 0, room: 0.5);
+      put('sfLampPost', x - 5, z - 9, colour: 'Navy', room: 0.5);
+      for (final on in [-6.0, 0.0, 6.0]) {
+        put('wnStringLights', x + on, z + 9, turn: 0, colour: 'White posts');
+      }
+    }
+    {
+      final x = t.pads[1].x - ox, z = t.pads[1].z - oz;
+      for (final o in [12.0, 13.5, 15.0]) {
+        if (_building(BuildingType.inn, x - 4, z - o, BuildingFacing.front, null)) {
+          break;
+        }
+      }
+      put('grVending', x + 8, z - 9, turn: 0, room: 0.6);
+      put('sfBench', x + 11, z - 9, turn: 0, colour: 'Yellow', room: 1);
+      put('sfLampPost', x + 6, z - 8, colour: 'Navy', room: 0.5);
+      for (final on in [-9.0, -3.0, 3.0]) {
+        put('wnStringLights', x + on, z + 12, turn: 0, colour: 'White posts');
+      }
+    }
+    trees(inside: 7, bank: 8, open: 320);
+    low(7, const [
+      ('ntBushRound', 'Ember fall', 1.2),
+      ('ntBushWide', 'Gold tip', 1.2),
+      ('ntBushBerry', 'Blueberry', 1.0),
+      ('ntRockMossy', 'Blue slate', 1.2),
+      ('ntRockBoulder', 'Blue slate', 1.0),
+      ('ntGrassTall', 'Rust', 0.8),
+      ('ntFern', 'Rust', 1.0),
+      ('ntfLog', 'Birch', 2.0),
+      ('ntfStump', 'Birch', 1.0),
+    ]);
+  }
+
+  // ------------------------------------------------------- the snowed cliff
+
+  void cliff() {
+    bendLamps(const {'East hairpin', 'West hairpin'}, 'Cherry');
+    lamp(t.start + 10, true, 'sfLampTall', 'Cherry');
+    lamp(t.finish - 14, true, 'sfLampTall', 'Cherry');
+    // Snow pushed off the road, where the land beside it is level enough.
+    for (var s = 40.0; s < length; s += 23) {
+      for (final right in [true, false]) {
+        if (side(s, right) != _Side.open) continue;
+        by(s, right, 2.8, 'wnDriftBank', room: 1.6, steep: 1.4);
+      }
+    }
+    // By the start: a hot drink, a ski rack, two snowmen.
+    {
+      final x = t.pads[0].x - ox, z = t.pads[0].z - oz;
+      put('grVending', x - 4, z + 9, turn: 2, room: 0.6);
+      put('grVending', x - 2.8, z + 9, turn: 2, room: 0.5);
+      put('sfBench', x, z + 9, turn: 2, colour: 'Red slats', room: 1.2);
+      put('wnSkiRack', x + 4, z + 9, turn: 2, colour: 'Neon', room: 1);
+      put('wnSnowmanBig', x + 8, z + 8, turn: 2, colour: 'Hot pink');
+      put('wnSnowman', x + 10, z + 8, turn: 2, colour: 'Lime');
+      for (final on in [-6.0, 0.0, 6.0]) {
+        put('wnStringLights', x + on, z + 12, turn: 0, colour: 'Pink posts');
+      }
+    }
+    // By the finish: a log cabin with its firewood and stove.
+    {
+      final x = t.pads[1].x - ox, z = t.pads[1].z - oz;
+      for (final o in [10.0, 11.5, 13.0]) {
+        if (_building(
+          BuildingType.cabin,
+          x - 6,
+          z - o,
+          BuildingFacing.front,
+          null,
+        )) {
+          break;
+        }
+      }
+      put('wnFirewood', x + 1, z - 13, turn: 0, colour: 'Teal', room: 1);
+      put('wnSled', x + 3, z - 11, turn: 1, colour: 'Hot pink', room: 0.8);
+      put('grVending', x + 6, z - 10, turn: 0, room: 0.6);
+      put('sfBench', x + 9, z - 10, turn: 0, colour: 'Red slats', room: 1);
+      put('wnSnowman', x + 12, z - 9, turn: 0, colour: 'Classic red');
+      for (final on in [-12.0, -6.0, 0.0, 6.0]) {
+        put('wnStringLights', x + on, z + 11, turn: 0, colour: 'Pink posts');
+      }
+    }
+    trees(inside: 4, bank: 4, open: 130);
+    low(10, const [
+      ('ntRockBoulder', 'Blue slate', 1.0),
+      ('ntRockPile', 'Basalt', 1.2),
+      ('ntRockTall', 'Blue slate', 1.0),
+      ('ntBushCone', 'Frosted mint', 1.0),
+      ('ntBushBerry', 'Snowberry', 1.0),
+      ('ntGrassTall', 'Pink plume', 0.8),
+      ('ntGrassTall', 'Blue fescue', 0.8),
+      ('wnDrift', null, 1.4),
     ]);
   }
 

@@ -15,13 +15,13 @@ import 'package:test_track/src/scene/car_view.dart';
 import 'package:test_track/src/sim/vec.dart';
 
 import '../tool/world_build/race_driver.dart';
-import '../tool/world_build/race_tracks.dart';
+import '../tool/world_build/mountain_tracks.dart';
 import '../tool/world_build/to_design.dart';
 import 'support/exports.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  for (final make in [switchback, ridgeRun]) {
+  for (final make in trackMakers) {
     final t = make();
     final w = tiledWorlds.firstWhere((w) => w.id == t.id);
     final folder = '$exportsFolder/${w.folder}';

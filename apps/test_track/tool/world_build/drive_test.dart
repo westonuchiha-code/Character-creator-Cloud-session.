@@ -19,7 +19,7 @@ import 'package:test_track/src/world/world.dart';
 
 import '../../test/support/exports.dart';
 import 'race_driver.dart';
-import 'race_tracks.dart';
+import 'mountain_tracks.dart';
 import 'to_design.dart';
 
 const _exports = String.fromEnvironment('EXPORTS');
@@ -305,7 +305,7 @@ void _plunge(BuiltTrack b, DriveGround ground, String id, double s, double v) {
 }
 
 void main() {
-  for (final make in [switchback, ridgeRun]) {
+  for (final make in trackMakers) {
     final t = make();
     if (_only.isNotEmpty && !_only.split(',').contains(t.id)) continue;
     test(t.id, () {

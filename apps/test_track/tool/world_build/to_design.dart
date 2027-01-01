@@ -132,8 +132,8 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
     heading: heading,
     walk: 0,
     kerb: 0.1,
-    style: StreetStyle.plain,
-    centre: StreetLine.dashed,
+    style: t.style,
+    centre: t.centre,
     edges: true,
     crossings: false,
     rails: t.rails,
@@ -148,7 +148,7 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
     width: w * 2,
     depth: d * 2,
     outdoor: true,
-    floor: t.race == 6 ? 'phGrass' : 'phMeadow',
+    floor: t.ground,
     streets: [street],
   );
   final net = streetNetOf(bare);

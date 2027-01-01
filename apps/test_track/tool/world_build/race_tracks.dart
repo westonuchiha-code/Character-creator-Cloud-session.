@@ -9,7 +9,8 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:room_kit/room_kit.dart' show StreetRails;
+import 'package:room_kit/room_kit.dart'
+    show StreetLine, StreetRails, StreetStyle;
 
 import 'land.dart';
 import 'road_line.dart';
@@ -45,7 +46,17 @@ class RaceTrack {
     this.fallRight = true,
     this.fallTime = 0.5,
     this.hold,
+    this.ground = 'phMeadow',
+    this.style = StreetStyle.plain,
+    this.centre = StreetLine.dashed,
   });
+
+  /// What its land is (a ground of the catalogue).
+  final String ground;
+
+  /// Its road's asphalt and lines, and its centre line.
+  final StreetStyle style;
+  final StreetLine centre;
 
   final String id, name;
 
@@ -250,6 +261,7 @@ RaceTrack switchback() {
   return RaceTrack(
     id: 'switchback',
     name: 'Switchback',
+    ground: 'phGrass',
     race: 6,
     line: line,
     width: 11,

@@ -28,7 +28,7 @@ import 'package:test_track/src/sim/vec.dart';
 import '../../test/support/exports.dart';
 import '../shots.dart';
 import 'race_driver.dart';
-import 'race_tracks.dart';
+import 'mountain_tracks.dart';
 import 'to_design.dart';
 
 const _exports = String.fromEnvironment('EXPORTS');
@@ -209,6 +209,7 @@ void main() {
   for (final (make, car) in [
     (switchback, 'car_hotHatch'),
     (ridgeRun, 'car_roadster'),
+    (westPass, 'car_retroCoupe'),
   ]) {
     final t = make();
     if (_only.isNotEmpty && !_only.split(',').contains(t.id)) continue;

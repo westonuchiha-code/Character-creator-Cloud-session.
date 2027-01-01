@@ -10,14 +10,14 @@ import 'package:test_track/src/sim/ground.dart';
 import 'package:test_track/src/world/area.dart';
 import 'package:test_track/src/world/world.dart';
 
-import 'race_tracks.dart';
+import 'mountain_tracks.dart';
 import 'to_design.dart';
 
 const _exports = String.fromEnvironment('EXPORTS');
 const _only = String.fromEnvironment('TRACKS');
 
 void main() {
-  for (final make in [switchback, ridgeRun]) {
+  for (final make in trackMakers) {
     final t = make();
     if (_only.isNotEmpty && !_only.split(',').contains(t.id)) continue;
     test('${t.id}: the exported road is the shaped one', () {
