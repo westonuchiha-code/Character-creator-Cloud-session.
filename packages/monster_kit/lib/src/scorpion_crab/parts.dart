@@ -7,6 +7,7 @@ library;
 import '../design.dart';
 import '../elements.dart';
 import '../registry.dart';
+import '../rock.dart';
 import 'moves.dart';
 
 /// The leg counts there are (walking legs, not the claws).
@@ -224,7 +225,7 @@ final scorpionCrabType = MonsterType(
       start: 1.0,
       area: 'legs',
     ),
-    ...waterSliders,
+    ...elementPartSliders,
   ],
   channels: const [
     MonsterChannel('shell', 'Shell', 0xFF3A2A22, [
@@ -276,6 +277,7 @@ final scorpionCrabType = MonsterType(
       0xFFF0D050, 0xFF6A4AA0, 0xFF3A3A40, 0xFFB8E070, 0xFFF08A50,
     ], area: 'colours'),
     ...waterChannels,
+    rockOreChannel,
   ],
   colorways: _colorways,
   start: scorpionCrabStart,
@@ -315,6 +317,7 @@ MonsterColorway _way(
     'spiral': spiral,
     'glow': waterGlow,
     'glowHot': waterHot,
+    'ore': rockOre,
   },
   parts: {'legFinish': clearLegs ? 'glass' : 'solid'},
 );
@@ -1010,6 +1013,89 @@ final scorpionCrabPresets = <MonsterDesign>[
       'spines': 0xFF8A8478,
       'glow': electricGlow,
       'glowHot': electricHot,
+    },
+  ),
+  // Rock: a field stone with geodes broken open on it; black slate full of
+  // fool's gold; sandstone with blue crystal grown through it.
+  _preset(
+    'Geode Crab',
+    'Drowned Lantern',
+    {
+      ..._crab,
+      'pattern': 'plain',
+      'claws': 'crusher',
+      'shell': 'keel',
+      'legType': 'stout',
+      'legMarks': 'plain',
+      'elementSkin': 'rockBoulder',
+      'elementParts': 'rockGeodes',
+    },
+    {'size': 0.8, 'clawSize': 1.2, 'legLength': 0.8, 'legThickness': 1.5},
+    {
+      'shell': 0xFF7A6242,
+      'underside': 0xFF9A8460,
+      'pattern': 0xFF5A4A34,
+      'claws': 0xFF74603E,
+      'clawTips': 0xFFD8CCB0,
+      'legs': 0xFF6A5638,
+      'legMarks': 0xFF4A3C28,
+      'eyes': 0xFF2A1A3A,
+      'spines': 0xFFB8A888,
+      'glow': 0xFF7A3CC0,
+      'glowHot': 0xFFEDE4F6,
+    },
+  ),
+  _preset(
+    "Fool's Gold Scorpion",
+    'Obsidian Ruby',
+    {
+      'claws': 'crusher',
+      'pattern': 'plain',
+      'plates': 'smooth',
+      'legMarks': 'plain',
+      'elementSkin': 'rockSlate',
+      'elementParts': 'rockGold',
+    },
+    {'size': 0.9, 'clawSize': 1.15, 'legThickness': 1.2},
+    {
+      'shell': 0xFF2C2E34,
+      'underside': 0xFF4A443C,
+      'claws': 0xFF302F34,
+      'clawTips': 0xFFC8B068,
+      'legs': 0xFF2A2C32,
+      'legMarks': 0xFF1C1E22,
+      'tail': 0xFF2E3036,
+      'tip': 0xFFB89A4C,
+      'eyes': 0xFF101010,
+      'spines': 0xFF9A8248,
+      'ore': rockOre,
+    },
+  ),
+  _preset(
+    'Blue Crystal Stinger',
+    'Obsidian Ruby',
+    {
+      'claws': 'pincer',
+      'pattern': 'plain',
+      'plates': 'smooth',
+      'legMarks': 'plain',
+      'elementSkin': 'rockSandstone',
+      'elementParts': 'rockCrystalAll',
+    },
+    {'size': 0.9, 'tailLength': 1.1, 'tailThickness': 1.25},
+    {
+      'shell': 0xFF8A5E42,
+      'underside': 0xFFC89A6A,
+      'claws': 0xFFA4623C,
+      'clawTips': 0xFF4A2A1E,
+      'legs': 0xFF8A4E32,
+      'legMarks': 0xFF5A3020,
+      'tail': 0xFF985838,
+      'tip': 0xFF6A3A28,
+      'eyes': 0xFF140C08,
+      'spines': 0xFFD8B890,
+      'glow': 0xFF2A62B8,
+      'glowHot': 0xFFDCEEF8,
     },
   ),
   // One creature, small and grown: a drowned thing with cold lights in

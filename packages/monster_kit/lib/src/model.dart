@@ -356,11 +356,17 @@ const _addsLight = Clear(tint: 0, cover: 1, edge: 0, shine: 0, glow: true);
 /// How [model]'s see-through pieces are drawn, on the stage and by its
 /// .glb's `extras.clear`. (A bat's sheer wings are thin skin, not glass:
 /// more of their own colour, soft glints. A slime is jelly: clear, milky
-/// or glowing.)
+/// or glowing. Crystals are cloudy inside: [cloudyCrystal].)
 Clear monsterClear(MonsterModel model) => switch ((
   model.facts['rig'],
   model.facts['finish'],
 )) {
+  _ when cloudyCrystal(model) => const Clear(
+    tint: 0.8,
+    cover: 0.42,
+    edge: 0.4,
+    shine: 0.55,
+  ),
   ('bat', _) => const Clear(tint: 0.75, cover: 0.4, edge: 0.3, shine: 0.2),
   ('slime', 'cloudy') => const Clear(
     tint: 0.8,
@@ -377,6 +383,13 @@ Clear monsterClear(MonsterModel model) => switch ((
   ('slime', _) => const Clear(tint: 0.62, cover: 0.1, edge: 0.45, shine: 0.7),
   _ => Clear.glass,
 };
+
+/// Whether what is see-through on [model] is crystal and nothing else (its
+/// own glass legs stay glass).
+bool cloudyCrystal(MonsterModel model) {
+  final clear = model.pieces.where((p) => p.clear);
+  return clear.isNotEmpty && clear.every((p) => p.name.startsWith('crystal_'));
+}
 
 /// Puts [model] in a scene. It carries its own light (painted, and baked
 /// into its facets) unless [lit].

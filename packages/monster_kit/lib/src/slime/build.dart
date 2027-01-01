@@ -17,6 +17,7 @@ import '../design.dart';
 import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
+import '../rock.dart';
 import 'moves.dart';
 import 'paint.dart';
 import 'relics.dart';
@@ -171,10 +172,14 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
   final s = SlimeSpec(d);
   final rig = SlimeRig(s);
   final seats = _elementSeats(s, rig);
+  final rocks = _rockSeats(s);
   final lights = seats.isEmpty ? null : elementFlames(s.design, seats);
   var lit = 0;
   for (final p in lights?.pieces ?? const <MonsterPiece>[]) {
     lit += p.mesh.indices.length ~/ 3;
+  }
+  for (final p in rockPieces(rocks, (j) => rig.bind[j]!, slimeBudget).pieces) {
+    lit += p.mesh.triangleCount;
   }
   // (As fine as what it carries leaves room for.)
   var pieces = <MonsterPiece>[];
@@ -186,7 +191,7 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
     }
     if (n <= slimeBudget) break;
   }
-  return _model(s, rig, look, pieces, seats, lights);
+  return _model(s, rig, look, pieces, seats, lights, rocks);
 }
 
 /// Its body and everything on and in it, cut as fine as [cut].
@@ -1288,6 +1293,7 @@ MonsterModel _model(
   List<MonsterPiece> body,
   List<ElementSeat> seats,
   ({List<MonsterJoint> joints, List<MonsterPiece> pieces})? lights,
+  List<RockSeat> rocks,
 ) {
   final u = s.u, h = s.height, fu = s.faceU;
   final pieces = [...body];
@@ -1295,6 +1301,21 @@ MonsterModel _model(
   // Moves, baked.
   final low = _lowPoints(pieces, rig);
   var clips = <MonsterClip>[for (final mv in slimeMoves) _bake(rig, mv, low)];
+
+  // Stones, where none of them reaches the ground in any move: it lies on
+  // its jelly, never on them.
+  var stones = const <RockSeat>[];
+  if (rocks.isNotEmpty) {
+    shrinkUvs(pieces);
+    final used = pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+    final made = rockPieces(
+      _rockSeats(s, clear: _offGround(rig, clips)),
+      (j) => rig.bind[j]!,
+      slimeBudget - used,
+    );
+    pieces.addAll(made.pieces);
+    stones = made.seats;
+  }
 
   // An element's lights, each on a joint of its own.
   final joints = [
@@ -1329,9 +1350,9 @@ MonsterModel _model(
   ];
 
   final scale = look.textureScale;
-  final page = paintSlimePage(s, scale);
-  final size = (slimePageTexels * scale).round();
-  final glowMap = paintElementSkin(
+  var page = paintSlimePage(s, scale);
+  var size = (slimePageTexels * scale).round();
+  var glowMap = paintElementSkin(
     s.design,
     page,
     size,
@@ -1339,6 +1360,17 @@ MonsterModel _model(
     _elementPatches(s),
     struck: _nerves,
   );
+  if (rocks.isNotEmpty) {
+    page = widenForRock(
+      s.design,
+      page,
+      size,
+      scale,
+      own: s.design.colors['jelly']!,
+    );
+    glowMap = widenGlow(glowMap, size);
+    size *= 2;
+  }
   final model = MonsterModel(
     design: s.design,
     look: look,
@@ -1383,7 +1415,8 @@ MonsterModel _model(
         : h < 1.3
         ? 'medium'
         : 'large',
-    if (hasElement(s.design)) 'element': elementFacts(s.design, seats),
+    if (hasElement(s.design))
+      'element': elementFacts(s.design, seats, rocks: stones),
   });
   return model;
 }
@@ -1411,10 +1444,20 @@ List<ElementPatch> _elementPatches(SlimeSpec s) => [
     9,
     round: true,
     // (Both ways round from the front, the same: they meet at the back.)
-    place: (u, v) =>
-        Vector3(0, (1 - v) * _nerveDown, (u - 0.5).abs() * 2 * _nerveAcross),
+    place: elementOf(s.design.parts['elementSkin']) == 'rock'
+        // (Stone: where it is in the block itself.)
+        ? (u, v) {
+            final at = s.point(1 - v, (u - 0.5) * 2 * math.pi);
+            return at * (3.5 / s.radius) + Vector3(20, 0, 0);
+          }
+        : (u, v) => Vector3(
+            0,
+            (1 - v) * _nerveDown,
+            (u - 0.5).abs() * 2 * _nerveAcross,
+          ),
     // (Clear of its face.)
     much: (u, v) {
+      if (elementOf(s.design.parts['elementSkin']) == 'rock') return 1;
       final a = (u - 0.5).abs() * 2 * math.pi;
       final face = math.exp(
         -math.pow(a / 0.62, 4) - math.pow((v - 0.5) / 0.32, 4),
@@ -1483,6 +1526,140 @@ List<ElementSeat> _elementSeats(SlimeSpec s, SlimeRig rig) {
     );
   }
   return out;
+}
+
+/// Where stones grow on [s], the biggest first: on its crown and its
+/// shoulders, clear of its face and high enough to stay off the ground as
+/// it melts.
+///
+/// One that is not [clear] sits further up, then smaller, or is left out.
+List<RockSeat> _rockSeats(SlimeSpec s, {bool Function(RockSeat seat)? clear}) {
+  final groups = elementSeatGroups(s.design);
+  final kind = const [
+    'geode',
+    'crystal',
+    'gold',
+  ].where(groups.contains).firstOrNull;
+  if (kind == null) return const [];
+  final k = s.design.sizes['elementSize'] ?? 1.0;
+  final big = math.sqrt(s.radius * s.height) * k;
+  final out = <RockSeat>[];
+  // (A block is broken open on its faces, the biggest where its mouth would
+  // be.)
+  final faced = kind == 'geode' && s.isBlock;
+  for (final (t, a, f)
+      in faced
+          ? const [
+              (0.5, 0.06, 1.3),
+              (0.54, 1.5, 0.95),
+              (0.97, -2.4, 0.9),
+              (0.46, -1.7, 0.62),
+              (0.6, 2.95, 0.8),
+            ]
+          : const [
+              (0.97, 0.5, 1.0),
+              (0.6, 1.5, 0.95),
+              (0.62, -2.5, 0.8),
+              (0.72, -1.35, 0.7),
+              (0.55, 2.6, 0.6),
+              (0.86, -0.6, 0.5),
+            ]) {
+    // (No wider than a body that narrows can carry.)
+    final r = math.min(
+      big *
+          f *
+          switch (kind) {
+            'geode' => 0.38,
+            'gold' => 0.33,
+            _ => 0.24,
+          },
+      s.isBlock ? double.infinity : 0.62 * f * s.radiusAt(0.8, a),
+    );
+    RockSeat? seat(double t, double r) {
+      final at = s.point(t, a), n = s.normal(t, a);
+      if (s.eyes.any((e) => (e.at - at).length < e.radius + r)) return null;
+      if (s.design.parts['mouth'] != 'none' && n.z > 0.7 && a.abs() < 0.5) {
+        return null;
+      }
+      var x = Vector3(0, 1, 0).cross(n);
+      if (x.length < 0.2) x = Vector3(1, 0, 0) - n * n.x;
+      x.normalize();
+      final y = n.cross(x);
+      // (A round one falls away under it; a crystal stands a little way into
+      // clear jelly, its foot seen through it.)
+      final round = s.isBlock ? 0.0 : 0.5 / s.radius;
+      final sink = kind == 'crystal' && s.finish != 'solid' ? 0.5 * r : 0.0;
+      return RockSeat(
+        kind,
+        'body',
+        r,
+        (p, q, lift) =>
+            at + x * p + y * q + n * (lift - sink - (p * p + q * q) * round),
+        seed: out.length + 3,
+        small: f < 0.65,
+        long: kind == 'geode' && f == 1 ? 1.2 : 1,
+        flat: faced ? 0.45 : 0.7,
+        follow: s.weightsOf,
+      );
+    }
+
+    final first = seat(t, r);
+    if (first == null) continue;
+    if (clear == null || clear(first)) {
+      out.add(first);
+      continue;
+    }
+    // (Not into one that is there.)
+    bool free(RockSeat q) => out.every(
+      (o) => (o.on(0, 0, 0) - q.on(0, 0, 0)).length > 0.85 * (o.size + q.size),
+    );
+    search:
+    for (final less in const [1.0, 0.75, 0.55]) {
+      for (var up = t; up <= 0.98; up += 0.07) {
+        final q = seat(up, r * less);
+        if (q == null || !free(q) || !clear(q)) continue;
+        out.add(q);
+        break search;
+      }
+    }
+  }
+  return out;
+}
+
+/// Whether a stone keeps off the ground as it stands and at every key of
+/// [clips].
+bool Function(RockSeat seat) _offGround(SlimeRig rig, List<MonsterClip> clips) {
+  final s = rig.spec;
+  final worlds = <(Map<String, Matrix4>, double)>[
+    ({for (final j in rig.joints) j: Matrix4.translation(rig.bind[j]!)}, 0.0),
+  ];
+  for (final c in clips) {
+    final lift = slimeMove(c.id)!.lift, n = c.times.length - 1;
+    for (var i = 0; i <= n; i++) {
+      final world = <String, Matrix4>{};
+      for (final j in rig.joints) {
+        final up = rig.parent[j], r = c.rotations[j]!;
+        final at = up == null ? c.rootPlace : c.places[j];
+        final local = Matrix4.compose(
+          at == null
+              ? rig.bind[j]! - rig.bind[up]!
+              : Vector3(at[i * 3], at[i * 3 + 1], at[i * 3 + 2]),
+          Quaternion(r[i * 4], r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]),
+          Vector3.all(1),
+        );
+        world[j] = up == null ? local : world[up]! * local;
+      }
+      final share = c.loop && i == n ? 0.0 : c.times[i] / c.duration;
+      worlds.add((world, 0.002 * s.u + (lift?.call(s, share) ?? 0)));
+    }
+  }
+  return (seat) {
+    final low = _lowPoints(
+      rockPieces([seat], (j) => rig.bind[j]!, slimeBudget).pieces,
+      rig,
+    );
+    return worlds.every((w) => slimeLowest(rig, w.$1, low) >= w.$2);
+  };
 }
 
 /// Points that can touch the ground: every corner of every piece, as each

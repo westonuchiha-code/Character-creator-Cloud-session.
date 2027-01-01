@@ -1098,7 +1098,7 @@ final elementCategory = _element(Icons.local_fire_department_outlined);
 /// Whether channel [id] is a colour of the element: on its own page, not
 /// with the monster's. (A mushroom has a glow that is not one.)
 bool _elementColour(MonsterCtx c, String id) => switch (id) {
-  'elementGlow' || 'elementHot' || 'glowHot' => true,
+  'elementGlow' || 'elementHot' || 'glowHot' || 'ore' => true,
   'glow' => c.type.channel('glowHot') != null,
   _ => false,
 };
@@ -1133,7 +1133,12 @@ MonsterCategory _element(IconData icon) => MonsterCategory(
       (c) => [
         if (hasElement(c.d)) ...[
           for (final ch in c.type.channels)
-            if (_elementColour(c, ch.id)) _channel(c, ch),
+            if (_elementColour(c, ch.id) && elementColourWorn(c.d, ch.id))
+              _channel(c, ch),
+          if (!c.type.channels.any(
+            (ch) => _elementColour(c, ch.id) && elementColourWorn(c.d, ch.id),
+          ))
+            NoteRow("Plain stone takes its colour from the monster's own."),
         ] else
           NoteRow('It has no element: pick a skin, parts or an effect.'),
       ],

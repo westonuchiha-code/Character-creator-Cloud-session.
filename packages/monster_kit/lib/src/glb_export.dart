@@ -604,7 +604,7 @@ Uint8List exportMonsterGlb(
             1,
             1,
             1,
-            m.facts['finish'] == 'cloudy' ? 0.66 : 0.45,
+            m.facts['finish'] == 'cloudy' || cloudyCrystal(m) ? 0.66 : 0.45,
           ],
           'metallicFactor': 0,
           'roughnessFactor': 0.2,
