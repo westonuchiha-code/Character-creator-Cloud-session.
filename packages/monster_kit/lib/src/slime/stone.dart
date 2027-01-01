@@ -953,6 +953,7 @@ class StoneHeap {
     int keys,
   ) {
     _raised = 0;
+    final sims = <(int, double), _Fall>{};
     if (mv.id != 'threat') {
       // (Where two are left well into each other: what keeps them off shared
       // out between the keys by how near each is, then in finer steps.)
@@ -965,7 +966,15 @@ class StoneHeap {
         (9, true),
         (12, true),
       ]) {
-        final (out, wrong) = _walk(rig, mv, keys, steps: steps, shared: shared);
+        final (out, wrong) = _walk(
+          rig,
+          mv,
+          keys,
+          sims,
+          least,
+          steps: steps,
+          shared: shared,
+        );
         if (wrong < least) (best, least) = (out, wrong);
         if (wrong == 0) break;
       }
@@ -983,7 +992,7 @@ class StoneHeap {
     ]) {
       _raised = up;
       _drawn = drawn;
-      final (out, wrong) = _walk(rig, mv, keys);
+      final (out, wrong) = _walk(rig, mv, keys, sims, least);
       if (wrong < least) (best, least) = (out, wrong);
       if (wrong == 0) break;
     }
@@ -997,6 +1006,7 @@ class StoneHeap {
     List<List<(Vector3, Quaternion)>> out,
     List<_Body> bodies,
     List<_Touch> touches,
+    double least,
   ) {
     final h = math.min(spec.height, 2 * spec.radius);
     var n = 0.0;
@@ -1026,7 +1036,7 @@ class StoneHeap {
           final on = held.contains(t.a);
           if (on == held.contains(t.b)) continue;
           if (t.own != t.a.parts.first || t.other != t.b.parts.first) continue;
-          if (t.closest().$1 > 0.026 * h) continue;
+          if (t.closest(0.026 * h).$1 > 0.026 * h) continue;
           held.add(on ? t.b : t.a);
           more = true;
         }
@@ -1038,16 +1048,20 @@ class StoneHeap {
       for (final t in near) {
         if (t.part() > 0.02 * h) n++;
       }
+      if (n >= least) return n;
     }
     return n;
   }
 
-  /// One walk through it, and how much is wrong with it (looked at only
-  /// where there is another way to go).
+  /// One walk through it, and how much is wrong with it (no further than that
+  /// it is no better than [least]). Its stones fall the same way each time they
+  /// do so in the same steps: [sims] keeps that.
   (List<List<(Vector3, Quaternion)>>, double) _walk(
     SlimeRig rig,
     SlimeMove mv,
-    int keys, {
+    int keys,
+    Map<(int, double), _Fall> sims,
+    double least, {
     int steps = 4,
     bool shared = false,
   }) {
@@ -1061,21 +1075,26 @@ class StoneHeap {
       ready = walk(rig, idle, _keys(idle) + 1).first;
     }
     final dt = length / ((keys - 1) * steps);
-    final bodies = [
-      for (final c in chunks)
-        _Body(
-          c,
-          0.06 * math.min(s.height, 2 * s.radius),
-          eyes.fold(double.infinity, (m, e) => math.min(m, 0.4 * e.$4)),
-        ),
-    ];
-    final touches = [
-      for (final a in bodies)
-        for (final b in bodies)
-          if (!identical(a, b))
-            for (final p in a.parts)
-              for (final q in b.parts) _Touch(a, p, b, q),
-    ];
+    final fell = sims[(steps, _raised)];
+    final bodies =
+        fell?.bodies ??
+        [
+          for (final c in chunks)
+            _Body(
+              c,
+              0.06 * math.min(s.height, 2 * s.radius),
+              eyes.fold(double.infinity, (m, e) => math.min(m, 0.4 * e.$4)),
+            ),
+        ];
+    final touches =
+        fell?.touches ??
+        [
+          for (final a in bodies)
+            for (final b in bodies)
+              if (!identical(a, b))
+                for (final p in a.parts)
+                  for (final q in b.parts) _Touch(a, p, b, q),
+        ];
     final rests = [
       // (Only where it opens out and stays open: all else keeps together.)
       if (mv.id == 'threat')
@@ -1216,27 +1235,45 @@ class StoneHeap {
     List<(Vector3, Quaternion)> now() => [
       for (final b in bodies) (b.x.clone(), b.q.clone()),
     ];
-    put(0);
-    // (Let go of from where it stands; a loop goes round once first.)
-    if (mv.loop) {
-      for (var k = 0; k < (keys - 1) * steps; k++) {
-        step((k + 1) * dt);
-      }
-    } else if (ready != null) {
-      for (final (i, b) in bodies.indexed) {
-        b.start(ready[i].$1, ready[i].$2);
-      }
-    } else {
-      for (var k = 0; k < 40; k++) {
-        step(0);
-      }
-    }
-    final out = [now()];
-    for (var k = 1; k < keys; k++) {
-      for (var j = 1; j <= steps; j++) {
-        step(((k - 1) * steps + j) * dt);
+    final out = <List<(Vector3, Quaternion)>>[];
+    if (fell == null) {
+      put(0);
+      // (Let go of from where it stands; a loop goes round once first.)
+      if (mv.loop) {
+        for (var k = 0; k < (keys - 1) * steps; k++) {
+          step((k + 1) * dt);
+        }
+      } else if (ready != null) {
+        for (final (i, b) in bodies.indexed) {
+          b.start(ready[i].$1, ready[i].$2);
+        }
+      } else {
+        for (var k = 0; k < 40; k++) {
+          step(0);
+        }
       }
       out.add(now());
+      for (var k = 1; k < keys; k++) {
+        for (var j = 1; j <= steps; j++) {
+          step(((k - 1) * steps + j) * dt);
+        }
+        out.add(now());
+      }
+      sims[(steps, _raised)] = _Fall(
+        bodies,
+        touches,
+        [
+          for (final at in out) [...at],
+        ],
+        [for (final b in bodies) b._x.clone()],
+      );
+    } else {
+      out.addAll([
+        for (final at in fell.out) [...at],
+      ]);
+      for (final (i, b) in bodies.indexed) {
+        b._x = fell.was[i].clone();
+      }
     }
     if (mv.loop || ready != null) {
       // (What is left of a difference between its ends, shared out: over a
@@ -1302,8 +1339,8 @@ class StoneHeap {
     return (
       out,
       mv.id == 'threat'
-          ? _wrong(out, bodies, touches)
-          : _pressed(out, bodies, touches),
+          ? _wrong(out, bodies, touches, least)
+          : _pressed(out, bodies, touches, least),
     );
   }
 
@@ -1313,6 +1350,7 @@ class StoneHeap {
     List<List<(Vector3, Quaternion)>> out,
     List<_Body> bodies,
     List<_Touch> touches,
+    double least,
   ) {
     final h = math.min(spec.height, 2 * spec.radius);
     var most = 0.0;
@@ -1331,6 +1369,7 @@ class StoneHeap {
         for (final b in bodies) {
           if (b.sunk(0.005 * h)) most = math.max(most, 0.02);
         }
+        if (most >= math.max(least, 0.018)) return most;
         final near = [
           for (final t in touches)
             if (t.near) t,
@@ -1492,9 +1531,10 @@ class StoneHeap {
       var to = gap > back ? way : -other;
       if (far <= slack * 1.5) {
         // (Corner to corner they may be further off than any face of them.)
-        final (d1, n1) = above.closest();
-        final (d2, n2) = under.closest();
-        if (math.min(d1, d2) > slack * 1.5) {
+        final most = slack * 1.5;
+        final (d1, n1) = above.closest(most);
+        final (d2, n2) = d1 > most ? under.closest(most) : (d1, n1);
+        if (math.min(d1, d2) > most) {
           far = math.min(d1, d2);
           to = d1 < d2 ? n1 : -n2;
         }
@@ -1739,6 +1779,16 @@ Vector3 _way(Quaternion q0) {
   final q = q0.w < 0 ? Quaternion(-q0.x, -q0.y, -q0.z, -q0.w) : q0;
   final v = Vector3(q.x, q.y, q.z), l = v.length;
   return l < 1e-9 ? v * 2.0 : v * (2 * math.atan2(l, q.w) / l);
+}
+
+/// How a heap fell, before it was kept apart between its keys: its stones,
+/// where they were at each key, and where each was a step before the end.
+class _Fall {
+  _Fall(this.bodies, this.touches, this.out, this.was);
+  final List<_Body> bodies;
+  final List<_Touch> touches;
+  final List<List<(Vector3, Quaternion)>> out;
+  final List<Vector3> was;
 }
 
 /// A stone that moves: whole, with weight.
@@ -2055,7 +2105,7 @@ class _Touch {
     return true;
   }
 
-  int _behindAt = 0;
+  int _behindAt = 0, _nearest = 0;
 
   /// Whether all of [other] is in front of [own]'s face at [q].
   bool _behind(int q) {
@@ -2102,12 +2152,18 @@ class _Touch {
 
   /// How near any place of [own] comes to the faces of [other], and the way
   /// the one it is before faces.
-  (double, Vector3) closest() {
+  /// [near]: once any is as near as that it is as good as touching, and this
+  /// is no more than how near that one is.
+  (double, Vector3) closest([double near = double.negativeInfinity]) {
     _look();
     final pts = own.pts;
     var least = double.infinity;
     var at = 0;
-    for (var i = 0; i < pts.length; i += 3) {
+    // (The one that was near last time first: it mostly still is.)
+    final first = _nearest;
+    for (var n = -3; n < pts.length; n += 3) {
+      if (n < 0 && near == double.negativeInfinity) continue;
+      final i = n < 0 ? first : n;
       final px = pts[i], py = pts[i + 1], pz = pts[i + 2];
       final x = _m[0] * px + _m[1] * py + _m[2] * pz + _t[0];
       final y = _m[3] * px + _m[4] * py + _m[5] * pz + _t[1];
@@ -2119,7 +2175,13 @@ class _Touch {
             faces[q] * x + faces[q + 1] * y + faces[q + 2] * z - faces[q + 3];
         if (d > far) (far, by) = (d, q);
       }
-      if (far < least) (least, at) = (far, by);
+      if (far < least) {
+        (least, at) = (far, by);
+        if (least <= near) {
+          _nearest = i;
+          break;
+        }
+      }
     }
     final o = b.r, nx = faces[at], ny = faces[at + 1], nz = faces[at + 2];
     return (

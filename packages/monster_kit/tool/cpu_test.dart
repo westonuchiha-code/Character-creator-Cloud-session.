@@ -7,31 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 
+import '../test/stone_slime_sweep.dart';
+
 void main() {
   test('n', () async {
-    final kind = MonsterKit.of(
-      const String.fromEnvironment('K', defaultValue: 'scorpionCrab'),
-    )!;
-    final d0 = kind.presets.firstWhere(
-      (d) => d.parts['elementSkin'] == 'rockMade',
-    );
+    // (ONLY=name: that stone slime of the sweep, built once.)
+    final only = Platform.environment['ONLY'];
     final ds = [
-      d0,
-      if (const String.fromEnvironment('K') == '')
-        MonsterKit.repair(
-          d0.copyWith(
-            parts: {
-              ...d0.parts,
-              'claws': 'spiny',
-              'plates': 'spines',
-              'legType': 'spiky',
-              'tailTip': 'pincer',
-              'elementParts': 'rockGeodes',
-            },
-          ),
-        ),
+      only == null
+          ? MonsterKit.of(
+              const String.fromEnvironment('K', defaultValue: 'scorpionCrab'),
+            )!.presets.firstWhere((d) => d.parts['elementSkin'] == 'rockMade')
+          : everyStone().firstWhere((d) => d.name == only),
     ];
-    for (final d in ds) buildMonsterModel(d, FacetLook.ps1);
+    final times = only == null ? 6 : 1;
+    if (only == null) buildMonsterModel(ds.first, FacetLook.ps1);
     final info = await Service.getInfo();
     final ws = await WebSocket.connect('${info.serverWebSocketUri}');
     final id = Service.getIsolateId(Isolate.current);
@@ -49,10 +39,10 @@ void main() {
     await ask('setFlag', {'name': 'profiler', 'value': 'true'});
     await ask('clearCpuSamples', {'isolateId': id});
     final w = Stopwatch()..start();
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < times; i++) {
       for (final d in ds) buildMonsterModel(d, FacetLook.ps1);
     }
-    print('T ms each ${w.elapsedMilliseconds / 6 / ds.length}');
+    print('T ms each ${w.elapsedMilliseconds / times / ds.length}');
     final r =
         (await ask('getCpuSamples', {
               'isolateId': id,
