@@ -60,7 +60,7 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 
 ## Clothes > Hair
 
-- **Colours of your own**: Beanie, Band, Hair, Streaks
+- **Colours of your own**: Beanie, Band, Hair, Streaks, Second colour, Third, Fourth, Worn in it, Shaved part, Worn in it, second
 - **Also**: Reset colours
 
 ### Clothes > Hair: Hair (`hair`)
@@ -109,6 +109,111 @@ Low-poly people as consoles of the early 2000s drew them. The design is a `Reali
 - Short, textured top, faded sides `low_hair_plain_short_top`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Medium, parted, over the ears `low_hair_plain_medium`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Close crop, on the head `low_hair_plain_buzz`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Sleek pixie, swept to one side `low_hair_swept_pixie`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Collarbone waves, light ends `low_hair_collar_waves`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Shoulder waves over one eye `low_hair_over_eye`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Waves, short choppy fringe `low_hair_short_fringe_waves`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Side-parted bob, behind one ear `low_hair_bob_behind_ear`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Loose curls, side parting `low_hair_side_curls`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long big waves, fringe `low_hair_big_fringe_waves`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Very long waves, fading colours `low_hair_long_fade`: Reef, Dusk, Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Windblown short bob `low_hair_windblown_bob`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Bob, light fringe, dark behind `low_hair_two_tone_bob`: Mint, Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long curls, dark roots `low_hair_long_lilac`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two tight long braids `low_hair_two_tight_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two loose braids, butterfly clips `low_hair_butterfly_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Shaggy fringe, two braids `low_hair_shag_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- One wide braid down the back `low_hair_wide_braid`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Cornrows into a chain of puffs `low_hair_puff_chain`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Messy updo, thin braid across `low_hair_messy_updo`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Short blunt fringe, tied back `low_hair_fringe_tied_back`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- High puff, sleek sides `low_hair_high_puff`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two high puffs, thin twists in front `low_hair_two_puffs`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Twist over the brow, low bun `low_hair_rolled_twist`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Top bun `low_hair_top_bun`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Braided buns, two thin braids `low_hair_three_buns`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Cornrows, low bun, waved strands `low_hair_rows_low_bun`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Big loose curls `low_hair_loose_big_curls`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Round curls, curly fringe `low_hair_curls_fringe`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Round afro, lined up `low_hair_afro_line_up`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Wide afro, middle parting `low_hair_afro_parted`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Very big afro, copper lights `low_hair_afro_huge`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- High flat top, faded sides `low_hair_flat_top_high`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Flat top `low_hair_flat_top`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Spiral twists to one side `low_hair_spiral_twists`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Brushed-up quiff, shaved sides `low_hair_quiff_shaved`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Mohawk in spikes, coloured `low_hair_mohawk_spikes`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long spikes all round `low_hair_sun_spikes`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two tall horns, braid between `low_hair_two_horns`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- One great curved horn `low_hair_great_horn`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two raised crescents `low_hair_crescents`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long sweep, one side shaved `low_hair_undercut_sweep`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long waves, one side pinned by a flower `low_hair_flower_pinned`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long waves, two thin bubble braids `low_hair_bubble_strands`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long waves in rings of colour `low_hair_colour_rings`: Neon, Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Shaggy mullet `low_hair_shaggy_mullet`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Shag, split in two colours `low_hair_split_shag`: Cherry and ink, Mint and plum, Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Soft long mullet, fringe in the eyes `low_hair_soft_mullet`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long layered rock hair `low_hair_rock_layers`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Big blown-out waves, off the face `low_hair_blown_out`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long grey waves, swept back `low_hair_grey_sage`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long and loose, two wrapped strands `low_hair_wrapped_strands`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Chin-length curtains `low_hair_curtains_chin`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Big teased hair, choppy fringe `low_hair_teased_blond`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Middle parting, ends puffed out `low_hair_puffed_sides`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Mullet, ends flicked out `low_hair_flick_mullet`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Round bowl, shaved sides, long behind `low_hair_bowl_long_behind`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Bowl cut, pointed fringe, shaved sides `low_hair_bowl_pointed`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Choppy short fringe, long behind `low_hair_choppy_mullet`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Short mullet, shaved temples `low_hair_kid_mullet`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Shaved front, long behind `low_hair_shaved_front`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long curled front over a fade `low_hair_curled_front`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Pompadour, shaved line `low_hair_pompadour_line`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Slicked straight back `low_hair_slicked_back`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Bat's nest `low_hair_bats_nest`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Lion's mane `low_hair_mane`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Half up, curls to the shoulders `low_hair_half_up_curls`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- High curls, two braids, flowers `low_hair_flower_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Big puff behind, parted rows `low_hair_back_puff`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- High puff, crossed braids in front `low_hair_puff_crossed`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Big twist down one side `low_hair_side_twist`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Wavy cornrows ending in chains `low_hair_rows_chains`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Braids coiled flat round the head `low_hair_coiled_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Crown of braided spikes `low_hair_spike_crown`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Thick braids in four colours, a stick through `low_hair_four_colour_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long rolled curls, bow on top `low_hair_rolled_curls_bow`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two braided buns, long thin braids `low_hair_buns_thin_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Long waves, sides back, thin braid `low_hair_man_waves_braid`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Parted, braids with beads `low_hair_bead_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two puffs with bows `low_hair_puffs_bows`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Parted, six small buns `low_hair_small_buns`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Puff behind with a ribbon `low_hair_puff_ribbon`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Smooth fringe, big rolled ringlets `low_hair_ringlet_frame`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Bubble braids standing out all round `low_hair_bubbles_all_round`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two fans standing up, a roll over one eye `low_hair_two_fans`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Tall thin spikes, small braids `low_hair_tall_spikes_braids`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Short mohawk, rat's tail `low_hair_rat_tail_mohawk`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Spiky mohawk, short fringe, bow `low_hair_mohawk_fringe`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Short spiky mohawk, dyed fringe `low_hair_short_spiky_mohawk`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Hooked spikes over a fade `low_hair_hooked_spikes`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Flame, one tall curl of hair `low_hair_flame`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Twisted cone `low_hair_twisted_cone`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Ringlets piled high `low_hair_piled_ringlets`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two big clouds of curls `low_hair_curly_clouds`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two frizzy buns with safety pins `low_hair_frizzy_buns_pins`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Light bunches, dark streak, star clip `low_hair_light_bunches`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Short fringe, two spiky bunches `low_hair_spiky_bunches`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Curly bunches, sleek front, thin braids `low_hair_curly_bunches`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Fringe and teased bunches, split colours `low_hair_split_bunches`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Teased mohawk, shaved sides, long points `low_hair_deathhawk`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Loose locs `low_hair_loose_locs`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Locs tied up `low_hair_locs_tied_up`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Short bleached spikes `low_hair_bleached_spikes`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Tall wave, combed up `low_hair_tall_wave`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Tall quiff, one curl in front `low_hair_quiff_curl`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Big swoop to one side `low_hair_big_swoop`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Two rolls on top, long behind `low_hair_victory_rolls`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
+- Flat top, sky high `low_hair_flat_top_tower`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Long and straight, side fringe (2) `low_hair_solid_long_fringe`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Long, middle parting (2) `low_hair_solid_long_middle`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt
 - Short and choppy, loose fringe (3) `low_hair_solid_choppy`: Black, Dark brown, Copper, Straw, Bleached, Cherry, Teal, Cobalt

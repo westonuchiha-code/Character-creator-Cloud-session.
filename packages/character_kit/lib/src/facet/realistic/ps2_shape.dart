@@ -34,6 +34,7 @@ part 'ps2_gear.dart';
 part 'ps2_glasses.dart';
 part 'ps2_hair.dart';
 part 'ps2_hat_pieces.dart';
+part 'ps2_hair_pieces.dart';
 part 'ps2_hands.dart';
 part 'ps2_block_hair.dart';
 part 'ps2_plain_hair.dart';

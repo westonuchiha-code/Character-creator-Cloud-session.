@@ -69,6 +69,9 @@ abstract final class ColorChannel {
   static const skin = 'skin', skinShade = 'skinShade';
   static const hair = 'hair', hairShade = 'hairShade', hairLight = 'hairLight';
 
+  /// More colours down a haircut that fades, or in parts of it.
+  static const hairThird = 'hairThird', hairFourth = 'hairFourth';
+
   /// The hair's own colour where it is clipped short (a fade under a
   /// dyed top); not given: the hair's.
   static const hairRoots = 'hairRoots';
@@ -148,7 +151,9 @@ abstract final class ColorChannel {
   ];
 
   static const all = [
-    skin, skinShade, hair, hairShade, hairLight, eye, top, topShade, //
+    skin, skinShade, hair, hairShade, hairLight,
+    hairThird,
+    hairFourth, eye, top, topShade, //
     accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
     blush, line, sock, sockShade, outer, outerShade, trim, trimShade, //
     hat, hatShade, metal, metalShade, hatAccent, hatAccentShade, hatTrim,

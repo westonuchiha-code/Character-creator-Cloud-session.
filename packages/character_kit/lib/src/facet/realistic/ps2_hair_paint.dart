@@ -23,6 +23,9 @@ class LowHairLook {
     this.sweep = 0,
     this.wisp = 0.5,
     this.picture,
+    this.sleek,
+    this.stubble = 1,
+    this.razor = const [],
   });
   final LowStrands strands;
 
@@ -56,6 +59,16 @@ class LowHairLook {
   /// hair over the brow is swept to one side, and how much of each cut end
   /// is loose thin strands (0-1).
   final double sweep, wisp;
+
+  /// How much of the hair cut short shows (0: shaved to the skin).
+  final double stubble;
+
+  /// Lines shaved into the hair cut short, from (degrees round, height) to
+  /// (degrees, height).
+  final List<(double, double, double, double)> razor;
+
+  /// How a plain haircut without a painted picture is drawn.
+  final LowSleek? sleek;
 
   /// Its painted picture ([LowHairPictures]), for a plain haircut.
   final String? picture;
@@ -104,6 +117,101 @@ enum LowHatStuff {
   canvas,
   helmet,
 }
+
+/// Smooth fine strands from root to tip, drawn for a plain haircut.
+class LowSleek {
+  const LowSleek({
+    this.strands = 1,
+    this.sweep = 0,
+    this.waves = 0,
+    this.deep = 0.012,
+    this.curl = 0,
+    this.locks = 30,
+    this.shades = const [],
+    this.sides = const [],
+    this.pieces = const [],
+    this.coils = 0,
+    this.rows = 0,
+    this.parts = const [],
+  });
+
+  /// How clearly they show (0-1), and how far the front is combed over
+  /// (degrees).
+  final double strands, sweep;
+
+  /// Waves in the longest hair's length, and how far they swing (a share of
+  /// the way round).
+  final double waves, deep;
+
+  /// How much of it is in ringlets (0-1), [locks] of them round the head.
+  final double curl, locks;
+
+  /// Down the hair (0 the roots, 1 the longest ends) the colour it has
+  /// there, by its place in [hairColors]; between them it runs from one to
+  /// the next.
+  final List<(double, int)> shades;
+
+  /// What its braids, buns and beads are made of ([LowPiece.slot]).
+  final List<LowWoven> pieces;
+
+  /// How much of it is fine coils with no strands to see (0-1).
+  final double coils;
+
+  /// Cornrows running in to where it is tied (0: none), the skin of the
+  /// head showing between them.
+  final int rows;
+
+  /// Partings showing the skin of the head: from (degrees round, how far
+  /// down the hair 0-1) to (degrees, how far).
+  final List<(double, double, double, double)> parts;
+
+  /// From so many degrees round to so many, hair in a colour of its own.
+  final List<(double, double, int)> sides;
+}
+
+enum LowWeave {
+  strands,
+  braid,
+  twist,
+  coils,
+  ringlet,
+  curls,
+  bun,
+  chain,
+  smooth,
+}
+
+/// What a piece on a haircut is made of.
+class LowWoven {
+  const LowWoven(
+    this.weave, {
+    this.colors = const [0],
+    this.count = 10,
+    this.shades = const [],
+  });
+  final LowWeave weave;
+
+  /// Its colours by their place in [hairColors], one strand after another.
+  final List<int> colors;
+
+  /// How many crossings, turns or rings it has down its length; of coils:
+  /// how many times longer it is than half way round it.
+  final double count;
+
+  /// Or colours down its length, as [LowSleek.shades].
+  final List<(double, int)> shades;
+}
+
+/// The colours a haircut can have: its own, up to three more, and what is
+/// worn in it.
+const hairColors = [
+  ColorChannel.hair,
+  ColorChannel.hairLight,
+  ColorChannel.hairThird,
+  ColorChannel.hairFourth,
+  ColorChannel.jewel,
+  ColorChannel.jewel2,
+];
 
 class LowHatLook {
   const LowHatLook(
@@ -723,7 +831,23 @@ extension _HairPaint on _Ps2Painter {
         );
       }
     }
-    return _mix(c, _mul(hairBrown, on), grow);
+    for (final (a0, h0, a1, h1) in look.razor) {
+      // (A degree round is about a 170th of the head's height.)
+      final px = deg / 170 - a0 / 170, py = h - h0;
+      final bx = (a1 - a0) / 170, by = h1 - h0;
+      final q = ((px * bx + py * by) / math.max(1e-6, bx * bx + by * by)).clamp(
+        0.0,
+        1.0,
+      );
+      final dx = px - bx * q, dy = py - by * q;
+      grow *= rSmooth(0.009, 0.02, math.sqrt(dx * dx + dy * dy));
+    }
+    final roots =
+        m.hair.shape!.plain == null ||
+            m.wear.hair.own[ColorChannel.hairRoots] == null
+        ? hairBrown
+        : own(PartSlot.hair, ColorChannel.hairRoots);
+    return _mix(c, _mul(roots, on), grow * look.stubble);
   }
 
   // ------------------------------------------------------------ hats

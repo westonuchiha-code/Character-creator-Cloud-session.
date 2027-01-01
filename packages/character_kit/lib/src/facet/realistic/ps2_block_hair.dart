@@ -16,6 +16,8 @@ class LowBlock {
     this.close = const [0, 0],
     this.closeFrom = const [0, 0.2],
     this.rise = 0.55,
+    this.deep = false,
+    this.even = false,
     this.fine = 11,
   });
 
@@ -49,6 +51,15 @@ class LowBlock {
   /// skin to its full height (0-1 from its end: less is steeper).
   final double rise;
 
+  /// Its edge goes on well into the head, also where it ends on the skin:
+  /// the head is flatter between its corners than its own round shape, and
+  /// an edge that hangs free beside one on the skin showed it.
+  final bool deep;
+
+  /// Its picture keeps its strands' width where the hair is spread out over
+  /// the shoulders.
+  final bool even;
+
   /// No two columns are further apart than this many degrees: more are
   /// put between them, for a round outline.
   final double fine;
@@ -66,8 +77,25 @@ extension Ps2BlockHair on Ps2Model {
     return _headAt(az, math.max(h, 0.02), -sink);
   }
 
+  // How far along the path [w] (0-1, its length so far in [run]) the hat's
+  // edge is; null where it has no hat over it or ends under it.
+  double? _hatEdge(List<V3> w, List<double> run) {
+    if (hat == null || hat!.band > 0) return null;
+    for (var i = 1; i < w.length; i++) {
+      final az = math.atan2(w[i].$1, w[i].$3 - f.headZ) * 180 / math.pi;
+      final to = hatLine(az) - 0.03;
+      final h0 = _heightOf(w[i - 1]), h1 = _heightOf(w[i]);
+      if (h0 < to || h1 >= to) continue;
+      return (run[i - 1] + (run[i] - run[i - 1]) * (h0 - to) / (h0 - h1)) /
+          run.last;
+    }
+    return null;
+  }
+
   void _block(LowHair hair, LowPlain s, LowBlock b) {
     final mid = _c(_plainMid, const {FJ.head: 1}, head: 1);
+    // (Shaved up past where the head stops under other hair.)
+    if (b.round.any((c) => c.$2 > Ps2Model.headRows.last)) _scalp();
     final crown = s.rootFront == null;
     var first = s.rootBack;
     if (!crown) {
@@ -162,11 +190,29 @@ extension Ps2BlockHair on Ps2Model {
     final longest = paths.map((w) => runs(w).last).reduce(math.max);
     final at = List<V3>.filled((rows + 1) * cols, (0, 0, 0));
     final along = List<double>.filled((rows + 1) * cols, 0);
+    // (Under a hat one row all round is right at the hat's edge: from there
+    // up it is pressed flat, and no long stretch bulges out through it. What
+    // ends higher up ends on that row.)
+    final edges = [for (final w in paths) _hatEdge(w, runs(w))];
+    var edgeRow = 0;
+    if (edges.nonNulls.isNotEmpty) {
+      final mean =
+          edges.nonNulls.reduce((a, b) => a + b) / edges.nonNulls.length;
+      edgeRow = (mean * rows).round().clamp(2, rows - 2);
+    }
     for (var j = 0; j < cols; j++) {
       final w = paths[j], run = runs(w);
       final (close, from) = closeOf(all[j]);
+      final edgeAt = edges[j];
       for (var i = 0; i <= rows; i++) {
-        final t = i / rows, l = run.last * t;
+        final t = edgeRow == 0
+            ? i / rows
+            : edgeAt == null
+            ? math.min(1.0, i / edgeRow)
+            : i <= edgeRow
+            ? edgeAt * i / edgeRow
+            : edgeAt + (1 - edgeAt) * (i - edgeRow) / (rows - edgeRow);
+        final l = run.last * t;
         var m = 0;
         while (m + 2 < w.length && run[m + 1] < l) {
           m++;
@@ -181,6 +227,50 @@ extension Ps2BlockHair on Ps2Model {
           // head grows into it, with no lip.)
           final skin = _skinUnder(p, close >= 1 ? 0.001 : -0.0015);
           p = _add(p, _mul(_sub(skin, p), close * rSmooth(from, 1, t)));
+        }
+        if (s.wave > 0) {
+          // (Out only: never in through the head. Both edges down the back
+          // of the head swing together.)
+          final c = j == cols - 1 ? 0 : j;
+          // (Flat under a hat, and swinging again below it.)
+          final h = _heightOf(p);
+          final line = hatLine(
+            math.atan2(p.$1, p.$3 - f.headZ) * 180 / math.pi,
+          );
+          final on =
+              rSmooth(0.25, 0.5, t) *
+              (1 - close) *
+              rSmooth(line - 0.02, line - 0.3, h);
+          final turn = 2 * math.pi * s.waves * l / longest + c * 2.1;
+          final far = (p.$1, 0.0, p.$3 - f.headZ + 0.04 * f.headH);
+          p = _add(
+            p,
+            _mul(_unit(far), on * s.wave * _size * (1 + math.sin(turn)) / 2),
+          );
+        }
+        if (s.lump > 0) {
+          final c = j == cols - 1 ? 0 : j;
+          final own = math.Random(c * 31 + i * 7).nextDouble() - 0.5;
+          final on = i == 0 || edgeRow > 0 && i <= edgeRow + 1
+              ? 0.0
+              : (1 - close) * 0.7 + 0.3 * (1 - t);
+          p = _add(
+            p,
+            _mul(_unit(_sub(p, _plainMid)), own * 2 * s.lump * _size * on),
+          );
+        }
+        if (s.level case final level?) {
+          // (Its sides stand straight up.)
+          final z = p.$3 - f.headZ, out = math.sqrt(p.$1 * p.$1 + z * z);
+          final wall = _headAt(math.atan2(p.$1, z) * 180 / math.pi, 0.62);
+          final wz = wall.$3 - f.headZ;
+          final far = math.sqrt(wall.$1 * wall.$1 + wz * wz) + s.lean * _size;
+          final k = out > far ? far / out : 1.0;
+          p = (
+            p.$1 * k,
+            math.min(p.$2, f.chinY + level * f.headH),
+            f.headZ + z * k,
+          );
         }
         at[i * cols + j] = p;
         along[i * cols + j] = l;
@@ -210,6 +300,29 @@ extension Ps2BlockHair on Ps2Model {
       }
       wide.add(wide.last + (j == gap ? 0.004 * _size : w));
     }
+    // (How far round each row is at each column, shared out from the face to
+    // the back on either side, so the middle and the back stay put.)
+    final face = [for (var j = 0; j < cols; j++) (all[j].$1.abs(), j)]
+        .reduce((a, b) => a.$1 <= b.$1 ? a : b)
+        .$2;
+    double roundAt(int i, int j) {
+      final flat = wide[j] / wide.last;
+      if (!b.even || i == 0) return flat;
+      final (from, to) = j <= face ? (0, face) : (face, cols - 1);
+      var own = 0.0, whole = 0.0;
+      for (var c = from; c < to; c++) {
+        final w = c == gap
+            ? 0.004 * _size
+            : _len(_sub(at[i * cols + c + 1], at[i * cols + c]));
+        whole += w;
+        if (c < j) own += w;
+      }
+      if (whole < 1e-6) return flat;
+      final u0 = wide[from] / wide.last, u1 = wide[to] / wide.last;
+      final on = rSmooth(0.3, -0.2, _heightOf(at[i * cols + j]));
+      return _lerp(flat, u0 + (u1 - u0) * own / whole, 0.75 * on);
+    }
+
     final ids = List.filled((rows + 1) * cols, 0);
     final uv = List<(double, double)>.filled(ids.length, (0, 0));
     const a = PlainAtlas.base;
@@ -223,7 +336,7 @@ extension Ps2BlockHair on Ps2Model {
             : _hairCorner(at[c]);
         if (i == 0 && crown) _outward[ids[c]] = mid;
         uv[c] = (
-          a.x + a.w * (0.004 + 0.992 * wide[j] / wide.last),
+          a.x + a.w * (0.004 + 0.992 * roundAt(i, j)),
           a.y + a.h * (0.006 + 0.985 * along[c] / longest),
         );
       }
@@ -272,13 +385,17 @@ extension Ps2BlockHair on Ps2Model {
     final rowsOf = [<V3>[], <V3>[], <V3>[]];
     for (final c in rim) {
       final p = at[c], h = _heightOf(p);
-      final skin = _skinUnder(p, 0.003);
+      final skin = _skinUnder(p, b.deep ? 0.012 : 0.003);
       final far = _len(_sub(skin, p));
-      final on = far <= 2.2 * b.edge * _size && h > 0.03;
+      final on = far <= 2.2 * b.edge * _size + (b.deep ? 0.009 : 0) && h > 0.03;
       onSkin.add(on);
-      buried.add(closeOf(all[c % cols]).$1 >= 1 && far < 0.006 * _size);
+      buried.add(
+        !b.deep && closeOf(all[c % cols]).$1 >= 1 && far < 0.006 * _size,
+      );
       rowsOf[0].add(p);
-      if (on) {
+      // (Over the round of the head, as beside a parting, it goes straight
+      // in to the skin: there is nothing below for it to hang to.)
+      if (on || h > 0.86) {
         rowsOf[1].add(skin);
         rowsOf[2].add(skin);
       } else {
@@ -288,11 +405,17 @@ extension Ps2BlockHair on Ps2Model {
         final inAt = _add(p, _mul(_unit(_sub(axis, p)), b.edge * _size));
         final az = math.atan2(p.$1, p.$3 - f.headZ) * 180 / math.pi;
         rowsOf[1].add(inAt);
-        var up = (math.max(h, 0) + 0.3).clamp(0.3, 0.6);
-        // (Under a hat that comes down to the neck, no further than it.)
-        final line = hatLine(az);
-        if (line < 0.35) up = math.min(up, math.max(0.03, line - 0.05));
-        rowsOf[2].add(_headAt(az, up, -0.006));
+        // (Up from its edge, never down: from a fringe over the brow a
+        // straight bar of it hung across the forehead.)
+        if (h > 0.57) {
+          rowsOf[2].add(_skinUnder(_add(p, (0, 0.03 * k, 0)), 0.014));
+        } else {
+          var up = (math.max(h, 0) + 0.3).clamp(0.3, 0.6);
+          // (Under a hat that comes down to the neck, no further than it.)
+          final line = hatLine(az);
+          if (line < 0.35) up = math.min(up, math.max(0.03, line - 0.05));
+          rowsOf[2].add(_headAt(az, up, -0.006));
+        }
       }
     }
     // Which way round it faces out: away from the hair it is the edge of.
@@ -336,5 +459,6 @@ extension Ps2BlockHair on Ps2Model {
           return (i == 1 && onSkin[n] && onSkin[m]) || (buried[n] && buried[m]);
         },
     );
+    _pieces(s);
   }
 }
