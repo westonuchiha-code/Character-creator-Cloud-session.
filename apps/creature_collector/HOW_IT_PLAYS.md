@@ -44,10 +44,18 @@ that is not certain, ask; don't make it up.
 - The next town's shop gives you a parcel for the professor. Bring it back
   and you get the monster journal, and only then can you buy catching balls.
   The rival's sister gives you the town map.
+- In order: the clerk calls you over the first time you come in with a partner;
+  the parcel can't be opened, sold or thrown away; the professor opens it, your
+  rival comes in, you each get a journal; then the shop sells to you.
 
 ## Wild fights and catching
 - Wild monsters are only in tall grass, caves and water. Each area has its
-  own list, common and rare.
+  own list, common and rare. They come out at random as you walk through it, by
+  the meter (a step), walking or running alike; none is ever seen standing
+  about. In the grass of the first road that is 25 steps in 256.
+- The first road has two kinds, about as common as each other, levels 2 to 5.
+  (For now two of the three partners stand in for them.)
+- After a fight the next few steps are quiet.
 - You can only catch wild ones, never another Warden's. Weaken it first
   without knocking it out; sleep or paralysis helps; better balls work
   better on strong ones.
@@ -57,7 +65,8 @@ that is not certain, ask; don't make it up.
   Experience is split among all who took part, and you can swap in mid-fight.
 - One status problem at a time. Moves have limited uses. Changing form can
   be canceled. Strong monsters don't obey a Warden without enough badges.
-- Losing sends you back to the last healing place with half your money.
+- Losing sends you back to the last healing place (home, until you have used
+  one) with half your money.
 - A new one goes with you while there is room among the six, then to storage.
 - For later: someone who changes a monster's name, someone who raises one for
   a fee, people who trade (a traded one learns half as fast again), fishing.
@@ -105,7 +114,8 @@ that is not certain, ask; don't make it up.
   any status 600.
 - Catching: basic 200, better 600, best 1,200.
 - A rope out of a cave to the last healing place (550); a spray that keeps
-  weaker wild monsters off for about 100 steps (350); items that restore
+  wild monsters off that are weaker than your first, for about 100 steps (350;
+  it works, but no shop sells it yet); items that restore
   move uses (10 or all of them, for one move or for every move), only found
   lying around, and used on a fainted monster too (our own choice); one-fight and permanent boosts, much
   later; items lying about in balls on roads and in dungeons.
@@ -116,7 +126,10 @@ that is not certain, ask; don't make it up.
 ## Towns and shops
 - Healing place: free healing, computer for items and monsters. The shop's
   stock grows from town to town. First prices: ball 200, antidote 100,
-  paralysis cure 200, burn cure 250, potion 300.
+  paralysis cure 200, burn cure 250, potion 300 (sold out in the second town).
+  A shop buys things back for half.
+- A second counter in the healing place is for trading and fighting with friends
+  (not built: it says so).
 
 ## Saving
 - From your own menu, anywhere you are free to walk; asked for with yes or no.

@@ -11,6 +11,7 @@ import 'package:creature_collector/src/game/hud.dart';
 import 'package:creature_collector/src/game/play_page.dart';
 import 'package:creature_collector/src/game/touch.dart';
 import 'package:creature_collector/src/world/boxes.dart';
+import 'package:creature_collector/src/world/words.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -94,9 +95,10 @@ void main() {
       ),
     );
     final page = tester.state<PlayPageState>(find.byType(PlayPage));
-    for (var i = 0; i < 900 && page.session == null; i++) {
+    // (Loading goes on by one picture at a time in a test.)
+    for (var i = 0; i < 20000 && page.session == null; i++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
       );
       await tester.pump();
     }
@@ -132,11 +134,20 @@ void main() {
 
     await rest(1);
     // A name picked with one tap; words gone on from with taps.
-    expect((w.box! as Choosing).question, contains('your name'));
+    Future<void> heard() async {
+      for (var i = 0; i < 60 && w.box is Saying; i++) {
+        await tap(const Offset(60, 60));
+      }
+    }
+
+    await heard();
+    expect((w.box! as Choosing).question, askYou);
     await tap(place(2));
-    expect(w.story.you, 'Cole');
+    expect(w.story.you, readyNames[1]);
+    await heard();
     await tap(place(2));
-    expect(w.story.rival, 'Dex');
+    expect(w.story.rival, readyRivals[1]);
+    await heard();
     await rest(4);
     expect((w.box, touch.shown), (null, true));
     w.box = SettingClock(8, 0, (_, _) {});

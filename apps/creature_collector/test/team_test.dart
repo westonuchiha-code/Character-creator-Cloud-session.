@@ -62,7 +62,10 @@ void main() {
             for (final s in m.trained.keys.toList()) {
               m.trained[s] = 65535;
             }
-            rows.addAll([...monsterRows(Team()..add(m)), ...moveRows(m)]);
+            rows.addAll([
+              ...monsterRows((Team()..add(m)).mine),
+              ...moveRows(m),
+            ]);
             for (final status in [null, ...Status.values]) {
               m.status = status;
               for (final second in [false, true]) {

@@ -11,6 +11,7 @@ import '../scene/battle_view.dart';
 import '../battle/moves.dart';
 import '../world/bag.dart';
 import '../world/boxes.dart';
+import '../world/words.dart';
 
 /// What is being picked from.
 /// ([patient]: the one a medicine is for.)
@@ -89,7 +90,10 @@ class BattlePlay with Asks {
       .firstOrNull;
 
   /// The things in your bag.
-  List<String> get bag => [...?team?.bag.keys];
+  List<String> get bag => [
+    for (final k in team?.bag.keys ?? const <String>[])
+      if (!items[k]!.key && items[k]!.keepsOff == 0) k,
+  ];
 
   /// What the medicine is that is being given.
   late String _medicine;
@@ -101,7 +105,7 @@ class BattlePlay with Asks {
 
   /// The list to pick from, and what is told of the one the hand is on.
   List<Entry> get rows =>
-      picking == Picking.item ? bagRows(team!) : monsterRows(team!);
+      picking == Picking.item ? bagRows(team!) : monsterRows(team!.mine);
   String get tells => switch (picking) {
     Picking.item => items[bag[chosen]]!.about,
     Picking.patient => onWhich(team!.mine[chosen]),
@@ -201,11 +205,15 @@ class BattlePlay with Asks {
     _show(battle.sendNext(mine));
   }
 
-  void _askName(Monster m) =>
-      box = Choosing('Give the ${m.name} a name?', const ['Yes', 'No'], (i) {
-        if (i == 1) return;
-        box = Spelling('What is its name?', (n) => m.called = n);
-      }, back: () {});
+  void _askName(Monster m) => box = Choosing(
+    askName.replaceAll('{it}', m.name),
+    const ['Yes', 'No'],
+    (i) {
+      if (i == 1) return;
+      box = Spelling(whatName, (n) => m.called = n);
+    },
+    back: () {},
+  );
 
   /// A fifth move: which of the four goes for it, or none.
   void _askToForget(Monster m, String id) {

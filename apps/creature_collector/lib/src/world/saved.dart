@@ -51,7 +51,10 @@ Json keepStory(Story s) => {
   'potionFound': s.potionFound,
   'won': s.won,
   'gifted': s.gifted,
+  'parcel': s.parcel,
   'journal': s.journal,
+  'map': s.map,
+  'healedAt': s.healedAt,
 };
 
 Story storyOf(Object? v) {
@@ -70,7 +73,10 @@ Story storyOf(Object? v) {
     ..potionFound = m['potionFound']! as bool
     ..won = m['won'] as bool?
     ..gifted = m['gifted'] == true
-    ..journal = m['journal'] == true;
+    ..parcel = m['parcel'] == true
+    ..journal = m['journal'] == true
+    ..map = m['map'] == true
+    ..healedAt = m['healedAt'] as String?;
 }
 
 Json keepMonster(Monster m) => {
@@ -152,6 +158,7 @@ Json keepTeam(Team t) => {
   'mine': [for (final m in t.mine) keepMonster(m)],
   'storage': [for (final m in t.storage) keepMonster(m)],
   'money': t.money,
+  'spray': t.spray,
   // (In the order it lies in the bag.)
   'bag': [
     for (final MapEntry(key: k, value: n) in t.bag.entries) [k, n],
@@ -160,7 +167,9 @@ Json keepTeam(Team t) => {
 
 Team teamOf(Object? v) {
   final m = v! as Map;
-  final t = Team()..money = m['money']! as int;
+  final t = Team()
+    ..money = m['money']! as int
+    ..spray = _real(m['spray'] ?? 0);
   t.mine.addAll((m['mine']! as List).map(monsterOf));
   t.storage.addAll((m['storage']! as List).map(monsterOf));
   if (t.mine.length > Team.most) throw const FormatException('too many');
@@ -197,6 +206,9 @@ class Saved {
     if (!places.contains(you.place)) throw const FormatException('place');
     final his = m['rivalsOwn'];
     final story = storyOf(m['story']), team = teamOf(m['team']);
+    if (story.healedAt case final at? when !places.contains(at)) {
+      throw const FormatException('place');
+    }
     if ((story.partner != null) != team.mine.isNotEmpty) {
       throw const FormatException('partner');
     }

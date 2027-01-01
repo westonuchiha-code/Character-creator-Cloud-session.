@@ -167,10 +167,13 @@ final scenes = <String, List<Do> Function()>{
   // The names, before you wake.
   'names': () => [
     Rest(1.2),
+    Read(),
     Pick('My own'),
     Spell('Nico'),
+    Read(),
     Rest(0.8),
     Pick('Dex'),
+    Read(),
     Rest(4),
   ],
   // With no partner yet, up the track out of town.
@@ -235,6 +238,8 @@ final scenes = <String, List<Do> Function()>{
       Read(),
       Rest(0.6),
       Pick('Yes'),
+      Read(),
+      Pick('No'),
       Read(),
       Go(-3, 1.6),
       Go(3, 2),

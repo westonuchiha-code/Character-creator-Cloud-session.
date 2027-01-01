@@ -6,7 +6,7 @@ import 'package:creature_collector/src/scene/world_view.dart' show placeFiles;
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/clock.dart';
 import 'package:creature_collector/src/world/place.dart';
-import 'package:creature_collector/src/world/story.dart';
+import 'package:creature_collector/src/world/words.dart';
 import 'package:creature_collector/src/world/things.dart';
 import 'package:creature_collector/src/world/ways.dart';
 import 'package:creature_collector/src/world/world.dart';
@@ -98,7 +98,7 @@ void main() {
   test('not downstairs before the clock is set', () {
     final w = World(places);
     run(w, [Go(-1.5, 1.2), Go(-1.6, 2.4), Go(-0.8, 2.5)]);
-    expect((w.box! as Saying).page, contains('clock'));
+    expect((w.box! as Saying).pages, clockStopped);
     run(w, [Read()]);
     expect(w.place.id, 'home_bedroom');
   }, skip: haveExports ? false : noExports);
@@ -181,7 +181,12 @@ void main() {
       ...momsCall,
       ...clockStopped,
       ...phoneFirst,
-      ...offer, ...notYet, ...goodLuck, ...stopThere, //
+      ...offer, ...notYet, ...notOutYet, ...letItFight, ...stopThere, //
+      ...taken, ...staysHere, ...looksBack, ...rivalGot, ...rivalProud, //
+      ...keepFighting, ...potionTaken, ...bagFull, ...hikerGave, //
+      ...gotParcel, ...parcelGiven, ...gotJournal, ...gotMap, ...mapSays, //
+      ...storageEmpty, ...sixAlready, ...needsOne, ...sleeping, //
+      ...backAtHealers, ...roadClosed, ...notToOpen, ...notToToss, //
       ...rivalStops, ...rivalSendsOut, youSendOut, ...youWon, ...youLost, //
       ...rivalLost,
       ...rivalWon,
@@ -235,12 +240,13 @@ void main() {
   test('you are named, and your rival, before you wake up', () {
     final w = World(places)..begin();
     expect(w.black, 1);
-    run(w, [Pick('My own'), Spell("Nico-B")]);
+    run(w, [Read(), Pick('My own'), Spell("Nico-B")]);
     expect(w.story.you, 'Nico-B');
     expect(w.black, 1);
-    run(w, [Pick('Dex')]);
-    expect((w.story.rival, w.box), ('Dex', null));
-    run(w, [Rest(1)]);
+    run(w, [Read(), Pick('Dex')]);
+    expect((w.story.rival, w.black), ('Dex', 1));
+    run(w, [Read(), Rest(1)]);
+    expect(w.box, isNull);
     expect(w.black, 0);
   }, skip: haveExports ? false : noExports);
 
@@ -286,7 +292,8 @@ void main() {
       expect(w.story.offered, true);
       run(w, [Go(1, 1.4), Go(x, 1.2), LookAt(spot), Read(), Pick('No')]);
       expect(w.story.partner, isNull);
-      run(w, [LookAt(spot), Read(), Pick('Yes'), Read()]);
+      run(w, [LookAt(spot), Read(), Pick('Yes'), Read(), Pick('No')]);
+      run(w, [Read()]);
       expect((w.acting, w.box), (false, null));
       expect((w.story.partner, w.story.rivals), (mine, beats(mine)));
       expect(w.follower!.kind, mine);

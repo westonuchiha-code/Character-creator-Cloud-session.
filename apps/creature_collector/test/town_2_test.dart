@@ -7,7 +7,7 @@ import 'package:creature_collector/src/game/session.dart';
 import 'package:creature_collector/src/scene/world_view.dart';
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/people.dart';
-import 'package:creature_collector/src/world/story.dart';
+import 'package:creature_collector/src/world/words.dart';
 import 'package:creature_collector/src/world/world.dart';
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +33,10 @@ void main() {
       ..you = 'Nico'
       ..rival = 'Dex';
     w.picked('fireCat');
-    w.story.won = true;
+    w.story
+      ..won = true
+      ..parcel = true
+      ..journal = true;
     w.team.first!.hp = 0; // (Nothing wild comes for one who cannot fight.)
   });
   setUp(() {
@@ -126,6 +129,7 @@ void main() {
     }
     final said = switch (w.box) {
       final Saying b => b.page,
+      final Choosing b => b.question,
       _ => '',
     };
     w.box = null;

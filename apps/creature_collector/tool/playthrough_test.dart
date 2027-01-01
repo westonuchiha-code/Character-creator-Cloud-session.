@@ -330,7 +330,8 @@ void main() {
 
     // ---- The names, waking up, the clock.
     await p.still('names');
-    await p.act([Pick('My own'), Spell('Nico'), Rest(0.6), Pick('Dex')]);
+    await p.act([Read(), Pick('My own'), Spell('Nico'), Read(), Rest(0.6)]);
+    await p.act([Pick('Dex'), Read()]);
     expect((p.w.story.you, p.w.story.rival), ('Nico', 'Dex'));
     await p.rest(1);
     await p.still('awake');
@@ -384,7 +385,7 @@ void main() {
     await p.act([Go(1, 1.4), Go((at - 1) * 2.0, 1.2)]);
     await p.act([LookAt('partner_${at + 1}'), Read(), Rest(0.6)]);
     await p.still('starter');
-    await p.act([Pick('Yes'), Read(), Rest(0.6)]);
+    await p.act([Pick('Yes'), Read(), Pick('No'), Read(), Rest(0.6)]);
     expect(p.w.story.partner, partner);
 
     // ---- The rival, and out.

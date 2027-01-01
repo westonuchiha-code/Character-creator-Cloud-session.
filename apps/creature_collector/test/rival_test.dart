@@ -4,7 +4,7 @@ import 'package:creature_collector/src/game/session.dart';
 import 'package:creature_collector/src/scene/battle_view.dart';
 import 'package:creature_collector/src/scene/world_view.dart';
 import 'package:creature_collector/src/world/boxes.dart';
-import 'package:creature_collector/src/world/story.dart';
+import 'package:creature_collector/src/world/words.dart';
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 

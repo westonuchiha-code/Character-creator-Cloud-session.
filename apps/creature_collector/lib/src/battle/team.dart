@@ -21,8 +21,18 @@ class Item {
     this.restores = 0,
     this.toEach = false,
     this.ball,
+    this.key = false,
+    this.keepsOff = 0,
   });
   final String name, about;
+
+  /// It belongs to the story: never sold, used up or thrown away, and there is
+  /// always room for it.
+  final bool key;
+
+  /// For how many steps it keeps wild ones away that are weaker than the first
+  /// of yours.
+  final int keepsOff;
 
   /// (0: never sold.)
   final int price;
@@ -224,6 +234,19 @@ const items = <String, Item>{
     restores: Item.all,
     toEach: true, //
   ),
+  // (Not in the second town's shop; nowhere else yet.)
+  'spray': Item(
+    'Monster Spray',
+    'Keeps weaker wild monsters off for 100 steps.',
+    price: 350,
+    keepsOff: 100, //
+  ),
+  'parcel': Item(
+    "Professor's Parcel",
+    'For the professor, from the shop.',
+    key: true, //
+  ),
+  'townMap': Item('Town Map', 'Shows where you are.', key: true),
 };
 
 /// Money as it is written: '$3,000'.
@@ -240,6 +263,9 @@ class Team {
   /// What you have to spend (as much as the old games start you with).
   int money = 3000;
 
+  /// Steps (metres) a spray still keeps the weaker wild ones off.
+  double spray = 0;
+
   /// True: it came along. False: it went to storage.
   bool add(Monster m) {
     final room = mine.length < most;
@@ -254,10 +280,19 @@ class Team {
   static const kindsMost = 20, eachMost = 99;
   final bag = <String, int>{};
 
+  static bool _key(String item) => items[item]?.key ?? false;
+
+  /// How many more of it there is room for.
+  int room(String item) {
+    final now = bag[item] ?? 0;
+    final full = bag.keys.where((k) => !_key(k)).length >= kindsMost;
+    return now == 0 && full && !_key(item) ? 0 : eachMost - now;
+  }
+
   /// False: no room.
   bool put(String item, [int n = 1]) {
     final now = bag[item] ?? 0;
-    if (now + n > eachMost || now == 0 && bag.length == kindsMost) return false;
+    if (room(item) < n) return false;
     bag[item] = now + n;
     return true;
   }

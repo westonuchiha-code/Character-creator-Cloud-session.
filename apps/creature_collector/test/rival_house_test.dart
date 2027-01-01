@@ -3,6 +3,7 @@
 import 'package:creature_collector/src/game/session.dart';
 import 'package:creature_collector/src/scene/world_view.dart';
 import 'package:creature_collector/src/world/boxes.dart';
+import 'package:creature_collector/src/world/words.dart';
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,7 +40,10 @@ void main() {
     // To the table's front, over it from her.
     run([Go(she.x, she.z + 1.55), LookAt('table')]);
     final (x, z, facing) = (she.x, she.z, she.facing);
-    expect((w.box! as Saying).pages, ["Dex's sister: Dex is out at the lab."]);
+    expect((w.box! as Saying).pages, [
+      for (final l in sisterBefore)
+        l.replaceAll('{rival}', 'Dex').replaceAll('{you}', w.story.you),
+    ]);
     run([Rest(1), Read()]);
     expect((she.x, she.z, she.facing), (x, z, facing));
     final up = w.place.spots.firstWhere((s) => s.to == "Your rival's bedroom");

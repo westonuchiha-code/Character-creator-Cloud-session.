@@ -22,6 +22,7 @@ import 'walker.dart';
 import 'warden.dart';
 import 'ways.dart' as roads;
 import 'ways.dart' show End;
+import 'words.dart';
 
 /// Where you come out, by where you came from and where you go (else at a
 /// place's first start).
@@ -193,6 +194,7 @@ class World with Asks {
       team.rest();
       return;
     }
+    _inGrass = -quiet * 1.0;
     if (b.caught) {
       final m = b.monster(Side.theirs);
       if (!team.add(m)) {
@@ -203,17 +205,32 @@ class World with Asks {
     }
   }
 
-  /// All of yours are down: you wake at home, with half your money.
+  /// All of yours are down: you wake where they were last healed, at home or in
+  /// a healing house, with half your money.
   void _home() {
     team
       ..rest()
       ..money ~/= 2;
-    _stand('home_downstairs', 'start_1');
-    _say(backHome);
+    final at = story.healedAt;
+    at == null ? _stand('home_downstairs', 'start_1') : _stand(at, 'start_0');
+    _say(at == null ? backHome : backAtHealers);
   }
 
   /// Metres gone through tall grass since the last look for something.
   double _inGrass = 0;
+
+  /// What a spray does is over after so many steps, wherever they are.
+  bool _wearsOff(double gone) {
+    if (team.spray <= 0) return false;
+    team.spray = math.max(0, team.spray - gone);
+    if (team.spray > 0) return false;
+    you.speed = 0;
+    say(sprayOver);
+    return true;
+  }
+
+  /// After a fight, this many steps without another.
+  static const quiet = 3;
 
   /// Every step through tall grass something may come out.
   bool _grass(double gone) {
@@ -225,6 +242,7 @@ class World with Asks {
     _inGrass -= 1;
     final m = area.step(luck);
     if (m == null) return false;
+    if (team.spray > 0 && m.level < team.first!.level) return false;
     you.speed = 0;
     _darken(0.35);
     _do(
@@ -277,18 +295,24 @@ class World with Asks {
   /// Not yet awake: all is dark.
   bool _dark = false;
 
-  /// From the very start: what you and your rival are called, then you
-  /// wake up.
+  /// From the very start: the professor's welcome, what you and your rival are
+  /// called, then you wake up.
   void begin() {
     _dark = true;
     black = 1;
-    _name('What is your name?', readyNames, (n) {
-      story.you = n;
-      _name("What is your rival's name?", readyRivals, (n) {
-        story.rival = n;
-        _dark = false;
-      });
-    });
+    say(
+      intro,
+      then: () => _name(askYou, readyNames, (n) {
+        story.you = n;
+        say(
+          introRival,
+          then: () => _name(askRival, readyRivals, (n) {
+            story.rival = n;
+            say(introEnd, then: () => _dark = false);
+          }),
+        );
+      }),
+    );
   }
 
   /// Which game this is, and for how long it has been played, seconds.
@@ -451,7 +475,7 @@ class World with Asks {
   void _openTeam([int on = 0]) {
     final all = team.mine;
     box = Listing(
-      [...monsterRows(team), (what: closes, much: '', dull: false)],
+      [...monsterRows(team.mine), (what: closes, much: '', dull: false)],
       (i) => i == all.length ? 'Close the list.' : stateOf(all[i]),
       (i) {
         if (i < all.length) _openMine(i);
@@ -479,7 +503,7 @@ class World with Asks {
   void _swap(int i) {
     final all = team.mine;
     box = Listing(
-      monsterRows(team),
+      monsterRows(team.mine),
       (_) => 'Swap ${all[i].name} with which one?',
       (k) {
         final it = all[i];
@@ -530,6 +554,19 @@ class World with Asks {
     void again() => _openBag(row);
     box = Choosing('${item.name} x$have', const ['Use', 'Toss', closes], (i) {
       switch (i) {
+        case 0 when id == 'townMap':
+          say([...mapSays, mapHere.replaceAll('{where}', _where)], then: again);
+        case 0 when item.key:
+          say(notToOpen, then: again);
+        case 1 when item.key:
+          say(notToToss, then: again);
+        case 0 when item.keepsOff > 0 && team.spray > 0:
+          say(sprayOn, then: again);
+        case 0 when item.keepsOff > 0:
+          team
+            ..take(id)
+            ..spray = item.keepsOff * 1.0;
+          say(sprayed, then: again);
         case 0 when !item.medicine:
           say(const ['That is for a fight with a wild monster.'], then: again);
         case 0 when team.mine.isEmpty:
@@ -544,11 +581,19 @@ class World with Asks {
     }, back: again);
   }
 
+  /// Which part of the map you are on (indoors: the town the house is in).
+  String get _where => switch (place.id) {
+    'road_1' => onRoad,
+    'town_2' => inSecond,
+    final id when _livesIn.containsKey(id) || id == 'plum_bedroom' => inSecond,
+    _ => inFirst,
+  };
+
   void _treat(String id, int row, [int on = 0]) {
     final item = items[id]!;
     void again() => _openBag(row);
     box = Listing(
-      monsterRows(team),
+      monsterRows(team.mine),
       (i) => onWhich(team.mine[i]),
       (i) {
         final m = team.mine[i];
@@ -713,7 +758,10 @@ class World with Asks {
   }
 
   /// Puts you in place [id] at its spot [at], as it is.
-  void goTo(String id, String at) => _stand(id, at);
+  void goTo(String id, String at) {
+    _watched = null;
+    _stand(id, at);
+  }
 
   void say(List<String> pages, {void Function()? then}) =>
       box = Saying([for (final p in pages) named(p)], then: then);
@@ -777,9 +825,10 @@ class World with Asks {
         _offOthers(f);
       }
     }
-    if (_edge() || _challenge() || _spotted()) return;
+    if (_edge() || _challenge() || _called() || _spotted()) return;
     if (_crosses() || _shut()) return;
-    if (_grass(math.sqrt(dx * dx + dz * dz))) return;
+    final gone = math.sqrt(dx * dx + dz * dz);
+    if (_wearsOff(gone) || _grass(gone)) return;
     _doors();
   }
 
@@ -917,8 +966,8 @@ class World with Asks {
     Warden(:final name) => name,
     Someone(id: 'professor') => 'Professor',
     Someone(id: 'rival_sister') => "${story.rival}'s sister",
-    Someone(id: 'road_walker') => 'Hiker',
-    Someone(id: 'road_jumper') => 'Jumper',
+    Someone(id: 'road_walker') => hiker,
+    Someone(id: 'road_jumper') => jumper,
     Someone(:final id) when townsfolk.containsKey(id) => townsfolk[id]!.$1,
     _ => story.rival,
   };
@@ -988,19 +1037,35 @@ class World with Asks {
     if (p is Sleeper) return say(sleeping);
     if (p is! Sitter) _acts.add((dt) => p.turnTo(you.x, you.z, dt));
     if (p.id == 'road_walker' && !story.gifted) return _gift();
-    if (townsfolk[p.id] case (final name, final lines)) {
-      return _say([for (final l in lines) '$name: $l']);
+    switch (p.id) {
+      case 'heal_keeper':
+        return _do(() => _heal(p));
+      case 'shop_clerk':
+        return _do(_trade);
+      case 'town2_healer':
+        return _do(
+          () => box = Choosing(askWildOnes, const ['Yes', 'No'], (i) {
+            say(i == 0 ? _linesOf(p) : noWildOnes);
+          }),
+        );
+      case 'rival_sister' when story.journal && !story.map:
+        return _mapFor();
+      case 'professor' when story.parcel && !story.journal:
+        return _deliver(p);
+      case final id when townsfolk.containsKey(id):
+        return _say(_linesOf(p));
     }
     _say(switch (p.id) {
       'road_walker' => hikerAfter,
       'road_jumper' => jumperSays,
-      'rival_sister' => story.partner == null ? sisterBefore : sisterAfter,
-      'professor' when story.partner != null => goodLuck,
+      'rival_sister' when story.map => sisterDone,
+      'rival_sister' => story.won == null ? sisterBefore : sisterAfter,
+      'professor' when story.journal => outThere,
+      'professor' when story.won != null => keepFighting,
+      'professor' when story.partner != null => letItFight,
       'professor' when story.offered => notYet,
       'professor' => offer,
-      'rival' when story.partner != null => const [
-        '{rival}: Mine looks tougher than yours.',
-      ],
+      'rival' when story.partner != null => rivalProud,
       'rival' when story.offered => rivalWaits,
       _ => rivalBefore,
     });
@@ -1021,7 +1086,7 @@ class World with Asks {
       _acts.add((dt) => p.turnTo(you.x, you.z, dt));
       _do(() => p.doing = 'giveItem');
       _wait(giving.hands);
-      _do(() => say(hikerGave.sublist(0, 1)));
+      _do(() => say(hikerGave));
       _wait(giving.over - giving.hands);
       _do(() => p.doing = 'idle');
       _acts.add((dt) => p.turnTo(p.x + math.sin(sat), p.z + math.cos(sat), dt));
@@ -1032,8 +1097,311 @@ class World with Asks {
           ..doing = null
           ..facing = sat;
       });
-      _say(hikerGave.sublist(1));
     });
+  }
+
+  List<String> _linesOf(Someone p) {
+    final (name, lines) = townsfolk[p.id]!;
+    return [for (final l in lines) '$name: $l'];
+  }
+
+  /// [p] does [move] with their hands, for as long as that takes.
+  void _hands(Someone p, String move) {
+    _do(() => p.doing = move);
+    _wait(giving.over);
+    _do(() => p.doing = null);
+  }
+
+  /// In a healing house: yours are healed for free, and you wake up here from
+  /// now on.
+  void _heal(Someone p) => say(
+    healWelcome,
+    then: () {
+      _watched = p;
+      box = Choosing(askHeal, const ['Yes', 'No'], (i) {
+        _watched = null;
+        if (i == 1) return say(healBye);
+        say(healTakes);
+        _hands(p, 'receiveItem');
+        _do(() {
+          team.rest();
+          story.healedAt = place.id;
+        });
+        _hands(p, 'giveItem');
+        _say([...healDone, ...healBye]);
+      });
+    },
+  );
+
+  /// What a shop has, in its order ([_gone]: none left).
+  static const stock = {
+    'store_inside': [
+      'ball', 'antidote', 'paralysisCure', 'burnCure', 'potion', //
+    ],
+  };
+  static const _gone = {
+    'store_inside': {'potion'},
+  };
+
+  /// The clerk: sells nothing until the parcel is where it belongs.
+  void _trade() {
+    final p = _who('shop_clerk');
+    if (!story.parcel) return _errand(p);
+    if (!story.journal) return say(clerkWaits);
+    _watched = p;
+    void done() => say(clerkBye, then: () => _watched = null);
+    box = Choosing(askTrade, const [buys, sells, leaves], (i) {
+      switch (i) {
+        case 0:
+          _buy();
+        case 1:
+          _sell();
+        default:
+          done();
+      }
+    }, back: done);
+  }
+
+  void _buy([int on = 0]) {
+    final all = stock[place.id]!, none = _gone[place.id] ?? const {};
+    box = Listing(
+      [
+        for (final k in all)
+          (
+            what: items[k]!.name,
+            much: none.contains(k) ? 'sold out' : dollars(items[k]!.price),
+            dull: none.contains(k),
+          ),
+        (what: closes, much: '', dull: false),
+      ],
+      (i) => [
+        i == all.length ? 'Close the list.' : items[all[i]]!.about,
+        'Money: ${dollars(team.money)}',
+      ].join('\n'),
+      (i) {
+        if (i == all.length) return _trade();
+        final k = all[i], price = items[k]!.price, room = team.room(k);
+        void again() => _buy(i);
+        if (none.contains(k)) return say(soldOut, then: again);
+        if (room == 0) return say(noRoom, then: again);
+        if (team.money < price) return say(tooDear, then: again);
+        box = Counting(
+          howMany,
+          math.min(room, team.money ~/ price),
+          (n) => _agreed(askBuy, n * price, () {
+            team
+              ..put(k, n)
+              ..money -= n * price;
+            say(bought, then: again);
+          }, again),
+          back: again,
+        );
+      },
+      chosen: on,
+      back: _trade,
+    );
+  }
+
+  void _sell([int on = 0]) {
+    final all = [
+      for (final k in team.bag.keys)
+        if (items[k]!.price > 0) k,
+    ];
+    if (all.isEmpty) return say(nothingToSell, then: _trade);
+    // (For half of what it costs.)
+    int worth(String k) => items[k]!.price ~/ 2;
+    box = Listing(
+      [
+        for (final k in all)
+          (
+            what: '${items[k]!.name} x${team.bag[k]}',
+            much: dollars(worth(k)),
+            dull: false,
+          ),
+        (what: closes, much: '', dull: false),
+      ],
+      (i) => [
+        i == all.length ? 'Close the list.' : items[all[i]]!.about,
+        'Money: ${dollars(team.money)}',
+      ].join('\n'),
+      (i) {
+        if (i == all.length) return _trade();
+        final k = all[i];
+        void again() => _sell(i);
+        void ask(int n) => _agreed(askSell, n * worth(k), () {
+          team
+            ..take(k, n)
+            ..money += n * worth(k);
+          say(sold, then: again);
+        }, again);
+        if (team.bag[k] == 1) return ask(1);
+        box = Counting(howMany, team.bag[k]!, ask, back: again);
+      },
+      chosen: math.min(on, all.length),
+      back: _trade,
+    );
+  }
+
+  void _agreed(
+    String question,
+    int much,
+    void Function() yes,
+    void Function() no,
+  ) => box = Choosing(
+    question.replaceAll('{much}', dollars(much)),
+    const ['Yes', 'No'],
+    (i) => i == 0 ? yes() : no(),
+    back: no,
+  );
+
+  /// The first time in the shop with a partner: you are called over, and given
+  /// the parcel for the professor.
+  bool _called() {
+    if (place.id != 'store_inside' || story.parcel || black > 0) return false;
+    if (story.partner == null) return false;
+    final p = _who('shop_clerk');
+    you.speed = 0;
+    follower?.speed = 0;
+    _do(() => _watched = p);
+    _say(clerkCalls.sublist(0, 1));
+    _do(() => _watched = null);
+    // (Over to the counter, before the clerk.)
+    final (x, z) = _counter;
+    var gone = 0.0;
+    _acts.add((dt) => (gone += dt) > 6 || !_walkYou(x, z, dt));
+    _acts.add((dt) {
+      final to = math.atan2(p.x - you.x, p.z - you.z);
+      you
+        ..speed = 0
+        ..facing = Walker.turned(you.facing, to, dt * 10);
+      return math.cos(you.facing - to) > 0.999;
+    });
+    _do(() => _errand(p, called: true));
+    return true;
+  }
+
+  static const _counter = (1.05, 1.9);
+
+  void _errand(Someone p, {bool called = false}) {
+    say(called ? clerkCalls.sublist(1) : clerkCalls);
+    _do(() => p.doing = 'giveItem');
+    _wait(giving.hands);
+    _do(() {
+      team.put('parcel');
+      story.parcel = true;
+      say(gotParcel);
+    });
+    _wait(giving.over - giving.hands);
+    _do(() => p.doing = null);
+    _say(clerkWaits);
+  }
+
+  /// The parcel is where it belongs: a journal for each of you.
+  void _deliver(Someone p) {
+    final r = _who('rival'), lab = place;
+    _say(parcelAsks);
+    _do(() {
+      team.take('parcel');
+      say(parcelGiven);
+    });
+    _say(parcelThanks);
+    // Your rival comes in, and up to the professor at the other side of you.
+    final lane = you.x < 0 ? 1.0 : -1.0;
+    final z = you.z.clamp(p.z + 0.4, 1.4);
+    _do(() {
+      final s = lab.spot('start_0')!;
+      r
+        ..place = lab.id
+        ..x = s.x
+        ..y = s.y
+        ..z = s.z
+        ..facing = math.pi;
+      _watched = r;
+    });
+    _wait(0.5);
+    _say(rivalComes);
+    _acts
+      ..add((dt) => r.goTo(lane, 1.9, dt, walks, lab))
+      ..add((dt) => r.goTo(lane, z, dt, walks, lab))
+      ..add((dt) => r.turnTo(p.x, p.z, dt));
+    _do(() => _watched = null);
+    _say(rivalAsks);
+    _say(journalGives);
+    _do(() {
+      story.journal = true;
+      say(gotJournal);
+    });
+    _say(journalWhy);
+    _say(rivalBoasts);
+    _acts
+      ..add((dt) => r.goTo(lane, 1.9, dt, walks, lab))
+      ..add((dt) => r.goTo(0, 3.9, dt, walks, lab));
+    _do(() => r.place = '');
+  }
+
+  /// The town map, once (never too much to carry).
+  void _mapFor() {
+    _say(sisterMap);
+    _do(() {
+      team.put('townMap');
+      story.map = true;
+      say(gotMap);
+    });
+  }
+
+  /// In a healing house: yours that are stored, one out or one in.
+  void _store() =>
+      box = Choosing(askStorage, const [takeOut, putIn, closes], (i) {
+        switch (i) {
+          case 0:
+            _takeOut();
+          case 1:
+            _putIn();
+        }
+      }, back: () {});
+
+  void _takeOut([int on = 0]) {
+    final all = team.storage;
+    if (all.isEmpty) return say(storageEmpty, then: _store);
+    box = Listing(
+      [
+        ...monsterRows(all),
+        (what: closes, much: '', dull: false), //
+      ],
+      (i) => i == all.length ? 'Close the list.' : stateOf(all[i]),
+      (i) {
+        if (i == all.length) return _store();
+        if (team.mine.length == Team.most) {
+          return say(sixAlready, then: () => _takeOut(i));
+        }
+        team.mine.add(all.removeAt(i));
+        _takeOut(i);
+      },
+      chosen: math.min(on, all.length),
+      back: _store,
+    );
+  }
+
+  void _putIn([int on = 0]) {
+    final all = team.mine;
+    box = Listing(
+      [
+        ...monsterRows(all),
+        (what: closes, much: '', dull: false), //
+      ],
+      (i) => i == all.length ? 'Close the list.' : stateOf(all[i]),
+      (i) {
+        if (i == all.length) return _store();
+        if (!all.any((m) => m.up && !identical(m, all[i]))) {
+          return say(needsOne, then: () => _putIn(i));
+        }
+        team.storage.add(all.removeAt(i));
+        _follows();
+        _putIn(i);
+      },
+      chosen: math.min(on, all.length),
+      back: _store,
+    );
   }
 
   void _do(void Function() that) => _acts.add((_) {
@@ -1185,18 +1553,24 @@ class World with Asks {
 
   void _lookAtPartner(String kind) {
     final name = kinds[kind]!.name;
+    List<String> it(List<String> l) => _it(l, kind);
     if (story.partner != null) {
-      return say(['The $name. It stays with the professor.']);
+      return say(it(staysHere));
     }
-    if (!story.offered) return say(['A $name. It looks back at you.']);
+    if (!story.offered) return say(it(looksBack));
     regarding = kind;
     say(
       ['The $name. ${kinds[kind]!.about}'],
-      then: () => box = Choosing('Take the $name?', const ['Yes', 'No'], (i) {
-        if (i == 0) _take(kind);
-      }),
+      then: () =>
+          box = Choosing(it([askTake]).single, const ['Yes', 'No'], (i) {
+            if (i == 0) _take(kind);
+          }),
     );
   }
+
+  static List<String> _it(List<String> said, String kind) => [
+    for (final l in said) l.replaceAll('{it}', kinds[kind]!.name),
+  ];
 
   void _take(String kind) {
     final lab = place, r = _who('rival'), his = beats(kind);
@@ -1206,9 +1580,17 @@ class World with Asks {
     }
 
     final at = stand(kind), to = stand(his);
-    say(['You got the ${kinds[kind]!.name}!']);
+    final own = Monster(kind, 5);
+    say(
+      _it(taken, kind),
+      then: () =>
+          box = Choosing(_it([askName], kind).single, const ['Yes', 'No'], (i) {
+            if (i == 1) return;
+            box = Spelling(whatName, (n) => own.called = n);
+          }, back: () {}),
+    );
     story.partner = kind;
-    team.add(Monster(kind, 5));
+    team.add(own);
     _note();
     follower = Follower(kind, at.x, at.y, at.z, 0);
     _acts.add((dt) => r.turnTo(to.x, to.z, dt));
@@ -1222,9 +1604,8 @@ class World with Asks {
       story.rivals = his;
       rivalsOwn = Follower(his, to.x, to.y, to.z, 0);
     });
-    _say(['{rival} got the ${kinds[his]!.name}!']);
+    _do(() => say(rivalGot));
     _do(() => _watched = null);
-    _say(goodLuck);
   }
 
   /// Over the end of the road: on into the next area, as far to that side of
@@ -1322,6 +1703,7 @@ class World with Asks {
   List<String>? _stay(Spot d) => switch (place.id) {
     'home_bedroom' when !story.clockSet => clockStopped,
     'home_downstairs' when ringing != null => phoneFirst,
+    'lab_inside' when story.offered && story.partner == null => notOutYet,
     _ => null,
   };
 
@@ -1350,6 +1732,9 @@ class World with Asks {
     if (_yours && t.name == bed && team.mine.isNotEmpty) return _lieDown(t);
     if (_yours && t.name == computer && !story.potionFound) {
       return _findPotion(t);
+    }
+    if (t.name == terminal && team.mine.isNotEmpty) {
+      return say(things[place.id]![t.name]!, then: _store);
     }
     if (t.name == phone && ringing != null) return _answerPhone(t);
     say(things[place.id]![t.name]!);

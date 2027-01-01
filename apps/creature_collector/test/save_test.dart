@@ -14,6 +14,7 @@ import 'package:creature_collector/src/world/clock.dart';
 import 'package:creature_collector/src/world/place.dart';
 import 'package:creature_collector/src/world/warden.dart';
 import 'package:creature_collector/src/world/world.dart';
+import 'package:creature_collector/src/world/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/files.dart';
@@ -77,7 +78,9 @@ void main() {
     }
     final before = all(w);
     await save(w);
-    expect((w.box! as Saying).page, contains('saved the game'));
+    expect((w.box! as Saying).pages, [
+      gameSaved.single.replaceAll('{you}', w.story.you),
+    ]);
     final read = await file.read(places.keys);
     expect(read.broken, false);
     final n = fresh()..open(read.saved);
@@ -130,7 +133,10 @@ void main() {
           w = await reopened(w);
         }
 
-        await step([Pick('My own'), Spell('Nico'), Pick('Dex'), Rest(1)]);
+        await step([
+          Read(), Pick('My own'), Spell('Nico'), Read(), Pick('Dex'), //
+          Read(), Rest(1),
+        ]);
         expect((w.story.you, w.story.rival), ('Nico', 'Dex'));
         await step([
           Go(-0.4, -2.3), Go(0.7, -2.5), LookAt('clock'), Read(), //
@@ -160,7 +166,8 @@ void main() {
         expect(w.story.offered, true);
         await step([
           Go(1, 1.4), Go((n - 1) * 2.0, 1.2), //
-          LookAt('partner_${n + 1}'), Read(), Pick('Yes'), Read(),
+          LookAt('partner_${n + 1}'), Read(), Pick('Yes'), Read(), //
+          Pick('No'), Read(),
         ]);
         expect((w.story.partner, w.story.rivals), (mine, beats(mine)));
         // Your rival stops you, and it is fought out.
@@ -306,7 +313,7 @@ void main() {
     await save(w);
     final n = fresh()..open((await file.read(places.keys)).saved);
     await pick(n, 'New game');
-    run(n, [Pick('Max'), Pick('Vince'), Rest(1)]);
+    run(n, [Read(), Pick('Max'), Read(), Pick('Vince'), Read(), Rest(1)]);
     // Till it is saved the old one is there.
     expect((await file.read(places.keys)).saved!.story.you, 'Nico');
     await save(n);
@@ -326,7 +333,7 @@ void main() {
     final w = some('Nico')
       ..keeps = (_) async => throw const FileSystemException();
     await save(w);
-    expect((w.box! as Saying).page, contains('could not be saved'));
+    expect((w.box! as Saying).pages, notSaved);
   }, skip: haveExports ? false : noExports);
 
   test('the menu opens only when you are free, and closes again', () async {

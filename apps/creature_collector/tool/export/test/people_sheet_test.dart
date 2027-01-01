@@ -7,6 +7,7 @@
 // (--dart-define=SAME=true: nobody has changed since the last time.)
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
@@ -16,6 +17,8 @@ import 'package:engine3d/gpu.dart';
 import 'package:export_assets/people.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: depend_on_referenced_packages
+import 'package:image/image.dart' as img;
 
 import '../../../lib/src/scene/person_view.dart';
 
@@ -156,11 +159,31 @@ void main() => test(
       // ignore: avoid_print
       print('$id: ${design.name}, ${p.height.toStringAsFixed(2)} m');
     }
-    final image = await recorder.endRecording().toImage(wide, high);
-    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    // (A row at a time: so high a picture in one leaves a line across it.)
+    final all = recorder.endRecording();
+    final sheet = BytesBuilder(copy: false);
+    const band = cardHigh + _gap;
+    for (var y = 0; y < high; y += band) {
+      final r = ui.PictureRecorder();
+      ui.Canvas(r)
+        ..translate(0, -y.toDouble())
+        ..drawPicture(all);
+      final some = math.min(band, high - y);
+      final image = await r.endRecording().toImage(wide, some);
+      sheet.add((await image.toByteData())!.buffer.asUint8List());
+    }
     File(_sheet)
       ..parent.createSync(recursive: true)
-      ..writeAsBytesSync(png!.buffer.asUint8List());
+      ..writeAsBytesSync(
+        img.encodePng(
+          img.Image.fromBytes(
+            width: wide,
+            height: high,
+            bytes: sheet.takeBytes().buffer,
+            numChannels: 4,
+          ).convert(numChannels: 3),
+        ),
+      );
   },
   skip: _sheet.isEmpty ? 'only a picture: give SHEET' : false,
   timeout: const Timeout(Duration(minutes: 20)),

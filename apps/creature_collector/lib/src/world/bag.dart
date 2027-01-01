@@ -8,11 +8,11 @@ import 'boxes.dart';
 
 List<Entry> bagRows(Team t) => [
   for (final MapEntry(key: id, value: n) in t.bag.entries)
-    (what: items[id]!.name, much: 'x$n', dull: false),
+    (what: items[id]!.name, much: items[id]!.key ? '' : 'x$n', dull: false),
 ];
 
-List<Entry> monsterRows(Team t) => [
-  for (final m in t.mine)
+List<Entry> monsterRows(List<Monster> all) => [
+  for (final m in all)
     (what: '${m.name} L${m.level}', much: '${m.hp}/${m.maxHp}', dull: !m.up),
 ];
 

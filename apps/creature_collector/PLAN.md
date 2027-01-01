@@ -34,8 +34,8 @@ speaks.
    fight is where you stand, the grass trodden down round it
    (`WorldView.ground`). Fight, Team, Bag, Run; potions; six with you, more to
    storage; all down, you wake at home, rested. After the rival you walk on and
-   meet them; nothing gives you balls yet (that needs the second town), so
-   catching is only in the tests and films. How the throw looks is still to be
+   meet them; balls are sold in the second town
+   once the errand is done. How the throw looks is still to be
    settled (now three dots in the text box).
 8. Growing. **Done.** Experience, levels, the numbers window, a fifth move for
    one of the four, names for caught ones, and changing at 16 on a screen of
@@ -50,6 +50,10 @@ speaks.
    way brings it in; nothing is left out of the picture for it but the grass
    right before it. The one that follows is at your side (`Follower.beside`),
    and the camera stands further off for a big one. Who speaks, or what you look at, is seen over your shoulder.
+   Who talks to you is seen from the best of 192 places round the two of you
+   (`_between`): both in the picture, above the words, nothing before them. In a
+   room it keeps 65 cm off walls, curtains and shelves beside it (`_besides`),
+   and never goes out by an open door.
 
 10. Saving. **Done.** Your own menu (the top button, Start, M or Escape), Save,
    yes or no; one save. Opening the game: Continue or New game (no save yet:
@@ -67,9 +71,8 @@ speaks.
    one piece (`Hud._list`). What restores a move's uses is in
    `items` too (10 or all, one move or each), never sold and not placed yet.
 
-12. The journal. **Done**, but not in the menu yet: as in the old game it is
-   given to you for bringing back the parcel, and there is no second town.
-   `Story.journal` puts it there; what you have seen and caught is kept from
+12. The journal. **Done.** It is given to you for bringing back the parcel;
+   `Story.journal` puts it in the menu; what you have seen and caught is kept from
    the start (`battle/journal.dart`). A page shows the monster by itself on the
    screen it changes on (`BattleView.portrait`). Heights are the models' own;
    weights are working numbers. Where one lives comes from `areas`.
@@ -81,7 +84,7 @@ speaks.
 
 14. The rival's house. **Done.** Both floors, the clocks on the walls keeping
    the game's time, and the sister sitting at the table (`Sitter`: stays in the
-   chair, spoken to over the table). No map from her yet: that comes after the
+   chair, spoken to over the table). The town map from her comes after the
    journal. The other three houses (four rooms) are open too, with nobody in
    them yet. A new room is a row in `openRooms`
    (`tool/export/test/export_test.dart`), `placeFiles`, `comesOut` and `things`.
@@ -112,16 +115,27 @@ speaks.
    road west ends where its next area will join (`closed` in `world/ways.dart`).
    Its lamps are lit by day too (`WorldView._dim`) and its pond is not waded.
    What its people are called and say is one table, `townsfolk` in
-   `world/story.dart`: placeholders, lines of the first town's over again, until
-   the owner has settled the words. Not built: healing, the shop, the parcel,
-   storage, wild ones in its grass, words for its things and signposts.
+   `world/words.dart`. No wild ones in it.
    `test/town_2_test.dart` walks all of it.
    A wall of trees is solid all along its foot, as its file says
    (`Place._woods`), on the first road too: before, one could slip between the
    trunks.
 
-Later, not now: other Wardens, the gym, shop,
-healing, storage.
+18. The errand, healing, the shop, storage. **Done** (`World._called`, `_errand`,
+   `_deliver`, `_mapFor`, `_heal`, `_trade`, `_store`; `test/errand_test.dart`).
+   Whatever a shop has is a row in `World.stock`. A thing of the story is an
+   `Item` with `key`: never sold, used up or thrown away.
+
+19. The words. Every line anyone says is in `world/words.dart`, in the order it
+   comes up, and nothing else; texts of things are in `world/things.dart`.
+   **Placeholders, not approved**: the owner is going through them. No test
+   depends on how a line is worded.
+
+20. Random encounters. **Done** on the first road and at the first town's edge:
+   `battle/wild.dart` (an area is a row), `World._grass`; a spray
+   (`Team.spray`) and quiet steps after a fight (`World.quiet`).
+
+Later, not now: other Wardens, the gym.
 
 ## How it is put together
 - `lib/src/battle`: the rules, no pictures. A new type matchup, move or
@@ -129,7 +143,7 @@ healing, storage.
 - `lib/src/world`: where you are and what is said, no pictures. A thing to
   look at is a row in `things.dart`, by the room's own name for it. Ways out
   and where you stand are the rooms' marked spots (INSIDES.md). How far the
-  story is and what is said: `story.dart`.
+  story is: `story.dart`; what is said: `words.dart`.
 - `world/people.dart`: the others, and the follower on the very way you went.
   What happens by itself is a row of acts (`World._acts`), one after the other.
 - `lib/src/scene`: draws it. `lib/src/game`: buttons, text box, screen.

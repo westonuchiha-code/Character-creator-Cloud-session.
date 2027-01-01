@@ -39,7 +39,13 @@ void main() {
         kindsMet.update((m.kindId, m.level), (n) => n + 1, ifAbsent: () => 1);
       }
       expect(met / 40000, closeTo(a.often / 256, 0.01));
-      expect(kindsMet[a.lives.first]! / met, closeTo(51 / 256, 0.03));
+      for (final one in a.lives.toSet()) {
+        var of = 0;
+        for (final (i, l) in a.lives.indexed) {
+          if (l == one) of += Area.share[i];
+        }
+        expect(kindsMet[one]! / met, closeTo(of / 256, 0.03), reason: '$one');
+      }
       expect(kindsMet.keys.toSet(), a.lives.toSet());
     }
   });

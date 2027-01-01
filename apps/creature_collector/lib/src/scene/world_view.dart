@@ -668,6 +668,13 @@ class WorldView {
       beast: _beast,
       under: _underBank,
       wide: aspect,
+      speaks: other != null,
+      near: [
+        if (other != null)
+          for (final p in world.people)
+            if (p.place == _shown!.id && !identical(p, other))
+              Vector3(p.x, p.y, p.z),
+      ],
       other: other != null
           ? Vector3(other.x, other.y + WalkCamera.aim, other.z)
           : thing != null

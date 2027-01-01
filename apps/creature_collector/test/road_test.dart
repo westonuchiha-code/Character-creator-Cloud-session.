@@ -8,6 +8,7 @@ import 'package:creature_collector/src/world/banks.dart';
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/saved.dart';
 import 'package:creature_collector/src/world/walker.dart';
+import 'package:creature_collector/src/world/words.dart';
 import 'package:creature_collector/src/world/world.dart';
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
@@ -204,5 +205,79 @@ void main() {
       expect(w.you.x, closeTo(out.x + side, 0.5));
       expect(w.you.z, inInclusiveRange(out.z + 0.9, out.z + 3));
     }
+  });
+
+  test('wild ones come only in the tall grass, as often as they should', () {
+    final grass = w.place.tall.where((g) => w.wildAt(g.$1, g.$2)).toList();
+    expect(grass, isNotEmpty);
+    // Put down in it again and again, one step at a time, both ways.
+    int met(List<(double, double)> on, int steps, {int seed = 1}) {
+      w
+        ..goTo('road_1', 'start_0')
+        ..box = null
+        ..black = 0
+        ..luck = math.Random(seed);
+      w.follower = null;
+      var n = 0, gone = 0.0;
+      for (var i = 0; gone < steps; i++) {
+        final (x, z) = on[i % on.length];
+        w.you
+          ..x = x
+          ..z = z
+          ..y = w.place.solids.floorBelow(x, z, 50)!.y;
+        for (var k = 0; k < 20; k++) {
+          final (ax, az) = (w.you.x, w.you.z);
+          w.advance(1 / 30, Wish(x: k.isEven ? 1 : -1, z: 0));
+          final dx = w.you.x - ax, dz = w.you.z - az;
+          gone += math.sqrt(dx * dx + dz * dz);
+          for (var j = 0; j < 90 && w.acting && w.fight == null; j++) {
+            w.advance(1 / 30, const Wish());
+          }
+          if (w.box != null) w.box = null;
+          if (w.fight != null) {
+            n++;
+            w
+              ..goTo('road_1', 'start_0')
+              ..fight = null
+              ..black = 0;
+            for (var j = 0; j < 9 && w.acting; j++) {
+              w.advance(1 / 30, const Wish());
+            }
+            w
+              ..box = null
+              ..black = 0;
+            break;
+          }
+        }
+      }
+      return n;
+    }
+
+    w.team.rest();
+    final at = [for (final g in grass) (g.$1, g.$2)];
+    final n = met(at, 1500);
+    printOnFailure('$n in 1500 steps');
+    expect(n / 1500, closeTo(25 / 256, 0.035));
+    // On the bare track, never.
+    final bare = [
+      for (final s in w.place.spots)
+        if (!w.place.inGrass(s.x, s.z) &&
+            s.to == null &&
+            !s.name.startsWith('exit'))
+          (s.x, s.z),
+    ];
+    expect(met(bare, 300), 0);
+    // A spray keeps off those weaker than yours, and wears off.
+    final own = w.team.first!;
+    expect(own.level, 5);
+    w.team.spray = 100000;
+    expect(met(at, 1000, seed: 2), lessThan(12));
+    w.team.spray = 2;
+    w.goTo('road_1', 'start_0');
+    for (var i = 0; i < 300 && w.box == null; i++) {
+      w.advance(1 / 30, Wish(z: i % 60 < 30 ? -1 : 1));
+    }
+    expect((w.box! as Saying).pages, sprayOver);
+    expect(w.team.spray, 0);
   });
 }

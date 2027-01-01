@@ -162,13 +162,65 @@ const things = <String, Map<String, List<String>>>{
     'bcRowboat1': ['A rowboat. It is tied up.'],
     'sfBench1': ['A bench by the water.'],
   },
-  // (Ours, and new: waits for the owner, with the road's other words.)
   'road_1': {
-    'vgSignpost1': ['South: the first town.'],
+    'vgSignpost1': ['South: the first town.', 'North: the second town.'],
   },
-  // (Its doors that stay shut. What else there is to read waits for the owner.)
   'town_2': {
     'hall_door': ['It is locked.'],
+    'vgSignpost1': [
+      'East: the shop.',
+      'South: the healing house.',
+      'West: the road out of town.',
+    ],
+  },
+  'heal_inside': {
+    'healing_machine': ['The healing machine. It hums.'],
+    'healing_tank_1': ['The tank is full of bubbles.'],
+    'healing_tank_2': ['The tank is full of bubbles.'],
+    'terminal': ['The computer is on.'],
+    'notice_board': ['"Monsters are treated for free, day and night."'],
+    'medicine_cabinet': ['Medicine for monsters.'],
+    'basin': ['A sink. It is spotless.'],
+  },
+  'store_inside': {
+    'cooler_1': ['Cold drinks.'],
+    'cooler_2': ['Cold drinks.'],
+    'magazines': ['Magazines. Most of them are about monsters.'],
+    'notice_board': ['Lost things, found things, and a bus schedule.'],
+    'barrel': ['A barrel. It is full.'],
+    'bin': ['A trash can.'],
+    'fruit_1': ['Fresh fruit.'],
+    'fruit_2': ['Fresh fruit.'],
+    'shelves_1': ['Cans, jars and boxes.'],
+    'shelves_2': ['Cans, jars and boxes.'],
+    'shelves_3': ['Cans, jars and boxes.'],
+    'shelves_4': ['Cans, jars and boxes.'],
+    'shelves_5': ['Cans, jars and boxes.'],
+    'shelves_6': ['Cans, jars and boxes.'],
+  },
+  'ochre_house': {
+    'bookshelf_1': ['Books about names, and where they come from.'],
+    'bookshelf_2': ['Books about monsters.'],
+    'radio': ['The radio is on, very low.'],
+    'sofa': ['A soft old sofa.'],
+    'fridge': ['Leftovers, and a jar of pickles.'],
+    'sink': ['Two cups, upside down to dry.'],
+    'stove': ['An old stove.'],
+    'bed_1': ['The bed is made.'],
+    'bed_2': ['The bed is made.'],
+  },
+  'plum_house': {
+    'bookshelf': ['Schoolbooks.'],
+    'armchair': ['An old armchair.'],
+    'fridge': ['Juice, and a cake nobody has cut yet.'],
+    'stove': ['An old stove. Something was baked in it.'],
+    'sink': ['The dishes are done.'],
+  },
+  'plum_bedroom': {
+    'bed': ['The bed is made.'],
+    'dresser': ['Folded shirts.'],
+    'radio': ['An old radio.'],
+    'wardrobe': ['Coats, all of them made at home.'],
   },
 };
 
@@ -181,3 +233,6 @@ const wallClock = 'clock', phone = 'phone', partnerSpot = 'partner_';
 
 /// In the bedroom: where everyone rests, and where things are stored.
 const bed = 'bed', computer = 'computer';
+
+/// In a healing house: where anyone's monsters are stored.
+const terminal = 'terminal';

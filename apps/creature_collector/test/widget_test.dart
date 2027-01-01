@@ -6,6 +6,7 @@ import 'package:creature_collector/src/game/input.dart';
 import 'package:creature_collector/src/game/play_page.dart';
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/world.dart';
+import 'package:creature_collector/src/world/words.dart';
 import 'package:flutter/widgets.dart' show UniqueKey;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,9 +28,10 @@ void main() {
         ),
       );
       final page = tester.state<PlayPageState>(find.byType(PlayPage));
-      for (var i = 0; i < 900 && page.session == null; i++) {
+      // (Loading goes on by one picture at a time in a test.)
+      for (var i = 0; i < 20000 && page.session == null; i++) {
         await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
         );
         await tester.pump();
       }
@@ -55,9 +57,16 @@ void main() {
     }
 
     // No save yet: straight to the names. Then saved with the buttons.
-    expect((w.box! as Choosing).question, contains('your name'));
-    await on(const Asked(use: true));
-    await on(const Asked(use: true));
+    for (final asked in [askYou, askRival]) {
+      while (w.box is Saying) {
+        await on(const Asked(use: true));
+      }
+      expect((w.box! as Choosing).question, asked);
+      await on(const Asked(use: true));
+    }
+    while (w.box is Saying) {
+      await on(const Asked(use: true));
+    }
     final you = w.story.you;
     await on(const Asked(menu: true));
     final menu = w.box! as Choosing;
@@ -66,7 +75,7 @@ void main() {
     }
     await on(const Asked(use: true));
     await on(const Asked(use: true));
-    expect((w.box! as Saying).page, '$you saved the game.');
+    expect((w.box! as Saying).page, gameSaved.single.replaceAll('{you}', you));
     // Opened anew: on with it.
     final n = (await start()).session!;
     expect((n.world.box! as Choosing).choices.first, 'Continue');

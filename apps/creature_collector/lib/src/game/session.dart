@@ -14,7 +14,7 @@ import '../scene/battle_view.dart';
 import '../scene/walk_camera.dart' show wrap;
 import '../scene/world_view.dart';
 import '../world/boxes.dart';
-import '../world/story.dart';
+import '../world/words.dart';
 import '../world/world.dart';
 import 'battle_play.dart';
 import 'input.dart';

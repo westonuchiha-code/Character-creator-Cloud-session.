@@ -43,7 +43,9 @@ void main() {
       ..ringing = null
       ..black = 0
       ..story.momCalled = true
-      ..story.clockSet = true;
+      ..story.clockSet = true
+      ..story.parcel = true
+      ..story.journal = true;
   }
 
   test('it never goes through a wall, nor leaves a room', () {
@@ -209,6 +211,106 @@ void main() {
         seesYou(s, '${p.id} ${at.name}');
       }
     }
+  }, skip: haveExports ? false : noExports);
+
+  test('come in by a door, nothing is right against the lens', () {
+    for (final p in s.world.places.values.where((p) => !p.outdoor)) {
+      for (final at in p.spots.where(
+        (at) => at.to == null && at.name.startsWith('start'),
+      )) {
+        clear();
+        s.world.goTo(p.id, at.name);
+        for (var i = 0; i < 40; i++) {
+          s.advance(1 / 60, const Asked());
+        }
+        final c = s.camera.position, yaw = s.camera.yaw;
+        for (var i = -4; i <= 4; i++) {
+          final a = yaw + i * 0.15;
+          expect(
+            p.solids.clear(
+              c.x,
+              c.y,
+              c.z,
+              c.x - math.sin(a) * 0.5,
+              c.y,
+              c.z - math.cos(a) * 0.5,
+            ),
+            1,
+            reason: '${p.id} ${at.name}, $i',
+          );
+        }
+      }
+    }
+  }, skip: haveExports ? false : noExports);
+
+  test('who talks to you indoors is seen, and you with them', () {
+    for (final size in const [Size(412, 612), Size(720, 450)]) {
+      s.shape(size, () => const []);
+      for (final (id, who, by) in const [
+        ('store_inside', 'shop_clerk', [(1.0, 1.9)]),
+        ('store_inside', 'shop_customer', [(-.7, 2.0)]),
+        ('store_inside', 'shop_customer', [(1.3, 2.4), (.9, .6)]),
+        ('heal_inside', 'heal_keeper', [(-3.5, .8)]),
+        ('heal_inside', 'heal_friends', [(4.5, 1.6)]),
+        ('heal_inside', 'heal_bench', [(-5.5, 1.4)]),
+        ('heal_inside', 'heal_visitor', [(-1.5, 2.0)]),
+        ('ochre_house', 'ochre_sitter', [(0.0, 1.5)]),
+        ('ochre_house', 'ochre_keeper', [(-1.5, 2.0)]),
+        ('plum_house', 'plum_sewer', [(0.2, 1.6), (2.4, .6)]),
+        ('plum_house', 'plum_sitter', [(-2.4, 1.0)]),
+      ]) {
+        clear();
+        final w = s.world..goTo(id, 'start_0');
+        final p = Player(w, [
+          Rest(.5),
+          for (final (x, z) in by) Go(x, z),
+          TalkTo(who),
+          Rest(1.5),
+        ]);
+        for (var i = 0; i < 60 * 40 && !p.done; i++) {
+          s.advance(1 / 60, asPushed(p.play(1 / 60), s));
+        }
+        expect(w.box, isNotNull, reason: who);
+        final c = s.camera, them = w.people.firstWhere((p) => p.id == who);
+        final up = math.tan(c.fov * math.pi / 360);
+        (double, double) at(double x, double y, double z) {
+          final dx = x - c.position.x, dy = y - c.position.y;
+          final dz = z - c.position.z;
+          final on = -(dx * math.sin(c.yaw) + dz * math.cos(c.yaw));
+          final right = dx * math.cos(c.yaw) - dz * math.sin(c.yaw);
+          final deep = on * math.cos(c.pitch) + dy * math.sin(c.pitch);
+          final high = dy * math.cos(c.pitch) - on * math.sin(c.pitch);
+          expect(deep, greaterThan(1), reason: who);
+          return (
+            right / deep / up / (size.width / size.height),
+            high / deep / up,
+          );
+        }
+
+        for (final (x, y, z) in [
+          (w.you.x, w.you.y, w.you.z),
+          (them.x, them.y, them.z),
+        ]) {
+          final (across, high) = at(x, y + 1.4, z);
+          expect(across.abs(), lessThan(0.9), reason: who);
+          // (Above the box of words: that starts at -0.43 in a wide picture.)
+          expect(high, inInclusiveRange(-0.3, 0.9), reason: who);
+        }
+        expect(
+          w.place.solids.clear(
+            c.position.x,
+            c.position.y,
+            c.position.z,
+            them.x,
+            them.y + 1.5,
+            them.z,
+          ),
+          greaterThan(0.95),
+          reason: who,
+        );
+      }
+    }
+    clear();
   }, skip: haveExports ? false : noExports);
 
   test('what follows walks at your side, in the picture', () {
