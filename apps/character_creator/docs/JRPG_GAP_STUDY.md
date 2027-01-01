@@ -1,5 +1,7 @@
 # What we still can't make for a wasteland JRPG
 
+(As the creators were on 2026-12-26: check a gap against the code before building it.)
+
 A study, not a to-do list. Nothing here is started. You pick what gets built.
 
 The reference is Metal Saga (PlayStation 2) and the Metal Max series it belongs to:
