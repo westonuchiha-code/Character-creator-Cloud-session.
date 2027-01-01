@@ -480,6 +480,9 @@ FarMass? _massOf(RoomPart p, _Means means, [Matrix4? of]) {
       q.extras['shadow'] != true &&
       q.extras['ground'] == null &&
       !_glows(q.material) &&
+      // (A shop's sign, lit at night: drawn by itself, the same at every
+      // time of day.)
+      q.extras['sign'] is! String &&
       !q.material.startsWith('shade:') &&
       q.material != 'halo' &&
       q.layer == 0;
@@ -488,25 +491,40 @@ FarMass? _massOf(RoomPart p, _Means means, [Matrix4? of]) {
   }
   if (soup.count == 0) return null;
   final v = soup.v;
+  // (Its shape from what is there lit or not: a screen's lit face stands
+  // a centimetre off its dark one, and a far file's mesh is the same at
+  // every time of day.)
+  final form = _Soup();
+  for (final c in [if (p.mesh != null) _meshOnly(p), ...p.children]) {
+    _gather(
+      c,
+      Matrix4.identity(),
+      form,
+      means,
+      (q) => solid(q) && !q.extras.containsKey('litWhen'),
+    );
+  }
+  if (form.count == 0) return null;
+  final fv = form.v;
   var y0 = double.infinity, y1 = -double.infinity;
-  for (var i = 1; i < v.length; i += 9) {
-    y0 = math.min(y0, v[i]);
-    y1 = math.max(y1, v[i]);
+  for (var i = 1; i < fv.length; i += 9) {
+    y0 = math.min(y0, fv[i]);
+    y1 = math.max(y1, fv[i]);
   }
   if (y1 - y0 < 0.05) return null;
   // (Its extent where a level plane cuts it.)
   List<double>? cut(double y) {
     var x0 = double.infinity, z0 = double.infinity;
     var x1 = -double.infinity, z1 = -double.infinity;
-    for (var t = 0; t < soup.count; t++) {
+    for (var t = 0; t < form.count; t++) {
       final o = t * 27;
       for (var e = 0; e < 3; e++) {
         final a = o + e * 9, b = o + (e + 1) % 3 * 9;
-        final ya = v[a + 1], yb = v[b + 1];
+        final ya = fv[a + 1], yb = fv[b + 1];
         if ((ya - y) * (yb - y) > 0 || ya == yb) continue;
         final k = (y - ya) / (yb - ya);
-        final x = v[a] + (v[b] - v[a]) * k,
-            z = v[a + 2] + (v[b + 2] - v[a + 2]) * k;
+        final x = fv[a] + (fv[b] - fv[a]) * k,
+            z = fv[a + 2] + (fv[b + 2] - fv[a + 2]) * k;
         x0 = math.min(x0, x);
         x1 = math.max(x1, x);
         z0 = math.min(z0, z);
@@ -521,7 +539,7 @@ FarMass? _massOf(RoomPart p, _Means means, [Matrix4? of]) {
       of != null ||
       p.name.startsWith('building_') ||
       p.extras['building'] != null;
-  final rings = building ? _outline(soup, cut, y0, y1) : <List<double>>[];
+  final rings = building ? _outline(form, cut, y0, y1) : <List<double>>[];
   for (final (f, at)
       in building
           ? const <(double, double)>[]
