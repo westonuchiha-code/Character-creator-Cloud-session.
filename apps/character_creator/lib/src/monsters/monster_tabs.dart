@@ -58,6 +58,7 @@ List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'slime' => slimeCategories,
   'scorpionCrab' => scorpionCrabCategories,
   'mushroom' => mushroomCategories,
+  'fairy' => fairyCategories,
   'junkApe' => junkApeCategories,
   'junkSnake' => junkSnakeCategories,
   'junkBird' => junkBirdCategories,
@@ -404,6 +405,125 @@ final List<MonsterCategory> mushroomCategories = [
     MonsterPage('Moves', 'moves', _moves),
   ], const []),
 ];
+
+/// The Monster Creator's categories for a fairy: her face, wings, body and
+/// clothes.
+final List<MonsterCategory> fairyCategories = [
+  MonsterCategory(
+    'head',
+    'Head',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Face',
+        'face',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'face', 'face'),
+          ?_slot(c, 'eyes', 'face'),
+          ?_slot(c, 'ears', 'face'),
+          ?_slider(c, 'head'),
+        ],
+      ),
+      MonsterPage(
+        'Hair and horns',
+        'crown',
+        (c) => [
+          ?_slot(c, 'hair', 'crown'),
+          ?_slot(c, 'crown', 'crown'),
+          if (_has(c, 'crown')) ?_slider(c, 'crown'),
+        ],
+      ),
+    ],
+    const ['head'],
+  ),
+  MonsterCategory(
+    'wings',
+    'Wings',
+    Icons.flutter_dash_outlined,
+    [
+      MonsterPage(
+        'Wings',
+        'back',
+        (c) => [
+          ?_slot(c, 'wings', 'back'),
+          ?_slot(c, 'wingSkin', 'back'),
+          ?_slot(c, 'wingWear', 'back'),
+          ?_slider(c, 'wings'),
+        ],
+      ),
+    ],
+    const ['wings'],
+  ),
+  MonsterCategory(
+    'body',
+    'Body',
+    Icons.accessibility_new,
+    [
+      MonsterPage('Skin', 'full', (c) => [?_slot(c, 'skin', 'full')]),
+      MonsterPage(
+        'Clothes',
+        'full',
+        (c) => [
+          ?_slot(c, 'clothes', 'full'),
+          ?_slot(c, 'skirt', 'full'),
+          ?_slot(c, 'clothWear', 'full'),
+        ],
+      ),
+      MonsterPage(
+        'Worn',
+        'full',
+        (c) => [?_slot(c, 'neck', 'full'), ?_slot(c, 'belt', 'full')],
+      ),
+      MonsterPage(
+        'Hands, legs and tail',
+        'side',
+        (c) => [
+          ?_slot(c, 'hands', 'full'),
+          ?_slot(c, 'legs', 'full'),
+          ?_slot(c, 'tail', 'side'),
+        ],
+      ),
+      MonsterPage(
+        'Sizes',
+        'full',
+        (c) => [?_slider(c, 'size'), ?_slider(c, 'build'), ?_slider(c, 'legs')],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [
+          for (final ch in c.type.channels)
+            if (_fairyShows(c, ch.id)) _channel(c, ch),
+        ],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+/// Whether a fairy's colour [channel] shows on her as she is.
+bool _fairyShows(MonsterCtx c, String channel) => switch (channel) {
+  'hair' =>
+    _has(c, 'hair') ||
+        const {'lion', 'fox', 'plume'}.contains(c.d.parts['tail']) ||
+        c.d.parts['hands'] == 'fur' ||
+        c.d.parts['face'] == 'beast' ||
+        const {'faun', 'bird'}.contains(c.d.parts['legs']),
+  _ => true,
+};
 
 /// The Monster Creator's categories for a scorpion / crab: every part
 /// swaps with every other (a crab's shell with a scorpion's tail...).
@@ -953,6 +1073,7 @@ final List<MonsterCategory> dogCategories = [
     ],
     const ['tail'],
   ),
+  electricElementCategory,
   MonsterCategory(
     'colours',
     'Colours',
@@ -981,7 +1102,8 @@ final List<MonsterCategory> dogCategories = [
 
 /// A cat's: the dog's pages, and an element for it.
 final List<MonsterCategory> catCategories = [
-  for (final c in dogCategories) ...[if (c.id == 'colours') elementCategory, c],
+  for (final c in dogCategories)
+    if (c.id == 'element') elementCategory else c,
 ];
 
 /// The element of a monster that can have one (monster_kit's
@@ -1002,6 +1124,9 @@ final poisonElementCategory = _element(Icons.coronavirus_outlined);
 
 /// A water one's.
 final waterElementCategory = _element(Icons.water_drop_outlined);
+
+/// An electric one's.
+final electricElementCategory = _element(Icons.bolt_outlined);
 
 MonsterCategory _element(IconData icon) => MonsterCategory(
   'element',
@@ -1033,6 +1158,24 @@ MonsterCategory _element(IconData icon) => MonsterCategory(
   const ['element'],
 );
 
+/// Whether a slime has nothing in the colour [id]: fat shows in flesh, gums
+/// in a big mouth, veins on raised ones, flesh and a bloodshot eye.
+bool _fleshColourOff(MonsterCtx c, String id) {
+  final parts = c.d.parts;
+  final skin = parts['surface'];
+  final flesh = skin == 'meat' || skin == 'brain' || skin == 'raw';
+  return switch (id) {
+    'fat' => !flesh,
+    'gum' => parts['mouth'] != 'maw',
+    'vein' =>
+      parts['veins'] != 'raised' &&
+          parts['eyes'] != 'bloodshot' &&
+          skin != 'brain' &&
+          skin != 'raw',
+    _ => false,
+  };
+}
+
 /// The Monster Creator's categories for a slime.
 final List<MonsterCategory> slimeCategories = [
   MonsterCategory(
@@ -1052,7 +1195,11 @@ final List<MonsterCategory> slimeCategories = [
       MonsterPage(
         'Finish',
         'full',
-        (c) => [?_slot(c, 'finish', 'full'), ?_slot(c, 'base', 'side')],
+        (c) => [
+          ?_slot(c, 'finish', 'full'),
+          ?_slot(c, 'base', 'side'),
+          ?_slot(c, 'veins', 'full'),
+        ],
       ),
       MonsterPage(
         'Sizes',
@@ -1086,6 +1233,7 @@ final List<MonsterCategory> slimeCategories = [
           if (!const {
             'none',
             'cyclops',
+            'bloodshot',
             'many',
             'stalks',
           }.contains(c.d.parts['eyes']))
@@ -1123,12 +1271,15 @@ final List<MonsterCategory> slimeCategories = [
         'inside',
         (c) => [
           ?_slot(c, 'inside', 'inside'),
+          if (_has(c, 'inside')) ?_slot(c, 'digest', 'inside'),
+          if (_has(c, 'inside')) ?_slot(c, 'skullJaw', 'inside'),
           if (_has(c, 'inside')) ?_slider(c, 'insideSize'),
         ],
       ),
     ],
     const ['inside'],
   ),
+  electricElementCategory,
   MonsterCategory(
     'colours',
     'Colours',
@@ -1138,7 +1289,12 @@ final List<MonsterCategory> slimeCategories = [
       MonsterPage(
         'Colours',
         'full',
-        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+        (c) => [
+          for (final ch in c.type.channels)
+            // (An element's colours are on its own page.)
+            if (!_elementColour(c, ch.id) && !_fleshColourOff(c, ch.id))
+              _channel(c, ch),
+        ],
       ),
     ],
     const ['colours'],

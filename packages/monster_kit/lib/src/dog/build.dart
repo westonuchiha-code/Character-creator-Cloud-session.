@@ -31,10 +31,14 @@ double _lerp(double a, double b, double t) => a + (b - a) * t;
 /// toward +X), where its faces count as inside, how far along the
 /// picture it is, and what its corners follow.
 class _Ring {
-  _Ring(this.pts, this.v, this.weights);
+  _Ring(this.pts, this.v, Map<String, double> weights)
+    : weights = List.filled(pts.length, weights);
+
+  /// Each corner following its own.
+  _Ring.each(this.pts, this.v, this.weights);
   final List<Vector3> pts;
   final double v;
-  final Map<String, double> weights;
+  final List<Map<String, double>> weights;
 
   Vector3 get mid =>
       pts.fold(Vector3.zero(), (a, b) => a + b) / pts.length.toDouble();
@@ -89,7 +93,7 @@ void _loft(
           r.at(i / k, b.v),
         ],
         inside: inside,
-        weights: [a.weights, a.weights, b.weights, b.weights],
+        weights: [a.weights[i], a.weights[i1], b.weights[i1], b.weights[i]],
       );
     }
   }
@@ -109,7 +113,7 @@ void _loft(
           r.at((i + 0.5) / k, ring.v),
         ],
         inside: inside,
-        weights: [ring.weights, ring.weights, ring.weights],
+        weights: [ring.weights[i], ring.weights[i1], ring.weights[i]],
       );
     }
   }
@@ -233,6 +237,17 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
   final chestWide = tr.width(0.8);
   final nr = s.neckRadius * puff;
   const neckT = [0.1, 0.34, 0.62, 0.9, 1.08];
+  // (Its end goes with the head: the throat, under the jaw, all of the
+  // way, so a head thrown right back takes it along; the nape half, so it
+  // folds behind the skull instead of kinking.)
+  List<Map<String, double>> headShare(double by) => [
+    for (var i = 0; i < k; i++)
+      () {
+        final nape = (1 - math.cos(2 * math.pi * i / k)) / 2;
+        final head = by * (1 - 0.5 * nape);
+        return {'neck': 1 - head, 'head': head};
+      }(),
+  ];
   for (final t in neckT) {
     final e = _smooth(0, 0.7, t);
     // (The first rings lean from the trunk's upright into the neck's
@@ -245,7 +260,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     final c = c0 + (c1 - c0) * _smooth(-0.15, 0.5, t);
     final ringUp = (up + (neckUp - up) * e).normalized();
     rings.add(
-      _Ring(
+      _Ring.each(
         _oval(
           body + c,
           ringUp,
@@ -256,15 +271,40 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
           k,
         ),
         neckV * (1 - t / 1.08),
-        t > 0.75
-            ? {
-                'neck': 1 - 0.5 * _smooth(0.75, 1.08, t),
-                'head': 0.5 * _smooth(0.75, 1.08, t),
-              }
-            : {
+        t > 0.5
+            ? headShare(_smooth(0.5, 1.02, t))
+            : List.filled(k, {
                 'chest': 1 - _smooth(-0.05, 0.42, t),
                 'neck': _smooth(-0.05, 0.42, t),
-              },
+              }),
+      ),
+    );
+  }
+  // The throat's end: up from under the neck into the jaw, so there is no
+  // cut edge and no gap under the chin.
+  final under = rings.last.pts.first - body, chin = s.jaw.point(-0.35, math.pi);
+  final hinge = s.jawJoint;
+  for (final (f, tuck, slim) in const [
+    (0.5, 0.0, 0.88),
+    (0.92, 0.0, 0.7),
+    (1.0, 0.8, 0.4),
+  ]) {
+    final low = under + (chin - under) * f + (hinge - chin) * tuck;
+    final lean = (neckUp + (up - neckUp) * f).normalized();
+    final high = math.max(0.1 * hu, (hinge - low).dot(lean));
+    rings.add(
+      _Ring.each(
+        _oval(
+          body + low + lean * high,
+          lean,
+          xx,
+          math.min(nr * 0.92, s.jaw.width(-0.3)) * slim,
+          0.1 * hu,
+          high,
+          k,
+        ),
+        0,
+        headShare(1),
       ),
     );
   }
@@ -274,7 +314,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     rings,
     DogTex.torso,
     first: body + tr.point(-1, 0) + Vector3(0, -0.2 * tr.bottom(-0.94), 0),
-    last: body + s.headJoint + neckAxis * (0.2 * nr),
+    last: body + hinge,
   );
   piece('torso', 'body', torso);
 
@@ -787,7 +827,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     final fire = elementFlames(s.design, seats);
     joints.addAll(fire.joints);
     pieces.addAll(fire.pieces);
-    clips = burnClips(clips, joints, seats);
+    clips = burnClips(clips, joints, seats, sparks: s.cat ? null : _dogSparks);
   }
 
   // Attach points.
@@ -817,15 +857,15 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
   final scale = look.textureScale;
   final page = paintDogPage(s, scale);
   final size = (dogPageTexels * scale).round();
-  final glowMap = s.cat
-      ? paintElementSkin(
-          s.design,
-          page,
-          size,
-          scale,
-          _elementPatches(s, body, rings, legSkins),
-        )
-      : null;
+  final glowMap = paintElementSkin(
+    s.design,
+    page,
+    size,
+    scale,
+    _elementPatches(s, body, rings, legSkins),
+    struck: _strikes(s, body),
+    grain: 'paper',
+  );
   final model = MonsterModel(
     design: s.design,
     look: look,
@@ -833,13 +873,13 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     pieces: pieces,
     page: page,
     pageSize: size,
-    glowPage: seats.isEmpty ? null : paintElementPage(s.design, scale),
-    glowPageSize: seats.isEmpty ? 0 : elementPageTexels * scale,
+    glowPage: seats.any((e) => e.lit)
+        ? paintElementPage(s.design, scale)
+        : null,
+    glowPageSize: seats.any((e) => e.lit) ? elementPageTexels * scale : 0,
     glowMap: glowMap,
     // (Off its back, its haunches and its chest: the length of it.)
-    effects: s.cat
-        ? elementEffects(s.design, [('back', 1.5 * u), ('chest', 1.2 * u)])
-        : const [],
+    effects: elementEffects(s.design, [('back', 1.5 * u), ('chest', 1.2 * u)]),
     clips: clips,
     attach: attach,
     facts: {},
@@ -868,18 +908,27 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
         : u < (s.cat ? 0.32 : 0.62)
         ? 'medium'
         : 'large',
-    if (s.cat && hasElement(s.design)) 'element': elementFacts(s.design, seats),
+    if (hasElement(s.design))
+      'element': elementFacts(
+        s.design,
+        seats,
+        clips: clips,
+        sparks: seats.any((e) => e.kind == 'arc') ? _dogSparks : null,
+      ),
   });
   return model;
 }
 
 /// Where the flames of [s]'s element stand (none: it has none).
 List<ElementSeat> _flameSeats(DogSpec s, DogRig rig, Vector3 body) {
-  final groups = s.cat ? elementSeatGroups(s.design) : const <String>{};
+  final groups = elementSeatGroups(s.design);
   if (groups.isEmpty) return const [];
   final u = s.u, k = s.design.sizes['elementSize'] ?? 1.0;
   final up = Vector3(0, 1, 0);
   final out = <ElementSeat>[];
+  if (groups.contains('crackle')) _crackle(s, body, k, out);
+  if (groups.contains('teeth')) _teeth(s, body, k, out);
+  if (groups.contains('bristle')) _scruff(s, body, k, out);
   if (groups.contains('back')) {
     // Down the neck and along the spine: highest over the shoulders.
     final axis = (s.headJoint - s.neckJoint).normalized();
@@ -974,6 +1023,203 @@ List<ElementSeat> _flameSeats(DogSpec s, DogRig rig, Vector3 body) {
   return out;
 }
 
+/// Current running up [s]'s back, tail to neck: each hop ('back0'...) in
+/// its turn. (How many there are: [_backHops].)
+void _crackle(DogSpec s, Vector3 body, double k, List<ElementSeat> out) {
+  final u = s.u, up = Vector3(0, 1, 0);
+  final axis = (s.headJoint - s.neckJoint).normalized();
+  final neckUp = (up - axis * up.dot(axis)).normalized();
+  (String, Vector3) back(double sv, double a) => (
+    sv > 0.3
+        ? 'chest'
+        : sv > -0.1
+        ? 'loin'
+        : 'body',
+    body + s.trunk.point(sv, a) + s.trunk.normal(sv, a) * (0.03 * u),
+  );
+  (String, Vector3) neck(double f) => (
+    'neck',
+    body +
+        s.neckJoint +
+        axis * ((s.headJoint - s.neckJoint).length * f) +
+        neckUp * (s.neckRadius + 0.03 * u),
+  );
+  final tail = (DogRig.tailJoints[2], body + s.tailPoints[2]);
+  final stops = [
+    tail,
+    back(-0.85, 0.0),
+    back(-0.2, 0.25),
+    back(0.5, -0.2),
+    neck(0.5),
+    ('head', body + s.head.point(-0.3, 0.0)),
+  ];
+  for (var g = 0; g < _backHops; g++) {
+    final a = stops[g], b = stops[g + 1];
+    out.add(
+      ElementSeat(
+        'back$g',
+        a.$1,
+        a.$2,
+        (b.$2 - a.$2).normalized(),
+        math.max(1e-3, (b.$2 - a.$2).length),
+        wide: 0.9 * k,
+        kind: 'arc',
+        toJoint: b.$1,
+        to: b.$2,
+        gap: g,
+      ),
+    );
+  }
+}
+
+const _backHops = 5;
+
+/// Sparks between its fangs, a pair on each side.
+void _teeth(DogSpec s, Vector3 body, double k, List<ElementSeat> out) {
+  for (final (g, side) in const [1.0, -1.0].indexed) {
+    Vector3 at((Vector3, Vector3) fang) {
+      final p = fang.$1 + (fang.$2 - fang.$1) * 0.9;
+      return (side > 0 ? p : DogRig.mirror(p)) + body;
+    }
+
+    // (As long as the mouth is open some way, whatever it is at rest.)
+    final a = at(s.upperFang), b = at(s.lowerFang);
+    out.add(
+      ElementSeat(
+        'teeth',
+        'head',
+        a,
+        (b - a).normalized(),
+        0.3 * s.hu,
+        wide: 3 * k,
+        kind: 'arc',
+        toJoint: 'jaw',
+        to: b,
+        gap: 10 + g,
+        most: 8,
+      ),
+    );
+  }
+}
+
+/// When current leaps in each of a dog's moves: between its teeth as it
+/// shows them, and up its back into a bite or a howl.
+List<ElementSpark> _dogSparks(MonsterClip c) {
+  final hits = [for (final e in c.events) e.$1];
+  List<ElementSpark> run(double to) {
+    final each = math.min(0.07, (to - 0.04) / _backHops);
+    return [
+      for (var g = 0; g < _backHops; g++)
+        (group: 'back$g', at: to - each * (_backHops - g), lasts: each),
+    ];
+  }
+
+  return switch (c.id) {
+    'battleIdle' => [(group: 'teeth', at: 0.42 * c.duration, lasts: 0.14)],
+    'threat' => [
+      (group: 'teeth', at: 0.3, lasts: 0.2),
+      (group: 'teeth', at: 0.95, lasts: 0.14),
+    ],
+    'bark' => [for (final t in hits) (group: 'teeth', at: t, lasts: 0.1)],
+    'attack' => [
+      ...run(hits.first - 0.1),
+      (group: 'teeth', at: hits.first - 0.1, lasts: 0.27),
+    ],
+    'castMagic' => [
+      ...run(hits.first),
+      (group: 'teeth', at: hits.first, lasts: 0.34),
+    ],
+    _ => const [],
+  };
+}
+
+/// Where lightning went into [s] (in the cells of [_elementPatches]): its
+/// withers, from where it ran down its flank and a leg and up its neck.
+List<FernRoot> _strikes(DogSpec s, Vector3 body) {
+  final cell = 0.1 * s.u;
+  Vector3 at(Vector3 p) {
+    final q = (p + body) / cell;
+    return Vector3(q.x, strikeHeight(q), q.z);
+  }
+
+  final withers = at(s.trunk.point(0.5, 0.5));
+  final head = at(s.head.point(-0.4, 0));
+  final long = s.trunk.length / cell, high = withers.y;
+  final up = math.atan2(head.y - withers.y, head.z - withers.z);
+  final reach = math.sqrt(
+    math.pow(head.y - withers.y, 2) + math.pow(head.z - withers.z, 2),
+  );
+  return [
+    (
+      z: withers.z,
+      y: withers.y,
+      runs: [(up, reach * 0.55), (-1.75, high * 0.8), (-2.75, long * 0.62)],
+    ),
+  ];
+}
+
+/// The hair of [s]'s scruff, from its neck to behind its shoulders: a few
+/// clumps along the middle, each on a joint of its own that raises it.
+void _scruff(DogSpec s, Vector3 body, double k, List<ElementSeat> out) {
+  final u = s.u, up = Vector3(0, 1, 0), fwd = Vector3(0, 0, 1);
+  double h(int i, double k) => (i * k + 0.37) % 1.0;
+  final axis = (s.headJoint - s.neckJoint).normalized();
+  final neckUp = (up - axis * up.dot(axis)).normalized();
+  final long = (s.headJoint - s.neckJoint).length;
+  // (Joint, where the clump is, the way out of the skin and along it.)
+  final clumps = [
+    for (final f in const [0.72, 0.46, 0.2])
+      (
+        'neck',
+        body + s.neckJoint + axis * (long * f) + neckUp * s.neckRadius,
+        neckUp,
+        axis,
+        s.neckRadius,
+      ),
+    for (final sv in const [0.66, 0.44])
+      (
+        'chest',
+        body + s.trunk.point(sv, 0),
+        s.trunk.normal(sv, 0),
+        fwd,
+        s.trunk.width(sv) / 2,
+      ),
+  ];
+  for (final (c, (joint, at, n, along, round)) in clumps.indexed) {
+    final side = n.cross(along).normalized();
+    final seat = at - n * (0.03 * u);
+    final m = Mesher(seat);
+    for (var i = 0; i < 13; i++) {
+      final q = c * 13 + i;
+      final x = (h(q, 0.618) - 0.5) * 0.75 * round;
+      final z = (h(q, 0.381) - 0.5) * 0.16 * u;
+      // (Round the back's curve.)
+      final drop = round - math.sqrt(math.max(0, round * round - x * x));
+      spikeAt(
+        m,
+        seat + side * x + along * z - n * (0.4 * drop),
+        (n + side * (0.7 * x / round) - along * (0.25 + 0.3 * h(q, 0.27)))
+            .normalized(),
+        -along,
+        (0.15 + 0.07 * h(q, 0.732)) * u * math.sqrt(k),
+        0.017 * u,
+        DogTex.tuftCoat,
+      );
+    }
+    out.add(
+      ElementSeat(
+        'scruff',
+        joint,
+        seat,
+        n,
+        0.2 * u,
+        kind: 'bristle',
+        mesh: m.build(),
+      ),
+    );
+  }
+}
+
 /// Where an element's skin goes on the page: all over but the eyes, the
 /// nose and the mouth.
 ///
@@ -1007,6 +1253,12 @@ List<ElementPatch> _elementPatches(
       return (p + (q - p) * t) / cell;
     };
   }
+
+  // (Lightning's figure is drawn from the side: on a leg's front and back it
+  // would only be stripes, so it fades out there.)
+  final struck = s.design.parts['elementSkin'] == 'electricScars';
+  double legMuch(double u, double v) =>
+      struck ? _smooth(0.45, 0.85, math.sin(2 * math.pi * u).abs()) : 1;
 
   Vector3 Function(double, double) section(SectionShape of) =>
       (u, v) =>
@@ -1046,6 +1298,7 @@ List<ElementPatch> _elementPatches(
       7,
       9,
       round: true,
+      much: legMuch,
       place: skin(legs[DogTex.legF]!),
     ),
     ElementPatch(
@@ -1053,6 +1306,7 @@ List<ElementPatch> _elementPatches(
       8,
       10,
       round: true,
+      much: legMuch,
       place: skin(legs[DogTex.legH]!),
     ),
     ElementPatch(DogTex.tail, 14, 4),

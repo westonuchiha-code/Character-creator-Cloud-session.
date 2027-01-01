@@ -9,7 +9,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
-    show PhotoTile, TexRect, mixColor, photoTile, shadeColor;
+    show PhotoTile, TexRect, mixColor, photoTile, shadeColor, weaponTileGrain;
 
 import '../elements.dart' show elementSeatGroups;
 import 'spec.dart';
@@ -284,6 +284,19 @@ Uint32List paintScorpionCrabPage(ScorpionCrabSpec s, int scale) {
       if (far < 0.62) return shadeColor(chalk, 0.12 + 0.2 * far);
       final rib = math.sin(math.atan2(dy, dx) * 9) > 0.2 ? 0.72 : 1.0;
       return shadeColor(chalk, rib * (far < 0.78 ? 1.15 : 0.85));
+    });
+  }
+
+  // The inside of a plasma ball's glass: dark, a breath of its light in it.
+  if (growths.contains('globe')) {
+    final deep = shadeColor(0xFF000000 | c['glow']!, 0.22);
+    // (On the weed's place: nothing has both.)
+    fill(ScTex.weed, (u, v, x, y) {
+      final col = mixColor(deep, _black, 0.65 * (1 - (v - 0.5).abs() * 2));
+      final g = weaponTileGrain('glass', x, y);
+      return g < 0
+          ? mixColor(col, _black, -g * 0.6)
+          : mixColor(col, _white, g * 0.3);
     });
   }
 

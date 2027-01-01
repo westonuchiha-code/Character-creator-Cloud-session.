@@ -9,8 +9,22 @@
 library;
 
 import '../design.dart';
+import '../elements.dart';
 import '../registry.dart';
 import 'moves.dart';
+
+const _swallowed = {'oldSkull', 'armour', 'arms', 'meal'};
+
+String? _digestFits(MonsterDesign d, String option) =>
+    option == 'whole' || _swallowed.contains(d.parts['inside'])
+    ? null
+    : 'Only what it has swallowed is digested: the old skull, armour, arms '
+          'or the whole meal';
+
+String? _jawFits(MonsterDesign d, String option) =>
+    option == 'on' || const {'oldSkull', 'meal'}.contains(d.parts['inside'])
+    ? null
+    : 'Only the old skull has a lower jaw';
 
 String? _insideFits(MonsterDesign d, String option) {
   if (option == 'none') return null;
@@ -30,6 +44,7 @@ final slimeType = MonsterType(
     MonsterArea('face', 'Face', 'face'),
     MonsterArea('extras', 'Tendrils and top', 'full'),
     MonsterArea('inside', 'Inside', 'side'),
+    elementArea,
     MonsterArea('colours', 'Colours', 'full'),
   ],
   slots: const [
@@ -38,6 +53,8 @@ final slimeType = MonsterType(
       MonsterOption('mound', 'Mound'),
       MonsterOption('puddle', 'Puddle'),
       MonsterOption('cube', 'Cube'),
+      MonsterOption('block', 'Jelly cube'),
+      MonsterOption('squishy', 'Jelly cube, rounded'),
       MonsterOption('pyramid', 'Pyramid'),
       MonsterOption('jelly', 'Moulded jelly'),
       MonsterOption('tower', 'Tower'),
@@ -51,6 +68,14 @@ final slimeType = MonsterType(
       MonsterOption('honeycomb', 'Honeycomb'),
       MonsterOption('mossy', 'Mossy'),
       MonsterOption('spiny', 'Spiny, veined'),
+      MonsterOption('seeded', 'Seeded, like a strawberry'),
+      MonsterOption('meat', 'Raw meat, marbled'),
+      MonsterOption('brain', 'Brain, folded'),
+      MonsterOption('raw', 'Bare flesh, wet'),
+    ], area: 'body'),
+    MonsterSlot('veins', 'Veins', [
+      MonsterOption('none', 'None'),
+      MonsterOption('raised', 'Raised, beating'),
     ], area: 'body'),
     MonsterSlot('finish', 'Finish', [
       MonsterOption('clear', 'Clear jelly'),
@@ -61,6 +86,7 @@ final slimeType = MonsterType(
     MonsterSlot('base', 'Foot', [
       MonsterOption('none', 'Plain'),
       MonsterOption('pool', 'Spreading pool'),
+      MonsterOption('wetPool', 'Thick wet pool'),
       MonsterOption('droplets', 'Droplets'),
     ], area: 'body'),
     MonsterSlot('eyes', 'Eyes', [
@@ -71,6 +97,7 @@ final slimeType = MonsterType(
       MonsterOption('glow', 'Glowing'),
       MonsterOption('beady', 'Beady'),
       MonsterOption('cyclops', 'One big eye'),
+      MonsterOption('bloodshot', 'One big eye, bloodshot'),
       MonsterOption('many', 'Many eyes'),
       MonsterOption('stalks', 'On stalks'),
       MonsterOption('none', 'None'),
@@ -82,6 +109,7 @@ final slimeType = MonsterType(
       MonsterOption('frown', 'Frown'),
       MonsterOption('gape', 'Gaping'),
       MonsterOption('fanged', 'Fanged maw'),
+      MonsterOption('maw', 'Big mouth, teeth and gums'),
       MonsterOption('none', 'None'),
     ], area: 'face'),
     MonsterSlot('tendrils', 'Tendrils', [
@@ -95,6 +123,7 @@ final slimeType = MonsterType(
       MonsterOption('none', 'Nothing'),
       MonsterOption('sprout', 'Sprout'),
       MonsterOption('cherry', 'Cherry'),
+      MonsterOption('leafcrown', 'Leaves and a stalk'),
       MonsterOption('snowcap', 'Snow cap'),
       MonsterOption('feelers', 'Feelers'),
       MonsterOption('horns', 'Horns'),
@@ -113,10 +142,34 @@ final slimeType = MonsterType(
         MonsterOption('coins', 'Coins'),
         MonsterOption('sword', 'A sword'),
         MonsterOption('hoard', 'Coins and a sword'),
+        MonsterOption('oldSkull', 'Swallowed: an old skull'),
+        MonsterOption('armour', 'Swallowed: rusty armour'),
+        MonsterOption('arms', 'Swallowed: sword and shield'),
+        MonsterOption('meal', 'Swallowed: skull, armour and arms'),
       ],
       area: 'inside',
       fits: _insideFits,
     ),
+    MonsterSlot(
+      'digest',
+      'Digested',
+      [
+        MonsterOption('whole', 'Still whole'),
+        MonsterOption('part', 'Part eaten away'),
+        MonsterOption('most', 'Mostly gone'),
+        MonsterOption('mixed', 'Some more than others'),
+      ],
+      area: 'inside',
+      fits: _digestFits,
+    ),
+    MonsterSlot(
+      'skullJaw',
+      'Skull\'s lower jaw',
+      [MonsterOption('on', 'On'), MonsterOption('off', 'Gone')],
+      area: 'inside',
+      fits: _jawFits,
+    ),
+    ...slimeElementSlots,
   ],
   sliders: const [
     MonsterSlider(
@@ -192,6 +245,7 @@ final slimeType = MonsterType(
       start: 1.0,
       area: 'inside',
     ),
+    ...electricSliders,
   ],
   channels: const [
     MonsterChannel('jelly', 'Jelly', 0xFF58D068, [
@@ -230,6 +284,20 @@ final slimeType = MonsterType(
       0xFF60B040, 0xFFE02040, 0xFFF4F8FF, 0xFFE8C880, 0xFF3A2A2A, //
       0xFFF0A0C8, 0xFF40E0F0, 0xFFF08A20, 0xFF8A4AE0, 0xFFC8F020,
     ], area: 'colours'),
+    // What a fleshy one is made of beside its own two colours.
+    MonsterChannel('fat', 'Fat', 0xFFF2D2BC, [
+      0xFFF2D2BC, 0xFFF4E0A0, 0xFFF8F0E8, 0xFFF0A8B8, 0xFFC8E0B0, //
+      0xFFB8D0F0, 0xFFE0B070, 0xFFD8B8E8, 0xFF8A6A60, 0xFFF0F060,
+    ], area: 'colours'),
+    MonsterChannel('gum', 'Gums and tongue', 0xFFD0606A, [
+      0xFFD0606A, 0xFFA83848, 0xFFE88A90, 0xFF6A3A6A, 0xFF3A2A34, //
+      0xFF5A8A50, 0xFFE07A40, 0xFF4A6AB0, 0xFFF0A0C8, 0xFF8A5A40,
+    ], area: 'colours'),
+    MonsterChannel('vein', 'Veins', 0xFF8A2440, [
+      0xFF8A2440, 0xFFB01820, 0xFF4A3A7A, 0xFF2A4A8A, 0xFF2A1420, //
+      0xFF3A7A4A, 0xFFE05A20, 0xFF40E0F0, 0xFFC8F020, 0xFFE07AB0,
+    ], area: 'colours'),
+    ...electricChannels,
   ],
   colorways: _colorways,
   start: slimeStart,
@@ -248,6 +316,9 @@ MonsterColorway _way(
   int gold = 0xFFE8B830,
   int steel = 0xFFB8C4D0,
   required int top,
+  int fat = 0xFFF2D2BC,
+  int gum = 0xFFD0606A,
+  int vein = 0xFF8A2440,
 }) => MonsterColorway(label, {
   'jelly': jelly,
   'deep': deep,
@@ -258,7 +329,50 @@ MonsterColorway _way(
   'gold': gold,
   'steel': steel,
   'top': top,
+  'fat': fat,
+  'gum': gum,
+  'vein': vein,
+  // (Its element's light, the same on every one.)
+  'glow': electricGlow,
+  'glowHot': electricHot,
 });
+
+/// What fleshy ones come in.
+final _fleshWays = <MonsterColorway>[
+  _way(
+    'Butcher\'s Window',
+    jelly: 0xFFB82630,
+    deep: 0xFF5E0C18,
+    eyes: 0xFF6A8AA0,
+    mouth: 0xFF5A0E18,
+    teeth: 0xFFEADCB8,
+    top: 0xFFE8D0B0,
+    vein: 0xFF6E2A44,
+  ),
+  _way(
+    'Grey Matter',
+    jelly: 0xFFE0A89C,
+    deep: 0xFF6E2A30,
+    eyes: 0xFF7A8FA8,
+    mouth: 0xFF4A1420,
+    teeth: 0xFFE6D8B4,
+    top: 0xFF9A3040,
+    fat: 0xFFEED8C0,
+    vein: 0xFFA8202C,
+  ),
+  _way(
+    'Cold Cut',
+    jelly: 0xFF8A4A7A,
+    deep: 0xFF2E1038,
+    eyes: 0xFFE8C030,
+    mouth: 0xFF24081E,
+    teeth: 0xFFD8D8A0,
+    top: 0xFF40C0B0,
+    fat: 0xFFA8D8C8,
+    gum: 0xFF6A4A8A,
+    vein: 0xFF2AA0A0,
+  ),
+];
 
 /// Colourways: one plain green jelly, the rest bolder pairings.
 final _colorways = <MonsterColorway>[
@@ -444,6 +558,7 @@ final _colorways = <MonsterColorway>[
     mouth: 0xFF6A3A1A,
     top: 0xFF60B040,
   ),
+  ..._fleshWays,
 ];
 
 MonsterColorway slimeColorway(String label) =>
@@ -456,6 +571,7 @@ const slimeStart = MonsterDesign(
   parts: {
     'shape': 'dome',
     'surface': 'smooth',
+    'veins': 'none',
     'finish': 'clear',
     'base': 'none',
     'eyes': 'round',
@@ -463,6 +579,11 @@ const slimeStart = MonsterDesign(
     'tendrils': 'none',
     'top': 'none',
     'inside': 'none',
+    'digest': 'whole',
+    'skullJaw': 'on',
+    'elementSkin': 'none',
+    'elementParts': 'none',
+    'elementEffect': 'none',
   },
 );
 
@@ -471,12 +592,14 @@ MonsterDesign _preset(
   String colorway,
   Map<String, String> parts, [
   Map<String, double> sizes = const {},
+  Map<String, int> colors = const {},
 ]) {
   final base = slimeColorway(colorway).applyTo(slimeStart);
   return base.copyWith(
     name: name,
     parts: {...base.parts, ...parts},
     sizes: sizes,
+    colors: {...base.colors, ...colors},
   );
 }
 
@@ -731,5 +854,122 @@ final slimePresets = <MonsterDesign>[
     'Midnight Ink',
     {'eyes': 'glow', 'mouth': 'small', 'base': 'droplets', 'inside': 'coins'},
     {'size': 0.5},
+  ),
+  // The jelly cubes.
+  _preset(
+    'Jelly Cube',
+    'Lime Jelly',
+    {'shape': 'block', 'eyes': 'none', 'mouth': 'none'},
+    {'size': 0.5},
+    {'jelly': 0xFF9AE838, 'deep': 0xFF2F9A2C},
+  ),
+  _preset(
+    'Dungeon Cube',
+    'Sea Glass',
+    {
+      'shape': 'block',
+      'eyes': 'none',
+      'mouth': 'none',
+      'inside': 'meal',
+      'digest': 'mixed',
+    },
+    {'size': 2.6},
+    {'jelly': 0xFF8FE0C8, 'deep': 0xFF1E8A64, 'bone': 0xFFE0CC9C},
+  ),
+  _preset(
+    'Black Jelly',
+    'Tar Pit',
+    {'shape': 'block', 'eyes': 'none', 'mouth': 'none', 'finish': 'cloudy'},
+    {'size': 0.7, 'height': 0.85},
+    {'jelly': 0xFF24100C, 'deep': 0xFF040203},
+  ),
+  _preset(
+    'Squishy Cube',
+    'Bubblegum',
+    {'shape': 'squishy', 'eyes': 'dots', 'mouth': 'cat'},
+    {'size': 0.3, 'eyeSize': 1.15},
+    {'jelly': 0xFFFF74BC, 'deep': 0xFFD0307F},
+  ),
+  _preset(
+    'Strawberry Cube',
+    'Bubblegum',
+    {
+      'shape': 'squishy',
+      'eyes': 'none',
+      'mouth': 'none',
+      'surface': 'seeded',
+      'finish': 'solid',
+      'top': 'leafcrown',
+    },
+    {'size': 0.45},
+    {
+      'jelly': 0xFFE02A30,
+      'deep': 0xFF9A0E1E,
+      'top': 0xFF5AA038,
+      'bone': 0xFFF4E0A0,
+    },
+  ),
+  // Flesh: a cut of meat with a pulse, a brain that looks back, a mouth on
+  // its own.
+  _preset(
+    'Meat Cube',
+    'Butcher\'s Window',
+    {
+      'shape': 'block',
+      'eyes': 'none',
+      'mouth': 'none',
+      'surface': 'meat',
+      'veins': 'raised',
+      'finish': 'solid',
+      'base': 'wetPool',
+    },
+    {'size': 0.9},
+  ),
+  _preset(
+    'Brain Cube',
+    'Grey Matter',
+    {
+      'shape': 'squishy',
+      'eyes': 'bloodshot',
+      'mouth': 'none',
+      'surface': 'brain',
+      'finish': 'solid',
+    },
+    {'size': 0.7, 'face': 0.5},
+  ),
+  _preset(
+    'Mouth Cube',
+    'Butcher\'s Window',
+    {
+      'shape': 'squishy',
+      'eyes': 'none',
+      'mouth': 'maw',
+      'surface': 'raw',
+      'finish': 'solid',
+    },
+    {'size': 1.1},
+    {'jelly': 0xFFD08878, 'deep': 0xFF7A2E34, 'mouth': 0xFF5A0E18},
+  ),
+  // Something that came up from where there is no light but its own.
+  _preset(
+    'Deep Light',
+    'Midnight Ink',
+    {
+      'shape': 'dome',
+      'eyes': 'many',
+      'mouth': 'fanged',
+      'tendrils': 'many',
+      'elementSkin': 'electricNerves',
+      'elementParts': 'electricLights',
+      'elementEffect': 'electricMotes',
+    },
+    {'size': 0.8, 'height': 1.2, 'tendrilLength': 1.2},
+    {
+      'jelly': 0xFF2C3C78,
+      'deep': 0xFF0C1030,
+      'eyes': 0xFFE8FFF8,
+      'glow': 0xFF3A7CFF,
+      'glowHot': 0xFF9CFFF0,
+    },
   ),
 ];

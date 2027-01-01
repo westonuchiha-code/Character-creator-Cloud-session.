@@ -364,6 +364,14 @@ final _tiles = <String, (int, int, Uint8List)>{};
   return (w, h, base64Decode(data));
 });
 
+/// The grain of the weapons' photo tile [name] ('glass', 'metal'...) at
+/// ([x], [y]), repeating: -1 (its darkest) .. 1. For what else is made of
+/// the same (a monster's glass).
+double weaponTileGrain(String name, int x, int y) {
+  final (w, h, data) = _tile(name);
+  return ((data[y % h * w + x % w] - 128) / 128).clamp(-1.0, 1.0);
+}
+
 (double, double, double) _hsv(int c) {
   final r = ((c >> 16) & 255) / 255,
       g = ((c >> 8) & 255) / 255,

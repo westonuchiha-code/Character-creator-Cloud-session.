@@ -655,7 +655,13 @@ void main() {
         MonsterKit.repair(other.start),
         FacetLook.ps1,
       );
-      expect(o.cutOut, isFalse, reason: other.id);
+      // (The fairy's wings and torn hems are cut out too, and say so.)
+      final cut = other.id == 'fairy';
+      expect(o.cutOut, cut, reason: other.id);
+      final om = (glbJson(exportMonsterGlb(o))!['materials'] as List)
+          .cast<Map>()
+          .firstWhere((x) => x['name'] == 'monster');
+      expect(om['alphaMode'], cut ? 'MASK' : isNull, reason: other.id);
     }
   });
 

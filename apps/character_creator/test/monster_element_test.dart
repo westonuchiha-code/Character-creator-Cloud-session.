@@ -73,4 +73,30 @@ void main() {
       isNot(contains('coat_spores')),
     );
   });
+
+  test('dogs, slimes and scorpions have electricity on their Element page, '
+      'and a pack takes its sparks along', () {
+    for (final (type, name) in [
+      (dogType, 'Lightning Hound'),
+      (scorpionCrabType, 'Storm Scorpion'),
+    ]) {
+      final d = type.presets.firstWhere((d) => d.name == name);
+      final file = _file(d);
+      final element =
+          ((file['extras'] as Map)['game'] as Map)['element'] as Map;
+      expect((element['sparks'] as Map)['attack'], isNotEmpty);
+      final sparks = _file(
+        d.copyWith(parts: {...d.parts, 'elementEffect': 'electricSparks'}),
+      );
+      expect(clipEffects(sparks), contains('coat_sparks'));
+    }
+    for (final type in [dogType, slimeType]) {
+      expect(monsterCategoriesOf(type), contains(electricElementCategory));
+    }
+    // (A crab's Element page has them beside its fire and water.)
+    expect(
+      monsterCategoriesOf(scorpionCrabType),
+      contains(waterElementCategory),
+    );
+  });
 }

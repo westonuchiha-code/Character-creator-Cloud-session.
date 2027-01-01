@@ -87,6 +87,7 @@ class MonsterHomeState extends State<MonsterHome>
       s.factory = MonsterFactory(inline: studio.factory.inline);
       s.thumbs = MonsterThumbs(s.factory!, enabled: studio.thumbs.enabled);
     }
+    s.factory!.open = true;
     if (!s.lookRead) {
       s.lookRead = true;
       s.look = savedLook(Shell.of(context).settings);
@@ -107,6 +108,7 @@ class MonsterHomeState extends State<MonsterHome>
     ctl.endPreview();
     nav.dispose();
     _root.dispose();
+    s.factory?.open = false;
     super.dispose();
   }
 
@@ -617,6 +619,14 @@ class MonsterHomeState extends State<MonsterHome>
     'moves': 'Moving room',
   };
 
+  static const _fairyViewNames = <String, String>{
+    'face': 'Face',
+    'crown': 'Hair, feelers and horns',
+    'side': 'Side',
+    'back': 'Wings',
+    'moves': 'Flying room',
+  };
+
   String get _shotName {
     if (_shot == 0) return 'This page';
     final v = _shots[_shot % _shots.length];
@@ -627,6 +637,7 @@ class MonsterHomeState extends State<MonsterHome>
           'slime' => _slimeViewNames[v],
           'scorpionCrab' => _scorpionCrabViewNames[v],
           'mushroom' => _mushroomViewNames[v],
+          'fairy' => _fairyViewNames[v],
           'junkApe' => _junkApeViewNames[v],
           'junkSnake' => _junkSnakeViewNames[v],
           'junkBird' => _junkBirdViewNames[v],
@@ -772,7 +783,7 @@ class MonsterHomeState extends State<MonsterHome>
         ? null
         : '${wings.valueIn(d).toStringAsFixed(2)} m${switch (ctl.type.id) {
             'bat' => ' wings',
-            'mushroom' => ' tall',
+            'mushroom' || 'fairy' => ' tall',
             _ => '',
           }}';
     return inputScope(

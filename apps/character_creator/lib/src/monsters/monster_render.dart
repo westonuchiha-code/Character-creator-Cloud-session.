@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
 
 import '../graphics_safety.dart';
+import 'monster_worker.dart';
 
 /// What a monster may draw on the preview (its triangle tally's budget):
 /// a battle's enemy, a few on screen at once.
@@ -91,6 +92,7 @@ Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'slime') return _slimeShots(m);
   if (m.design.type == 'scorpionCrab') return _scorpionCrabShots(m);
   if (m.design.type == 'mushroom') return _mushroomShots(m);
+  if (m.design.type == 'fairy') return _fairyShots(m);
   if (m.design.type == 'junkApe') return _junkApeShots(m);
   if (m.design.type == 'junkSnake') return _junkSnakeShots(m);
   if (m.design.type == 'junkBird') return _junkBirdShots(m);
@@ -533,6 +535,38 @@ Map<String, MonsterShot> _mushroomShots(MonsterModel m) {
   };
 }
 
+/// A fairy's shots, where she hovers: 'full' (front three-quarter), 'face',
+/// 'crown' (her hair and what grows on her head), 'side', 'back' (her
+/// wings, from behind) and 'moves' (down to the ground, where she falls).
+Map<String, MonsterShot> _fairyShots(MonsterModel m) {
+  final s = FairySpec(m.design);
+  final (lo, hi) = m.bounds;
+  final up = s.flyHeight;
+  final h = hi.y - lo.y;
+  final mid = Vector3(0, up + hi.y / 2, (lo.z + hi.z) / 2);
+  // (Her wings beat wider than they rest.)
+  final span = math.max(hi.x - lo.x, h) * 1.15;
+  final head = Vector3(0, up + s.height * 0.92, 0.05 * s.height);
+  return {
+    'full': MonsterShot(mid, span, -0.12, 0.5),
+    'face': MonsterShot(head, s.height * 0.32, -0.04, 0.3),
+    'crown': MonsterShot(
+      Vector3(0, up + (s.height * 0.8 + hi.y) / 2, 0),
+      math.max(hi.y - s.height * 0.7, s.height * 0.4) * 1.15,
+      -0.1,
+      0.45,
+    ),
+    'side': MonsterShot(mid, span, -0.1, math.pi / 2 - 0.15),
+    'back': MonsterShot(mid, span, -0.15, math.pi - 0.35),
+    'moves': MonsterShot(
+      Vector3(0, (up + hi.y) / 2, 0),
+      math.max((up + hi.y) * 1.35, span * 1.45),
+      -0.15,
+      0.6,
+    ),
+  };
+}
+
 /// Builds monster models in the background ([inline] in tests: on this
 /// thread), keeping the last few: an option's thumbnail and its preview
 /// on the big model share one build.
@@ -545,14 +579,32 @@ class MonsterFactory {
   static String keyOf(MonsterDesign d, FacetLook look) =>
       '${look.name}|${jsonEncode(MonsterKit.repair(d).toJson()..remove('name'))}';
 
-  Future<MonsterModel> build(MonsterDesign d, FacetLook look) {
+  /// The background builders: one for the monster being made and one for
+  /// its options' pictures, so neither waits for the other.
+  late final makers = [
+    for (var i = 0; i < 2; i++) MonsterWorker(buildMonsterJob),
+  ];
+
+  /// Whether the page is open: its builders stay while it is, and end
+  /// once they have nothing left to do when it is not.
+  set open(bool on) {
+    for (final m in makers) {
+      m.stay = on;
+    }
+  }
+
+  Future<MonsterModel> build(
+    MonsterDesign d,
+    FacetLook look, {
+    bool thumb = false,
+  }) {
     final key = keyOf(d, look);
     final have = _recent.remove(key);
     if (have != null) return _recent[key] = have;
     final job = (d.toJson(), look.index);
     final f = inline
         ? Future.sync(() => buildMonsterJob(job))
-        : runInBackground(buildMonsterJob, job);
+        : makers[thumb ? 1 : 0].run(job);
     _recent[key] = f;
     f.catchError((Object _) {
       _recent.remove(key);
@@ -652,7 +704,7 @@ class MonsterThumbs {
   }
 
   Future<ui.Image> _render(_Job j) async {
-    final model = await factory.build(j.design, j.look);
+    final model = await factory.build(j.design, j.look, thumb: true);
     await GraphicsSafety.beforeThumb();
     return GraphicsSafety.gpuWork(() => _draw(j, model));
   }

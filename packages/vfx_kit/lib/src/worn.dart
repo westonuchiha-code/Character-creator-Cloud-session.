@@ -341,5 +341,164 @@ const mouthDrool = VfxEffect(
   ],
 );
 
+/// The light in a creature's lightning by default.
+const _coatCurrent = 0xFF4A8CFF;
+
+const _snapColour = [
+  Key(0, 0xFFFFFFFF),
+  Key(0.25, 0xFFEAF6FF),
+  Key(0.6, 0xFF4A8CFF),
+  Key(0.9, 0xFF20348C),
+  Key(1, 0x0020348C),
+];
+
+/// Current snapping off something now and then: a little fork and a few
+/// white sparks that jump out and fall, a weaker one a while later, and
+/// between them only a few dim specks of charge. The pivot is on its back.
+const coatSparks = VfxEffect(
+  name: 'coat_sparks',
+  frames: 36,
+  fps: 15,
+  loop: true,
+  blend: BlendMode.alpha,
+  billboardMetres: 1.6,
+  pivotY: 0.6,
+  anchor: 'hips',
+  pixelScale: 1,
+  seed: 941,
+  emitters: [
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.7,
+      height: 0.14,
+      burst: 5,
+      burstAt: 0.3,
+      lifeMin: 0.16,
+      lifeMax: 0.4,
+      speedMin: 0.5,
+      speedMax: 1.3,
+      direction: 90,
+      spread: 170,
+      gravity: -3.2,
+      sprite: SpriteShape.streak,
+      size: [Key(0, 0.075), Key(1, 0.025)],
+      sizeJitter: 0.5,
+      colour: _snapColour,
+      homeTint: _coatCurrent,
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.7,
+      height: 0.16,
+      burst: 2,
+      burstAt: 0.27,
+      lifeMin: 0.1,
+      lifeMax: 0.18,
+      speedMin: 0.02,
+      speedMax: 0.05,
+      direction: 90,
+      spread: 180,
+      sprite: SpriteShape.bolt,
+      size: [Key(0, 0.17), Key(1, 0.15)],
+      sizeJitter: 0.4,
+      colour: _snapColour,
+      homeTint: _coatCurrent,
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.8,
+      height: 0.14,
+      burst: 3,
+      burstAt: 1.4,
+      lifeMin: 0.14,
+      lifeMax: 0.3,
+      speedMin: 0.4,
+      speedMax: 1.0,
+      direction: 90,
+      spread: 170,
+      gravity: -3.2,
+      sprite: SpriteShape.streak,
+      size: [Key(0, 0.06), Key(1, 0.02)],
+      sizeJitter: 0.5,
+      colour: _snapColour,
+      homeTint: _coatCurrent,
+    ),
+    // (A few dim specks of charge clinging to it all the while.)
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.7,
+      height: 0.12,
+      rate: 5,
+      lifeMin: 0.9,
+      lifeMax: 1.4,
+      speedMin: 0.01,
+      speedMax: 0.04,
+      direction: 90,
+      spread: 180,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.016), Key(0.5, 0.022), Key(1, 0.016)],
+      sizeJitter: 0.3,
+      colour: [Key(0, 0xFF0C1230), Key(0.5, 0xFF20348C), Key(1, 0xFF0C1230)],
+      homeTint: _coatCurrent,
+    ),
+  ],
+);
+
+const _moteColour = [
+  Key(0, 0x00EAF6FF),
+  Key(0.2, 0xFF20348C),
+  Key(0.45, 0xFF4A8CFF),
+  Key(0.55, 0xFFEAF6FF),
+  Key(0.7, 0xFF4A8CFF),
+  Key(0.92, 0xFF141E50),
+  Key(1, 0x00141E50),
+];
+
+/// Lit specks hanging in the air round something with a light of its own,
+/// the way they hang in deep water: each swells, shines once and goes out.
+/// The pivot is in the middle of its body.
+const coatMotes = VfxEffect(
+  name: 'coat_motes',
+  frames: 48,
+  fps: 15,
+  loop: true,
+  blend: BlendMode.alpha,
+  billboardMetres: 1.6,
+  pivotY: 0.5,
+  anchor: 'hips',
+  pixelScale: 1,
+  seed: 947,
+  emitters: [
+    Emitter(
+      shape: EmitterShape.box,
+      width: 1.3,
+      height: 1.1,
+      rate: 9,
+      lifeMin: 1.4,
+      lifeMax: 2.6,
+      speedMin: 0.01,
+      speedMax: 0.05,
+      direction: 90,
+      spread: 180,
+      gravity: 0.01,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.012), Key(0.5, 0.03), Key(1, 0.012)],
+      sizeJitter: 0.5,
+      colour: _moteColour,
+      homeTint: _coatCurrent,
+      curl: 0.05,
+      curlHz: 0.4,
+    ),
+  ],
+);
+
 /// The group 'On a creature'.
-const wornEffects = [coatEmbers, coatDrips, mouthFroth, coatSpores, mouthDrool];
+const wornEffects = [
+  coatEmbers,
+  coatDrips,
+  mouthFroth,
+  coatSpores,
+  mouthDrool,
+  coatSparks,
+  coatMotes,
+];

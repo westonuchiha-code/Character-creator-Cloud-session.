@@ -27,6 +27,10 @@ dependencies:
   lighting_kit:
     path: ../lighting_kit
 
+  # The bark and leaves a fairy is painted with: the outdoor photo tiles.
+  room_kit:
+    path: ../room_kit
+
   # The effects that stay on a monster (an element's embers), as the
   # preview plays them.
   vfx_kit:
@@ -36,3 +40,6 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # Reads the picture in an exported file back.
+  pixel_kit:
+    path: ../pixel_kit

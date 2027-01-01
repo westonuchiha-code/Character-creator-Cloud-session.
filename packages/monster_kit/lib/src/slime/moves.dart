@@ -59,6 +59,87 @@ double _bump(double t, double a, double b, double c) =>
 /// A slime's pace: a big one moves slower.
 double _pace(SlimeSpec s) => math.pow(s.u / 0.5, 0.25).toDouble();
 
+/// How far what floats in it is behind the jelly (seconds; a big one more).
+double slimeLag(SlimeSpec s) => 0.07 * math.sqrt(s.u / 0.5);
+
+/// How fast a jelly cube shivers (swings a second): a small one fast, a big one
+/// slow and rolling.
+double slimeShiver(SlimeSpec s) => 2.6 * math.sqrt(0.5 / s.u);
+
+/// [mv]'s pose at any time. A jelly cube's follows what the move tells it as
+/// jelly does: its base holds, its top lags, swings back past the middle and
+/// goes on swinging, less each time, till it is still.
+SlimePose Function(double t) slimeJelly(SlimeRig rig, SlimeMove mv) {
+  final s = rig.spec, length = mv.duration(s);
+  if (!s.isBlock) return (t) => mv.pose(rig, t, length);
+  const step = 1 / 120, die = 0.13;
+  final n = (length / step).ceil();
+  final h = length / n;
+  final fast = 2 * math.pi * slimeShiver(s);
+  List<double> told(int i) {
+    final t = i * h, p = mv.pose(rig, t, length);
+    var side = 0.0, fore = 0.0;
+    if (mv.id == 'idle') {
+      // (Nudged now and then, left alone to come to rest.)
+      double nudge(double at) => _bump(t, at, at + 1.6 / fast, at + 3.2 / fast);
+      side = 0.2 * nudge(0.08 * length);
+      fore = -0.13 * nudge(0.56 * length);
+    }
+    return [
+      p.pitch + 0.5 * p.nod + fore,
+      p.roll + 0.5 * p.tilt + side,
+      p.squash,
+      p.twist + 0.4 * side,
+    ];
+  }
+
+  final want = [for (var i = 0; i <= n; i++) told(i)];
+  final x = List.of(want.first), v = List.filled(4, 0.0);
+  final off = [for (var i = 0; i <= n; i++) List.filled(4, 0.0)];
+  // (A loop goes round until each round is as the last.)
+  final rounds = mv.loop ? (7 / (die * fast) / length).ceil() + 1 : 1;
+  for (var r = 0; r < rounds; r++) {
+    for (var i = 0; i <= n; i++) {
+      for (var q = 0; q < 4; q++) {
+        final most = q == 2 ? 0.17 : 0.24;
+        final d = x[q] - want[i][q];
+        off[i][q] = most * _tanh(d / most);
+        if (i == n) continue;
+        v[q] += (-fast * fast * d - 2 * die * fast * v[q]) * h;
+        x[q] += v[q] * h;
+      }
+    }
+  }
+  // (Left as it was told where another move takes over.)
+  final alone = mv.id == 'battleIdle' || !mv.loop;
+  return (t) {
+    final at = (t / h).clamp(0.0, n.toDouble());
+    final i = math.min(at.floor(), n - 1), f = at - i;
+    final k = t / length;
+    final much = alone ? _ramp(k, 0, 0.12) * (1 - _ramp(k, 0.82, 1)) : 1.0;
+    double d(int q) => much * (off[i][q] + (off[i + 1][q] - off[i][q]) * f);
+    // (Its top swings furthest.)
+    final told = mv.pose(rig, t, length);
+    // (Splatted flat it can't lean, nor go much flatter: what is on its sides
+    // would hold it up.)
+    final flat = told.squash + d(2);
+    final lean = 1 - 0.85 * _ramp(flat, 0.2, 0.55);
+    return told.swung(
+      pitch: 0.55 * lean * d(0),
+      nod: 0.9 * lean * d(0),
+      roll: 0.55 * lean * d(1),
+      tilt: 0.9 * lean * d(1),
+      squash: math.min(d(2), math.max(0, 0.56 - told.squash)),
+      twist: d(3),
+    );
+  };
+}
+
+double _tanh(double x) {
+  final e = math.exp(2 * x.clamp(-20.0, 20.0));
+  return (e - 1) / (e + 1);
+}
+
 /// A settling jiggle after a jolt at [k0]: (amount, phase).
 (double, double) _settle(double k, double k0, double amount, double length) {
   if (k < k0) return (0, 0);
@@ -155,8 +236,28 @@ SlimePose _rest(SlimeRig rig, double t, double length) {
   );
 }
 
+/// A jelly cube's happy hop: crouches, springs, lands squashed and swings on
+/// until it is still ([slimeJelly]).
+SlimePose _happyHop(SlimeRig rig, double t, double length) {
+  final k = t / length;
+  return SlimePose(
+    squash:
+        0.3 * _bump(k, 0, 0.1, 0.17) -
+        0.24 * _bump(k, 0.12, 0.2, 0.33) +
+        0.42 * _bump(k, 0.33, 0.365, 0.46),
+    tilt: 0.1 * math.sin(2 * math.pi * k),
+    twist: 0.25 * _bump(k, 0.14, 0.26, 0.42),
+    lookPitch: 0.2,
+    jaw: 0.2,
+    tendrilLift: 0.5 + 0.2 * math.sin(4 * math.pi * k),
+    tendrilWave: 0.35,
+    tendrilPhase: 4 * math.pi * k,
+  );
+}
+
 /// Happy: bouncing on the spot, jiggling, waving.
 SlimePose _happy(SlimeRig rig, double t, double length) {
+  if (rig.spec.isBlock) return _happyHop(rig, t, length);
   final k = t / length;
   final w = 2 * math.pi * k;
   final hop = math.sin(w).abs();
@@ -173,8 +274,9 @@ SlimePose _happy(SlimeRig rig, double t, double length) {
   );
 }
 
-double _happyLift(SlimeSpec s, double k) =>
-    0.12 * s.height * math.sin(2 * math.pi * k).abs();
+double _happyLift(SlimeSpec s, double k) => s.isBlock
+    ? 0.4 * s.height * math.sin(math.pi * ((k - 0.15) / 0.18).clamp(0.0, 1.0))
+    : 0.12 * s.height * math.sin(2 * math.pi * k).abs();
 
 /// Scared: drawn up small and thin, shivering, leaning away.
 SlimePose _scared(SlimeRig rig, double t, double length) {
@@ -204,7 +306,10 @@ SlimePose _threat(SlimeRig rig, double t, double length) {
     tilt: 0.1 * math.sin(w),
     wobble: 0.03,
     wobblePhase: w * 2,
-    jaw: 0.6 + 0.15 * math.sin(w * 2),
+    // (A maw gapes all the way, and draws nearly shut to gape again.)
+    jaw: rig.spec.maw
+        ? 0.15 + 1.05 * math.pow(0.5 - 0.5 * math.cos(w), 0.7)
+        : 0.6 + 0.15 * math.sin(w * 2),
     lookPitch: -0.15,
     tendrilLift: 0.7,
     tendrilSway: 0.2 * math.sin(w),
@@ -221,17 +326,29 @@ SlimePose _attack(SlimeRig rig, double t, double length) {
   final back = _bump(k, 0, 0.25, 0.4);
   final hit = _bump(k, 0.3, 0.45, 0.8);
   final (wob, ph) = _settle(k, 0.45, 0.08, length);
+  // (A maw swallows what it is thrown over: a gulp going down.)
+  final gulp = rig.spec.maw ? _bump(k, 0.66, 0.76, 0.92) : 0.0;
   return SlimePose(
-    squash: -0.2 * back + 0.35 * hit,
-    pitch: -0.2 * back + 0.45 * hit,
+    squash: -0.2 * back + 0.35 * hit - 0.13 * gulp,
+    pitch: -0.2 * back + 0.45 * hit - 0.08 * gulp,
     nod: 0.25 * hit,
     reach: 0.4 * hit,
+    swell: 0.05 * gulp,
     wobble: wob,
     wobblePhase: ph,
-    jaw: 0.3 * back + 0.9 * hit,
+    jaw: rig.spec.maw ? _bite(k) : 0.3 * back + 0.9 * hit,
     tendrilLift: 0.5 * back,
     tendrilReach: 0.9 * hit,
   );
+}
+
+/// A maw's bite through its lunge: wide open as it comes down, its teeth
+/// snapping shut on the blow, one chew, then shut.
+double _bite(double k) {
+  if (k < 0.36) return 1.2 * _ramp(k, 0.06, 0.33);
+  if (k < 0.435) return 1.2 * (1 - math.pow((k - 0.36) / 0.075, 2));
+  if (k < 0.47) return 0;
+  return 0.45 * _bump(k, 0.47, 0.55, 0.62);
 }
 
 /// Spitting: swells up tall, then spits from the mouth.
@@ -308,7 +425,7 @@ SlimePose _bodySlam(SlimeRig rig, double t, double length) {
   final k = t / length;
   final far = _slamFar(s);
   // (A puddle is all but flat already.)
-  final flat = s.shape == 'puddle' ? 0.54 : 0.62;
+  final flat = s.shape == 'puddle' ? 0.54 : (s.isBlock ? 0.57 : 0.62);
   final charge = _ramp(k, 0.1, 0.26) * (1 - _ramp(k, 0.27, 0.32));
   return _keyed(
     rig,
@@ -848,7 +965,7 @@ final slimeMoves = <SlimeMove>[
   SlimeMove(
     'happy',
     'Happy, bouncing (loop)',
-    (s) => 1.0 * _pace(s),
+    (s) => (s.isBlock ? 2.2 : 1.0) * _pace(s),
     _happy,
     group: 'field',
     lift: _happyLift,

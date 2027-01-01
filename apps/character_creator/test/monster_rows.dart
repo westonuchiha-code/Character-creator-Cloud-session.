@@ -55,4 +55,5 @@ const monsterFiles = [
   {'cat'},
   {'junkSnake', 'junkBird'},
   {'junkCat', 'junkDog'},
+  {'fairy'},
 ];

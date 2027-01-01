@@ -668,6 +668,8 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json` (i
 - mouth_froth: loop, tints
 - coat_spores: loop, tints
 - mouth_drool: loop, tints
+- coat_sparks: loop, tints
+- coat_motes: loop, tints
 
 ## Energy attacks
 

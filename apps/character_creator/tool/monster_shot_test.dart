@@ -7,7 +7,7 @@
 //   (--dart-define=ONLY=retroid to take some; --dart-define=TYPE=bat for
 //   the bat's pages: OUT=../../review/monsters/bat; TYPE=rat for the
 //   rat's: OUT=../../review/monsters/rat; TYPE=slime for the slime's:
-//   OUT=../../review/monsters/slime/app)
+//   OUT=../../review/monsters/slime/app; TYPE=fairy for the fairy's)
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -55,6 +55,7 @@ int _cat(String id) => (switch (type) {
   'bat' => batCategories,
   'rat' => ratCategories,
   'slime' => slimeCategories,
+  'fairy' => fairyCategories,
   _ => monsterCategories,
 }).indexWhere((c) => c.id == id);
 
@@ -135,6 +136,18 @@ const _slime = <_Shot>[
 
 const _slimePhone = {'body', 'eyes_grid', 'inside_grid', 'moves_threat'};
 
+const _fairy = <_Shot>[
+  ('face', 'head', 0, '', 0),
+  ('hair_horns', 'head', 1, '', 0),
+  ('wings', 'wings', 0, '', 0),
+  ('body', 'body', 0, '', 0),
+  ('limbs', 'body', 1, '', 0),
+  ('moves_attack', 'moves', 0, 'move', 4),
+  ('moves_ko', 'moves', 0, 'move', 9),
+];
+
+const _fairyPhone = {'face', 'wings', 'moves_attack'};
+
 /// A ready-made spider, so the pages have something to show.
 final _tuned = type == 'bat'
     ? MonsterKit.repair(
@@ -146,6 +159,8 @@ final _tuned = type == 'bat'
     ? MonsterKit.repair(
         slimeType.presets.firstWhere((d) => d.name == 'Sludge Horror'),
       )
+    : type == 'fairy'
+    ? MonsterKit.repair(fairyType.presets.first)
     : MonsterKit.repair(
         spiderType.presets.firstWhere((d) => d.name == 'Peacock Jumper'),
       );
@@ -160,6 +175,7 @@ void main() {
       'bat' => _bat,
       'rat' => _rat,
       'slime' => _slime,
+      'fairy' => _fairy,
       _ => _all,
     }) {
       if (screen == 'phone' &&
@@ -167,6 +183,7 @@ void main() {
             'bat' => _batPhone,
             'rat' => _ratPhone,
             'slime' => _slimePhone,
+            'fairy' => _fairyPhone,
             _ => _phone,
           }).contains(name)) {
         continue;
@@ -199,8 +216,10 @@ void main() {
             ),
           ),
         );
+        // (A fairy takes longer to build the first time.)
+        const more = type == 'fairy' ? 4 : 1;
         Future<void> wait(int n) async {
-          for (var i = 0; i < n; i++) {
+          for (var i = 0; i < n * (n > 100 ? more : 1); i++) {
             await tester.runAsync(
               () => Future<void>.delayed(const Duration(milliseconds: 12)),
             );

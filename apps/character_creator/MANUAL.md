@@ -4485,7 +4485,7 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **dog**, the **cat**, the **slime**, the
-**scorpion / crab**, the **walking mushroom**, the **junkyard dog** and four bosses, the
+**scorpion / crab**, the **walking mushroom**, the **fairy**, the **junkyard dog** and four bosses, the
 **junkyard ape**, the **junkyard snake**, the **junkyard bird** and the
 **junkyard cat**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
@@ -4595,6 +4595,15 @@ by the belly, hock back), so every move plays on every build.
   length).
 - **Legs & tail**: Legs (leg length) and Tail (otter, sickle, curled, whip,
   plume, bob, screw; tail length).
+- **Element**: what makes it an electric one. Three choices, mixed as you
+  like:
+  - Skin: an old lightning scar, faint, from its withers down one leg and
+    along its side.
+  - Parts: sparks between its teeth as it bites, snarls, barks and howls; a
+    scruff that rises when it fights; current that runs up its back into
+    its bite; or all of them; and how big. It is dark in between.
+  - Effect: a spark off it now and then.
+  - Colours: the glow and its brightest part.
 - **Colours**: Colourway (13) and Colours (coat, pattern, underside, points,
   nose and pads, eyes, claws, tongue and mouth, collar, tag and studs; a
   dog with no points or no collar says so in place of their colours).
@@ -4609,9 +4618,10 @@ and creep. Whatever the build, nothing goes through the ground: a low dog
 crouches and bows only as far as it has room, long ears lie out flat when
 the head is down, and a long tail trails along the ground.
 
-13 ready-made dogs (Load): Golden Dog, Black and Tan Guard, White Bulldog,
+14 ready-made dogs (Load): Golden Dog, Black and Tan Guard, White Bulldog,
 White Pup, Old Black Dog, Yellow Dog, Scruffy Terrier, Lean Runner, Low
-Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog.
+Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog, **Lightning Hound**
+(electric).
 
 It blinks, and sleeps with its eyes shut.
 
@@ -4646,7 +4656,7 @@ and moves, and it can have an element (fire).
 
   Shuffling everything leaves the element as it is; shuffling on the
   Element page changes only the element.
-- **Colours**: Colourway (11) and the same ten colours as the dog.
+- **Colours**: Colourway (14) and the same ten colours as the dog.
 - **Moves**: friendly: idle, walk, trot, run, stalk, sniff, sit, loaf, lie,
   rest, sleep, stretch and yawn, wash, meow, pleased, scratch, pounce,
   nervous, scared, irritated, sick. Enemy: battle idle, hiss with its back
@@ -4664,23 +4674,32 @@ wash. Nothing is locked: the exported file marks which move and how far
 
 ### Slime
 
-- **Body**: Shape (Monster row; shape: dome, mound, puddle, cube, pyramid,
+- **Body**: Shape (Monster row; shape: dome, mound, puddle, cube, jelly
+  cube, rounded jelly cube, pyramid,
   moulded jelly, tower, wave crest; surface: smooth, lumpy, drippy, bubbly,
-  honeycomb, mossy, spiny and veined), Finish (clear jelly, cloudy, glowing,
-  solid; foot: plain, spreading pool, droplets), Sizes (size 0.1 to 3 m,
+  honeycomb, mossy, spiny and veined, seeded like a strawberry, raw marbled
+  meat, a folded brain, bare wet flesh), Finish (clear jelly, cloudy, glowing,
+  solid; foot: plain, spreading pool, thick wet pool, droplets; veins: none, or
+  raised and beating, half sunk in the skin), Sizes (size 0.1 to 3 m,
   height, width).
 - **Face**: Face (eyes: round, dots, sleepy, angry, glowing, beady, one big
-  eye, many eyes, on stalks, none; mouth: smile, cat mouth, small and round,
-  frown, gaping, fanged maw, none), Sizes (face height, eye size, eye
+  eye, one big bloodshot eye, many eyes, on stalks, none; mouth: smile, cat
+  mouth, small and round, frown, gaping, fanged maw, a big mouth with teeth and
+  gums, none), Sizes (face height, eye size, eye
   spacing, mouth size).
 - **Tendrils & top**: Tendrils (none, two nubs, two arms, four tentacles,
-  six tentacles; tendril length) and On top (nothing, sprout, cherry, snow
-  cap, feelers, horns, spike ridge).
+  six tentacles; tendril length) and On top (nothing, sprout, cherry, leaves
+  and a stalk, snow cap, feelers, horns, spike ridge).
 - **Inside**: what floats in the jelly (nothing, bubbles, a nucleus, bones,
-  a skull, skull and bones, coins, a sword, coins and a sword) and its size.
+  a skull, skull and bones, coins, a sword, coins and a sword, or something it
+  swallowed: an old skull, rusty armour, a sword and shield, all of them) and
+  its size. What it swallowed gathers bubbles that rise off it, and has two
+  rows more: Digested (still whole, part eaten away, mostly gone, some more
+  than others) and the skull's lower jaw (on, gone).
   Greyed out on a solid slime (you could not see it).
-- **Colours**: Colourway (20) and Colours (jelly, deep colour, eyes, mouth,
-  teeth and fangs, bone, gold, steel, top; the jelly colour tints the clear
+- **Colours**: Colourway (23) and Colours (jelly, deep colour, eyes, mouth,
+  teeth and fangs, bone, gold, steel, top, and, only where it has them, fat,
+  gums and tongue, veins; the jelly colour tints the clear
   body).
 - **Moves**: idle (jiggling), battle idle (bouncing), walk (a squishing
   slide), run (bounding hops), creep, resting (melted low), happy, scared
@@ -4691,11 +4710,29 @@ wash. Nothing is locked: the exported file marks which move and how far
   (a hop aside), KO (melts), victory (springing). The body squashes and
   stretches as it moves.
 
-25 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
+Meat, brain and bare flesh, the raised veins and the big mouth each go on any
+slime, in any mix, and look best with the solid finish. The brain's folds and
+the meat's muscles are really cut in, and run on over every edge. The veins
+beat all the time, faster in a fight. The big mouth gapes in the aggressive
+move, and its lunge is a bite: wide open, shut on the blow, then a swallow. On
+a puddle it is small: there is little height for it.
+
+The jelly cubes have flat bowed sides, a soft edge the light gathers in and a
+top that dishes in. They wobble like jelly: the foot holds, the top lags,
+swings back and goes on swinging, less each time; a small one shivers fast, a
+big one rolls slowly, and what is inside goes along a little late.
+
+Every slime is round and smoothly shaded, its spikes, horns and tendrils
+included; one carrying a lot is cut a little coarser, so none goes over 3,200
+triangles (with a lot on it, it shows fewer of the things it swallowed).
+
+34 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
 Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
 Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw,
 Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone
-Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob.
+Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Jelly Cube, Dungeon Cube,
+Black Jelly, Squishy Cube, Strawberry Cube, Meat Cube, Brain Cube, Mouth Cube,
+Deep Light.
 
 Camera shots: Whole monster, Side, From above, Face, Back, Inside (through
 the jelly), Moving room (the Moves page: room to hop and dodge). The caption
@@ -4742,6 +4779,16 @@ a hermit's spiral shell, and so on.
   - Parts: weed hanging off it, vents blowing water, or both; and how big.
   - Effect: dripping wet, froth at the mouth, or both.
   - Colours: the glow and its brightest part.
+  Or an electric one, on the same page:
+  - Skin: lightning colours (storm blue with thin forks in the pattern's
+    colour, paint only), or current alight in the joints of its shell.
+  - Parts: sparks across its pincers (and across its jaws), a glowing sting,
+    a plasma ball for a sting, either with the pincers, or bolts from claw
+    to claw to sting as it casts. Nothing sparks all the time: now and then
+    as it stands, and in its moves. With a glowing sting or a plasma ball,
+    Cast magic strikes the ground in front of it. With no tail, or
+    one that trails behind, the bolt comes from its claws or its mouth.
+  - Effect: a spark off it now and then.
 - **Colours**: Colourway (21, four with clear legs) and Colours (shell,
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
@@ -4752,12 +4799,13 @@ a hermit's spiral shell, and so on.
   at the mouth), clack for help, hit, guard (claws up), dodge (a side
   skitter), KO (flips over onto its back), victory.
 
-27 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
+28 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
 Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
 Land, Fiddler, Ghost, King, Spider, Hermit, Coconut, Shore, Horseshoe.
 Mixes: Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail,
 Dome Lancer. Water: **Water Crab** (0.45 m across) and what it grows into,
-**Giant Armoured Crab** (2.2 m).
+**Giant Armoured Crab** (2.2 m). Electric: **Storm Scorpion** (lightning
+colours, sparks in its pincers and a plasma ball on its tail).
 
 Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
 Legs, Eyes and feelers, From behind, Moving room (the Moves page). The
@@ -4824,6 +4872,62 @@ Giant** (2.8 m).
 Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows
 its number of legs.
+
+### Fairy
+
+The realistic woman of the Character Creator made tiny, with wings. She
+floats all the time and only touches the ground when she is knocked out.
+Every part swaps with every other, at any size. Parts that are not a
+woman's grow out of her: fur, feathers, shell and bone run into her skin,
+and animal legs start at her hips.
+
+- **Head**: Face (fair, sharp, hollow-cheeked, old crone, hooked nose and
+  chin, muzzle, skull, mantis with jaws that close sideways), eyes (natural,
+  burning, milky, black holes, big round moon eyes that glow, insect, goat),
+  ears (pointed, long, round, deer, bat, fins, none), head size; Hair and
+  horns: hair (bob, long, ragged, twigs, none), feelers and horns (none,
+  feelers, bent feelers, tall horns, antlers, moth feathers, curled horns,
+  four soft horns) and their size.
+- **Wings**: butterfly, leaf, dragonfly, bat, moth (furred, with eyes),
+  dripping, lit veins (glowing, a lamp at each tip), feathers, struts and
+  tails; wing skin solid or see-through (the scene shows through between the
+  veins); whole or torn; size. Every shape can be either, and torn.
+- **Body**: Skin (soft, rotted, coal, roots and moss). Clothes: top (petal
+  dress, corset, bark, shell bands, moss over one shoulder, wound spider
+  silk, feathers, sewn scraps, beetle armour, pine cone scales, ink slip),
+  skirt (as the top brings, or any other: petals, rags, leaves, burnt
+  strips, ferns and moss, spider web, feathers, patchwork, beetle plates,
+  acorn cup, dripping train, bluebell, or none: breeches), clothes wear
+  (whole or torn; each is torn in its own places and frays as its stuff
+  does, and she stays covered). Worn: neck and shoulders (petal ruff,
+  feather collar, berry beads, thread scarf, shell shoulders), belt (big
+  button, needle sword, old key, acorn pouch, vine and berries). Arms and
+  hands (soft, claws, long stained arms with claws, furred with claws,
+  mantis hooks), legs (bare, holed stockings, laced boots, thread
+  wraps, clawed feet, trailing roots,
+  faun with hooves, bird, insect), tail (none, lion, whip, fox, newt,
+  plumes; they sway in every move); height (0.12 to 0.6 m;
+  0.25 m to start), build, leg length.
+- **Colours**: Colourway (11) and Colours (skin, hair, eyes, wings, wings by
+  the body, wing edges and veins, clothes, skirt and trim, horns and claws).
+  Fur and feathers take the hair's colour, shell, hooves and bird's feet the
+  horns', plumes and fins the wings'.
+- **Moves**: hover, battle hover, fly, worn out, claw dart (attack), spark
+  burst from her palm (cast magic), hit (tumbles in the air), guard, dodge,
+  KO (spirals down like a leaf), victory (a twirl).
+
+10 ready-made ones (Load): **Butterfly Fairy** (0.22 m), **Root Fairy**
+(0.3 m, twisted roots and moss), **Rotten Fairy** (0.25 m, holed wings,
+stitched skin), **Coal Fairy** (0.36 m, tall horns, burning eyes), **Faun
+Fairy** (0.28 m, muzzle, goat eyes, curled horns, fox tail), **Mantis
+Fairy** (0.24 m, insect eyes, jaws, hooks) **Bone Fairy** (0.32 m, a
+skull with moon eyes, bird legs, plumes), **Lantern Fairy** (see-through
+wings with lit veins, spider silk), **Beetle Knight Fairy** (beetle armour,
+bat wings, needle sword) and **Ink Fairy** (dripping wings, ink slip,
+feather collar).
+
+Camera shots: Whole monster, Face, Hair, feelers and horns, Side, Wings,
+Flying room (the Moves page). The caption shows her height.
 
 ### Junkyard bird (a boss)
 

@@ -148,7 +148,7 @@ final scorpionCrabType = MonsterType(
       MonsterOption('antennae', 'Antennae'),
       MonsterOption('whips', 'Long whips'),
     ], area: 'head'),
-    ...waterSlots,
+    ...scorpionCrabElementSlots,
   ],
   sliders: const [
     MonsterSlider(
@@ -675,12 +675,14 @@ MonsterDesign _preset(
   String colorway,
   Map<String, String> parts, [
   Map<String, double> sizes = const {},
+  Map<String, int> colors = const {},
 ]) {
   final base = scorpionCrabColorway(colorway).applyTo(scorpionCrabStart);
   return base.copyWith(
     name: name,
     parts: {...base.parts, ...parts},
     sizes: sizes,
+    colors: {...base.colors, ...colors},
   );
 }
 
@@ -982,6 +984,34 @@ final scorpionCrabPresets = <MonsterDesign>[
     {'clawSize': 1.3},
   ),
 
+  // It makes its own lightning.
+  _preset(
+    'Storm Scorpion',
+    'Obsidian Ruby',
+    {
+      'claws': 'crusher',
+      'pattern': 'plain',
+      'plates': 'ridged',
+      'legMarks': 'plain',
+      'elementSkin': 'electricBands',
+      'elementParts': 'electricGlobeAll',
+    },
+    {'clawSize': 1.25, 'size': 0.9, 'tailLength': 1.1},
+    {
+      'shell': 0xFF20222E,
+      'underside': 0xFF6A5A52,
+      'pattern': 0xFFF0C838,
+      'claws': 0xFF2C2A3A,
+      'clawTips': 0xFFB8B0A4,
+      'legs': 0xFF262430,
+      'tail': 0xFF242432,
+      'tip': 0xFFC8BCA8,
+      'eyes': 0xFF60F0FF,
+      'spines': 0xFF8A8478,
+      'glow': electricGlow,
+      'glowHot': electricHot,
+    },
+  ),
   // One creature, small and grown: a drowned thing with cold lights in
   // its shell.
   _preset(

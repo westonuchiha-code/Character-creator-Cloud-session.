@@ -79,6 +79,7 @@ export 'src/ob_boombox_object.dart';
 export 'src/pack_art.dart' show packFinishes, packTile, to15;
 export 'src/photo_tiles.dart';
 export 'src/nature_objects.dart';
+export 'src/nature_photos.dart' show naturePhotoTile;
 export 'src/night_art.dart';
 export 'src/shop_signs.dart';
 export 'src/window_looks.dart';

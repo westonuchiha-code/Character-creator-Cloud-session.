@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import 'spec.dart';
+import 'veins.dart';
 
 /// One moment of a move.
 class SlimePose {
@@ -136,6 +137,48 @@ class SlimePose {
       wobble: f(this.jiggle, o.jiggle) + jiggle,
     );
   }
+
+  /// The same with its body swung this much further.
+  SlimePose swung({
+    double pitch = 0,
+    double nod = 0,
+    double roll = 0,
+    double tilt = 0,
+    double squash = 0,
+    double twist = 0,
+  }) => SlimePose(
+    offset: offset.clone(),
+    yaw: yaw,
+    pitch: this.pitch + pitch,
+    roll: this.roll + roll,
+    twist: this.twist + twist,
+    nod: this.nod + nod,
+    tilt: this.tilt + tilt,
+    squash: (this.squash + squash).clamp(-0.45, 0.7),
+    wobble: wobble,
+    wobblePhase: wobblePhase,
+    reach: reach,
+    jaw: jaw,
+    lookYaw: lookYaw,
+    lookPitch: lookPitch,
+    tendrilLift: tendrilLift,
+    tendrilCurl: tendrilCurl,
+    tendrilSway: tendrilSway,
+    tendrilWave: tendrilWave,
+    tendrilPhase: tendrilPhase,
+    tendrilReach: tendrilReach,
+    swell: swell,
+    whip: whip,
+    heap: heap,
+    lump: lump,
+    neck: neck,
+    wave: wave,
+  );
+}
+
+double _smooth(double x) {
+  final t = x.clamp(0.0, 1.0);
+  return t * t * (3 - 2 * t);
 }
 
 Quaternion _axis(Vector3 a, double angle) =>
@@ -193,12 +236,26 @@ class SlimeRig {
     _add('eyeL', 'crown', st);
     _add('eyeR', 'crown', Vector3(-st.x, st.y, st.z));
     _add('inside', 'core', s.insideAt);
+    // (What it has swallowed, each by itself, and the bubbles rising.)
+    for (final (i, t) in s.relics.indexed) {
+      _add(SlimeSpec.relicJoints[i], 'body', t.at);
+    }
+    if (s.relics.isNotEmpty) {
+      for (final (i, j) in SlimeSpec.fizzJoints.indexed) {
+        _add(j, 'body', s.fizz(i).$1);
+      }
+    }
     for (var i = 0; i < 6; i++) {
       final t = s.tendrilList[i];
       final names = tendrilJoints(i);
       for (var k = 0; k < 3; k++) {
         _add(names[k], k == 0 ? t.parent : names[k - 1], t.points[k]);
       }
+    }
+    // (Where its veins swell.)
+    for (final (i, j) in beatJoints(s).indexed) {
+      final (t, a) = s.beats[i];
+      _add(j, 'body', s.point(t, a));
     }
   }
 
@@ -365,9 +422,86 @@ class SlimeRig {
     return (places, out);
   }
 
+  /// Where the jelly at [p] (body space, at rest) is with its joints at
+  /// [world]: inside it as on its skin.
+  Vector3 jellyAt(Map<String, Matrix4> world, Vector3 p) {
+    final s = spec;
+    final t = (p.y / s.height).clamp(0.0, 1.0);
+    final c = s.centre(t);
+    final a = math.atan2(p.x - c.x, p.z - c.z);
+    final far = math.sqrt(
+      (p.x - c.x) * (p.x - c.x) + (p.z - c.z) * (p.z - c.z),
+    );
+    final out = (far / math.max(1e-6, s.radiusAt(t, a))).clamp(0.0, 1.0);
+    final sum = Vector3.zero();
+    void add(String j, double w) {
+      if (w > 1e-6) sum.add(world[j]!.transformed3(p - bind[j]!) * w);
+    }
+
+    s.weightsAt(t, a).forEach((j, w) => add(j, w * out));
+    final low = t <= SlimeSpec.coreT;
+    final k = low
+        ? t / SlimeSpec.coreT
+        : _smooth((t - SlimeSpec.coreT) / (1 - SlimeSpec.coreT));
+    add(low ? 'body' : 'core', (1 - k) * (1 - out));
+    add(low ? 'core' : 'crown', k * (1 - out));
+    return sum;
+  }
+
+  /// Where something at [p] (at rest) floats with the joints at [world], [half]
+  /// of its height kept in the jelly above it and below; and how much height
+  /// there is for it there. [over]: the skin over it and under it, wherever it
+  /// reaches ([columns]).
+  (Vector3, double) floats(
+    Map<String, Matrix4> world,
+    Vector3 p,
+    double half,
+    List<(Vector3, Vector3)> over,
+  ) {
+    final at = jellyAt(world, p);
+    var lid = double.infinity, floor = -double.infinity;
+    for (final (up, down) in over) {
+      lid = math.min(lid, jellyAt(world, up).y);
+      floor = math.max(floor, jellyAt(world, down).y);
+    }
+    final m = 0.02 * (lid - floor);
+    final lo = floor + half + m, hi = lid - half - m;
+    at.y = lo > hi ? (lid + floor) / 2 : at.y.clamp(lo, hi);
+    return (at, lid - floor);
+  }
+
+  /// The skin straight over and under each of [at], at rest.
+  List<(Vector3, Vector3)> columns(Iterable<Vector3> at) => [
+    for (final p in at)
+      (Vector3(p.x, spec.topOver(p), p.z), Vector3(p.x, 0, p.z)),
+  ];
+
+  /// Those over what it has swallowed: its middle, and as far as it reaches.
+  late final List<List<(Vector3, Vector3)>> relicColumns = [
+    for (final t in spec.relics)
+      columns([
+        t.at,
+        for (var i = 0; i < 6; i++)
+          () {
+            final a = i * math.pi / 3;
+            final way = Vector3(math.sin(a), 0, math.cos(a));
+            return spec
+                .thingHull(t)
+                .reduce((x, y) => x.dot(way) >= y.dot(way) ? x : y);
+          }(),
+      ]),
+  ];
+
+  /// The joints [p] makes smaller, and to what: a maw's jaw, pressed flat with
+  /// the jelly round it, so its lip and chin never go into the ground.
+  Map<String, Vector3> sizes(SlimePose p) => spec.maw
+      ? {'jaw': Vector3(1, 1 - p.squash.clamp(0.0, 0.7), 1)}
+      : const {};
+
   /// Every joint's world matrix in [p].
   Map<String, Matrix4> world(SlimePose p) {
     final (places, turns) = local(p);
+    final size = sizes(p);
     final out = <String, Matrix4>{};
     for (final j in joints) {
       final up = parent[j];
@@ -375,7 +509,7 @@ class SlimeRig {
       final m = Matrix4.compose(
         pos,
         turns[j] ?? Quaternion.identity(),
-        Vector3.all(1),
+        size[j] ?? Vector3.all(1),
       );
       out[j] = up == null ? m : out[up]! * m;
     }
