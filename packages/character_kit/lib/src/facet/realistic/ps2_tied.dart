@@ -37,6 +37,9 @@ extension Ps2Tied on Ps2Model {
     _ => null,
   };
 
+  /// The top of what is round the hips.
+  double get waistTop => _waistTop;
+
   double get _waistTop =>
       f.hipsY -
       0.004 +
@@ -340,11 +343,23 @@ extension Ps2Tied on Ps2Model {
       us: const [0, 0.12, 0.5, 0.88, 1],
       into: gearSheets,
     ).built = true;
+    _slung(
+      [at(0.86, 0.06, 0.5), at(-0.86, 0.06, 0.5)]
+        ..sort((a, b) => b.$3.compareTo(a.$3)),
+      out,
+      0.017 * s,
+      'strap',
+      WAtlas.belt,
+    );
+  }
+
+  // A bag's strap over the right shoulder, between its [ends] (the front
+  // one first), out from the body [out] there.
+  void _slung(List<V3> ends, V3 out, double web, String name, PRect rect) {
+    final s = _size, zm = _body(_waistTop).zm;
     // The strap: from the bag's front corner up over the chest and the
     // shoulder, and down the back to its other corner.
-    final on = _under(), web = 0.017 * s, sx = -0.1 * s;
-    final ends = [at(0.86, 0.06, 0.5), at(-0.86, 0.06, 0.5)]
-      ..sort((a, b) => b.$3.compareTo(a.$3));
+    final on = _under(), sx = -0.1 * s;
     final line = <(V3, V3, RCorner)>[];
     final tip = _meet(on, (sx, f.neckY + 0.1, f.neck.$5 * f.headH), (0, -1, 0));
     if (tip == null) return;
@@ -381,7 +396,11 @@ extension Ps2Tied on Ps2Model {
       for (final p in line) (_add(p.$1, _mul(p.$2, 0.005)), p.$2, p.$3),
       (ends.last, out, RCorner((0, 0, 0), const {FJ.hips: 1})),
     ];
-    // (It is pulled tight: over a hollow, never down into it.)
+    _webbing(_pulled(pts), web, name, rect);
+  }
+
+  // [pts] pulled tight: over a hollow, never down into it.
+  List<(V3, V3, RCorner)> _pulled(List<(V3, V3, RCorner)> pts) {
     for (var pass = 0; pass < 3; pass++) {
       for (var i = 1; i + 1 < pts.length; i++) {
         final mid = _mul(_add(pts[i - 1].$1, pts[i + 1].$1), 0.5);
@@ -390,6 +409,16 @@ extension Ps2Tied on Ps2Model {
         pts[i] = (_add(pts[i].$1, _mul(pts[i].$2, up)), pts[i].$2, pts[i].$3);
       }
     }
+    return pts;
+  }
+
+  // A strap along [pts], [web] metres either side of them.
+  void _webbing(
+    List<(V3, V3, RCorner)> pts,
+    double web,
+    String name,
+    PRect rect,
+  ) {
     final a = <int>[], b = <int>[], far = <double>[0];
     for (var i = 0; i < pts.length; i++) {
       final before = pts[math.max(0, i - 1)].$1;
@@ -403,8 +432,8 @@ extension Ps2Tied on Ps2Model {
       if (i > 0) far.add(far.last + _len(_sub(pts[i].$1, pts[i - 1].$1)));
     }
     _sheet(
-      'strap',
-      WAtlas.belt,
+      name,
+      rect,
       [a, b],
       colP: far,
       rowP: const [0, 1],

@@ -175,7 +175,35 @@ const _pairs = <String, List<(List<int>, List<int>)>>{
     ([_bag], [_hips, _spine, _chest]),
     ([_uaL, _uaR, _faL, _faR, _hL, _hR], [_bag]),
   ],
+  'sleeveHead': [
+    ([_uaL, _uaR], [_head]),
+  ],
+  'armHat': [
+    ([_uaL, _uaR, _faL, _faR, _hL, _hR], [_hair]),
+  ],
+  'hemLeg': [
+    ([_hips, _spine], [_thL, _thR]),
+  ],
+  'bagLeg': [
+    ([_bag], [_thL, _thR, _shL, _shR]),
+    ([_thL, _thR, _shL, _shR], [_bag]),
+  ],
 };
+
+/// What is measured besides [moveFitKinds] when a garment is checked
+/// against the figure without it (tool/garment_fit_test.dart):
+///   sleeveHead an upper arm (a full sleeve) in the head
+///   armHat     an arm or hand in what is worn on the head
+///   hemLeg     the hips or the waist (a top's hem) in a thigh
+///   bagLeg     the bag in a leg, or a leg in the bag
+///   wornFloor  what is worn on the head, or a bag, under the floor
+const moveFitClothesKinds = [
+  'sleeveHead',
+  'armHat',
+  'hemLeg',
+  'bagLeg',
+  'wornFloor',
+];
 
 /// One thing measured at one moment.
 class MoveFitHit {
@@ -209,7 +237,12 @@ class _Mesh {
 /// builds it. [size]: the figure's against Juno's (depths are counted
 /// from a centimetre of hers).
 class MoveFitBody {
-  MoveFitBody(this.root, {this.size = 1, double step = 0.02}) {
+  MoveFitBody(
+    this.root, {
+    this.size = 1,
+    double step = 0.02,
+    bool clothes = false,
+  }) : _kinds = [...moveFitKinds, if (clothes) ...moveFitClothesKinds] {
     _collect(root, null);
     updateSkins(root);
     _worlds();
@@ -332,6 +365,7 @@ class MoveFitBody {
 
   final Node root;
   final double size;
+  final List<String> _kinds;
 
   final _meshes = <_Mesh>[];
   final _bagMeshes = <Node>{};
@@ -617,7 +651,7 @@ class MoveFitBody {
   }
 
   /// Measures the figure as it is posed now: one [MoveFitHit] for each
-  /// of [moveFitKinds] ([rest] not taken off).
+  /// of [moveFitKinds] (and [moveFitClothesKinds], if asked for) ([rest] not taken off).
   List<MoveFitHit> measure() {
     updateSkins(root);
     _worlds();
@@ -639,11 +673,11 @@ class MoveFitBody {
     }
     final deep = 0.01 * size;
     final out = <MoveFitHit>[];
-    for (final kind in moveFitKinds) {
+    for (final kind in _kinds) {
       var deepest = 0.0, count = 0, part = -1, into = -1, where = -1;
-      if (kind == 'floor') {
+      if (kind == 'floor' || kind == 'wornFloor') {
         for (var i = 0; i < _at.length; i++) {
-          if (_part[i] >= _hair) continue;
+          if ((_part[i] >= _hair) != (kind == 'wornFloor')) continue;
           final d = -_pos[i * 3 + 1];
           if (d > deep) count++;
           if (d > deepest) {
@@ -733,8 +767,8 @@ List<(MoveFitHit, double)> measureClipFit(
   double duration,
   void Function(double t) pose,
 ) {
-  final worst = [for (final _ in moveFitKinds) (MoveFitHit.none, 0.0)];
-  final depth = [for (final _ in moveFitKinds) 0.0];
+  final worst = [for (final _ in body.rest) (MoveFitHit.none, 0.0)];
+  final depth = [for (final _ in body.rest) 0.0];
   for (var i = 0; i < moveFitMoments; i++) {
     final t = duration * (i + 0.5) / moveFitMoments;
     pose(t);

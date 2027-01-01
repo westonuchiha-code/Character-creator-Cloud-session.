@@ -10,7 +10,33 @@ class LowInner {
     this.round = 0.9,
     this.end = LowInnerEnd.hips,
     this.print = LowTopPrint.none,
+    this.weave = LowTopWeave.plain,
+    this.at = 0.05,
+    this.laced = false,
+    this.cords = false,
+    this.tank = false,
+    this.sleeves = 0,
+    this.collar = false,
+    this.bare = false,
   });
+
+  /// Nothing under it on a man, his chest bare; on a woman this top.
+  final bool bare;
+
+  /// A shirt's, buttoned up: its collar's points, its buttons.
+  final bool collar;
+
+  /// (Seen through a clear top:) a vest with no sleeves; else how long its
+  /// sleeves are (0 none, 1 the elbow, 2 the wrist).
+  final bool tank;
+  final double sleeves;
+
+  /// Checked or striped, in the fourth and fifth colours, [at] so big.
+  final LowTopWeave weave;
+  final double at;
+
+  /// Open at the neck and laced; a hood's two cords hanging on it.
+  final bool laced, cords;
 
   /// How high over the chest its neckline is in the middle (metres on her
   /// figure), and how fast it climbs to the sides.
@@ -31,12 +57,41 @@ extension _CoatPaint on _Ps2Painter {
     return cut.open((p.y - f.chestY) / (f.shoulderY - f.chestY) * 0.149) * s;
   }
 
+  // The cloth of what is under it.
+  _Rgb _innerInk(LowInner inner, double u, double v) {
+    final c = _topColour(ColorChannel.under);
+    if (inner.weave == LowTopWeave.plain) return c;
+    final other = _topColour(ColorChannel.outer);
+    return switch (inner.weave) {
+      LowTopWeave.plaid => _flannel(
+        c,
+        other,
+        _mix(c, other, 0.5),
+        u,
+        v,
+        inner.at * s,
+      ),
+      LowTopWeave.gingham => () {
+        final a = (u / (inner.at * s)) % 1.0 < 0.5;
+        final b = (v / (inner.at * s)) % 1.0 < 0.5;
+        return a == b ? (a ? c : other) : _mix(c, other, 0.5);
+      }(),
+      _ => _photoPrint(inner.weave, u, v, inner.at * s, [c, other, c, c]),
+    };
+  }
+
   // What is seen between its two sides, [into] the opening.
   _Rgb _coatOpen(LowTopLook w, _At p, double into) {
     final inner = w.over!, ax = p.x.abs();
     final ch = f.chestY;
     // (The jacket's shade on it.)
     final shade = 0.05 + 0.3 * rSmooth(0.026 * s, 0, into);
+    if (inner.bare && !f.female) {
+      // (Nothing under it: the jacket's lining, just inside its edge.)
+      final skin = _mul(_behindFringe(p), 1 - shade);
+      final lining = _mul(_topColour(ColorChannel.under), 0.8 - shade * 0.5);
+      return _mix(lining, skin, rSmooth(0.009 * s, 0.014 * s, into));
+    }
     final x = ax / s;
     final line = _upTo(inner.neck + inner.round * x * x * 9);
     if (p.y > line) {
@@ -50,9 +105,19 @@ extension _CoatPaint on _Ps2Painter {
     };
     if (p.y < end) {
       final near = 0.3 * rSmooth(0.02, 0, end - p.y);
+      if (w.trims.contains(LowTopTrim.netHem) && p.y > end - 0.052 * s) {
+        // (Straps crossing in wide diamonds, a band round their foot.)
+        final v = (end - p.y) / s;
+        final a = ((p.x / s + v) / 0.026) % 1.0;
+        final b = ((p.x / s - v) / 0.026) % 1.0;
+        final d = math.min(math.min(a, 1 - a), math.min(b, 1 - b)) * 0.026;
+        if (d < 0.0032 || v > 0.043) {
+          return _mul(_topColour(ColorChannel.under), 1 - shade);
+        }
+      }
       return _mul(_behindFringe(p), 1 - shade - near);
     }
-    var c = _topColour(ColorChannel.under);
+    var c = _innerInk(inner, p.x, p.y);
     var l = _Ps2Painter.lit(p) + 0.05 - shade;
     l += 0.16 * (_fbm(p.x * 11 + 3, p.y * 4) - 0.5);
     if (f.female) {
@@ -66,6 +131,52 @@ extension _CoatPaint on _Ps2Painter {
         (p.y - ch - 0.012 * s) / size,
       );
       if (ink != null) c = ink;
+    }
+    if (inner.laced) {
+      // (A slit down from its neck, a cord crossing it.)
+      final v = (line - p.y) / s;
+      if (v < 0.075) {
+        final cross = ((v / 0.017) % 1.0 - 0.5).abs() * 2;
+        final cord = (x - 0.013 * cross).abs() < 0.0028;
+        if (cord && v > 0.004) return _mul(_topColour(ColorChannel.trim), 1);
+        if (x < 0.0085 * (1 - v / 0.09)) return skinLit(0.7 - shade);
+        l += _Ps2Painter.crease((x - 0.019).abs() * s, 0.0022, 0.18);
+      }
+    }
+    if (inner.collar) {
+      final top = (f.neckY - _upTo(0)) / s, v = (p.y - ch) / s;
+      final to = (p.y - _upTo(0)) / s;
+      final wing = _poly(
+        [
+          0.003,
+          top - 0.036,
+          0.05,
+          top + 0.02,
+          0.062,
+          top - 0.05,
+          0.036,
+          top - 0.084,
+        ],
+        x,
+        to,
+      );
+      if (wing < 0) {
+        return _mul(c, 1.04 - shade * 0.5 - 0.2 * rBell(wing + 0.0045, 0.0018));
+      }
+      l -= 0.22 * rSmooth(0.009, 0, wing);
+      l += _Ps2Painter.crease((x - 0.009).abs() * s, 0.002, 0.12);
+      final b = ((v - 0.06) / 0.05) % 1.0 - 0.5;
+      if (math.sqrt(x * x + b * b * 0.0025) < 0.0042) return _mul(c, 0.72);
+    }
+    if (inner.cords) {
+      for (final (cx, low) in const [(0.026, 0.0), (-0.026, 0.02)]) {
+        final v = (p.y - ch) / s, d = (p.x / s - cx).abs();
+        if (v > low && d < 0.0032) return _mul(c, 1.5);
+        if (v > low - 0.012 && v <= low && d < 0.0045) return _mul(c, 0.4);
+        if (v > low && d < 0.008) l -= 0.14;
+      }
+      final fold = (p.y - ch) / s - 0.105 + 1.4 * x;
+      l += _Ps2Painter.crease(fold.abs() * s, 0.004, 0.22);
     }
     l += _Ps2Painter.crease((line - p.y - 0.011).abs(), 0.0022, 0.14);
     l += _Ps2Painter.crease((p.y - end - 0.012).abs(), 0.0022, 0.12);
@@ -233,12 +344,17 @@ extension _CoatPaint on _Ps2Painter {
       l += line(x - 0.085 - 0.25 * math.max(0, v - 0.02), 0.1);
       return (c, l);
     }
+    if (w.trims.contains(LowTopTrim.blazer)) return _blazerFront(w, p, c, l);
     final gap = _coatGap(p) / s, d = x - gap;
     // Where the two sides cross, and the over one's edge from there: out to
     // his right and straight down.
     const low = -0.055, edge = 0.058;
     final to = -p.x / s;
-    if (v < low) {
+    final bare = w.over?.bare ?? false;
+    if (bare) {
+      // (Hanging open: its edges turned in, two buttons on the one.)
+      l += 0.1 * rBell(d - 0.003, 0.003) - 0.1 * rSmooth(0.02, 0.006, d);
+    } else if (v < low) {
       final at = edge * rSmooth(low, low - 0.05, v);
       final e = to - at;
       l += line(e, 0.3);
@@ -246,12 +362,16 @@ extension _CoatPaint on _Ps2Painter {
       l += 0.05 * rBell(e + 0.006, 0.004);
     }
     // Two rows of buttons, the top pair wider apart and only for show.
-    for (final (bx, by) in const [
-      (0.072, low - 0.012),
-      (0.05, low - 0.077),
-      (0.05, low - 0.142),
+    for (final (bx, by) in [
+      if (!bare) ...const [
+        (0.072, low - 0.012),
+        (0.05, low - 0.077),
+        (0.05, low - 0.142),
+      ] else if (p.x > 0) ...const [(0.014, low - 0.04), (0.014, low - 0.115)],
     ]) {
-      final r = math.sqrt(math.pow(x - bx, 2) + math.pow(v - by, 2));
+      final r = math.sqrt(
+        math.pow((bare ? d : x) - bx, 2) + math.pow(v - by, 2),
+      );
       if (r < 0.0085) {
         return (_topColour(ColorChannel.trim), 1.12 - 32 * r);
       }
@@ -259,29 +379,34 @@ extension _CoatPaint on _Ps2Painter {
     }
     // The lapels: from where it closes up to a peak on the chest, the
     // collar's end over it.
-    final lapel = _poly(
-      const [
-        0,
-        low,
-        0.066,
-        0.02,
-        0.122,
-        0.093,
-        0.088,
-        0.088,
-        0.082,
-        0.19,
-        0,
-        0.19, //
-      ],
-      x,
-      v,
-    );
-    final collar = _poly(
-      const [0.083, 0.097, 0.106, 0.115, 0.1, 0.19, 0, 0.19, 0, 0.14],
-      x,
-      v,
-    );
+    final lapel = bare
+        ? _poly(
+            const [
+              0, low - 0.015, 0.034, 0.03, 0.054, 0.083, 0.03, 0.091, //
+              0.03, 0.19, 0, 0.19,
+            ],
+            d,
+            v,
+          )
+        : _poly(
+            const [
+              0, low, 0.066, 0.02, 0.122, 0.093, 0.088, 0.088, //
+              0.082, 0.19, 0, 0.19,
+            ],
+            x,
+            v,
+          );
+    final collar = bare
+        ? _poly(
+            const [0.028, 0.099, 0.05, 0.108, 0.046, 0.19, 0, 0.19, 0, 0.14],
+            d,
+            v,
+          )
+        : _poly(
+            const [0.083, 0.097, 0.106, 0.115, 0.1, 0.19, 0, 0.19, 0, 0.14],
+            x,
+            v,
+          );
     if (lapel < 0 || collar < 0) {
       final near = math.min(lapel, collar);
       l += 0.15 + 0.2 * rBell(near + 0.0035, 0.0022);

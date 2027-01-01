@@ -110,12 +110,23 @@ enum LowHatStuff {
   dress,
   tweed,
 
+  /// A long cloth wound round the head.
+  wound,
+
   /// Plaited straw.
   straw,
 
   /// Sewn canvas, its brim turned up all round.
   canvas,
   helmet,
+
+  /// Hard and shiny, ribs over its top; a uniform's: a band, a badge, a
+  /// shiny peak; a cook's pleats; plain cloth, stripes round it; camouflage.
+  hard,
+  uniform,
+  pleated,
+  plain,
+  camo,
 }
 
 /// Smooth fine strands from root to tip, drawn for a plain haircut.
@@ -224,8 +235,12 @@ class LowHatLook {
     this.underColor = 0,
     this.print = true,
     this.ribbon = false,
+    this.clear = false,
   });
   final LowHatStuff stuff;
+
+  /// Of clear plastic: see-through itself (`clearHatAt`).
+  final bool clear;
 
   /// A wide ribbon round it, over its edge.
   final bool ribbon;
@@ -253,10 +268,16 @@ class LowHatPaint extends LowPaint {
 /// The picture of the hair, the hat or the glasses (frame and lenses on
 /// one) that is a piece of its own.
 class LowHeadPicture {
-  LowHeadPicture._(this._o, this.page);
+  LowHeadPicture._(this._o, this.page, this._at);
+  final int _at;
 
-  static LowHeadPicture of(Ps2Model m, RPage page, RFaceLook look) =>
-      LowHeadPicture._(_Ps2Painter(m, look), page);
+  /// ([gear]: which of `Ps2Model.gearPages`.)
+  static LowHeadPicture of(
+    Ps2Model m,
+    RPage page,
+    RFaceLook look, {
+    int gear = 0,
+  }) => LowHeadPicture._(_Ps2Painter(m, look), page, gear);
 
   final _Ps2Painter _o;
   final RPage page;
@@ -282,7 +303,13 @@ class LowHeadPicture {
   }
 
   /// Whether some of it is cut away (its picture has holes).
-  bool get open => _gear || _hair && (_plain || _o.hairPaint.look!.cut > 0);
+  bool get open =>
+      _gear || film || _hair && (_plain || _o.hairPaint.look!.cut > 0);
+
+  /// Whether it is a clear hat: how much of it shows is its alpha.
+  bool get film =>
+      page == RPage.hat &&
+      (_o.m.wear.at(PartSlot.head)!.paint as LowHatPaint).look.clear;
   bool get _plain => _hair && _o.m.hair.shape?.plain != null;
 
   static final _made = <String, Uint8List>{};
@@ -292,7 +319,7 @@ class LowHeadPicture {
     final m = _o.m;
     final key =
         '${m.sex.name} ${m.form.hashCode} ${m.wear.paintKey} '
-        '${_gear ? 'gear' : _slot.name} $size '
+        '${_gear ? 'gear$_at' : _slot.name} $size '
         '${_o.look.key}${_plain ? ' ${LowHairPictures._turn}' : ''}';
     if (_made.length > 8) _made.clear();
     return _made.putIfAbsent(key, () => _paint(size));
@@ -305,7 +332,7 @@ class LowHeadPicture {
     final all = _hair
         ? _o.m.hairSheets
         : _gear
-        ? _o.m.allGear
+        ? [for (final on in _o.m.gearPages[_at]) ..._o.m.gear[on]!]
         : _glass
         ? [..._o.m.glassSheets, ..._o.m.lensSheets]
         : _o.m.hatSheets;
@@ -317,6 +344,16 @@ class LowHeadPicture {
     ];
     final hit = Uint8List(size * size);
     _o.samples(size, sheets, (s, tx, ty, p) {
+      if (film) {
+        final (c, a) = _o.clearHatAt(p);
+        final o = (ty * size + tx) * 4;
+        hit[ty * size + tx] = 1;
+        px[o] += c.$1 / n;
+        px[o + 1] += c.$2 / n;
+        px[o + 2] += c.$3 / n;
+        px[o + 3] += a / n;
+        return;
+      }
       final (_Rgb, bool)? cut = _gear ? _o.gearAt(p) : null;
       final c = cut != null
           ? cut.$1
@@ -883,6 +920,11 @@ extension _HairPaint on _Ps2Painter {
       LowHatStuff.leopard,
       LowHatStuff.dress,
       LowHatStuff.tweed,
+      LowHatStuff.hard,
+      LowHatStuff.uniform,
+      LowHatStuff.pleated,
+      LowHatStuff.plain,
+      LowHatStuff.camo,
     }.contains(look.stuff)) {
       return _funnyAt(look, p, deg, t, l);
     }
@@ -1086,6 +1128,8 @@ extension _HairPaint on _Ps2Painter {
         var c = _hatColor(0);
         if (look.stripes.isNotEmpty && (t - 1.5).abs() < 0.16) c = _hatColor(1);
         return _mul(c, l);
+      case LowHatStuff.wound:
+        return _woundAt(p, deg, t, l);
       case LowHatStuff.felt || LowHatStuff.canvas:
         return _feltAt(look, p, deg, t, l);
       case _:

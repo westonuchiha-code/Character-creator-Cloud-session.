@@ -47,10 +47,20 @@ class LowTop {
     this.tail = false,
     this.longUnder = false,
     this.suit = false,
+    this.swim = false,
     this.straight = false,
     this.gap = const [],
+    this.hood = false,
+    this.point = 0,
   });
+
+  /// How much lower its hem is in the middle, front and back, than at the
+  /// sides (a poncho's; metres on her figure).
+  final double point;
   final LowNeck neck;
+
+  /// A hood lying down its back.
+  final bool hood;
   final LowTopHem hem;
 
   /// Where it ends: 1 the crotch, 0 the hips' joint, -1 the waist, -2 the
@@ -73,6 +83,10 @@ class LowTop {
   /// them; into anything else it is tucked.
   final bool suit;
 
+  /// A swimsuit ([suit] too): on bare legs it is worn alone, in place of
+  /// whatever underwear is chosen.
+  final bool swim;
+
   /// It falls straight to a hem as wide as the hips are there, not in at
   /// the waist and out again.
   final bool straight;
@@ -88,19 +102,22 @@ class LowTop {
 
   /// It worn inside dungarees: what hangs over the hips goes in at their
   /// waist (what is worn open goes on over them).
-  LowTop get inside => gap.isNotEmpty || !_Ps2Tops._overHips(this)
-      ? this
-      : LowTop(
-          neck: neck,
-          hem: LowTopHem.tucked,
-          end: end,
-          ease: ease,
-          box: box,
-          sleeve: sleeve,
-          wide: wide,
-          cuffed: cuffed,
-          longUnder: longUnder,
-        );
+  LowTop get inside =>
+      gap.isNotEmpty || !_Ps2Tops._overHips(this) ? this : tuckedIn();
+
+  /// It gone in at the waist.
+  LowTop tuckedIn({bool hood = false}) => LowTop(
+    neck: neck,
+    hem: LowTopHem.tucked,
+    end: end,
+    ease: ease,
+    box: box,
+    sleeve: sleeve,
+    wide: wide,
+    cuffed: cuffed,
+    longUnder: longUnder,
+    hood: hood,
+  );
 }
 
 extension _Ps2Tops on Ps2Model {
@@ -132,13 +149,34 @@ extension _Ps2Tops on Ps2Model {
     );
     final zfBox = _body(ch).zf, zbBox = _body(ch).zb;
     double front(double deg) => math.cos(deg * math.pi / 180);
-    // (Worn open, what is between its two sides lies deeper than they do.)
+    // (A hood: the same lump under the collar as the hoodie's.)
+    final lump = [
+      ch - 0.03, 0.0, ch, 0.02, sh - 0.082, 0.056, sh - 0.026, 0.074, //
+      sh + 0.02, 0.066, nk - 0.012, 0.05, nk + 0.03, 0.012,
+    ];
+    // (Worn open, what is between its two sides lies deeper than they do:
+    // under a thin close one, no deeper than the skin.)
+    final sunk = _lerp(
+      0.0025 + cut.ease * 0.2,
+      0.013,
+      cut.neck == LowNeck.open ? rSmooth(0.015, 0.022, cut.ease) : 1,
+    );
     void row(
       double y,
-      V3 Function(double) at, {
+      V3 Function(double) flat, {
       Map<int, double> Function(V3 p)? weight,
       String? mark,
     }) {
+      final deep = cut.hood && y > ch - 0.03 && mark != 'under'
+          ? rTab(lump, y) * s
+          : 0.0;
+      final at = deep == 0
+          ? flat
+          : (double deg) {
+              final p = flat(deg);
+              final d = deg < 0 ? deg + 360 : deg;
+              return (p.$1, p.$2, p.$3 - deep * rBell(d - 180, 48));
+            };
       final v = (y - ch) / (sh - ch) * 0.149;
       final gap = y > sh ? 0.0 : cut.open(v) * s;
       whole(
@@ -149,7 +187,7 @@ extension _Ps2Tops on Ps2Model {
                 final p = at(deg);
                 if (p.$3 <= 0) return p;
                 final k = rSmooth(gap + 0.012, gap - 0.012, p.$1.abs());
-                return (p.$1, p.$2, p.$3 - 0.013 * s * k);
+                return (p.$1, p.$2, p.$3 - sunk * s * k);
               },
         weight: weight,
         mark: mark,
@@ -248,10 +286,14 @@ extension _Ps2Tops on Ps2Model {
         ]);
     }
     final open = cut.neck == LowNeck.open;
+    // (With no sleeves it lies close on the shoulders, whatever its neck.)
+    final slim = open || cut.sleeve == 0;
     final e = cut.ease;
     // (The three rows an arm leaves the trunk between.)
     row(sh + 0.018 * s, (deg) {
-      if (open) return _skin(deg, sh + 0.014, 0.002, breasts: !her);
+      if (slim) {
+        return _skin(deg, sh + 0.014, open ? 0.002 : 0.005, breasts: !her);
+      }
       final p = cloth(sh + 0.018 * s, 0.006, box: 0)(deg);
       return (
         p.$1,
@@ -262,7 +304,7 @@ extension _Ps2Tops on Ps2Model {
       );
     }, mark: 'arm');
     row(sh - 0.026 * s, (deg) {
-      if (open) return _skin(deg, sh - 0.02, 0.003 + e * 0.1, breasts: !her);
+      if (slim) return _skin(deg, sh - 0.02, 0.003 + e * 0.1, breasts: !her);
       final p = cloth(sh - 0.026 * s, 0.005 + e * 0.25, box: 0.08)(deg);
       return (p.$1, p.$2 - 0.016 * s * rSmooth(0.2, 1, front(deg)), p.$3);
     });
@@ -312,7 +354,10 @@ extension _Ps2Tops on Ps2Model {
     };
     if (her) {
       _herRows(row, (y) {
-        final k = ((ch + 0.088 * s - y) / (0.12 * s)).clamp(0.0, 1.0);
+        // (The widest come out to it more slowly: they fall from the chest,
+        // and must not stand out under it.)
+        final far = 0.12 + 3.3 * math.max(0, e - 0.036);
+        final k = ((ch + 0.088 * s - y) / (far * s)).clamp(0.0, 1.0);
         final from = open ? 0.004 + e * 0.2 : 0.004 + e * 0.45;
         return cloth(y, _lerp(from, e, k), box: cut.box * _lerp(0.26, 0.75, k));
       }, keep: (y) => y > hem + 0.012);
@@ -334,7 +379,21 @@ extension _Ps2Tops on Ps2Model {
     switch (cut.hem) {
       case LowTopHem.open:
         // (A string's lies on the skin.)
-        at(hem, e < 0.0035 ? 0.0005 : e * 1.35 + 0.002, mark: 'hem');
+        final out = e < 0.0035 ? 0.0005 : e * 1.35 + 0.002;
+        if (cut.point == 0) {
+          at(hem, out, mark: 'hem');
+        } else {
+          final flat = hung(hem, out);
+          row(
+            hem,
+            (deg) {
+              final p = flat(deg), k = front(deg).abs();
+              return (p.$1, p.$2 - cut.point * s * k * k, p.$3);
+            },
+            weight: withLegs,
+            mark: 'hem',
+          );
+        }
       case LowTopHem.gathered:
         at(hem + 0.068 * s, e * 1.4 + 0.004);
         at(hem + 0.034 * s, e * 0.75 + 0.003, mark: 'band');
@@ -407,7 +466,7 @@ extension _Ps2Tops on Ps2Model {
 
   // Its opening for the arm: a dropped shoulder where it is loose.
   List<double> _topRoot(LowTop cut) {
-    if (cut.neck == LowNeck.open && cut.sleeve == 0) return f.armRoot;
+    if (cut.sleeve == 0) return f.armRoot;
     final a = _teeRoot, b = f.armRoot;
     final k = rSmooth(0.004, 0.016, cut.ease);
     return [for (var i = 0; i < a.length; i++) _lerp(b[i], a[i], k)];
@@ -437,6 +496,8 @@ extension _Ps2Tops on Ps2Model {
     if (end < 1.9) {
       ring(0.34, w * 0.8);
       if (end > 0.66) ring(0.52, w * 0.95);
+      // (A poncho's, on over the elbow.)
+      if (end > 1.05) ring(0.98, w * 1.05);
       hem();
       ring(end, w * 1.15);
       if (cut.longUnder) {

@@ -2164,24 +2164,24 @@ final lowShoes = <LowPart>[
     const {
       ColorChannel.shoe: 0xFF4A2A20,
       ColorChannel.sole: 0xFF2A1A14,
-      ColorChannel.metal: 0xFFD9B24E,
+      ColorChannel.shoeShade: 0xFFD9B24E,
     },
-    names: const {ColorChannel.metal: 'Buckle'},
+    names: const {ColorChannel.shoeShade: 'Buckle'},
     ways: const [
       Colorway('Tomato', {
         ColorChannel.shoe: 0xFFD8362A,
         ColorChannel.sole: 0xFFF0E0C0,
-        ColorChannel.metal: 0xFFD5D8DE,
+        ColorChannel.shoeShade: 0xFFD5D8DE,
       }),
       Colorway('Silver', {
         ColorChannel.shoe: 0xFFC4C8D0,
         ColorChannel.sole: 0xFF26262B,
-        ColorChannel.metal: 0xFFF4F6F8,
+        ColorChannel.shoeShade: 0xFFF4F6F8,
       }),
       Colorway('Bottle green', {
         ColorChannel.shoe: 0xFF14503A,
         ColorChannel.sole: 0xFF6A4226,
-        ColorChannel.metal: 0xFFE6B740,
+        ColorChannel.shoeShade: 0xFFE6B740,
       }),
     ],
   ),
@@ -2192,6 +2192,183 @@ final lowShoes = <LowPart>[
     cut: LowShoeCut(_barefoot),
     paint: LowShoePaint(_barefoot, const LowShoeLook(mouth: [-0.3, 1, 0.7, 1])),
     own: const {},
+  ),
+  _made(
+    'low_shoe_gladiator',
+    'Flat gladiator sandals',
+    const LowShoe(
+      foot: true,
+      sole: 0.007,
+      heel: 0.01,
+      welt: 0.004,
+      long: 1.07,
+      wide: 0.59,
+    ),
+    const LowShoeLook(
+      mouth: [-0.3, 3.2, -0.2, 2.9, -0.08, 1.05, 0.7, 1.05],
+      collar: false,
+      ankle: 0.085,
+      bar: (-0.02, 0.54),
+      straps: [
+        LowStrap(0.5, 0.54, half: 0.013),
+        LowStrap(0.38, 0.43, half: 0.013),
+        LowStrap(0.26, 0.31, half: 0.013),
+        LowStrap(0.14, 0.19, half: 0.013),
+        LowStrap(0.02, 0.07, half: 0.013),
+      ],
+    ),
+    const {ColorChannel.shoe: 0xFF6A3E22, ColorChannel.sole: 0xFFB08050},
+    names: const {},
+    ways: const [
+      Colorway('Gold', {
+        ColorChannel.shoe: 0xFFD8AE48,
+        ColorChannel.sole: 0xFF8A6A34,
+      }),
+      Colorway('Coral', {
+        ColorChannel.shoe: 0xFFFF6A55,
+        ColorChannel.sole: 0xFFC89A6A,
+      }),
+      Colorway('Black and turquoise', {
+        ColorChannel.shoe: 0xFF26242A,
+        ColorChannel.sole: 0xFF2AA8A8,
+      }),
+    ],
+  ),
+  _made(
+    'low_boot_wrestling',
+    'Wrestling boots',
+    const LowShoe(
+      long: 1.13,
+      wide: 0.58,
+      sole: 0.009,
+      heel: 0.011,
+      welt: 0.002,
+      full: 0.98,
+      shaft: 0.21,
+      off: 0.006,
+      least: 0.036,
+    ),
+    const LowShoeLook(
+      stuff: LowShoeStuff.canvas,
+      laces: (0.06, 0.46),
+      legLaces: true,
+      cuff: 0.018,
+      toes: false,
+      panels: [
+        (
+          [-0.4, 0.9, -0.4, 2.2, 0.0, 1.9, 0.3, 2.3, 0.7, 1.8, 0.8, 0.9],
+          ColorChannel.shoePanel,
+        ),
+      ],
+    ),
+    const {
+      ColorChannel.shoe: 0xFF2348B8,
+      ColorChannel.shoePanel: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFF4F4F0,
+      ColorChannel.lace: 0xFFFFFFFF,
+      ColorChannel.shoeShade: 0xFFC8CCD4,
+    },
+    names: const {
+      ColorChannel.shoePanel: 'Side and band',
+      ColorChannel.shoeShade: 'Eyelets',
+    },
+    ways: const [
+      Colorway('Red and black', {
+        ColorChannel.shoe: 0xFFD0283A,
+        ColorChannel.shoePanel: 0xFF26262B,
+        ColorChannel.sole: 0xFF26262B,
+        ColorChannel.lace: 0xFFFFFFFF,
+        ColorChannel.shoeShade: 0xFF26262B,
+      }),
+      Colorway('Black and lime', {
+        ColorChannel.shoe: 0xFF26262B,
+        ColorChannel.shoePanel: 0xFFB8F02E,
+        ColorChannel.sole: 0xFFB8F02E,
+        ColorChannel.lace: 0xFFB8F02E,
+        ColorChannel.shoeShade: 0xFF6A6E78,
+      }),
+      Colorway('Gold and violet', {
+        ColorChannel.shoe: 0xFFF0B83A,
+        ColorChannel.shoePanel: 0xFF5A34B0,
+        ColorChannel.sole: 0xFF5A34B0,
+        ColorChannel.lace: 0xFFFFF4D8,
+        ColorChannel.shoeShade: 0xFF5A34B0,
+      }),
+    ],
+  ),
+  _made(
+    'low_boot_riding',
+    'Riding boots, low heels',
+    const LowShoe(
+      long: 1.15,
+      wide: 0.6,
+      sole: 0.01,
+      heel: 0.03,
+      welt: 0.003,
+      shaft: 0.37,
+      off: 0.01,
+      least: 0.046,
+      post: (0.03, 0.028),
+    ),
+    const LowShoeLook(cuff: 0.045, toes: false),
+    const {
+      ColorChannel.shoe: 0xFF26242A,
+      ColorChannel.shoePanel: 0xFF6A3E24,
+      ColorChannel.sole: 0xFF1A181C,
+    },
+    names: const {ColorChannel.shoePanel: 'Band at the top'},
+    ways: const [
+      Colorway('Chestnut and cream', {
+        ColorChannel.shoe: 0xFF8A4A26,
+        ColorChannel.shoePanel: 0xFFF0E0C0,
+        ColorChannel.sole: 0xFF3A2014,
+      }),
+      Colorway('Bottle and gold', {
+        ColorChannel.shoe: 0xFF14503A,
+        ColorChannel.shoePanel: 0xFFD8AE48,
+        ColorChannel.sole: 0xFF1A2A22,
+      }),
+      Colorway('Wine and pink', {
+        ColorChannel.shoe: 0xFF6A1430,
+        ColorChannel.shoePanel: 0xFFF5A0BC,
+        ColorChannel.sole: 0xFF2A0C16,
+      }),
+    ],
+  ),
+  _made(
+    'low_shoe_mules_fluffy',
+    'Fluffy slippers',
+    const LowShoe(
+      foot: true,
+      sole: 0.014,
+      heel: 0.018,
+      welt: 0.006,
+      long: 1.1,
+      wide: 0.64,
+      puff: 1,
+    ),
+    const LowShoeLook(
+      stuff: LowShoeStuff.fur,
+      collar: false,
+      mouth: [-0.3, 1.05, -0.05, 1.05, 0.08, 1.6, 0.16, 2.6, 0.22, 4.1],
+      toes: false,
+    ),
+    const {ColorChannel.shoe: 0xFFF8B8CC, ColorChannel.sole: 0xFFF0A0B8},
+    names: const {},
+    ways: const [
+      Colorway('Sky', {
+        ColorChannel.shoe: 0xFF9ACCF0,
+        ColorChannel.sole: 0xFF6AA8D8,
+      }),
+      Colorway('Butter', {
+        ColorChannel.shoe: 0xFFFFE9A0,
+        ColorChannel.sole: 0xFFE8C860,
+      }),
+      Colorway('Grape', {
+        ColorChannel.shoe: 0xFF7A4AC0,
+        ColorChannel.sole: 0xFF4A2A80,
+      }),
+    ],
   ),
 ];
 
@@ -2342,6 +2519,52 @@ final lowSocks = <LowPart>[
       Colorway('White', {_sock: 0xFFF4F4F2}),
       Colorway('Neon pink', {_sock: 0xFFFF4FA3}),
       Colorway('Electric blue', {_sock: 0xFF2F6FE0}),
+    ],
+  ),
+  _knitted(
+    'low_sock_net_wide',
+    'Wide fishnets',
+    const LowSock(0.66, off: 0.0005),
+    const LowSockLook(LowKnit.wideNet, rib: 0, band: 0.028),
+    const {ColorChannel.sock: 0xFF1F1F23},
+    ways: const [
+      Colorway('White', {ColorChannel.sock: 0xFFF4F4F2}),
+      Colorway('Acid green', {ColorChannel.sock: 0xFFA8F02A}),
+      Colorway('Violet', {ColorChannel.sock: 0xFF8A4AE0}),
+    ],
+  ),
+  _knitted(
+    'low_sock_slashed',
+    'Slashed stockings',
+    const LowSock(0.66, off: 0.0005),
+    const LowSockLook(LowKnit.slashed, rib: 0, band: 0.03),
+    const {ColorChannel.sock: 0xFF1F1F23},
+    ways: const [
+      Colorway('Red', {ColorChannel.sock: 0xFFB81E30}),
+      Colorway('Silver grey', {ColorChannel.sock: 0xFFA8ACB6}),
+      Colorway('Teal', {ColorChannel.sock: 0xFF127A80}),
+    ],
+  ),
+  _knitted(
+    'low_sock_uprights',
+    'Striped stockings, pointed tops',
+    const LowSock(0.62),
+    const LowSockLook(LowKnit.uprights, rib: 0, band: 0.012),
+    const {ColorChannel.sock: 0xFFF4EEE0, ColorChannel.sockShade: 0xFF1E1C20},
+    second: 'Stripes and points',
+    ways: const [
+      Colorway('Violet and lime', {
+        ColorChannel.sock: 0xFF4A2A8A,
+        ColorChannel.sockShade: 0xFFB8F03C,
+      }),
+      Colorway('Red and cream', {
+        ColorChannel.sock: 0xFFC81E30,
+        ColorChannel.sockShade: 0xFFFFF2DC,
+      }),
+      Colorway('Teal and rust', {
+        ColorChannel.sock: 0xFF12606A,
+        ColorChannel.sockShade: 0xFFF08A4A,
+      }),
     ],
   ),
   _knitted(

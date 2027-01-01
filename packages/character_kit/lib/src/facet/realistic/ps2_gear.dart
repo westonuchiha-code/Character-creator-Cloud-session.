@@ -5,10 +5,35 @@
 part of 'ps2_shape.dart';
 
 /// How a chain, cord or string of beads is made.
-enum LowLinks { ball, curb, cable, cord, beads, spaced, ribbon }
+enum LowLinks {
+  ball,
+  curb,
+  cable,
+  cord,
+  beads,
+  spaced,
+  ribbon,
+
+  /// A leather band: pyramids on it; long spikes standing from it; bare.
+  studs,
+  spikes,
+  strap,
+}
 
 /// What hangs on it.
-enum LowPendant { none, tag, cross, bigCross, flower, drop, tail }
+enum LowPendant {
+  none,
+  tag,
+  cross,
+  bigCross,
+  flower,
+  orchid,
+  drop,
+  tail,
+  ring,
+  padlock,
+  key,
+}
 
 /// One chain. Lengths are metres on the figure the clothes were drawn on.
 class LowChain {
@@ -302,7 +327,18 @@ extension Ps2Gear on Ps2Model {
         line = more;
       }
       final n = line.length;
-      if (ch.choker) end = line[n ~/ 2].$1;
+      if (ch.choker) {
+        // (Its middle in front, wherever its corners are.)
+        end = line[n ~/ 2].$1;
+        for (var j = 0; j < n; j++) {
+          final a = line[j].$1, b = line[(j + 1) % n].$1;
+          if (a.$3 < zc || b.$3 < zc || a.$1 * b.$1 > 0) continue;
+          final gap = (a.$1 - b.$1).abs();
+          final k = gap < 1e-6 ? 0.0 : a.$1.abs() / gap;
+          end = _add(_mul(a, 1 - k), _mul(b, k));
+          break;
+        }
+      }
       // (What is behind the neck needs less of the picture.)
       final room = <double>[0];
       final along = <double>[0];
@@ -337,7 +373,16 @@ extension Ps2Gear on Ps2Model {
         into: gearSheets,
       ).built = true;
       if (ch.pendant != LowPendant.none && end != null) {
-        _hangs(ch, i, on, end, off);
+        // (An orchid is pinned on the ribbon itself, over what is under it.)
+        final pinned = ch.pendant == LowPendant.orchid;
+        final up = pinned ? 0.32 * ch.size.$2 * s : 0.0;
+        // (Nor is there cloth behind everything on a close one.)
+        final bare = _meet(on, (end.$1, end.$2, 1), (0, 0, -1)) == null;
+        _hangs(ch, i, pinned || bare ? [...on, ...all] : on, (
+          end.$1,
+          end.$2 + up,
+          end.$3 + (pinned ? 0.006 : 0),
+        ), off);
       }
     }
   }

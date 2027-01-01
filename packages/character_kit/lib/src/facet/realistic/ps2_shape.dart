@@ -25,9 +25,11 @@ import 'low_shoe_panels.dart';
 import 'low_top_panels.dart';
 import 'low_parts.dart';
 import 'low_skirt.dart' show LowSkirt, LowSkirtBody;
+import 'ps2_paint.dart' show LowTopPaint;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
+part 'ps2_bags.dart';
 part 'ps2_belts.dart';
 part 'ps2_tied.dart';
 part 'ps2_gear.dart';
@@ -38,7 +40,9 @@ part 'ps2_hair_pieces.dart';
 part 'ps2_hands.dart';
 part 'ps2_block_hair.dart';
 part 'ps2_plain_hair.dart';
+part 'ps2_scarf.dart';
 part 'ps2_shoes.dart';
+part 'ps2_tailored.dart';
 part 'ps2_tops.dart';
 part 'ps2_trousers.dart';
 
@@ -165,7 +169,7 @@ V3 _unit(V3 a) {
 /// A dressed figure as modelled (the same however its sliders stand):
 /// made once for each body, outfit and head.
 class Ps2Model {
-  Ps2Model._(this.sex, this.wear, this.outfit, this.form) {
+  Ps2Model._(this.sex, this.wear, this.outfit, this.form, this._headOf) {
     _build();
   }
 
@@ -181,7 +185,13 @@ class Ps2Model {
     final on = wear ?? LowWear.of(outfit, sex);
     final key = (sex, '${outfit.name} ${on.paintKey}', head);
     if (_made.length > 40) _made.clear();
-    return _made[key] ??= Ps2Model._(sex, on, outfit, RForm.of(sex, head));
+    return _made[key] ??= Ps2Model._(
+      sex,
+      on,
+      outfit,
+      RForm.of(sex, head),
+      head,
+    );
   }
 
   final RealisticSex sex;
@@ -191,6 +201,7 @@ class Ps2Model {
   final LowWear wear;
   final ROutfit outfit;
   final RForm form;
+  final int? _headOf;
   RFigure get f => form.f;
 
   final corners = <RCorner>[];
@@ -217,6 +228,28 @@ class Ps2Model {
   final gear = <PartSlot, List<PSheet>>{};
   final gearSheets = <PSheet>[];
   List<PSheet> get allGear => [for (final g in gear.values) ...g];
+
+  /// The pictures [gear] is on, each with the slots that share it: one, and
+  /// another for what would lie where something else worn already is (a
+  /// scarf's ends, a belt).
+  late final List<List<PartSlot>> gearPages = () {
+    bool clash(PartSlot a, PartSlot b) => gear[a]!.any(
+      (s) => gear[b]!.any((o) {
+        final p = s.rect, q = o.rect;
+        return s.name == o.name ||
+            p.x < q.x + q.w &&
+                q.x < p.x + p.w &&
+                p.y < q.y + q.h &&
+                q.y < p.y + p.h;
+      }),
+    );
+    final pages = <List<PartSlot>>[];
+    for (final slot in gear.keys) {
+      final free = pages.where((p) => !p.any((o) => clash(slot, o)));
+      free.isEmpty ? pages.add([slot]) : free.first.add(slot);
+    }
+    return pages;
+  }();
 
   // Corners lit as another one is, and ones lit straight out from another
   // (`ps2_plain_hair.dart`).
@@ -253,7 +286,8 @@ class Ps2Model {
 
   LowTopCut get top {
     final cut = wear.top.cut as LowTopCut;
-    return bottom.bib || dress ? cut.inside : cut;
+    if (bottom.bib || dress) return cut.inside;
+    return braced ? cut.braced : cut;
   }
 
   /// Whether its skirt is a dress's, with a bodice over the top.
@@ -593,6 +627,8 @@ class Ps2Model {
     // (On the body the trousers' crotch is the body's.)
     _crotchY = bottom.close && !overHips ? f.crotchY - 0.014 : top.crotch(this);
 
+    final skirt = (wear.skirt?.cut as LowBottomCut?)?.skirt;
+    final short = skirt != null && !skirt.long;
     // The trousers' own top, [ease] off the body.
     V3 Function(double) lower(double y, double off) {
       final ease = bottom.bare
@@ -601,7 +637,7 @@ class Ps2Model {
           ? off * 0.5
           : off;
       final b = _body(math.max(y, cr));
-      return (deg) => _seat(
+      V3 at(double deg) => _seat(
         _ring(
           _seatDeg(deg),
           y,
@@ -612,6 +648,9 @@ class Ps2Model {
           2.6,
         ),
       );
+      // (In a short skirt her hips are as with no top over them: the skirt
+      // is cut to those.)
+      return short ? (deg) => _waistRound(at(deg)) : at;
     }
 
     top.trunk(this, row, lower);
@@ -670,12 +709,13 @@ class Ps2Model {
     if (!f.female || wear.skirt == null || overHips || jeans == null) {
       return const {};
     }
+    // (Never the row where a top's own hem goes in.)
     return {
       if (marks.containsKey('waist')) jeans - 2,
       jeans - 1,
       jeans + 1,
       jeans + 3,
-    };
+    }..remove(marks['under']);
   }
 
   // ------------------------------------------------------------ the legs
@@ -1532,7 +1572,37 @@ class Ps2Model {
     _head();
 
     _buildHandShapes();
+    _keepShape();
     _straightWaist();
+  }
+
+  // A row left out under a skirt ([_underSkirt]) goes back in where her
+  // shape would be a cm off without it.
+  void _keepShape() {
+    final s = sheets.firstWhere((s) => s.name == 'trunk');
+    while (s.joined.isNotEmpty) {
+      var worst = 0, off = 0.0095;
+      for (final r in s.joined) {
+        var up = r - 1, down = r + 1;
+        while (s.joined.contains(up)) {
+          up--;
+        }
+        while (s.joined.contains(down)) {
+          down++;
+        }
+        for (var j = 0; j < s.cols; j++) {
+          final a = corners[s.at(up, j)].at, b = corners[s.at(down, j)].at;
+          final p = corners[s.at(r, j)].at;
+          final k = (a.$2 - p.$2) / (a.$2 - b.$2);
+          final x = a.$1 + (b.$1 - a.$1) * k - p.$1;
+          final z = a.$3 + (b.$3 - a.$3) * k - p.$3;
+          final far = math.sqrt(x * x + z * z);
+          if (far > off) (worst, off) = (r, far);
+        }
+      }
+      if (worst == 0) return;
+      s.joined = {...s.joined}..remove(worst);
+    }
   }
 
   /// The most triangles a figure is, all it wears with it.
@@ -1776,6 +1846,44 @@ class Ps2Model {
   static bool _inFace(int i, int j) =>
       i < 10 && j >= headCols ~/ 2 - 3 && j < headCols ~/ 2 + 3;
 
+  /// The figure as it is under the clear plastic it has on (itself, if it
+  /// has none on).
+  late final Ps2Model inside = switch (wear.beneath) {
+    final LowWear w => Ps2Model.of(sex, outfit, _headOf, w),
+    _ => this,
+  };
+
+  /// The clear plastic it has on: a piece of its own (`film`) over
+  /// [inside], on its own picture (`lowFilmPicture`); null: none.
+  RPart? filmPart(
+    FacetSpec spec, {
+    RBodyShape shape = const RBodyShape(),
+    BodyTweaks tweaks = const BodyTweaks(),
+  }) {
+    if (wear.beneath == null) return null;
+    final top = wear.clearAt(PartSlot.top);
+    final bottom = wear.clearAt(PartSlot.bottom);
+    final (on, nor) = place(spec, shape: shape, tweaks: tweaks);
+    // (Clear of what is beneath it: both lie close on the shoulders.)
+    final at = [for (final (i, p) in on.indexed) _add(p, _mul(nor[i], 0.009))];
+    final part = RPart(
+      'film',
+      RPage.film,
+      slot: (top ? PartSlot.top : PartSlot.bottom).name,
+    );
+    for (final s in sheets) {
+      if (!const {'trunk', 'arm', 'leg'}.contains(s.name)) continue;
+      _write(
+        part,
+        s,
+        at,
+        nor,
+        keep: (i, j) => top && isTop(s, i, j) || bottom && isTrousers(s, i, j),
+      );
+    }
+    return part;
+  }
+
   /// The face, a piece of its own (`body_face`) on its own picture, as
   /// on every character: another picture put there changes the face.
   RPart facePart(
@@ -1802,6 +1910,7 @@ class Ps2Model {
     PartSlot.ears: 'earrings',
     PartSlot.wrists: 'bracelets',
     PartSlot.waist: 'belt',
+    PartSlot.back: 'bag',
   };
 
   /// The hair, the hat, the glasses and [gear] that are pieces of their own

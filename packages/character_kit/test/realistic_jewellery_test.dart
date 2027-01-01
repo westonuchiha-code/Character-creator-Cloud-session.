@@ -29,6 +29,7 @@ const _nodes = {
   PartSlot.ears: 'earrings',
   PartSlot.wrists: 'bracelets',
   PartSlot.waist: 'belt',
+  PartSlot.back: 'bag',
 };
 
 RealisticDesign _on(
@@ -43,12 +44,13 @@ RealisticDesign _on(
 );
 
 void main() {
-  test('there is something for the neck, ears, wrists and waist', () {
+  test('there is something for the neck, ears, wrists, waist and back', () {
     int of(PartSlot s) => _gear.where((p) => p.slot == s).length;
-    expect(of(PartSlot.neck), 8);
+    expect(of(PartSlot.neck), 32);
     expect(of(PartSlot.ears), 2);
-    expect(of(PartSlot.wrists), 8);
-    expect(of(PartSlot.waist), 15);
+    expect(of(PartSlot.wrists), 13);
+    expect(of(PartSlot.waist), 20);
+    expect(of(PartSlot.back), 11);
     for (final p in _gear) {
       expect(p.colorways.length, greaterThanOrEqualTo(3), reason: p.id);
     }
@@ -91,6 +93,7 @@ void main() {
           'ears': 'low_ear_chunky_hoops',
           'wrists': 'low_wrist_bandana',
           'waist': 'low_belt_hip_chains',
+          'back': 'low_bag_hiking',
         }),
         faces: false,
         picture: 128,
@@ -344,6 +347,30 @@ void main() {
           }
 
           for (final s in m.gear[PartSlot.neck]!) {
+            if (s.name.startsWith('scarf')) {
+              // (A scarf's ends, and its point in front, hang over it.)
+              if (s.name == 'scarfRing' || s.name == 'scarfKnot') continue;
+              var deep = 0.0;
+              for (var i = 1; i + 1 < s.rows; i++) {
+                for (var j = 0; j + 1 < s.cols; j++) {
+                  final q = [
+                    at[s.at(i, j)], at[s.at(i, j + 1)], //
+                    at[s.at(i + 1, j)], at[s.at(i + 1, j + 1)],
+                  ];
+                  double mid(double Function((double, double, double) p) of) =>
+                      q.fold(0.0, (sum, p) => sum + of(p) / 4);
+                  final x = mid((p) => p.$1), y = mid((p) => p.$2);
+                  deep = math.max(deep, front(x, y) - mid((p) => p.$3));
+                }
+              }
+              if (deep > 0.002) {
+                bad.add(
+                  '${top.id} ${neck.id} ${s.name}: '
+                  '${(deep * 1000).toStringAsFixed(1)} mm in',
+                );
+              }
+              continue;
+            }
             if (!s.name.startsWith('chain')) continue;
             var deep = 0.0;
             for (var j = 0; j + 1 < s.cols; j++) {

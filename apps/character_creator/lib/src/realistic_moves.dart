@@ -117,9 +117,14 @@ List<Vector3> _cupHand(
 ///
 /// [hands]: the hand shape it has on each side (`L`, `R`; the straight
 /// one otherwise), so a fist laid on the chest is measured as a fist.
+///
+/// [worn]: with its hat, glasses, bag and bangles too, a mesh each
+/// (`skin:hair ...` on the head, `skin:gear ...` elsewhere), to measure
+/// them (the moves themselves are made round the body alone).
 Character realisticRig(
   RealisticBody body, {
   Map<String, String> hands = const {},
+  bool worn = false,
 }) {
   final at = facetBindJoints(body.spec);
   final root = Node(name: 'actor');
@@ -147,20 +152,21 @@ Character realisticRig(
   // bound (how long a hand is, where its palm lies, how thick an arm):
   // so it is bound here as the joints stand, not in the A.
   final skin = body.skinWith(hands);
-  final (:pos, :nor, :bent) = _hungSkin(body, at, skin);
-  final mesh = Mesh(
-    positions: pos,
-    normals: nor,
-    uvs: skin.uv,
-    indices: skin.idx,
-  );
-  root.add(
-    Node(name: 'skin:body', mesh: mesh)
+  final bones = [
+    for (final j in facetJoints) joints[j]!,
+    ...addRealisticBends(joints),
+  ];
+  Node bound(String name, RealisticSkin skin) {
+    final (:pos, :nor, :bent) = _hungSkin(body, at, skin);
+    final mesh = Mesh(
+      positions: pos,
+      normals: nor,
+      uvs: skin.uv,
+      indices: skin.idx,
+    );
+    return Node(name: name, mesh: mesh)
       ..skin = Skin(
-        joints: [
-          for (final j in facetJoints) joints[j]!,
-          ...addRealisticBends(joints),
-        ],
+        joints: bones,
         inverseBind: [
           for (final j in facetJoints) Matrix4.translation(-at[j]!),
           for (final b in legBends)
@@ -169,8 +175,25 @@ Character realisticRig(
         jointIndices: bent.joints,
         weights: bent.weights,
         mesh: mesh,
-      ),
-  );
+      );
+  }
+
+  root.add(bound('skin:body', skin));
+  if (worn) {
+    for (final p in body.headgear) {
+      final gear = p.page == RPage.gear;
+      root.add(
+        bound('skin:${gear ? 'gear' : 'hair'} ${p.name}', (
+          pos: Float32List.fromList(p.pos),
+          nor: Float32List.fromList(p.nor),
+          uv: Float32List.fromList(p.uv),
+          idx: Uint32List.fromList(p.idx),
+          joints: Uint16List.fromList(p.joints),
+          weights: Float32List.fromList(p.weights),
+        )),
+      );
+    }
+  }
   final rig = Character(
     'human',
     root,

@@ -9,15 +9,27 @@ import '../parts.dart';
 import 'body_spec.dart';
 import 'low_glasses.dart';
 import 'low_hairs.dart';
+import 'low_more_tops.dart';
+import 'low_photo_bottoms.dart';
+import 'low_photo_dress_tops.dart';
+import 'low_photo_skirts.dart';
+import 'low_photo_tops.dart';
+import 'low_clear_clothes.dart';
+import 'low_punk_bottoms.dart';
+import 'low_punk_tops.dart';
 import 'low_plain_hairs.dart';
 import 'low_hats.dart';
+import 'low_bags.dart';
 import 'low_belts.dart';
 import 'low_jackets.dart';
 import 'low_jewellery.dart';
+import 'low_scarves.dart';
 import 'low_shoes.dart';
 import 'low_skirts.dart';
 import 'low_strap_tops.dart';
+import 'low_strappy_tops.dart';
 import 'low_tops.dart';
+import 'low_tailored.dart';
 import 'low_tied.dart';
 import 'low_trousers.dart';
 import 'low_under.dart';
@@ -120,6 +132,7 @@ class LowWear {
     PartSlot.ears,
     PartSlot.wrists,
     PartSlot.waist,
+    PartSlot.back,
     PartSlot.underpants,
     PartSlot.bra,
   ];
@@ -172,6 +185,70 @@ class LowWear {
   };
   LowPart get shoes => parts[PartSlot.shoes]!;
   LowPart get hair => parts[PartSlot.hair]!;
+
+  LowWear._on(this.parts, this.colors, this._finer);
+
+  static bool _clear(LowPart? p) => switch (p?.paint) {
+    LowTopPaint(:final look?) =>
+      look.beneath != null && look.trims.contains(LowTopTrim.clear),
+    LowBottomPaint(:final clear) => clear,
+    _ => false,
+  };
+
+  /// Whether the piece in [slot] is clear plastic with something of its own
+  /// worn under it.
+  bool clearAt(PartSlot slot) => _clear(parts[slot]);
+
+  /// What is worn under its clear plastic, each piece of it changed for
+  /// the one beneath; null: nothing it has on is clear.
+  late final LowWear? beneath = () {
+    final top = parts[PartSlot.top], bottom = parts[PartSlot.bottom];
+    final t = _clear(top), b = _clear(bottom);
+    if (!t && !b) return null;
+    int of(LowPart p, String ch) => colors[ch] ?? p.own[ch]!;
+    LowPart under(LowPart p, LowCut cut, LowPaint paint, Map<String, int> own) {
+      return LowPart(
+        id: '${p.id}_beneath_${own.values.join('_')}',
+        slot: p.slot,
+        label: p.label,
+        cut: cut,
+        paint: paint,
+        own: own,
+      );
+    }
+
+    final off = {if (t) ...top!.channels, if (b) ...bottom!.channels};
+    return LowWear._on(
+      {
+        ...parts,
+        if (t)
+          PartSlot.top: () {
+            final w = (top!.paint as LowTopPaint).look!.beneath!;
+            return under(top, LowTopCut(w.cut), LowTopPaint(w.look), {
+              for (final e in w.colors.entries) e.key: of(top, e.value),
+            });
+          }(),
+        if (b)
+          PartSlot.bottom: under(
+            bottom!,
+            LowBottomCut(LowLegCuts.hotShorts, loose: false, rise: 0.04),
+            LowBottomPaint(
+              const LowTrousers(
+                cloth: LowCloth.jersey,
+                waist: LowWaist.elastic,
+                fade: 0,
+              ),
+            ),
+            {ColorChannel.bottom: of(bottom, ColorChannel.bottomMetal)},
+          ),
+      },
+      {
+        for (final e in colors.entries)
+          if (!off.contains(e.key)) e.key: e.value,
+      },
+      _finer,
+    );
+  }();
 
   /// The changed colours of what is worn (the others are kept for parts
   /// that use them).
@@ -423,8 +500,12 @@ final lowParts = <LowPart>[
   ...lowTops,
   ...lowStrapTops,
   ...lowJackets,
+  ...lowPhotoTops,
+  ...lowPhotoDressTops,
   ...lowTrousers,
+  ...lowPhotoBottoms,
   ...lowSkirts,
+  ...lowPhotoSkirts,
   ...lowUnderwear,
   // ------------------------------------------------------------ shoes
   LowPart(
@@ -558,6 +639,14 @@ final lowParts = <LowPart>[
   ...lowJewellery,
   ...lowBelts,
   ...lowTied,
+  ...lowBags,
+  ...lowScarves,
+  ...lowPunkTops,
+  ...lowPunkBottoms,
+  ...lowMoreTops,
+  ...lowStrappyTops,
+  ...lowClearClothes,
+  ...lowTailored,
 ];
 
 const _teeRed = {

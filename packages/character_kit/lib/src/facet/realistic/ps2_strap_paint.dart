@@ -102,6 +102,28 @@ const _strapCuts = <LowTopLine, _Cut>{
     straps: [(true, 0.092, 0.08, 0.05, 0.203, 0.0055)],
     tie: 0.0055,
   ),
+  LowTopLine.bat: _Cut(
+    [
+      -0.05, 0.046, 0, 0.046, 0.008, 0.066, 0.016, 0.05, 0.034, 0.062, //
+      0.064, 0.076, 0.092, 0.1, 0.112, 0.074, 0.137, 0.052, 0.137, -0.05, //
+      0.122, -0.064, 0.108, -0.05, 0.088, -0.082, 0.064, -0.058, 0.04, //
+      -0.086, 0.02, -0.062, 0, -0.078, -0.05, -0.078,
+    ],
+    [9, 9, 9.1, 9, 9, 9.1],
+    straps: [(true, 0.09, 0.085, 0.05, 0.203, 0.006)],
+    tie: 0.006,
+  ),
+  LowTopLine.flames: _Cut(
+    [
+      -0.05, 0.02, 0, 0.02, 0.012, 0.03, 0.022, 0.066, 0.03, 0.042, //
+      0.044, 0.1, 0.05, 0.062, 0.066, 0.132, 0.074, 0.076, 0.09, 0.142, //
+      0.098, 0.07, 0.112, 0.1, 0.12, 0.054, 0.137, 0.04, 0.137, -0.066, //
+      -0.05, -0.066,
+    ],
+    [9, 9, 9.1, 9, 9, 9.1],
+    straps: [(true, 0.088, 0.12, 0.05, 0.203, 0.0058)],
+    tie: 0.0058,
+  ),
   LowTopLine.high: _Cut(
     [
       -0.05, 0.128, 0, 0.128, 0.03, 0.135, 0.048, 0.152, 0.056, 0.2, //
@@ -206,11 +228,16 @@ const _strapCuts = <LowTopLine, _Cut>{
   ),
 };
 
+// What is only a piece in front, on a band round behind; what keeps its
+// points.
+const _backless = {LowTopLine.butterfly, LowTopLine.bat, LowTopLine.flames};
+const _sharp = {LowTopLine.bat, LowTopLine.flames};
+
 // The cuts with their corners rounded.
 final _roundCuts = {
   for (final MapEntry(key: line, value: cut) in _strapCuts.entries)
     line: _Cut(
-      _rounded(cut.front),
+      _sharp.contains(line) ? cut.front : _rounded(cut.front),
       _rounded(cut.back),
       straps: cut.straps,
       tie: cut.tie,
@@ -274,7 +301,7 @@ extension _StrapPaint on _Ps2Painter {
         strap = math.max(strap, (0.0055 - (v - 0.012).abs()) * s);
       }
     }
-    if (line == LowTopLine.butterfly && (!front || x > 0.115)) {
+    if (_backless.contains(line) && (!front || x > 0.115)) {
       // (Its band round behind.)
       strap = math.max(strap, (0.008 - (v - 0.03).abs()) * s);
     }
@@ -288,6 +315,7 @@ extension _StrapPaint on _Ps2Painter {
   // What hangs from its front, over it and over what is under it: the
   // colour there, or null.
   _Rgb? _hanging(LowTopLook w, _At p) {
+    if (_harnessOver(w, p) case final on?) return on;
     final has = w.sewn.contains;
     if (p.nz <= 0 || p.x.abs() > 0.09 * s) return null;
     final x = p.x / s, v = (p.y - _upTo(0)) / s;
@@ -434,11 +462,50 @@ extension _StrapPaint on _Ps2Painter {
     return (c, l);
   }
 
+  // A swimsuit from the hips down, its print and its edges running on, and
+  // the bare skin beside it.
+  _Rgb _swimsuit(_At p) {
+    final look = (m.wear.at(PartSlot.top)!.paint as LowTopPaint).look!;
+    const pair = LowUnder(high: 0.3, side: -0.028, curved: true);
+    final ax = p.x.abs(), fore = rSmooth(-0.035, 0.035, p.z);
+    final line = _opening(pair, ax, fore);
+    final slope = (_opening(pair, ax + 0.004, fore) - line) / 0.004;
+    final up = (p.y - line) / math.sqrt(1 + slope * slope);
+    final l = p.sheet.name == 'trunk'
+        ? bareLight(p)
+        : _Ps2Painter.lit(p) + seatLight(p);
+    _Rgb skin(double off) => skinLit(
+      l + skinOver(p) - _skinMarks(p) - 0.13 * rSmooth(0.007, 0.0, off),
+    );
+    if (up < 0) return skin(-up);
+    final u = _TrouserPaint._across(p) * (p.x < 0 ? -1 : 1);
+    var c = _topWeave(look, u, f.neckY - p.y);
+    var k = f.female ? math.max(l, 0.55 + 0.21 * rSmooth(-0.2, -0.7, p.ny)) : l;
+    if (look.trims.contains(LowTopTrim.bodyBands)) {
+      c = _topColour(ColorChannel.accent);
+    }
+    // (None across the bottom, between the legs.)
+    final open = rSmooth(0.024 * s, 0.036 * s, ax);
+    final near = up / s;
+    if (look.trims.contains(LowTopTrim.zigEdge)) {
+      final tooth = 0.0085 * ((u / s / 0.017) % 1.0 - 0.5).abs() * 2;
+      if (near < (0.0095 + tooth) * open) {
+        c = _topColour(near < 0.0045 ? ColorChannel.trim : ColorChannel.accent);
+      }
+    } else if (near < look.bound * open) {
+      c = _topColour(ColorChannel.trim);
+    }
+    k -= 0.13 * rBell(near - math.max(look.bound, 0.007), 0.0025) * open;
+    final cloth = _topCloth(look, c, p.x, p.y, k + 0.03);
+    return _mix(skin(0), cloth, rSmooth(0.0, 0.0045, up));
+  }
+
   /// A leotard over close leggings or bare legs: high at the hip, down to
   /// between the legs. Null outside it.
   _Rgb? suit(_At p) {
     final cut = m.top.shape;
     if (cut == null || !cut.suit || !m.suited) return null;
+    if (cut.swim && m.bottom.bare) return _swimsuit(p);
     final ax = p.x.abs() / s, low = m.crotchTop;
     final top = f.hipsY + 0.012 * s;
     final v = ((p.y - low) / (top - low));

@@ -22,6 +22,7 @@ import 'bare_body.dart';
 import 'body.dart' show HandShape, Tex;
 import 'character.dart';
 import 'clear.dart';
+import 'clothes_fit_markers.dart';
 import 'cloth.dart';
 import 'drape.dart' show clothFloor;
 import 'design.dart';
@@ -1018,7 +1019,8 @@ FacetGlbInfo exportFacetGlbInfo(
         'clips': {for (final c in clips) c.name: _clipExtras(c)},
       ...extras,
       // (Which clips run the body into itself, and what it carries that is
-      // not made for it: EXPORTS.md, Fit markers.)
+      // not made for it, which moves its clothes do not suit: EXPORTS.md,
+      // Fit markers.)
       if ({
             ...?(extras['fitMarkers'] as Map<String, Object?>?),
             movesFitProfile: ?movesFitFileExtras({
@@ -1027,6 +1029,16 @@ FacetGlbInfo exportFacetGlbInfo(
                   c.name: f,
             }),
             bodyUseProfile: ?bodyUseExtras(design),
+            clothesFitProfile: ?clothesFitExtras(
+              [
+                ?FacetParts.topOf(model.spec),
+                ?FacetParts.outerOf(model.spec),
+                ?FacetParts.bottomOf(model.spec),
+                ...FacetParts.accessoriesOf(model.spec),
+              ],
+              'anime',
+              [for (final c in clips) c.name],
+            ),
             gearFitProfile: ?animeGearFit({
               if (design?['weapons'] case final Map<String, Object?> held)
                 for (final (hand, key) in const [

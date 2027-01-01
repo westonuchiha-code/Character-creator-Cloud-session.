@@ -389,7 +389,7 @@ void main() {
     }
     // ignore: avoid_print
     print('the real export: ${names.length} pages, ${once.length} files');
-  }, timeout: const Timeout(Duration(minutes: 20)));
+  }, timeout: const Timeout(Duration(minutes: 60)));
 
   // The Mood page: moods are not picked for the file, they are all in it.
   test('face/Mood', () async {

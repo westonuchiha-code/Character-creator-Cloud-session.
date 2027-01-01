@@ -23,19 +23,26 @@ import 'ps2_reach.dart' show ps2BustLift;
 import 'ps2_shape.dart';
 import 'skin_mark_places.dart';
 
+part 'ps2_bag_paint.dart';
 part 'ps2_bib_paint.dart';
 part 'ps2_coat_paint.dart';
 part 'ps2_more_paint.dart';
+part 'ps2_photo_paint.dart';
+part 'ps2_punk_paint.dart';
 part 'ps2_denim_paint.dart';
+part 'ps2_film_paint.dart';
+part 'ps2_scarf_paint.dart';
 part 'ps2_shoe_paint.dart';
 part 'ps2_gear_paint.dart';
 part 'ps2_glasses_paint.dart';
 part 'ps2_hair_paint.dart';
+part 'ps2_harness_paint.dart';
 part 'ps2_piece_paint.dart';
 part 'ps2_plain_paint.dart';
 part 'ps2_skin_paint.dart';
 part 'ps2_skirt_paint.dart';
 part 'ps2_strap_paint.dart';
+part 'ps2_tailored_paint.dart';
 part 'ps2_top_paint.dart';
 part 'ps2_trouser_paint.dart';
 part 'ps2_under_paint.dart';
@@ -235,6 +242,11 @@ class _Ps2Painter {
   /// Whether it is the skirt's own picture that is painted.
   bool onSkirt = false;
 
+  /// Whether only the clear plastic it has on is painted, and how much of
+  /// it shows at the place painted last (null: it did not say).
+  bool _asFilm = false;
+  double? _filmCover;
+
   // Whether what was painted last is finer denim (`fineDenimAt`).
   bool _fineHere = false;
 
@@ -274,6 +286,7 @@ class _Ps2Painter {
 
   // Skin, [l] lit (1: full light).
   _Rgb skinLit(double l) {
+    _filmCover = 0;
     final shade = (skin.$1 * 0.6, skin.$2 * 0.5, skin.$3 * 0.47);
     final light = (
       math.min(1.0, skin.$1 * 1.08),

@@ -48,9 +48,26 @@ double? _cross(Vector3 p, Vector3 q, Vector3 a, Vector3 b, Vector3 c) {
 /// skinned parts (`skin:<part>`, as the stage's character and the
 /// export's rig have them), [model] is what it was built from.
 class ClothCheck {
-  ClothCheck(this.root, FacetModel model)
-    : size = model.spec.hipsY / FacetCharacter.liftRef,
-      grids = ClothRig.of(model).grids {
+  ClothCheck(Node root, FacetModel model)
+    : this.on(
+        root,
+        size: model.spec.hipsY / FacetCharacter.liftRef,
+        grids: ClothRig.of(model).grids,
+        marks: (part) => model.parts[part]?.hangs,
+      );
+
+  /// The same of any figure, not only a base-set one: [grids] its cloth's
+  /// chains, their bones among [root]'s nodes by name; [marks] which points
+  /// of a part hang besides the parts that do all through; [outside]
+  /// whether a triangle of the skirt (its corners) is its outside (a skirt
+  /// with a lining is one cloth, not two).
+  ClothCheck.on(
+    this.root, {
+    required this.size,
+    required this.grids,
+    List<int>? Function(String part)? marks,
+    bool Function(Mesh mesh, int a, int b, int c)? outside,
+  }) {
     for (final n in root.children) {
       final skin = n.skin;
       if (skin == null || !n.name.startsWith('skin:')) continue;
@@ -64,15 +81,15 @@ class ClothCheck {
         }
         main[v] = boneAt(skin, v * 4 + best).name;
       }
-      final marks = model.parts[part]?.hangs;
+      final marked = marks?.call(part);
       // (hanging, as the floor check counts it, and as the legs check
       // does: a coat's tail and the shade under a hem are no cloth a leg
       // comes through)
       final hangs = Uint8List(count), drapes = Uint8List(count);
       for (var v = 0; v < count; v++) {
-        final marked = marks != null && marks[v] == 1;
-        if (_hangingParts.contains(part) || marked) hangs[v] = 1;
-        if (part == 'skirt' || part == 'clear:bottom' || marked) {
+        final own = marked != null && marked[v] == 1;
+        if (_hangingParts.contains(part) || own) hangs[v] = 1;
+        if (part == 'skirt' || part == 'clear:bottom' || own) {
           drapes[v] = 1;
         }
       }
@@ -82,7 +99,8 @@ class ClothCheck {
       for (var t = 0; t + 2 < ix.length; t += 3) {
         if (drapes[ix[t]] == 1 &&
             drapes[ix[t + 1]] == 1 &&
-            drapes[ix[t + 2]] == 1) {
+            drapes[ix[t + 2]] == 1 &&
+            (outside?.call(n.mesh!, ix[t], ix[t + 1], ix[t + 2]) ?? true)) {
           tris.addAll([ix[t], ix[t + 1], ix[t + 2]]);
         }
       }
@@ -191,11 +209,15 @@ class ClothCheck {
     // (the opening at the hem of each piece, filled in: a leg that comes
     // out through it comes out from under the cloth)
     final caps = <(Vector3, Vector3, Vector3)>[];
-    final state = (cloth.first.$1.skin! as FacetSkin).cloth;
-    final bone = <String, Vector3>{
-      for (final (i, n) in state.extras.indexed)
-        n.name: state.placed[i].getTranslation(),
-    };
+    // (A base-set figure's cloth bones are placed by its skin; any other's
+    // are nodes of its own.)
+    final skin = cloth.first.$1.skin!;
+    final bone = skin is FacetSkin
+        ? <String, Vector3>{
+            for (final (i, n) in skin.cloth.extras.indexed)
+              n.name: skin.cloth.placed[i].getTranslation(),
+          }
+        : at;
     for (final g in grids) {
       final hem = [
         for (var ch = 0; ch < g.chains; ch++) bone[g.boneName(ch, g.rows - 1)]!,
@@ -422,25 +444,56 @@ Map<String, Object?> clothMarkerMoves(
   final rig = facetRig(model, skinned: true);
   final check = ClothCheck(rig.root, model);
   if (!check.any) return const {};
-  final s = check.size;
-  final stand = model.bindJoints['hips']!.y;
-  final offMost = (mini ? clothOffFloorMiniMm : clothOffFloorMm) / 1000 * s;
-  int mm(double v) => (v * 1000).round();
-  final clearMm = mm(clothClearMm / 1000 * s);
-  final yellowMm = mm(clothYellowMm / 1000 * s);
+  final measure = ClothMeasure(
+    check,
+    stand: model.bindJoints['hips']!.y,
+    mini: mini,
+  );
   final moves = <String, Object?>{};
   for (var i = part; i < ids.length; i += parts) {
     final id = ids[i];
     final m = moveById(id);
     if (m == null) continue;
     final clip = buildClip(m, rig);
-    var out = 0.0, outAt = 0.0, outWhat = '';
-    var off = 0.0, offAt = 0.0;
-    for (var k = 0; k < clothMarkerMoments; k++) {
-      final t = m.duration * (k + 0.5) / clothMarkerMoments;
+    final found = measure.move(m.duration, (t) {
       restPose(rig);
       clip.apply(t);
       updateSkins(rig.root);
+    });
+    if (found != null) moves[id] = found;
+  }
+  return moves;
+}
+
+/// The cut-offs in millimetres on a figure of [size].
+({int clear, int yellow, int offFloor}) _cutoffs(double size, bool mini) {
+  int mm(double v) => (v / 1000 * size * 1000).round();
+  return (
+    clear: mm(clothClearMm),
+    yellow: mm(clothYellowMm),
+    offFloor: mm(mini ? clothOffFloorMiniMm : clothOffFloorMm),
+  );
+}
+
+/// Measures a figure's hanging cloth ([check]) through a move. [stand]: how
+/// high its hips are standing; [mini]: the Mini frame.
+class ClothMeasure {
+  ClothMeasure(this.check, {required this.stand, this.mini = false});
+
+  final ClothCheck check;
+  final double stand;
+  final bool mini;
+
+  /// The marker of a move of [duration] seconds and why; null when it is
+  /// green. [pose] sets the figure as it is at a time of it.
+  Map<String, Object?>? move(double duration, void Function(double t) pose) {
+    int mm(double v) => (v * 1000).round();
+    final cut = _cutoffs(check.size, mini);
+    var out = 0.0, outAt = 0.0, outWhat = '';
+    var off = 0.0, offAt = 0.0;
+    for (var k = 0; k < clothMarkerMoments; k++) {
+      final t = duration * (k + 0.5) / clothMarkerMoments;
+      pose(t);
       final (o, what) = check.legsOut();
       if (o > out) {
         out = o;
@@ -465,7 +518,7 @@ Map<String, Object?> clothMarkerMoves(
       }
     }
     final conflicts = <Map<String, Object?>>[];
-    if (mm(out) > clearMm) {
+    if (mm(out) > cut.clear) {
       final part = outWhat.startsWith('point')
           ? (outWhat.contains('upperLeg') ? 'thigh' : 'shin')
           : outWhat.substring(2);
@@ -474,14 +527,14 @@ Map<String, Object?> clothMarkerMoves(
           : 'right';
       conflicts.add({
         'code': 'legThroughCloth',
-        'level': mm(out) > yellowMm ? 'red' : 'yellow',
+        'level': mm(out) > cut.yellow ? 'red' : 'yellow',
         'part': '$side $part',
         'mm': mm(out),
         'time': (outAt * 1000).round() / 1000,
         'says': 'the $side $part shows ${mm(out)} mm through the cloth',
       });
     }
-    if (mm(off) > mm(offMost)) {
+    if (mm(off) > cut.offFloor) {
       conflicts.add({
         'code': 'clothOffFloor',
         'level': 'yellow',
@@ -493,13 +546,12 @@ Map<String, Object?> clothMarkerMoves(
             'floor (tucked under the body or against the legs)',
       });
     }
-    if (conflicts.isEmpty) continue;
-    moves[id] = {
+    if (conflicts.isEmpty) return null;
+    return {
       'marker': conflicts.any((c) => c['level'] == 'red') ? 'red' : 'yellow',
       'conflicts': conflicts,
     };
   }
-  return moves;
 }
 
 /// The file extras that say how [model]'s hanging cloth works in each of
@@ -514,8 +566,26 @@ Map<String, Object?> clothMarkers(
 }) {
   if (ClothRig.of(model).grids.isEmpty) return const {};
   final found = measured ?? clothMarkerMoves(model, ids, mini: mini);
-  final s = model.spec.hipsY / FacetCharacter.liftRef;
-  int mm(double v) => (v * 1000).round();
+  return clothMarkersBlock(
+    found,
+    [
+      for (final id in ids)
+        if (moveById(id) != null) id,
+    ],
+    size: model.spec.hipsY / FacetCharacter.liftRef,
+    mini: mini,
+  );
+}
+
+/// The block itself: [found] by move, of the moves [ids], on a figure of
+/// [size].
+Map<String, Object?> clothMarkersBlock(
+  Map<String, Object?> found,
+  List<String> ids, {
+  required double size,
+  bool mini = false,
+}) {
+  final cut = _cutoffs(size, mini);
   return {
     'clothMarkers': {
       'version': 'cloth-markers/1',
@@ -526,14 +596,12 @@ Map<String, Object?> clothMarkers(
           'small; red, a leg clearly shows through the cloth. Moves not '
           'listed are green. Nothing is refused.',
       'cutoffs': {
-        'clearMm': mm(clothClearMm / 1000 * s),
-        'yellowMm': mm(clothYellowMm / 1000 * s),
-        'offFloorMm': mm(
-          (mini ? clothOffFloorMiniMm : clothOffFloorMm) / 1000 * s,
-        ),
+        'clearMm': cut.clear,
+        'yellowMm': cut.yellow,
+        'offFloorMm': cut.offFloor,
       },
       'moments': clothMarkerMoments,
-      'checked': ids.where((id) => moveById(id) != null).length,
+      'checked': ids.length,
       'moves': {
         for (final id in ids)
           if (found[id] != null) id: found[id],

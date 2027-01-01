@@ -30,6 +30,7 @@ import 'body_figure.dart';
 import 'body_pelvis.dart';
 import 'body_spec.dart';
 import 'body_wear.dart';
+import 'low_parts.dart' show LowWear;
 import 'low_cloths.dart';
 import 'low_panels.dart';
 import 'low_shoe_panels.dart';
@@ -61,6 +62,9 @@ enum RPage {
   panel,
   top,
   shoe,
+
+  /// The clear plastic it has on (`Ps2Model.filmPart`).
+  film,
 }
 
 /// One piece of a body: a mesh of its own in the file.
@@ -1694,8 +1698,16 @@ class RealisticBody {
   RealisticSex get sex => design.sex;
   int get triangles => [
     ...parts,
+    ?film,
     ...headgear,
   ].fold(skirt?.mesh.triangles ?? 0, (a, p) => a + p.triangles);
+
+  /// The clear plastic it has on, a see-through piece over the rest.
+  late final RPart? film = ps2?.filmPart(
+    spec,
+    shape: design.shape,
+    tweaks: design.tweaks,
+  );
 
   /// The hair and the hat that are pieces of their own (`ps2_hair.dart`).
   late final List<RPart> headgear =
@@ -1722,20 +1734,43 @@ class RealisticBody {
       under = [for (var j = 0; j < trunk.cols; j++) at[trunk.at(row, j)].$2]
           .reduce(math.min);
     }
+    final cut = (part.cut as LowBottomCut).skirt!;
+    RPart figure(Ps2Model of) => of.part(
+      spec,
+      face: false,
+      whole: true,
+      shape: design.shape,
+      tweaks: design.tweaks,
+    );
+    // (Under a loose top it is the skirt it would be under a short one.)
+    final bare = under == null || cut.long
+        ? null
+        : Ps2Model.of(
+            sex,
+            low.outfit,
+            design.face.outline,
+            LowWear({
+              for (final e in low.wear.parts.entries)
+                if (const {
+                  PartSlot.hair,
+                  PartSlot.bottom,
+                  PartSlot.shoes,
+                  PartSlot.socks,
+                  PartSlot.underpants,
+                  PartSlot.bra,
+                }.contains(e.key))
+                  e.key.name: e.value.id,
+            }, low.wear.colors),
+          );
     return LowSkirtBody.build(
       part,
-      (part.cut as LowBottomCut).skirt!,
-      low.part(
-        spec,
-        face: false,
-        whole: true,
-        shape: design.shape,
-        tweaks: design.tweaks,
-      ),
+      cut,
+      figure(bare ?? low),
       spec,
       facetBindJoints(spec),
       size: spec.height / (sex == RealisticSex.female ? 1.66 : 1.78),
       under: under,
+      cover: bare == null ? null : figure(low),
       painted: skirtPicture != null,
       thin:
           under != null &&
@@ -1901,7 +1936,12 @@ class RealisticBody {
         design.wear,
       );
       return RealisticBody._(design, model, spec, [
-        low.part(spec, face: false, shape: design.shape, tweaks: design.tweaks),
+        low.inside.part(
+          spec,
+          face: false,
+          shape: design.shape,
+          tweaks: design.tweaks,
+        ),
         low.facePart(spec, shape: design.shape, tweaks: design.tweaks),
       ], const [])..ps2 = low;
     }

@@ -80,6 +80,9 @@ class LowBottomPaint extends LowPaint {
       fine = false;
   final _Paint _leg;
   final LowTrousers? _look;
+
+  /// Whether they are clear plastic, snug shorts under them.
+  bool get clear => _look?.clear ?? false;
   final LowUnder? _under;
   final _Rgb _denim, _light, _dark;
 

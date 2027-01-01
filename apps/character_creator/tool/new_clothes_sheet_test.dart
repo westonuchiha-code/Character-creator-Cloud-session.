@@ -33,7 +33,10 @@ const _ways = String.fromEnvironment('WAYS', defaultValue: '0,1');
 const _moves = String.fromEnvironment('MOVES', defaultValue: 'standEasy@0.5');
 const _yaws = String.fromEnvironment('YAWS', defaultValue: '0,180');
 const _body = String.fromEnvironment('BODY', defaultValue: '{}');
-const _w = 420, _h = 860;
+// (WIDE: a cell's width, for figures that lie down.)
+const _w = int.fromEnvironment('WIDE', defaultValue: 420), _h = 860;
+// (LOW: how far down the figure the view looks, for the same.)
+const _low = int.fromEnvironment('LOW', defaultValue: 50);
 
 Node? _find(Node n, String name) {
   if (n.name == name) return n;
@@ -94,7 +97,7 @@ void main() {
           final cam = Camera(yaw: yaw, pitch: -0.03, fov: 9, near: 0.05);
           final hips = _find(model.node, 'hips')!.position;
           cam.position =
-              Vector3(hips.x, tall * 0.5, hips.z) -
+              Vector3(hips.x, tall * _low / 100, hips.z) -
               cam.forward * (1.0 / math.tan(4.5 * math.pi / 180));
           final scene = Scene(sky: 0xFF9A9CA2, fogNear: 50, fogFar: 90)
             ..root.add(model.node);

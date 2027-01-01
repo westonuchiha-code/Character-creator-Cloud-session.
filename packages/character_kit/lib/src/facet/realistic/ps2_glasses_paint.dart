@@ -115,7 +115,12 @@ extension _GlassesPaint on _Ps2Painter {
         if (look.studs && p.rowP > 0.9) {
           final d = _Ps2Painter._wrap(p.col - 24);
           final on = 1 - rSmooth(5, 7, d.abs());
-          c = _mix(c, of(ColorChannel.frameMetal), on);
+          // (On a metal frame the rivets are the frame's own second colour.)
+          c = _mix(
+            c,
+            of(look.metal ? ColorChannel.frame : ColorChannel.frameMetal),
+            on,
+          );
           l += 0.15 * on;
         }
         if (look.wireBridge && p.rowP > 1) {

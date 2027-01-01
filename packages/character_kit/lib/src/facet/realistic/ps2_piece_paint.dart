@@ -17,6 +17,16 @@ extension _PiecePaint on _Ps2Painter {
             ? 0.2 * rBell(math.min(a, (a - 180).abs()), 7)
             : 0;
         return _mul(half ? _hatColor(cut.second) : c, l);
+      case LowPieceStuff.bands:
+        l += 0.14 * (_noise(a * 0.03, t * 9) - 0.5);
+        final band = t * 9, seam = math.min(band % 1, 1 - band % 1);
+        l -= 0.1 * rBell(seam, 0.08);
+        return _mul(band.floor().isEven ? c : _hatColor(cut.second), l);
+      case LowPieceStuff.towel:
+        final fold = (a / 72 + t * 2.2) % 1.0;
+        l += 0.2 * (_noise(a * 1.1, t * 70) - 0.5);
+        l -= 0.26 * rBell(math.min(fold, 1 - fold), 0.09);
+        return _mul(c, l);
       case LowPieceStuff.bell:
         if ((t - 0.55).abs() < 0.05) return _mul(c, 0.35);
         return _mix(_mul(c, l * 0.9), (1, 1, 1), 0.6 * rBell(p.ny - 0.6, 0.18));
@@ -95,6 +105,111 @@ extension _PiecePaint on _Ps2Painter {
 
     int panel(int n) => (deg / 360 * n + 100).floor() % n;
     switch (look.stuff) {
+      case LowHatStuff.hard:
+        final shine = 0.42 * rBell(p.ny - 0.62, 0.13);
+        if (under) return _mul(_hatColor(0), l);
+        if (name == 'crown') {
+          // Three ribs from front to back, a mark on the front.
+          final x = math.sin(deg / 57.3) * (2.1 - t).clamp(0.0, 1.4);
+          if (t > 0.35) {
+            for (final at in const [-0.42, 0.0, 0.42]) {
+              final d = x - at;
+              l +=
+                  0.2 * rBell(d + 0.02, 0.035) -
+                  0.26 * rBell(d.abs() - 0.09, 0.025);
+            }
+          }
+          l -= 0.3 * rBell(t - 0.04, 0.05);
+          final mark = _box(
+            arc,
+            p.y - f.chinY - 0.92 * f.headH,
+            0,
+            0,
+            0.014,
+            0.01,
+          );
+          if (deg.abs() < 40 && mark < 0) return _mul(_hatColor(1), l);
+        } else {
+          l += 0.1 * rSmooth(0.85, 1, t) - 0.2 * rSmooth(0.16, 0, t);
+        }
+        return _mix(_mul(_hatColor(0), l), (1, 1, 1), shine);
+      case LowHatStuff.uniform:
+        if (brim || under) {
+          final gleam = brim
+              ? 0.5 * rBell(t - 0.55 + deg * deg / 9000, 0.12)
+              : 0.0;
+          return _mix(_mul(_hatColor(1), l), (1, 1, 1), gleam);
+        }
+        final high = ((p.y - f.chinY) / f.headH - m.hatLine(deg)) / 0.13;
+        l += 0.05 * (_fbm(arc * 50, p.y * 50) - 0.5);
+        if (look.badge) {
+          // (Its own made-up badge: a shield in a ring of leaves.)
+          final x = arc, y = p.y - f.chinY - (m.hatLine(0) + 0.15) * f.headH;
+          final r = math.sqrt(x * x + y * y);
+          final leaf = 0.0165 + 0.002 * math.cos(math.atan2(y, x) * 14);
+          if (deg.abs() < 40 && r < leaf) {
+            final lit = 0.75 + 14 * y + 0.3 * rBell(r - 0.0105, 0.002);
+            return _mul(r < 0.0085 ? _hatColor(1) : _hatColor(2), lit);
+          }
+        }
+        if (high < 0.16 && deg.abs() < 78 && look.ribbon) {
+          l += 0.12 * math.cos(arc * 1400);
+          return _mul(_hatColor(2), l);
+        }
+        if (high < 1) {
+          l -= 0.18 * rBell(high - 1, 0.08);
+          return _mul(_hatColor(1), l + 0.03);
+        }
+        l -= 0.22 * rBell(t - 1.02, 0.03);
+        return _mul(_hatColor(0), l);
+      case LowHatStuff.pleated:
+        final high = ((p.y - f.chinY) / f.headH - m.hatLine(deg)) / 0.24;
+        if (high < 1) {
+          l -= 0.2 * rBell(high - 1, 0.05);
+          return _mul(_hatColor(1), l);
+        }
+        final way = math.cos(deg / 57.3 * 17 + 0.8 * math.sin(p.y * 40));
+        final fall = rSmooth(1.95, 1.3, t);
+        l += 0.13 * way * fall + 0.2 * (_noise(deg * 0.05, t * 4) - 0.5);
+        return _mul(_hatColor(0), l);
+      case LowHatStuff.plain:
+        l += 0.1 * (_fbm(arc * 36, p.y * 36) - 0.5);
+        if (brim || under) {
+          if (t > 0.9) return _mul(_hatColor(1), l);
+          return _mul(_hatColor(0), l - (brim ? 0.2 * rSmooth(0.14, 0, t) : 0));
+        }
+        final high = ((p.y - f.chinY) / f.headH - m.hatLine(deg)) / 0.2;
+        if (look.badge && deg.abs() < 80) {
+          // (A small pin at one side.)
+          final x = arc - 0.045, y = p.y - f.chinY - 0.93 * f.headH;
+          final r = math.sqrt(x * x + y * y);
+          if (r < 0.0085) return _mul(_hatColor(2), 0.8 + 26 * y + 0.2);
+        }
+        if (look.stripes.isNotEmpty) {
+          var n = 0;
+          for (final (to, colour) in look.stripes) {
+            n = colour;
+            if (high / 3 < to) break;
+          }
+          l -= 0.1 * rBell(high, 0.1);
+          return _mul(_hatColor(n), l);
+        }
+        l -= 0.2 * rBell(seam(2), 0.0018) + 0.2 * rBell(high - 0.04, 0.05);
+        return _mul(_hatColor(0), l);
+      case LowHatStuff.camo:
+        final y = brim || under ? t * 0.06 : p.y;
+        l += 0.06 * (_fbm(arc * 60, y * 60) - 0.5);
+        if (brim) l -= 0.09 * rBell((t * 6) % 1.0 - 0.5, 0.14);
+        if (name == 'crown') {
+          l -= 0.2 * rBell(t - 1.03, 0.03) + 0.14 * rBell(t - 0.42, 0.025);
+        }
+        final c = _photoPrint(LowTopWeave.camo, arc, -y, 0.06, [
+          _hatColor(0),
+          _hatColor(1),
+          _hatColor(2),
+          _mix(_hatColor(1), _hatColor(2), 0.5),
+        ]);
+        return _mul(c, l);
       case LowHatStuff.jester:
         l += 0.1 * (_noise(deg * 0.05, t * 3) - 0.5);
         if (t < 0.3) {

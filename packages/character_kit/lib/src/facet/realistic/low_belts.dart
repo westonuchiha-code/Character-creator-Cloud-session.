@@ -97,6 +97,31 @@ final lowBelts = <LowPart>[
     const {_belt: 'Belt', _belt2: 'Edges', _metal: 'Buckle'},
   ),
   _part(
+    'low_belt_duty',
+    'Duty belt, pouches and a radio',
+    const LowWaistCut(
+      belt: LowBelt(
+        LowBeltKind.leather,
+        high: 0.044,
+        buckle: LowBeltBuckle.square,
+      ),
+      pouches: true,
+    ),
+    const {_belt: 0xFF26262B, _belt2: 0xFF2E2E34, _metal: _silver},
+    const [
+      Colorway('Tan and brass', {
+        _belt: 0xFF8A5A30, _belt2: 0xFFB07A42, _metal: _brass, //
+      }),
+      Colorway('Navy and orange', {
+        _belt: 0xFF1E2A54, _belt2: 0xFFF0782A, _metal: _silver, //
+      }),
+      Colorway('Moss and gold', {
+        _belt: 0xFF3A4426, _belt2: 0xFF5E6E3A, _metal: _gold, //
+      }),
+    ],
+    const {_belt: 'Belt', _belt2: 'Pouches', _metal: 'Buckle and studs'},
+  ),
+  _part(
     'low_belt_eyelets',
     'Two rows of eyelets',
     const LowWaistCut(
@@ -277,5 +302,103 @@ final lowBelts = <LowPart>[
       ColorChannel.belt2: 'Wings',
       ColorChannel.beltMetal: 'Metal',
     },
+  ),
+  _part(
+    'low_belt_pyramids',
+    'Pyramid-stud belt and a chain',
+    const LowWaistCut(
+      belt: LowBelt(
+        LowBeltKind.pyramids,
+        high: 0.036,
+        buckle: LowBeltBuckle.square,
+      ),
+      swags: [LowSwag(LowLinks.curb, from: 26, to: 132, sag: 0.17)],
+    ),
+    const {_belt: 0xFF1C1B1F, _metal: 0xFFD3D7DD},
+    const [
+      Colorway('White and steel', {_belt: 0xFFEFECE6, _metal: 0xFF7D828C}),
+      Colorway('Red and gold', {_belt: 0xFFA81C28, _metal: 0xFFE6B740}),
+      Colorway('Pink and silver', {_belt: 0xFFFF5BA8, _metal: 0xFFD3D7DD}),
+    ],
+    const {_belt: 'Leather', _metal: 'Studs and chain'},
+  ),
+  _part(
+    'low_belt_rounds',
+    'Belt of brass rounds',
+    const LowWaistCut(
+      belt: LowBelt(LowBeltKind.rounds, high: 0.05, low: 0.012, tilt: 0.02),
+    ),
+    const {_belt: 0xFF1E1D21, _belt2: 0xFFB87848, _metal: 0xFFD8A848},
+    const [
+      Colorway('Steel', {
+        _belt: 0xFF1E1D21,
+        _belt2: 0xFF5A6070,
+        _metal: 0xFFC4CAD4,
+      }),
+      Colorway('Copper on olive', {
+        _belt: 0xFF4A5230,
+        _belt2: 0xFFE0C080,
+        _metal: 0xFFC87848,
+      }),
+      Colorway('Black and gold', {
+        _belt: 0xFF141418,
+        _belt2: 0xFFE6B740,
+        _metal: 0xFF3E3E48,
+      }),
+    ],
+    const {_belt: 'Webbing', _belt2: 'Tips', _metal: 'Cases'},
+  ),
+  _part(
+    'low_belt_pouches_chains',
+    'Pouches and brass chains',
+    const LowWaistCut(
+      belt: LowBelt(
+        LowBeltKind.leather,
+        high: 0.042,
+        buckle: LowBeltBuckle.western,
+      ),
+      pouches: true,
+      swags: [
+        LowSwag(LowLinks.cable, from: 22, to: 120, sag: 0.13),
+        LowSwag(LowLinks.ball, from: 26, to: 112, sag: 0.19, thick: 0.003),
+      ],
+    ),
+    const {_belt: 0xFF5A3420, _belt2: 0xFF7A4A2A, _metal: 0xFFD0A050},
+    const [
+      Colorway('Black and copper', {
+        _belt: 0xFF201E22,
+        _belt2: 0xFF34323A,
+        _metal: 0xFFC87848,
+      }),
+      Colorway('Wine and gold', {
+        _belt: 0xFF5A1426,
+        _belt2: 0xFF7A2438,
+        _metal: 0xFFE6B740,
+      }),
+      Colorway('Sage and steel', {
+        _belt: 0xFF4E5E46,
+        _belt2: 0xFF6E7E60,
+        _metal: 0xFFB8BEC8,
+      }),
+    ],
+    const {_belt: 'Belt', _belt2: 'Pouches', _metal: 'Buckle and chains'},
+  ),
+  _part(
+    'low_belt_big_buckle',
+    'Wide belt, big square buckle',
+    const LowWaistCut(
+      belt: LowBelt(
+        LowBeltKind.leather,
+        high: 0.056,
+        buckle: LowBeltBuckle.square,
+      ),
+    ),
+    const {_belt: 0xFF1E1C20, _metal: 0xFFE0B04A},
+    const [
+      Colorway('Tan and steel', {_belt: 0xFFB07A42, _metal: 0xFFB8BEC8}),
+      Colorway('Red and white', {_belt: 0xFFC8202E, _metal: 0xFFF4F4F4}),
+      Colorway('Mint and copper', {_belt: 0xFF9AE0C8, _metal: 0xFFC87848}),
+    ],
+    const {_belt: 'Belt', _metal: 'Buckle'},
   ),
 ];
