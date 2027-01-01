@@ -90,5 +90,5 @@ test/insides_view_test.dart --dart-define=ROOM=heal --dart-define=OUT=<folder>`.
   owner): the table and kitchen in the cone, `sewing_machine` and
   `armchair` in the half dome; `npc_0` sewing, `npc_1` at the table. Up the
   stairs (`mark_exit_1`) is the bedroom, a file of its own.
-- **The ten people in them** (`insideFolk`, a first look, not settled): who is
+- **The ten people in them** (`insideFolk`, settled by the owner): who is
   who is in INSIDES.md.
