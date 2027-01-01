@@ -223,9 +223,10 @@ void main() {
               }
             }
             // 1. The knees and thighs inside the cloth, within its reach
-            // of the hips: inside, each way out level passes through it
-            // once (most ways: near the hem a few may slip under it). Out,
-            // the leg must have come out under the hem.
+            // of the hips: inside, each way out level passes once through
+            // the cloth or the opening at its hem (a hem lifted on one
+            // side leaves a leg on the other side as much inside as
+            // before). Out, the leg must have come out under the hem.
             final hips = at['hips']!;
             for (final side in const ['L', 'R']) {
               final hip = at['upperLeg$side']!, knee = at['lowerLeg$side']!;
@@ -240,6 +241,9 @@ void main() {
                   final far = q + Vector3(math.cos(a), 0, math.sin(a));
                   var n = 0;
                   for (final (t0, t1, t2) in tris) {
+                    if (_cross(q, far, t0, t1, t2) != null) n++;
+                  }
+                  for (final (t0, t1, t2) in caps) {
                     if (_cross(q, far, t0, t1, t2) != null) n++;
                   }
                   if (n.isOdd) odd++;
