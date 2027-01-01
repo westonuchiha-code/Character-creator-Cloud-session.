@@ -124,6 +124,8 @@ void main() {
       expect(
         (game['leftOut'] as Map?)?.keys ?? const <String>[],
         unorderedEquals([
+          // (The small ones of its eyes: it has the two big ones.)
+          'eyes',
           if (parts.containsKey('pattern')) ...[
             'pattern',
             'legMarks',

@@ -1179,7 +1179,13 @@ class Rubble {
               d * math.sin(l);
         }(),
     ];
-    final ends = plain > 1 ? 3 : 4;
+    final ends = plain > 5
+        ? 1
+        : plain > 4
+        ? 2
+        : plain > 1
+        ? 3
+        : 4;
     final ways = [
       (-d + s * _rnd(-0.2, 0.2) + o * _rnd(-0.2, 0.2)).normalized(),
       ...ring(ends, -0.82, turn + 0.5, 0.12),

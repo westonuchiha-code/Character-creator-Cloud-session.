@@ -1290,6 +1290,7 @@ MonsterModel _build(
     final grows = const {'crystals', 'barnacles', 'coral'}.contains(s.plates);
     final wanted = _rockSeats(s, rig, body);
     final studded = wanted.any((r) => r.kind != 'slab');
+    final geodes = wanted.any((r) => r.kind == 'geode');
     // (What its element's weed and lights take, and one growth a plate.)
     final lit = seats.isEmpty
         ? 0
@@ -1307,7 +1308,7 @@ MonsterModel _build(
           stoneMost ??
           kept.fold(
             math.min(
-              wanted.any((r) => r.kind == 'geode')
+              geodes
                   ? (grows ? 2780 : 3170)
                   : studded
                   ? 2250
@@ -1320,6 +1321,9 @@ MonsterModel _build(
             ),
             (n, p) => n - p.mesh.triangleCount,
           ),
+      limit: stoneMost != null || studded && !geodes
+          ? null
+          : kept.fold(3190 - lit - least, (n, p) => n! - p.mesh.triangleCount),
       seen: cut,
       geodes: [
         for (final r in wanted)
@@ -1327,7 +1331,7 @@ MonsterModel _build(
       ],
     );
     // (And what its geodes take at the least.)
-    final hollow = grows && wanted.any((r) => r.kind == 'geode')
+    final hollow = grows && geodes
         ? rockPieces(
             openedGeodes(each),
             (j) => rig.bind[j]!,

@@ -1078,7 +1078,11 @@ class ScorpionCrabSpec {
         eyeList
           ..add(eye(0.42, 0.16, 0.09))
           ..add(eye(0.42, -0.16, 0.09));
-        for (final side in const [1.0, -1.0]) {
+        // (Made of stones, its own front corners stand over where those are.)
+        for (final side
+            in stony && shellKind == 'scorpion'
+                ? const <double>[]
+                : const [1.0, -1.0]) {
           for (var k = 0; k < 3; k++) {
             eyeList.add(eye(0.9 - 0.05 * k, side * (0.95 + 0.14 * k), 0.035));
           }

@@ -56,11 +56,13 @@ class StonesOf {
 const _geodeFill = 90;
 
 /// The same, and every stone of it with the joint that carries it (where it
-/// is with no joint turned, in the world).
+/// is with no joint turned, in the world). [limit]: what it may never go over,
+/// where [most] is what it had better keep to.
 (List<MonsterPiece>, List<(String, Stone)>) stoneParts(
   ScorpionCrabSpec s,
   ScorpionCrabRig rig, {
   int most = 3190,
+  int? limit,
   StonesCut? seen,
   List<RockSeat> geodes = const [],
   List<StoneEye>? eyes,
@@ -72,7 +74,7 @@ const _geodeFill = 90;
   var first = 2;
   final rough = geodes.isEmpty ? most : most - 3 * _geodeFill;
   if (cut(2).rough > rough) {
-    var last = 8;
+    var last = 10;
     first = 3;
     while (first < last) {
       final half = (first + last) ~/ 2;
@@ -83,9 +85,11 @@ const _geodeFill = 90;
       }
     }
   }
+  // (Every stone is cut plainer before any is left off it: from the seventh on
+  // some are, so there what it may not go over is all that counts.)
   for (var plain = first; ; plain++) {
-    final c = cut(plain);
-    if (plain == 8 || c.triangles + _geodeFill * c.opened <= most) {
+    final c = cut(plain), all = c.triangles + _geodeFill * c.opened;
+    if (plain == 10 || all <= most || plain > 5 && all <= (limit ?? most)) {
       eyes?.addAll(c.eyes);
       return c.fitted;
     }
@@ -204,6 +208,8 @@ Map<String, String> stoneLeavesOut(ScorpionCrabSpec s) => {
   if (s.pattern != 'plain') 'pattern': 'bare rock has no skin to be marked',
   if (s.legMarks != 'plain') 'legMarks': 'bare rock has no skin to be marked',
   if (s.clearLegs) 'legFinish': 'rock is not clear',
+  if (s.eyeKind == 'scorpion' && s.shellKind == 'scorpion')
+    'eyes': 'its two big eyes only: the small ones would be under its stones',
 };
 
 /// Where each joint is as it stands idle, and how it is turned there, for a
@@ -523,8 +529,8 @@ StonesOf _stones(
       for (final (j, q) in all)
         if (j == joint) q,
     ];
-    if (plain > 5) n = 1;
-    if (plain > 7 && !joint.startsWith('hand')) return;
+    if (plain > 7) n = 1;
+    if (plain > 9 && !joint.startsWith('hand')) return;
     for (var i = 0; i < n; i++) {
       final f = n == 1 ? (from + to) / 2 : from + (to - from) * i / (n - 1);
       final size = 1 - 0.12 * (i % 2);
@@ -705,7 +711,7 @@ StonesOf _stones(
   }) {
     if (sv < first) continue;
     // (Its legs keep their shape first: these are fewer on a plain one.)
-    if (plain > 4 && r < (s.plates == 'rim' ? 0.026 : 0.028)) continue;
+    if (plain > 6 && r < (s.plates == 'rim' ? 0.026 : 0.028)) continue;
     plate('body', shell, sh, sv, a, r * wideK);
   }
   // (Slabs of slate, picked as its element's: split off the same rock.)
@@ -721,7 +727,7 @@ StonesOf _stones(
       plate('back', backs[i], b, 0.0, 0.0, 0.062 * k * slabK, 'armour');
     }
   }
-  if (s.backJoint != null && plain < 7) {
+  if (s.backJoint != null && plain < 9) {
     for (final (i, b) in s.backPlates.indexed) {
       final k = math.sqrt(b.width / (0.3 * u)).clamp(0.6, 1.4).toDouble() * u;
       for (final (a, r) in switch (s.plates) {
@@ -1455,13 +1461,15 @@ StonesOf _stones(
   }
 
   // Worn flat where one would stand in the ground.
+  Stone worn(Stone q, [double most = 0]) => q.corners.every((c) => c.y >= -most)
+      ? q
+      : cutStone(q.corners.first, 20 * u, [
+              for (final (_, c) in q.faces) c,
+              Cut(Vector3(0, -1, 0), 0),
+            ]) ??
+            q;
   for (final (i, (j, q)) in all.indexed) {
-    if (q.corners.every((c) => c.y >= 0)) continue;
-    final flat = cutStone(q.corners.first, 20 * u, [
-      for (final (_, c) in q.faces) c,
-      Cut(Vector3(0, -1, 0), 0),
-    ]);
-    if (flat != null) all[i] = (j, flat);
+    all[i] = (j, worn(q));
   }
 
   // All of it on its joints, but what can never be seen: a face inside
@@ -1562,7 +1570,9 @@ StonesOf _stones(
         ],
       );
       for (final (k, q) in made.indexed) {
-        all[at[k]] = (joint, plainer(joint, q, 0.0012 * u));
+        final less = plainer(joint, q, 0.0012 * u);
+        // (A flat so small that it went with a cut beside it is made again.)
+        all[at[k]] = (joint, worn(less, 5e-5 * u));
       }
     }
 

@@ -22,6 +22,14 @@ extension StoneParts on StoneHeap {
     _round();
   }
 
+  /// Ways all round: its six sides and eight corners.
+  static final _round14 = [
+    for (var k = 0; k < 27; k++)
+      if (Vector3(k % 3 - 1, k ~/ 3 % 3 - 1, k ~/ 9 - 1) case final v
+          when v.length2 == 1 || v.length2 == 3)
+        v.normalized(),
+  ];
+
   static const _noRoom = 'no stone of it has room for it';
 
   // ------------------------------------------------------------ fitting in
@@ -436,7 +444,7 @@ extension StoneParts on StoneHeap {
               ),
         ];
         final hull = cutStone(mid, size * 20, [
-          ...hullOf(pts, Rubble(7).ways(16, 0)),
+          ...hullOf(pts, _round14),
           Cut(-n, -n.dot(mid) + 0.02 * size),
         ]);
         if (hull == null || !_fits(hull, c)) continue;
@@ -564,6 +572,17 @@ extension StoneParts on StoneHeap {
     double far,
     Cut face,
   ) {
+    double wide(Stone q) {
+      final m = StoneHeap._middle(q);
+      return q.corners.fold(0.0, (w, p) => math.max(w, (p - m).length));
+    }
+
+    // (Nor one that hangs free of the one before it.)
+    final most = 0.02 * math.min(spec.height, 2 * spec.radius);
+    bool apart(Stone a, Stone b) =>
+        a.corners.every((p) => b.out(p) > most) &&
+        b.corners.every((p) => a.out(p) > most);
+
     final shift = _shift(t, top, far);
     final out = <Stone>[];
     for (var q = 0; q < parts; q++) {
@@ -607,6 +626,8 @@ extension StoneParts on StoneHeap {
       }
       final own = SlimeStone('', made, Vector3.zero());
       if (!_fits(made, own)) return null;
+      // (A root cut to a sliver by the flat it stands on bears nothing.)
+      if (wide(made) < 0.8 * math.max(ra, long / 2)) return null;
       // (Nor beside an eye, where it would hide that from the side.)
       if (eyes.any(
         (e) => made.corners.any(
@@ -636,11 +657,18 @@ extension StoneParts on StoneHeap {
           Cut(-m, -cut - crack * 0.5),
         ]);
         if (lo == null || hi == null) return null;
+        // (Not if that leaves next to nothing of it.)
+        if (wide(lo) < 0.6 * wide(prev) || wide(hi) < 0.6 * wide(made)) {
+          return null;
+        }
+        if (apart(lo, hi)) return null;
+        if (out.length > 1 && apart(out[out.length - 2], lo)) return null;
         out
           ..last = lo
           ..add(hi);
         continue;
       }
+      if (out.isNotEmpty && apart(out.last, made)) return null;
       out.add(made);
     }
     return out;

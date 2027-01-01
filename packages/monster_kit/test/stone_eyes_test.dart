@@ -20,6 +20,12 @@ void main() {
     for (final s in kind.sliders) s.id: of(s),
   };
 
+  test('the ready-made stone scorpion has its two eyes, and no more', () {
+    final s = ScorpionCrabSpec(MonsterKit.repair(start));
+    expect(s.eyeKind, 'scorpion');
+    expect(s.eyes, hasLength(2));
+  });
+
   final backs = kind.slot('back')!.options;
   var n = 0;
   for (final e in kind.slot('eyes')!.options) {

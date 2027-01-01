@@ -268,7 +268,7 @@ class StoneHeap {
     for (final (i, at, n, r, _) in eyes) {
       final room = eyeRoom(at, n, r);
       final ball = cutStone(at + n * (0.4 * r), 8 * r, [
-        ...hullOf(room, Rubble(7).ways(20, 0)),
+        ...hullOf(room, StoneParts._round14),
       ]);
       if (ball != null) chunks[i].sight.add(ball);
     }
@@ -625,7 +625,11 @@ class StoneHeap {
         jaw: 0.95 + 0.2 * math.sin(w),
         wobble: 0.02,
         wobblePhase: w * 3,
-        tendrilLift: p.tendrilLift,
+        // (Spread out, clear of its own stones as those open out.)
+        tendrilLift:
+            0.3 -
+            0.65 * (spec.height / (0.9 * spec.radius) - 0.5).clamp(0.0, 1.0) +
+            0.1 * math.sin(w),
         tendrilSway: p.tendrilSway,
         tendrilWave: p.tendrilWave,
         tendrilPhase: p.tendrilPhase,
@@ -879,6 +883,11 @@ class StoneHeap {
           chunks[i].limb != null ||
           mouth != null && _over(chunks[i].at) != _over(chunks[on].at);
     }
+    for (final (i, c) in chunks.indexed) {
+      if (c.limb == null) continue;
+      final at = c.path[c.limb!.$2];
+      bodies[i].pins = (at - c.at, at - chunks[_before(i)].at);
+    }
     SlimePose pose(double t) => _pose(rig, mv, t, length);
     // (What it weighs: the top comes after the foot.)
     (Vector3, Quaternion) wish(int i, double t) {
@@ -961,17 +970,33 @@ class StoneHeap {
     }
     if (mv.loop) {
       // (What is left of a difference between its ends, shared out.)
+      final was = [
+        for (final at in out) [...at],
+      ];
       for (var i = 0; i < chunks.length; i++) {
-        final d = out.first[i].$1 - out.last[i].$1;
-        final a = out.first[i].$2, b = out.last[i].$2;
-        final turn = a * b.conjugated();
+        // (A tendril's stones as they stand to the one each goes on.)
+        final up = chunks[i].limb == null ? null : _before(i);
+        (Vector3, Quaternion) own(int k) {
+          final (x, q) = was[k][i];
+          if (up == null) return (x, q);
+          final (ux, uq) = was[k][up];
+          return (_by(uq.conjugated(), x - ux), uq.conjugated() * q);
+        }
+
+        final (x0, a) = own(0);
+        final (x1, b) = own(keys - 1);
+        final d = x0 - x1, turn = a * b.conjugated();
         for (var k = 1; k < keys; k++) {
           final share = k / (keys - 1);
-          final (x, q) = out[k][i];
-          out[k][i] = (
-            x + d * share,
-            k == keys - 1 ? a.clone() : _part(turn, share) * q,
-          );
+          final (x, q) = own(k);
+          final at = x + d * share;
+          final to = k == keys - 1 ? a.clone() : _part(turn, share) * q;
+          if (up == null) {
+            out[k][i] = (at, to);
+          } else {
+            final (ux, uq) = out[k][up];
+            out[k][i] = (ux + _by(uq, at), uq * to);
+          }
         }
       }
     }
@@ -990,12 +1015,14 @@ class StoneHeap {
   }) {
     final enough = 0.004 * math.min(spec.height, 2 * spec.radius);
     final last = out.length - 1;
+    // (A tendril's thin end goes in and out again between two looks.)
+    final plainer = chunks.every((c) => c.limb == null);
     // (Which stretches still want a look: what is moved moves its neighbours'.)
     var look = {for (var k = 0; k < last; k++) k};
     for (var round = 0; round < 14 && look.isNotEmpty; round++) {
       final next = <int>{};
       for (final k in look) {
-        for (final part in round < 2 ? const [0.5, 0.0] : _shares) {
+        for (final part in round == 0 && plainer ? _shares : _closer) {
           // (The keys themselves too, once they have been moved.)
           if (part == 0 && round == 0) continue;
           for (final (i, b) in bodies.indexed) {
@@ -1010,14 +1037,16 @@ class StoneHeap {
               ..moves += 1;
           }
           final from = [for (final b in bodies) (b.x.clone(), b.q.clone())];
-          final near = [
+          List<_Touch> close() => [
             for (final t in touches)
               if (t.near) t,
           ];
+          var near = close();
           var any = false;
           var deep = 0.0;
           for (var n = 0; n < 16 || n < 64 && deep > 3 * enough; n++) {
             deep = 0.0;
+            if (n % 8 == 7) near = close();
             for (final t in near) {
               deep = math.max(deep, t.part());
             }
@@ -1056,6 +1085,7 @@ class StoneHeap {
   }
 
   static const _shares = [0.5, 0.25, 0.75, 0.0];
+  static const _closer = [0.5, 0.25, 0.75, 0.12, 0.38, 0.62, 0.88, 0.0];
 
   static Quaternion _part(Quaternion q, double share) {
     final w = _way(q);
@@ -1073,10 +1103,11 @@ class StoneHeap {
     double dt, {
     List<(_Body, double, _Touch, _Touch)> rests = const [],
   }) {
-    final near = [
+    List<_Touch> close() => [
       for (final t in touches)
         if (t.near) t,
     ];
+    var near = close();
     // (Until they only touch.)
     final enough = 0.0025 * math.min(spec.height, 2 * spec.radius);
     // (A few times as often for the odd knot that will not part.)
@@ -1087,12 +1118,12 @@ class StoneHeap {
       // in the way is not shoved off.)
       // (A tendril's, and what bears all that is over its mouth, take longer.)
       for (final (b, slack, above, under) in rests) {
-        if (k >= (b.slow ? 14 : 6)) continue;
+        if (k >= 14) continue;
         final (gap, way) = above.apart();
         final (back, other) = under.apart();
         var far = math.max(gap, back);
         var to = gap > back ? way : -other;
-        if (b.slow && far <= slack * 1.5) {
+        if (far <= slack * 1.5) {
           // (Corner to corner they may be further off than any face of them.)
           final (d1, n1) = above.closest();
           final (d2, n2) = under.closest();
@@ -1101,7 +1132,13 @@ class StoneHeap {
             to = d1 < d2 ? n1 : -n2;
           }
         }
-        if (far <= slack * 1.1) continue;
+        // (A tendril's goes back to where it turns on the one before it.)
+        if (b.pins case (final own, final on)) {
+          final o = above.b;
+          final off = o.x + _by(o.q, on) - b.x - _by(b.q, own);
+          if (off.length > 0.5 * crack) to = -off.normalized();
+        }
+        if (far <= slack * (k < 6 || b.slow ? 1.1 : 1.4)) continue;
         // (Carried over, not thrown: it gains no speed by it.)
         final over = to * math.max((slack - far) * 0.5, -0.006 * spec.height);
         b.x += over;
@@ -1109,6 +1146,7 @@ class StoneHeap {
         b.moves++;
         deep = math.max(deep, math.min(far - slack, enough * 1.5));
       }
+      if (k % 8 == 7) near = close();
       for (final t in near) {
         deep = math.max(deep, t.part());
       }
@@ -1317,7 +1355,7 @@ Vector3 _way(Quaternion q0) {
 /// A stone that moves: whole, with weight.
 class _Body {
   /// [fine]: how close together the places it may touch at are.
-  _Body(SlimeStone c, double fine) : heart = c.heart {
+  _Body(SlimeStone c, double fine) : heart = c.heart, lies = c.loose {
     Float64List flat(List<Vector3> of) => Float64List.fromList([
       for (final p in of) ...[p.x, p.y, p.z],
     ]);
@@ -1325,10 +1363,11 @@ class _Body {
     for (final q in [...c.solid, ...c.sight]) {
       final corners = <Vector3>[], ends = <Vector3>[];
       for (final (f, _) in q.faces) {
+        corners.add(f.reduce((a, b) => a + b) / f.length.toDouble() - c.at);
         for (var k = 0; k < f.length; k++) {
           final a = f[k] - c.at, b = f[(k + 1) % f.length] - c.at;
           if (!ends.any((q) => (q - a).length2 < 1e-12)) ends.add(a);
-          final n = ((b - a).length / fine).ceil().clamp(1, 8);
+          final n = ((b - a).length / fine).ceil().clamp(1, 16);
           for (var j = 0; j < n; j++) {
             final p = a + (b - a) * (j / n);
             if (!corners.any((q) => (q - p).length2 < 1e-12)) corners.add(p);
@@ -1369,8 +1408,15 @@ class _Body {
   }
   final bool heart;
 
+  /// Whether it lies flat on the ground: nothing is pushed out under it.
+  final bool lies;
+
   /// Whether it is long in coming to rest on what bears it.
   var slow = false;
+
+  /// Where a tendril's stone turns, from its middle and from the middle of
+  /// the one it turns on.
+  (Vector3, Vector3)? pins;
 
   /// All its corners.
   late final Float64List tips;
@@ -1709,6 +1755,18 @@ class _Touch {
           }
         }
         if (worst >= 0) continue;
+        if (b.lies && faces[by + 1] < -0.3) {
+          worst = double.negativeInfinity;
+          for (var q = 0; q < faces.length; q += 4) {
+            if (faces[q + 1] < -0.3) continue;
+            final d =
+                faces[q] * x +
+                faces[q + 1] * y +
+                faces[q + 2] * z -
+                faces[q + 3];
+            if (d > worst) (worst, by) = (d, q);
+          }
+        }
         deep = math.max(deep, -worst);
         final o = b.r;
         Vector3 out(double x, double y, double z) => Vector3(
