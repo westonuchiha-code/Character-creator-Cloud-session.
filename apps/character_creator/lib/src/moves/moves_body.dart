@@ -10,7 +10,8 @@
 //  * each foot: where its ankle is from where it stands (lx ly lz / rx ry
 //    rz), its pitch (lp / rp, toes down positive: a foot on the floor
 //    rolls up over its toe tip or back over its heel by itself) and how far
-//    the toes turn out (lyaw / ryaw);
+//    the toes turn out (lyaw / ryaw), and lr / rr turn it over onto its
+//    side (as 'pr' turns the pelvis: a leg lying down);
 //  * the knees: turned out by lk / rk degrees; kf = 1 lowers the pelvis
 //    until the knees rest on the floor (kneeling);
 //  * the upper body's joints, as usual.
@@ -64,9 +65,9 @@ Matrix4 _turn(double x, double y, double z) => Matrix4.rotationY(y * _rad)
 }
 
 class _Foot {
-  _Foot(this.at, this.pitch, this.yaw, this.kneeOut);
+  _Foot(this.at, this.pitch, this.yaw, this.kneeOut, [this.roll = 0]);
   final Vector3 at;
-  final double pitch, yaw, kneeOut;
+  final double pitch, yaw, kneeOut, roll;
 }
 
 /// One leg: its three joints' angles, and where the knee ends up.
@@ -139,7 +140,9 @@ _solve(Matrix4 pelvis, Vector3 hips, double side, _Foot f) {
             .clamp(-1.0, 1.0),
       );
   final shin = pelvis * r * Matrix4.rotationX(bend) as Matrix4;
-  final want = Matrix4.rotationY(side * f.yaw * _rad)..rotateX(f.pitch * _rad);
+  final want = Matrix4.rotationY(side * f.yaw * _rad)
+    ..rotateX(f.pitch * _rad)
+    ..rotateZ(f.roll * _rad);
   final knee = hip + pelvis.transformed3(t * _thigh);
   return (
     upper: _angles(r),
@@ -235,6 +238,7 @@ Move scoredMove(Move m, BodyScore score) {
         pitch,
         yaw,
         c('${p}k'),
+        c('${p}r'),
       );
     }
 

@@ -815,6 +815,12 @@ character: they only change how it is shown.*
   (loop), shiver with cold (loop), wipe the brow in the heat (loop),
   cough. (Wave, Shake head, Shrug, Turn around and Walk are already in
   the other groups.)
+  *Asleep*: a nap on a sofa with the hat (or just the chin) down and a
+  look out from under it, nodding off on a seat with the arms crossed,
+  in bed turning the head over, snoring with an arm thrown up, and
+  tipping over on a sofa to sleep curled up (the hands hold a blanket's
+  edge: a game puts its own there). The eyes stay shut while they sleep,
+  here and in the export.
   *Sitting and talking*: sit down on a bench (starts standing with the
   bench behind, like the stool and the sofa), sit there (loop), talk and
   listen on the bench (loops, turned to someone beside), laugh out loud

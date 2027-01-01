@@ -332,6 +332,15 @@ Every move any character can play (both creators), as the Moves page groups them
 - Listen, sitting at a table (loop) `tableListen`* (loop)
 - Get up from a bench (once) `benchUp`* (2.4 s)
 
+## Everyday: asleep
+
+- Nap on a sofa, the hat down, and a look out from under it (loop) `sofaNap`* (loop)
+- Nod off on a seat, the arms crossed (loop) `benchNodOff`* (loop)
+- Asleep in bed, the head turning over (loop) `bedTurnHead`* (loop)
+- Snoring in bed, an arm thrown up (loop) `bedSnore`* (loop)
+- Tip over asleep on a sofa and curl up (once, then held) `sofaCurlUp`* (6.4 s)
+- Curled up asleep on a sofa (loop) `sofaCurlSleep`* (loop)
+
 ## Everyday: in a hatch
 
 - Climb down into a hatch (once; ends standing in it) `hatchIn`* (4.3 s)

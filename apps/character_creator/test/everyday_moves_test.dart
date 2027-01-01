@@ -172,6 +172,7 @@ const _joins = [
   ('counterStand', 'counterHand'),
   ('counterHand', 'counterStand'),
   ('boxIdle', 'boxPutDown'),
+  ('sofaCurlUp', 'sofaCurlSleep'),
   ('benchSit', 'benchIdle'),
   ('benchIdle', 'benchUp'),
   ('boxPickUp', 'boxIdle'),
@@ -192,6 +193,7 @@ const _atFace = <String, double>{
   'lookout': 3.0,
   'wipeBrow': 1.8,
   'cough': 1.0,
+  'sofaNap': 5.0,
 };
 
 /// The moves whose hands rest on a counter, and when (seconds; null: to
@@ -1550,6 +1552,26 @@ void main() {
         e.cues,
         reason: e.id,
       );
+      // Asleep: the eyes shut, and open where it wakes, in order, each a
+      // picture the file has.
+      final faces = (every['faces'] as List?)?.cast<Map>();
+      expect(faces != null, e.group == 'townSleep', reason: e.id);
+      if (faces != null) {
+        expect(faces.first['at'], 0, reason: e.id);
+        for (var i = 1; i < faces.length; i++) {
+          expect(faces[i]['at'], greaterThan(faces[i - 1]['at'] as num));
+          expect(faces[i]['face'], isNot(faces[i - 1]['face']));
+        }
+        for (final f in faces) {
+          final at = (f['at'] as num) + 0.05;
+          final shut = e.asleep.any((s) => at >= s.$1 && at < s.$2);
+          expect(f['face'], shut ? 'face_blink' : 'face_neutral');
+          expect(asleepAt(e.id, at), shut);
+        }
+      }
+      for (final h in e.shapes.entries) {
+        expect((x['hands'] as Map)[h.key], h.value, reason: e.id);
+      }
       final held = every['held'] as List?;
       expect(held?.length ?? 0, e.held.length, reason: e.id);
       for (final (i, h) in e.held.indexed) {

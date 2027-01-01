@@ -2,6 +2,10 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-31: EDDIE (not pushed): asleep, second of the GIF queue: `sofaNap`, `benchNodOff`, `bedTurnHead`, `bedSnore`, `sofaCurlUp`, `sofaCurlSleep` (moves_everyday_sleep.dart), on every character. The clip's `everyday.faces` says when the eyes are shut; the creator shows it too. Not judged by the owner yet.
+  - The creator's preview now shows 13 older dances and gestures as their exported files play them (it had closed the hands before working the arms out, up to 10 cm off). The exports are as they were.
+  - move_fit_base.dart worked out again: the turning, slope, stair, crawl and sleep moves were not in it.
+- 2026-12-31: the owner on the stairs and ramp pictures: "Yeah the stairs and the six people are good" (the six people are LUCY's). So their look is settled. Still to do by EDDIE after the GIF queue: running, a gentler slope, standing on a slope, other step sizes, the numbers a game blends by, the docs, and the woman's foot as it lands going downstairs. The folded arm stays paused.
 - 2026-12-31: EDDIE (not pushed): the crawls, first of the GIF queue below: `crawlSearch`, `crawlQuick`, `crawlElbows`, `crawlDrag`, `crawlProwl`, `crawlGiggle`, `crawlStage`, `crawlHurt`, `kneeWalk` (moves_crawl.dart), on every character, worked out on each figure's own arms, legs and clothes; crawl_moves_test reads the files back (what is down slides under 4 mm a picture, sinks under 12). Not judged by the owner yet. The man, the woman and the low poly frames; the smallest and the sliders' far ends are not looked at.
   - The pictures' helper (tool/hands_shown.dart) left the open hand showing under a move's own hand shape on the low poly figures; put right.
   - Seen and left alone: Ramune's wide trousers show over the jumper's hem when the hips fold far.

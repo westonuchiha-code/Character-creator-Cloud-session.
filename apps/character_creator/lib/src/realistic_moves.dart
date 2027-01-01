@@ -15,7 +15,7 @@ import 'gear_floor.dart';
 import 'glb_moves.dart';
 import 'moves/realistic_stand.dart';
 import 'moves/gear_moves.dart' show gearMove;
-import 'moves/moves_everyday.dart' show everydayFirstMove;
+import 'moves/moves_everyday.dart' show everydayById, everydayFirstMove;
 import 'moves/moves_gun.dart'
     show firstPersonOf, gunHoldOf, gunLeftShapes, isGunReload;
 import 'moves/moves.dart' show Move, moveById;
@@ -261,6 +261,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
       if (id == 'idle' && body?.ps2 != null) ...realisticIdleHands,
       ...own.first,
       ...?crawlHands[id],
+      ...?everydayById[id]?.shapes,
       // (the left hand on a gun)
       if (gunHoldOf(id) != null &&
           body?.design.leftArm == null &&

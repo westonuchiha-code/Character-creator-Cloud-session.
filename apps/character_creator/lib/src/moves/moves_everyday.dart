@@ -4,6 +4,9 @@
 //    with the fore arms on it, drinking from a glass that stands on it,
 //    getting off; dropping onto a sofa and slumping there; getting into
 //    a bed, asleep on the back, getting up again;
+//  * asleep (moves_everyday_sleep.dart): a nap on a sofa, nodding off on
+//    a seat, the head turning over in bed, snoring, tipping over on a sofa
+//    and curling up;
 //  * work (moves_everyday_work.dart): a wrench at a bench, a repair
 //    crouched at something low, on the back under a vehicle, welding,
 //    sweeping, hammering;
@@ -44,6 +47,7 @@ part 'moves_everyday_first.dart';
 part 'moves_everyday_hatch.dart';
 part 'moves_everyday_seat.dart';
 part 'moves_everyday_shop.dart';
+part 'moves_everyday_sleep.dart';
 part 'moves_everyday_stack.dart';
 part 'moves_everyday_stand.dart';
 part 'moves_everyday_talk.dart';
@@ -124,6 +128,8 @@ class Everyday {
     this.endsAt,
     this.deck,
     this.stack,
+    this.asleep = const [],
+    this.shapes = const {},
   });
   final String id, label;
   final double duration;
@@ -166,7 +172,14 @@ class Everyday {
   /// `sparksOn` and `sparksOff`): (name, seconds).
   final List<(String, double)> cues;
 
-  /// Its group in a game export (`townRest`, `townWork`, `townShop`,
+  /// When the eyes are shut, asleep: (from, to), seconds.
+  final List<(double, double)> asleep;
+
+  /// The shapes its empty hands are shown in (`L`, `R`), where they are
+  /// not open.
+  final Map<String, String> shapes;
+
+  /// Its group in a game export (`townRest`, `townSleep`, `townWork`, `townShop`,
   /// `townThings`, `townStand`, `townTalk`,
   /// `townBeats`, `townSeat`, `townHatch`).
   final String group;
@@ -1036,6 +1049,7 @@ final everydayAll = <Everyday>[
   ...everydayTalk,
   ...everydayBeats,
   ...everydaySeat,
+  ...everydaySleep,
   ...everydayHatch,
 ];
 
@@ -1059,6 +1073,7 @@ final everydayGroups = <(String, List<String>)>[
   ('Everyday: talking', [for (final e in everydayTalk) e.id]),
   ('Everyday: scene beats', [for (final e in everydayBeats) e.id]),
   ('Everyday: sitting and talking', [for (final e in everydaySeat) e.id]),
+  ('Everyday: asleep', [for (final e in everydaySleep) e.id]),
   ('Everyday: in a hatch', [for (final e in everydayHatch) e.id]),
 ];
 
@@ -1268,6 +1283,7 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
       if (e.startsAt case final p?) 'startsAt': p3(p),
       if (e.endsAt case final p?) 'endsAt': p3(p),
       if (e.workAt case final p?) 'workAt': p3(p),
+      if (e.asleep.isNotEmpty) 'faces': _sleepFaces(e),
       if (e.cues.isNotEmpty)
         'cues': [
           for (final (name, at) in e.cues) {'name': name, 'at': at},
@@ -1293,6 +1309,7 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
 /// The hand shapes move [id] is posed for where a hand holds something
 /// (`L`, `R`: `fist`); empty for a move that holds nothing.
 Map<String, String> everydayHandShapes(String id) => {
+  ...?everydayById[id]?.shapes,
   for (final h in everydayById[id]?.held ?? const <Held>[])
     if (!h.open) ...{
       if (h.hand != 'left') 'R': 'fist',
