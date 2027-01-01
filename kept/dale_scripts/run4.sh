@@ -1,0 +1,2 @@
+#!/bin/bash
+cd "/home/user/Character-creator-Cloud-session./apps/test_track" && export PATH=/opt/flutter/bin:$PATH && timeout 900 flutter test tool/world_plan/v4/roads_sheet_test.dart --dart-define=OUT=/home/user/Character-creator-Cloud-session./review/world/v4 --dart-define=STRICT=false 2>&1 | grep -v "available)\|^$\|Woah\|recommend\|📎\|^  /\|dependencies\|outdated\|Downloading\|tightest\|apart, a bridge\|over the tunnel" | tail -${1:-60}

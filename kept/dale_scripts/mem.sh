@@ -1,0 +1,1 @@
+m=0; while pgrep -f "[e]xport_assets_test" >/dev/null; do u=$(free -m | awk '/Mem/{print $2-$7}'); r=$(ps -C flutter_tester -o rss= | sort -n | tail -1); echo "$(date +%s) used $u tester $((r/1024))"; sleep 3; done

@@ -1,0 +1,2 @@
+export PATH=/opt/flutter/bin:$PATH; cd "/home/user/Character-creator-Cloud-session./apps/test_track"
+flutter test --no-pub --no-test-assets tool/drive_video_test.dart --enable-impeller --enable-flutter-gpu --dart-define=TRACK=west_pass --dart-define=CAR=car_hotHatch --dart-define=FROM=690 --dart-define=SECONDS=8 --dart-define=FPS=15 --dart-define=WIDTH=800 --dart-define=OUT=/tmp/claude-0/s/529021773904/scratchpad/$1.mp4 > /tmp/claude-0/s/529021773904/scratchpad/$1.log 2>&1; tail -1 /tmp/claude-0/s/529021773904/scratchpad/$1.log

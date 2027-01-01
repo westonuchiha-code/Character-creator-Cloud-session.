@@ -1,0 +1,61 @@
+diff --git a/lib/src/exports/world_source.dart b/lib/src/exports/world_source.dart
+index f0ddd828..bb4e9dff 100644
+--- a/lib/src/exports/world_source.dart
++++ b/lib/src/exports/world_source.dart
+@@ -66,6 +66,24 @@ const tiledWorlds = [
+     startZ: -172.55,
+     heading: -math.pi / 2,
+   ),
++  TiledWorldEntry(
++    id: 'west_pass',
++    name: 'West pass',
++    folder: 'west_pass',
++    mapFile: 'west_pass.world.json',
++    startX: 8.25,
++    startZ: -236.05,
++    heading: -math.pi / 2,
++  ),
++  TiledWorldEntry(
++    id: 'east_pass',
++    name: 'East pass',
++    folder: 'east_pass',
++    mapFile: 'east_pass.world.json',
++    startX: -358.25,
++    startZ: -184.95,
++    heading: math.pi / 2,
++  ),
+ ];
+ 
+ abstract class WorldSource {
+diff --git a/pubspec.yaml b/pubspec.yaml
+index b6571dd2..42abe5b8 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -101,6 +101,14 @@ flutter:
+     - assets/exports/ridge_run/tiles/
+     - assets/exports/ridge_run/pictures/
+     - assets/exports/ridge_run/far/
++    - assets/exports/west_pass/
++    - assets/exports/west_pass/tiles/
++    - assets/exports/west_pass/pictures/
++    - assets/exports/west_pass/far/
++    - assets/exports/east_pass/
++    - assets/exports/east_pass/tiles/
++    - assets/exports/east_pass/pictures/
++    - assets/exports/east_pass/far/
+ 
+   # An image asset can refer to one or more resolution-specific "variants", see
+   # https://flutter.dev/to/resolution-aware-images
+diff --git a/tool/export_tracks.dart b/tool/export_tracks.dart
+index 38dd318f..8fba8f38 100644
+--- a/tool/export_tracks.dart
++++ b/tool/export_tracks.dart
+@@ -12,7 +12,7 @@ import 'package:character_kit/facet.dart' show FacetLook;
+ import 'package:room_kit/room_kit.dart';
+ 
+ /// The tracks, by their design's and their folder's name.
+-const raceTracks = ['switchback', 'ridge_run'];
++const raceTracks = ['switchback', 'ridge_run', 'west_pass', 'east_pass'];
+ 
+ /// The times of day beside the day's own files (null: all of them).
+ const List<String>? trackTimes = null;

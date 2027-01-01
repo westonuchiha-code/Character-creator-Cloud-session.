@@ -1,0 +1,2 @@
+cd "/home/user/Character-creator-Cloud-session./apps/test_track"; S=/tmp/claude-0/s/529021773904/scratchpad
+timeout 580 /opt/flutter/bin/flutter test --no-pub tool/world_far_shots_test.dart --enable-impeller --enable-flutter-gpu --dart-define=FOLDER=$S/town500 --dart-define=MAP="Town streets x5.world.json" --dart-define=OUT=$S/far "$@" 2>&1 | tr '\r' '\n' | grep -E "^hour|rror|xpected|ctual|passed|failed"

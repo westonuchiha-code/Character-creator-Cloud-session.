@@ -1,0 +1,1324 @@
+diff --git a/apps/test_track/ARCHITECTURE.md b/apps/test_track/ARCHITECTURE.md
+index 7429dd09..e2713db6 100644
+--- a/apps/test_track/ARCHITECTURE.md
++++ b/apps/test_track/ARCHITECTURE.md
+@@ -169,6 +169,25 @@ width, the body's size.
+ 
+ ## The drift
+ 
++There are two; `DrivingTuning.driftStyle` says which a car has. The game's is
++the street one (`sim/street_drift.dart`; the owner: "Make the drift feel more
++like Need for Speed Carbon"). The first, the kart drift, is whole and tested
++(`KartTuning`, `drift_test.dart`) for a game that wants it; it is told after.
++
++**The street drift.** The handbrake with the stick over, or lifting off or
++braking in a hard turn, throws the tail out; the slide then goes on without the
++button. The angle is a balance the driver keeps: the stick opens and closes it
++(`streetSteer`), the gas draws it to where the driven wheels hold it
++(`streetGasRear/Front/All`), no gas lets it come straight, and it moves with
++weight (`streetWeight`). Past `streetEdge` it runs away, past `streetSpin` the car
++is lost. Steered across on the gas it goes straight into a slide the other way.
++The deeper it is, and the more the stick is into the turn, the tighter it turns
++(`lineAt`) and the more speed it costs. Held, the handbrake keeps the tail out
++and slows the car. No push at its end, so its bar is not shown (`Drift.pushes`),
++and the smoke goes by how deep it is (`Drift.strength`).
++
++**Both** answer the same way, so `car_body.dart` need not know which it has:
++
+ `sim/drift.dart` holds what a drift is; `car_body.dart` turns it into
+ forces. Each step `Drift.step` hears the controls, the car's slide angle and
+ how hard it corners, and answers with a mode (`none`, `button`, `slide`,
+diff --git a/apps/test_track/GAME_VISION.md b/apps/test_track/GAME_VISION.md
+index 4cf22ce6..53f8e96b 100644
+--- a/apps/test_track/GAME_VISION.md
++++ b/apps/test_track/GAME_VISION.md
+@@ -90,3 +90,7 @@ So: a demo (the owner's word, not "game") with five mountain tracks and good car
+ ## Play notes on the five-track build (owner, 2026-12-30, verbatim)
+ 
+ "Grass litter or whatever is way too loud when you're driving through grass it should be something that like kicks up around the tires or whatever or maybe out the back if you're like spinning out or something but it shouldn't be just flying up everywhere all the time like that especially as high and as much as there is."
++
++On how the cars drive: "I feel like I don't get enough turning room, when the drift button seems like it's cheating the drift which I guess you probably get from Mario Kart which makes sense. I'm just trying to see what the feel we're going for is I don't think that the controls are necessarily horrible for the type of game we're making, but they're definitely not good enough for the games I'd like to make with the cars you know what I mean but it might just be because of the style of going for."
++
++Then: "Make the drift feel more like Need for Speed Carbon, I think the Mario Kart thing sounds cooler than it feels."
+diff --git a/apps/test_track/README.md b/apps/test_track/README.md
+index e2d7f128..532b17a3 100644
+--- a/apps/test_track/README.md
++++ b/apps/test_track/README.md
+@@ -84,15 +84,14 @@ the same way.
+   only when the player means it to. Guardrails, walls, buildings and
+   bridges are solid. Every number of the feel is in
+   `lib/src/sim/tuning.dart`.
+-- Drifting: hold the drift button in a turn and the tail swings out to that
+-  side and stays there. The stick into the turn tightens the drift, away
+-  from it widens it, let go is the middle. Let go of the button and the
+-  car straightens with a push out of the corner: more for a longer, deeper
+-  drift, up to about 10 km/h, shown by the tyre smoke growing. A wall, a
+-  spin or a tiny drift gives none. Without the button, lifting off the gas
+-  or braking in a hard turn at speed makes the tail step out; some gas holds
+-  it, flat down spins a rear-driven car and pulls a front-driven one
+-  straight.
++- Drifting: a pull of the drift button (the handbrake) in a turn throws the
++  tail out; let go of it and hold the slide yourself. The stick into the turn
++  opens it and turns tighter, against it closes it; the gas keeps the tail out,
++  off the gas it comes straight; held too deep a rear-driven car spins. Steer
++  across on the gas and it swings straight into a drift the other way. Lifting
++  off the gas or braking in a hard turn at speed throws the tail out too. There is
++  no push at the end. (The first drift, held on the button with a push at its
++  end, is kept as `KartTuning`.)
+ - Each car drifts its own way: the Kei Truck's tail goes far, late, and past
+   where it settles; the Kei Van is the slowest across and runs wide, the
+   Micro Van is the nimbler van; the Roadster is quick, neat and tight; the
+@@ -110,7 +109,7 @@ the same way.
+   itself, and so it does 2 s after the car is stuck (on its side or roof, hung
+   up, or off the road with the gas doing nothing), and after 3.5 s off the
+   road with the gas on and hardly moving.
+-- On screen: speed, the push a drift builds, and on a track the lap, its
++- On screen: speed, and on a track the lap, its
+   time, the best and last laps and a map. The picker shows the picked car
+   turning; the menus show the buttons of whatever was used last (controller
+   or keyboard).
+diff --git a/apps/test_track/lib/src/game/drive_page.dart b/apps/test_track/lib/src/game/drive_page.dart
+index 86d034c8..ad6f522b 100644
+--- a/apps/test_track/lib/src/game/drive_page.dart
++++ b/apps/test_track/lib/src/game/drive_page.dart
+@@ -217,6 +217,7 @@ class DrivePageState extends State<DrivePage> {
+     final v = hudValues..speedKmh = s.car.speedKmh.abs();
+     final drift = s.car.drift;
+     v
++      ..boosts = drift.pushes
+       ..boosting = drift.pushLeft > 0
+       ..boost = drift.pushLeft > 0
+           ? drift.pushLevel * drift.pushLeft
+diff --git a/apps/test_track/lib/src/scene/tyre_smoke.dart b/apps/test_track/lib/src/scene/tyre_smoke.dart
+index d97cc160..b1a5a617 100644
+--- a/apps/test_track/lib/src/scene/tyre_smoke.dart
++++ b/apps/test_track/lib/src/scene/tyre_smoke.dart
+@@ -251,8 +251,8 @@ class TyreSmoke {
+     if (car.drifting && !w.spec.steers) {
+       final smoked = s.asked >= 0 && s.asked < 4;
+       if (car.slideAngle.abs() < 0.12 && !smoked) return -1;
+-      if (car.drift.mode == DriftMode.slide) return 0;
+-      final built = car.drift.built;
++      if (car.drift.pushes && car.drift.mode == DriftMode.slide) return 0;
++      final built = car.drift.strength;
+       return built >= _heavy
+           ? 2
+           : built >= _middle
+@@ -299,7 +299,9 @@ class TyreSmoke {
+       Vec3 place(Vec3 p) => at + out * p.x + n * p.y + back * p.z;
+ 
+       // As the drift builds each strength grows into the next.
+-      final built = car.drift.mode == DriftMode.button ? car.drift.built : 0.5;
++      final built = !car.drift.pushes || car.drift.mode == DriftMode.button
++          ? car.drift.strength
++          : 0.5;
+       for (var k = 0; k < s.level.length; k++) {
+         final level = s.level[k];
+         final rig = _rigs[k];
+diff --git a/apps/test_track/lib/src/sim/car_body.dart b/apps/test_track/lib/src/sim/car_body.dart
+index cdb213ee..b9366641 100644
+--- a/apps/test_track/lib/src/sim/car_body.dart
++++ b/apps/test_track/lib/src/sim/car_body.dart
+@@ -23,6 +23,7 @@ import 'car_setup.dart';
+ import 'car_spec.dart';
+ import 'controls.dart';
+ import 'drift.dart';
++import 'street_drift.dart';
+ import 'ground.dart';
+ import 'tuning.dart';
+ import 'vec.dart';
+@@ -162,7 +163,10 @@ class CarBody {
+ 
+   /// The drift: its side, its angle, how much it has built, the push at
+   /// its end. For effects and, later, drift scoring.
+-  late final Drift drift = Drift(setup.drift, tuning);
++  late final Drift drift = switch (tuning.driftStyle) {
++    DriftStyle.street => StreetDrift(setup.drift, tuning),
++    DriftStyle.kart => Drift(setup.drift, tuning),
++  };
+ 
+   /// In a drift: held on the button, or the tail stepped out by itself.
+   bool get drifting => drift.sliding;
+@@ -449,10 +453,11 @@ class CarBody {
+           t.driftGas;
+       driftAlong =
+           math.min(
+-            t.driftGain,
++            t.driftStyle == DriftStyle.street ? t.streetGain : t.driftGain,
+             gas - t.driftScrub * g * math.sin(slide.abs()),
+           ) -
+           t.driftBrake * brake -
++          d.drag -
+           (throttle < 0.02 ? t.engineBraking : 0);
+     }
+ 
+diff --git a/apps/test_track/lib/src/sim/drift.dart b/apps/test_track/lib/src/sim/drift.dart
+index 56fe7115..721fb3fc 100644
+--- a/apps/test_track/lib/src/sim/drift.dart
++++ b/apps/test_track/lib/src/sim/drift.dart
+@@ -125,6 +125,15 @@ class Drift {
+     return tuning.pushStrength * pushLevel * ease;
+   }
+ 
++  /// How thick it smokes (0..1): with what it has built.
++  double get strength => built;
++
++  /// Whether it ends in a push (and shows how much of one it holds).
++  bool get pushes => tuning.driftStyle == DriftStyle.kart;
++
++  /// What holds the car back on top of the sliding, m/s² (the handbrake).
++  double get drag => 0;
++
+   /// The rear wheels lock now (the pull that throws the tail out, or
+   /// the button held going straight on, or slow).
+   bool rearLocked = false;
+diff --git a/apps/test_track/lib/src/sim/street_drift.dart b/apps/test_track/lib/src/sim/street_drift.dart
+new file mode 100644
+index 00000000..7be5ea13
+--- /dev/null
++++ b/apps/test_track/lib/src/sim/street_drift.dart
+@@ -0,0 +1,289 @@
++/// The street drift: thrown in, then held by the driver (the owner: "Make
++/// the drift feel more like Need for Speed Carbon").
++///
++///  * The handbrake with the stick over, or lifting off or braking in a
++///    hard turn, throws the tail out. The button can then be let go: the
++///    slide goes on. Held, it keeps prying the tail out and drags the
++///    speed down.
++///  * From there the angle is the driver's: the stick into the turn opens
++///    it, against it closes it, the gas holds the tail out, no gas lets it
++///    come back. It has weight: it goes on a little past where it is
++///    stopped. The deeper it is the tighter the car turns and the more
++///    speed it costs.
++///  * Too deep, it runs away by itself: steered against in time it is
++///    caught, else the car spins.
++///  * Steered across on the gas it swings straight into a drift the other
++///    way.
++///  * Nothing is given at its end: the speed carried through is the prize.
++///
++/// The numbers are the `street...` ones in `tuning.dart`.
++library;
++
++import 'dart:math' as math;
++
++import 'drift.dart';
++
++class StreetDrift extends Drift {
++  StreetDrift(super.car, super.tuning);
++
++  /// The angle now asked for on the drift's side, radians, and how fast it
++  /// is changing (rad/s).
++  double _angle = 0, _rate = 0;
++  double _stick = 0, _slow = 0, _hard = 0, _loose = 0, _held = 0;
++  bool _armed = true, _spent = false, _linked = false;
++  double _drag = 0, _out = 0;
++
++  @override
++  double get built => 0;
++
++  @override
++  double get push => 0;
++
++  /// How deep it is.
++  @override
++  double get strength => sliding ? (_out / tuning.streetEdge).clamp(0, 1) : 0;
++
++  /// The angle at which it turns at [pull] g on ground of [grip], for
++  /// whoever drives it by the numbers.
++  double angleFor(double pull, {double grip = 1}) {
++    final t = tuning;
++    final s = (pull / (car.line * grip) - t.streetLine) / t.streetLineDeep;
++    return math.asin(s.clamp(0.0, math.sin(t.streetEdge)));
++  }
++
++  /// How hard it turns at [angle] on its side with the stick [into] it, g.
++  double lineAt(
++    double angle,
++    double into, {
++    double brake = 0,
++    double grip = 1,
++  }) {
++    final t = tuning;
++    return math.min(
++          t.streetLineMost,
++          t.streetLine +
++              t.streetLineDeep * math.sin(angle.clamp(0.0, math.pi / 2)) +
++              t.streetLineStick * into +
++              t.lineBrake * brake,
++        ) *
++        car.line *
++        grip;
++  }
++
++  @override
++  double get drag => _drag;
++
++  @override
++  void reset() {
++    super.reset();
++    _angle = _rate = _stick = _slow = _hard = _loose = _held = _drag = 0;
++    _armed = true;
++    _spent = false;
++  }
++
++  @override
++  void knocked(double speed) {
++    if (speed < tuning.driftKnock || mode == DriftMode.none) return;
++    _spent = true;
++    _become(DriftMode.recover);
++  }
++
++  void _become(DriftMode m) {
++    mode = m;
++    time = 0;
++  }
++
++  void _start(DriftMode m, int to, double angle, double rate) {
++    side = to;
++    _angle = math.max(0, angle * to);
++    _rate = rate * car.quick;
++    _linked = false;
++    _become(m);
++  }
++
++  @override
++  bool step(
++    double dt, {
++    required bool button,
++    required double stick,
++    required double throttle,
++    required double brake,
++    required double angle,
++    required double speed,
++    required double pull,
++    required double grip,
++    required bool grounded,
++    required double airTime,
++  }) {
++    final t = tuning;
++    time += dt;
++    _held = button ? _held + dt : 0;
++    if (!button) _spent = false;
++    _slow += (stick - _slow) * math.min(1.0, dt / t.flickTime);
++    _stick += (stick - _stick) * math.min(1.0, dt * t.streetAnswer);
++
++    var started = false;
++    final fast = speed > t.driftMinSpeed;
++    final loose = mode == DriftMode.none || mode == DriftMode.recover;
++    if (loose && button && !_spent && grounded && fast) {
++      if (stick.abs() > t.driftStick) {
++        final to = stick.sign.toInt();
++        // (Thrown in, or the weight off the tail: it goes sooner.)
++        final thrown = math.max(0.0, (stick - _slow) * to) * t.flickReach;
++        final lift = throttle < 0.15 || brake > 0.2 ? t.flickLift : 0.0;
++        final kick = math.min(1.0, thrown + lift);
++        _start(
++          DriftMode.button,
++          to,
++          angle,
++          t.streetThrow * (1 - 0.5 * car.flick * (1 - kick)),
++        );
++        _stick = stick;
++        started = true;
++      }
++    }
++    final turned = _out = angle * side;
++    switch (mode) {
++      case DriftMode.none:
++        final hard =
++            grounded &&
++            !button &&
++            speed > t.liftOffSpeed &&
++            stick.abs() > t.liftOffStick &&
++            pull > t.liftOffPull * grip * car.line;
++        _hard = hard ? _hard + dt : 0;
++        if (throttle > 0.3 && brake < 0.1) _armed = true;
++        final off = _armed && (throttle < 0.12 || brake > 0.25);
++        _loose = _hard > t.liftOffTurn && off ? _loose + dt : 0;
++        if (_loose > t.liftOffDelay) {
++          _start(
++            DriftMode.slide,
++            stick.sign.toInt(),
++            angle,
++            t.streetLift * car.steps,
++          );
++          _hard = _loose = 0;
++          _armed = false;
++          _stick = stick;
++          started = true;
++        } else if (grounded && fast && angle.abs() > t.slideCaught) {
++          _become(DriftMode.recover);
++        }
++      case DriftMode.button || DriftMode.slide:
++        _hold(
++          dt,
++          turned: turned,
++          button: button,
++          throttle: throttle,
++          brake: brake,
++        );
++        // (Let go or pulled again, it is the same slide.)
++        final now = button ? DriftMode.button : DriftMode.slide;
++        if (mode != now) mode = now;
++        if (airTime > t.driftAirTime) {
++          _become(DriftMode.recover);
++        } else if (speed < t.driftEndSpeed && turned < t.streetSpin) {
++          _become(DriftMode.recover);
++        } else if (turned > t.streetSpin) {
++          _become(DriftMode.spin);
++        } else if (_angle <= 0) {
++          if (_stick * side < -t.streetLinkStick &&
++              throttle > 0.2 &&
++              -_rate > t.streetLinkRate) {
++            // Across, into the other side: with the swing it has.
++            side = -side;
++            _angle = -_angle;
++            _rate = -_rate;
++            time = 0;
++            _linked = true;
++            started = true;
++          } else {
++            _become(DriftMode.recover);
++          }
++        } else if (_linked &&
++            (time < 0.5 || turned < 0.05) &&
++            _stick * side < t.driftStick) {
++          // (Let go on the way across: it was only straightened.)
++          _become(DriftMode.recover);
++        } else if (time > 0.7 &&
++            turned < t.streetEnd &&
++            _stick.abs() < t.driftStick) {
++          _become(DriftMode.recover);
++        }
++      case DriftMode.recover:
++        if (angle.abs() < 0.03 || time > 1.2) _become(DriftMode.none);
++      case DriftMode.spin:
++        if (speed.abs() < 3 && time > 0.4 || time > 1.6) {
++          _become(DriftMode.none);
++        }
++    }
++
++    if (sliding) {
++      final into = (_stick * side).clamp(-1.0, 1.0);
++      wantAngle = side * _angle;
++      // How tight it turns: by how deep it is or is thrown, the stick
++      // a little.
++      line = lineAt(
++        math.max(_angle, angle * side),
++        into,
++        brake: brake,
++        grip: grip,
++      );
++    } else {
++      wantAngle = 0;
++      _angle = _rate = 0;
++    }
++    _drag = sliding && button ? t.streetHandbrake : 0;
++    final rate =
++        (sliding ? t.driftBreakAway : t.driftGripBack) * math.sqrt(car.quick);
++    blend += ((sliding ? 1.0 : 0.0) - blend).clamp(-dt * rate, dt * rate);
++    rearLocked = button && !_spent && (sliding || _held > t.handbrakeDelay);
++    return started;
++  }
++
++  /// The slide's own balance, a step on.
++  void _hold(
++    double dt, {
++    required double turned,
++    required bool button,
++    required double throttle,
++    required double brake,
++  }) {
++    final t = tuning;
++    final into = (_stick * side).clamp(-1.0, 1.0);
++    // Where the tail stays with the stick let go: by the gas, and by which
++    // wheels it drives.
++    final (half, full) = car.frontDriven
++        ? t.streetGasFront
++        : car.allDriven
++        ? t.streetGasAll
++        : t.streetGasRear;
++    var rest = throttle < 0.5
++        ? half * throttle * 2
++        : half + (full - half) * (throttle - 0.5) * 2;
++    rest += t.driftBrakeAngle * brake;
++    if (button) rest = math.max(rest, t.streetPull);
++    rest *= car.angle;
++    final steer =
++        into *
++        t.streetSteer *
++        // (Catching it is never weaker for having lifted off.)
++        (into < 0
++            ? 1
++            // (Nor for the car being heavy: that only opens slower.)
++            : (0.4 + 0.6 * throttle) * math.min(1, math.sqrt(car.quick)));
++    // (Steered against, the gas does not hold it out any more.)
++    var draw = (rest - _angle) * t.streetSettle;
++    if (into < 0 && draw > 0) draw *= 1 + into;
++    var want = steer + draw;
++    final past = _angle - t.streetEdge;
++    if (past > 0) want += past * t.streetRunaway;
++    _rate += (want - _rate) * math.min(1.0, dt * t.streetWeight * car.quick);
++    // (A heavy car needs a longer pull to come round at all.)
++    final ahead = math.min(t.streetAheadMost, t.streetAhead / car.quick);
++    _angle = (_angle + _rate * dt).clamp(
++      turned - ahead,
++      math.max(0, turned) + ahead,
++    );
++  }
++}
+diff --git a/apps/test_track/lib/src/sim/tuning.dart b/apps/test_track/lib/src/sim/tuning.dart
+index 32f38963..c4286bb1 100644
+--- a/apps/test_track/lib/src/sim/tuning.dart
++++ b/apps/test_track/lib/src/sim/tuning.dart
+@@ -41,6 +41,24 @@ class DriftTouch {
+   final double quick, angle, line, flick, liftOff;
+ }
+ 
++/// Which drift the cars have.
++enum DriftStyle {
++  /// Thrown in with the handbrake and held by the driver, on the gas and
++  /// the stick; it can be lost (`street_drift.dart`).
++  street,
++
++  /// Held on the button: the game keeps the angle, the stick shapes the
++  /// line, and it ends with a push (`drift.dart`).
++  kart,
++}
++
++/// The same cars with the kart drift.
++class KartTuning extends DrivingTuning {
++  const KartTuning();
++  @override
++  DriftStyle get driftStyle => DriftStyle.kart;
++}
++
+ class DrivingTuning {
+   const DrivingTuning();
+ 
+@@ -267,6 +285,70 @@ class DrivingTuning {
+   double get maxSlideAngle => 0.85;
+   double get slideLimitPull => 14;
+ 
++  // ------------------------------------------------- which drift, street
++
++  DriftStyle get driftStyle => DriftStyle.street;
++
++  /// How fast the handbrake, and lifting off in a hard turn, throw the
++  /// tail out (radians a second).
++  double get streetThrow => 2.3;
++  double get streetLift => 1.3;
++
++  /// The stick's say over the angle: full over it opens or closes this
++  /// fast (radians a second), and how soon it answers (1/s).
++  double get streetSteer => 0.98;
++  double get streetAnswer => 12;
++
++  /// Where the tail stays with the stick let go, at half and at full gas
++  /// (radians), by the wheels that drive; with no gas it comes straight.
++  /// How strongly it is drawn there (1/s): less, more is up to the driver.
++  (double, double) get streetGasRear => (0.4, 0.52);
++  (double, double) get streetGasFront => (0.36, 0.24);
++  (double, double) get streetGasAll => (0.38, 0.44);
++  double get streetSettle => 1.45;
++
++  /// How quickly the angle's movement follows all that (1/s): less, a
++  /// heavier tail that swings on further.
++  double get streetWeight => 6.5;
++
++  /// The angle asked for is never further than this from the one the car
++  /// has (radians): a heavy car answers late, but does not go on long after
++  /// the driver has steered against it.
++  double get streetAhead => 0.2;
++  double get streetAheadMost => 0.3;
++
++  /// The handbrake held in a slide keeps the tail this far out at least
++  /// (radians) and drags the car back (m/s²).
++  double get streetPull => 0.52;
++  double get streetHandbrake => 3.5;
++
++  /// Past this angle it runs away by itself, this strongly (1/s²), and
++  /// past the next it is lost.
++  double get streetEdge => 0.85;
++  double get streetRunaway => 3.2;
++  double get streetSpin => 1.2;
++
++  /// It swings through straight into the other side when it closes at
++  /// least this fast (radians a second) with the stick this far over there,
++  /// and kept there.
++  double get streetLinkRate => 0.12;
++  double get streetLinkStick => 0.5;
++
++  /// Closed to this angle (radians) and not steered across, it is over.
++  double get streetEnd => 0.13;
++
++  /// How hard it turns, in g: with no angle, more by the sine of the angle,
++  /// by the stick (so it aims the car too, and turns in at once), and at
++  /// most.
++  double get streetLine => 0.55;
++  double get streetLineDeep => 0.95;
++  double get streetLineStick => 0.34;
++  double get streetLineMost => 1.25;
++
++  /// The most speed the gas gains in a slide (m/s²): a shallow one is
++  /// still quick, a deep one costs speed ([driftScrub]).
++  double get streetGain => 1.6;
++
+   // ---------------------------------------------- the drift: its shape
+ 
+   /// The button starts a drift faster than [driftMinSpeed] (m/s) with
+diff --git a/apps/test_track/lib/src/ui/hud_view.dart b/apps/test_track/lib/src/ui/hud_view.dart
+index d30b2dbb..bc501bd2 100644
+--- a/apps/test_track/lib/src/ui/hud_view.dart
++++ b/apps/test_track/lib/src/ui/hud_view.dart
+@@ -26,6 +26,9 @@ class HudValues {
+ 
+   /// How much push a drift has built, or has left while it pushes.
+   double boost = 0;
++
++  /// Whether there is a push at all (its bar is not shown without).
++  bool boosts = true;
+   bool boosting = false;
+ 
+   /// The car on the course: where, the way it faces, and how far round
+@@ -291,6 +294,7 @@ class HudPieceViewState extends State<HudPieceView> {
+       case HudShows.last:
+         return (v.last ?? -1, v.lap);
+       case HudShows.boost:
++        if (!v.boosts) return 0;
+         return (((gauge?.share(v.boost) ?? v.boost) * 100).round(), v.boosting);
+       case HudShows.map:
+         if (item.line.kind == 'map_line') return (v.round * 400).round();
+@@ -356,7 +360,7 @@ class _HudPainter extends CustomPainter {
+           _write(canvas, p, f, {'lap': '${v.lap - 1}', 'time': hudTime(t)});
+         }
+       case HudShows.boost:
+-        _boost(canvas, p);
++        if (v.boosts) _boost(canvas, p);
+       case HudShows.map:
+         if (line.kind == 'map_line') {
+           _mapLine(canvas, p);
+diff --git a/apps/test_track/test/drift_test.dart b/apps/test_track/test/drift_test.dart
+index 104c61f7..7fb368e0 100644
+--- a/apps/test_track/test/drift_test.dart
++++ b/apps/test_track/test/drift_test.dart
+@@ -1,4 +1,4 @@
+-// The drift, on all nine cars: how it starts, how the stick shapes it,
++// The kart drift (KartTuning), on all nine cars: how it starts, how the stick shapes it,
+ // what it gives back, how the cars differ, and how it goes on the real
+ // roads. The sticks here move as a thumb moves one.
+ import 'dart:math' as math;
+@@ -15,7 +15,7 @@ import 'package:test_track/src/sim/vec.dart';
+ import 'support/driver.dart';
+ import 'support/exports.dart';
+ 
+-const tuning = DrivingTuning();
++const tuning = KartTuning();
+ final dt = tuning.step;
+ const deg = 180 / math.pi;
+ 
+@@ -23,7 +23,7 @@ const deg = 180 / math.pi;
+ class Drive {
+   Drive(CarSpec spec, double kmh, {DriveGround? on})
+     : ground = on ?? FlatGround(),
+-      car = CarBody(spec) {
++      car = CarBody(spec, tuning: tuning) {
+     car.placeOn(ground, 0, 0, 0);
+     for (var i = 0; i < 120; i++) {
+       car.step(dt, ground);
+@@ -559,7 +559,7 @@ void main() {
+                 .firstWhere((l) => road != 'main' || !l.forward)
+                 .points;
+       for (final spec in cars) {
+-        final c = CarBody(spec);
++        final c = CarBody(spec, tuning: tuning);
+         final p = line[piece[0]], q = line[piece[0] + 1];
+         c.placeOn(
+           w,
+diff --git a/apps/test_track/test/game_test.dart b/apps/test_track/test/game_test.dart
+index e75f1b78..e840feb7 100644
+--- a/apps/test_track/test/game_test.dart
++++ b/apps/test_track/test/game_test.dart
+@@ -17,6 +17,7 @@ import 'package:test_track/src/scene/tyre_smoke.dart';
+ import 'package:test_track/src/sim/car_body.dart';
+ import 'package:test_track/src/sim/controls.dart';
+ import 'package:test_track/src/sim/ground.dart';
++import 'package:test_track/src/sim/tuning.dart';
+ import 'package:test_track/src/sim/vec.dart';
+ 
+ import 'support/driver.dart';
+@@ -395,14 +396,19 @@ void main() {
+       }
+ 
+       /// The strengths seen, in order, and the most cards at once.
+-      (List<int>, int) drive(double kmh, double seconds, CarControls held) {
++      (List<int>, int) drive(
++        double kmh,
++        double seconds,
++        CarControls Function(double t) held, {
++        DrivingTuning tuning = const DrivingTuning(),
++      }) {
+         final smoke = TyreSmoke(kit, view.tyreSeats);
+-        final c = CarBody(view.spec)..placeOn(flat, 0, 0, 0);
++        final c = CarBody(view.spec, tuning: tuning)..placeOn(flat, 0, 0, 0);
+         c.velocity = c.forward * (kmh / 3.6);
+-        c.controls = held;
+         final seen = <int>[];
+         var most = 0;
+         for (var i = 0; i < 60 * seconds; i++) {
++          c.controls = held(i / 60);
+           c
+             ..step(1 / 120, flat)
+             ..step(1 / 120, flat);
+@@ -428,7 +434,7 @@ void main() {
+           final (seen, cards) = drive(
+             kmh,
+             3,
+-            CarControls(throttle: 1, steer: steer),
++            (_) => CarControls(throttle: 1, steer: steer),
+           );
+           expect(seen, isEmpty, reason: '${e.id} $kmh $steer');
+           expect(cards, 0, reason: e.id);
+@@ -438,10 +444,22 @@ void main() {
+       final (built, cards) = drive(
+         60,
+         4,
+-        const CarControls(throttle: 1, steer: 0.6, handbrake: 1),
++        (_) => const CarControls(throttle: 1, steer: 0.6, handbrake: 1),
++        tuning: const KartTuning(),
+       );
+       expect(built, [1, 2, 3], reason: e.id);
+       expect(cards, greaterThan(10), reason: e.id);
++      // The street drift: thicker the deeper it is, thrown in and held.
++      final (deep, _) = drive(
++        75,
++        2,
++        (t) => CarControls(
++          throttle: 1,
++          steer: t < 0.4 ? 0.9 : 0.1,
++          handbrake: t < 0.4 ? 1 : 0,
++        ),
++      );
++      expect(deep.take(2), [1, 2], reason: e.id);
+       view.dispose();
+     }
+   });
+@@ -642,7 +660,9 @@ void main() {
+       budget: 300,
+     );
+     final flat = FlatGround();
+-    final c = CarBody(s.car.spec)..placeOn(flat, 0, 0, 0);
++    // (The kart drift: it goes on and on.)
++    final c = CarBody(s.car.spec, tuning: const KartTuning())
++      ..placeOn(flat, 0, 0, 0);
+     c.velocity = c.forward * 20;
+     var slid = 0.0;
+     for (var i = 0; i < 60 * 14; i++) {
+diff --git a/apps/test_track/test/sim_test.dart b/apps/test_track/test/sim_test.dart
+index 16c0223a..3a400e67 100644
+--- a/apps/test_track/test/sim_test.dart
++++ b/apps/test_track/test/sim_test.dart
+@@ -25,8 +25,13 @@ void run(CarBody c, DriveGround g, double seconds, CarControls k) {
+ }
+ 
+ /// A car standing settled on [g].
+-CarBody parked(CarSpec spec, DriveGround g, {double yaw = 0}) {
+-  final c = CarBody(spec);
++CarBody parked(
++  CarSpec spec,
++  DriveGround g, {
++  double yaw = 0,
++  DrivingTuning tuning = const DrivingTuning(),
++}) {
++  final c = CarBody(spec, tuning: tuning);
+   expect(c.placeOn(g, 0, 0, yaw), isTrue);
+   run(c, g, 3, CarControls.none);
+   return c;
+@@ -168,81 +173,84 @@ void main() {
+     }
+   });
+ 
+-  test('every car drifts on the button, holds it and comes back', () {
+-    for (final spec in cars) {
+-      final reason = spec.id;
+-      for (final side in [1.0, -1.0]) {
+-        final c = parked(spec, flat);
+-        run(c, flat, 8, const CarControls(throttle: 0.8));
+-        // The button with the stick over: the rear wheels lock for a
+-        // moment and the tail steps out.
+-        c.controls = CarControls(steer: side, handbrake: 1);
+-        var locked = false;
+-        for (var i = 0; i < 42; i++) {
+-          c.step(dt, flat);
+-          locked |= c.wheels
+-              .where((w) => !w.spec.steers)
+-              .every((w) => w.slip == WheelSlip.locked && w.spin == 0);
+-        }
+-        expect(locked, isTrue, reason: reason);
+-        expect(c.drifting, isTrue, reason: reason);
+-        // Held on the button and the power, the stick over: it stays in
+-        // the slide
+-        // at a steady angle, nose into the turn, and keeps its speed.
+-        c.controls = CarControls(steer: side, throttle: 1, handbrake: 1);
+-        final angles = <double>[];
+-        var sideways = 0;
+-        for (var i = 0; i < 4 * 120; i++) {
+-          c.step(dt, flat);
+-          if (i >= 240) {
+-            angles.add(c.slideAngle * deg * side);
+-            if (c.wheels.any((w) => w.slip == WheelSlip.sideways)) sideways++;
++  test(
++    'the kart drift: every car drifts on the button, holds it and comes back',
++    () {
++      for (final spec in cars) {
++        final reason = spec.id;
++        for (final side in [1.0, -1.0]) {
++          final c = parked(spec, flat, tuning: const KartTuning());
++          run(c, flat, 8, const CarControls(throttle: 0.8));
++          // The button with the stick over: the rear wheels lock for a
++          // moment and the tail steps out.
++          c.controls = CarControls(steer: side, handbrake: 1);
++          var locked = false;
++          for (var i = 0; i < 42; i++) {
++            c.step(dt, flat);
++            locked |= c.wheels
++                .where((w) => !w.spec.steers)
++                .every((w) => w.slip == WheelSlip.locked && w.spin == 0);
+           }
+-        }
+-        final least = angles.reduce(math.min), most = angles.reduce(math.max);
+-        expect(c.drifting, isTrue, reason: reason);
+-        expect(least, greaterThan(18), reason: reason);
+-        expect(most, lessThan(50), reason: reason);
+-        expect(most - least, lessThan(8), reason: '$reason: a steady slide');
+-        expect(sideways, greaterThan(200), reason: reason);
+-        expect(c.velocity.length * 3.6, greaterThan(55), reason: reason);
+-        expect(c.up.y, greaterThan(0.95), reason: reason);
+-        // Less stick: a smaller angle (it is steered, not on or off).
+-        run(
+-          c,
+-          flat,
+-          2.5,
+-          CarControls(steer: side * 0.4, throttle: 1, handbrake: 1),
+-        );
+-        expect(
+-          c.slideAngle * deg * side,
+-          inInclusiveRange(5, least - 5),
+-          reason: reason,
+-        );
+-        // Let go: it straightens and grips again, without swinging the
+-        // other way or spinning.
+-        c.controls = const CarControls(throttle: 0.5);
+-        var swing = 0.0, back = -1.0;
+-        for (var i = 0; i < 3 * 120; i++) {
+-          c.step(dt, flat);
+-          swing = math.min(swing, c.slideAngle * deg * side);
+-          if (back < 0 && c.slideAngle.abs() * deg < 2 && !c.drifting) {
+-            back = i * dt;
++          expect(locked, isTrue, reason: reason);
++          expect(c.drifting, isTrue, reason: reason);
++          // Held on the button and the power, the stick over: it stays in
++          // the slide
++          // at a steady angle, nose into the turn, and keeps its speed.
++          c.controls = CarControls(steer: side, throttle: 1, handbrake: 1);
++          final angles = <double>[];
++          var sideways = 0;
++          for (var i = 0; i < 4 * 120; i++) {
++            c.step(dt, flat);
++            if (i >= 240) {
++              angles.add(c.slideAngle * deg * side);
++              if (c.wheels.any((w) => w.slip == WheelSlip.sideways)) sideways++;
++            }
++          }
++          final least = angles.reduce(math.min), most = angles.reduce(math.max);
++          expect(c.drifting, isTrue, reason: reason);
++          expect(least, greaterThan(18), reason: reason);
++          expect(most, lessThan(50), reason: reason);
++          expect(most - least, lessThan(8), reason: '$reason: a steady slide');
++          expect(sideways, greaterThan(200), reason: reason);
++          expect(c.velocity.length * 3.6, greaterThan(55), reason: reason);
++          expect(c.up.y, greaterThan(0.95), reason: reason);
++          // Less stick: a smaller angle (it is steered, not on or off).
++          run(
++            c,
++            flat,
++            2.5,
++            CarControls(steer: side * 0.4, throttle: 1, handbrake: 1),
++          );
++          expect(
++            c.slideAngle * deg * side,
++            inInclusiveRange(5, least - 5),
++            reason: reason,
++          );
++          // Let go: it straightens and grips again, without swinging the
++          // other way or spinning.
++          c.controls = const CarControls(throttle: 0.5);
++          var swing = 0.0, back = -1.0;
++          for (var i = 0; i < 3 * 120; i++) {
++            c.step(dt, flat);
++            swing = math.min(swing, c.slideAngle * deg * side);
++            if (back < 0 && c.slideAngle.abs() * deg < 2 && !c.drifting) {
++              back = i * dt;
++            }
+           }
++          expect(back, inInclusiveRange(0, 1.5), reason: reason);
++          expect(swing, greaterThan(-6), reason: reason);
++          expect(c.drifting, isFalse, reason: reason);
++          expect(c.slideAngle.abs() * deg, lessThan(1), reason: reason);
++          expect(c.angularVelocity.length, lessThan(0.05), reason: reason);
++          expect(
++            c.wheels.every((w) => w.slip == WheelSlip.none),
++            isTrue,
++            reason: reason,
++          );
+         }
+-        expect(back, inInclusiveRange(0, 1.5), reason: reason);
+-        expect(swing, greaterThan(-6), reason: reason);
+-        expect(c.drifting, isFalse, reason: reason);
+-        expect(c.slideAngle.abs() * deg, lessThan(1), reason: reason);
+-        expect(c.angularVelocity.length, lessThan(0.05), reason: reason);
+-        expect(
+-          c.wheels.every((w) => w.slip == WheelSlip.none),
+-          isTrue,
+-          reason: reason,
+-        );
+       }
+-    }
+-  });
++    },
++  );
+ 
+   test('every car bounces on its springs and settles after a drop', () {
+     for (final spec in cars) {
+diff --git a/apps/test_track/test/street_drift_test.dart b/apps/test_track/test/street_drift_test.dart
+new file mode 100644
+index 00000000..eef046d8
+--- /dev/null
++++ b/apps/test_track/test/street_drift_test.dart
+@@ -0,0 +1,270 @@
++// The street drift, on all nine cars: thrown in with the handbrake, held
++// by hand on the gas and the stick, lost when it is overdone, swung from
++// one side into the other, and nothing given at its end. The stick here
++// moves as a thumb moves one.
++import 'dart:math' as math;
++
++import 'package:flutter_test/flutter_test.dart';
++import 'package:test_track/src/sim/car_body.dart';
++import 'package:test_track/src/sim/car_spec.dart';
++import 'package:test_track/src/sim/controls.dart';
++import 'package:test_track/src/sim/drift.dart';
++import 'package:test_track/src/sim/ground.dart';
++import 'package:test_track/src/sim/vec.dart';
++
++import 'support/exports.dart';
++
++const dt = 1 / 120, deg = 180 / math.pi;
++
++class Drive {
++  Drive(CarSpec spec, {double kmh = 80}) : car = CarBody(spec) {
++    car.placeOn(ground, 0, 0, 0);
++    for (var i = 0; i < 120; i++) {
++      car.step(dt, ground);
++    }
++    car.velocity = car.forward * (kmh / 3.6);
++  }
++
++  final ground = FlatGround();
++  final CarBody car;
++  double stick = 0;
++  double deepest = 0;
++  bool spun = false;
++
++  /// [seconds] with the thumb wanting [steer] (by the angle now).
++  void go(
++    double seconds,
++    double Function(double angle) steer, {
++    double gas = 1,
++    double brake = 0,
++    bool button = false,
++  }) {
++    for (var i = 0; i < (seconds / dt).round(); i++) {
++      final to = steer(angle).clamp(-1.0, 1.0);
++      stick += (to - stick).clamp(-7 * dt, 7 * dt);
++      car.controls = CarControls(
++        steer: stick,
++        throttle: gas,
++        brake: brake,
++        handbrake: button ? 1 : 0,
++      );
++      car.step(dt, ground);
++      deepest = math.max(deepest, angle.abs());
++      spun |= car.drift.mode == DriftMode.spin;
++      expect(car.drift.push, 0);
++      expect(car.drift.built, 0);
++    }
++  }
++
++  /// Thrown into a drift to [side], the button let go again.
++  void throwIn(int side) => this
++    ..go(0.1, (_) => side * 0.9)
++    ..go(0.3, (_) => side * 0.9, button: true);
++
++  double get angle => car.slideAngle * deg;
++  double get kmh => car.velocity.length * 3.6;
++
++  /// The radius it turns on now, metres.
++  double radius(double Function(double) steer, {double gas = 1}) {
++    double way() => math.atan2(car.velocity.x, car.velocity.z);
++    final from = way();
++    final v = car.velocity.length;
++    go(0.3, steer, gas: gas);
++    return v * 0.3 / wrapAngle(way() - from).abs();
++  }
++}
++
++void main() {
++  late final cars = allCars();
++
++  test('a pull of the handbrake throws the tail out, and the slide goes on '
++      'without it, either way', () {
++    for (final spec in cars) {
++      for (final side in [1, -1]) {
++        final d = Drive(spec)..throwIn(side);
++        d.go(1.2, (_) => 0);
++        expect(d.car.drifting, isTrue, reason: spec.id);
++        expect(d.angle * side, inInclusiveRange(12, 60), reason: spec.id);
++        expect(d.kmh, greaterThan(68), reason: '${spec.id} keeps its speed');
++      }
++    }
++  });
++
++  test('the gas holds it out; with none it comes straight and slows', () {
++    for (final spec in cars) {
++      final on = Drive(spec)
++        ..throwIn(1)
++        ..go(3, (_) => 0, gas: 0.7);
++      expect(on.car.drifting, isTrue, reason: spec.id);
++      expect(on.angle, greaterThan(9), reason: spec.id);
++      expect(on.spun, isFalse, reason: spec.id);
++      final off = Drive(spec)
++        ..throwIn(1)
++        ..go(3, (_) => 0, gas: 0);
++      expect(off.car.drifting, isFalse, reason: spec.id);
++      expect(off.angle.abs(), lessThan(3), reason: spec.id);
++      expect(off.kmh, lessThan(on.kmh - 5), reason: spec.id);
++    }
++  });
++
++  test('a hand on the stick holds it shallow or deep, and deeper turns '
++      'tighter', () {
++    for (final spec in cars) {
++      final at = <double, (double, double)>{};
++      for (final want in [20.0, 38.0]) {
++        // (As a player does it: more stick the further it is off.)
++        double hand(double a) => (want - a) / 22;
++        final d = Drive(spec)
++          ..throwIn(1)
++          ..go(3.5, hand);
++        expect(d.spun, isFalse, reason: '${spec.id} at $want');
++        expect(d.car.drifting, isTrue, reason: '${spec.id} at $want');
++        var sum = 0.0, r = 0.0;
++        for (var i = 0; i < 8; i++) {
++          r += d.radius(hand) / 8;
++          sum += d.angle / 8;
++        }
++        at[want] = (sum, r);
++      }
++      final (shallow, wide) = at[20.0]!;
++      final (deep, tight) = at[38.0]!;
++      expect(deep, greaterThan(shallow + 7), reason: '${spec.id} $at');
++      expect(tight, lessThan(wide * 0.92), reason: '${spec.id} $at');
++      // ignore: avoid_print
++      print(
++        '${spec.body.padRight(14)} shallow ${shallow.round()} deg '
++        '${wide.round()} m, deep ${deep.round()} deg ${tight.round()} m',
++      );
++    }
++  });
++
++  test('in a drift it turns tighter than gripping', () {
++    for (final spec in cars) {
++      final grip = Drive(spec, kmh: 70)..go(1, (_) => 1);
++      final v = grip.kmh, r = grip.radius((_) => 1);
++      final d = Drive(spec, kmh: 70)
++        ..throwIn(1)
++        ..go(1.2, (a) => (42 - a) / 22);
++      // (At the same pull across it, whatever the speed.)
++      final g = d.kmh * d.kmh / d.radius((a) => (42 - a) / 22);
++      expect(g, greaterThan(v * v / r * 1.05), reason: spec.id);
++    }
++  });
++
++  test('overdone it is lost: the stick kept in spins a rear-driven car; '
++      'caught in time it does not', () {
++    for (final spec in cars) {
++      final d = Drive(spec)
++        ..throwIn(1)
++        ..go(3.5, (_) => 1);
++      if (spec.drivenWheels == 'rear') {
++        expect(d.spun, isTrue, reason: spec.id);
++      }
++      // As deep as it goes before that, then steered against.
++      final c = Drive(spec)..throwIn(1);
++      for (var i = 0; i < 400 && c.angle < 45; i++) {
++        c.go(dt, (_) => 1);
++      }
++      c.go(2.5, (a) => (20 - a) / 15, gas: 0.6);
++      expect(c.spun, isFalse, reason: spec.id);
++      expect(c.angle.abs(), lessThan(35), reason: spec.id);
++    }
++  });
++
++  test('swung across on the gas it goes into a drift the other way, '
++      'without the button', () {
++    for (final spec in cars) {
++      final d = Drive(spec)
++        ..throwIn(1)
++        ..go(0.8, (_) => 0);
++      expect(d.angle, greaterThan(8), reason: spec.id);
++      var time = 0.0;
++      while (d.angle > -12 && time < 4) {
++        d.go(dt, (_) => -1);
++        time += dt;
++      }
++      expect(d.angle, lessThan(-11), reason: spec.id);
++      expect(d.car.drift.side, -1, reason: spec.id);
++      expect(d.car.drifting, isTrue, reason: spec.id);
++      expect(d.kmh, greaterThan(60), reason: spec.id);
++      // ignore: avoid_print
++      print('${spec.body.padRight(14)} across in ${time.toStringAsFixed(1)} s');
++    }
++  });
++
++  test('held on, the handbrake keeps it sliding and slows it; on a straight '
++      'or slowly it is only a brake', () {
++    for (final spec in cars) {
++      final d = Drive(spec)
++        ..throwIn(1)
++        ..go(1.5, (_) => 0, button: true);
++      expect(d.car.drifting, isTrue, reason: spec.id);
++      expect(d.spun, isFalse, reason: spec.id);
++      expect(d.kmh, lessThan(72), reason: spec.id);
++      final straight = Drive(spec, kmh: 60)
++        ..go(1.5, (_) => 0, gas: 0, button: true);
++      expect(straight.car.drifting, isFalse, reason: spec.id);
++      expect(straight.kmh, lessThan(45), reason: spec.id);
++      expect(straight.angle.abs(), lessThan(2), reason: spec.id);
++      final slow = Drive(spec, kmh: 20)
++        ..go(0.5, (_) => 1, gas: 0, button: true);
++      expect(slow.car.drifting, isFalse, reason: spec.id);
++    }
++  });
++
++  test('without the button: lifting off or braking in a hard turn at speed '
++      'throws it out; the gas, a gentle turn or a slow one never', () {
++    for (final spec in cars) {
++      double most(
++        double kmh,
++        double steer, {
++        double gas = 0,
++        double brake = 0,
++      }) {
++        final d = Drive(spec, kmh: kmh)..go(0.8, (_) => steer, gas: 1);
++        expect(d.car.drifting, isFalse, reason: spec.id);
++        d.deepest = 0;
++        var slid = false;
++        for (var i = 0; i < 80; i++) {
++          d.go(dt, (_) => steer, gas: gas, brake: brake);
++          slid |= d.car.drifting;
++        }
++        return slid ? d.deepest : 0;
++      }
++
++      expect(most(85, 1), greaterThan(5), reason: spec.id);
++      expect(most(85, 1, brake: 0.5), greaterThan(5), reason: spec.id);
++      expect(most(85, 1, gas: 1), 0, reason: spec.id);
++      expect(most(85, 0.35), 0, reason: spec.id);
++      expect(most(15, 1), 0, reason: spec.id);
++    }
++  });
++
++  test('straightened out it grips again, without a swing back', () {
++    for (final spec in cars) {
++      final d = Drive(spec)
++        ..throwIn(1)
++        ..go(1, (_) => 0);
++      // Steered against until it is nearly straight, then let go.
++      var time = 0.0;
++      while (d.angle > 6 && time < 4) {
++        d.go(dt, (a) => -a / 15, gas: 0.6);
++        time += dt;
++      }
++      expect(time, lessThan(3), reason: spec.id);
++      d.go(2.6, (_) => 0, gas: 0.6);
++      expect(d.car.drifting, isFalse, reason: spec.id);
++      expect(d.angle.abs(), lessThan(2), reason: spec.id);
++      expect(d.car.angularVelocity.length, lessThan(0.1), reason: spec.id);
++    }
++  });
++
++  test('a wall ends it', () {
++    for (final spec in cars) {
++      final d = Drive(spec)..throwIn(1);
++      expect(d.car.drifting, isTrue, reason: spec.id);
++      d.car.drift.knocked(5);
++      expect(d.car.drifting, isFalse, reason: spec.id);
++    }
++  });
++}
+diff --git a/apps/test_track/test/support/driver.dart b/apps/test_track/test/support/driver.dart
+index c6a74910..a1a2eda1 100644
+--- a/apps/test_track/test/support/driver.dart
++++ b/apps/test_track/test/support/driver.dart
+@@ -3,6 +3,7 @@ import 'dart:math' as math;
+ 
+ import 'package:test_track/src/sim/car_body.dart';
+ import 'package:test_track/src/sim/controls.dart';
++import 'package:test_track/src/sim/street_drift.dart';
+ import 'package:test_track/src/sim/vec.dart';
+ 
+ class LineDriver {
+@@ -101,7 +102,7 @@ class DriftDriver {
+   final Thumb _thumb;
+ 
+   bool button = false;
+-  double _since = 1, _throw = 0.8;
++  double _since = 1, _throw = 0.8, _opens = 0, _angle = 0;
+   int get index => _line.index;
+   set index(int i) => _line.index = i;
+   int get passed => _line.passed;
+@@ -167,7 +168,15 @@ class DriftDriver {
+       final along = math.atan2(car.velocity.x, car.velocity.z);
+       final off = wrapAngle(math.atan2(to.x, to.z) - along);
+       final pull = 2 * math.sin(off) / math.max(4.0, to.length) * v * v / g;
+-      if (car.drifting) {
++      final street = car.drift;
++      final a = car.slideAngle * street.side;
++      _opens += ((a - _angle) / dt - _opens) * math.min(1, dt * 15);
++      _angle = a;
++      if (car.drifting && street is StreetDrift) {
++        final side = street.side;
++        final deep = street.angleFor(-pull * side);
++        want = side * ((deep - a) * 2.6 - _opens * 0.45);
++      } else if (car.drifting) {
+         final side = car.drift.side;
+         final fresh = car.drift.time < 0.25;
+         final t = car.tuning;
+@@ -207,7 +216,14 @@ class DriftDriver {
+           : 1,
+       brake: over > 1.5 ? (car.drifting ? 0.3 : 0.6) : 0,
+       // (Pressed once the stick is on its way over to that side.)
+-      handbrake: button && (car.drifting || stick * want > 0) ? 1 : 0,
++      // (The street drift is only thrown in with it.)
++      handbrake:
++          button &&
++              (car.drifting
++                  ? car.drift.pushes || car.drift.time < 0.25
++                  : stick * want > 0)
++          ? 1
++          : 0,
+     );
+   }
+ }
+diff --git a/apps/test_track/tool/world_build/race_driver.dart b/apps/test_track/tool/world_build/race_driver.dart
+index fed0a2f9..f351e062 100644
+--- a/apps/test_track/tool/world_build/race_driver.dart
++++ b/apps/test_track/tool/world_build/race_driver.dart
+@@ -12,6 +12,7 @@ import 'package:room_kit/room_kit.dart'
+ import 'package:test_track/src/sim/car_body.dart';
+ import 'package:test_track/src/sim/controls.dart';
+ import 'package:test_track/src/sim/ground.dart';
++import 'package:test_track/src/sim/street_drift.dart';
+ import 'package:test_track/src/sim/vec.dart';
+ 
+ import 'land.dart';
+@@ -84,10 +85,12 @@ class RaceDriver {
+     this.line,
+     CarBody car, {
+     this.pace = 0.86,
+-    this.driftFrom = 1 / 70,
++    double driftFrom = 1 / 70,
+     this.drifts = true,
+     this.jumps = const [],
+-  }) : bends = line.bends() {
++  }) : bends = line.bends(),
++       // (The street drift is for real corners; the rest is steered.)
++       driftFrom = car.drift.pushes ? driftFrom : math.max(driftFrom, 1 / 42) {
+     final t = car.tuning, n = line.points.length;
+     // (A car that slides on a wide line takes its bends slower.)
+     final hold =
+@@ -99,7 +102,17 @@ class RaceDriver {
+     // As fast as each bend holds, then slowed for what is ahead.
+     speed = [
+       for (final k in bends)
+-        math.min(70.0, math.sqrt(hold / math.max(1e-4, k.abs()))),
++        // (A slide turns harder than a careful pace asks.)
++        math.min(
++          70.0,
++          math.sqrt(
++            hold *
++                (drifts && !car.drift.pushes && k.abs() > this.driftFrom
++                    ? math.max(1, 0.8 / pace)
++                    : 1) /
++                math.max(1e-4, k.abs()),
++          ),
++        ),
+     ];
+     final slow = t.brakeDeceleration * 0.62;
+     for (var pass = 0; pass < (line.loop ? 2 : 1); pass++) {
+@@ -130,6 +143,9 @@ class RaceDriver {
+   int index = 0, passed = 0;
+   bool button = false;
+   double _since = 1, _stick = 0;
++
++  /// How fast the slide opens on its side (radians a second).
++  double _opens = 0, _angle = 0, _pull = 0;
+   bool get done => !line.loop && index >= line.points.length - 6;
+ 
+   int _w(int i) =>
+@@ -181,7 +197,20 @@ class RaceDriver {
+     final flat = math.sqrt(to.x * to.x + to.z * to.z);
+     final pull = 2 * math.sin(off) / math.max(4.0, flat) * v * v / g;
+     double want;
+-    if (car.drifting) {
++    final a = car.slideAngle * car.drift.side;
++    _opens += ((a - _angle) / dt - _opens) * math.min(1, dt * 15);
++    _angle = a;
++    final street = car.drift;
++    if (car.drifting && street is StreetDrift) {
++      // Deep enough to be a slide and to turn it there, held on the
++      // stick; the stick aims it as well.
++      final side = street.side;
++      final asked = -pull * side;
++      final deep = math.max(asked > 0.45 ? 0.36 : 0.0, street.angleFor(asked));
++      final short = asked / street.car.line - street.lineAt(a, 0);
++      // (Eased as it opens or closes, or a heavy tail swings past.)
++      want = side * ((deep - a) * 2.4 - _opens * 0.5 + short * 1.2);
++    } else if (car.drifting) {
+       final side = car.drift.side, t = car.tuning;
+       final into = -pull * side / car.setup.drift.line;
+       want =
+@@ -203,6 +232,23 @@ class RaceDriver {
+     _stick += (want - _stick).clamp(-8 * dt, 8 * dt);
+     final most = speed[_w(index + (v * 0.12).round())];
+     final over = v - most;
++    if (street is StreetDrift && button) {
++      // Thrown in with a pull of the handbrake, then on the gas.
++      _pull = car.drifting ? _pull : (_pull + dt) % 0.5;
++      return CarControls(
++        steer: _stick,
++        throttle: over > 2
++            ? 0.3
++            : over > 0
++            ? 0.6
++            : 1,
++        brake: over > 2.5 ? 0.35 : 0,
++        handbrake: car.drifting
++            ? (street.time < 0.2 ? 1 : 0)
++            : (_stick * want > 0 && _pull < 0.35 ? 1 : 0),
++      );
++    }
++    _pull = 0;
+     return CarControls(
+       steer: _stick,
+       throttle: over > 0.5
