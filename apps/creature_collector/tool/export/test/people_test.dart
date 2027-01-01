@@ -139,6 +139,59 @@ void main() {
     },
   );
 
+  for (final MapEntry(key: room, value: folk) in insideFolk.entries) {
+    test('$room: its people fit it, with their own moves', () {
+      final d = insides[room]!();
+      final marks = [
+        for (final m in d.marks)
+          if (m.kind == MarkKind.npc) m,
+      ];
+      expect(marks, hasLength(folk.length));
+      for (final (i, name) in folk.indexed) {
+        final who = people[name]!();
+        for (final v in who.clothes.values) {
+          expect(v, isNot(contains('skirt')), reason: name);
+          expect(v, isNot(contains('dress')), reason: name);
+        }
+        final file = realisticGlbJob((
+          who.toJson(),
+          peopleMoves[name]!,
+          false,
+          256,
+        ));
+        final clips = {
+          for (final a in (glbJson(file)['animations']! as List).cast<Map>())
+            (a['extras']! as Map)['moveId'] as String: a['extras']! as Map,
+        };
+        expect(clips.keys, unorderedEquals(peopleMoves[name]!));
+        expect(tall(file), inInclusiveRange(1.5, 2.05), reason: name);
+        // Seated: on a seat as high as theirs, where the mark is.
+        final day = clips[peopleMoves[name]!.first]!['everyday'] as Map?;
+        final rests = ((day?['furniture'] as List?) ?? const [])
+            .cast<Map>()
+            .where((f) => f['rests'] == true);
+        if (rests.isEmpty) continue;
+        final m = marks[i];
+        final near = [
+          for (final o in d.objects)
+            for (final s in roomObjectType(o.type)!.tags.seats)
+              if (objectPlacement(d, o) case (final x, _, final z, final a))
+                (
+                  x + s.x * math.cos(a) + s.z * math.sin(a) - m.x,
+                  z - s.x * math.sin(a) + s.z * math.cos(a) - m.z,
+                  s.y,
+                ),
+        ].where((v) => math.sqrt(v.$1 * v.$1 + v.$2 * v.$2) < 0.05);
+        expect(near, hasLength(1), reason: '$name has no seat there');
+        expect(
+          (rests.first['at']! as List)[1] as num,
+          closeTo(near.first.$3, 0.02),
+          reason: name,
+        );
+      }
+    });
+  }
+
   test('the old man asleep lies right across the road', () async {
     final m = await loadGltfModel(
       realisticGlbJob((oldSleeper().toJson(), const ['sleep'], false, 256)),

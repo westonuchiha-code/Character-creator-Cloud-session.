@@ -258,6 +258,272 @@ RealisticDesign healHelper() =>
       },
     );
 
+/// Behind the healing house's counter: the one who takes your monsters in,
+/// in the house's coral and teal.
+RealisticDesign healKeeper() =>
+    RealisticDesign.dressed(
+      name: 'The healing house attendant',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 11, age: 0.55),
+      proportions: const Proportions(height: 0.99, build: 1.03),
+      clothes: const {
+        'hair': 'low_hair_soft_bob',
+        'top': 'low_polo_long',
+        'bottom': 'low_trousers_pleated',
+        'shoes': 'low_shoe_clog',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF6E4A34,
+        ColorChannel.top: 0xFFE39A8C,
+        ColorChannel.accent: 0xFF4C7F86,
+        ColorChannel.trim: 0xFFF2E6D2,
+        ColorChannel.bottom: 0xFF4C7F86,
+        ColorChannel.shoe: 0xFFF0E8DC,
+      },
+    );
+
+/// At the friends' counter in the tower, in the same colours.
+RealisticDesign friendsKeeper() =>
+    RealisticDesign.dressed(name: 'At the friends counter').copyWith(
+      face: const RFaceLook(head: 33, age: 0.25),
+      proportions: const Proportions(height: 1.02, build: 0.96),
+      clothes: const {
+        'hair': 'low_hair_soft_crop',
+        'top': 'low_polo_long',
+        'bottom': 'low_khakis_loose',
+        'shoes': 'low_shoe_court',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF2A2220,
+        ColorChannel.top: 0xFF4C7F86,
+        ColorChannel.accent: 0xFFE39A8C,
+        ColorChannel.trim: 0xFFF2E6D2,
+        ColorChannel.bottom: 0xFFD9CBB0,
+        ColorChannel.shoe: 0xFFF0E8DC,
+      },
+    );
+
+/// On the healing house's bench, waiting for a monster to be well.
+RealisticDesign benchRester() =>
+    RealisticDesign.dressed(name: 'Waiting on the bench').copyWith(
+      face: const RFaceLook(
+        head: 35,
+        age: 0.9,
+        beard: RBeard.circle,
+        moustache: true,
+      ),
+      proportions: const Proportions(height: 0.92, build: 1.0),
+      tweaks: const BodyTweaks(belly: 0.25),
+      clothes: const {
+        'hair': 'low_hair_plain_buzz',
+        'head': 'low_hat_newsboy',
+        'top': 'low_flannel_open',
+        'bottom': 'low_trousers_pleated',
+        'shoes': 'low_shoe_moccasin',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFFBDB6AE,
+        ColorChannel.hat: 0xFF7A4A2C,
+        ColorChannel.top: 0xFF8C5A2E,
+        ColorChannel.accent: 0xFF2E6A66,
+        ColorChannel.trim: 0xFFE8C87A,
+        ColorChannel.bottom: 0xFF4A4458,
+        ColorChannel.shoe: 0xFF4A3024,
+      },
+    );
+
+/// Passing through the healing house, in a hurry to be off again.
+RealisticDesign healVisitor() =>
+    RealisticDesign.dressed(
+      name: 'Passing through',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 13, age: 0),
+      proportions: const Proportions(height: 0.95, build: 0.98),
+      clothes: const {
+        'hair': 'low_hair_afro_short',
+        'top': 'low_hoodie_raglan',
+        'bottom': 'low_jeans_barrel',
+        'shoes': 'low_shoe_skate',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF2A1A16,
+        ColorChannel.top: 0xFFE8B23C,
+        ColorChannel.accent: 0xFF5A3A78,
+        ColorChannel.trim: 0xFFF3E6C8,
+        ColorChannel.bottom: 0xFF3E5A7A,
+        ColorChannel.shoe: 0xFFC8483C,
+      },
+    );
+
+/// Behind the shop's counter, and has a parcel for you.
+RealisticDesign shopClerk() =>
+    RealisticDesign.dressed(name: 'The shop clerk').copyWith(
+      face: const RFaceLook(head: 21, age: 0.4, moustache: true),
+      proportions: const Proportions(height: 1.0, build: 1.04),
+      tweaks: const BodyTweaks(belly: 0.2),
+      clothes: const {
+        'hair': 'low_hair_plain_short_top',
+        'top': 'low_shirt_check_short',
+        'bottom': 'low_khakis_loose',
+        'shoes': 'low_shoe_canvas',
+        'wrists': 'low_wrist_band',
+        'neck': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF4A3022,
+        ColorChannel.top: 0xFF2E7A5A,
+        ColorChannel.accent: 0xFFE8C04A,
+        ColorChannel.trim: 0xFFF2E8D0,
+        ColorChannel.bottom: 0xFF5A4636,
+        ColorChannel.shoe: 0xFFB8442E,
+      },
+    );
+
+/// At the shop's shelves, reading every label.
+RealisticDesign shopCustomer() =>
+    RealisticDesign.dressed(
+      name: 'The customer',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 18, age: 0.65),
+      proportions: const Proportions(height: 0.97, build: 1.06),
+      clothes: const {
+        'hair': 'low_hair_chin_curls',
+        'top': 'low_jacket_denim',
+        'bottom': 'low_jeans_seventies',
+        'shoes': 'low_shoe_runner',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF8E8680,
+        ColorChannel.top: 0xFFB0543E,
+        ColorChannel.accent: 0xFFE6C48C,
+        ColorChannel.trim: 0xFFE6C48C,
+        ColorChannel.bottom: 0xFF3A3E5C,
+        ColorChannel.shoe: 0xFFD8CDB8,
+      },
+    );
+
+/// In the ochre house, at the table with a mug.
+RealisticDesign ochreSitter() =>
+    RealisticDesign.dressed(name: 'At the ochre table').copyWith(
+      face: const RFaceLook(head: 38, age: 0.7, beard: RBeard.goatee),
+      proportions: const Proportions(height: 0.9, build: 1.05),
+      tweaks: const BodyTweaks(belly: 0.3),
+      clothes: const {
+        'hair': 'low_hair_bald',
+        'top': 'low_shirt_leaves',
+        'bottom': 'low_jeans_relaxed',
+        'shoes': 'low_shoe_moccasin',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF8A8078,
+        ColorChannel.top: 0xFFD87A3A,
+        ColorChannel.accent: 0xFF2A6468,
+        ColorChannel.trim: 0xFFF0DDB0,
+        ColorChannel.bottom: 0xFF4A5A6A,
+        ColorChannel.shoe: 0xFF5C3A2A,
+      },
+    );
+
+/// By the sofa there, the radio on.
+RealisticDesign ochreKeeper() =>
+    RealisticDesign.dressed(
+      name: 'By the ochre sofa',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 1, age: 0.7),
+      proportions: const Proportions(height: 0.96, build: 1.02),
+      clothes: const {
+        'hair': 'low_hair_curly_updo',
+        'top': 'low_knit_crew',
+        'bottom': 'low_trousers_pleated',
+        'shoes': 'low_shoe_moccasin',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFFB4ACA4,
+        ColorChannel.top: 0xFF6E3A62,
+        ColorChannel.accent: 0xFFD8A84A,
+        ColorChannel.trim: 0xFFD8A84A,
+        ColorChannel.bottom: 0xFF7A7A4A,
+        ColorChannel.shoe: 0xFF3A2A2A,
+      },
+    );
+
+/// In the plum house's half dome, sewing with their back to the door.
+RealisticDesign plumSewer() =>
+    RealisticDesign.dressed(
+      name: 'The one sewing',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 19, age: 0.85),
+      proportions: const Proportions(height: 0.95, build: 1.0),
+      clothes: const {
+        'hair': 'low_hair_plain_bob',
+        'top': 'low_cardigan_diamond',
+        'bottom': 'low_trousers_pleated',
+        'shoes': 'low_shoe_clog',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFFD0CAC4,
+        ColorChannel.top: 0xFF3E7A84,
+        ColorChannel.accent: 0xFFD86A5A,
+        ColorChannel.trim: 0xFFF0DDB8,
+        ColorChannel.bottom: 0xFF5A3E4E,
+        ColorChannel.shoe: 0xFF8A4A34,
+      },
+    );
+
+/// At the plum house's table, home and bored with it.
+RealisticDesign plumSitter() =>
+    RealisticDesign.dressed(name: 'At the plum table').copyWith(
+      face: const RFaceLook(head: 29, age: 0.05),
+      proportions: const Proportions(height: 0.9, build: 0.95),
+      clothes: const {
+        'hair': 'low_hair_shaggy_chunks',
+        'top': 'low_long_bands',
+        'bottom': 'low_jeans_worn',
+        'shoes': 'low_shoe_star',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF7A3A1E,
+        ColorChannel.top: 0xFF2E3E66,
+        ColorChannel.accent: 0xFFE8783A,
+        ColorChannel.trim: 0xFFF2E2BE,
+        ColorChannel.bottom: 0xFF56606E,
+        ColorChannel.shoe: 0xFFD8B43A,
+      },
+    );
+
 /// Every one of them, by its file's name (assets/exports/<name>.glb).
 final people = <String, RealisticDesign Function()>{
   'rival_sister': rivalSister,
@@ -267,12 +533,37 @@ final people = <String, RealisticDesign Function()>{
     oldSleeper, sleeperKin, hallWaiter, pondWatcher, farSide, healHelper, //
   ].indexed)
     town2Folk[i]: make,
+  'heal_keeper': healKeeper,
+  'heal_friends': friendsKeeper,
+  'heal_bench': benchRester,
+  'heal_visitor': healVisitor,
+  'shop_clerk': shopClerk,
+  'shop_customer': shopCustomer,
+  'ochre_sitter': ochreSitter,
+  'ochre_keeper': ochreKeeper,
+  'plum_sewer': plumSewer,
+  'plum_sitter': plumSitter,
 };
 
 /// The second town's six, in the order of its marks npc_0 to npc_5.
 const town2Folk = [
   'town2_sleeper', 'town2_kin', 'town2_hall', 'town2_pond', 'town2_far_side', //
   'town2_healer',
+];
+
+/// Who is in the second town's insides, by the room's file, in the order
+/// of its marks npc_0, npc_1...
+const insideFolk = <String, List<String>>{
+  'heal_inside': ['heal_keeper', 'heal_friends', 'heal_bench', 'heal_visitor'],
+  'store_inside': ['shop_clerk', 'shop_customer'],
+  'ochre_house': ['ochre_sitter', 'ochre_keeper'],
+  'plum_house': ['plum_sewer', 'plum_sitter'],
+};
+
+/// The moves of somebody at a table: what they do there, and up and down.
+const _seated = [
+  'tableListen', 'tableTalk', 'benchLaugh', 'benchUp', 'benchSit', 'idle', //
+  'talkCalm',
 ];
 
 /// The moves of somebody who needs only a few; anybody not here has every
@@ -292,4 +583,20 @@ const peopleMoves = <String, List<String>>{
   'town2_pond': ['idle', 'idleLong', 'talkCalm', 'think'],
   'town2_far_side': ['idle', 'talkWhisper', 'giveItem'],
   'town2_healer': ['idle', 'talkCalm', 'pointWay', 'wave'],
+  // (Behind a desk: takes what you hand over, and gives it back.)
+  'heal_keeper': [
+    'standEasy', 'talkCalm', 'receiveItem', 'giveItem', 'bowSmall', //
+  ],
+  'heal_friends': ['standHandsBack', 'talkExplain', 'shrug'],
+  'heal_bench': [
+    'benchIdle', 'benchTalk', 'benchListen', 'benchUp', 'benchSit', 'idle', //
+  ],
+  'heal_visitor': ['idle', 'lookAround', 'talkExcited', 'wave'],
+  // (Hands you the parcel over the counter.)
+  'shop_clerk': ['standEasy', 'talkCalm', 'talkExplain', 'giveItem'],
+  'shop_customer': ['think', 'idle', 'inspect', 'talkCalm'],
+  'ochre_sitter': _seated,
+  'ochre_keeper': ['standHandsHips', 'idle', 'talkExplain', 'listenNod'],
+  'plum_sewer': _seated,
+  'plum_sitter': _seated,
 };

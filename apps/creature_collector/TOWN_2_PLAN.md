@@ -72,22 +72,23 @@ In `tool/export/lib/insides.dart`, one at a time. Pictures:
 `flutter test --enable-impeller --enable-flutter-gpu
 test/insides_view_test.dart --dart-define=ROOM=heal --dart-define=OUT=<folder>`.
 
-- **The healing house** (`heal_inside`, a first look, not settled): one tall
+- **The healing house** (`heal_inside`, settled by the owner): one tall
   hall, and the foot of the round tower off it. `counter_1` to `counter_3`
   with `healing_machine` and its two tanks behind; `terminal`, the computer;
   `bench`; `friends_counter` in the tower. `npc_0` the attendant, `npc_1` the
   one at the friends' counter, `npc_2` on the bench, `npc_3` passing through.
-- **The shop** (`store_inside`, a first look, not settled): the room made for
+- **The shop** (`store_inside`, settled by the owner): the room made for
   the first town, moved here. `counter` with the clerk (`npc_0`) behind it,
   `npc_1` a customer; `shelves_1` to `shelves_6`, `cooler_1`, `cooler_2`,
   `magazines`, `notice_board`; the door to the stairs is locked. What it
   sells, and that it sells nothing before the parcel, is the game's.
-- **The ochre house** (`ochre_house`, a first look, not settled): one tall
+- **The ochre house** (`ochre_house`, settled by the owner): one tall
   room, and the small room on top of it outside is a loft with two beds
   (`bed_1`, `bed_2`) up its own stairs, walked up inside the same file.
   `table`, `sofa`, `radio`; `npc_0` at the table, `npc_1` by the sofa.
-- **The plum house** (`plum_house` and `plum_bedroom`, a first look, not
-  settled): the table and kitchen in the cone, `sewing_machine` and
+- **The plum house** (`plum_house` and `plum_bedroom`, settled by the
+  owner): the table and kitchen in the cone, `sewing_machine` and
   `armchair` in the half dome; `npc_0` sewing, `npc_1` at the table. Up the
   stairs (`mark_exit_1`) is the bedroom, a file of its own.
-- Still to do: the people for all four insides.
+- **The ten people in them** (`insideFolk`, a first look, not settled): who is
+  who is in INSIDES.md.

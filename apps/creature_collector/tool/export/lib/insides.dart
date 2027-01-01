@@ -554,7 +554,7 @@ RoomDesign cornerStore() {
       RoomMark(MarkKind.start, -0.5, 3.1, facing: 180),
       RoomMark(MarkKind.exit, -0.5, 3.7, to: 'Second town'),
       // (The clerk, behind the counter; a customer at the shelves.)
-      RoomMark(MarkKind.npc, 3.0, 1.5, facing: 270),
+      RoomMark(MarkKind.npc, 2.8, 1.2, facing: 270),
       RoomMark(MarkKind.npc, -0.2, 0.2, facing: 270),
     ],
   );
@@ -678,11 +678,11 @@ RoomDesign healInside() {
       RoomMark(MarkKind.start, -2.5, 3.0, facing: 180),
       RoomMark(MarkKind.exit, -2.5, 3.7, to: 'Second town'),
       // (The attendant, behind the counter.)
-      RoomMark(MarkKind.npc, -4, -2.2),
+      RoomMark(MarkKind.npc, -4, -1.8),
       // (The second attendant, behind the friends' counter.)
-      RoomMark(MarkKind.npc, 7.2, 0.5, facing: 270),
+      RoomMark(MarkKind.npc, 6.8, 0.5, facing: 270),
       // (Sitting on the bench, and somebody passing through.)
-      RoomMark(MarkKind.npc, -7.5, 0.5, facing: 90),
+      RoomMark(MarkKind.npc, -7.5, 0.6, facing: 90),
       RoomMark(MarkKind.npc, 1.2, 1.2, facing: 300),
     ],
   );

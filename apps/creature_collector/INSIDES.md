@@ -23,6 +23,20 @@ name. Each thing is a node `obj_<name>` with its own `solids`.
 | People's file | Who | Where |
 |------|------|------|
 | `rival_sister.glb` | the rival's sister | `npc_0` in Your rival's house |
+| `heal_keeper.glb` | the attendant, behind the long counter | `npc_0` in The healing house |
+| `heal_friends.glb` | behind the friends' counter | `npc_1` there |
+| `heal_bench.glb` | waiting, sitting on `bench` | `npc_2` there |
+| `heal_visitor.glb` | passing through | `npc_3` there |
+| `shop_clerk.glb` | the clerk, who hands you the parcel (`giveItem`) | `npc_0` in The shop |
+| `shop_customer.glb` | at the shelves | `npc_1` there |
+| `ochre_sitter.glb` | sitting at the table | `npc_0` in The ochre house |
+| `ochre_keeper.glb` | standing by the sofa | `npc_1` there |
+| `plum_sewer.glb` | sewing | `npc_0` in The plum house |
+| `plum_sitter.glb` | sitting at the table | `npc_1` there |
+
+The second town's ten carry only the moves they need (`peopleMoves`), and the
+first in each list is what they do until spoken to. `insideFolk` says who is
+in which room.
 
 `tool/export/lib/people.dart` makes them, with the Character Creator (non-anime)'s
 own options, every move and every face:
