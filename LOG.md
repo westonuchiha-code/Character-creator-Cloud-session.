@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2027-01-01 (hair, `more-hair`): the mullets', shags', bat's nest's and short choppy fringes no longer end in one straight line across the forehead. Locks could only be cut shorter, and a high fringe has no room for that under the hairline; they may hang lower now too (`low`, only on these eight cuts). Test in hair_pieces_test.
 - 2027-01-01 (hair, `hair-hats`, then `more-hair`), faults the main session saw in the new haircuts, each put right in the hair's own making:
   - Hair through the newest hats: what still came through a crown or brim is drawn in from it, and stays off a hood below. hair_through_test, every cut on every hat, both bodies.
   - The square hard edge by the jaw (the lining's end stood outside the cheek on long hair); clips and pins that floated off the hair; curls that came out as stripes across in fair colours (now winding locks of fine strands). Tests for all three.
