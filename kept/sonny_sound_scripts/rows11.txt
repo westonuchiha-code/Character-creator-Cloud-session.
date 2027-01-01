@@ -1,0 +1,667 @@
+@house_stab|House stab|Keys|One key plays a whole minor chord, short and bright
+osc1 wave=saw level=.6
+osc2 wave=pulse level=.4 cents=7
+chord kind=minor_seven
+filter type=ladder_low24 cutoff=900 resonance=.25 envelope=2.5
+fenv attack=.001 decay=.22 sustain=.1
+amp attack=.002 decay=.35 sustain=.2 release=.12
+room mix=.2 time=1.4
+play=C3:0:.2:.9;C3:.38:.15:.7;Eb3:.75:.2:.9;C3:1.13:.15:.7;F3:1.5:.3:1;G3:2.25:.4:.9
+@rave_hoover_chord|Warehouse chord|Keys|Seven saws and a fifth, sliding up into place
+osc1 wave=saw level=.7
+voice unison=5 detune=35
+chord kind=fifth_octave bass=on
+menv attack=.001 decay=.12 sustain=0 pitch=-7
+filter type=ladder_low24 cutoff=3200 resonance=.15 envelope=1
+amp attack=.004 decay=.5 sustain=.7 release=.15
+dirt drive=8
+play=C3:0:.35:.9;C3:.5:.2:.8;Eb3:.75:.35:.9;Bb2:1.25:.35:.9;C3:1.75:1:1
+@gospel_hands|Sunday hands|Keys|One finger, a full nine chord on a soft electric piano
+osc1 level=0
+fm level=.8 wiring=three_pairs
+op2 level=.35 ratio=1 decay=1.2 sustain=.1
+op1 decay=2.5 sustain=.2
+op3 level=.5 decay=1.5 sustain=.1
+op4 level=.3 ratio=14 decay=.15 sustain=0
+op5 level=0
+chord kind=in_key_seven bass=on strum=.012
+scale root=F keep=major
+ensemble mix=.35
+room mix=.18
+amp attack=.002 decay=3 sustain=.4 release=.35
+play=F3:0:.9:.7;D3:1:.9:.6;Bb3:2:.6:.8;C3:2.7:.5:.75;F3:3.3:1.6:.9
+@jazz_club_comp|Back room chords|Keys|Wide minor nines, rolled from the bottom like a tired player
+string level=.8 ring=5 bright=.45 hard=.35 place=.12 body=.5 stiff=.2
+osc1 level=0
+chord kind=minor_nine open=on strum=.018
+filter type=smooth_low cutoff=4200 envelope=0
+amp attack=.001 decay=4 sustain=.6 release=.3
+room mix=.22 time=1.8
+play=D3:0:.7:.6;D3:1.1:.3:.4;G3:1.6:.8:.7;C3:2.7:1.5:.65
+@eight_bit_chords|Cartridge chords|Keys|A chord as old consoles faked it: one note after another, very fast
+voice notes=1 drift=0
+osc1 wave=pulse width=.25 level=.8
+chord kind=major
+tempo bpm=225
+arp mode=up length=1/32 gate=1.2
+filter type=smooth_low cutoff=11000 envelope=0
+amp attack=.001 decay=.2 sustain=.8 release=.05
+play=C4:0:.5:.8;F4:.55:.5:.8;G4:1.1:.5:.8;C5:1.65:.9:.9
+@porch_guitar|Porch strum|Pluck|One key strums a chord down and up by turns
+string level=.9 ring=5 bright=.6 hard=.5 place=.18 body=.6 scratch=.2
+osc1 level=0
+chord kind=in_key open=on bass=on strum=.022 way=by_turns
+scale root=G keep=major
+filter type=smooth_low cutoff=9000 envelope=0
+amp attack=.001 decay=5 sustain=.8 release=.15
+room mix=.12 time=1
+play=G3:0:.7:.8;G3:.75:.2:.5;G3:1:.45:.7;C4:1.5:.7:.8;C4:2.25:.2:.5;D4:2.5:.45:.7;G3:3:1.6:.9
+@fast_ukes|Quick little strum|Pluck|Small bright strings, strummed quicker than you can count
+string level=.9 ring=1.4 bright=.65 hard=.45 place=.25 body=.7 size=.5
+osc1 level=0
+chord kind=six strum=.011 way=by_turns turn=1
+filter type=smooth_low cutoff=9500 envelope=0
+amp attack=.001 decay=2 sustain=.5 release=.1
+play=C4:0:.3:.9;C4:.33:.12:.5;C4:.5:.12:.6;F4:.67:.3:.9;F4:1:.12:.5;G4:1.17:.12:.6;G4:1.34:.3:.9;C4:1.67:1.2:1
+@slow_harp_sweep|Harp sweep|Pluck|One key and the whole hand goes across the strings
+string level=.8 ring=9 bright=.5 hard=.3 place=.35 body=.4 size=1.4
+osc1 level=0
+chord kind=nine open=on strum=.09
+filter type=smooth_low cutoff=7000 envelope=0
+amp attack=.001 decay=8 sustain=.8 release=1.2
+room mix=.35 time=3.5
+play=C4:0:1.4:.7;F3:1.6:1.6:.8
+@neon_strum|Neon strum|Pluck|A chord that runs up in sparks and into the echo
+osc1 wave=triangle level=.8
+osc2 wave=pulse level=.25 semis=12
+chord kind=sus2 open=on strum=.06
+filter type=ladder_low24 cutoff=1800 resonance=.4 envelope=2
+fenv attack=.001 decay=.18 sustain=0
+amp attack=.001 decay=.4 sustain=0 release=.3
+echo mix=.4 sync=1/8d feedback=.5
+tempo bpm=110
+play=A3:0:.8:.8;F3:1.1:.8:.8;G3:2.2:1:.9
+@metal_chug|Drop chug|Pluck|Muted low fifths through a hot amp
+string level=1 ring=.35 bright=.7 hard=.8 place=.08 scratch=.3 semis=-12
+osc1 level=0
+chord kind=fifth_octave
+dirt drive=30 tone=3600
+eq low=4 mid=-3 midFreq=700
+squeeze much=.5
+filter type=smooth_low cutoff=5200 envelope=0
+amp attack=.001 decay=.3 sustain=.3 release=.04
+play=E3:0:.14:1;E3:.2:.1:.7;E3:.4:.14:1;G3:.6:.3:1;E3:1:.14:1;E3:1.2:.1:.7;Bb3:1.4:.25:1;A3:1.7:.6:1
+@silk_road_lute|Notes between the keys|Pluck|A long lute in a tuning with half-flat notes
+string level=1 ring=3 bright=.65 hard=.65 place=.09 body=.6 scratch=.25 size=.9
+osc1 level=0
+scale tuning=rast root=C
+voice glide=.03 notes=6
+filter type=smooth_low cutoff=8500 envelope=0
+amp attack=.001 decay=4 sustain=.5 release=.2
+room mix=.15 time=1.2
+play=C4:0:.3:.9;D4:.32:.15:.6;E4:.48:.5:.9;F4:1:.15:.6;E4:1.16:.15:.7;D4:1.32:.3:.7;B3:1.65:.3:.8;C4:2:1.2:.95
+@bronze_garden|Bronze garden|Bells|Small gongs in a five-note tuning no piano has
+osc1 level=0
+fm level=.8 wiring=two_stacks semis=0
+op1 ratio=1 decay=3.5 sustain=0
+op2 ratio=2 fine=.76 level=.35 decay=1.6 sustain=0
+op3 ratio=1 cents=9 level=.6 decay=3 sustain=0
+op4 ratio=5 fine=.4 level=.25 decay=.35 sustain=0
+op5 level=0
+op6 level=0
+scale tuning=gamelan_five
+filter type=smooth_low cutoff=9000 envelope=0
+amp attack=.001 decay=5 sustain=.7 release=1.5
+room mix=.25 time=2.4
+play=C4:0:.3:.9;D4:.3:.3:.6;F4:.6:.3:.7;G4:.9:.3:.8;A#4:1.2:.3:.7;G4:1.5:.3:.6;D4:1.8:.3:.8;C4:2.1:1:1
+@seven_kettles|Row of kettles|Bells|Little kettle gongs in seven uneven steps
+osc1 level=0
+fm level=.8 wiring=three_pairs
+op1 decay=1.2 sustain=0
+op2 ratio=3 fine=.31 level=.4 decay=.25 sustain=0
+op3 ratio=2 fine=.02 level=.35 decay=.8 sustain=0
+op4 ratio=7 fine=.2 level=.2 decay=.08 sustain=0
+op5 level=0
+scale tuning=gamelan_seven
+filter type=smooth_low cutoff=8000 envelope=0
+amp attack=.001 decay=2 sustain=.4 release=.4
+room mix=.2 time=1.5
+play=C5:0:.15:.8;C#5:.18:.15:.6;D#5:.36:.15:.7;G5:.54:.15:.9;G#5:.72:.15:.6;G5:.9:.15:.7;D#5:1.08:.15:.8;C#5:1.26:.15:.6;C5:1.44:.8:.95
+@pure_glass_chord|Glass in tune|Bells|Rubbed glass chords tuned so they do not beat
+osc1 wave=sine level=.7
+osc2 wave=sine level=.18 semis=12
+osc3 wave=sine level=.08 semis=19
+mix noise=.02
+voice drift=0
+scale tuning=pure root=C
+chord kind=major open=on
+amp attack=.12 decay=1 sustain=.9 release=1.3
+filter type=smooth_low cutoff=6000 envelope=0
+room mix=.35 time=3.5
+play=C4:0:1.7:.7;F4:1.9:1.7:.7;G4:3.8:1.3:.7;C4:5.2:2:.8
+@sour_chapel|Very old organ|Organ|Tuned as organs were before pianos: some keys sweet, some sour
+osc1 wave=triangle level=.6
+osc2 wave=sine level=.5 semis=12
+osc3 wave=pulse level=.15 semis=24
+voice drift=.1
+scale tuning=meantone root=C
+amp attack=.03 decay=.1 sustain=1 release=.2
+filter type=smooth_low cutoff=5000 envelope=0
+room mix=.35 time=4 size=.9
+@one_finger_hymn|One-finger hymn|Organ|Press one key at a time and a whole congregation follows
+osc1 wave=sine level=.6
+osc2 wave=sine level=.45 semis=12
+osc3 wave=sine level=.3 semis=19
+chord kind=in_key bass=on open=on
+scale root=C keep=major tuning=old_organ
+amp attack=.04 decay=.1 sustain=1 release=.25
+filter type=smooth_low cutoff=6000 envelope=0
+room mix=.35 time=3.6 size=.9
+play=C4:0:.95:.8;F4:1:.95:.8;G4:2:.95:.8;A4:3:.95:.8;F4:4:.95:.8;C4:5:1.8:.8
+@dub_skank|Dub skank|Organ|A chord on the off beat, lost in a dark echo
+osc1 wave=pulse width=.4 level=.5
+osc2 wave=sine level=.5 semis=12
+chord kind=minor turn=1
+amp attack=.002 decay=.09 sustain=0 release=.05
+filter type=ladder_low12 cutoff=2200 envelope=0 resonance=.2
+echo mix=.45 sync=1/8d feedback=.6 dark=.7
+tempo bpm=75
+room mix=.2 time=2.5
+play=A3:.4:.1:.9;A3:1.2:.1:.8;D4:2:.1:.9;D4:2.8:.1:.8
+@fourths_in_fog|Fourths in fog|Pad|Stacked fourths that open slowly and never settle
+osc1 wave=saw level=.5
+osc2 wave=saw level=.5 cents=11
+chord kind=fourths
+draw1 time=8 play=there_and_back line=smooth points=3 point=-.6,.8,-.2
+> draw1 filter.cutoff .25
+filter type=smooth_low cutoff=1300 envelope=0 resonance=.2
+amp attack=.9 decay=1 sustain=1 release=2
+room mix=.4 time=5
+play=D3:0:3:.8;F3:3.2:3.4:.8
+@tidal_chords|Swells and sinks|Pad|Loudness drawn by hand: in, almost gone, and in again
+osc1 wave=saw level=.5
+osc2 wave=triangle level=.6 semis=-12
+voice unison=4 detune=22
+chord kind=nine
+draw1 bars=2 play=round line=smooth points=5 point=-1,.6,-.7,.9,-1 wide=1,.8,.6,1
+tempo bpm=90
+> draw1 voice.volume .2
+> draw1 filter.cutoff .12
+filter type=smooth_low cutoff=2200 envelope=0
+amp attack=.4 decay=1 sustain=1 release=1.6
+room mix=.35 time=4
+play=Eb3:0:5.2:.8
+@crooked_light|Crooked light|Pad|Two hand-drawn curves pull the vowels and the pan about
+morph level=.8 wave=vowels place=.3
+osc1 level=0
+chord kind=sus4 open=on
+draw1 time=5 play=there_and_back points=6 point=-.8,.3,-.2,.9,.1,-.6 wide=.4,1,.3,.8,.6 line=smooth
+draw2 time=3.3 play=there_and_back points=3 point=-1,.2,1 line=smooth
+> draw1 morph.place .5
+> draw2 morph.pan .3
+filter type=smooth_low cutoff=5000 envelope=0
+amp attack=.6 decay=1 sustain=1 release=1.8
+ensemble mix=.4
+room mix=.35 time=4
+play=G3:0:3:.8;Bb3:3.2:3:.8
+@dorian_dusk|No wrong keys, dusk|Pad|Whatever you press belongs together
+osc1 wave=triangle level=.6
+osc2 wave=saw level=.25 cents=8
+osc3 wave=sine level=.4 semis=12
+scale keep=dorian root=D
+chord kind=in_key_seven open=on
+filter type=smooth_low cutoff=2600 envelope=0
+lfo1 rate=.15 filter=.6
+amp attack=.7 decay=1 sustain=1 release=2.2
+ensemble mix=.3
+room mix=.4 time=5 shimmer=.2
+play=D3:0:2.2:.8;F#3:2.4:2.2:.8;G3:4.8:2.6:.8
+@quarter_mist|Between the notes|Pad|Quarter tones, thick as fog and just as hard to hold
+osc1 wave=saw level=.5
+osc2 wave=triangle level=.4 semis=12
+scale tuning=quarter_tones
+chord kind=own own1=3 own2=7 own3=14
+filter type=smooth_low cutoff=1500 envelope=0
+amp attack=1.1 decay=1 sustain=1 release=2.4
+phaser mix=.3 rate=.12
+room mix=.5 time=6 dark=.6
+play=C4:0:3:.8;E4:3.1:3.2:.8
+@whole_tone_dream|Falling asleep|Pad|Whole tones, one after the other, as a dream begins
+osc1 wave=sine level=.6
+osc2 wave=triangle level=.4 semis=12
+scale keep=whole_tones
+chord kind=in_key_seven strum=.22
+amp attack=.25 decay=1 sustain=.9 release=2
+draw1 time=2.5 play=round points=2 point=.12,-.12 line=smooth
+> draw1 voice.tune .03
+filter type=smooth_low cutoff=4500 envelope=0
+echo mix=.3 time=.44 feedback=.5
+room mix=.45 time=5 shimmer=.35
+play=C4:0:2:.7;D4:2.3:2:.7;E4:4.6:2.4:.7
+@gated_by_hand|Cut by hand|Patterns|One held key; the gaps are drawn, not counted
+osc1 wave=saw level=.6
+voice unison=4 detune=20
+chord kind=minor_seven
+tempo bpm=124
+draw1 bars=1 play=round line=steps points=16 point=1,-1,1,-1,-1,1,-1,1,1,-1,1,-1,1,1,-1,-1
+> draw1 voice.volume .45
+draw2 bars=4 play=round line=smooth points=3 point=-.5,1,-.5
+> draw2 filter.cutoff .2
+filter type=ladder_low24 cutoff=1800 resonance=.3 envelope=0
+amp attack=.004 decay=.3 sustain=1 release=.2
+echo mix=.25 sync=1/8d feedback=.4
+room mix=.15
+play=A2:0:7.7:.8
+@drawn_wobble|Wobble by hand|Bass|The wobble speeds up and slows down where it was drawn to
+osc1 wave=saw level=.6
+osc2 wave=pulse level=.5 semis=-12
+voice notes=1
+tempo bpm=140
+draw1 bars=2 play=round line=smooth points=16 point=-1,1,-1,1,-1,.6,-1,.8,-1,1,-1,1,-1,1,-.5,1 wide=1,1,1,1,.5,.5,.5,.5,.33,.33,.33,.33,1,1,.5
+> draw1 filter.cutoff .33
+filter type=ladder_low24 cutoff=520 resonance=.45 drive=.4 envelope=0
+amp attack=.004 decay=.3 sustain=1 release=.08
+dirt drive=10
+play=F1:0:3.4:.9;Ab1:3.5:1.6:.9;C2:5.2:1.6:1
+@pumping_floor|Pumping floor|Bass|Ducks under a kick drum that is not there
+osc1 wave=saw level=.7
+mix sub=.6
+voice notes=1
+tempo bpm=126
+draw1 bars=1 play=round line=straight points=12 point=-1,.4,1,-1,.4,1,-1,.4,1,-1,.4,1 wide=.4,.55,.05,.4,.55,.05,.4,.55,.05,.4,.6
+> draw1 voice.volume .3
+filter type=ladder_low24 cutoff=700 resonance=.2 envelope=0 drive=.3
+amp attack=.003 decay=.3 sustain=1 release=.08
+play=A1:0:1.9:.9;C2:1.905:1.9:.9;F1:3.81:1.9:.9
+@octave_stomp|Octave stomp|Bass|Two octaves at once, blunt and square
+osc1 wave=pulse width=.5 level=.8
+chord kind=octave
+filter type=ladder_low24 cutoff=600 resonance=.2 envelope=1.8 drive=.4
+fenv attack=.001 decay=.15 sustain=.2
+amp attack=.002 decay=.3 sustain=.7 release=.06
+dirt drive=6
+@walking_blues|Blue notes only|Bass|Round strings; whatever you hit is in the blues
+string level=1 ring=2.5 bright=.35 hard=.4 place=.2 body=.5 size=2
+osc1 level=0
+scale keep=blues root=E
+voice notes=1 glide=.02
+filter type=smooth_low cutoff=2600 envelope=0
+amp attack=.001 decay=2 sustain=.8 release=.08
+play=E2:0:.35:.9;F#2:.4:.35:.7;G2:.8:.35:.8;A2:1.2:.35:.8;A#2:1.6:.2:.7;B2:1.8:.55:.9;D3:2.4:.35:.8;E3:2.8:1:.95
+@power_lead_fifths|Two strings at once|Lead|A fifth on every key, bent into tune at the start
+osc1 wave=saw level=.7
+osc2 wave=pulse level=.4 cents=6
+chord kind=fifth
+voice glide=.05
+menv attack=.001 decay=.08 sustain=0 pitch=-2
+dirt drive=20 tone=4500
+filter type=ladder_low24 cutoff=4200 envelope=0
+lfo1 rate=5.6 fade=.6 pitch=.2
+amp attack=.004 decay=.3 sustain=.9 release=.15
+echo mix=.22 time=.33
+@snake_line|Desert line|Lead|A reedy lead in a scale with two wide steps
+osc1 wave=pulse width=.18 level=.8
+scale keep=double_harmonic root=D
+voice notes=1 glide=.07
+filter type=ladder_band cutoff=1500 resonance=.35 envelope=.6
+lfo1 rate=5.8 fade=.35 pitch=.3
+amp attack=.02 decay=.3 sustain=.9 release=.12
+echo mix=.2 time=.3
+room mix=.2 time=2
+play=D4:0:.4:.8;D#4:.4:.2:.7;F#4:.6:.6:.9;G4:1.2:.2:.7;A4:1.4:.4:.8;A#4:1.8:.2:.7;C#5:2:.3:.9;D5:2.3:1.4:1
+@swoop_lead|Drawn swoop|Lead|Every note dives, overshoots and settles
+osc1 wave=saw level=.7
+osc2 wave=saw level=.5 cents=9
+voice notes=1
+draw1 time=.45 points=4 point=-.6,.25,-.08,0 wide=.35,.3,.35 line=smooth
+> draw1 voice.tune .25
+filter type=ladder_low24 cutoff=3200 resonance=.25 envelope=.8
+amp attack=.003 decay=.3 sustain=.85 release=.15
+echo mix=.25 time=.28
+play=E4:0:.55:.8;G4:.6:.55:.8;A4:1.2:.55:.9;D5:1.8:1.4:1
+@baroque_quill|Before the piano|Keys|Plucked wires in a tuning from before the piano
+string level=.9 ring=3.5 bright=.85 hard=.85 place=.07 body=.45 scratch=.3
+osc1 level=0
+scale tuning=old_organ
+filter type=smooth_low cutoff=12000 envelope=0
+amp attack=.001 decay=4 sustain=.6 release=.1
+room mix=.2 time=1.8
+play=C4:0:.2:.8;E4:.2:.2:.7;G4:.4:.2:.7;C5:.6:.2:.8;B4:.8:.1:.7;A4:.9:.1:.7;G4:1:.2:.8;F4:1.2:.2:.7;E4:1.4:.1:.7;D4:1.5:.1:.7;C4:1.6:.9:.9
+@drunk_upright|Never tuned|Keys|An upright whose every key has gone its own way
+string level=.9 ring=4 bright=.5 hard=.55 place=.12 body=.6 stiff=.25
+osc1 level=0
+scale tuning=own own1=-8 own2=14 own3=-22 own4=9 own5=-15 own6=18 own7=-5 own8=-19 own9=23 own10=-11 own11=16 own12=-25
+filter type=smooth_low cutoff=5000 envelope=0
+amp attack=.001 decay=4 sustain=.6 release=.18
+room mix=.12 time=.9
+@brass_in_key|Section in key|Brass|Four players answer every key with the chord that fits
+blow level=.8 kind=brass push=.55 bright=.55 body=.4 start=.04
+osc1 level=0
+chord kind=in_key bass=on strum=.012
+scale root=A# keep=mixolydian
+filter type=smooth_low cutoff=7000 envelope=0
+amp attack=.02 decay=.2 sustain=1 release=.12
+room mix=.18 time=1.4
+play=Bb3:0:.25:.9;Bb3:.4:.15:.7;C4:.6:.25:.8;Eb4:1:.6:.95;D4:1.75:.25:.8;Bb3:2.1:1.2:1
+@swell_section|Swell and stab|Brass|Quiet, a long climb, then cut off: drawn by hand
+osc1 wave=saw level=.6
+voice unison=3 detune=14
+chord kind=major open=on
+draw1 time=1.9 points=5 point=.7,-.8,-.5,1,1 wide=.12,.3,1,.2 line=smooth
+> draw1 voice.volume .25
+> draw1 filter.cutoff .22
+filter type=ladder_low24 cutoff=1500 envelope=0
+amp attack=.01 decay=.2 sustain=1 release=.07
+room mix=.25 time=2
+play=F3:0:1.95:.9;G3:2.2:1.95:.9
+@bow_chorale|Bows in thirds|Strings|Each key brings its own chord, a player at a time
+blow level=.7 kind=bow push=.5 bright=.5 body=.7 start=.12
+osc1 level=0
+chord kind=in_key open=on strum=.05
+scale keep=harmonic_minor root=A tuning=pure
+filter type=smooth_low cutoff=6000 envelope=0
+lfo1 rate=5.2 fade=.6 pitch=.12
+amp attack=.08 decay=.2 sustain=1 release=.35
+ensemble mix=.25
+room mix=.3 time=2.6
+play=A3:0:1.4:.7;D4:1.5:1.4:.75;E4:3:1.4:.8;A3:4.5:1.9:.75
+@pizz_chords|Plucked together|Strings|A whole section plucks one chord, not quite at once
+string level=.9 ring=.45 bright=.35 hard=.3 place=.3 body=.8 size=1.3
+osc1 level=0
+chord kind=in_key open=on bass=on strum=.009
+scale keep=minor root=C
+filter type=smooth_low cutoff=4500 envelope=0
+amp attack=.001 decay=1 sustain=.3 release=.3
+room mix=.3 time=1.8
+play=C4:0:.2:.8;Eb4:.4:.2:.7;F4:.8:.2:.8;G4:1.2:.2:.9;Ab4:1.6:.2:.8;G4:2:.2:.8;C4:2.4:.4:.95
+@bad_news_cluster|Bad news|Strings|A crowded chord that slides where it should not
+osc1 wave=saw level=.5
+voice unison=4 detune=30
+chord kind=own own1=1 own2=6 own3=7
+draw1 time=3 points=5 point=0,0,.35,.2,1 wide=.3,.6,.4,1 line=smooth
+> draw1 voice.tune .12
+> draw1 filter.cutoff .15
+filter type=smooth_low cutoff=2600 envelope=0
+lfo1 rate=7 level=.3
+amp attack=.15 decay=.2 sustain=1 release=.6
+room mix=.35 time=3
+play=C4:0:3:.8
+@monks_open|Vaulted fifths|Voices|Low men in open fifths under stone
+morph level=.8 wave=choir place=.2
+osc1 level=0
+chord kind=fifth_octave
+scale keep=phrygian root=E tuning=fifths
+filter type=smooth_low cutoff=3000 envelope=0
+lfo1 rate=4.6 fade=.8 pitch=.08
+amp attack=.18 decay=.2 sustain=1 release=.6
+ensemble mix=.35
+room mix=.45 time=5 size=1
+play=E3:0:1.3:.8;F3:1.3:.6:.7;G3:1.9:.6:.8;F3:2.5:.6:.7;E3:3.1:2:.85
+@close_harmony|Four in close harmony|Voices|One key, four singers, a seventh that rings
+morph level=.8 wave=vowels place=.45
+osc1 level=0
+chord kind=in_key_seven strum=.02
+scale keep=mixolydian root=G tuning=pure
+draw1 time=.5 points=3 point=-1,.3,0 wide=.3,1 line=smooth
+> draw1 morph.place .25
+filter type=smooth_low cutoff=5000 envelope=0
+lfo1 rate=5.4 fade=.5 pitch=.1
+amp attack=.05 decay=.2 sustain=1 release=.15
+ensemble mix=.2
+room mix=.2 time=1.4
+play=G3:0:.6:.8;C4:.7:.6:.8;D4:1.4:.6:.8;G3:2.1:1.4:.9
+@pipes_at_dawn|Village pipes|Winds|Two pipes side by side in a tuning from the hills
+blow level=.8 kind=reed push=.6 bright=.7 air=.15 start=.03
+osc1 level=0
+scale tuning=bayati root=D
+chord kind=own own1=12
+voice glide=.03
+lfo1 rate=5 fade=.4 pitch=.15
+filter type=smooth_low cutoff=7000 envelope=0
+amp attack=.02 decay=.2 sustain=1 release=.1
+room mix=.25 time=2
+play=D4:0:.6:.8;E4:.6:.3:.7;F4:.9:.6:.9;G4:1.5:.3:.8;F4:1.8:.15:.7;E4:1.95:.4:.8;D4:2.4:1.3:.9
+@bending_reed|Notes that sag|Winds|A dark reed; each note starts true and sinks
+blow level=.8 kind=reed push=.45 bright=.35 air=.2 start=.05 body=.4
+osc1 level=0
+draw1 time=1.3 play=once points=4 point=.12,0,-.1,-.5 wide=.15,.6,.7 line=smooth
+> draw1 voice.tune .08
+filter type=smooth_low cutoff=3800 envelope=0
+amp attack=.03 decay=.2 sustain=1 release=.2
+room mix=.3 time=2.4
+play=A4:0:1.2:.8;G4:1.3:1.2:.75;E4:2.6:1.6:.85
+@key_change_arp|One key, a song|Patterns|Hold one key after another: each brings its own running chord
+osc1 wave=pulse width=.3 level=.7
+osc2 wave=saw level=.3 cents=8
+scale keep=minor root=A
+chord kind=in_key_seven
+tempo bpm=132
+arp mode=up_down length=1/16 octaves=2 gate=.5
+filter type=ladder_low24 cutoff=1700 resonance=.3 envelope=1.5
+fenv attack=.001 decay=.12 sustain=.1
+amp attack=.002 decay=.2 sustain=.4 release=.1
+echo mix=.28 sync=1/8d feedback=.4
+play=A3:0:1.8:.8;F3:1.818:1.8:.8;C4:3.636:1.8:.8;G3:5.455:1.8:.85
+@five_note_rain|Garden after rain|Patterns|A Japanese scale dripping from the leaves
+osc1 wave=sine level=.7
+osc2 wave=triangle level=.3 semis=12
+scale keep=hirajoshi root=D
+chord kind=in_key_seven open=on
+tempo bpm=96
+arp mode=random length=1/16 octaves=2 gate=.3 chance=.7
+amp attack=.001 decay=.35 sustain=0 release=.4
+filter type=smooth_low cutoff=6000 envelope=0
+echo mix=.35 sync=1/8d feedback=.45
+room mix=.35 time=3
+play=D4:0:3.7:.8;G4:3.75:3.7:.8
+@spy_stairs|Someone on the stairs|Patterns|Half and whole steps, up and down, on tiptoe
+string level=.9 ring=.6 bright=.4 hard=.5 place=.2 body=.6 size=1.6
+osc1 level=0
+scale keep=half_whole root=C
+chord kind=in_key_seven
+tempo bpm=104
+arp mode=up_down length=1/8 gate=.4
+filter type=smooth_low cutoff=3500 envelope=0
+amp attack=.001 decay=1 sustain=.3 release=.1
+room mix=.25 time=1.6
+play=C3:0:3.4:.8;D#3:3.46:3.4:.8
+@curve_techno|Machine with a temper|Patterns|A plain pulse whose filter follows a drawn mood
+osc1 wave=saw level=.7
+osc2 wave=pulse level=.12 semis=-12
+voice notes=4
+tempo bpm=130
+arp mode=together length=1/16 gate=.45
+seq touch=1,.5,.7,.5,1,.4,.8,.6
+draw1 bars=4 play=round points=7 point=-1,-.6,.1,-.4,.6,.2,1 wide=1,.6,.3,1,.4,.8 line=smooth
+> draw1 filter.cutoff .3
+> draw1 filter.resonance .2
+filter type=ladder_low24 cutoff=2400 resonance=.5 drive=.5 envelope=1.5
+eq low=-4
+fenv attack=.001 decay=.1 sustain=0
+amp attack=.002 decay=.2 sustain=.6 release=.04
+dirt drive=8
+echo mix=.15 sync=1/8d
+play=E2:0:7.3:.9
+@strummed_dub|Two and four|Patterns|One key keeps the off beats, chord and echo
+osc1 wave=triangle level=.6
+osc2 wave=pulse level=.3 semis=12
+chord kind=minor_seven strum=.01
+tempo bpm=144
+arp mode=together length=1/8 gate=.35
+seq touch=0,0,1,0,0,0,1,.4
+filter type=ladder_low12 cutoff=2600 envelope=0
+amp attack=.002 decay=.15 sustain=.2 release=.08
+echo mix=.4 sync=1/4d feedback=.5 dark=.7
+room mix=.15
+play=G3:0:3.3:.8;C4:3.333:3.3:.8
+@chapter_card|New chapter|Game effects|A slow open chord rolls up as the title appears
+string level=.6 ring=8 bright=.5 hard=.3 place=.3 body=.4 size=1.3
+osc1 wave=sine level=.4
+chord kind=nine open=on bass=on strum=.13
+filter type=smooth_low cutoff=6500 envelope=0
+amp attack=.004 decay=6 sustain=.7 release=2.5
+room mix=.45 time=4 shimmer=.25
+play=D3:0:2.2:.8
+@door_of_light|Door of light|Game effects|A chord climbs and opens as a sealed door gives way
+osc1 wave=saw level=.4
+osc2 wave=sine level=.5 semis=12
+voice unison=4 detune=18
+chord kind=sus4 open=on strum=.08
+draw1 time=2 points=4 point=-1,-.5,1,1 wide=1,.7,.3 line=smooth
+> draw1 filter.cutoff .35
+> draw1 room.mix .2
+filter type=smooth_low cutoff=1800 envelope=0
+amp attack=.2 decay=.3 sustain=1 release=1.6
+room mix=.35 time=4 shimmer=.4
+play=G3:0:2.1:.9
+@puzzle_solved|Puzzle solved|Game effects|Four quick bells that fall into place
+osc1 level=0
+fm level=.8 wiring=three_pairs
+op1 decay=1 sustain=0
+op2 ratio=4 level=.3 decay=.2 sustain=0
+op3 ratio=2 level=.4 decay=.7 sustain=0
+op4 ratio=9 level=.15 decay=.06 sustain=0
+op5 level=0
+chord kind=major_seven strum=.085 turn=0
+scale tuning=pure root=F
+amp attack=.001 decay=2 sustain=.3 release=.8
+filter type=smooth_low cutoff=10000 envelope=0
+room mix=.25 time=1.8
+play=F5:0:.7:.9
+@puzzle_wrong|Does not fit|Game effects|Two notes that lean the wrong way
+osc1 wave=triangle level=.8
+osc2 wave=pulse level=.2
+chord kind=own own1=-1 strum=.13 way=down
+draw1 time=.35 points=3 point=0,0,-.5 wide=.6,1
+> draw1 voice.tune .1
+filter type=smooth_low cutoff=2800 envelope=0
+amp attack=.002 decay=.25 sustain=.3 release=.12
+play=E4:0:.35:.9
+@page_of_magic|Page of an old book|Game effects|Runs up a strange scale and leaves a shimmer
+osc1 wave=sine level=.6
+osc2 wave=triangle level=.3 semis=12
+scale keep=double_harmonic root=E tuning=rast
+chord kind=in_key_seven open=on strum=.05
+amp attack=.002 decay=.5 sustain=.15 release=.8
+filter type=smooth_low cutoff=7000 envelope=0
+echo mix=.35 time=.12 feedback=.6
+room mix=.45 time=3.5 shimmer=.5
+play=E4:0:.4:.8;A4:.28:.5:.9
+@ufo_drawn|Saucer passes|Game effects|Its path was drawn: near, over, away
+osc1 wave=triangle level=.7
+osc2 wave=sine level=.5 semis=7
+draw1 time=2.6 points=5 point=-.5,.1,.6,-.1,-1 wide=.6,.5,.35,1 line=smooth
+draw2 time=2.6 points=3 point=-1,1,-1 wide=.45,.55 line=smooth
+> draw1 voice.tune .15
+> draw2 voice.volume .35
+> draw1 osc1.pan .4
+lfo1 rate=9 pitch=1.2
+filter type=smooth_low cutoff=5000 envelope=0
+amp attack=.1 decay=.2 sustain=1 release=.3
+flanger mix=.35
+room mix=.3 time=2.5
+play=A4:0:2.6:.9
+@big_wheel_stop|Prize wheel|Game effects|Clicks that slow down, drawn until it stops
+osc1 wave=pulse width=.2 level=.7
+mix noise=.3
+draw1 time=3 points=5 point=1,.6,.1,-.5,-1 wide=.7,.8,.9,1 line=smooth
+> draw1 lfo1.rate .22
+> lfo1 voice.volume .5
+> draw1 voice.volume .12
+lfo1 shape=saw_down rate=5 restart=on level=1
+filter type=smooth_band cutoff=2600 resonance=.45 envelope=0
+amp attack=.03 rise=1 decay=.2 sustain=1 release=.02
+play=C5:0:3.1:.9
+@drawn_scream|Metal giving way|Game effects|A beam bends, catches, bends again and goes
+osc1 wave=saw level=.4
+mix ring=.6 noise=.15
+osc2 wave=sine level=.5 semis=17 cents=30
+draw1 time=2.4 points=8 point=-.4,-.2,.3,.05,.1,.75,.4,-1 wide=.8,.3,.15,.7,.35,.2,.6 line=smooth
+> draw1 voice.tune .3
+> draw1 filter.cutoff .2
+voice drift=.8
+filter type=ladder_band cutoff=1400 resonance=.55 drive=.6 envelope=0
+amp attack=.05 decay=.2 sustain=1 release=.25
+dirt drive=14
+room mix=.35 time=2.6
+play=C3:0:2.4:1
+@fan_spins_down|Fan winds down|Machines|Switched off: every blade can be counted at the end
+mix noise=.8 colour=.5
+osc1 wave=triangle level=.3 semis=-12
+draw1 time=5 points=4 point=1,.4,-.4,-1 wide=.6,1,1 line=smooth
+> draw1 chop.rate .3
+> draw1 filter.cutoff .18
+> draw1 voice.tune .3
+> draw1 voice.volume .15
+chop depth=.8 rate=8
+filter type=smooth_low cutoff=1100 envelope=0 resonance=.15
+amp attack=.1 decay=.2 sustain=1 release=.4
+room mix=.12 time=.8
+play=C3:0:5:.8
+@crane_winch|Dock crane|Machines|It strains, slips a little and pulls again
+osc1 wave=saw level=.5
+osc2 wave=pulse level=.4 cents=14
+mix noise=.15
+draw1 time=3.2 play=round points=8 point=-.6,.1,.2,-.3,.3,.45,.1,-.6 wide=.6,.5,.12,.5,.7,.3,.9 line=smooth
+> draw1 voice.tune .2
+> draw1 filter.cutoff .15
+> draw1 dirt.drive .2
+filter type=ladder_low24 cutoff=900 resonance=.35 envelope=0 drive=.5
+chop depth=.35 rate=19
+dirt drive=9
+amp attack=.15 decay=.2 sustain=1 release=.4
+room mix=.2 time=1.6
+play=G1:0:6:.9
+@temple_wind_chords|Temple in the wind|Atmosphere|Long low chords breathing in an old tuning
+morph level=.5 wave=choir place=.6
+osc1 wave=sine level=.4 semis=-12
+mix noise=.1 colour=.3
+scale tuning=gamelan_five
+chord kind=fifth_octave open=on
+draw1 time=6 play=there_and_back points=5 point=-1,.2,-.4,.8,-.6 line=smooth wide=1,.5,.7,1
+> draw1 voice.volume .12
+> draw1 filter.cutoff .2
+filter type=smooth_low cutoff=1400 envelope=0
+amp attack=1.6 decay=1 sustain=1 release=3
+room mix=.55 time=8 size=1
+play=C3:0:4:.8;G3:3.6:4:.7
+@broken_lighthouse|Broken lighthouse|Atmosphere|A lamp that turns past, sticks, and turns past again
+osc1 wave=saw level=.35
+osc2 wave=sine level=.5 semis=-12
+mix noise=.25 colour=.4
+chord kind=minor_nine open=on
+draw1 time=4.4 play=round points=7 point=-1,-.7,1,.8,-.8,-.6,-1 wide=1,.35,.2,.4,.6,.5 line=smooth
+draw2 time=4.4 play=round points=3 point=-1,0,1 
+> draw1 filter.cutoff .3
+> draw1 voice.volume .1
+> draw2 osc1.pan .45
+filter type=smooth_low cutoff=900 envelope=0 resonance=.25
+amp attack=1 decay=1 sustain=1 release=2.5
+room mix=.5 time=6
+play=A2:0:9:.8
+@pitch_drop_kit|Kick drawn|Drums|The drop in pitch is a curve you can take hold of
+osc1 wave=sine level=1
+draw1 time=.35 points=5 point=1,.25,.05,0,-.06 wide=.05,.1,.3,1
+> draw1 voice.tune .9
+voice drift=0 velocity=.4
+filter type=smooth_low cutoff=9000 envelope=0
+amp attack=.001 decay=.4 sustain=0 release=.08
+dirt drive=7
+play=kick
+@tom_pair|Two toms, one key|Drums|A roll of two in one press
+osc1 wave=sine level=.9
+mix noise=.12 colour=.3
+menv attack=.001 decay=.09 pitch=9
+chord kind=own own1=-5 strum=.11 way=down
+amp attack=.001 decay=.3 sustain=0 release=.15
+filter type=smooth_low cutoff=3500 envelope=0
+room mix=.15 time=.8
+play=C3:0:.3:.9;C3:.5:.3:.7;G2:1:.4:1
+@clap_strum|Crowd of hands|Drums|One press, five hands, none of them together
+osc1 level=0
+mix noise=.9 colour=.75
+chord kind=own own1=1 own2=2 own3=3 own4=4 strum=.011
+filter type=smooth_band cutoff=1500 resonance=.35 envelope=0 keys=1
+amp attack=.001 decay=.07 sustain=0 release=.05
+room mix=.25 time=.9
+play=snare

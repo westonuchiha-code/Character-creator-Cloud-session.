@@ -1,0 +1,62 @@
+frozen_choir|Frozen choir|Pad|One breath of a choir that never runs out|ooh_choir@C4|place=.4 size=.3 many=10 spray=.06 scatter=.12 wide=.8|room mix=.35 time=4
+glass_fog|Glass fog|Pad|A glass bell, stopped as it rings and spread out|glass_bell@C5|place=.12 size=.35 many=10 spray=.08 scatter=.08 wide=.9 notes=octaves|filter cutoff=7000;room mix=.4 time=5
+slow_river_strings|Slow river strings|Pad|A bow stroke drawn out to a minute|low_bows@C3|place=.1 travel=.06 size=.3 many=9 spray=.04 scatter=.15 wide=.8|ensemble mix=.3;room mix=.3 time=3
+bent_tape_cloud|Cloud on tape|Pad|An old piano in slow motion, a little sour|worn_tape_piano@C4|place=.05 travel=.1 size=.28 many=8 spray=.05 scatter=.3 wide=.7|filter cutoff=5000;lfo1 rate=.4 pitch=.12;room mix=.3 time=3
+backwards_dawn|Backwards dawn|Pad|Every small piece swells the wrong way round|bowed_vibes@C4|place=.6 travel=-.06 size=.4 many=8 spray=.1 back=1 wide=.9|echo mix=.25 time=.5 feedback=.4;room mix=.35 time=4
+horn_mist|Horn mist|Pad|Far horns with the edges rubbed off|round_horn@C3|place=.4 size=.32 many=10 spray=.12 scatter=.2 wide=.9|filter cutoff=3500;room mix=.4 time=5
+octave_snow|Octave snow|Pad|Music box notes falling through three octaves|music_box@C5|place=.03 size=.16 many=6 spray=.04 loose=1 notes=octaves wide=1|echo mix=.3 time=.38 feedback=.5;room mix=.45 time=5
+reed_smoke_pad|Reed smoke|Pad|A sax held inside a closed room|smoky_sax@C4|place=.5 size=.25 many=9 spray=.08 scatter=.18 wide=.7|filter cutoff=4500;room mix=.35 time=3
+bright_dust|Bright dust|Pad|Harpsichord wire ground to powder|harpsichord_wire@C4|place=.04 size=.05 many=12 spray=.03 loose=1 scatter=.1 wide=1|filter cutoff=9000;ensemble mix=.35;room mix=.35 time=4
+chord_from_one|Chord from one key|Pad|Hold one key and a whole chord gathers|velvet_pad@C4|place=.4 size=.5 many=14 spray=.2 notes=major wide=.9|room mix=.35 time=4;play=C3:0:4:.8;F3:4.2:4:.8
+sad_from_one|Minor from one key|Pad|The same, with the light gone|warm_pad@C4|place=.4 size=.5 many=14 spray=.2 notes=minor wide=.9|filter cutoff=4000;room mix=.4 time=5;play=A2:0:4:.8;D3:4.2:4:.8
+drifting_through|Drifting through|Pad|It wanders about inside a long wave|rainbow_pad@C4@6|place=.1 travel=.25 size=.22 many=8 spray=.03 scatter=.1 wide=.8|phaser mix=.3;room mix=.3 time=3
+long_vowel|Long vowel|Voices|One singer, one vowel, as long as you like|one_singer@C4|place=.45 size=.12 many=6 spray=.04 scatter=.06 wide=.2|lfo1 rate=5 pitch=.12 fade=.6;room mix=.2 time=1.6;play=E4:0:.8:.8;G4:.8:.8:.8;A4:1.6:1.8:.9
+stuck_word|Stuck word|Voices|A robot caught on half a syllable|talking_robot@C4|place=.3 size=.11 many=.75 spray=.01 loose=0 soft=.2 wide=.2|play=SHORT
+room_of_whispers|Room of whispers|Voices|Many mouths, no words|whisper_choir@C4|place=.4 size=.14 many=9 spray=.4 loose=1 scatter=2 wide=1|room mix=.3 time=2
+choir_ladder|Choir ladder|Voices|Voices climbing over each other in fifths|child_choir@C4|place=.4 size=.3 many=9 spray=.1 notes=fifths wide=.9|room mix=.4 time=3.5
+hey_stutter|Hey stutter|Voices|A crowd shout chopped and thrown back|hey_crowd|place=0 travel=.5 size=.09 many=1.6 spray=0 loose=0 soft=.25 wide=.3|play=stabs
+slow_talk|Slow talk|Voices|A machine voice read at a crawl|vocoder_choir@C3@5|place=0 travel=.2 size=.1 many=4 spray=.01 scatter=.05 wide=.4|room mix=.2 time=1.5
+endless_bow|Endless bow|Strings|The middle of a stroke with no ends|solo_bow@A3|place=.5 size=.16 many=7 spray=.12 scatter=.08 wide=.3|lfo1 rate=5.3 pitch=.18 fade=.5;room mix=.2 time=1.8;play=LINE
+hundred_players|A hundred players|Strings|One fiddle, a hundred times, none quite together|lone_fiddle@A3|place=.5 size=.35 many=22 spray=.35 scatter=.28 wide=1|room mix=.3 time=2.6
+trembling_grains|Shaken strings|Strings|Short strokes laid edge to edge|picked_section@C4|place=.02 size=.09 many=2.2 spray=.01 loose=.15 soft=.5 wide=.7|amp attack=.02;room mix=.25 time=2
+brass_haze|Brass haze|Brass|A brass wall seen through heat|brass_wall@C3|place=.5 size=.2 many=8 spray=.1 scatter=.2 wide=.7|room mix=.25 time=2.2
+stretched_fanfare|Stretched fanfare|Brass|One hit, pulled into a chord that leans in|brass_stab@C4|place=.02 travel=.12 size=.12 many=6 spray=.02 scatter=.1 wide=.6|room mix=.25 time=2
+endless_flute|Flute without end|Winds|A flute that never has to breathe in|silver_flute@A4|place=.5 size=.14 many=6 spray=.12 scatter=.05 wide=.25|lfo1 rate=5 pitch=.12 fade=.5;room mix=.22 time=2
+pipes_in_rain|Pipes in the rain|Winds|Pan pipes in separate drops|pan_pipes@A4|place=.05 size=.07 many=2.5 spray=.04 loose=1 wide=.9|echo mix=.25 time=.3 feedback=.4;room mix=.3 time=2.5
+humming_organ|Humming organ|Organ|An organ note cut so fine it hums on its own|pipe_choir@C4|place=.4 size=.03 many=3 spray=.01 loose=0 wide=.3|room mix=.2 time=1.8
+ground_organ|Ground organ|Organ|Drawbars through a coffee mill|jazz_organ@C4|place=.4 size=.06 many=5 spray=.2 loose=.8 scatter=.12 wide=.6|dirt drive=5
+gravel_bass|Gravel bass|Bass|Low notes with stones in them|growl_bass@E1|place=.2 size=.045 many=3 spray=.1 loose=.7 soft=.6 wide=.15|filter cutoff=3500;dirt drive=5
+frozen_floor|Frozen floor|Bass|A fretless note held at its warmest moment|no_frets@E1|place=.15 size=.2 many=6 spray=.04 scatter=.04 wide=.1|filter cutoff=2600
+torn_bass|Torn bass|Bass|Pieces of a slap, never in the same order|twang_bass@E1|place=.01 size=.09 many=2 spray=.012 loose=.2 soft=.2 wide=.2|filter cutoff=6000;amp release=.06
+buzz_saw_grain|Grain saw|Lead|Tiny slices that rasp like a dry reed|seven_saws@C4|place=.3 size=.03 many=2.5 spray=.1 loose=.9 soft=.6 wide=.15|lfo1 rate=5 pitch=.15 fade=.4;echo mix=.18 time=.3
+smeared_lead|Smeared lead|Lead|A singing lead with wet paint|singing_lead@C4|place=.3 size=.09 many=6 spray=.08 scatter=.1 wide=.5|voice notes=1 glide=.06;echo mix=.25 time=.35 feedback=.4;room mix=.15 time=1.5
+torn_paper_lead|Torn lead|Lead|Loud, ragged and never twice the same|razor_lead@C4|place=.3 size=.05 many=2.2 spray=.3 loose=.6 soft=.25 wide=.4|dirt drive=7;echo mix=.15 time=.26
+felt_echoes|Felt echoes|Keys|A soft piano followed by its own dust|felt_piano@C4|level=.5 place=.04 travel=.06 size=.14 many=5 spray=.04 loose=.9 notes=octaves wide=1|rec level=.75;room mix=.25 time=2.5
+broken_keys|Broken keys|Keys|An electric piano that skips like a scratched disc|electric_piano@C4|place=0 travel=.7 size=.1 many=1.4 spray=0 loose=0 soft=.2 wide=.3|amp release=.2
+glitter_keys|Glitter keys|Keys|Ice piano with sparks above it|ice_piano@C4|level=.45 place=.02 size=.06 many=3 spray=.03 loose=1 notes=five_notes semis=12 wide=1|rec level=.7;room mix=.3 time=3
+crumbling_harp|Crumbling harp|Pluck|Each string breaks into crumbs as it fades|small_harp@C4|place=0 travel=.35 size=.06 many=2.5 spray=.02 loose=.9 wide=.9|amp decay=1.6 sustain=0 release=.8;room mix=.3 time=2.5
+marbles_down|Marbles down the stairs|Pluck|A pluck that rolls on after you let go|marble_pluck@C5|level=.5 place=0 size=.09 many=1.3 spray=0 loose=.8 notes=five_notes wide=.9|rec level=.6;amp decay=1.4 sustain=0 release=1;room mix=.25 time=1.8
+koto_dust|Long zither dust|Pluck|The scrape at the front of a string, over and over|koto_like@C4|place=0 travel=.02 size=.08 many=1.8 spray=.008 loose=.1 soft=.3 wide=.5|amp decay=1.2 sustain=0 release=.5;echo mix=.25 time=.24 feedback=.45
+bell_swarm|Bell swarm|Bells|Tiny bells flying round the big one|tower_bell@C4|level=.5 place=.02 size=.12 many=4 spray=.04 loose=1 semis=12 notes=fifths wide=1|rec level=.6;amp decay=4 sustain=0 release=2;room mix=.35 time=4
+gong_inside|Inside the gong|Bells|The gong held at the moment it opens|gamelan_gong@C3|place=.03 travel=.03 semis=12 size=.4 many=9 spray=.06 scatter=.05 wide=.9|amp attack=.05 release=2.5;room mix=.35 time=5;play=HOLD
+rain_of_chimes|Rain of chimes|Bells|Glass rods in the wind, a chord at a time|rod_chimes@C5|place=.02 size=.3 many=3 spray=.02 loose=1 notes=five_notes wide=1|amp attack=.01 release=2;echo mix=.3 time=.42 feedback=.5;room mix=.45 time=5;play=C5:0:4:.8
+stutter_step|Stutter step|Patterns|A held chord cut into hard eighths|gated_chords@C4|place=.05 size=.12 many=.55 spray=.3 loose=0 soft=.1 wide=.6|echo mix=.2 time=.36;amp release=.05
+crumb_groove|Crumb groove|Patterns|A drum kit in pieces that still walks|four_piece_kit@@4@all|place=0 travel=1 size=.12 many=1 spray=.03 loose=0 soft=.12 keys=0 wide=.5|dirt drive=9;squeeze much=.6;play=C4:0:4:.9
+slow_beat|Beat in treacle|Patterns|The beatbox kit at half its speed, same pitch|beatbox_kit@@4@all|place=0 travel=.5 size=.06 many=3 spray=0 loose=.1 keys=0 wide=.2|play=C4:0:5:.9
+dust_shaker|Dust shaker|Drums|A shaker made of sand and air|shaker@C4|level=1 place=0 travel=.6 size=.02 many=9 spray=.02 loose=1 wide=.8|amp decay=.16 sustain=0 release=.08;play=hat
+smashed_plate|Smashed plate|Drums|A cymbal that falls apart as it rings|crash_metal@C4|place=0 travel=.3 size=.05 many=7 spray=.05 loose=1 scatter=5 wide=1|amp decay=1.4 sustain=0 release=.8;play=crash
+roll_from_one|Roll from one hit|Drums|One snare hit, held into a roll|fat_snare@C4|place=0 size=.075 many=1.1 spray=0 loose=.25 soft=.05 wide=.3|amp release=.12;play=C4:0:1.4:.7;C4:1.6:.1:1;C4:1.9:.8:.9
+coin_shower|Coin shower|Game effects|A whole purse poured out|coin_up|place=0 size=.16 many=4 spray=.05 loose=1 scatter=5 wide=1|amp attack=.02 release=.5;room mix=.15 time=1;play=C4:0:1.4:.9
+glass_floor_goes|Glass floor goes|Game effects|A big pane breaks and keeps on falling|glass_break|level=.7 place=0 travel=.25 size=.07 many=6 spray=.15 loose=1 scatter=7 wide=1|rec level=.7;amp decay=1.8 sustain=0 release=.9;room mix=.2 time=1.6;play=ONE
+time_shatters|Time shatters|Game effects|Everything stops, then falls in pieces|time_stops|place=.1 travel=-.4 size=.13 many=4 spray=.15 loose=.9 scatter=7 back=.5 wide=1|amp decay=2 sustain=.2 release=.8;echo mix=.25 time=.2 feedback=.5;room mix=.35 time=3;play=ONE
+swarm_of_arrows|Swarm of arrows|Game effects|A whole hill of archers lets go|quick_swish|level=1 place=.05 size=.25 many=7 spray=.06 loose=1 scatter=5 wide=1|amp attack=.05 release=.6;room mix=.15 time=1.2;play=C4:0:1.1:.9
+crowd_of_feet|Crowd of feet|Game effects|An army going past on stone|stone_step|place=0 size=.13 many=5 spray=.03 loose=1 scatter=3 soft=.3 wide=1|amp attack=.5 release=.9;room mix=.15 time=1;play=C4:0:3.2:.9
+loading_dream|Loading dream|Game effects|A save point, smeared while you wait|save_point|place=.2 travel=.15 size=.2 many=7 spray=.08 scatter=.08 notes=octaves wide=.9|amp attack=.2 release=1;room mix=.3 time=2.5;play=C4:0:3:.8
+teleport_dust|Teleport dust|Game effects|A body turns to sparks and goes|warp_away|place=0 travel=.5 size=.05 many=5 spray=.1 loose=1 scatter=10 wide=1|menv attack=.7 decay=.3 pitch=9;amp decay=1.6 sustain=0 release=.6;echo mix=.25 time=.17 feedback=.5;room mix=.25 time=2;play=ONE
+hall_of_printers|Hall of printers|Machines|Thirty printers, all with something to say|old_printer|place=.3 size=.3 many=12 spray=.5 loose=1 scatter=5 wide=1|room mix=.15 time=1.2;play=C4:0:5:.8
+grinding_gate|Grinding gate|Machines|A stone door that has been moving for an hour|stone_slide|place=.3 size=.2 many=7 spray=.25 loose=.8 scatter=3 semis=-7 wide=.7|filter cutoff=4000;room mix=.25 time=2.4;play=C4:0:4.5:.8
+data_centre|Data centre|Machines|A modem in every rack|old_modem|place=.4 size=.08 many=6 spray=.5 loose=1 scatter=12 semis=-5 wide=1|filter cutoff=5000;room mix=.2 time=1.5;play=C4:0:4.5:.8
+thousand_drops|A thousand drops|Atmosphere|One drop of water, a thousand times|water_drop|place=0 size=.2 many=7 spray=.03 loose=1 scatter=9 wide=1|room mix=.3 time=2.4;play=C4:0:6:.8
+engine_dream|Engine dream|Atmosphere|A big motor heard asleep|big_engine|place=.4 travel=.03 size=.45 many=10 spray=.3 scatter=1 semis=-5 wide=.9|filter cutoff=1400;phaser mix=.3;room mix=.35 time=5;play=C4:0:6:.8
+station_in_memory|Station in memory|Atmosphere|A platform bell, years later|crossing_bells|place=.3 travel=.02 size=.5 many=10 spray=.3 scatter=.15 semis=-12 back=.5 wide=1|filter cutoff=3000;room mix=.5 time=8;play=C4:0:6:.8
+glass_cavern|Glass cavern|Atmosphere|Something rings deep down, slowly|scraped_bowl@C4|place=.2 travel=-.05 size=.55 many=8 spray=.3 notes=fifths semis=-12 wide=1|echo mix=.3 time=.7 feedback=.5;room mix=.5 time=8;play=C4:0:6:.8

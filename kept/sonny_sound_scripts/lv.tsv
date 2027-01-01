@@ -1,0 +1,1663 @@
+ui_move	ui	-4.0	0	-23.0	-23.0	false	false	0.0	0.046	-2.7	0.0000	0.0000	{set: clean, event: move}
+ui_move	ui	-4.0	1	-23.0	-23.0	false	false	0.0	0.045	-2.4	0.0000	0.0000	{set: clean, event: move}
+ui_move	ui	-4.0	2	-23.0	-23.0	false	false	0.0	0.047	-2.1	0.0000	0.0000	{set: clean, event: move}
+ui_move_page	ui	-3.0	0	-22.0	-22.0	false	false	5.1	0.093	-2.2	0.0000	0.0000	{}
+ui_move_page	ui	-3.0	1	-22.0	-22.0	false	false	5.8	0.092	-2.2	0.0000	0.0000	{}
+ui_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.755	-7.1	0.0000	0.0000	{set: clean, event: confirm}
+ui_confirm_big	ui	2.0	0	-17.0	-17.0	false	false	43.0	1.110	-4.9	0.0000	0.0000	{}
+ui_cancel	ui	-2.0	0	-21.0	-21.0	false	false	0.0	0.640	-9.2	0.0000	0.0000	{set: clean, event: cancel}
+ui_error	ui	-1.0	0	-20.0	-20.0	false	false	0.2	0.220	-14.8	0.0000	0.0000	{set: clean, event: error}
+ui_open	ui	-3.0	0	-22.0	-22.0	false	false	18.7	0.555	-7.4	0.0000	0.0000	{set: clean, event: open}
+ui_close	ui	-4.0	0	-23.0	-23.0	false	false	4.8	0.189	-5.1	0.0000	0.0000	{set: clean, event: close}
+ui_toggle_on	ui	-3.0	0	-22.0	-22.0	false	false	0.1	0.152	-8.1	0.0000	0.0000	{}
+ui_toggle_off	ui	-4.0	0	-23.0	-23.0	false	false	0.2	0.130	-5.4	0.0000	0.0000	{}
+ui_slider	ui	-7.0	0	-26.0	-26.0	false	false	0.0	0.035	-6.4	0.0000	0.0000	{}
+ui_slider	ui	-7.0	1	-26.0	-26.0	false	false	0.0	0.035	-5.7	0.0000	0.0000	{}
+ui_slider	ui	-7.0	2	-26.0	-26.0	false	false	0.0	0.034	-4.8	0.0000	0.0000	{}
+ui_target	ui	-4.0	0	-23.0	-23.0	false	false	0.0	0.083	-5.8	0.0000	0.0000	{}
+ui_target	ui	-4.0	1	-23.0	-23.0	false	false	0.0	0.081	-5.7	0.0000	0.0000	{}
+ui_turn_ready	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.732	-9.3	0.0000	0.0000	{}
+ui_text_low	ui	-4.0	0	-23.0	-23.0	false	false	0.3	0.065	-4.2	0.0000	0.0000	{voice: true}
+ui_text_low	ui	-4.0	1	-23.0	-23.0	false	false	0.4	0.066	-6.2	0.0000	0.0000	{voice: true}
+ui_text_low	ui	-4.0	2	-23.0	-23.0	false	false	0.5	0.064	-8.1	0.0000	0.0000	{voice: true}
+ui_text_low	ui	-4.0	3	-23.0	-23.0	false	false	0.4	0.064	-5.5	0.0000	0.0000	{voice: true}
+ui_text_low	ui	-4.0	4	-23.0	-23.0	false	false	0.4	0.064	-7.7	0.0000	0.0000	{voice: true}
+ui_text_low	ui	-4.0	5	-23.0	-23.0	false	false	0.3	0.064	-7.8	0.0000	0.0000	{voice: true}
+ui_text_mid	ui	-4.0	0	-23.0	-23.0	false	false	0.3	0.064	-6.7	0.0000	0.0000	{voice: true}
+ui_text_mid	ui	-4.0	1	-23.0	-23.0	false	false	0.4	0.064	-7.5	0.0000	0.0000	{voice: true}
+ui_text_mid	ui	-4.0	2	-23.0	-23.0	false	false	0.4	0.064	-8.0	0.0000	0.0000	{voice: true}
+ui_text_mid	ui	-4.0	3	-23.0	-23.0	false	false	0.4	0.064	-7.5	0.0000	0.0000	{voice: true}
+ui_text_mid	ui	-4.0	4	-23.0	-23.0	false	false	0.3	0.064	-8.5	0.0000	0.0000	{voice: true}
+ui_text_mid	ui	-4.0	5	-23.0	-23.0	false	false	0.3	0.064	-7.4	0.0000	0.0000	{voice: true}
+ui_text_high	ui	-4.0	0	-23.0	-23.0	false	false	0.3	0.064	-9.3	0.0000	0.0000	{voice: true}
+ui_text_high	ui	-4.0	1	-23.0	-23.0	false	false	0.3	0.064	-9.0	0.0000	0.0000	{voice: true}
+ui_text_high	ui	-4.0	2	-23.0	-23.0	false	false	0.5	0.064	-10.5	0.0000	0.0000	{voice: true}
+ui_text_high	ui	-4.0	3	-23.0	-23.0	false	false	0.3	0.064	-8.0	0.0000	0.0000	{voice: true}
+ui_text_high	ui	-4.0	4	-23.0	-23.0	false	false	0.4	0.064	-10.4	0.0000	0.0000	{voice: true}
+ui_text_high	ui	-4.0	5	-23.0	-23.0	false	false	0.4	0.064	-8.1	0.0000	0.0000	{voice: true}
+ui_text_type	ui	-6.0	0	-25.0	-25.0	false	false	0.1	0.033	-2.5	0.0000	0.0000	{set: clean, event: text}
+ui_text_type	ui	-6.0	1	-25.0	-25.0	false	false	0.1	0.033	-1.9	0.0000	0.0000	{set: clean, event: text}
+ui_text_type	ui	-6.0	2	-25.0	-25.0	false	false	0.2	0.033	-1.6	0.0000	0.0000	{set: clean, event: text}
+ui_text_type	ui	-6.0	3	-25.0	-25.0	false	false	0.1	0.033	-1.0	0.0000	0.0000	{set: clean, event: text}
+ui_text_type	ui	-6.0	4	-25.0	-25.0	false	false	0.1	0.033	-1.3	0.0000	0.0000	{set: clean, event: text}
+ui_text_robot	ui	-6.0	0	-25.0	-25.0	false	false	0.2	0.054	-8.3	0.0000	0.0000	{}
+ui_text_robot	ui	-6.0	1	-25.0	-25.0	false	false	0.2	0.054	-8.6	0.0000	0.0000	{}
+ui_text_robot	ui	-6.0	2	-25.0	-25.0	false	false	0.2	0.054	-8.8	0.0000	0.0000	{}
+ui_text_robot	ui	-6.0	3	-25.0	-25.0	false	false	0.2	0.054	-9.7	0.0000	0.0000	{}
+ui_text_robot	ui	-6.0	4	-25.0	-25.0	false	false	0.2	0.054	-9.7	0.0000	0.0000	{}
+ui_text_next	ui	-4.0	0	-23.0	-23.0	false	false	0.1	0.157	-4.6	0.0000	0.0000	{}
+ui_level_up	ui	2.0	0	-17.0	-17.0	false	false	0.0	1.688	-5.1	0.0000	0.0000	{set: clean, event: level_up}
+ui_save	ui	0.0	0	-19.0	-19.0	false	false	0.2	1.314	-10.4	0.0000	0.0000	{set: clean, event: save}
+ui_load	ui	0.0	0	-19.0	-19.0	false	false	0.1	1.214	-12.1	0.0000	0.0000	{}
+ui_buy	ui	0.0	0	-19.0	-19.0	false	false	0.5	0.963	-8.8	0.0000	0.0000	{set: clean, event: buy}
+ui_buy	ui	0.0	1	-19.0	-19.0	false	false	0.5	0.949	-7.5	0.0000	0.0000	{set: clean, event: buy}
+ui_sell	ui	0.0	0	-19.0	-19.0	false	false	0.5	0.409	-4.4	0.0000	0.0000	{}
+ui_sell	ui	0.0	1	-19.0	-19.0	false	false	0.5	0.382	-5.1	0.0000	0.0000	{}
+ui_coin	ui	-2.0	0	-21.0	-21.0	false	false	0.0	0.452	-8.2	0.0000	0.0000	{}
+ui_coin	ui	-2.0	1	-21.0	-21.0	false	false	0.0	0.476	-8.4	0.0000	0.0000	{}
+ui_coin	ui	-2.0	2	-21.0	-21.0	false	false	0.0	0.444	-7.5	0.0000	0.0000	{}
+ui_coin	ui	-2.0	3	-21.0	-21.0	false	false	0.0	0.482	-9.0	0.0000	0.0000	{}
+ui_item_get	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.867	-9.3	0.0000	0.0000	{set: clean, event: item}
+ui_item_rare	ui	1.0	0	-18.0	-18.0	false	false	72.5	1.666	-7.4	0.0000	0.0000	{}
+ui_equip	ui	-2.0	0	-21.0	-21.0	false	false	11.8	0.175	-1.1	0.0000	0.0000	{}
+ui_equip	ui	-2.0	1	-21.0	-21.0	false	false	8.3	0.169	-1.3	0.0000	0.0000	{}
+ui_unequip	ui	-3.0	0	-22.0	-22.0	false	false	0.0	0.191	-2.4	0.0000	0.0000	{}
+ui_unequip	ui	-3.0	1	-22.0	-22.0	false	false	0.0	0.192	-2.5	0.0000	0.0000	{}
+ui_notify	ui	-1.0	0	-20.0	-20.0	false	false	0.1	1.010	-14.6	0.0000	0.0000	{}
+ui_quest_done	ui	1.0	0	-18.0	-18.0	false	false	0.0	1.220	-3.2	0.0000	0.0000	{}
+ui_pause	ui	-3.0	0	-22.0	-22.0	false	false	0.1	0.200	-8.9	0.0000	0.0000	{}
+ui_unpause	ui	-3.0	0	-22.0	-22.0	false	false	0.2	0.200	-10.6	0.0000	0.0000	{}
+ui_encounter	ui	4.0	0	-15.0	-15.0	false	false	71.5	1.387	-1.1	0.0000	0.0000	{}
+ui_encounter	ui	4.0	1	-15.0	-15.0	false	false	53.9	1.372	-1.5	0.0000	0.0000	{}
+ui_count_beep	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.194	-13.1	0.0000	0.0000	{}
+ui_count_go	ui	1.0	0	-18.0	-18.0	false	false	0.0	0.960	-12.0	0.0000	0.0000	{}
+ui_tally	ui	-6.0	0	-25.0	-25.0	false	false	0.0	0.039	-2.6	0.0000	0.0000	{}
+ui_tally	ui	-6.0	1	-25.0	-25.0	false	false	0.0	0.039	-2.3	0.0000	0.0000	{}
+ui_tally	ui	-6.0	2	-25.0	-25.0	false	false	0.0	0.039	-3.7	0.0000	0.0000	{}
+ui_tally	ui	-6.0	3	-25.0	-25.0	false	false	0.0	0.039	-3.7	0.0000	0.0000	{}
+ui_tally	ui	-6.0	4	-25.0	-25.0	false	false	0.0	0.039	-4.1	0.0000	0.0000	{}
+ui_tally	ui	-6.0	5	-25.0	-25.0	false	false	0.0	0.039	-5.0	0.0000	0.0000	{}
+ui_move_chip	ui	-5.0	0	-24.0	-24.0	false	false	0.0	0.033	-5.6	0.0000	0.0000	{chip: gb}
+ui_confirm_chip	ui	-2.0	0	-21.0	-21.0	false	false	0.0	0.201	-13.4	0.0000	0.0000	{chip: gb}
+ui_cancel_chip	ui	-3.0	0	-22.0	-22.0	false	false	0.0	0.167	-10.4	0.0000	0.0000	{chip: gb}
+ui_error_chip	ui	-2.0	0	-21.0	-21.0	false	false	0.5	0.216	-9.2	0.0000	0.0000	{chip: nes}
+ui_coin_chip	ui	-2.0	0	-21.0	-21.0	false	false	0.0	0.301	-14.7	0.0000	0.0000	{chip: gb}
+ui_item_get_chip	ui	-2.0	0	-21.0	-21.0	false	false	0.2	0.433	-12.4	0.0000	0.0000	{chip: nes}
+ui_level_up_chip	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.899	-13.5	0.0000	0.0000	{chip: nes}
+ui_text_chip	ui	-6.0	0	-25.0	-25.0	false	false	0.1	0.050	-12.3	0.0000	0.0000	{chip: gb}
+ui_text_chip	ui	-6.0	1	-25.0	-25.0	false	false	0.1	0.050	-12.5	0.0000	0.0000	{chip: gb}
+ui_text_chip	ui	-6.0	2	-25.0	-25.0	false	false	0.0	0.050	-12.7	0.0000	0.0000	{chip: gb}
+ui_text_chip	ui	-6.0	3	-25.0	-25.0	false	false	0.0	0.050	-13.1	0.0000	0.0000	{chip: gb}
+ui_gameboy_move	ui	-4.0	0	-23.0	-23.0	false	false	0.0	0.050	-5.8	0.0000	0.0000	{set: gameboy, event: move, chip: gb}
+ui_gameboy_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.184	-11.3	0.0000	0.0000	{set: gameboy, event: confirm, chip: gb}
+ui_gameboy_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.167	-7.0	0.0000	0.0000	{set: gameboy, event: cancel, chip: gb}
+ui_gameboy_error	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.285	-8.7	0.0000	0.0000	{set: gameboy, event: error, chip: gb}
+ui_gameboy_open	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.201	-13.5	0.0000	0.0000	{set: gameboy, event: open, chip: gb}
+ui_gameboy_close	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.201	-12.9	0.0000	0.0000	{set: gameboy, event: close, chip: gb}
+ui_gameboy_text	ui	-6.0	0	-25.0	-25.0	false	false	0.0	0.033	-8.8	0.0000	0.0000	{set: gameboy, event: text, chip: gb}
+ui_gameboy_text	ui	-6.0	1	-25.0	-25.0	false	false	0.0	0.033	-9.1	0.0000	0.0000	{set: gameboy, event: text, chip: gb}
+ui_gameboy_text	ui	-6.0	2	-25.0	-25.0	false	false	0.0	0.033	-8.6	0.0000	0.0000	{set: gameboy, event: text, chip: gb}
+ui_gameboy_save	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.586	-10.6	0.0000	0.0000	{set: gameboy, event: save, chip: gb}
+ui_gameboy_buy	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.352	-12.3	0.0000	0.0000	{set: gameboy, event: buy, chip: gb}
+ui_gameboy_item	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.486	-9.8	0.0000	0.0000	{set: gameboy, event: item, chip: gb}
+ui_gameboy_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.887	-10.2	0.0000	0.0000	{set: gameboy, event: level_up, chip: gb}
+ui_nes_move	ui	-4.0	0	-23.0	-23.0	false	false	0.0	0.050	-11.3	0.0000	0.0000	{set: nes, event: move, chip: nes}
+ui_nes_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.200	-8.1	0.0000	0.0000	{set: nes, event: confirm, chip: nes}
+ui_nes_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.133	-10.9	0.0000	0.0000	{set: nes, event: cancel, chip: nes}
+ui_nes_error	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.333	-6.3	0.0000	0.0000	{set: nes, event: error, chip: nes}
+ui_nes_open	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.166	-8.6	0.0000	0.0000	{set: nes, event: open, chip: nes}
+ui_nes_close	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.166	-6.7	0.0000	0.0000	{set: nes, event: close, chip: nes}
+ui_nes_text	ui	-6.0	0	-25.0	-25.0	false	false	0.1	0.033	-10.8	0.0000	0.0000	{set: nes, event: text, chip: nes}
+ui_nes_text	ui	-6.0	1	-25.0	-25.0	false	false	0.1	0.033	-10.9	0.0000	0.0000	{set: nes, event: text, chip: nes}
+ui_nes_text	ui	-6.0	2	-25.0	-25.0	false	false	0.1	0.033	-10.6	0.0000	0.0000	{set: nes, event: text, chip: nes}
+ui_nes_save	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.666	-8.7	0.0000	0.0000	{set: nes, event: save, chip: nes}
+ui_nes_buy	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.283	-11.7	0.0000	0.0000	{set: nes, event: buy, chip: nes}
+ui_nes_item	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.516	-7.9	0.0000	0.0000	{set: nes, event: item, chip: nes}
+ui_nes_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.998	-7.8	0.0000	0.0000	{set: nes, event: level_up, chip: nes}
+ui_c64_move	ui	-4.0	0	-23.0	-23.0	false	false	0.0	0.060	-8.2	0.0000	0.0000	{set: c64, event: move, chip: sid}
+ui_c64_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.219	-12.0	0.0000	0.0000	{set: c64, event: confirm, chip: sid}
+ui_c64_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.200	-9.9	0.0000	0.0000	{set: c64, event: cancel, chip: sid}
+ui_c64_error	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.299	-11.1	0.0000	0.0000	{set: c64, event: error, chip: sid}
+ui_c64_open	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.239	-12.8	0.0000	0.0000	{set: c64, event: open, chip: sid}
+ui_c64_close	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.239	-9.7	0.0000	0.0000	{set: c64, event: close, chip: sid}
+ui_c64_text	ui	-6.0	0	-25.0	-25.0	false	false	0.0	0.040	-13.2	0.0000	0.0000	{set: c64, event: text, chip: sid}
+ui_c64_text	ui	-6.0	1	-25.0	-25.0	false	false	0.0	0.040	-13.1	0.0000	0.0000	{set: c64, event: text, chip: sid}
+ui_c64_text	ui	-6.0	2	-25.0	-25.0	false	false	0.0	0.040	-13.2	0.0000	0.0000	{set: c64, event: text, chip: sid}
+ui_c64_save	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.858	-10.1	0.0000	0.0000	{set: c64, event: save, chip: sid}
+ui_c64_buy	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.363	-12.4	0.0000	0.0000	{set: c64, event: buy, chip: sid}
+ui_c64_item	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.399	-14.3	0.0000	0.0000	{set: c64, event: item, chip: sid}
+ui_c64_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.998	-12.2	0.0000	0.0000	{set: c64, event: level_up, chip: sid}
+ui_fm_move	ui	-4.0	0	-23.0	-23.0	false	false	0.2	0.050	-11.2	0.0000	0.0000	{set: fm, event: move, chip: fm}
+ui_fm_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.384	-11.7	0.0000	0.0000	{set: fm, event: confirm, chip: fm}
+ui_fm_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.284	-11.0	0.0000	0.0000	{set: fm, event: cancel, chip: fm}
+ui_fm_error	ui	0.0	0	-19.0	-19.0	false	false	0.3	0.367	-9.9	0.0000	0.0000	{set: fm, event: error, chip: fm}
+ui_fm_open	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.384	-11.5	0.0000	0.0000	{set: fm, event: open, chip: fm}
+ui_fm_close	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.384	-11.6	0.0000	0.0000	{set: fm, event: close, chip: fm}
+ui_fm_text	ui	-6.0	0	-25.0	-25.0	false	false	0.2	0.033	-14.5	0.0000	0.0000	{set: fm, event: text, chip: fm}
+ui_fm_text	ui	-6.0	1	-25.0	-25.0	false	false	0.2	0.033	-14.1	0.0000	0.0000	{set: fm, event: text, chip: fm}
+ui_fm_text	ui	-6.0	2	-25.0	-25.0	false	false	0.3	0.033	-14.6	0.0000	0.0000	{set: fm, event: text, chip: fm}
+ui_fm_save	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.951	-9.9	0.0000	0.0000	{set: fm, event: save, chip: fm}
+ui_fm_buy	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.451	-10.1	0.0000	0.0000	{set: fm, event: buy, chip: fm}
+ui_fm_item	ui	0.0	0	-19.0	-19.0	false	false	0.8	0.467	-11.0	0.0000	0.0000	{set: fm, event: item, chip: fm}
+ui_fm_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.3	1.068	-10.5	0.0000	0.0000	{set: fm, event: level_up, chip: fm}
+ui_amiga_move	ui	-4.0	0	-23.0	-23.0	false	false	0.0	0.060	-13.7	0.0000	0.0000	{set: amiga, event: move, chip: paula}
+ui_amiga_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.160	-11.2	0.0000	0.0000	{set: amiga, event: confirm, chip: paula}
+ui_amiga_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.180	-10.4	0.0000	0.0000	{set: amiga, event: cancel, chip: paula}
+ui_amiga_error	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.420	-12.2	0.0000	0.0000	{set: amiga, event: error, chip: paula}
+ui_amiga_open	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.340	-12.9	0.0000	0.0000	{set: amiga, event: open, chip: paula}
+ui_amiga_close	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.340	-12.2	0.0000	0.0000	{set: amiga, event: close, chip: paula}
+ui_amiga_text	ui	-6.0	0	-25.0	-25.0	false	false	0.1	0.040	-11.3	0.0000	0.0000	{set: amiga, event: text, chip: paula}
+ui_amiga_text	ui	-6.0	1	-25.0	-25.0	false	false	0.1	0.040	-11.3	0.0000	0.0000	{set: amiga, event: text, chip: paula}
+ui_amiga_text	ui	-6.0	2	-25.0	-25.0	false	false	0.0	0.040	-11.6	0.0000	0.0000	{set: amiga, event: text, chip: paula}
+ui_amiga_save	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.940	-13.0	0.0000	0.0000	{set: amiga, event: save, chip: paula}
+ui_amiga_buy	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.340	-16.2	0.0000	0.0000	{set: amiga, event: buy, chip: paula}
+ui_amiga_item	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.480	-12.7	0.0000	0.0000	{set: amiga, event: item, chip: paula}
+ui_amiga_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.1	1.060	-13.2	0.0000	0.0000	{set: amiga, event: level_up, chip: paula}
+ui_snes_move	ui	-4.0	0	-23.0	-23.0	false	false	0.2	0.067	-12.5	0.0000	0.0000	{set: snes, event: move, chip: snes}
+ui_snes_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.3	0.659	-10.1	0.0000	0.0000	{set: snes, event: confirm, chip: snes}
+ui_snes_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.609	-10.4	0.0000	0.0000	{set: snes, event: cancel, chip: snes}
+ui_snes_error	ui	0.0	0	-19.0	-19.0	false	false	0.5	0.399	-9.9	0.0000	0.0000	{set: snes, event: error, chip: snes}
+ui_snes_open	ui	0.0	0	-19.0	-19.0	false	false	4.8	0.364	-10.8	0.0000	0.0000	{set: snes, event: open, chip: snes}
+ui_snes_close	ui	0.0	0	-19.0	-19.0	false	false	0.7	0.365	-10.2	0.0000	0.0000	{set: snes, event: close, chip: snes}
+ui_snes_text	ui	-6.0	0	-25.0	-25.0	false	false	0.2	0.050	-15.0	0.0000	0.0000	{set: snes, event: text, chip: snes}
+ui_snes_text	ui	-6.0	1	-25.0	-25.0	false	false	0.2	0.050	-14.9	0.0000	0.0000	{set: snes, event: text, chip: snes}
+ui_snes_text	ui	-6.0	2	-25.0	-25.0	false	false	0.2	0.050	-15.1	0.0000	0.0000	{set: snes, event: text, chip: snes}
+ui_snes_save	ui	0.0	0	-19.0	-19.0	false	false	0.2	1.125	-10.9	0.0000	0.0000	{set: snes, event: save, chip: snes}
+ui_snes_buy	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.626	-11.6	0.0000	0.0000	{set: snes, event: buy, chip: snes}
+ui_snes_item	ui	0.0	0	-19.0	-19.0	false	false	0.4	0.876	-12.6	0.0000	0.0000	{set: snes, event: item, chip: snes}
+ui_snes_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.4	1.465	-10.5	0.0000	0.0000	{set: snes, event: level_up, chip: snes}
+ui_analog_move	ui	-4.0	0	-23.0	-23.0	false	false	0.1	0.150	-11.1	0.0000	0.0000	{set: analog, event: move}
+ui_analog_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.540	-10.4	0.0000	0.0000	{set: analog, event: confirm}
+ui_analog_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.540	-11.4	0.0000	0.0000	{set: analog, event: cancel}
+ui_analog_error	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.520	-14.1	0.0000	0.0000	{set: analog, event: error}
+ui_analog_open	ui	0.0	0	-19.0	-19.0	false	false	1.5	0.650	-9.7	0.0000	0.0000	{set: analog, event: open}
+ui_analog_close	ui	0.0	0	-19.0	-19.0	false	false	1.2	0.600	-9.1	0.0000	0.0000	{set: analog, event: close}
+ui_analog_text	ui	-6.0	0	-25.0	-25.0	false	false	0.1	0.125	-13.0	0.0000	0.0000	{set: analog, event: text}
+ui_analog_text	ui	-6.0	1	-25.0	-25.0	false	false	0.1	0.125	-13.3	0.0000	0.0000	{set: analog, event: text}
+ui_analog_text	ui	-6.0	2	-25.0	-25.0	false	false	0.1	0.125	-12.8	0.0000	0.0000	{set: analog, event: text}
+ui_analog_save	ui	0.0	0	-19.0	-19.0	false	false	1.1	1.320	-11.8	0.0000	0.0000	{set: analog, event: save}
+ui_analog_buy	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.630	-15.4	0.0000	0.0000	{set: analog, event: buy}
+ui_analog_item	ui	0.0	0	-19.0	-19.0	false	false	0.2	1.130	-12.6	0.0000	0.0000	{set: analog, event: item}
+ui_analog_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.1	1.700	-12.0	0.0000	0.0000	{set: analog, event: level_up}
+ui_glass_move	ui	-4.0	0	-23.0	-23.0	false	false	0.0	0.071	-6.1	0.0000	0.0000	{set: glass, event: move}
+ui_glass_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.476	-8.5	0.0000	0.0000	{set: glass, event: confirm}
+ui_glass_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.332	-9.1	0.0000	0.0000	{set: glass, event: cancel}
+ui_glass_error	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.295	-3.8	0.0000	0.0000	{set: glass, event: error}
+ui_glass_open	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.487	-9.7	0.0000	0.0000	{set: glass, event: open}
+ui_glass_close	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.448	-10.1	0.0000	0.0000	{set: glass, event: close}
+ui_glass_text	ui	-6.0	0	-25.0	-25.0	false	false	0.0	0.037	-6.6	0.0000	0.0000	{set: glass, event: text}
+ui_glass_text	ui	-6.0	1	-25.0	-25.0	false	false	0.0	0.037	-6.6	0.0000	0.0000	{set: glass, event: text}
+ui_glass_text	ui	-6.0	2	-25.0	-25.0	false	false	0.0	0.037	-6.1	0.0000	0.0000	{set: glass, event: text}
+ui_glass_save	ui	0.0	0	-19.0	-19.0	false	false	0.0	1.263	-10.2	0.0000	0.0000	{set: glass, event: save}
+ui_glass_buy	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.392	-6.7	0.0000	0.0000	{set: glass, event: buy}
+ui_glass_item	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.672	-12.8	0.0000	0.0000	{set: glass, event: item}
+ui_glass_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.2	1.313	-6.3	0.0000	0.0000	{set: glass, event: level_up}
+ui_wood_move	ui	-4.0	0	-23.0	-23.0	false	false	0.0	0.023	-1.5	0.0000	0.0000	{set: wood, event: move}
+ui_wood_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.344	-4.3	0.0000	0.0000	{set: wood, event: confirm}
+ui_wood_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.285	-5.0	0.0000	0.0000	{set: wood, event: cancel}
+ui_wood_error	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.205	-1.1	0.0000	0.0000	{set: wood, event: error}
+ui_wood_open	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.340	-5.0	0.0000	0.0000	{set: wood, event: open}
+ui_wood_close	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.222	-3.8	0.0000	0.0000	{set: wood, event: close}
+ui_wood_text	ui	-6.0	0	-25.0	-25.0	false	false	0.0	0.018	-1.9	0.0000	0.0000	{set: wood, event: text}
+ui_wood_text	ui	-6.0	1	-25.0	-25.0	false	false	0.0	0.018	-1.9	0.0000	0.0000	{set: wood, event: text}
+ui_wood_text	ui	-6.0	2	-25.0	-25.0	false	false	0.0	0.018	-1.4	0.0000	0.0000	{set: wood, event: text}
+ui_wood_save	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.937	-8.0	0.0000	0.0000	{set: wood, event: save}
+ui_wood_buy	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.239	-1.9	0.0000	0.0000	{set: wood, event: buy}
+ui_wood_item	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.568	-8.1	0.0000	0.0000	{set: wood, event: item}
+ui_wood_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.0	1.304	-4.4	0.0000	0.0000	{set: wood, event: level_up}
+ui_turntable_move	ui	-4.0	0	-23.0	-23.0	false	false	0.0	0.080	-3.0	0.0000	0.0000	{set: turntable, event: move}
+ui_turntable_confirm	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.510	-6.6	0.0000	0.0000	{set: turntable, event: confirm}
+ui_turntable_cancel	ui	0.0	0	-19.0	-19.0	false	false	0.4	0.204	-6.3	0.0000	0.0000	{set: turntable, event: cancel}
+ui_turntable_error	ui	0.0	0	-19.0	-19.0	false	false	3.4	0.406	-5.4	0.0000	0.0000	{set: turntable, event: error}
+ui_turntable_open	ui	0.0	0	-19.0	-19.0	false	false	3.4	0.233	-6.4	0.0000	0.0000	{set: turntable, event: open}
+ui_turntable_close	ui	0.0	0	-19.0	-19.0	false	false	2.2	0.245	-8.0	0.0000	0.0000	{set: turntable, event: close}
+ui_turntable_text	ui	-6.0	0	-25.0	-25.0	false	false	0.7	0.120	-12.5	0.0000	0.0000	{set: turntable, event: text}
+ui_turntable_text	ui	-6.0	1	-25.0	-25.0	false	false	0.1	0.085	-5.5	0.0000	0.0000	{set: turntable, event: text}
+ui_turntable_text	ui	-6.0	2	-25.0	-25.0	false	false	0.0	0.080	-5.0	0.0000	0.0000	{set: turntable, event: text}
+ui_turntable_save	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.943	-8.5	0.0000	0.0000	{set: turntable, event: save}
+ui_turntable_buy	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.400	-6.8	0.0000	0.0000	{set: turntable, event: buy}
+ui_turntable_item	ui	0.0	0	-19.0	-19.0	false	false	2.1	0.959	-5.5	0.0000	0.0000	{set: turntable, event: item}
+ui_turntable_level_up	ui	0.0	0	-19.0	-19.0	false	false	0.0	1.763	-8.4	0.0000	0.0000	{set: turntable, event: level_up}
+battle_swing_light	battle	-4.0	0	-18.0	-18.0	false	false	3.5	0.103	-2.1	0.0000	0.0000	{}
+battle_swing_light	battle	-4.0	1	-18.0	-18.0	false	false	3.1	0.120	-2.3	0.0000	0.0000	{}
+battle_swing_light	battle	-4.0	2	-18.0	-18.0	false	false	4.6	0.094	-2.4	0.0000	0.0000	{}
+battle_swing_light	battle	-4.0	3	-18.0	-18.0	false	false	5.5	0.132	-4.3	0.0000	0.0000	{}
+battle_swing_medium	battle	-3.0	0	-17.0	-17.0	false	false	3.4	0.174	-4.5	0.0000	0.0000	{}
+battle_swing_medium	battle	-3.0	1	-17.0	-17.0	false	false	5.2	0.201	-2.8	0.0000	0.0000	{}
+battle_swing_medium	battle	-3.0	2	-17.0	-17.0	false	false	4.5	0.156	-3.9	0.0000	0.0000	{}
+battle_swing_medium	battle	-3.0	3	-17.0	-17.0	false	false	4.7	0.193	-3.2	0.0000	0.0000	{}
+battle_swing_heavy	battle	-1.0	0	-15.0	-15.0	false	false	12.0	0.278	-1.2	0.0000	0.0000	{}
+battle_swing_heavy	battle	-1.0	1	-15.0	-15.0	false	false	10.7	0.312	-1.8	0.0000	0.0000	{}
+battle_swing_heavy	battle	-1.0	2	-15.0	-15.0	false	false	11.0	0.252	-1.1	0.0000	0.0000	{}
+battle_swing_heavy	battle	-1.0	3	-15.0	-15.0	false	false	12.1	0.338	-1.9	0.0000	0.0000	{}
+battle_swing_double	battle	-3.0	0	-17.0	-17.0	false	false	6.5	0.255	-4.3	0.0000	0.0000	{}
+battle_swing_double	battle	-3.0	1	-17.0	-17.0	false	false	3.1	0.224	-3.0	0.0000	0.0000	{}
+battle_swing_double	battle	-3.0	2	-17.0	-17.0	false	false	4.5	0.284	-4.0	0.0000	0.0000	{}
+battle_swing_fist	battle	-5.0	0	-19.0	-19.0	false	false	7.5	0.095	-1.0	0.0000	0.0000	{}
+battle_swing_fist	battle	-5.0	1	-19.0	-19.0	false	false	4.5	0.113	-2.1	0.0000	0.0000	{}
+battle_swing_fist	battle	-5.0	2	-19.0	-19.0	false	false	7.7	0.133	-2.4	0.0000	0.0000	{}
+battle_hit_flesh	battle	0.0	0	-14.0	-14.0	false	false	0.1	0.123	-1.6	0.0000	0.0000	{}
+battle_hit_flesh	battle	0.0	1	-14.0	-14.0	false	false	0.1	0.120	-1.7	0.0000	0.0000	{}
+battle_hit_flesh	battle	0.0	2	-14.0	-14.0	false	false	0.1	0.140	-1.7	0.0000	0.0000	{}
+battle_hit_flesh	battle	0.0	3	-14.0	-14.0	false	false	0.1	0.124	-1.8	0.0000	0.0000	{}
+battle_hit_flesh	battle	0.0	4	-14.0	-14.0	false	false	0.1	0.129	-1.8	0.0000	0.0000	{}
+battle_hit_flesh_heavy	battle	2.0	0	-12.0	-12.0	false	false	0.1	0.250	-1.4	0.0000	0.0000	{}
+battle_hit_flesh_heavy	battle	2.0	1	-12.0	-12.0	false	false	0.1	0.249	-1.3	0.0000	0.0000	{}
+battle_hit_flesh_heavy	battle	2.0	2	-12.0	-12.0	false	false	0.1	0.275	-1.5	0.0000	0.0000	{}
+battle_slash_flesh	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.124	-1.5	0.0000	0.0000	{}
+battle_slash_flesh	battle	0.0	1	-14.0	-14.0	false	false	0.0	0.124	-1.4	0.0000	0.0000	{}
+battle_slash_flesh	battle	0.0	2	-14.0	-14.0	false	false	0.0	0.124	-1.5	0.0000	0.0000	{}
+battle_slash_flesh	battle	0.0	3	-14.0	-14.0	false	false	0.0	0.124	-1.5	0.0000	0.0000	{}
+battle_pierce	battle	0.0	0	-14.0	-14.0	false	false	0.1	0.085	-1.2	0.0000	0.0000	{}
+battle_pierce	battle	0.0	1	-14.0	-14.0	false	false	0.1	0.085	-1.3	0.0000	0.0000	{}
+battle_pierce	battle	0.0	2	-14.0	-14.0	false	false	0.1	0.087	-1.3	0.0000	0.0000	{}
+battle_hit_blunt	battle	1.0	0	-13.0	-13.0	false	false	0.0	0.202	-1.2	0.0000	0.0000	{}
+battle_hit_blunt	battle	1.0	1	-13.0	-13.0	false	false	0.0	0.157	-1.1	0.0000	0.0000	{}
+battle_hit_blunt	battle	1.0	2	-13.0	-13.0	false	false	0.0	0.202	-1.1	0.0000	0.0000	{}
+battle_punch_hit	battle	-1.0	0	-15.0	-15.0	false	false	0.1	0.085	-1.3	0.0000	0.0000	{}
+battle_punch_hit	battle	-1.0	1	-15.0	-15.0	false	false	0.1	0.081	-1.1	0.0000	0.0000	{}
+battle_punch_hit	battle	-1.0	2	-15.0	-15.0	false	false	0.1	0.082	-1.2	0.0000	0.0000	{}
+battle_punch_hit	battle	-1.0	3	-15.0	-15.0	false	false	0.1	0.083	-1.2	0.0000	0.0000	{}
+battle_kick_hit	battle	0.0	0	-14.0	-14.0	false	false	0.1	0.132	-1.6	0.0000	0.0000	{}
+battle_kick_hit	battle	0.0	1	-14.0	-14.0	false	false	0.1	0.132	-1.5	0.0000	0.0000	{}
+battle_kick_hit	battle	0.0	2	-14.0	-14.0	false	false	0.1	0.131	-1.5	0.0000	0.0000	{}
+battle_hit_metal	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.457	-1.1	0.0000	0.0000	{}
+battle_hit_metal	battle	0.0	1	-14.0	-14.0	false	false	0.0	0.312	-1.8	0.0000	0.0000	{}
+battle_hit_metal	battle	0.0	2	-14.0	-14.0	false	false	0.0	0.509	-1.1	0.0000	0.0000	{}
+battle_hit_metal	battle	0.0	3	-14.0	-14.0	false	false	0.0	0.426	-1.9	0.0000	0.0000	{}
+battle_hit_wood	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.088	-1.1	0.0000	0.0000	{}
+battle_hit_wood	battle	0.0	1	-14.0	-14.0	false	false	0.0	0.091	-1.3	0.0000	0.0000	{}
+battle_hit_wood	battle	0.0	2	-14.0	-14.0	false	false	0.0	0.087	-1.2	0.0000	0.0000	{}
+battle_hit_wood	battle	0.0	3	-14.0	-14.0	false	false	0.0	0.091	-1.1	0.0000	0.0000	{}
+battle_hit_stone	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.275	-1.0	0.0000	0.0000	{}
+battle_hit_stone	battle	0.0	1	-14.0	-14.0	false	false	0.1	0.277	-1.2	0.0000	0.0000	{}
+battle_hit_stone	battle	0.0	2	-14.0	-14.0	false	false	0.0	0.225	-1.5	0.0000	0.0000	{}
+battle_block_shield	battle	1.0	0	-13.0	-13.0	false	false	0.0	0.212	-1.3	0.0000	0.0000	{}
+battle_block_shield	battle	1.0	1	-13.0	-13.0	false	false	0.0	0.165	-1.6	0.0000	0.0000	{}
+battle_block_shield	battle	1.0	2	-13.0	-13.0	false	false	0.0	0.310	-1.4	0.0000	0.0000	{}
+battle_parry	battle	1.0	0	-13.0	-13.0	false	false	0.0	0.699	-1.7	0.0000	0.0000	{}
+battle_parry	battle	1.0	1	-13.0	-13.0	false	false	0.0	0.567	-1.7	0.0000	0.0000	{}
+battle_parry	battle	1.0	2	-13.0	-13.0	false	false	0.0	0.765	-1.3	0.0000	0.0000	{}
+battle_parry	battle	1.0	3	-13.0	-13.0	false	false	0.0	0.628	-1.5	0.0000	0.0000	{}
+battle_critical	battle	4.0	0	-10.0	-10.0	false	false	3.1	1.107	-4.6	0.0000	0.0000	{}
+battle_critical	battle	4.0	1	-10.0	-10.0	false	false	5.2	1.000	-5.1	0.0000	0.0000	{}
+battle_miss	battle	-6.0	0	-20.0	-20.0	false	false	6.3	0.190	-6.6	0.0000	0.0000	{}
+battle_miss	battle	-6.0	1	-20.0	-20.0	false	false	2.9	0.223	-6.1	0.0000	0.0000	{}
+battle_miss	battle	-6.0	2	-20.0	-20.0	false	false	4.2	0.161	-5.2	0.0000	0.0000	{}
+battle_dodge	battle	-5.0	0	-19.0	-19.0	false	false	4.8	0.212	-3.7	0.0000	0.0000	{}
+battle_dodge	battle	-5.0	1	-19.0	-19.0	false	false	4.7	0.210	-4.6	0.0000	0.0000	{}
+battle_dodge	battle	-5.0	2	-19.0	-19.0	false	false	6.2	0.214	-5.4	0.0000	0.0000	{}
+battle_guard_up	battle	-4.0	0	-18.0	-18.0	false	false	7.4	0.128	-1.7	0.0000	0.0000	{}
+battle_guard_up	battle	-4.0	1	-18.0	-18.0	false	false	6.0	0.127	-1.7	0.0000	0.0000	{}
+battle_sword_draw	battle	-2.0	0	-16.0	-16.0	false	false	16.1	0.790	-4.5	0.0000	0.0000	{}
+battle_sword_draw	battle	-2.0	1	-16.0	-16.0	false	false	11.2	0.735	-4.3	0.0000	0.0000	{}
+battle_sword_sheathe	battle	-3.0	0	-17.0	-17.0	false	false	5.2	0.325	-1.5	0.0000	0.0000	{}
+battle_sword_sheathe	battle	-3.0	1	-17.0	-17.0	false	false	3.0	0.383	-1.2	0.0000	0.0000	{}
+battle_fall	battle	0.0	0	-14.0	-14.0	false	false	0.1	0.461	-1.5	0.0000	0.0000	{}
+battle_fall	battle	0.0	1	-14.0	-14.0	false	false	0.1	0.484	-1.6	0.0000	0.0000	{}
+battle_fall	battle	0.0	2	-14.0	-14.0	false	false	0.1	0.460	-1.3	0.0000	0.0000	{}
+battle_enemy_gone	battle	-1.0	0	-15.0	-15.0	false	false	0.2	1.029	-2.8	0.0000	0.0000	{}
+battle_enemy_gone	battle	-1.0	1	-15.0	-15.0	false	false	0.2	1.090	-3.9	0.0000	0.0000	{}
+battle_knockback	battle	0.0	0	-14.0	-14.0	false	false	0.7	0.687	-1.4	0.0000	0.0000	{}
+battle_knockback	battle	0.0	1	-14.0	-14.0	false	false	0.7	0.685	-1.1	0.0000	0.0000	{}
+battle_throw	battle	-4.0	0	-18.0	-18.0	false	false	2.6	0.441	-2.6	0.0000	0.0000	{}
+battle_throw	battle	-4.0	1	-18.0	-18.0	false	false	3.9	0.379	-3.5	0.0000	0.0000	{}
+battle_throw	battle	-4.0	2	-18.0	-18.0	false	false	4.0	0.522	-1.6	0.0000	0.0000	{}
+battle_potion_drink	battle	-3.0	0	-17.0	-17.0	false	false	0.1	0.812	-5.2	0.0000	0.0000	{}
+battle_potion_drink	battle	-3.0	1	-17.0	-17.0	false	false	0.1	0.962	-5.0	0.0000	0.0000	{}
+battle_potion_drink	battle	-3.0	2	-17.0	-17.0	false	false	0.1	0.809	-4.6	0.0000	0.0000	{}
+battle_gun_pistol	battle	3.0	0	-11.0	-11.0	false	false	0.0	0.900	-5.3	0.0000	0.0000	{}
+battle_gun_pistol	battle	3.0	1	-11.0	-11.0	false	false	0.0	0.900	-5.5	0.0000	0.0000	{}
+battle_gun_pistol	battle	3.0	2	-11.0	-11.0	false	false	0.0	0.900	-5.9	0.0000	0.0000	{}
+battle_gun_pistol	battle	3.0	3	-11.0	-11.0	false	false	0.0	0.900	-5.7	0.0000	0.0000	{}
+battle_gun_rifle	battle	4.0	0	-10.0	-10.0	false	false	0.0	0.900	-6.6	0.0000	0.0000	{}
+battle_gun_rifle	battle	4.0	1	-10.0	-10.0	false	false	0.0	0.900	-6.6	0.0000	0.0000	{}
+battle_gun_rifle	battle	4.0	2	-10.0	-10.0	false	false	0.0	0.900	-6.5	0.0000	0.0000	{}
+battle_gun_shotgun	battle	4.0	0	-10.0	-10.0	false	false	0.0	0.900	-5.3	0.0000	0.0000	{}
+battle_gun_shotgun	battle	4.0	1	-10.0	-10.0	false	false	0.0	0.900	-5.6	0.0000	0.0000	{}
+battle_gun_shotgun	battle	4.0	2	-10.0	-10.0	false	false	0.1	0.900	-5.9	0.0000	0.0000	{}
+battle_gun_auto	battle	2.0	0	-12.0	-12.0	false	false	0.0	0.900	-4.6	0.0000	0.0000	{}
+battle_gun_auto	battle	2.0	1	-12.0	-12.0	false	false	0.0	0.900	-5.3	0.0000	0.0000	{}
+battle_gun_auto	battle	2.0	2	-12.0	-12.0	false	false	0.0	0.900	-4.6	0.0000	0.0000	{}
+battle_gun_auto	battle	2.0	3	-12.0	-12.0	false	false	0.0	0.900	-5.1	0.0000	0.0000	{}
+battle_gun_auto	battle	2.0	4	-12.0	-12.0	false	false	0.0	0.900	-4.8	0.0000	0.0000	{}
+battle_gun_energy	battle	1.0	0	-13.0	-13.0	false	false	0.1	0.300	-2.0	0.0000	0.0000	{}
+battle_gun_energy	battle	1.0	1	-13.0	-13.0	false	false	0.1	0.300	-1.4	0.0000	0.0000	{}
+battle_gun_energy	battle	1.0	2	-13.0	-13.0	false	false	0.1	0.300	-1.3	0.0000	0.0000	{}
+battle_gun_empty	battle	-6.0	0	-20.0	-20.0	false	false	0.0	0.041	-1.9	0.0000	0.0000	{}
+battle_gun_empty	battle	-6.0	1	-20.0	-20.0	false	false	0.0	0.042	-1.2	0.0000	0.0000	{}
+battle_reload	battle	-2.0	0	-16.0	-16.0	false	false	0.0	0.968	-1.3	0.0000	0.0000	{}
+battle_reload	battle	-2.0	1	-16.0	-16.0	false	false	0.0	0.860	-1.3	0.0000	0.0000	{}
+battle_reload_pump	battle	-1.0	0	-15.0	-15.0	false	false	0.5	0.443	-1.2	0.0000	0.0000	{}
+battle_reload_pump	battle	-1.0	1	-15.0	-15.0	false	false	0.5	0.433	-1.1	0.0000	0.0000	{}
+battle_shell_drop	battle	-8.0	0	-22.0	-22.0	false	false	0.0	0.343	-6.9	0.0000	0.0000	{}
+battle_shell_drop	battle	-8.0	1	-22.0	-22.0	false	false	0.0	0.299	-7.5	0.0000	0.0000	{}
+battle_shell_drop	battle	-8.0	2	-22.0	-22.0	false	false	0.0	0.380	-5.7	0.0000	0.0000	{}
+battle_shell_drop	battle	-8.0	3	-22.0	-22.0	false	false	0.0	0.322	-7.0	0.0000	0.0000	{}
+battle_explosion_small	battle	2.0	0	-12.0	-12.0	false	false	0.1	1.100	-1.4	0.0000	0.0000	{}
+battle_explosion_small	battle	2.0	1	-12.0	-12.0	false	false	0.1	0.924	-1.6	0.0000	0.0000	{}
+battle_explosion_small	battle	2.0	2	-12.0	-12.0	false	false	0.1	1.276	-1.8	0.0000	0.0000	{}
+battle_explosion	battle	3.0	0	-11.0	-11.0	false	false	0.1	1.980	-1.5	0.0000	0.0000	{}
+battle_explosion	battle	3.0	1	-11.0	-11.0	false	false	0.1	2.200	-1.8	0.0000	0.0000	{}
+battle_explosion	battle	3.0	2	-11.0	-11.0	false	false	0.0	1.760	-1.6	0.0000	0.0000	{}
+battle_explosion_big	battle	4.0	0	-10.0	-10.0	false	false	0.0	3.618	-1.6	0.0000	0.0000	{}
+battle_explosion_big	battle	4.0	1	-10.0	-10.0	false	false	0.0	3.373	-1.3	0.0000	0.0000	{}
+magic_charge_loop	magic	-4.0	0	-19.0	-19.0	true	false	0.0	2.000	-5.0	0.1133	0.1006	{}
+magic_cast	magic	0.0	0	-15.0	-15.0	false	false	9.7	1.109	-1.8	0.0000	0.0000	{}
+magic_cast	magic	0.0	1	-15.0	-15.0	false	false	9.7	1.166	-2.9	0.0000	0.0000	{}
+magic_fire_cast	magic	0.0	0	-15.0	-15.0	false	false	0.2	0.700	-1.6	0.0000	0.0000	{}
+magic_fire_cast	magic	0.0	1	-15.0	-15.0	false	false	0.2	0.846	-1.9	0.0000	0.0000	{}
+magic_fire_hit	magic	2.0	0	-13.0	-13.0	false	false	0.1	0.900	-1.7	0.0000	0.0000	{}
+magic_fire_hit	magic	2.0	1	-13.0	-13.0	false	false	0.1	1.100	-1.0	0.0000	0.0000	{}
+magic_ice_cast	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.996	-4.3	0.0000	0.0000	{}
+magic_ice_cast	magic	0.0	1	-15.0	-15.0	false	false	0.0	1.004	-4.0	0.0000	0.0000	{}
+magic_ice_hit	magic	2.0	0	-13.0	-13.0	false	false	0.1	0.452	-1.8	0.0000	0.0000	{}
+magic_ice_hit	magic	2.0	1	-13.0	-13.0	false	false	0.1	0.570	-1.9	0.0000	0.0000	{}
+magic_lightning_cast	magic	0.0	0	-15.0	-15.0	false	false	8.2	0.548	-2.0	0.0000	0.0000	{}
+magic_lightning_cast	magic	0.0	1	-15.0	-15.0	false	false	6.6	0.547	-1.7	0.0000	0.0000	{}
+magic_lightning_hit	magic	4.0	0	-11.0	-11.0	false	false	0.1	0.930	-1.8	0.0000	0.0000	{broadband: true}
+magic_lightning_hit	magic	4.0	1	-11.0	-11.0	false	false	0.1	1.230	-1.9	0.0000	0.0000	{broadband: true}
+magic_water_cast	magic	0.0	0	-15.0	-15.0	false	false	0.6	0.635	-1.1	0.0000	0.0000	{}
+magic_water_cast	magic	0.0	1	-15.0	-15.0	false	false	0.6	0.629	-1.2	0.0000	0.0000	{}
+magic_water_hit	magic	2.0	0	-13.0	-13.0	false	false	0.2	0.800	-1.8	0.0000	0.0000	{}
+magic_water_hit	magic	2.0	1	-13.0	-13.0	false	false	0.2	0.950	-2.7	0.0000	0.0000	{}
+magic_wind_cast	magic	0.0	0	-15.0	-15.0	false	false	24.6	0.659	-4.5	0.0000	0.0000	{}
+magic_wind_cast	magic	0.0	1	-15.0	-15.0	false	false	31.2	0.657	-4.9	0.0000	0.0000	{}
+magic_wind_hit	magic	0.0	0	-15.0	-15.0	false	false	4.7	0.378	-2.4	0.0000	0.0000	{}
+magic_wind_hit	magic	0.0	1	-15.0	-15.0	false	false	3.7	0.377	-2.7	0.0000	0.0000	{}
+magic_earth_cast	magic	0.0	0	-15.0	-15.0	false	false	4.4	0.777	-1.6	0.0000	0.0000	{}
+magic_earth_cast	magic	0.0	1	-15.0	-15.0	false	false	0.5	0.769	-1.8	0.0000	0.0000	{}
+magic_earth_hit	magic	3.0	0	-12.0	-12.0	false	false	0.1	0.781	-1.2	0.0000	0.0000	{}
+magic_earth_hit	magic	3.0	1	-12.0	-12.0	false	false	0.1	0.978	-1.9	0.0000	0.0000	{}
+magic_holy_cast	magic	0.0	0	-15.0	-15.0	false	false	0.5	1.497	-4.9	0.0000	0.0000	{}
+magic_holy_cast	magic	0.0	1	-15.0	-15.0	false	false	0.5	1.500	-5.7	0.0000	0.0000	{}
+magic_holy_hit	magic	2.0	0	-13.0	-13.0	false	false	0.0	1.280	-1.7	0.0000	0.0000	{}
+magic_holy_hit	magic	2.0	1	-13.0	-13.0	false	false	0.0	1.284	-2.0	0.0000	0.0000	{}
+magic_dark_cast	magic	0.0	0	-15.0	-15.0	false	false	0.3	1.250	-4.9	0.0000	0.0000	{}
+magic_dark_cast	magic	0.0	1	-15.0	-15.0	false	false	0.3	1.250	-3.5	0.0000	0.0000	{}
+magic_dark_hit	magic	3.0	0	-12.0	-12.0	false	false	0.0	1.169	-1.8	0.0000	0.0000	{}
+magic_dark_hit	magic	3.0	1	-12.0	-12.0	false	false	0.0	1.220	-1.8	0.0000	0.0000	{}
+magic_poison_cast	magic	0.0	0	-15.0	-15.0	false	false	0.6	0.698	-2.1	0.0000	0.0000	{}
+magic_poison_cast	magic	0.0	1	-15.0	-15.0	false	false	26.2	0.650	-2.4	0.0000	0.0000	{}
+magic_poison_hit	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.700	-1.4	0.0000	0.0000	{}
+magic_poison_hit	magic	0.0	1	-15.0	-15.0	false	false	0.1	0.850	-1.2	0.0000	0.0000	{}
+magic_heal	magic	0.0	0	-15.0	-15.0	false	false	0.1	1.313	-7.1	0.0000	0.0000	{}
+magic_heal	magic	0.0	1	-15.0	-15.0	false	false	0.1	1.305	-6.8	0.0000	0.0000	{}
+magic_heal_big	magic	2.0	0	-13.0	-13.0	false	false	0.1	1.766	-1.3	0.0000	0.0000	{}
+magic_barrier	magic	0.0	0	-15.0	-15.0	false	false	41.8	1.230	-3.1	0.0000	0.0000	{}
+magic_barrier	magic	0.0	1	-15.0	-15.0	false	false	52.4	1.188	-3.1	0.0000	0.0000	{}
+magic_revive	magic	2.0	0	-13.0	-13.0	false	false	0.3	2.326	-1.2	0.0000	0.0000	{}
+magic_buff	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.810	-4.1	0.0000	0.0000	{}
+magic_buff	magic	0.0	1	-15.0	-15.0	false	false	0.0	0.810	-4.7	0.0000	0.0000	{}
+magic_debuff	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.760	-3.9	0.0000	0.0000	{}
+magic_debuff	magic	0.0	1	-15.0	-15.0	false	false	0.1	0.760	-3.2	0.0000	0.0000	{}
+magic_cure	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.846	-3.4	0.0000	0.0000	{}
+magic_cure	magic	0.0	1	-15.0	-15.0	false	false	0.0	0.868	-4.6	0.0000	0.0000	{}
+magic_status_poison	magic	-3.0	0	-18.0	-18.0	false	false	2.2	0.349	-5.6	0.0000	0.0000	{}
+magic_status_poison	magic	-3.0	1	-18.0	-18.0	false	false	2.5	0.349	-6.3	0.0000	0.0000	{}
+magic_status_poison	magic	-3.0	2	-18.0	-18.0	false	false	3.0	0.288	-5.2	0.0000	0.0000	{}
+magic_status_sleep	magic	-3.0	0	-18.0	-18.0	false	false	0.6	1.200	-8.1	0.0000	0.0000	{}
+magic_status_sleep	magic	-3.0	1	-18.0	-18.0	false	false	0.7	1.200	-8.7	0.0000	0.0000	{}
+magic_status_stun	magic	-2.0	0	-17.0	-17.0	false	false	0.2	0.740	-13.6	0.0000	0.0000	{}
+magic_status_stun	magic	-2.0	1	-17.0	-17.0	false	false	0.1	0.740	-13.0	0.0000	0.0000	{}
+magic_status_confuse	magic	-3.0	0	-18.0	-18.0	false	false	3.9	1.098	-11.0	0.0000	0.0000	{}
+magic_status_confuse	magic	-3.0	1	-18.0	-18.0	false	false	4.3	1.098	-11.6	0.0000	0.0000	{}
+magic_status_burn	magic	-3.0	0	-18.0	-18.0	false	false	4.1	0.397	-3.4	0.0000	0.0000	{}
+magic_status_burn	magic	-3.0	1	-18.0	-18.0	false	false	8.3	0.497	-4.3	0.0000	0.0000	{}
+magic_status_burn	magic	-3.0	2	-18.0	-18.0	false	false	6.0	0.348	-3.6	0.0000	0.0000	{}
+magic_status_freeze	magic	-1.0	0	-16.0	-16.0	false	false	0.6	0.916	-3.1	0.0000	0.0000	{}
+magic_status_freeze	magic	-1.0	1	-16.0	-16.0	false	false	0.6	0.909	-2.2	0.0000	0.0000	{}
+magic_status_stone	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.814	-1.3	0.0000	0.0000	{}
+magic_status_stone	magic	0.0	1	-15.0	-15.0	false	false	0.2	0.815	-1.4	0.0000	0.0000	{}
+magic_status_berserk	magic	0.0	0	-15.0	-15.0	false	false	3.2	0.590	-9.1	0.0000	0.0000	{voice: true}
+magic_status_berserk	magic	0.0	1	-15.0	-15.0	false	false	3.5	0.590	-9.0	0.0000	0.0000	{voice: true}
+magic_smoke_draw	magic	-5.0	0	-20.0	-20.0	false	false	1.4	0.899	-10.8	0.0000	0.0000	{}
+magic_smoke_draw	magic	-5.0	1	-20.0	-20.0	false	false	2.2	1.100	-10.8	0.0000	0.0000	{}
+magic_smoke_jet	magic	-4.0	0	-19.0	-19.0	false	false	1.3	0.750	-9.2	0.0000	0.0000	{}
+magic_smoke_jet	magic	-4.0	1	-19.0	-19.0	false	false	1.0	0.900	-9.5	0.0000	0.0000	{}
+magic_smoke_jet	magic	-4.0	2	-19.0	-19.0	false	false	1.3	0.650	-9.2	0.0000	0.0000	{}
+magic_smoke_puff	magic	-6.0	0	-21.0	-21.0	false	false	0.6	0.300	-6.7	0.0000	0.0000	{}
+magic_smoke_puff	magic	-6.0	1	-21.0	-21.0	false	false	0.5	0.300	-6.4	0.0000	0.0000	{}
+magic_smoke_puff	magic	-6.0	2	-21.0	-21.0	false	false	0.4	0.300	-6.6	0.0000	0.0000	{}
+magic_smoke_cloud	magic	-2.0	0	-17.0	-17.0	false	false	2.1	2.000	-6.8	0.0000	0.0000	{}
+magic_smoke_cloud	magic	-2.0	1	-17.0	-17.0	false	false	2.2	1.999	-6.5	0.0000	0.0000	{}
+magic_summon_gather	magic	0.0	0	-15.0	-15.0	false	false	10.6	1.451	-3.5	0.0000	0.0000	{}
+magic_summon_gather	magic	0.0	1	-15.0	-15.0	false	false	35.4	1.437	-3.6	0.0000	0.0000	{}
+magic_summon_appear	magic	3.0	0	-12.0	-12.0	false	false	0.0	1.237	-1.8	0.0000	0.0000	{}
+magic_summon_appear	magic	3.0	1	-12.0	-12.0	false	false	0.0	1.187	-1.7	0.0000	0.0000	{}
+magic_teleport_out	magic	-1.0	0	-16.0	-16.0	false	false	0.4	0.880	-6.8	0.0000	0.0000	{}
+magic_teleport_out	magic	-1.0	1	-16.0	-16.0	false	false	0.7	0.880	-7.0	0.0000	0.0000	{}
+magic_teleport_in	magic	-1.0	0	-16.0	-16.0	false	false	8.0	0.820	-5.5	0.0000	0.0000	{}
+magic_teleport_in	magic	-1.0	1	-16.0	-16.0	false	false	8.5	0.820	-6.0	0.0000	0.0000	{}
+magic_energy_charge	magic	0.0	0	-15.0	-15.0	false	false	30.7	0.982	-11.8	0.0000	0.0000	{}
+magic_energy_charge	magic	0.0	1	-15.0	-15.0	false	false	29.3	1.272	-12.5	0.0000	0.0000	{}
+magic_energy_blast	magic	4.0	0	-11.0	-11.0	false	false	0.0	0.900	-9.1	0.0000	0.0000	{}
+magic_energy_blast	magic	4.0	1	-11.0	-11.0	false	false	0.0	1.100	-8.7	0.0000	0.0000	{}
+magic_energy_beam_loop	magic	2.0	0	-13.0	-13.0	true	false	0.0	1.500	-8.6	0.1175	0.1899	{}
+magic_limit_start	magic	5.0	0	-10.0	-10.0	false	false	2.1	2.305	-1.1	0.0000	0.0000	{}
+step_concrete	step	0.0	0	-22.0	-22.0	false	false	0.2	0.145	-1.3	0.0000	0.0000	{}
+step_concrete	step	0.0	1	-22.0	-22.0	false	false	0.2	0.140	-1.5	0.0000	0.0000	{}
+step_concrete	step	0.0	2	-22.0	-22.0	false	false	0.1	0.150	-1.5	0.0000	0.0000	{}
+step_concrete	step	0.0	3	-22.0	-22.0	false	false	0.1	0.144	-1.5	0.0000	0.0000	{}
+step_concrete	step	0.0	4	-22.0	-22.0	false	false	0.1	0.138	-1.7	0.0000	0.0000	{}
+step_concrete_run	step	2.0	0	-20.0	-20.0	false	false	0.1	0.060	-1.7	0.0000	0.0000	{}
+step_concrete_run	step	2.0	1	-20.0	-20.0	false	false	0.1	0.060	-1.7	0.0000	0.0000	{}
+step_concrete_run	step	2.0	2	-20.0	-20.0	false	false	0.1	0.060	-1.6	0.0000	0.0000	{}
+step_concrete_run	step	2.0	3	-20.0	-20.0	false	false	0.1	0.060	-1.4	0.0000	0.0000	{}
+step_tiles	step	0.0	0	-22.0	-22.0	false	false	0.0	0.285	-1.8	0.0000	0.0000	{}
+step_tiles	step	0.0	1	-22.0	-22.0	false	false	0.0	0.280	-2.0	0.0000	0.0000	{}
+step_tiles	step	0.0	2	-22.0	-22.0	false	false	0.0	0.290	-1.4	0.0000	0.0000	{}
+step_tiles	step	0.0	3	-22.0	-22.0	false	false	0.0	0.284	-1.3	0.0000	0.0000	{}
+step_tiles	step	0.0	4	-22.0	-22.0	false	false	0.0	0.278	-1.9	0.0000	0.0000	{}
+step_tiles_run	step	2.0	0	-20.0	-20.0	false	false	0.0	0.200	-1.6	0.0000	0.0000	{}
+step_tiles_run	step	2.0	1	-20.0	-20.0	false	false	0.0	0.200	-1.4	0.0000	0.0000	{}
+step_tiles_run	step	2.0	2	-20.0	-20.0	false	false	0.0	0.200	-1.5	0.0000	0.0000	{}
+step_tiles_run	step	2.0	3	-20.0	-20.0	false	false	0.0	0.200	-1.3	0.0000	0.0000	{}
+step_wood	step	0.0	0	-22.0	-22.0	false	false	0.0	0.171	-1.7	0.0000	0.0000	{}
+step_wood	step	0.0	1	-22.0	-22.0	false	false	0.0	0.171	-1.6	0.0000	0.0000	{}
+step_wood	step	0.0	2	-22.0	-22.0	false	false	0.0	0.169	-1.9	0.0000	0.0000	{}
+step_wood	step	0.0	3	-22.0	-22.0	false	false	0.0	0.174	-1.6	0.0000	0.0000	{}
+step_wood	step	0.0	4	-22.0	-22.0	false	false	0.0	0.155	-1.1	0.0000	0.0000	{}
+step_wood_run	step	2.0	0	-20.0	-20.0	false	false	0.0	0.093	-1.6	0.0000	0.0000	{}
+step_wood_run	step	2.0	1	-20.0	-20.0	false	false	0.0	0.106	-1.7	0.0000	0.0000	{}
+step_wood_run	step	2.0	2	-20.0	-20.0	false	false	0.0	0.086	-1.3	0.0000	0.0000	{}
+step_wood_run	step	2.0	3	-20.0	-20.0	false	false	0.0	0.105	-1.5	0.0000	0.0000	{}
+step_metal	step	0.0	0	-22.0	-22.0	false	false	0.0	0.248	-4.3	0.0000	0.0000	{}
+step_metal	step	0.0	1	-22.0	-22.0	false	false	0.0	0.233	-4.6	0.0000	0.0000	{}
+step_metal	step	0.0	2	-22.0	-22.0	false	false	0.0	0.253	-4.5	0.0000	0.0000	{}
+step_metal	step	0.0	3	-22.0	-22.0	false	false	0.0	0.264	-4.0	0.0000	0.0000	{}
+step_metal	step	0.0	4	-22.0	-22.0	false	false	0.0	0.237	-3.8	0.0000	0.0000	{}
+step_metal_run	step	2.0	0	-20.0	-20.0	false	false	0.0	0.151	-1.7	0.0000	0.0000	{}
+step_metal_run	step	2.0	1	-20.0	-20.0	false	false	0.0	0.205	-1.8	0.0000	0.0000	{}
+step_metal_run	step	2.0	2	-20.0	-20.0	false	false	0.0	0.168	-1.7	0.0000	0.0000	{}
+step_metal_run	step	2.0	3	-20.0	-20.0	false	false	0.0	0.194	-2.0	0.0000	0.0000	{}
+step_carpet	step	-4.0	0	-26.0	-26.0	false	false	0.2	0.205	-8.1	0.0000	0.0000	{}
+step_carpet	step	-4.0	1	-26.0	-26.0	false	false	0.2	0.200	-7.3	0.0000	0.0000	{}
+step_carpet	step	-4.0	2	-26.0	-26.0	false	false	0.2	0.210	-7.5	0.0000	0.0000	{}
+step_carpet	step	-4.0	3	-26.0	-26.0	false	false	0.2	0.204	-6.1	0.0000	0.0000	{}
+step_carpet	step	-4.0	4	-26.0	-26.0	false	false	0.2	0.198	-8.0	0.0000	0.0000	{}
+step_carpet_run	step	-2.0	0	-24.0	-24.0	false	false	0.3	0.120	-3.8	0.0000	0.0000	{}
+step_carpet_run	step	-2.0	1	-24.0	-24.0	false	false	0.2	0.120	-4.8	0.0000	0.0000	{}
+step_carpet_run	step	-2.0	2	-24.0	-24.0	false	false	0.2	0.120	-5.6	0.0000	0.0000	{}
+step_carpet_run	step	-2.0	3	-24.0	-24.0	false	false	0.2	0.120	-6.4	0.0000	0.0000	{}
+step_grass	step	-3.0	0	-25.0	-25.0	false	false	0.2	0.245	-10.6	0.0000	0.0000	{}
+step_grass	step	-3.0	1	-25.0	-25.0	false	false	0.2	0.240	-10.2	0.0000	0.0000	{}
+step_grass	step	-3.0	2	-25.0	-25.0	false	false	0.2	0.250	-11.7	0.0000	0.0000	{}
+step_grass	step	-3.0	3	-25.0	-25.0	false	false	0.2	0.244	-10.5	0.0000	0.0000	{}
+step_grass	step	-3.0	4	-25.0	-25.0	false	false	0.2	0.238	-11.5	0.0000	0.0000	{}
+step_grass_run	step	-1.0	0	-23.0	-23.0	false	false	0.2	0.160	-7.3	0.0000	0.0000	{}
+step_grass_run	step	-1.0	1	-23.0	-23.0	false	false	0.2	0.160	-8.2	0.0000	0.0000	{}
+step_grass_run	step	-1.0	2	-23.0	-23.0	false	false	0.2	0.160	-7.8	0.0000	0.0000	{}
+step_grass_run	step	-1.0	3	-23.0	-23.0	false	false	0.3	0.160	-8.9	0.0000	0.0000	{}
+step_sand	step	-4.0	0	-26.0	-26.0	false	false	0.2	0.305	-13.7	0.0000	0.0000	{}
+step_sand	step	-4.0	1	-26.0	-26.0	false	false	0.2	0.300	-11.6	0.0000	0.0000	{}
+step_sand	step	-4.0	2	-26.0	-26.0	false	false	0.2	0.310	-12.3	0.0000	0.0000	{}
+step_sand	step	-4.0	3	-26.0	-26.0	false	false	0.2	0.304	-13.1	0.0000	0.0000	{}
+step_sand	step	-4.0	4	-26.0	-26.0	false	false	0.2	0.298	-14.5	0.0000	0.0000	{}
+step_sand_run	step	-2.0	0	-24.0	-24.0	false	false	0.2	0.220	-8.2	0.0000	0.0000	{}
+step_sand_run	step	-2.0	1	-24.0	-24.0	false	false	0.2	0.220	-10.7	0.0000	0.0000	{}
+step_sand_run	step	-2.0	2	-24.0	-24.0	false	false	0.1	0.220	-9.5	0.0000	0.0000	{}
+step_sand_run	step	-2.0	3	-24.0	-24.0	false	false	0.2	0.220	-9.7	0.0000	0.0000	{}
+step_gravel	step	0.0	0	-22.0	-22.0	false	false	0.2	0.205	-3.7	0.0000	0.0000	{}
+step_gravel	step	0.0	1	-22.0	-22.0	false	false	0.2	0.207	-2.5	0.0000	0.0000	{}
+step_gravel	step	0.0	2	-22.0	-22.0	false	false	0.2	0.210	-4.3	0.0000	0.0000	{}
+step_gravel	step	0.0	3	-22.0	-22.0	false	false	0.1	0.204	-4.2	0.0000	0.0000	{}
+step_gravel	step	0.0	4	-22.0	-22.0	false	false	0.2	0.198	-6.0	0.0000	0.0000	{}
+step_gravel_run	step	2.0	0	-20.0	-20.0	false	false	0.1	0.120	-3.7	0.0000	0.0000	{}
+step_gravel_run	step	2.0	1	-20.0	-20.0	false	false	0.2	0.127	-2.0	0.0000	0.0000	{}
+step_gravel_run	step	2.0	2	-20.0	-20.0	false	false	0.1	0.120	-2.5	0.0000	0.0000	{}
+step_gravel_run	step	2.0	3	-20.0	-20.0	false	false	0.2	0.120	-1.3	0.0000	0.0000	{}
+step_snow	step	-2.0	0	-24.0	-24.0	false	false	0.6	0.285	-8.7	0.0000	0.0000	{}
+step_snow	step	-2.0	1	-24.0	-24.0	false	false	0.6	0.280	-11.4	0.0000	0.0000	{}
+step_snow	step	-2.0	2	-24.0	-24.0	false	false	0.4	0.290	-11.4	0.0000	0.0000	{}
+step_snow	step	-2.0	3	-24.0	-24.0	false	false	0.6	0.284	-11.1	0.0000	0.0000	{}
+step_snow	step	-2.0	4	-24.0	-24.0	false	false	0.7	0.278	-10.8	0.0000	0.0000	{}
+step_snow_run	step	0.0	0	-22.0	-22.0	false	false	0.3	0.200	-6.8	0.0000	0.0000	{}
+step_snow_run	step	0.0	1	-22.0	-22.0	false	false	0.2	0.200	-7.1	0.0000	0.0000	{}
+step_snow_run	step	0.0	2	-22.0	-22.0	false	false	0.2	0.200	-7.8	0.0000	0.0000	{}
+step_snow_run	step	0.0	3	-22.0	-22.0	false	false	0.2	0.200	-6.1	0.0000	0.0000	{}
+step_mud	step	-1.0	0	-23.0	-23.0	false	false	0.1	0.245	-10.6	0.0000	0.0000	{}
+step_mud	step	-1.0	1	-23.0	-23.0	false	false	0.2	0.240	-10.1	0.0000	0.0000	{}
+step_mud	step	-1.0	2	-23.0	-23.0	false	false	0.2	0.250	-7.7	0.0000	0.0000	{}
+step_mud	step	-1.0	3	-23.0	-23.0	false	false	0.2	0.244	-8.8	0.0000	0.0000	{}
+step_mud	step	-1.0	4	-23.0	-23.0	false	false	0.2	0.238	-11.1	0.0000	0.0000	{}
+step_mud_run	step	1.0	0	-21.0	-21.0	false	false	0.2	0.160	-6.4	0.0000	0.0000	{}
+step_mud_run	step	1.0	1	-21.0	-21.0	false	false	0.1	0.160	-7.9	0.0000	0.0000	{}
+step_mud_run	step	1.0	2	-21.0	-21.0	false	false	0.1	0.160	-6.2	0.0000	0.0000	{}
+step_mud_run	step	1.0	3	-21.0	-21.0	false	false	0.2	0.160	-7.7	0.0000	0.0000	{}
+step_water	step	0.0	0	-22.0	-22.0	false	false	0.2	0.335	-11.5	0.0000	0.0000	{}
+step_water	step	0.0	1	-22.0	-22.0	false	false	0.2	0.330	-11.0	0.0000	0.0000	{}
+step_water	step	0.0	2	-22.0	-22.0	false	false	0.2	0.340	-10.9	0.0000	0.0000	{}
+step_water	step	0.0	3	-22.0	-22.0	false	false	0.2	0.334	-10.4	0.0000	0.0000	{}
+step_water	step	0.0	4	-22.0	-22.0	false	false	0.2	0.328	-11.0	0.0000	0.0000	{}
+step_water_run	step	2.0	0	-20.0	-20.0	false	false	0.2	0.250	-7.3	0.0000	0.0000	{}
+step_water_run	step	2.0	1	-20.0	-20.0	false	false	0.2	0.250	-10.8	0.0000	0.0000	{}
+step_water_run	step	2.0	2	-20.0	-20.0	false	false	0.1	0.250	-9.7	0.0000	0.0000	{}
+step_water_run	step	2.0	3	-20.0	-20.0	false	false	0.2	0.250	-8.1	0.0000	0.0000	{}
+step_ladder	step	0.0	0	-22.0	-22.0	false	false	0.0	0.277	-2.9	0.0000	0.0000	{}
+step_ladder	step	0.0	1	-22.0	-22.0	false	false	0.0	0.249	-5.0	0.0000	0.0000	{}
+step_ladder	step	0.0	2	-22.0	-22.0	false	false	0.0	0.288	-5.8	0.0000	0.0000	{}
+step_ladder	step	0.0	3	-22.0	-22.0	false	false	0.0	0.263	-4.4	0.0000	0.0000	{}
+step_scuff	step	-3.0	0	-25.0	-25.0	false	false	0.6	0.200	-9.1	0.0000	0.0000	{}
+step_scuff	step	-3.0	1	-25.0	-25.0	false	false	0.5	0.200	-11.2	0.0000	0.0000	{}
+step_scuff	step	-3.0	2	-25.0	-25.0	false	false	0.5	0.200	-10.3	0.0000	0.0000	{}
+step_scuff	step	-3.0	3	-25.0	-25.0	false	false	0.4	0.200	-11.3	0.0000	0.0000	{}
+body_jump	body	0.0	0	-22.0	-22.0	false	false	0.2	0.185	-3.5	0.0000	0.0000	{}
+body_jump	body	0.0	1	-22.0	-22.0	false	false	0.2	0.225	-4.4	0.0000	0.0000	{}
+body_jump	body	0.0	2	-22.0	-22.0	false	false	0.2	0.166	-4.0	0.0000	0.0000	{}
+body_land	body	2.0	0	-20.0	-20.0	false	false	0.1	0.210	-2.4	0.0000	0.0000	{}
+body_land	body	2.0	1	-20.0	-20.0	false	false	0.1	0.210	-1.5	0.0000	0.0000	{}
+body_land	body	2.0	2	-20.0	-20.0	false	false	0.2	0.210	-2.0	0.0000	0.0000	{}
+body_land_heavy	body	5.0	0	-17.0	-17.0	false	false	0.1	0.300	-1.8	0.0000	0.0000	{}
+body_land_heavy	body	5.0	1	-17.0	-17.0	false	false	0.2	0.300	-1.6	0.0000	0.0000	{}
+body_roll	body	0.0	0	-22.0	-22.0	false	false	0.2	0.448	-5.4	0.0000	0.0000	{}
+body_roll	body	0.0	1	-22.0	-22.0	false	false	0.1	0.546	-6.7	0.0000	0.0000	{}
+body_slide	body	0.0	0	-22.0	-22.0	false	false	0.7	0.500	-12.2	0.0000	0.0000	{}
+body_slide	body	0.0	1	-22.0	-22.0	false	false	0.7	0.650	-12.9	0.0000	0.0000	{}
+body_slide	body	0.0	2	-22.0	-22.0	false	false	0.6	0.400	-12.7	0.0000	0.0000	{}
+body_cloth	body	-5.0	0	-27.0	-27.0	false	false	3.1	0.138	-10.1	0.0000	0.0000	{}
+body_cloth	body	-5.0	1	-27.0	-27.0	false	false	4.0	0.198	-13.5	0.0000	0.0000	{}
+body_cloth	body	-5.0	2	-27.0	-27.0	false	false	1.9	0.109	-11.0	0.0000	0.0000	{}
+body_cloth	body	-5.0	3	-27.0	-27.0	false	false	3.1	0.168	-13.6	0.0000	0.0000	{}
+body_cloth	body	-5.0	4	-27.0	-27.0	false	false	3.3	0.237	-14.5	0.0000	0.0000	{}
+body_cloth_big	body	-2.0	0	-24.0	-24.0	false	false	2.6	0.290	-5.6	0.0000	0.0000	{}
+body_cloth_big	body	-2.0	1	-24.0	-24.0	false	false	5.5	0.364	-5.3	0.0000	0.0000	{}
+body_cloth_big	body	-2.0	2	-24.0	-24.0	false	false	7.1	0.255	-7.6	0.0000	0.0000	{}
+body_gear_rattle	body	-5.0	0	-27.0	-27.0	false	false	0.5	0.210	-8.3	0.0000	0.0000	{}
+body_gear_rattle	body	-5.0	1	-27.0	-27.0	false	false	0.5	0.171	-4.9	0.0000	0.0000	{}
+body_gear_rattle	body	-5.0	2	-27.0	-27.0	false	false	0.5	0.163	-8.3	0.0000	0.0000	{}
+body_gear_rattle	body	-5.0	3	-27.0	-27.0	false	false	0.5	0.227	-4.9	0.0000	0.0000	{}
+body_fall_loop	body	-2.0	0	-24.0	-24.0	true	false	0.0	2.000	-11.5	0.0199	0.0192	{}
+body_grab	body	0.0	0	-22.0	-22.0	false	false	0.2	0.210	-4.6	0.0000	0.0000	{}
+body_grab	body	0.0	1	-22.0	-22.0	false	false	0.1	0.210	-5.6	0.0000	0.0000	{}
+body_grab	body	0.0	2	-22.0	-22.0	false	false	0.1	0.210	-5.5	0.0000	0.0000	{}
+body_rope	body	-3.0	0	-25.0	-25.0	false	false	4.6	0.398	-14.9	0.0000	0.0000	{voice: true}
+body_rope	body	-3.0	1	-25.0	-25.0	false	false	4.7	0.547	-16.5	0.0000	0.0000	{voice: true}
+body_rope	body	-3.0	2	-25.0	-25.0	false	false	3.6	0.318	-14.1	0.0000	0.0000	{voice: true}
+body_sit	body	-2.0	0	-24.0	-24.0	false	false	7.7	0.338	-6.5	0.0000	0.0000	{voice: true}
+body_sit	body	-2.0	1	-24.0	-24.0	false	false	4.3	0.339	-7.6	0.0000	0.0000	{voice: true}
+body_kneel	body	-1.0	0	-23.0	-23.0	false	false	8.2	0.242	-4.0	0.0000	0.0000	{}
+body_kneel	body	-1.0	1	-23.0	-23.0	false	false	7.8	0.292	-4.4	0.0000	0.0000	{}
+body_kneel	body	-1.0	2	-23.0	-23.0	false	false	3.3	0.211	-6.0	0.0000	0.0000	{}
+body_clap	body	0.0	0	-22.0	-22.0	false	false	0.1	0.170	-1.2	0.0000	0.0000	{}
+body_clap	body	0.0	1	-22.0	-22.0	false	false	0.1	0.170	-1.2	0.0000	0.0000	{}
+body_clap	body	0.0	2	-22.0	-22.0	false	false	0.1	0.170	-1.9	0.0000	0.0000	{}
+body_clap	body	0.0	3	-22.0	-22.0	false	false	0.1	0.170	-1.5	0.0000	0.0000	{}
+body_clap	body	0.0	4	-22.0	-22.0	false	false	0.2	0.170	-1.7	0.0000	0.0000	{}
+body_snap	body	-2.0	0	-24.0	-24.0	false	false	0.0	0.031	-2.0	0.0000	0.0000	{}
+body_snap	body	-2.0	1	-24.0	-24.0	false	false	0.0	0.030	-2.7	0.0000	0.0000	{}
+body_snap	body	-2.0	2	-24.0	-24.0	false	false	0.0	0.031	-2.2	0.0000	0.0000	{}
+body_pickup	body	-4.0	0	-26.0	-26.0	false	false	4.6	0.247	-7.7	0.0000	0.0000	{}
+body_pickup	body	-4.0	1	-26.0	-26.0	false	false	2.0	0.247	-9.0	0.0000	0.0000	{}
+body_pickup	body	-4.0	2	-26.0	-26.0	false	false	4.3	0.247	-6.5	0.0000	0.0000	{}
+body_heartbeat_loop	body	-3.5	0	-25.5	-25.5	true	false	20.1	0.900	-1.1	0.0000	0.0000	{rhythm: true}
+body_splash	body	3.0	0	-19.0	-19.0	false	false	0.2	1.000	-8.7	0.0000	0.0000	{}
+body_splash	body	3.0	1	-19.0	-19.0	false	false	0.2	1.200	-8.1	0.0000	0.0000	{}
+world_door_open	world	0.0	0	-18.0	-18.0	false	false	0.0	0.458	-1.2	0.0000	0.0000	{}
+world_door_open	world	0.0	1	-18.0	-18.0	false	false	0.0	0.588	-1.6	0.0000	0.0000	{}
+world_door_open	world	0.0	2	-18.0	-18.0	false	false	0.0	0.460	-1.5	0.0000	0.0000	{}
+world_door_close	world	1.0	0	-17.0	-17.0	false	false	9.6	0.271	-1.3	0.0000	0.0000	{}
+world_door_close	world	1.0	1	-17.0	-17.0	false	false	7.3	0.271	-1.4	0.0000	0.0000	{}
+world_door_close	world	1.0	2	-17.0	-17.0	false	false	6.5	0.261	-1.4	0.0000	0.0000	{}
+world_door_locked	world	0.0	0	-18.0	-18.0	false	false	0.0	0.242	-1.3	0.0000	0.0000	{}
+world_door_locked	world	0.0	1	-18.0	-18.0	false	false	0.0	0.352	-1.9	0.0000	0.0000	{}
+world_door_unlock	world	0.0	0	-18.0	-18.0	false	false	0.6	0.354	-1.5	0.0000	0.0000	{}
+world_door_unlock	world	0.0	1	-18.0	-18.0	false	false	0.5	0.384	-1.1	0.0000	0.0000	{}
+world_door_metal_open	world	1.0	0	-17.0	-17.0	false	false	0.0	1.116	-1.5	0.0000	0.0000	{}
+world_door_metal_open	world	1.0	1	-17.0	-17.0	false	false	0.0	1.088	-1.6	0.0000	0.0000	{}
+world_door_metal_close	world	3.0	0	-15.0	-15.0	false	false	0.0	1.098	-1.4	0.0000	0.0000	{}
+world_door_metal_close	world	3.0	1	-15.0	-15.0	false	false	0.0	1.276	-1.9	0.0000	0.0000	{}
+world_door_slide	world	-1.0	0	-19.0	-19.0	false	false	0.8	0.515	-1.4	0.0000	0.0000	{}
+world_door_slide	world	-1.0	1	-19.0	-19.0	false	false	0.7	0.616	-1.5	0.0000	0.0000	{}
+world_door_slide	world	-1.0	2	-19.0	-19.0	false	false	2.4	0.446	-1.5	0.0000	0.0000	{}
+world_door_auto	world	-2.0	0	-20.0	-20.0	false	false	0.3	0.588	-8.3	0.0000	0.0000	{}
+world_door_auto	world	-2.0	1	-20.0	-20.0	false	false	0.4	0.586	-7.6	0.0000	0.0000	{}
+world_shutter	world	1.0	0	-17.0	-17.0	false	false	8.4	1.853	-1.2	0.0000	0.0000	{}
+world_shutter	world	1.0	1	-17.0	-17.0	false	false	4.1	2.180	-1.2	0.0000	0.0000	{}
+world_gate	world	0.0	0	-18.0	-18.0	false	false	87.1	1.604	-4.6	0.0000	0.0000	{}
+world_gate	world	0.0	1	-18.0	-18.0	false	false	103.7	1.910	-5.0	0.0000	0.0000	{}
+world_knock	world	0.0	0	-18.0	-18.0	false	false	0.0	0.790	-1.4	0.0000	0.0000	{}
+world_knock	world	0.0	1	-18.0	-18.0	false	false	0.0	0.850	-1.8	0.0000	0.0000	{}
+world_knock	world	0.0	2	-18.0	-18.0	false	false	0.0	0.779	-1.7	0.0000	0.0000	{}
+world_chest_open	world	0.0	0	-18.0	-18.0	false	false	0.0	0.662	-1.6	0.0000	0.0000	{}
+world_chest_open	world	0.0	1	-18.0	-18.0	false	false	0.0	0.762	-1.2	0.0000	0.0000	{}
+world_chest_close	world	0.0	0	-18.0	-18.0	false	false	0.0	0.132	-1.4	0.0000	0.0000	{}
+world_chest_close	world	0.0	1	-18.0	-18.0	false	false	0.0	0.127	-1.8	0.0000	0.0000	{}
+world_chest_locked	world	0.0	0	-18.0	-18.0	false	false	0.0	0.249	-2.6	0.0000	0.0000	{}
+world_chest_locked	world	0.0	1	-18.0	-18.0	false	false	0.0	0.246	-1.9	0.0000	0.0000	{}
+world_crate_break	world	3.0	0	-15.0	-15.0	false	false	0.1	0.304	-1.6	0.0000	0.0000	{}
+world_crate_break	world	3.0	1	-15.0	-15.0	false	false	0.2	0.451	-1.7	0.0000	0.0000	{}
+world_crate_break	world	3.0	2	-15.0	-15.0	false	false	0.1	0.226	-1.5	0.0000	0.0000	{}
+world_pot_break	world	2.0	0	-16.0	-16.0	false	false	0.1	0.335	-1.3	0.0000	0.0000	{}
+world_pot_break	world	2.0	1	-16.0	-16.0	false	false	0.2	0.433	-1.8	0.0000	0.0000	{}
+world_pot_break	world	2.0	2	-16.0	-16.0	false	false	0.2	0.274	-1.4	0.0000	0.0000	{}
+world_glass_break	world	3.0	0	-15.0	-15.0	false	false	0.0	0.651	-4.1	0.0000	0.0000	{}
+world_glass_break	world	3.0	1	-15.0	-15.0	false	false	0.0	0.838	-1.1	0.0000	0.0000	{}
+world_glass_break	world	3.0	2	-15.0	-15.0	false	false	0.0	0.492	-1.3	0.0000	0.0000	{}
+world_wall_break	world	5.0	0	-13.0	-13.0	false	false	0.1	0.900	-1.9	0.0000	0.0000	{}
+world_wall_break	world	5.0	1	-13.0	-13.0	false	false	0.1	1.100	-1.6	0.0000	0.0000	{}
+world_switch	world	-3.0	0	-21.0	-21.0	false	false	0.0	0.037	-1.6	0.0000	0.0000	{}
+world_switch	world	-3.0	1	-21.0	-21.0	false	false	0.0	0.037	-1.6	0.0000	0.0000	{}
+world_lever	world	1.0	0	-17.0	-17.0	false	false	0.5	0.493	-1.4	0.0000	0.0000	{}
+world_lever	world	1.0	1	-17.0	-17.0	false	false	0.5	0.488	-1.4	0.0000	0.0000	{}
+world_button_floor	world	1.0	0	-17.0	-17.0	false	false	2.1	0.369	-1.9	0.0000	0.0000	{}
+world_button_floor	world	1.0	1	-17.0	-17.0	false	false	2.0	0.439	-1.7	0.0000	0.0000	{}
+world_button_press	world	-4.0	0	-22.0	-22.0	false	false	0.1	0.056	-1.8	0.0000	0.0000	{}
+world_button_press	world	-4.0	1	-22.0	-22.0	false	false	0.1	0.071	-1.6	0.0000	0.0000	{}
+world_button_press	world	-4.0	2	-22.0	-22.0	false	false	0.1	0.051	-1.8	0.0000	0.0000	{}
+world_lift_start	world	0.0	0	-18.0	-18.0	false	false	0.0	0.980	-4.3	0.0000	0.0000	{}
+world_lift_start	world	0.0	1	-18.0	-18.0	false	false	0.0	1.180	-4.5	0.0000	0.0000	{}
+world_lift_loop	world	-3.0	0	-21.0	-21.0	true	false	0.0	2.000	-7.2	0.0461	0.0462	{}
+world_lift_stop	world	0.0	0	-18.0	-18.0	false	false	0.2	1.483	-7.2	0.0000	0.0000	{}
+world_lift_stop	world	0.0	1	-18.0	-18.0	false	false	0.1	1.443	-7.7	0.0000	0.0000	{}
+world_drawer_open	world	-2.0	0	-20.0	-20.0	false	false	3.7	0.324	-1.4	0.0000	0.0000	{}
+world_drawer_open	world	-2.0	1	-20.0	-20.0	false	false	1.3	0.393	-1.2	0.0000	0.0000	{}
+world_drawer_open	world	-2.0	2	-20.0	-20.0	false	false	2.0	0.305	-1.2	0.0000	0.0000	{}
+world_drawer_close	world	-1.0	0	-19.0	-19.0	false	false	1.4	0.261	-1.6	0.0000	0.0000	{}
+world_drawer_close	world	-1.0	1	-19.0	-19.0	false	false	2.3	0.327	-1.4	0.0000	0.0000	{}
+world_drawer_close	world	-1.0	2	-19.0	-19.0	false	false	2.2	0.227	-1.3	0.0000	0.0000	{}
+world_cupboard	world	-3.0	0	-21.0	-21.0	false	false	0.1	0.260	-1.5	0.0000	0.0000	{}
+world_cupboard	world	-3.0	1	-21.0	-21.0	false	false	0.1	0.336	-1.4	0.0000	0.0000	{}
+world_locker	world	0.0	0	-18.0	-18.0	false	false	0.0	0.411	-1.2	0.0000	0.0000	{}
+world_locker	world	0.0	1	-18.0	-18.0	false	false	0.0	0.256	-1.9	0.0000	0.0000	{}
+world_locker	world	0.0	2	-18.0	-18.0	false	false	0.0	0.530	-1.9	0.0000	0.0000	{}
+world_fridge	world	-2.0	0	-20.0	-20.0	false	false	0.2	0.348	-7.6	0.0000	0.0000	{}
+world_fridge	world	-2.0	1	-20.0	-20.0	false	false	0.2	0.345	-3.2	0.0000	0.0000	{}
+world_vending	world	0.0	0	-18.0	-18.0	false	false	0.0	0.963	-1.8	0.0000	0.0000	{}
+world_vending	world	0.0	1	-18.0	-18.0	false	false	0.0	1.063	-1.9	0.0000	0.0000	{}
+world_arcade_coin	world	0.0	0	-18.0	-18.0	false	false	0.0	0.616	-4.3	0.0000	0.0000	{chip: nes}
+world_arcade_coin	world	0.0	1	-18.0	-18.0	false	false	0.0	0.616	-4.4	0.0000	0.0000	{chip: nes}
+world_arcade_blips	world	-2.0	0	-20.0	-20.0	false	false	0.1	0.733	-8.8	0.0000	0.0000	{chip: nes+gb}
+world_arcade_blips	world	-2.0	1	-20.0	-20.0	false	false	0.0	0.983	-10.1	0.0000	0.0000	{chip: nes+gb}
+world_arcade_blips	world	-2.0	2	-20.0	-20.0	false	false	0.1	0.650	-8.5	0.0000	0.0000	{chip: nes+gb}
+world_arcade_blips	world	-2.0	3	-20.0	-20.0	false	false	0.0	1.133	-12.3	0.0000	0.0000	{chip: nes+gb}
+world_claw	world	-2.0	0	-20.0	-20.0	false	false	2.7	0.850	-4.1	0.0000	0.0000	{}
+world_claw	world	-2.0	1	-20.0	-20.0	false	false	2.3	1.050	-4.9	0.0000	0.0000	{}
+world_tv_on	world	-2.0	0	-20.0	-20.0	false	false	0.1	0.550	-6.7	0.0000	0.0000	{}
+world_tv_on	world	-2.0	1	-20.0	-20.0	false	false	0.2	0.550	-7.3	0.0000	0.0000	{}
+world_tv_off	world	-3.0	0	-21.0	-21.0	false	false	0.1	0.330	-9.0	0.0000	0.0000	{}
+world_tv_off	world	-3.0	1	-21.0	-21.0	false	false	0.1	0.330	-8.3	0.0000	0.0000	{}
+world_tv_static_loop	world	-4.0	0	-22.0	-22.0	true	false	0.0	1.500	-11.5	0.1531	0.1606	{}
+world_tape	world	-2.0	0	-20.0	-20.0	false	false	0.0	0.760	-1.2	0.0000	0.0000	{}
+world_tape	world	-2.0	1	-20.0	-20.0	false	false	0.0	0.760	-1.8	0.0000	0.0000	{}
+world_cd	world	-4.0	0	-22.0	-22.0	false	false	0.0	0.950	-1.0	0.0000	0.0000	{}
+world_cd	world	-4.0	1	-22.0	-22.0	false	false	0.0	0.950	-1.8	0.0000	0.0000	{}
+world_hifi_on	world	-2.0	0	-20.0	-20.0	false	false	0.0	0.500	-2.0	0.0000	0.0000	{}
+world_hifi_on	world	-2.0	1	-20.0	-20.0	false	false	0.0	0.560	-3.4	0.0000	0.0000	{}
+world_push_loop	world	0.0	0	-18.0	-18.0	true	false	0.0	1.600	-4.4	0.0004	0.0147	{}
+world_keys	world	-3.0	0	-21.0	-21.0	false	false	0.0	0.250	-6.4	0.0000	0.0000	{}
+world_keys	world	-3.0	1	-21.0	-21.0	false	false	0.0	0.320	-5.7	0.0000	0.0000	{}
+world_keys	world	-3.0	2	-21.0	-21.0	false	false	0.0	0.200	-6.7	0.0000	0.0000	{}
+world_paper	world	-5.0	0	-23.0	-23.0	false	false	2.3	0.237	-11.8	0.0000	0.0000	{}
+world_paper	world	-5.0	1	-23.0	-23.0	false	false	5.5	0.298	-13.2	0.0000	0.0000	{}
+world_paper	world	-5.0	2	-23.0	-23.0	false	false	4.9	0.198	-9.3	0.0000	0.0000	{}
+creature_spider_attack	creature	0.0	0	-16.0	-16.0	false	false	3.4	0.298	-1.4	0.0000	0.0000	{voice: true}
+creature_spider_attack	creature	0.0	1	-16.0	-16.0	false	false	5.4	0.376	-1.6	0.0000	0.0000	{voice: true}
+creature_spider_attack	creature	0.0	2	-16.0	-16.0	false	false	2.3	0.248	-1.4	0.0000	0.0000	{voice: true}
+creature_spider_walk	creature	-5.0	0	-21.0	-21.0	false	false	0.5	0.275	-1.9	0.0000	0.0000	{voice: true}
+creature_spider_walk	creature	-5.0	1	-21.0	-21.0	false	false	0.5	0.355	-1.5	0.0000	0.0000	{voice: true}
+creature_spider_walk	creature	-5.0	2	-21.0	-21.0	false	false	0.5	0.202	-1.0	0.0000	0.0000	{voice: true}
+creature_spider_walk	creature	-5.0	3	-21.0	-21.0	false	false	0.5	0.301	-1.1	0.0000	0.0000	{voice: true}
+creature_spider_hurt	creature	-1.0	0	-17.0	-17.0	false	false	0.1	0.220	-9.1	0.0000	0.0000	{voice: true}
+creature_spider_hurt	creature	-1.0	1	-17.0	-17.0	false	false	0.1	0.280	-9.7	0.0000	0.0000	{voice: true}
+creature_spider_hurt	creature	-1.0	2	-17.0	-17.0	false	false	0.1	0.200	-8.3	0.0000	0.0000	{voice: true}
+creature_spider_die	creature	0.0	0	-16.0	-16.0	false	false	3.4	0.691	-7.0	0.0000	0.0000	{voice: true}
+creature_spider_die	creature	0.0	1	-16.0	-16.0	false	false	3.7	0.689	-7.5	0.0000	0.0000	{voice: true}
+creature_bat_screech	creature	-1.0	0	-17.0	-17.0	false	false	0.2	0.270	-9.9	0.0000	0.0000	{voice: true}
+creature_bat_screech	creature	-1.0	1	-17.0	-17.0	false	false	0.3	0.280	-11.2	0.0000	0.0000	{voice: true}
+creature_bat_screech	creature	-1.0	2	-17.0	-17.0	false	false	0.3	0.240	-9.7	0.0000	0.0000	{voice: true}
+creature_bat_flap	creature	-5.0	0	-21.0	-21.0	false	false	0.1	0.320	-5.4	0.0000	0.0000	{voice: true}
+creature_bat_flap	creature	-5.0	1	-21.0	-21.0	false	false	0.1	0.370	-6.3	0.0000	0.0000	{voice: true}
+creature_bat_flap	creature	-5.0	2	-21.0	-21.0	false	false	0.2	0.360	-4.6	0.0000	0.0000	{voice: true}
+creature_bat_flap	creature	-5.0	3	-21.0	-21.0	false	false	0.2	0.420	-5.2	0.0000	0.0000	{voice: true}
+creature_bat_bite	creature	0.0	0	-16.0	-16.0	false	false	0.3	0.127	-4.5	0.0000	0.0000	{voice: true}
+creature_bat_bite	creature	0.0	1	-16.0	-16.0	false	false	0.4	0.126	-4.2	0.0000	0.0000	{voice: true}
+creature_bat_bite	creature	0.0	2	-16.0	-16.0	false	false	0.4	0.126	-3.6	0.0000	0.0000	{voice: true}
+creature_bat_hurt	creature	0.0	0	-16.0	-16.0	false	false	0.3	0.250	-7.0	0.0000	0.0000	{voice: true}
+creature_bat_hurt	creature	0.0	1	-16.0	-16.0	false	false	0.4	0.320	-7.2	0.0000	0.0000	{voice: true}
+creature_bat_hurt	creature	0.0	2	-16.0	-16.0	false	false	0.4	0.200	-7.6	0.0000	0.0000	{voice: true}
+creature_rat_squeak	creature	-3.0	0	-19.0	-19.0	false	false	0.4	0.090	-9.5	0.0000	0.0000	{voice: true}
+creature_rat_squeak	creature	-3.0	1	-19.0	-19.0	false	false	0.3	0.120	-9.6	0.0000	0.0000	{voice: true}
+creature_rat_squeak	creature	-3.0	2	-19.0	-19.0	false	false	0.4	0.070	-8.6	0.0000	0.0000	{voice: true}
+creature_rat_squeak	creature	-3.0	3	-19.0	-19.0	false	false	0.3	0.140	-9.5	0.0000	0.0000	{voice: true}
+creature_rat_attack	creature	0.0	0	-16.0	-16.0	false	false	0.5	0.206	-8.4	0.0000	0.0000	{voice: true}
+creature_rat_attack	creature	0.0	1	-16.0	-16.0	false	false	0.4	0.206	-8.3	0.0000	0.0000	{voice: true}
+creature_rat_attack	creature	0.0	2	-16.0	-16.0	false	false	0.5	0.207	-9.1	0.0000	0.0000	{voice: true}
+creature_rat_hurt	creature	0.0	0	-16.0	-16.0	false	false	0.2	0.300	-10.0	0.0000	0.0000	{voice: true}
+creature_rat_hurt	creature	0.0	1	-16.0	-16.0	false	false	0.3	0.380	-10.0	0.0000	0.0000	{voice: true}
+creature_rat_hurt	creature	0.0	2	-16.0	-16.0	false	false	0.3	0.240	-9.7	0.0000	0.0000	{voice: true}
+creature_rat_scurry	creature	-6.0	0	-22.0	-22.0	false	false	0.5	0.244	-1.5	0.0000	0.0000	{voice: true}
+creature_rat_scurry	creature	-6.0	1	-22.0	-22.0	false	false	0.5	0.359	-1.3	0.0000	0.0000	{voice: true}
+creature_rat_scurry	creature	-6.0	2	-22.0	-22.0	false	false	0.5	0.156	-1.7	0.0000	0.0000	{voice: true}
+creature_slime_move	creature	-3.0	0	-19.0	-19.0	false	false	0.6	0.380	-7.4	0.0000	0.0000	{voice: true}
+creature_slime_move	creature	-3.0	1	-19.0	-19.0	false	false	1.2	0.450	-8.4	0.0000	0.0000	{voice: true}
+creature_slime_move	creature	-3.0	2	-19.0	-19.0	false	false	0.6	0.380	-7.7	0.0000	0.0000	{voice: true}
+creature_slime_move	creature	-3.0	3	-19.0	-19.0	false	false	0.8	0.420	-7.3	0.0000	0.0000	{voice: true}
+creature_slime_attack	creature	1.0	0	-15.0	-15.0	false	false	8.8	0.436	-3.1	0.0000	0.0000	{voice: true}
+creature_slime_attack	creature	1.0	1	-15.0	-15.0	false	false	4.4	0.432	-2.0	0.0000	0.0000	{voice: true}
+creature_slime_attack	creature	1.0	2	-15.0	-15.0	false	false	6.4	0.434	-2.8	0.0000	0.0000	{voice: true}
+creature_slime_hurt	creature	0.0	0	-16.0	-16.0	false	false	0.3	0.400	-4.3	0.0000	0.0000	{voice: true}
+creature_slime_hurt	creature	0.0	1	-16.0	-16.0	false	false	0.3	0.500	-2.3	0.0000	0.0000	{voice: true}
+creature_slime_hurt	creature	0.0	2	-16.0	-16.0	false	false	0.3	0.340	-2.5	0.0000	0.0000	{voice: true}
+creature_slime_die	creature	1.0	0	-15.0	-15.0	false	false	0.2	0.650	-2.8	0.0000	0.0000	{voice: true}
+creature_slime_die	creature	1.0	1	-15.0	-15.0	false	false	0.2	0.800	-1.8	0.0000	0.0000	{voice: true}
+creature_shell_click	creature	-2.0	0	-18.0	-18.0	false	false	0.0	0.158	-1.7	0.0000	0.0000	{voice: true}
+creature_shell_click	creature	-2.0	1	-18.0	-18.0	false	false	0.0	0.236	-1.8	0.0000	0.0000	{voice: true}
+creature_shell_click	creature	-2.0	2	-18.0	-18.0	false	false	0.0	0.187	-1.6	0.0000	0.0000	{voice: true}
+creature_shell_click	creature	-2.0	3	-18.0	-18.0	false	false	0.0	0.176	-1.1	0.0000	0.0000	{voice: true}
+creature_shell_attack	creature	0.0	0	-16.0	-16.0	false	false	1.0	0.197	-1.2	0.0000	0.0000	{voice: true}
+creature_shell_attack	creature	0.0	1	-16.0	-16.0	false	false	1.0	0.196	-1.5	0.0000	0.0000	{voice: true}
+creature_shell_attack	creature	0.0	2	-16.0	-16.0	false	false	1.3	0.197	-1.0	0.0000	0.0000	{voice: true}
+creature_shell_hurt	creature	0.0	0	-16.0	-16.0	false	false	0.0	0.329	-2.0	0.0000	0.0000	{voice: true}
+creature_shell_hurt	creature	0.0	1	-16.0	-16.0	false	false	0.0	0.390	-2.0	0.0000	0.0000	{voice: true}
+creature_shell_hurt	creature	0.0	2	-16.0	-16.0	false	false	0.0	0.278	-2.0	0.0000	0.0000	{voice: true}
+creature_shell_walk	creature	-4.0	0	-20.0	-20.0	false	false	0.5	0.312	-1.8	0.0000	0.0000	{voice: true}
+creature_shell_walk	creature	-4.0	1	-20.0	-20.0	false	false	0.5	0.358	-1.2	0.0000	0.0000	{voice: true}
+creature_shell_walk	creature	-4.0	2	-20.0	-20.0	false	false	0.5	0.212	-1.4	0.0000	0.0000	{voice: true}
+creature_mushroom_hop	creature	-4.0	0	-20.0	-20.0	false	false	0.7	0.160	-5.4	0.0000	0.0000	{voice: true}
+creature_mushroom_hop	creature	-4.0	1	-20.0	-20.0	false	false	0.5	0.200	-5.0	0.0000	0.0000	{voice: true}
+creature_mushroom_hop	creature	-4.0	2	-20.0	-20.0	false	false	0.3	0.130	-1.5	0.0000	0.0000	{voice: true}
+creature_mushroom_hop	creature	-4.0	3	-20.0	-20.0	false	false	0.3	0.180	-5.7	0.0000	0.0000	{voice: true}
+creature_mushroom_spores	creature	0.0	0	-16.0	-16.0	false	false	0.1	0.539	-7.7	0.0000	0.0000	{voice: true}
+creature_mushroom_spores	creature	0.0	1	-16.0	-16.0	false	false	0.1	0.687	-7.7	0.0000	0.0000	{voice: true}
+creature_mushroom_spores	creature	0.0	2	-16.0	-16.0	false	false	0.2	0.440	-6.6	0.0000	0.0000	{voice: true}
+creature_mushroom_attack	creature	0.0	0	-16.0	-16.0	false	false	1.0	0.330	-2.0	0.0000	0.0000	{voice: true}
+creature_mushroom_attack	creature	0.0	1	-16.0	-16.0	false	false	1.0	0.330	-2.0	0.0000	0.0000	{voice: true}
+creature_mushroom_attack	creature	0.0	2	-16.0	-16.0	false	false	1.0	0.330	-1.8	0.0000	0.0000	{voice: true}
+creature_mushroom_hurt	creature	0.0	0	-16.0	-16.0	false	false	0.4	0.200	-7.1	0.0000	0.0000	{voice: true}
+creature_mushroom_hurt	creature	0.0	1	-16.0	-16.0	false	false	0.4	0.250	-6.4	0.0000	0.0000	{voice: true}
+creature_mushroom_hurt	creature	0.0	2	-16.0	-16.0	false	false	0.3	0.164	-5.3	0.0000	0.0000	{voice: true}
+creature_mushroom_die	creature	0.0	0	-16.0	-16.0	false	false	0.4	0.700	-9.3	0.0000	0.0000	{voice: true}
+creature_mushroom_die	creature	0.0	1	-16.0	-16.0	false	false	0.4	0.850	-9.3	0.0000	0.0000	{voice: true}
+creature_growl	creature	-1.0	0	-17.0	-17.0	false	false	3.4	0.800	-5.6	0.0000	0.0000	{voice: true}
+creature_growl	creature	-1.0	1	-17.0	-17.0	false	false	3.7	1.000	-5.6	0.0000	0.0000	{voice: true}
+creature_growl	creature	-1.0	2	-17.0	-17.0	false	false	3.3	0.650	-5.4	0.0000	0.0000	{voice: true}
+creature_snarl	creature	2.0	0	-14.0	-14.0	false	false	6.2	0.435	-2.1	0.0000	0.0000	{voice: true}
+creature_snarl	creature	2.0	1	-14.0	-14.0	false	false	9.7	0.535	-2.1	0.0000	0.0000	{voice: true}
+creature_snarl	creature	2.0	2	-14.0	-14.0	false	false	8.5	0.365	-1.9	0.0000	0.0000	{voice: true}
+creature_roar	creature	5.0	0	-11.0	-11.0	false	false	1.0	1.800	-4.7	0.0000	0.0000	{voice: true}
+creature_roar	creature	5.0	1	-11.0	-11.0	false	false	1.5	2.100	-5.1	0.0000	0.0000	{voice: true}
+creature_pain	creature	1.0	0	-15.0	-15.0	false	false	0.3	0.300	-3.3	0.0000	0.0000	{voice: true}
+creature_pain	creature	1.0	1	-15.0	-15.0	false	false	0.4	0.380	-3.9	0.0000	0.0000	{voice: true}
+creature_pain	creature	1.0	2	-15.0	-15.0	false	false	0.3	0.250	-4.5	0.0000	0.0000	{voice: true}
+creature_death	creature	1.0	0	-15.0	-15.0	false	false	0.7	1.000	-4.9	0.0000	0.0000	{voice: true}
+creature_death	creature	1.0	1	-15.0	-15.0	false	false	0.7	1.250	-3.7	0.0000	0.0000	{voice: true}
+creature_step_big	creature	4.0	0	-12.0	-12.0	false	false	0.1	0.345	-1.1	0.0000	0.0000	{}
+creature_step_big	creature	4.0	1	-12.0	-12.0	false	false	0.1	0.348	-1.1	0.0000	0.0000	{}
+creature_step_big	creature	4.0	2	-12.0	-12.0	false	false	0.1	0.315	-1.3	0.0000	0.0000	{}
+creature_dog_bark	creature	2.0	0	-14.0	-14.0	false	false	0.1	0.160	-5.7	0.0000	0.0000	{voice: true}
+creature_dog_bark	creature	2.0	1	-14.0	-14.0	false	false	0.2	0.190	-5.8	0.0000	0.0000	{voice: true}
+creature_dog_bark	creature	2.0	2	-14.0	-14.0	false	false	0.1	0.140	-5.5	0.0000	0.0000	{voice: true}
+creature_dog_bark	creature	2.0	3	-14.0	-14.0	false	false	0.2	0.170	-5.1	0.0000	0.0000	{voice: true}
+creature_dog_bark_small	creature	1.0	0	-15.0	-15.0	false	false	0.2	0.250	-7.7	0.0000	0.0000	{voice: true}
+creature_dog_bark_small	creature	1.0	1	-15.0	-15.0	false	false	0.2	0.220	-8.9	0.0000	0.0000	{voice: true}
+creature_dog_bark_small	creature	1.0	2	-15.0	-15.0	false	false	0.2	0.280	-5.9	0.0000	0.0000	{voice: true}
+creature_dog_growl	creature	-1.0	0	-17.0	-17.0	false	false	2.9	0.900	-5.5	0.0000	0.0000	{voice: true}
+creature_dog_growl	creature	-1.0	1	-17.0	-17.0	false	false	3.2	1.100	-5.3	0.0000	0.0000	{voice: true}
+creature_dog_whine	creature	-3.0	0	-19.0	-19.0	false	false	0.7	0.500	-11.6	0.0000	0.0000	{voice: true}
+creature_dog_whine	creature	-3.0	1	-19.0	-19.0	false	false	0.7	0.650	-11.8	0.0000	0.0000	{voice: true}
+creature_dog_whine	creature	-3.0	2	-19.0	-19.0	false	false	1.2	0.400	-11.4	0.0000	0.0000	{voice: true}
+creature_cat_meow	creature	0.0	0	-16.0	-16.0	false	false	1.2	0.550	-8.4	0.0000	0.0000	{voice: true}
+creature_cat_meow	creature	0.0	1	-16.0	-16.0	false	false	1.3	0.700	-7.4	0.0000	0.0000	{voice: true}
+creature_cat_meow	creature	0.0	2	-16.0	-16.0	false	false	1.0	0.449	-9.3	0.0000	0.0000	{voice: true}
+creature_cat_meow	creature	0.0	3	-16.0	-16.0	false	false	1.3	0.600	-8.2	0.0000	0.0000	{voice: true}
+creature_cat_hiss	creature	-1.0	0	-17.0	-17.0	false	false	0.3	0.600	-8.6	0.0000	0.0000	{voice: true}
+creature_cat_hiss	creature	-1.0	1	-17.0	-17.0	false	false	0.2	0.749	-8.5	0.0000	0.0000	{voice: true}
+creature_cat_hiss	creature	-1.0	2	-17.0	-17.0	false	false	0.2	0.500	-6.1	0.0000	0.0000	{voice: true}
+creature_cat_purr_loop	creature	-4.0	0	-22.1	-20.0	true	false	0.1	1.600	-1.0	0.0000	0.0000	{voice: true, rhythm: true}
+place_rain_light_loop	place	-2.0	0	-28.0	-28.0	true	false	0.0	8.000	-6.2	0.0027	0.0089	{ambience: true}
+place_rain_loop	place	0.0	0	-26.0	-26.0	true	false	0.0	8.000	-12.8	0.0066	0.0155	{ambience: true}
+place_rain_heavy_loop	place	2.0	0	-24.0	-24.0	true	false	0.0	8.000	-13.8	0.0175	0.0076	{ambience: true}
+place_rain_roof_loop	place	0.0	0	-26.0	-26.0	true	false	0.0	8.000	-9.6	0.0590	0.0492	{ambience: true}
+place_rain_window_loop	place	-2.0	0	-28.0	-28.0	true	false	0.0	8.000	-16.6	0.0254	0.0276	{ambience: true}
+place_wind_loop	place	-2.0	0	-28.0	-28.0	true	false	0.0	10.000	-16.0	0.0079	0.0073	{ambience: true}
+place_wind_strong_loop	place	2.0	0	-24.0	-24.0	true	false	0.0	10.000	-8.5	0.0095	0.0103	{ambience: true}
+place_wind_desert_loop	place	0.0	0	-26.0	-26.0	true	false	0.0	10.000	-13.0	0.0278	0.0163	{ambience: true}
+place_wind_high_loop	place	0.0	0	-26.0	-26.0	true	false	0.0	10.000	-10.8	0.0257	0.0243	{ambience: true}
+place_crickets_loop	place	-2.0	0	-28.0	-28.0	true	false	0.0	8.000	-13.8	0.0811	0.0851	{ambience: true}
+place_cicadas_loop	place	-3.0	0	-29.0	-29.0	true	false	0.0	9.000	-16.1	0.0175	0.0078	{ambience: true}
+place_frogs_loop	place	-2.0	0	-28.0	-28.0	true	false	0.4	8.000	-15.3	0.0009	0.0010	{ambience: true}
+place_birds_loop	place	-2.0	0	-28.0	-28.0	true	false	0.1	10.000	-17.2	0.0013	0.0016	{ambience: true}
+place_forest_loop	place	-1.0	0	-27.0	-27.0	true	false	0.0	10.000	-17.0	0.0053	0.0109	{ambience: true}
+place_city_loop	place	0.0	0	-26.0	-26.0	true	false	0.0	10.000	-15.4	0.0117	0.0172	{ambience: true}
+place_city_night_loop	place	-3.0	0	-29.0	-29.0	true	false	0.0	10.000	-18.4	0.0494	0.0483	{ambience: true}
+place_crowd_loop	place	-1.0	0	-27.0	-27.0	true	false	0.0	9.000	-14.3	0.0092	0.0124	{ambience: true}
+place_room_tone_loop	place	-3.0	0	-29.0	-29.0	true	false	0.0	8.000	-17.7	0.0316	0.0318	{ambience: true}
+place_neon_loop	place	-6.0	0	-32.0	-32.0	true	false	0.0	6.000	-12.3	0.0337	0.0010	{ambience: true}
+place_machine_room_loop	place	0.0	0	-26.0	-26.0	true	false	0.0	8.000	-10.4	0.0111	0.0093	{ambience: true, rhythm: true}
+place_dungeon_drips_loop	place	-4.0	0	-30.0	-30.0	true	false	0.0	9.000	-14.4	0.0052	0.0045	{ambience: true, rhythm: true}
+place_cave_loop	place	-2.0	0	-28.0	-28.0	true	false	0.0	10.000	-16.6	0.0030	0.0125	{ambience: true}
+place_sewer_loop	place	-2.0	0	-28.0	-28.0	true	false	0.0	9.000	-11.9	0.0373	0.0398	{ambience: true}
+place_lava_loop	place	0.0	0	-26.0	-26.0	true	false	0.0	9.000	-9.4	0.0814	0.0713	{ambience: true}
+place_river_loop	place	0.0	0	-26.0	-26.0	true	false	0.0	8.000	-14.6	0.0104	0.0037	{ambience: true}
+place_waterfall_loop	place	2.0	0	-24.0	-24.0	true	false	0.0	8.000	-15.4	0.0428	0.0566	{ambience: true}
+place_waves_loop	place	0.0	0	-26.0	-26.0	true	false	0.0	12.000	-12.6	0.0131	0.0137	{ambience: true, rhythm: true}
+place_underwater_loop	place	-2.0	0	-28.0	-28.0	true	false	0.0	9.000	-16.3	0.0140	0.0146	{ambience: true}
+place_fire_loop	place	-2.0	0	-28.0	-28.0	true	false	0.0	8.000	-11.7	0.0364	0.0298	{ambience: true}
+place_torch_loop	place	-3.0	0	-29.0	-29.0	true	false	0.0	6.000	-17.6	0.0496	0.0486	{ambience: true}
+place_thunder_near	place	6.0	0	-20.0	-20.0	false	false	0.1	3.600	-6.2	0.0000	0.0000	{}
+place_thunder_near	place	6.0	1	-20.0	-20.0	false	false	0.1	4.200	-8.0	0.0000	0.0000	{}
+place_thunder_near	place	6.0	2	-20.0	-20.0	false	false	0.1	3.194	-7.6	0.0000	0.0000	{}
+place_thunder_far	place	0.0	0	-26.0	-26.0	false	false	40.9	3.944	-12.9	0.0000	0.0000	{}
+place_thunder_far	place	0.0	1	-26.0	-26.0	false	false	30.5	4.523	-12.5	0.0000	0.0000	{}
+place_thunder_far	place	0.0	2	-26.0	-26.0	false	false	42.7	3.353	-12.0	0.0000	0.0000	{}
+place_wind_gust	place	6.0	0	-20.0	-20.0	false	false	16.4	1.557	-7.0	0.0000	0.0000	{}
+place_wind_gust	place	6.0	1	-20.0	-20.0	false	false	36.4	1.942	-8.7	0.0000	0.0000	{}
+place_wind_gust	place	6.0	2	-20.0	-20.0	false	false	23.1	1.268	-10.5	0.0000	0.0000	{}
+place_drip	place	6.0	0	-20.0	-20.0	false	false	0.2	0.975	-7.0	0.0000	0.0000	{}
+place_drip	place	6.0	1	-20.0	-20.0	false	false	0.1	0.988	-9.1	0.0000	0.0000	{}
+place_drip	place	6.0	2	-20.0	-20.0	false	false	0.2	0.974	-7.0	0.0000	0.0000	{}
+place_drip	place	6.0	3	-20.0	-20.0	false	false	0.1	0.961	-7.1	0.0000	0.0000	{}
+place_bird_call	place	6.0	0	-20.0	-20.0	false	false	0.4	0.350	-17.0	0.0000	0.0000	{}
+place_bird_call	place	6.0	1	-20.0	-20.0	false	false	0.4	0.390	-17.1	0.0000	0.0000	{}
+place_bird_call	place	6.0	2	-20.0	-20.0	false	false	0.4	0.290	-14.1	0.0000	0.0000	{}
+place_bird_call	place	6.0	3	-20.0	-20.0	false	false	0.3	0.420	-17.1	0.0000	0.0000	{}
+place_owl	place	4.0	0	-22.0	-22.0	false	false	0.7	2.100	-15.9	0.0000	0.0000	{voice: true}
+place_owl	place	4.0	1	-22.0	-22.0	false	false	0.7	1.850	-15.7	0.0000	0.0000	{voice: true}
+place_owl	place	4.0	2	-22.0	-22.0	false	false	1.5	2.000	-15.5	0.0000	0.0000	{voice: true}
+place_crow	place	6.0	0	-20.0	-20.0	false	false	0.6	0.560	-9.3	0.0000	0.0000	{voice: true}
+place_crow	place	6.0	1	-20.0	-20.0	false	false	0.6	0.820	-8.3	0.0000	0.0000	{voice: true}
+place_crow	place	6.0	2	-20.0	-20.0	false	false	0.6	0.620	-10.1	0.0000	0.0000	{voice: true}
+place_wolf_howl	place	4.0	0	-22.0	-22.0	false	false	1.7	2.797	-12.7	0.0000	0.0000	{voice: true}
+place_wolf_howl	place	4.0	1	-22.0	-22.0	false	false	5.7	3.096	-12.3	0.0000	0.0000	{voice: true}
+place_wolf_howl	place	4.0	2	-22.0	-22.0	false	false	3.9	2.597	-12.5	0.0000	0.0000	{voice: true}
+board_roll_loop	board	0.0	0	-18.0	-18.0	true	false	0.0	2.400	-6.2	0.0677	0.0808	{}
+board_roll_rough_loop	board	2.0	0	-16.0	-16.0	true	false	0.0	2.400	-5.7	0.1456	0.1574	{}
+board_roll_pavement_loop	board	0.0	0	-18.9	-18.0	true	false	0.0	2.400	-1.0	0.0728	0.0135	{rhythm: true}
+board_roll_wood_loop	board	0.0	0	-18.0	-18.0	true	false	0.0	2.400	-5.4	0.1489	0.1373	{}
+board_roll_soft_loop	board	-2.0	0	-20.0	-20.0	true	false	0.0	2.400	-6.8	0.0012	0.0027	{}
+board_push	board	-2.0	0	-20.0	-20.0	false	false	0.1	0.550	-5.9	0.0000	0.0000	{}
+board_push	board	-2.0	1	-20.0	-20.0	false	false	0.1	0.550	-5.4	0.0000	0.0000	{}
+board_push	board	-2.0	2	-20.0	-20.0	false	false	0.1	0.550	-5.9	0.0000	0.0000	{}
+board_ollie	board	2.0	0	-16.0	-16.0	false	false	0.0	0.124	-1.7	0.0000	0.0000	{}
+board_ollie	board	2.0	1	-16.0	-16.0	false	false	0.0	0.114	-1.2	0.0000	0.0000	{}
+board_ollie	board	2.0	2	-16.0	-16.0	false	false	0.0	0.124	-1.6	0.0000	0.0000	{}
+board_ollie	board	2.0	3	-16.0	-16.0	false	false	0.0	0.119	-1.4	0.0000	0.0000	{}
+board_land	board	3.0	0	-15.0	-15.0	false	false	0.0	0.270	-1.0	0.0000	0.0000	{}
+board_land	board	3.0	1	-15.0	-15.0	false	false	0.0	0.270	-1.3	0.0000	0.0000	{}
+board_land	board	3.0	2	-15.0	-15.0	false	false	0.0	0.270	-1.2	0.0000	0.0000	{}
+board_flip	board	0.0	0	-18.0	-18.0	false	false	0.0	0.374	-1.8	0.0000	0.0000	{}
+board_flip	board	0.0	1	-18.0	-18.0	false	false	0.0	0.387	-1.6	0.0000	0.0000	{}
+board_flip	board	0.0	2	-18.0	-18.0	false	false	0.0	0.422	-1.8	0.0000	0.0000	{}
+board_grind_on	board	2.0	0	-16.0	-16.0	false	false	0.0	0.259	-1.9	0.0000	0.0000	{}
+board_grind_on	board	2.0	1	-16.0	-16.0	false	false	0.0	0.241	-1.8	0.0000	0.0000	{}
+board_grind_on	board	2.0	2	-16.0	-16.0	false	false	0.0	0.198	-1.7	0.0000	0.0000	{}
+board_grind_loop	board	1.0	0	-17.0	-17.0	true	false	0.0	1.800	-5.7	0.0541	0.0643	{}
+board_slide_loop	board	0.0	0	-18.0	-18.0	true	false	0.0	1.800	-5.8	0.0635	0.1164	{}
+board_powerslide	board	1.0	0	-17.0	-17.0	false	false	2.1	0.499	-6.7	0.0000	0.0000	{}
+board_powerslide	board	1.0	1	-17.0	-17.0	false	false	3.8	0.649	-5.5	0.0000	0.0000	{}
+board_powerslide	board	1.0	2	-17.0	-17.0	false	false	1.6	0.399	-5.6	0.0000	0.0000	{}
+board_bail	board	2.0	0	-16.0	-16.0	false	false	0.0	0.940	-1.3	0.0000	0.0000	{}
+board_bail	board	2.0	1	-16.0	-16.0	false	false	0.0	0.930	-1.1	0.0000	0.0000	{}
+board_bail	board	2.0	2	-16.0	-16.0	false	false	0.0	0.960	-1.2	0.0000	0.0000	{}
+board_set_down	board	-2.0	0	-20.0	-20.0	false	false	0.0	0.059	-1.6	0.0000	0.0000	{}
+board_set_down	board	-2.0	1	-20.0	-20.0	false	false	0.0	0.074	-1.4	0.0000	0.0000	{}
+board_set_down	board	-2.0	2	-20.0	-20.0	false	false	0.0	0.049	-1.6	0.0000	0.0000	{}
+board_pick_up	board	-1.0	0	-19.0	-19.0	false	false	0.0	0.254	-1.3	0.0000	0.0000	{}
+board_pick_up	board	-1.0	1	-19.0	-19.0	false	false	0.0	0.294	-1.5	0.0000	0.0000	{}
+board_pick_up	board	-1.0	2	-19.0	-19.0	false	false	0.0	0.238	-1.8	0.0000	0.0000	{}
+board_snow_loop	board	0.0	0	-18.0	-18.0	true	false	0.0	3.000	-7.6	0.0115	0.0101	{}
+board_snow_turn	board	0.0	0	-18.0	-18.0	false	false	5.1	0.696	-7.4	0.0000	0.0000	{}
+board_snow_turn	board	0.0	1	-18.0	-18.0	false	false	7.4	0.895	-8.6	0.0000	0.0000	{}
+board_snow_turn	board	0.0	2	-18.0	-18.0	false	false	5.6	0.547	-8.0	0.0000	0.0000	{}
+board_snow_land	board	2.0	0	-16.0	-16.0	false	false	0.1	0.430	-1.0	0.0000	0.0000	{}
+board_snow_land	board	2.0	1	-16.0	-16.0	false	false	0.1	0.430	-1.0	0.0000	0.0000	{}
+board_snow_land	board	2.0	2	-16.0	-16.0	false	false	0.1	0.430	-1.1	0.0000	0.0000	{}
+board_scooter_loop	board	0.0	0	-18.0	-18.0	true	false	0.0	2.200	-1.8	0.1317	0.1407	{}
+board_bike_coast_loop	board	-2.0	0	-20.0	-20.0	true	false	0.0	2.000	-8.1	0.0233	0.0096	{}
+board_bike_pedal_loop	board	-2.0	0	-20.0	-20.0	true	false	0.0	2.000	-6.8	0.0259	0.0245	{rhythm: true}
+board_bike_bell	board	-2.0	0	-20.0	-20.0	false	false	0.0	0.812	-10.5	0.0000	0.0000	{}
+board_bike_bell	board	-2.0	1	-20.0	-20.0	false	false	0.0	0.853	-9.0	0.0000	0.0000	{}
+board_bike_bell	board	-2.0	2	-20.0	-20.0	false	false	0.0	0.785	-10.1	0.0000	0.0000	{}
+board_bike_brake	board	-3.0	0	-21.0	-21.0	false	false	0.7	0.600	-18.3	0.0000	0.0000	{}
+board_bike_brake	board	-3.0	1	-21.0	-21.0	false	false	0.8	0.800	-18.2	0.0000	0.0000	{}
+board_bike_brake	board	-3.0	2	-21.0	-21.0	false	false	0.7	0.500	-17.7	0.0000	0.0000	{}
+board_wheel_spin	board	-4.0	0	-22.0	-22.0	false	false	0.5	1.000	-12.8	0.0000	0.0000	{}
+board_wheel_spin	board	-4.0	1	-22.0	-22.0	false	false	0.7	1.300	-13.0	0.0000	0.0000	{}
+board_wheel_spin	board	-4.0	2	-22.0	-22.0	false	false	0.5	0.800	-13.2	0.0000	0.0000	{}
+car_engine_triple_900_loop	car	-4.0	0	-21.0	-21.0	true	false	0.0	1.467	-2.3	0.5815	0.0215	{engine: triple, rpm: 900, rhythm: true}
+car_engine_triple_2500_loop	car	-1.0	0	-18.0	-18.0	true	false	0.0	1.488	-4.2	0.0275	0.0481	{engine: triple, rpm: 2500, rhythm: true}
+car_engine_triple_4500_loop	car	1.0	0	-16.0	-16.0	true	false	0.0	1.493	-4.2	0.0600	0.0728	{engine: triple, rpm: 4500, rhythm: true}
+car_engine_triple_6500_loop	car	2.0	0	-15.0	-15.0	true	false	0.0	1.495	-4.6	0.0995	0.0863	{engine: triple, rpm: 6500, rhythm: true}
+car_engine_triple_turbo_900_loop	car	-4.0	0	-21.0	-21.0	true	false	0.0	1.467	-1.7	0.0190	0.0234	{engine: tripleTurbo, rpm: 900, rhythm: true}
+car_engine_triple_turbo_2500_loop	car	-1.0	0	-18.0	-18.0	true	false	0.0	1.488	-4.3	0.4860	0.1627	{engine: tripleTurbo, rpm: 2500, rhythm: true}
+car_engine_triple_turbo_4500_loop	car	1.0	0	-16.0	-16.0	true	false	0.0	1.493	-5.5	0.5016	0.0882	{engine: tripleTurbo, rpm: 4500, rhythm: true}
+car_engine_triple_turbo_6500_loop	car	2.0	0	-15.0	-15.0	true	false	0.0	1.495	-5.9	0.0984	0.0139	{engine: tripleTurbo, rpm: 6500, rhythm: true}
+car_engine_four_turbo_850_loop	car	-4.0	0	-21.0	-21.0	true	false	0.1	1.553	-4.9	0.0032	0.0040	{engine: fourTurbo, rpm: 850, rhythm: true}
+car_engine_four_turbo_2500_loop	car	-1.0	0	-18.0	-18.0	true	false	0.0	1.488	-6.5	0.3368	0.0561	{engine: fourTurbo, rpm: 2500, rhythm: true}
+car_engine_four_turbo_4500_loop	car	1.0	0	-16.0	-16.0	true	false	0.0	1.493	-5.9	0.3305	0.1878	{engine: fourTurbo, rpm: 4500, rhythm: true}
+car_engine_four_turbo_7000_loop	car	2.0	0	-15.0	-15.0	true	false	0.0	1.509	-4.6	0.1046	0.1876	{engine: fourTurbo, rpm: 7000, rhythm: true}
+car_engine_electric_1000_loop	car	-6.0	0	-23.0	-23.0	true	false	0.0	1.500	-14.2	0.1262	0.1173	{engine: electric, rpm: 1000}
+car_engine_electric_3000_loop	car	-3.0	0	-20.0	-20.0	true	false	0.0	1.500	-11.2	0.1552	0.1211	{engine: electric, rpm: 3000}
+car_engine_electric_6000_loop	car	-1.0	0	-18.0	-18.0	true	false	0.0	1.500	-9.7	0.1413	0.0688	{engine: electric, rpm: 6000}
+car_engine_electric_9000_loop	car	0.0	0	-17.0	-17.0	true	false	0.0	1.500	-9.3	0.1720	0.0711	{engine: electric, rpm: 9000}
+car_engine_start	car	1.0	0	-16.0	-16.0	false	false	4.0	1.618	-1.5	0.0000	0.0000	{}
+car_engine_start	car	1.0	1	-16.0	-16.0	false	false	3.8	1.470	-1.2	0.0000	0.0000	{}
+car_engine_start	car	1.0	2	-16.0	-16.0	false	false	4.5	1.769	-1.4	0.0000	0.0000	{}
+car_engine_start_electric	car	-3.0	0	-20.0	-20.0	false	false	0.0	0.760	-14.5	0.0000	0.0000	{}
+car_engine_start_electric	car	-3.0	1	-20.0	-20.0	false	false	0.0	0.760	-14.2	0.0000	0.0000	{}
+car_engine_stop	car	-2.0	0	-19.0	-19.0	false	false	0.0	0.783	-1.4	0.0000	0.0000	{}
+car_engine_stop	car	-2.0	1	-19.0	-19.0	false	false	0.2	0.691	-2.4	0.0000	0.0000	{}
+car_rev_triple	car	2.0	0	-15.0	-15.0	false	false	2.4	1.100	-2.1	0.0000	0.0000	{}
+car_rev_triple	car	2.0	1	-15.0	-15.0	false	false	0.5	1.300	-2.8	0.0000	0.0000	{}
+car_rev_triple	car	2.0	2	-15.0	-15.0	false	false	2.3	0.900	-1.8	0.0000	0.0000	{}
+car_rev_triple_turbo	car	2.0	0	-15.0	-15.0	false	false	1.7	1.100	-2.2	0.0000	0.0000	{}
+car_rev_triple_turbo	car	2.0	1	-15.0	-15.0	false	false	0.5	1.300	-4.9	0.0000	0.0000	{}
+car_rev_triple_turbo	car	2.0	2	-15.0	-15.0	false	false	0.6	0.900	-2.2	0.0000	0.0000	{}
+car_rev_four_turbo	car	3.0	0	-14.0	-14.0	false	false	2.4	1.100	-4.2	0.0000	0.0000	{}
+car_rev_four_turbo	car	3.0	1	-14.0	-14.0	false	false	2.2	1.300	-4.7	0.0000	0.0000	{}
+car_rev_four_turbo	car	3.0	2	-14.0	-14.0	false	false	2.4	0.900	-4.1	0.0000	0.0000	{}
+car_turbo_spool	car	-2.0	0	-19.0	-19.0	false	false	24.6	0.975	-13.8	0.0000	0.0000	{}
+car_turbo_spool	car	-2.0	1	-19.0	-19.0	false	false	33.8	1.269	-13.4	0.0000	0.0000	{}
+car_turbo_spool	car	-2.0	2	-19.0	-19.0	false	false	28.2	0.783	-13.5	0.0000	0.0000	{}
+car_blow_off	car	0.0	0	-17.0	-17.0	false	false	0.2	0.400	-4.4	0.0000	0.0000	{}
+car_blow_off	car	0.0	1	-17.0	-17.0	false	false	0.2	0.500	-5.1	0.0000	0.0000	{}
+car_blow_off	car	0.0	2	-17.0	-17.0	false	false	0.3	0.320	-2.7	0.0000	0.0000	{}
+car_boost	car	3.0	0	-14.0	-14.0	false	false	0.0	1.300	-5.1	0.0000	0.0000	{}
+car_boost	car	3.0	1	-14.0	-14.0	false	false	0.0	1.600	-4.5	0.0000	0.0000	{}
+car_backfire	car	4.0	0	-13.0	-13.0	false	false	0.0	0.160	-1.2	0.0000	0.0000	{}
+car_backfire	car	4.0	1	-13.0	-13.0	false	false	0.0	0.360	-1.5	0.0000	0.0000	{}
+car_backfire	car	4.0	2	-13.0	-13.0	false	false	0.0	0.290	-1.6	0.0000	0.0000	{}
+car_backfire	car	4.0	3	-13.0	-13.0	false	false	0.0	0.460	-1.1	0.0000	0.0000	{}
+car_gear_shift	car	0.0	0	-17.0	-17.0	false	false	0.0	0.160	-1.3	0.0000	0.0000	{}
+car_gear_shift	car	0.0	1	-17.0	-17.0	false	false	0.0	0.190	-1.2	0.0000	0.0000	{}
+car_gear_shift	car	0.0	2	-17.0	-17.0	false	false	0.0	0.140	-1.5	0.0000	0.0000	{}
+car_gear_grind	car	0.0	0	-17.0	-17.0	false	false	1.5	0.390	-1.4	0.0000	0.0000	{}
+car_gear_grind	car	0.0	1	-17.0	-17.0	false	false	1.3	0.490	-1.5	0.0000	0.0000	{}
+car_gear_grind	car	0.0	2	-17.0	-17.0	false	false	0.8	0.319	-1.1	0.0000	0.0000	{}
+car_handbrake	car	-2.0	0	-19.0	-19.0	false	false	0.0	0.260	-1.6	0.0000	0.0000	{}
+car_handbrake	car	-2.0	1	-19.0	-19.0	false	false	0.0	0.289	-1.9	0.0000	0.0000	{}
+car_handbrake	car	-2.0	2	-19.0	-19.0	false	false	0.0	0.227	-1.5	0.0000	0.0000	{}
+car_indicator_loop	car	-13.5	0	-30.6	-30.5	true	false	0.0	0.720	-1.0	0.3596	0.0000	{rhythm: true}
+car_reverse_beep_loop	car	-3.0	0	-20.0	-20.0	true	false	0.1	0.900	-15.0	0.0000	0.0000	{rhythm: true}
+car_lock	car	-3.0	0	-20.0	-20.0	false	false	0.3	0.190	-6.0	0.0000	0.0000	{}
+car_lock	car	-3.0	1	-20.0	-20.0	false	false	0.3	0.091	-3.3	0.0000	0.0000	{}
+car_horn	car	2.0	0	-15.0	-15.0	false	false	1.0	0.450	-3.2	0.0000	0.0000	{fixedPitch: true}
+car_horn	car	2.0	1	-15.0	-15.0	false	false	1.0	0.400	-2.8	0.0000	0.0000	{fixedPitch: true}
+car_horn	car	2.0	2	-15.0	-15.0	false	false	1.0	0.900	-3.5	0.0000	0.0000	{fixedPitch: true}
+car_horn_small	car	0.0	0	-17.0	-17.0	false	false	0.8	0.300	-9.0	0.0000	0.0000	{fixedPitch: true}
+car_horn_small	car	0.0	1	-17.0	-17.0	false	false	0.8	0.450	-8.5	0.0000	0.0000	{fixedPitch: true}
+car_horn_small	car	0.0	2	-17.0	-17.0	false	false	0.7	0.200	-9.9	0.0000	0.0000	{fixedPitch: true}
+car_horn_truck	car	3.0	0	-14.0	-14.0	false	false	0.5	0.900	-2.8	0.0000	0.0000	{fixedPitch: true}
+car_horn_truck	car	3.0	1	-14.0	-14.0	false	false	0.5	1.300	-2.3	0.0000	0.0000	{fixedPitch: true}
+car_tyre_squeal_loop	car	1.0	0	-16.0	-16.0	true	false	0.0	1.800	-6.0	0.0753	0.0665	{}
+car_tyre_chirp	car	0.0	0	-17.0	-17.0	false	false	1.0	0.220	-4.2	0.0000	0.0000	{}
+car_tyre_chirp	car	0.0	1	-17.0	-17.0	false	false	2.1	0.300	-4.2	0.0000	0.0000	{}
+car_tyre_chirp	car	0.0	2	-17.0	-17.0	false	false	0.9	0.160	-3.1	0.0000	0.0000	{}
+car_skid_gravel_loop	car	0.0	0	-17.0	-17.0	true	false	0.0	1.800	-6.8	0.0960	0.1158	{}
+car_skid_dirt_loop	car	0.0	0	-17.0	-17.0	true	false	0.0	1.800	-3.9	0.0375	0.0320	{}
+car_road_loop	car	-3.0	0	-20.0	-20.0	true	false	0.0	2.400	-5.9	0.0360	0.0840	{}
+car_rumble_strip_loop	car	0.0	0	-18.7	-17.0	true	false	0.0	0.667	-1.0	0.0028	0.0028	{rhythm: true}
+car_brake_squeal	car	-2.0	0	-19.0	-19.0	false	false	1.0	0.700	-11.7	0.0000	0.0000	{}
+car_brake_squeal	car	-2.0	1	-19.0	-19.0	false	false	1.1	0.900	-11.0	0.0000	0.0000	{}
+car_brake_squeal	car	-2.0	2	-19.0	-19.0	false	false	0.9	0.550	-11.3	0.0000	0.0000	{}
+car_splash	car	0.0	0	-17.0	-17.0	false	false	1.8	0.699	-6.5	0.0000	0.0000	{broadband: true}
+car_splash	car	0.0	1	-17.0	-17.0	false	false	2.3	0.899	-6.7	0.0000	0.0000	{broadband: true}
+car_splash	car	0.0	2	-17.0	-17.0	false	false	1.5	0.549	-6.0	0.0000	0.0000	{broadband: true}
+car_pass_by	car	1.0	0	-16.0	-16.0	false	false	52.0	1.058	-5.6	0.0000	0.0000	{}
+car_pass_by	car	1.0	1	-16.0	-16.0	false	false	31.9	0.780	-5.1	0.0000	0.0000	{}
+car_pass_by	car	1.0	2	-16.0	-16.0	false	false	53.1	1.305	-5.9	0.0000	0.0000	{}
+car_bump	car	0.0	0	-17.0	-17.0	false	false	0.0	0.120	-1.5	0.0000	0.0000	{}
+car_bump	car	0.0	1	-17.0	-17.0	false	false	0.0	0.120	-1.5	0.0000	0.0000	{}
+car_bump	car	0.0	2	-17.0	-17.0	false	false	0.0	0.120	-1.5	0.0000	0.0000	{}
+car_crash	car	4.0	0	-13.0	-13.0	false	false	0.0	0.474	-1.6	0.0000	0.0000	{}
+car_crash	car	4.0	1	-13.0	-13.0	false	false	0.0	0.550	-1.4	0.0000	0.0000	{}
+car_crash	car	4.0	2	-13.0	-13.0	false	false	0.0	0.467	-1.4	0.0000	0.0000	{}
+car_crash_big	car	6.0	0	-11.0	-11.0	false	false	0.0	1.074	-1.7	0.0000	0.0000	{}
+car_crash_big	car	6.0	1	-11.0	-11.0	false	false	0.0	1.144	-1.6	0.0000	0.0000	{}
+car_glass	car	1.0	0	-16.0	-16.0	false	false	0.1	0.542	-1.4	0.0000	0.0000	{}
+car_glass	car	1.0	1	-16.0	-16.0	false	false	0.1	0.668	-1.7	0.0000	0.0000	{}
+car_glass	car	1.0	2	-16.0	-16.0	false	false	0.1	0.398	-1.8	0.0000	0.0000	{}
+car_scrape_loop	car	2.0	0	-15.0	-15.0	true	false	0.0	1.600	-4.2	0.4171	0.3926	{}
+car_land	car	3.0	0	-14.0	-14.0	false	false	0.0	0.200	-1.3	0.0000	0.0000	{}
+car_land	car	3.0	1	-14.0	-14.0	false	false	0.0	0.200	-1.4	0.0000	0.0000	{}
+car_land	car	3.0	2	-14.0	-14.0	false	false	0.0	0.200	-1.3	0.0000	0.0000	{}
+car_door_open	car	-3.0	0	-20.0	-20.0	false	false	0.0	0.280	-1.7	0.0000	0.0000	{}
+car_door_open	car	-3.0	1	-20.0	-20.0	false	false	0.0	0.280	-1.6	0.0000	0.0000	{}
+car_door_open	car	-3.0	2	-20.0	-20.0	false	false	0.0	0.280	-1.7	0.0000	0.0000	{}
+car_door_close	car	1.0	0	-16.0	-16.0	false	false	0.0	0.129	-1.4	0.0000	0.0000	{}
+car_door_close	car	1.0	1	-16.0	-16.0	false	false	0.0	0.130	-1.1	0.0000	0.0000	{}
+car_door_close	car	1.0	2	-16.0	-16.0	false	false	0.0	0.129	-1.5	0.0000	0.0000	{}
+car_lid_open	car	-3.0	0	-20.0	-20.0	false	false	0.0	0.567	-1.3	0.0000	0.0000	{}
+car_lid_open	car	-3.0	1	-20.0	-20.0	false	false	0.0	0.563	-1.6	0.0000	0.0000	{}
+car_lid_open	car	-3.0	2	-20.0	-20.0	false	false	0.0	0.568	-1.2	0.0000	0.0000	{}
+car_lid_close	car	1.0	0	-16.0	-16.0	false	false	0.0	0.172	-1.6	0.0000	0.0000	{}
+car_lid_close	car	1.0	1	-16.0	-16.0	false	false	0.0	0.153	-1.4	0.0000	0.0000	{}
+car_lid_close	car	1.0	2	-16.0	-16.0	false	false	0.0	0.148	-1.3	0.0000	0.0000	{}
+car_race_beep	car	-3.0	0	-20.0	-20.0	false	false	0.2	0.220	-17.4	0.0000	0.0000	{fixedPitch: true}
+car_race_go	car	-2.0	0	-19.0	-19.0	false	false	0.2	0.700	-15.9	0.0000	0.0000	{fixedPitch: true}
+kit_gameboy_swing	kit	0.0	0	-17.0	-17.0	false	false	0.0	0.134	-9.6	0.0000	0.0000	{set: gameboy, event: swing, chip: gb}
+kit_gameboy_hit	kit	3.0	0	-14.0	-14.0	false	false	0.0	0.100	-1.4	0.0000	0.0000	{set: gameboy, event: hit, chip: gb}
+kit_gameboy_hit_heavy	kit	5.0	0	-12.0	-12.0	false	false	0.0	0.198	-1.2	0.0000	0.0000	{set: gameboy, event: hit_heavy, chip: gb}
+kit_gameboy_block	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.117	-2.8	0.0000	0.0000	{set: gameboy, event: block, chip: gb}
+kit_gameboy_critical	kit	7.0	0	-10.0	-10.0	false	false	0.0	0.382	-1.0	0.0000	0.0000	{set: gameboy, event: critical, chip: gb}
+kit_gameboy_miss	kit	-3.0	0	-20.0	-20.0	false	false	0.0	0.127	-10.3	0.0000	0.0000	{set: gameboy, event: miss, chip: gb}
+kit_gameboy_ko	kit	3.0	0	-14.0	-14.0	false	false	0.0	0.634	-4.2	0.0000	0.0000	{set: gameboy, event: ko, chip: gb}
+kit_gameboy_cast	kit	2.0	0	-15.0	-15.0	false	false	0.0	0.502	-6.4	0.0000	0.0000	{set: gameboy, event: cast, chip: gb}
+kit_gameboy_fire	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.488	-1.7	0.0000	0.0000	{set: gameboy, event: fire, chip: gb}
+kit_gameboy_ice	kit	4.0	0	-13.0	-13.0	false	false	0.1	0.432	-5.7	0.0000	0.0000	{set: gameboy, event: ice, chip: gb}
+kit_gameboy_lightning	kit	6.0	0	-11.0	-11.0	false	false	0.0	0.361	-1.9	0.0000	0.0000	{set: gameboy, event: lightning, chip: gb}
+kit_gameboy_heal	kit	2.0	0	-15.0	-15.0	false	false	0.0	0.736	-5.0	0.0000	0.0000	{set: gameboy, event: heal, chip: gb}
+kit_gameboy_door	kit	-1.0	0	-18.0	-18.0	false	false	0.0	0.228	-5.2	0.0000	0.0000	{set: gameboy, event: door, chip: gb}
+kit_gameboy_chest	kit	-1.0	0	-18.0	-18.0	false	false	0.0	0.581	-7.2	0.0000	0.0000	{set: gameboy, event: chest, chip: gb}
+kit_gameboy_monster	kit	0.0	0	-17.0	-17.0	false	false	0.1	0.435	-9.0	0.0000	0.0000	{set: gameboy, event: monster, chip: gb}
+kit_gameboy_monster_die	kit	2.0	0	-15.0	-15.0	false	false	0.1	0.549	-6.8	0.0000	0.0000	{set: gameboy, event: monster_die, chip: gb}
+kit_nes_swing	kit	0.0	0	-17.0	-17.0	false	false	0.0	0.133	-8.4	0.0000	0.0000	{set: nes, event: swing, chip: nes}
+kit_nes_hit	kit	3.0	0	-14.0	-14.0	false	false	0.0	0.100	-1.2	0.0000	0.0000	{set: nes, event: hit, chip: nes}
+kit_nes_hit_heavy	kit	5.0	0	-12.0	-12.0	false	false	0.0	0.215	-2.0	0.0000	0.0000	{set: nes, event: hit_heavy, chip: nes}
+kit_nes_block	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.116	-2.1	0.0000	0.0000	{set: nes, event: block, chip: nes}
+kit_nes_critical	kit	7.0	0	-10.0	-10.0	false	false	0.0	0.381	-1.0	0.0000	0.0000	{set: nes, event: critical, chip: nes}
+kit_nes_miss	kit	-3.0	0	-20.0	-20.0	false	false	0.0	0.150	-9.5	0.0000	0.0000	{set: nes, event: miss, chip: nes}
+kit_nes_ko	kit	3.0	0	-14.0	-14.0	false	false	0.2	0.631	-4.3	0.0000	0.0000	{set: nes, event: ko, chip: nes}
+kit_nes_cast	kit	2.0	0	-15.0	-15.0	false	false	0.0	0.516	-7.6	0.0000	0.0000	{set: nes, event: cast, chip: nes}
+kit_nes_fire	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.503	-4.7	0.0000	0.0000	{set: nes, event: fire, chip: nes}
+kit_nes_ice	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.432	-6.4	0.0000	0.0000	{set: nes, event: ice, chip: nes}
+kit_nes_lightning	kit	6.0	0	-11.0	-11.0	false	false	0.0	0.364	-1.5	0.0000	0.0000	{set: nes, event: lightning, chip: nes}
+kit_nes_heal	kit	2.0	0	-15.0	-15.0	false	false	0.0	0.731	-5.3	0.0000	0.0000	{set: nes, event: heal, chip: nes}
+kit_nes_door	kit	-1.0	0	-18.0	-18.0	false	false	0.1	0.229	-2.1	0.0000	0.0000	{set: nes, event: door, chip: nes}
+kit_nes_chest	kit	-1.0	0	-18.0	-18.0	false	false	0.0	0.582	-7.7	0.0000	0.0000	{set: nes, event: chest, chip: nes}
+kit_nes_monster	kit	0.0	0	-17.0	-17.0	false	false	0.0	0.432	-9.2	0.0000	0.0000	{set: nes, event: monster, chip: nes}
+kit_nes_monster_die	kit	2.0	0	-15.0	-15.0	false	false	0.0	0.565	-6.0	0.0000	0.0000	{set: nes, event: monster_die, chip: nes}
+kit_c64_swing	kit	0.0	0	-17.0	-17.0	false	false	0.0	0.140	-8.7	0.0000	0.0000	{set: c64, event: swing, chip: sid}
+kit_c64_hit	kit	3.0	0	-14.0	-14.0	false	false	0.0	0.100	-1.5	0.0000	0.0000	{set: c64, event: hit, chip: sid}
+kit_c64_hit_heavy	kit	5.0	0	-12.0	-12.0	false	false	0.0	0.218	-1.5	0.0000	0.0000	{set: c64, event: hit_heavy, chip: sid}
+kit_c64_block	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.120	-1.8	0.0000	0.0000	{set: c64, event: block, chip: sid}
+kit_c64_critical	kit	7.0	0	-10.0	-10.0	false	false	0.0	0.386	-1.5	0.0000	0.0000	{set: c64, event: critical, chip: sid}
+kit_c64_miss	kit	-3.0	0	-20.0	-20.0	false	false	0.0	0.144	-11.2	0.0000	0.0000	{set: c64, event: miss, chip: sid}
+kit_c64_ko	kit	3.0	0	-14.0	-14.0	false	false	0.0	0.636	-5.6	0.0000	0.0000	{set: c64, event: ko, chip: sid}
+kit_c64_cast	kit	2.0	0	-15.0	-15.0	false	false	0.0	0.519	-9.3	0.0000	0.0000	{set: c64, event: cast, chip: sid}
+kit_c64_fire	kit	4.0	0	-13.0	-13.0	false	false	0.1	0.496	-4.0	0.0000	0.0000	{set: c64, event: fire, chip: sid}
+kit_c64_ice	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.437	-6.1	0.0000	0.0000	{set: c64, event: ice, chip: sid}
+kit_c64_lightning	kit	6.0	0	-11.0	-11.0	false	false	0.0	0.373	-1.5	0.0000	0.0000	{set: c64, event: lightning, chip: sid}
+kit_c64_heal	kit	2.0	0	-15.0	-15.0	false	false	0.0	0.738	-6.8	0.0000	0.0000	{set: c64, event: heal, chip: sid}
+kit_c64_door	kit	-1.0	0	-18.0	-18.0	false	false	0.1	0.228	-3.0	0.0000	0.0000	{set: c64, event: door, chip: sid}
+kit_c64_chest	kit	-1.0	0	-18.0	-18.0	false	false	0.1	0.576	-7.1	0.0000	0.0000	{set: c64, event: chest, chip: sid}
+kit_c64_monster	kit	0.0	0	-17.0	-17.0	false	false	0.1	0.439	-10.4	0.0000	0.0000	{set: c64, event: monster, chip: sid}
+kit_c64_monster_die	kit	2.0	0	-15.0	-15.0	false	false	0.1	0.554	-8.3	0.0000	0.0000	{set: c64, event: monster_die, chip: sid}
+kit_fm_swing	kit	0.0	0	-17.0	-17.0	false	false	0.0	0.134	-7.3	0.0000	0.0000	{set: fm, event: swing, chip: fm}
+kit_fm_hit	kit	3.0	0	-14.0	-14.0	false	false	0.0	0.100	-1.4	0.0000	0.0000	{set: fm, event: hit, chip: fm}
+kit_fm_hit_heavy	kit	5.0	0	-12.0	-12.0	false	false	0.0	0.197	-1.8	0.0000	0.0000	{set: fm, event: hit_heavy, chip: fm}
+kit_fm_block	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.116	-1.4	0.0000	0.0000	{set: fm, event: block, chip: fm}
+kit_fm_critical	kit	7.0	0	-10.0	-10.0	false	false	0.0	0.381	-1.2	0.0000	0.0000	{set: fm, event: critical, chip: fm}
+kit_fm_miss	kit	-3.0	0	-20.0	-20.0	false	false	0.4	0.146	-10.7	0.0000	0.0000	{set: fm, event: miss, chip: fm}
+kit_fm_ko	kit	3.0	0	-14.0	-14.0	false	false	0.7	0.631	-4.2	0.0000	0.0000	{set: fm, event: ko, chip: fm}
+kit_fm_cast	kit	2.0	0	-15.0	-15.0	false	false	0.3	0.501	-8.0	0.0000	0.0000	{set: fm, event: cast, chip: fm}
+kit_fm_fire	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.486	-1.8	0.0000	0.0000	{set: fm, event: fire, chip: fm}
+kit_fm_ice	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.428	-1.4	0.0000	0.0000	{set: fm, event: ice, chip: fm}
+kit_fm_lightning	kit	6.0	0	-11.0	-11.0	false	false	0.0	0.358	-2.2	0.0000	0.0000	{set: fm, event: lightning, chip: fm}
+kit_fm_heal	kit	2.0	0	-15.0	-15.0	false	false	0.3	0.733	-8.5	0.0000	0.0000	{set: fm, event: heal, chip: fm}
+kit_fm_door	kit	-1.0	0	-18.0	-18.0	false	false	0.1	0.226	-3.8	0.0000	0.0000	{set: fm, event: door, chip: fm}
+kit_fm_chest	kit	-1.0	0	-18.0	-18.0	false	false	0.0	0.578	-2.4	0.0000	0.0000	{set: fm, event: chest, chip: fm}
+kit_fm_monster	kit	0.0	0	-17.0	-17.0	false	false	0.1	0.434	-10.9	0.0000	0.0000	{set: fm, event: monster, chip: fm}
+kit_fm_monster_die	kit	2.0	0	-15.0	-15.0	false	false	0.0	0.544	-4.0	0.0000	0.0000	{set: fm, event: monster_die, chip: fm}
+kit_amiga_swing	kit	0.0	0	-17.0	-17.0	false	false	0.1	0.140	-6.0	0.0000	0.0000	{set: amiga, event: swing, chip: paula}
+kit_amiga_hit	kit	3.0	0	-14.0	-14.0	false	false	0.0	0.100	-1.4	0.0000	0.0000	{set: amiga, event: hit, chip: paula}
+kit_amiga_hit_heavy	kit	5.0	0	-12.0	-12.0	false	false	0.0	0.198	-1.7	0.0000	0.0000	{set: amiga, event: hit_heavy, chip: paula}
+kit_amiga_block	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.120	-2.9	0.0000	0.0000	{set: amiga, event: block, chip: paula}
+kit_amiga_critical	kit	7.0	0	-10.0	-10.0	false	false	0.0	0.368	-1.8	0.0000	0.0000	{set: amiga, event: critical, chip: paula}
+kit_amiga_miss	kit	-3.0	0	-20.0	-20.0	false	false	0.0	0.144	-13.3	0.0000	0.0000	{set: amiga, event: miss, chip: paula}
+kit_amiga_ko	kit	3.0	0	-14.0	-14.0	false	false	0.1	0.618	-5.0	0.0000	0.0000	{set: amiga, event: ko, chip: paula}
+kit_amiga_cast	kit	2.0	0	-15.0	-15.0	false	false	0.2	0.500	-10.6	0.0000	0.0000	{set: amiga, event: cast, chip: paula}
+kit_amiga_fire	kit	4.0	0	-13.0	-13.0	false	false	0.1	0.484	-5.1	0.0000	0.0000	{set: amiga, event: fire, chip: paula}
+kit_amiga_ice	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.438	-8.3	0.0000	0.0000	{set: amiga, event: ice, chip: paula}
+kit_amiga_lightning	kit	6.0	0	-11.0	-11.0	false	false	0.0	0.355	-1.8	0.0000	0.0000	{set: amiga, event: lightning, chip: paula}
+kit_amiga_heal	kit	2.0	0	-15.0	-15.0	false	false	0.1	0.720	-7.5	0.0000	0.0000	{set: amiga, event: heal, chip: paula}
+kit_amiga_door	kit	-1.0	0	-18.0	-18.0	false	false	0.1	0.227	-5.2	0.0000	0.0000	{set: amiga, event: door, chip: paula}
+kit_amiga_chest	kit	-1.0	0	-18.0	-18.0	false	false	0.1	0.579	-13.0	0.0000	0.0000	{set: amiga, event: chest, chip: paula}
+kit_amiga_monster	kit	0.0	0	-17.0	-17.0	false	false	0.0	0.420	-11.4	0.0000	0.0000	{set: amiga, event: monster, chip: paula}
+kit_amiga_monster_die	kit	2.0	0	-15.0	-15.0	false	false	0.0	0.555	-7.7	0.0000	0.0000	{set: amiga, event: monster_die, chip: paula}
+kit_snes_swing	kit	0.0	0	-17.0	-17.0	false	false	0.5	0.370	-6.7	0.0000	0.0000	{set: snes, event: swing, chip: snes}
+kit_snes_hit	kit	3.0	0	-14.0	-14.0	false	false	0.4	0.336	-1.2	0.0000	0.0000	{set: snes, event: hit, chip: snes}
+kit_snes_hit_heavy	kit	5.0	0	-12.0	-12.0	false	false	0.4	0.443	-1.1	0.0000	0.0000	{set: snes, event: hit_heavy, chip: snes}
+kit_snes_block	kit	4.0	0	-13.0	-13.0	false	false	0.2	0.344	-1.5	0.0000	0.0000	{set: snes, event: block, chip: snes}
+kit_snes_critical	kit	7.0	0	-10.0	-10.0	false	false	0.4	0.598	-1.3	0.0000	0.0000	{set: snes, event: critical, chip: snes}
+kit_snes_miss	kit	-3.0	0	-20.0	-20.0	false	false	0.2	0.375	-11.5	0.0000	0.0000	{set: snes, event: miss, chip: snes}
+kit_snes_ko	kit	3.0	0	-14.0	-14.0	false	false	0.5	0.860	-3.9	0.0000	0.0000	{set: snes, event: ko, chip: snes}
+kit_snes_cast	kit	2.0	0	-15.0	-15.0	false	false	0.4	0.751	-6.9	0.0000	0.0000	{set: snes, event: cast, chip: snes}
+kit_snes_fire	kit	4.0	0	-13.0	-13.0	false	false	0.5	0.717	-2.6	0.0000	0.0000	{set: snes, event: fire, chip: snes}
+kit_snes_ice	kit	4.0	0	-13.0	-13.0	false	false	0.2	0.641	-1.5	0.0000	0.0000	{set: snes, event: ice, chip: snes}
+kit_snes_lightning	kit	6.0	0	-11.0	-11.0	false	false	0.6	0.582	-1.7	0.0000	0.0000	{set: snes, event: lightning, chip: snes}
+kit_snes_heal	kit	2.0	0	-15.0	-15.0	false	false	0.3	0.960	-6.4	0.0000	0.0000	{set: snes, event: heal, chip: snes}
+kit_snes_door	kit	-1.0	0	-18.0	-18.0	false	false	4.2	0.457	-4.9	0.0000	0.0000	{set: snes, event: door, chip: snes}
+kit_snes_chest	kit	-1.0	0	-18.0	-18.0	false	false	0.4	0.793	-3.5	0.0000	0.0000	{set: snes, event: chest, chip: snes}
+kit_snes_monster	kit	0.0	0	-17.0	-17.0	false	false	0.5	0.667	-9.3	0.0000	0.0000	{set: snes, event: monster, chip: snes}
+kit_snes_monster_die	kit	2.0	0	-15.0	-15.0	false	false	0.4	0.785	-6.2	0.0000	0.0000	{set: snes, event: monster_die, chip: snes}
+kit_analog_swing	kit	0.0	0	-17.0	-17.0	false	false	0.2	0.130	-4.0	0.0000	0.0000	{set: analog, event: swing}
+kit_analog_hit	kit	3.0	0	-14.0	-14.0	false	false	0.1	0.090	-1.8	0.0000	0.0000	{set: analog, event: hit}
+kit_analog_hit_heavy	kit	5.0	0	-12.0	-12.0	false	false	0.1	0.197	-1.6	0.0000	0.0000	{set: analog, event: hit_heavy}
+kit_analog_block	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.110	-1.7	0.0000	0.0000	{set: analog, event: block}
+kit_analog_critical	kit	7.0	0	-10.0	-10.0	false	false	0.1	0.366	-2.0	0.0000	0.0000	{set: analog, event: critical}
+kit_analog_miss	kit	-3.0	0	-20.0	-20.0	false	false	0.0	0.136	-8.0	0.0000	0.0000	{set: analog, event: miss}
+kit_analog_ko	kit	3.0	0	-14.0	-14.0	false	false	0.0	0.616	-1.5	0.0000	0.0000	{set: analog, event: ko}
+kit_analog_cast	kit	2.0	0	-15.0	-15.0	false	false	0.1	0.500	-7.2	0.0000	0.0000	{set: analog, event: cast}
+kit_analog_fire	kit	4.0	0	-13.0	-13.0	false	false	0.1	0.479	-1.4	0.0000	0.0000	{set: analog, event: fire}
+kit_analog_ice	kit	4.0	0	-13.0	-13.0	false	false	0.0	0.418	-7.0	0.0000	0.0000	{set: analog, event: ice}
+kit_analog_lightning	kit	6.0	0	-11.0	-11.0	false	false	0.1	0.352	-1.8	0.0000	0.0000	{set: analog, event: lightning}
+kit_analog_heal	kit	2.0	0	-15.0	-15.0	false	false	0.1	0.718	-3.4	0.0000	0.0000	{set: analog, event: heal}
+kit_analog_door	kit	-1.0	0	-18.0	-18.0	false	false	0.3	0.215	-1.3	0.0000	0.0000	{set: analog, event: door}
+kit_analog_chest	kit	-1.0	0	-18.0	-18.0	false	false	0.1	0.568	-8.5	0.0000	0.0000	{set: analog, event: chest}
+kit_analog_monster	kit	0.0	0	-17.0	-17.0	false	false	0.1	0.419	-6.9	0.0000	0.0000	{set: analog, event: monster}
+kit_analog_monster_die	kit	2.0	0	-15.0	-15.0	false	false	0.1	0.545	-2.7	0.0000	0.0000	{set: analog, event: monster_die}
+battle_sword_hit_dry	battle	0.0	0	-14.0	-14.0	false	false	0.1	0.070	-1.5	0.0000	0.0000	{set: dry, event: sword_hit}
+battle_sword_hit_heavy	battle	0.0	0	-14.0	-14.0	false	false	17.8	0.905	-2.8	0.0000	0.0000	{set: heavy, event: sword_hit}
+battle_sword_hit_cartoon	battle	0.0	0	-14.0	-14.0	false	false	0.2	0.172	-2.1	0.0000	0.0000	{set: cartoon, event: sword_hit}
+battle_sword_hit_adlib	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.128	-1.2	0.0000	0.0000	{set: adlib, event: sword_hit, chip: opl2}
+battle_sword_hit_mouth	battle	0.0	0	-14.0	-14.0	false	false	0.7	0.227	-5.1	0.0000	0.0000	{set: mouth, event: sword_hit, chip: speech}
+battle_blunt_hit_dry	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.077	-1.3	0.0000	0.0000	{set: dry, event: blunt_hit}
+battle_blunt_hit_heavy	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.886	-1.1	0.0000	0.0000	{set: heavy, event: blunt_hit}
+battle_blunt_hit_cartoon	battle	0.0	0	-14.0	-14.0	false	false	0.2	0.335	-4.5	0.0000	0.0000	{set: cartoon, event: blunt_hit}
+battle_blunt_hit_adlib	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.143	-1.6	0.0000	0.0000	{set: adlib, event: blunt_hit, chip: opl2}
+battle_blunt_hit_mouth	battle	0.0	0	-14.0	-14.0	false	false	0.5	0.202	-3.7	0.0000	0.0000	{set: mouth, event: blunt_hit, chip: speech}
+battle_guard_dry	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.071	-1.0	0.0000	0.0000	{set: dry, event: guard}
+battle_guard_heavy	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.782	-1.7	0.0000	0.0000	{set: heavy, event: guard}
+battle_guard_cartoon	battle	0.0	0	-14.0	-14.0	false	false	0.1	0.630	-6.6	0.0000	0.0000	{set: cartoon, event: guard}
+battle_guard_adlib	battle	0.0	0	-14.0	-14.0	false	false	0.1	0.171	-1.6	0.0000	0.0000	{set: adlib, event: guard, chip: opl2}
+battle_guard_mouth	battle	0.0	0	-14.0	-14.0	false	false	0.5	0.231	-1.3	0.0000	0.0000	{set: mouth, event: guard, chip: speech}
+battle_parry_dry	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.075	-1.4	0.0000	0.0000	{set: dry, event: parry}
+battle_parry_heavy	battle	0.0	0	-14.0	-14.0	false	false	0.0	1.015	-2.3	0.0000	0.0000	{set: heavy, event: parry}
+battle_parry_cartoon	battle	0.0	0	-14.0	-14.0	false	false	0.4	0.323	-3.9	0.0000	0.0000	{set: cartoon, event: parry}
+battle_parry_adlib	battle	0.0	0	-14.0	-14.0	false	false	0.0	0.314	-8.8	0.0000	0.0000	{set: adlib, event: parry, chip: opl2}
+battle_parry_mouth	battle	0.0	0	-14.0	-14.0	false	false	0.5	0.156	-2.0	0.0000	0.0000	{set: mouth, event: parry, chip: speech}
+step_footstep_dry	step	0.0	0	-22.0	-22.0	false	false	0.1	0.094	-2.9	0.0000	0.0000	{set: dry, event: footstep}
+step_footstep_dry	step	0.0	1	-22.0	-22.0	false	false	0.1	0.087	-1.9	0.0000	0.0000	{set: dry, event: footstep}
+step_footstep_dry	step	0.0	2	-22.0	-22.0	false	false	0.1	0.082	-1.8	0.0000	0.0000	{set: dry, event: footstep}
+step_footstep_dry	step	0.0	3	-22.0	-22.0	false	false	0.2	0.081	-1.8	0.0000	0.0000	{set: dry, event: footstep}
+step_footstep_heavy	step	0.0	0	-22.0	-22.0	false	false	0.2	0.334	-4.2	0.0000	0.0000	{set: heavy, event: footstep}
+step_footstep_heavy	step	0.0	1	-22.0	-22.0	false	false	0.2	0.336	-3.1	0.0000	0.0000	{set: heavy, event: footstep}
+step_footstep_heavy	step	0.0	2	-22.0	-22.0	false	false	0.2	0.321	-3.5	0.0000	0.0000	{set: heavy, event: footstep}
+step_footstep_heavy	step	0.0	3	-22.0	-22.0	false	false	0.2	0.335	-3.5	0.0000	0.0000	{set: heavy, event: footstep}
+step_footstep_cartoon	step	0.0	0	-22.0	-22.0	false	false	0.2	0.121	-9.2	0.0000	0.0000	{set: cartoon, event: footstep}
+step_footstep_cartoon	step	0.0	1	-22.0	-22.0	false	false	0.2	0.122	-8.8	0.0000	0.0000	{set: cartoon, event: footstep}
+step_footstep_cartoon	step	0.0	2	-22.0	-22.0	false	false	0.3	0.120	-9.2	0.0000	0.0000	{set: cartoon, event: footstep}
+step_footstep_cartoon	step	0.0	3	-22.0	-22.0	false	false	0.3	0.122	-8.5	0.0000	0.0000	{set: cartoon, event: footstep}
+step_footstep_adlib	step	0.0	0	-22.0	-22.0	false	false	0.0	0.099	-9.3	0.0000	0.0000	{set: adlib, event: footstep, chip: opl2}
+step_footstep_adlib	step	0.0	1	-22.0	-22.0	false	false	0.0	0.110	-9.3	0.0000	0.0000	{set: adlib, event: footstep, chip: opl2}
+step_footstep_adlib	step	0.0	2	-22.0	-22.0	false	false	0.0	0.098	-9.5	0.0000	0.0000	{set: adlib, event: footstep, chip: opl2}
+step_footstep_adlib	step	0.0	3	-22.0	-22.0	false	false	0.0	0.103	-9.2	0.0000	0.0000	{set: adlib, event: footstep, chip: opl2}
+step_footstep_mouth	step	0.0	0	-22.0	-22.0	false	false	0.5	0.114	-8.6	0.0000	0.0000	{set: mouth, event: footstep, chip: speech}
+step_footstep_mouth	step	0.0	1	-22.0	-22.0	false	false	0.6	0.115	-8.5	0.0000	0.0000	{set: mouth, event: footstep, chip: speech}
+step_footstep_mouth	step	0.0	2	-22.0	-22.0	false	false	0.5	0.127	-8.1	0.0000	0.0000	{set: mouth, event: footstep, chip: speech}
+step_footstep_mouth	step	0.0	3	-22.0	-22.0	false	false	0.5	0.116	-9.2	0.0000	0.0000	{set: mouth, event: footstep, chip: speech}
+world_door_dry	world	0.0	0	-18.0	-18.0	false	false	0.1	0.504	-1.4	0.0000	0.0000	{set: dry, event: door}
+world_door_heavy	world	0.0	0	-18.0	-18.0	false	false	0.5	1.884	-3.9	0.0000	0.0000	{set: heavy, event: door}
+world_door_cartoon	world	0.0	0	-18.0	-18.0	false	false	0.2	0.555	-8.4	0.0000	0.0000	{set: cartoon, event: door}
+world_door_adlib	world	0.0	0	-18.0	-18.0	false	false	0.1	0.568	-6.8	0.0000	0.0000	{set: adlib, event: door, chip: opl2}
+world_door_mouth	world	0.0	0	-18.0	-18.0	false	false	0.6	0.892	-9.9	0.0000	0.0000	{set: mouth, event: door, chip: speech}
+world_chest_dry	world	0.0	0	-18.0	-18.0	false	false	0.1	0.232	-1.6	0.0000	0.0000	{set: dry, event: chest}
+world_chest_heavy	world	0.0	0	-18.0	-18.0	false	false	0.1	1.195	-2.2	0.0000	0.0000	{set: heavy, event: chest}
+world_chest_cartoon	world	0.0	0	-18.0	-18.0	false	false	0.1	0.673	-6.4	0.0000	0.0000	{set: cartoon, event: chest}
+world_chest_adlib	world	0.0	0	-18.0	-18.0	false	false	0.1	0.542	-7.9	0.0000	0.0000	{set: adlib, event: chest, chip: opl2}
+world_chest_mouth	world	0.0	0	-18.0	-18.0	false	false	0.7	0.497	-5.2	0.0000	0.0000	{set: mouth, event: chest, chip: speech}
+magic_fire_dry	magic	0.0	0	-15.0	-15.0	false	false	0.3	0.283	-1.2	0.0000	0.0000	{set: dry, event: fire}
+magic_fire_heavy	magic	0.0	0	-15.0	-15.0	false	false	0.0	1.000	-7.2	0.0000	0.0000	{set: heavy, event: fire}
+magic_fire_cartoon	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.410	-4.8	0.0000	0.0000	{set: cartoon, event: fire}
+magic_fire_adlib	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.428	-2.0	0.0000	0.0000	{set: adlib, event: fire, chip: opl2}
+magic_fire_mouth	magic	0.0	0	-15.0	-15.0	false	false	0.6	0.529	-1.7	0.0000	0.0000	{set: mouth, event: fire, chip: speech}
+magic_ice_dry	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.142	-1.8	0.0000	0.0000	{set: dry, event: ice}
+magic_ice_heavy	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.929	-3.2	0.0000	0.0000	{set: heavy, event: ice}
+magic_ice_cartoon	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.421	-9.8	0.0000	0.0000	{set: cartoon, event: ice}
+magic_ice_adlib	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.457	-9.2	0.0000	0.0000	{set: adlib, event: ice, chip: opl2}
+magic_ice_mouth	magic	0.0	0	-15.0	-15.0	false	false	0.6	0.278	-7.3	0.0000	0.0000	{set: mouth, event: ice, chip: speech}
+magic_lightning_dry	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.140	-1.5	0.0000	0.0000	{set: dry, event: lightning}
+magic_lightning_heavy	magic	0.0	0	-15.0	-15.0	false	false	0.0	1.250	-7.3	0.0000	0.0000	{set: heavy, event: lightning}
+magic_lightning_cartoon	magic	0.0	0	-15.0	-15.0	false	false	0.2	0.358	-7.9	0.0000	0.0000	{set: cartoon, event: lightning}
+magic_lightning_adlib	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.285	-3.4	0.0000	0.0000	{set: adlib, event: lightning, chip: opl2}
+magic_lightning_mouth	magic	0.0	0	-15.0	-15.0	false	false	0.4	0.276	-6.0	0.0000	0.0000	{set: mouth, event: lightning, chip: speech}
+magic_water_dry	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.260	-1.2	0.0000	0.0000	{set: dry, event: water}
+magic_water_heavy	magic	0.0	0	-15.0	-15.0	false	false	0.0	1.100	-4.3	0.0000	0.0000	{set: heavy, event: water}
+magic_water_cartoon	magic	0.0	0	-15.0	-15.0	false	false	0.2	0.369	-5.6	0.0000	0.0000	{set: cartoon, event: water}
+magic_water_adlib	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.414	-6.5	0.0000	0.0000	{set: adlib, event: water, chip: opl2}
+magic_water_mouth	magic	0.0	0	-15.0	-15.0	false	false	0.4	0.487	-7.0	0.0000	0.0000	{set: mouth, event: water, chip: speech}
+magic_wind_dry	magic	0.0	0	-15.0	-15.0	false	false	4.0	0.206	-1.1	0.0000	0.0000	{set: dry, event: wind}
+magic_wind_heavy	magic	0.0	0	-15.0	-15.0	false	false	13.0	1.282	-5.2	0.0000	0.0000	{set: heavy, event: wind}
+magic_wind_cartoon	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.580	-10.8	0.0000	0.0000	{set: cartoon, event: wind}
+magic_wind_adlib	magic	0.0	0	-15.0	-15.0	false	false	3.0	0.463	-6.7	0.0000	0.0000	{set: adlib, event: wind, chip: opl2}
+magic_wind_mouth	magic	0.0	0	-15.0	-15.0	false	false	0.6	0.372	-8.4	0.0000	0.0000	{set: mouth, event: wind, chip: speech}
+magic_earth_dry	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.182	-1.2	0.0000	0.0000	{set: dry, event: earth}
+magic_earth_heavy	magic	0.0	0	-15.0	-15.0	false	false	0.0	1.292	-3.4	0.0000	0.0000	{set: heavy, event: earth}
+magic_earth_cartoon	magic	0.0	0	-15.0	-15.0	false	false	0.2	0.492	-6.1	0.0000	0.0000	{set: cartoon, event: earth}
+magic_earth_adlib	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.471	-2.1	0.0000	0.0000	{set: adlib, event: earth, chip: opl2}
+magic_earth_mouth	magic	0.0	0	-15.0	-15.0	false	false	0.5	0.426	-1.2	0.0000	0.0000	{set: mouth, event: earth, chip: speech}
+magic_holy_dry	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.206	-1.9	0.0000	0.0000	{set: dry, event: holy}
+magic_holy_heavy	magic	0.0	0	-15.0	-15.0	false	false	0.0	1.213	-2.1	0.0000	0.0000	{set: heavy, event: holy}
+magic_holy_cartoon	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.720	-7.0	0.0000	0.0000	{set: cartoon, event: holy}
+magic_holy_adlib	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.556	-8.2	0.0000	0.0000	{set: adlib, event: holy, chip: opl2}
+magic_holy_mouth	magic	0.0	0	-15.0	-15.0	false	false	0.6	1.292	-5.2	0.0000	0.0000	{set: mouth, event: holy, chip: speech}
+magic_dark_dry	magic	0.0	0	-15.0	-15.0	false	false	0.5	0.202	-1.5	0.0000	0.0000	{set: dry, event: dark}
+magic_dark_heavy	magic	0.0	0	-15.0	-15.0	false	false	0.1	1.200	-4.8	0.0000	0.0000	{set: heavy, event: dark}
+magic_dark_cartoon	magic	0.0	0	-15.0	-15.0	false	false	0.2	0.700	-6.2	0.0000	0.0000	{set: cartoon, event: dark}
+magic_dark_adlib	magic	0.0	0	-15.0	-15.0	false	false	0.1	0.614	-7.1	0.0000	0.0000	{set: adlib, event: dark, chip: opl2}
+magic_dark_mouth	magic	0.0	0	-15.0	-15.0	false	false	0.2	0.550	-1.9	0.0000	0.0000	{set: mouth, event: dark, chip: speech}
+magic_poison_dry	magic	0.0	0	-15.0	-15.0	false	false	0.5	0.315	-1.9	0.0000	0.0000	{set: dry, event: poison}
+magic_poison_heavy	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.935	-1.3	0.0000	0.0000	{set: heavy, event: poison}
+magic_poison_cartoon	magic	0.0	0	-15.0	-15.0	false	false	0.2	0.580	-5.5	0.0000	0.0000	{set: cartoon, event: poison}
+magic_poison_adlib	magic	0.0	0	-15.0	-15.0	false	false	0.0	0.514	-1.4	0.0000	0.0000	{set: adlib, event: poison, chip: opl2}
+magic_poison_mouth	magic	0.0	0	-15.0	-15.0	false	false	0.5	0.451	-1.0	0.0000	0.0000	{set: mouth, event: poison, chip: speech}
+creature_monster_hurt_dry	creature	0.0	0	-16.0	-16.0	false	false	0.2	0.160	-1.8	0.0000	0.0000	{set: dry, event: monster_hurt}
+creature_monster_hurt_heavy	creature	0.0	0	-16.0	-16.0	false	false	0.0	0.800	-6.7	0.0000	0.0000	{set: heavy, event: monster_hurt}
+creature_monster_hurt_cartoon	creature	0.0	0	-16.0	-16.0	false	false	0.1	0.290	-9.5	0.0000	0.0000	{set: cartoon, event: monster_hurt}
+creature_monster_hurt_adlib	creature	0.0	0	-16.0	-16.0	false	false	0.0	0.200	-5.6	0.0000	0.0000	{set: adlib, event: monster_hurt, chip: opl2}
+creature_monster_hurt_mouth	creature	0.0	0	-16.0	-16.0	false	false	0.6	0.294	-6.6	0.0000	0.0000	{set: mouth, event: monster_hurt, chip: speech}
+creature_monster_die_dry	creature	0.0	0	-16.0	-16.0	false	false	0.4	0.443	-1.6	0.0000	0.0000	{set: dry, event: monster_die}
+creature_monster_die_heavy	creature	0.0	0	-16.0	-16.0	false	false	1.7	1.856	-7.5	0.0000	0.0000	{set: heavy, event: monster_die}
+creature_monster_die_cartoon	creature	0.0	0	-16.0	-16.0	false	false	0.4	0.774	-4.8	0.0000	0.0000	{set: cartoon, event: monster_die}
+creature_monster_die_adlib	creature	0.0	0	-16.0	-16.0	false	false	0.0	0.791	-4.9	0.0000	0.0000	{set: adlib, event: monster_die, chip: opl2}
+creature_monster_die_mouth	creature	0.0	0	-16.0	-16.0	false	false	0.7	0.832	-4.2	0.0000	0.0000	{set: mouth, event: monster_die, chip: speech}
+ui_pickup_item_dry	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.196	-1.5	0.0000	0.0000	{set: dry, event: pickup_item}
+ui_pickup_item_heavy	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.920	-6.5	0.0000	0.0000	{set: heavy, event: pickup_item}
+ui_pickup_item_cartoon	ui	0.0	0	-19.0	-19.0	false	false	0.1	0.342	-11.5	0.0000	0.0000	{set: cartoon, event: pickup_item}
+ui_pickup_item_adlib	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.342	-11.3	0.0000	0.0000	{set: adlib, event: pickup_item, chip: opl2}
+ui_pickup_item_mouth	ui	0.0	0	-19.0	-19.0	false	false	0.5	0.318	-6.1	0.0000	0.0000	{set: mouth, event: pickup_item, chip: speech}
+ui_pickup_coin_dry	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.115	-1.8	0.0000	0.0000	{set: dry, event: pickup_coin}
+ui_pickup_coin_heavy	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.780	-4.8	0.0000	0.0000	{set: heavy, event: pickup_coin}
+ui_pickup_coin_cartoon	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.404	-13.9	0.0000	0.0000	{set: cartoon, event: pickup_coin}
+ui_pickup_coin_adlib	ui	0.0	0	-19.0	-19.0	false	false	0.0	0.371	-15.5	0.0000	0.0000	{set: adlib, event: pickup_coin, chip: opl2}
+ui_pickup_coin_mouth	ui	0.0	0	-19.0	-19.0	false	false	0.6	0.175	-7.6	0.0000	0.0000	{set: mouth, event: pickup_coin, chip: speech}
+ui_pickup_rare_dry	ui	0.0	0	-19.0	-19.0	false	false	0.2	0.324	-7.2	0.0000	0.0000	{set: dry, event: pickup_rare}
+ui_pickup_rare_heavy	ui	0.0	0	-19.0	-19.0	false	false	0.0	1.580	-6.8	0.0000	0.0000	{set: heavy, event: pickup_rare}
+ui_pickup_rare_cartoon	ui	0.0	0	-19.0	-19.0	false	false	0.1	1.042	-14.8	0.0000	0.0000	{set: cartoon, event: pickup_rare}
+ui_pickup_rare_adlib	ui	0.0	0	-19.0	-19.0	false	false	6.7	0.760	-9.4	0.0000	0.0000	{set: adlib, event: pickup_rare, chip: opl2}
+ui_pickup_rare_mouth	ui	0.0	0	-19.0	-19.0	false	false	0.5	0.697	-7.4	0.0000	0.0000	{set: mouth, event: pickup_rare, chip: speech}
+voice_laugh_human	voice	0.0	0	-17.0	-17.0	false	false	0.6	0.830	-3.6	0.0000	0.0000	{set: human, event: laugh, voice: true}
+voice_laugh_human	voice	0.0	1	-17.0	-17.0	false	false	0.6	1.019	-3.4	0.0000	0.0000	{set: human, event: laugh, voice: true}
+voice_laugh_human	voice	0.0	2	-17.0	-17.0	false	false	0.5	0.685	-4.8	0.0000	0.0000	{set: human, event: laugh, voice: true}
+voice_laugh_cartoon	voice	0.0	0	-17.0	-17.0	false	false	0.1	0.744	-9.3	0.0000	0.0000	{set: cartoon, event: laugh, voice: true}
+voice_laugh_lab	voice	0.0	0	-17.0	-17.0	false	false	0.7	1.049	-6.0	0.0000	0.0000	{set: lab, event: laugh, voice: true}
+voice_laugh_mouth	voice	0.0	0	-17.0	-17.0	false	false	0.5	0.726	-5.2	0.0000	0.0000	{set: mouth, event: laugh, voice: true, chip: speech}
+voice_laugh_c64	voice	0.0	0	-17.0	-17.0	false	false	0.0	0.697	-8.0	0.0000	0.0000	{set: c64, event: laugh, voice: true, chip: sid}
+voice_giggle_human	voice	-3.0	0	-20.0	-20.0	false	false	1.0	0.555	-7.9	0.0000	0.0000	{set: human, event: giggle, voice: true}
+voice_giggle_human	voice	-3.0	1	-20.0	-20.0	false	false	1.2	0.681	-8.1	0.0000	0.0000	{set: human, event: giggle, voice: true}
+voice_giggle_human	voice	-3.0	2	-20.0	-20.0	false	false	0.9	0.458	-6.1	0.0000	0.0000	{set: human, event: giggle, voice: true}
+voice_giggle_cartoon	voice	-3.0	0	-20.0	-20.0	false	false	0.2	0.483	-15.2	0.0000	0.0000	{set: cartoon, event: giggle, voice: true}
+voice_giggle_lab	voice	-3.0	0	-20.0	-20.0	false	false	0.5	0.713	-11.1	0.0000	0.0000	{set: lab, event: giggle, voice: true}
+voice_giggle_mouth	voice	-3.0	0	-20.0	-20.0	false	false	0.5	0.457	-9.5	0.0000	0.0000	{set: mouth, event: giggle, voice: true, chip: speech}
+voice_giggle_c64	voice	-3.0	0	-20.0	-20.0	false	false	0.0	0.398	-11.1	0.0000	0.0000	{set: c64, event: giggle, voice: true, chip: sid}
+voice_cry_human	voice	0.0	0	-17.0	-17.0	false	false	2.6	1.500	-8.7	0.0000	0.0000	{set: human, event: cry, voice: true}
+voice_cry_human	voice	0.0	1	-17.0	-17.0	false	false	1.5	1.841	-9.7	0.0000	0.0000	{set: human, event: cry, voice: true}
+voice_cry_human	voice	0.0	2	-17.0	-17.0	false	false	2.5	1.237	-7.8	0.0000	0.0000	{set: human, event: cry, voice: true}
+voice_cry_cartoon	voice	0.0	0	-17.0	-17.0	false	false	0.1	1.157	-10.8	0.0000	0.0000	{set: cartoon, event: cry, voice: true}
+voice_cry_lab	voice	0.0	0	-17.0	-17.0	false	false	0.8	1.515	-6.2	0.0000	0.0000	{set: lab, event: cry, voice: true}
+voice_cry_mouth	voice	0.0	0	-17.0	-17.0	false	false	0.5	0.843	-8.6	0.0000	0.0000	{set: mouth, event: cry, voice: true, chip: speech}
+voice_cry_c64	voice	0.0	0	-17.0	-17.0	false	false	0.0	0.916	-11.3	0.0000	0.0000	{set: c64, event: cry, voice: true, chip: sid}
+voice_sob_human	voice	-4.0	0	-21.0	-21.0	false	false	1.8	0.839	-8.9	0.0000	0.0000	{set: human, event: sob, voice: true}
+voice_sob_human	voice	-4.0	1	-21.0	-21.0	false	false	1.7	1.030	-8.9	0.0000	0.0000	{set: human, event: sob, voice: true}
+voice_sob_human	voice	-4.0	2	-21.0	-21.0	false	false	1.5	0.692	-8.9	0.0000	0.0000	{set: human, event: sob, voice: true}
+voice_sob_cartoon	voice	-4.0	0	-21.0	-21.0	false	false	0.1	0.827	-14.4	0.0000	0.0000	{set: cartoon, event: sob, voice: true}
+voice_sob_lab	voice	-4.0	0	-21.0	-21.0	false	false	0.6	1.110	-8.8	0.0000	0.0000	{set: lab, event: sob, voice: true}
+voice_sob_mouth	voice	-4.0	0	-21.0	-21.0	false	false	0.6	0.772	-9.6	0.0000	0.0000	{set: mouth, event: sob, voice: true, chip: speech}
+voice_sob_c64	voice	-4.0	0	-21.0	-21.0	false	false	0.0	0.677	-10.8	0.0000	0.0000	{set: c64, event: sob, voice: true, chip: sid}
+voice_gasp_human	voice	-3.0	0	-20.0	-20.0	false	false	2.7	0.318	-8.6	0.0000	0.0000	{set: human, event: gasp, voice: true}
+voice_gasp_human	voice	-3.0	1	-20.0	-20.0	false	false	2.2	0.391	-9.5	0.0000	0.0000	{set: human, event: gasp, voice: true}
+voice_gasp_human	voice	-3.0	2	-20.0	-20.0	false	false	5.5	0.263	-8.4	0.0000	0.0000	{set: human, event: gasp, voice: true}
+voice_gasp_cartoon	voice	-3.0	0	-20.0	-20.0	false	false	0.1	0.277	-14.8	0.0000	0.0000	{set: cartoon, event: gasp, voice: true}
+voice_gasp_lab	voice	-3.0	0	-20.0	-20.0	false	false	0.7	0.475	-10.8	0.0000	0.0000	{set: lab, event: gasp, voice: true}
+voice_gasp_mouth	voice	-3.0	0	-20.0	-20.0	false	false	0.5	0.145	-5.9	0.0000	0.0000	{set: mouth, event: gasp, voice: true, chip: speech}
+voice_gasp_c64	voice	-3.0	0	-20.0	-20.0	false	false	0.0	0.200	-11.5	0.0000	0.0000	{set: c64, event: gasp, voice: true, chip: sid}
+voice_sigh_human	voice	-6.0	0	-23.0	-23.0	false	false	2.1	0.941	-12.5	0.0000	0.0000	{set: human, event: sigh, voice: true}
+voice_sigh_human	voice	-6.0	1	-23.0	-23.0	false	false	2.2	1.152	-14.1	0.0000	0.0000	{set: human, event: sigh, voice: true}
+voice_sigh_human	voice	-6.0	2	-23.0	-23.0	false	false	4.6	0.779	-13.6	0.0000	0.0000	{set: human, event: sigh, voice: true}
+voice_sigh_cartoon	voice	-6.0	0	-23.0	-23.0	false	false	0.1	0.709	-16.6	0.0000	0.0000	{set: cartoon, event: sigh, voice: true}
+voice_sigh_lab	voice	-6.0	0	-23.0	-23.0	false	false	0.5	0.974	-14.5	0.0000	0.0000	{set: lab, event: sigh, voice: true}
+voice_sigh_mouth	voice	-6.0	0	-23.0	-23.0	false	false	0.6	0.847	-10.9	0.0000	0.0000	{set: mouth, event: sigh, voice: true, chip: speech}
+voice_sigh_c64	voice	-6.0	0	-23.0	-23.0	false	false	0.0	0.637	-15.3	0.0000	0.0000	{set: c64, event: sigh, voice: true, chip: sid}
+voice_yawn_human	voice	-3.0	0	-20.0	-20.0	false	false	2.4	1.348	-9.7	0.0000	0.0000	{set: human, event: yawn, voice: true}
+voice_yawn_human	voice	-3.0	1	-20.0	-20.0	false	false	5.7	1.655	-9.0	0.0000	0.0000	{set: human, event: yawn, voice: true}
+voice_yawn_human	voice	-3.0	2	-20.0	-20.0	false	false	2.2	1.112	-9.2	0.0000	0.0000	{set: human, event: yawn, voice: true}
+voice_yawn_cartoon	voice	-3.0	0	-20.0	-20.0	false	false	0.1	1.152	-13.4	0.0000	0.0000	{set: cartoon, event: yawn, voice: true}
+voice_yawn_lab	voice	-3.0	0	-20.0	-20.0	false	false	0.5	1.407	-10.5	0.0000	0.0000	{set: lab, event: yawn, voice: true}
+voice_yawn_mouth	voice	-3.0	0	-20.0	-20.0	false	false	0.6	1.217	-8.7	0.0000	0.0000	{set: mouth, event: yawn, voice: true, chip: speech}
+voice_yawn_c64	voice	-3.0	0	-20.0	-20.0	false	false	0.0	1.056	-12.6	0.0000	0.0000	{set: c64, event: yawn, voice: true, chip: sid}
+voice_scream_human	voice	4.0	0	-13.0	-13.0	false	false	1.6	0.950	-5.6	0.0000	0.0000	{set: human, event: scream, voice: true}
+voice_scream_human	voice	4.0	1	-13.0	-13.0	false	false	1.8	1.166	-4.5	0.0000	0.0000	{set: human, event: scream, voice: true}
+voice_scream_human	voice	4.0	2	-13.0	-13.0	false	false	1.3	0.784	-6.0	0.0000	0.0000	{set: human, event: scream, voice: true}
+voice_scream_cartoon	voice	4.0	0	-13.0	-13.0	false	false	0.1	0.733	-7.2	0.0000	0.0000	{set: cartoon, event: scream, voice: true}
+voice_scream_lab	voice	4.0	0	-13.0	-13.0	false	false	0.2	0.814	-9.9	0.0000	0.0000	{set: lab, event: scream, voice: true}
+voice_scream_mouth	voice	4.0	0	-13.0	-13.0	false	false	0.5	1.119	-5.7	0.0000	0.0000	{set: mouth, event: scream, voice: true, chip: speech}
+voice_scream_c64	voice	4.0	0	-13.0	-13.0	false	false	0.0	0.657	-9.6	0.0000	0.0000	{set: c64, event: scream, voice: true, chip: sid}
+voice_grumble_human	voice	-3.0	0	-20.0	-20.0	false	false	1.8	0.700	-8.8	0.0000	0.0000	{set: human, event: grumble, voice: true}
+voice_grumble_human	voice	-3.0	1	-20.0	-20.0	false	false	1.8	0.859	-8.5	0.0000	0.0000	{set: human, event: grumble, voice: true}
+voice_grumble_human	voice	-3.0	2	-20.0	-20.0	false	false	1.5	0.577	-8.6	0.0000	0.0000	{set: human, event: grumble, voice: true}
+voice_grumble_cartoon	voice	-3.0	0	-20.0	-20.0	false	false	0.1	0.637	-13.8	0.0000	0.0000	{set: cartoon, event: grumble, voice: true}
+voice_grumble_lab	voice	-3.0	0	-20.0	-20.0	false	false	0.3	0.684	-16.7	0.0000	0.0000	{set: lab, event: grumble, voice: true}
+voice_grumble_mouth	voice	-3.0	0	-20.0	-20.0	false	false	0.6	1.300	-5.8	0.0000	0.0000	{set: mouth, event: grumble, voice: true, chip: speech}
+voice_grumble_c64	voice	-3.0	0	-20.0	-20.0	false	false	0.0	0.596	-10.7	0.0000	0.0000	{set: c64, event: grumble, voice: true, chip: sid}
+voice_hum_human	voice	-5.0	0	-22.0	-22.0	false	false	1.8	0.640	-16.2	0.0000	0.0000	{set: human, event: hum, voice: true}
+voice_hum_human	voice	-5.0	1	-22.0	-22.0	false	false	1.9	0.785	-16.4	0.0000	0.0000	{set: human, event: hum, voice: true}
+voice_hum_human	voice	-5.0	2	-22.0	-22.0	false	false	1.7	0.528	-14.2	0.0000	0.0000	{set: human, event: hum, voice: true}
+voice_hum_cartoon	voice	-5.0	0	-22.0	-22.0	false	false	0.1	0.543	-15.4	0.0000	0.0000	{set: cartoon, event: hum, voice: true}
+voice_hum_lab	voice	-5.0	0	-22.0	-22.0	false	false	0.4	0.856	-12.3	0.0000	0.0000	{set: lab, event: hum, voice: true}
+voice_hum_mouth	voice	-5.0	0	-22.0	-22.0	false	false	0.5	0.261	-11.4	0.0000	0.0000	{set: mouth, event: hum, voice: true, chip: speech}
+voice_hum_c64	voice	-5.0	0	-22.0	-22.0	false	false	0.0	0.477	-14.9	0.0000	0.0000	{set: c64, event: hum, voice: true, chip: sid}
+voice_huh_human	voice	-3.0	0	-20.0	-20.0	false	false	1.7	0.340	-9.9	0.0000	0.0000	{set: human, event: huh, voice: true}
+voice_huh_human	voice	-3.0	1	-20.0	-20.0	false	false	1.8	0.417	-7.3	0.0000	0.0000	{set: human, event: huh, voice: true}
+voice_huh_human	voice	-3.0	2	-20.0	-20.0	false	false	1.0	0.280	-9.0	0.0000	0.0000	{set: human, event: huh, voice: true}
+voice_huh_cartoon	voice	-3.0	0	-20.0	-20.0	false	false	0.1	0.321	-13.2	0.0000	0.0000	{set: cartoon, event: huh, voice: true}
+voice_huh_lab	voice	-3.0	0	-20.0	-20.0	false	false	1.8	0.513	-10.1	0.0000	0.0000	{set: lab, event: huh, voice: true}
+voice_huh_mouth	voice	-3.0	0	-20.0	-20.0	false	false	0.6	0.223	-6.7	0.0000	0.0000	{set: mouth, event: huh, voice: true, chip: speech}
+voice_huh_c64	voice	-3.0	0	-20.0	-20.0	false	false	0.0	0.298	-11.7	0.0000	0.0000	{set: c64, event: huh, voice: true, chip: sid}
+voice_effort_human	voice	0.0	0	-17.0	-17.0	false	false	0.2	0.205	-5.3	0.0000	0.0000	{set: human, event: effort, voice: true}
+voice_effort_human	voice	0.0	1	-17.0	-17.0	false	false	0.2	0.252	-4.8	0.0000	0.0000	{set: human, event: effort, voice: true}
+voice_effort_human	voice	0.0	2	-17.0	-17.0	false	false	0.1	0.169	-4.5	0.0000	0.0000	{set: human, event: effort, voice: true}
+voice_effort_cartoon	voice	0.0	0	-17.0	-17.0	false	false	0.1	0.268	-9.1	0.0000	0.0000	{set: cartoon, event: effort, voice: true}
+voice_effort_lab	voice	0.0	0	-17.0	-17.0	false	false	0.3	0.181	-11.9	0.0000	0.0000	{set: lab, event: effort, voice: true}
+voice_effort_mouth	voice	0.0	0	-17.0	-17.0	false	false	0.5	0.171	-2.9	0.0000	0.0000	{set: mouth, event: effort, voice: true, chip: speech}
+voice_effort_c64	voice	0.0	0	-17.0	-17.0	false	false	0.0	0.160	-8.4	0.0000	0.0000	{set: c64, event: effort, voice: true, chip: sid}
+voice_ugh_human	voice	0.0	0	-17.0	-17.0	false	false	0.4	0.340	-4.4	0.0000	0.0000	{set: human, event: ugh, voice: true}
+voice_ugh_human	voice	0.0	1	-17.0	-17.0	false	false	0.4	0.417	-5.4	0.0000	0.0000	{set: human, event: ugh, voice: true}
+voice_ugh_human	voice	0.0	2	-17.0	-17.0	false	false	0.3	0.280	-5.0	0.0000	0.0000	{set: human, event: ugh, voice: true}
+voice_ugh_cartoon	voice	0.0	0	-17.0	-17.0	false	false	0.1	0.323	-10.4	0.0000	0.0000	{set: cartoon, event: ugh, voice: true}
+voice_ugh_lab	voice	0.0	0	-17.0	-17.0	false	false	0.5	0.470	-9.2	0.0000	0.0000	{set: lab, event: ugh, voice: true}
+voice_ugh_mouth	voice	0.0	0	-17.0	-17.0	false	false	0.5	0.190	-7.2	0.0000	0.0000	{set: mouth, event: ugh, voice: true, chip: speech}
+voice_ugh_c64	voice	0.0	0	-17.0	-17.0	false	false	0.0	0.238	-8.5	0.0000	0.0000	{set: c64, event: ugh, voice: true, chip: sid}
+voice_shiver_human	voice	-4.0	0	-21.0	-21.0	false	false	0.6	0.685	-4.7	0.0000	0.0000	{set: human, event: shiver, voice: true}
+voice_shiver_human	voice	-4.0	1	-21.0	-21.0	false	false	7.6	0.846	-3.7	0.0000	0.0000	{set: human, event: shiver, voice: true}
+voice_shiver_human	voice	-4.0	2	-21.0	-21.0	false	false	1.8	0.572	-6.5	0.0000	0.0000	{set: human, event: shiver, voice: true}
+voice_shiver_cartoon	voice	-4.0	0	-21.0	-21.0	false	false	0.1	0.504	-12.4	0.0000	0.0000	{set: cartoon, event: shiver, voice: true}
+voice_shiver_lab	voice	-4.0	0	-21.0	-21.0	false	false	0.6	0.822	-9.5	0.0000	0.0000	{set: lab, event: shiver, voice: true}
+voice_shiver_mouth	voice	-4.0	0	-21.0	-21.0	false	false	0.5	0.339	-4.4	0.0000	0.0000	{set: mouth, event: shiver, voice: true, chip: speech}
+voice_shiver_c64	voice	-4.0	0	-21.0	-21.0	false	false	0.0	0.398	-9.6	0.0000	0.0000	{set: c64, event: shiver, voice: true, chip: sid}
+voice_munch_human	voice	-6.0	0	-23.0	-23.0	false	false	0.5	0.805	-9.1	0.0000	0.0000	{set: human, event: munch, voice: true}
+voice_munch_human	voice	-6.0	1	-23.0	-23.0	false	false	0.6	0.992	-9.7	0.0000	0.0000	{set: human, event: munch, voice: true}
+voice_munch_human	voice	-6.0	2	-23.0	-23.0	false	false	0.6	0.668	-8.4	0.0000	0.0000	{set: human, event: munch, voice: true}
+voice_munch_cartoon	voice	-6.0	0	-23.0	-23.0	false	false	0.1	0.643	-12.1	0.0000	0.0000	{set: cartoon, event: munch, voice: true}
+voice_munch_lab	voice	-6.0	0	-23.0	-23.0	false	false	0.3	0.909	-11.0	0.0000	0.0000	{set: lab, event: munch, voice: true}
+voice_munch_mouth	voice	-6.0	0	-23.0	-23.0	false	false	0.6	0.515	-8.8	0.0000	0.0000	{set: mouth, event: munch, voice: true, chip: speech}
+voice_munch_c64	voice	-6.0	0	-23.0	-23.0	false	false	0.0	0.538	-11.9	0.0000	0.0000	{set: c64, event: munch, voice: true, chip: sid}
+thing_phone_ring_real	thing	0.0	0	-18.0	-18.0	false	false	0.0	1.121	-9.5	0.0000	0.0000	{set: real, event: phone_ring}
+thing_phone_ring_lab	thing	0.0	0	-18.0	-18.0	false	false	0.1	0.760	-5.5	0.0000	0.0000	{set: lab, event: phone_ring}
+thing_phone_ring_cartoon	thing	0.0	0	-18.0	-18.0	false	false	0.1	0.643	-14.7	0.0000	0.0000	{set: cartoon, event: phone_ring}
+thing_phone_ring_adlib	thing	0.0	0	-18.0	-18.0	false	false	0.0	0.623	-12.2	0.0000	0.0000	{set: adlib, event: phone_ring, chip: opl2}
+thing_phone_ring_mouth	thing	0.0	0	-18.0	-18.0	false	false	0.5	0.485	-6.3	0.0000	0.0000	{set: mouth, event: phone_ring, chip: speech}
+thing_pager_real	thing	-3.0	0	-21.0	-21.0	false	false	0.2	0.860	-21.4	0.0000	0.0000	{set: real, event: pager}
+thing_pager_lab	thing	-3.0	0	-21.0	-21.0	false	false	0.3	0.590	-14.0	0.0000	0.0000	{set: lab, event: pager}
+thing_pager_mouth	thing	-3.0	0	-21.0	-21.0	false	false	0.5	0.627	-5.7	0.0000	0.0000	{set: mouth, event: pager, chip: speech}
+thing_pager_gameboy	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.335	-15.2	0.0000	0.0000	{set: gameboy, event: pager, chip: gameboy}
+thing_camera_real	thing	-4.0	0	-22.0	-22.0	false	false	0.2	0.580	-3.3	0.0000	0.0000	{set: real, event: camera}
+thing_camera_lab	thing	-4.0	0	-22.0	-22.0	false	false	0.5	0.747	-14.6	0.0000	0.0000	{set: lab, event: camera}
+thing_camera_cartoon	thing	-4.0	0	-22.0	-22.0	false	false	0.3	0.488	-16.3	0.0000	0.0000	{set: cartoon, event: camera}
+thing_camera_mouth	thing	-4.0	0	-22.0	-22.0	false	false	0.5	0.399	-9.6	0.0000	0.0000	{set: mouth, event: camera, chip: speech}
+thing_computer_start_real	thing	-2.0	0	-20.0	-20.0	false	false	0.2	1.600	-9.7	0.0000	0.0000	{set: real, event: computer_start}
+thing_computer_start_lab	thing	-2.0	0	-20.0	-20.0	false	false	0.4	1.120	-11.7	0.0000	0.0000	{set: lab, event: computer_start}
+thing_computer_start_adlib	thing	-2.0	0	-20.0	-20.0	false	false	0.0	0.738	-14.5	0.0000	0.0000	{set: adlib, event: computer_start, chip: opl2}
+thing_computer_start_mouth	thing	-2.0	0	-20.0	-20.0	false	false	0.5	0.592	-9.3	0.0000	0.0000	{set: mouth, event: computer_start, chip: speech}
+thing_keyboard_real	thing	-6.0	0	-24.0	-24.0	false	false	0.5	0.573	-2.1	0.0000	0.0000	{set: real, event: keyboard}
+thing_keyboard_real	thing	-6.0	1	-24.0	-24.0	false	false	0.5	0.590	-3.3	0.0000	0.0000	{set: real, event: keyboard}
+thing_keyboard_real	thing	-6.0	2	-24.0	-24.0	false	false	0.5	0.492	-2.8	0.0000	0.0000	{set: real, event: keyboard}
+thing_keyboard_mouth	thing	-6.0	0	-24.0	-24.0	false	false	0.6	0.704	-11.6	0.0000	0.0000	{set: mouth, event: keyboard, chip: speech}
+thing_copier_real	thing	-3.0	0	-21.0	-21.0	false	false	3.9	1.314	-10.0	0.0000	0.0000	{set: real, event: copier}
+thing_copier_lab	thing	-3.0	0	-21.0	-21.0	false	false	0.5	1.282	-11.4	0.0000	0.0000	{set: lab, event: copier}
+thing_copier_cartoon	thing	-3.0	0	-21.0	-21.0	false	false	0.1	0.960	-15.2	0.0000	0.0000	{set: cartoon, event: copier}
+thing_copier_mouth	thing	-3.0	0	-21.0	-21.0	false	false	1.7	0.728	-11.5	0.0000	0.0000	{set: mouth, event: copier, chip: speech}
+thing_floppy_real	thing	-5.0	0	-23.0	-23.0	false	false	0.0	0.950	-8.3	0.0000	0.0000	{set: real, event: floppy}
+thing_floppy_lab	thing	-5.0	0	-23.0	-23.0	false	false	0.3	0.911	-12.2	0.0000	0.0000	{set: lab, event: floppy}
+thing_floppy_mouth	thing	-5.0	0	-23.0	-23.0	false	false	0.5	0.880	-6.8	0.0000	0.0000	{set: mouth, event: floppy, chip: speech}
+thing_floppy_c64	thing	-5.0	0	-23.0	-23.0	false	false	0.0	0.655	-11.2	0.0000	0.0000	{set: c64, event: floppy, chip: c64}
+thing_radio_tune_real	thing	-3.0	0	-21.0	-21.0	false	false	1.3	1.100	-12.0	0.0000	0.0000	{set: real, event: radio_tune}
+thing_radio_tune_lab	thing	-3.0	0	-21.0	-21.0	false	false	0.4	0.982	-9.5	0.0000	0.0000	{set: lab, event: radio_tune}
+thing_radio_tune_cartoon	thing	-3.0	0	-21.0	-21.0	false	false	0.3	0.966	-17.5	0.0000	0.0000	{set: cartoon, event: radio_tune}
+thing_radio_tune_mouth	thing	-3.0	0	-21.0	-21.0	false	false	0.5	0.903	-13.3	0.0000	0.0000	{set: mouth, event: radio_tune, chip: speech}
+thing_meter_real	thing	-5.0	0	-23.0	-23.0	false	false	0.0	0.670	-9.6	0.0000	0.0000	{set: real, event: meter}
+thing_meter_lab	thing	-5.0	0	-23.0	-23.0	false	false	0.3	0.789	-15.1	0.0000	0.0000	{set: lab, event: meter}
+thing_meter_adlib	thing	-5.0	0	-23.0	-23.0	false	false	0.0	0.536	-17.9	0.0000	0.0000	{set: adlib, event: meter, chip: opl2}
+thing_meter_gameboy	thing	-5.0	0	-23.0	-23.0	false	false	0.0	0.534	-20.0	0.0000	0.0000	{set: gameboy, event: meter, chip: gameboy}
+thing_needle_drop_real	thing	-4.0	0	-22.0	-22.0	false	false	0.2	1.010	-4.1	0.0000	0.0000	{set: real, event: needle_drop}
+thing_needle_drop_lab	thing	-4.0	0	-22.0	-22.0	false	false	0.5	0.697	-9.6	0.0000	0.0000	{set: lab, event: needle_drop}
+thing_needle_drop_mouth	thing	-4.0	0	-22.0	-22.0	false	false	1.1	0.322	-5.7	0.0000	0.0000	{set: mouth, event: needle_drop, chip: speech}
+thing_needle_drop_turntable	thing	-4.0	0	-22.0	-22.0	false	false	0.7	0.200	-10.9	0.0000	0.0000	{set: turntable, event: needle_drop, chip: turntable}
+thing_clock_tick_real_loop	thing	-8.0	0	-26.0	-26.0	true	false	0.0	2.000	-1.0	0.0000	0.0000	{set: real, event: clock_tick_loop, rhythm: true}
+thing_clock_tick_nes_loop	thing	-8.0	0	-26.0	-26.0	true	false	0.0	2.000	-6.2	0.0495	0.0000	{set: nes, event: clock_tick_loop, rhythm: true, chip: nes}
+thing_shrine_bell_real	thing	0.0	0	-18.0	-18.0	false	false	0.0	1.780	-6.8	0.0000	0.0000	{set: real, event: shrine_bell}
+thing_shrine_bell_lab	thing	0.0	0	-18.0	-18.0	false	false	0.2	1.461	-8.3	0.0000	0.0000	{set: lab, event: shrine_bell}
+thing_shrine_bell_cartoon	thing	0.0	0	-18.0	-18.0	false	false	0.1	0.624	-12.6	0.0000	0.0000	{set: cartoon, event: shrine_bell}
+thing_shrine_bell_adlib	thing	0.0	0	-18.0	-18.0	false	false	0.0	1.105	-16.4	0.0000	0.0000	{set: adlib, event: shrine_bell, chip: opl2}
+thing_shrine_bell_mouth	thing	0.0	0	-18.0	-18.0	false	false	0.6	0.434	-8.6	0.0000	0.0000	{set: mouth, event: shrine_bell, chip: speech}
+thing_shut_real	thing	1.0	0	-17.0	-17.0	false	false	3.8	1.063	-1.7	0.0000	0.0000	{set: real, event: shut}
+thing_shut_lab	thing	1.0	0	-17.0	-17.0	false	false	0.1	0.792	-6.9	0.0000	0.0000	{set: lab, event: shut}
+thing_shut_cartoon	thing	1.0	0	-17.0	-17.0	false	false	0.1	0.386	-10.5	0.0000	0.0000	{set: cartoon, event: shut}
+thing_shut_adlib	thing	1.0	0	-17.0	-17.0	false	false	0.1	0.418	-3.4	0.0000	0.0000	{set: adlib, event: shut, chip: opl2}
+thing_shut_mouth	thing	1.0	0	-17.0	-17.0	false	false	0.5	0.516	-3.4	0.0000	0.0000	{set: mouth, event: shut, chip: speech}
+thing_shut_nes	thing	1.0	0	-17.0	-17.0	false	false	0.0	0.353	-9.8	0.0000	0.0000	{set: nes, event: shut, chip: nes}
+thing_locked_real	thing	-1.0	0	-19.0	-19.0	false	false	0.0	0.436	-3.0	0.0000	0.0000	{set: real, event: locked}
+thing_locked_real	thing	-1.0	1	-19.0	-19.0	false	false	0.0	0.486	-4.0	0.0000	0.0000	{set: real, event: locked}
+thing_locked_lab	thing	-1.0	0	-19.0	-19.0	false	false	0.3	0.250	-8.3	0.0000	0.0000	{set: lab, event: locked}
+thing_locked_cartoon	thing	-1.0	0	-19.0	-19.0	false	false	0.1	0.304	-9.9	0.0000	0.0000	{set: cartoon, event: locked}
+thing_locked_adlib	thing	-1.0	0	-19.0	-19.0	false	false	4.4	0.329	-8.4	0.0000	0.0000	{set: adlib, event: locked, chip: opl2}
+thing_locked_mouth	thing	-1.0	0	-19.0	-19.0	false	false	0.6	0.342	-6.3	0.0000	0.0000	{set: mouth, event: locked, chip: speech}
+thing_locked_gameboy	thing	-1.0	0	-19.0	-19.0	false	false	0.0	0.300	-7.2	0.0000	0.0000	{set: gameboy, event: locked, chip: gameboy}
+thing_unlock_real	thing	-3.0	0	-21.0	-21.0	false	false	0.2	0.547	-1.9	0.0000	0.0000	{set: real, event: unlock}
+thing_unlock_lab	thing	-3.0	0	-21.0	-21.0	false	false	0.2	0.745	-8.4	0.0000	0.0000	{set: lab, event: unlock}
+thing_unlock_cartoon	thing	-3.0	0	-21.0	-21.0	false	false	0.1	0.384	-13.8	0.0000	0.0000	{set: cartoon, event: unlock}
+thing_unlock_adlib	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.409	-15.3	0.0000	0.0000	{set: adlib, event: unlock, chip: opl2}
+thing_unlock_mouth	thing	-3.0	0	-21.0	-21.0	false	false	0.6	0.524	-7.1	0.0000	0.0000	{set: mouth, event: unlock, chip: speech}
+thing_unlock_gameboy	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.266	-12.5	0.0000	0.0000	{set: gameboy, event: unlock, chip: gameboy}
+thing_knock_real	thing	0.0	0	-18.0	-18.0	false	false	0.0	0.674	-1.4	0.0000	0.0000	{set: real, event: knock}
+thing_knock_lab	thing	0.0	0	-18.0	-18.0	false	false	0.3	0.749	-1.1	0.0000	0.0000	{set: lab, event: knock}
+thing_knock_cartoon	thing	0.0	0	-18.0	-18.0	false	false	0.1	0.602	-9.1	0.0000	0.0000	{set: cartoon, event: knock}
+thing_knock_adlib	thing	0.0	0	-18.0	-18.0	false	false	0.0	0.466	-7.3	0.0000	0.0000	{set: adlib, event: knock, chip: opl2}
+thing_knock_mouth	thing	0.0	0	-18.0	-18.0	false	false	0.6	0.442	-4.2	0.0000	0.0000	{set: mouth, event: knock, chip: speech}
+thing_knock_nes	thing	0.0	0	-18.0	-18.0	false	false	0.1	0.427	-6.2	0.0000	0.0000	{set: nes, event: knock, chip: nes}
+thing_lid_real	thing	-1.0	0	-19.0	-19.0	false	false	0.0	0.274	-1.1	0.0000	0.0000	{set: real, event: lid}
+thing_lid_cartoon	thing	-1.0	0	-19.0	-19.0	false	false	0.1	0.353	-11.1	0.0000	0.0000	{set: cartoon, event: lid}
+thing_lid_adlib	thing	-1.0	0	-19.0	-19.0	false	false	0.1	0.306	-3.9	0.0000	0.0000	{set: adlib, event: lid, chip: opl2}
+thing_lid_mouth	thing	-1.0	0	-19.0	-19.0	false	false	0.7	0.477	-2.8	0.0000	0.0000	{set: mouth, event: lid, chip: speech}
+thing_lid_gameboy	thing	-1.0	0	-19.0	-19.0	false	false	0.0	0.232	-7.9	0.0000	0.0000	{set: gameboy, event: lid, chip: gameboy}
+thing_page_real	thing	-6.0	0	-24.0	-24.0	false	false	0.5	0.395	-9.8	0.0000	0.0000	{set: real, event: page}
+thing_page_real	thing	-6.0	1	-24.0	-24.0	false	false	3.9	0.437	-11.7	0.0000	0.0000	{set: real, event: page}
+thing_page_real	thing	-6.0	2	-24.0	-24.0	false	false	0.5	0.367	-10.8	0.0000	0.0000	{set: real, event: page}
+thing_page_lab	thing	-6.0	0	-24.0	-24.0	false	false	0.3	0.392	-14.7	0.0000	0.0000	{set: lab, event: page}
+thing_page_cartoon	thing	-6.0	0	-24.0	-24.0	false	false	0.1	0.235	-14.3	0.0000	0.0000	{set: cartoon, event: page}
+thing_page_mouth	thing	-6.0	0	-24.0	-24.0	false	false	0.4	0.251	-15.2	0.0000	0.0000	{set: mouth, event: page, chip: speech}
+thing_page_snes	thing	-6.0	0	-24.0	-24.0	false	false	0.5	0.166	-14.6	0.0000	0.0000	{set: snes, event: page, chip: snes}
+thing_microwave_real	thing	-2.0	0	-20.0	-20.0	false	false	3.5	1.645	-12.0	0.0000	0.0000	{set: real, event: microwave}
+thing_microwave_lab	thing	-2.0	0	-20.0	-20.0	false	false	0.3	0.671	-10.6	0.0000	0.0000	{set: lab, event: microwave}
+thing_microwave_adlib	thing	-2.0	0	-20.0	-20.0	false	false	0.0	0.607	-17.6	0.0000	0.0000	{set: adlib, event: microwave, chip: opl2}
+thing_microwave_mouth	thing	-2.0	0	-20.0	-20.0	false	false	0.5	0.398	-5.9	0.0000	0.0000	{set: mouth, event: microwave, chip: speech}
+thing_kettle_real	thing	-2.0	0	-20.0	-20.0	false	false	0.5	1.700	-12.4	0.0000	0.0000	{set: real, event: kettle}
+thing_kettle_lab	thing	-2.0	0	-20.0	-20.0	false	false	1.0	1.336	-11.6	0.0000	0.0000	{set: lab, event: kettle}
+thing_kettle_cartoon	thing	-2.0	0	-20.0	-20.0	false	false	0.1	0.871	-16.3	0.0000	0.0000	{set: cartoon, event: kettle}
+thing_kettle_mouth	thing	-2.0	0	-20.0	-20.0	false	false	0.5	0.534	-10.2	0.0000	0.0000	{set: mouth, event: kettle, chip: speech}
+thing_tap_real_loop	thing	-5.0	0	-23.0	-23.0	true	false	0.0	2.000	-8.3	0.0468	0.0484	{set: real, event: tap_loop, rhythm: true}
+thing_tap_snes_loop	thing	-5.0	0	-23.0	-23.0	true	false	0.0	1.200	-16.5	0.0703	0.0136	{set: snes, event: tap_loop, rhythm: true, chip: snes}
+thing_shower_real_loop	thing	-3.0	0	-21.0	-21.0	true	false	0.0	2.000	-9.9	0.0893	0.0182	{set: real, event: shower_loop, rhythm: true}
+thing_shower_gameboy_loop	thing	-3.0	0	-21.0	-21.0	true	false	0.0	1.200	-17.7	0.0776	0.0649	{set: gameboy, event: shower_loop, rhythm: true, chip: gameboy}
+thing_toilet_real	thing	0.0	0	-18.0	-18.0	false	false	0.0	1.958	-2.5	0.0000	0.0000	{set: real, event: toilet}
+thing_toilet_cartoon	thing	0.0	0	-18.0	-18.0	false	false	0.1	0.958	-12.2	0.0000	0.0000	{set: cartoon, event: toilet}
+thing_toilet_mouth	thing	0.0	0	-18.0	-18.0	false	false	0.7	1.151	-8.7	0.0000	0.0000	{set: mouth, event: toilet, chip: speech}
+thing_washer_real_loop	thing	-2.0	0	-20.0	-20.0	true	false	0.0	2.000	-5.0	0.2030	0.2385	{set: real, event: washer_loop, rhythm: true}
+thing_washer_c64_loop	thing	-2.0	0	-20.0	-20.0	true	false	0.0	1.200	-11.0	0.0598	0.0601	{set: c64, event: washer_loop, rhythm: true, chip: c64}
+thing_fan_real_loop	thing	-5.0	0	-23.0	-23.0	true	false	0.0	2.000	-10.5	0.1173	0.1147	{set: real, event: fan_loop, rhythm: true}
+thing_fan_nes_loop	thing	-5.0	0	-23.0	-23.0	true	false	0.0	1.200	-18.5	0.0644	0.0669	{set: nes, event: fan_loop, rhythm: true, chip: nes}
+thing_water_cooler_real	thing	-3.0	0	-21.0	-21.0	false	false	1.8	1.119	-9.1	0.0000	0.0000	{set: real, event: water_cooler}
+thing_water_cooler_cartoon	thing	-3.0	0	-21.0	-21.0	false	false	0.1	0.563	-14.3	0.0000	0.0000	{set: cartoon, event: water_cooler}
+thing_water_cooler_mouth	thing	-3.0	0	-21.0	-21.0	false	false	0.6	0.699	-4.8	0.0000	0.0000	{set: mouth, event: water_cooler, chip: speech}
+thing_frying_real	thing	-4.0	0	-22.0	-22.0	false	false	0.7	1.500	-13.8	0.0000	0.0000	{set: real, event: frying, broadband: true}
+thing_frying_mouth	thing	-4.0	0	-22.0	-22.0	false	false	0.6	0.186	-12.9	0.0000	0.0000	{set: mouth, event: frying, chip: speech}
+thing_frying_snes	thing	-4.0	0	-22.0	-22.0	false	false	0.5	0.909	-16.6	0.0000	0.0000	{set: snes, event: frying, chip: snes}
+thing_can_open_real	thing	-2.0	0	-20.0	-20.0	false	false	0.0	0.838	-1.1	0.0000	0.0000	{set: real, event: can_open}
+thing_can_open_adlib	thing	-2.0	0	-20.0	-20.0	false	false	0.0	0.156	-12.4	0.0000	0.0000	{set: adlib, event: can_open, chip: opl2}
+thing_can_open_mouth	thing	-2.0	0	-20.0	-20.0	false	false	0.5	0.352	-10.8	0.0000	0.0000	{set: mouth, event: can_open, chip: speech}
+thing_can_open_nes	thing	-2.0	0	-20.0	-20.0	false	false	0.0	0.459	-10.7	0.0000	0.0000	{set: nes, event: can_open, chip: nes}
+thing_cork_real	thing	-1.0	0	-19.0	-19.0	false	false	3.6	0.219	-1.1	0.0000	0.0000	{set: real, event: cork}
+thing_cork_real	thing	-1.0	1	-19.0	-19.0	false	false	3.9	0.241	-1.4	0.0000	0.0000	{set: real, event: cork}
+thing_cork_lab	thing	-1.0	0	-19.0	-19.0	false	false	0.2	0.338	-1.7	0.0000	0.0000	{set: lab, event: cork}
+thing_cork_cartoon	thing	-1.0	0	-19.0	-19.0	false	false	0.1	0.184	-6.6	0.0000	0.0000	{set: cartoon, event: cork}
+thing_cork_mouth	thing	-1.0	0	-19.0	-19.0	false	false	0.6	0.174	-6.2	0.0000	0.0000	{set: mouth, event: cork, chip: speech}
+thing_pour_real	thing	-4.0	0	-22.0	-22.0	false	false	2.2	1.299	-9.1	0.0000	0.0000	{set: real, event: pour}
+thing_pour_cartoon	thing	-4.0	0	-22.0	-22.0	false	false	0.1	0.871	-16.4	0.0000	0.0000	{set: cartoon, event: pour}
+thing_pour_mouth	thing	-4.0	0	-22.0	-22.0	false	false	0.6	0.655	-6.4	0.0000	0.0000	{set: mouth, event: pour, chip: speech}
+thing_bite_real	thing	-4.0	0	-22.0	-22.0	false	false	0.2	0.160	-5.1	0.0000	0.0000	{set: real, event: bite}
+thing_bite_real	thing	-4.0	1	-22.0	-22.0	false	false	0.1	0.176	-7.4	0.0000	0.0000	{set: real, event: bite}
+thing_bite_real	thing	-4.0	2	-22.0	-22.0	false	false	0.1	0.147	-6.8	0.0000	0.0000	{set: real, event: bite}
+thing_bite_mouth	thing	-4.0	0	-22.0	-22.0	false	false	0.6	0.275	-11.9	0.0000	0.0000	{set: mouth, event: bite, chip: speech}
+thing_bite_gameboy	thing	-4.0	0	-22.0	-22.0	false	false	0.0	0.134	-10.5	0.0000	0.0000	{set: gameboy, event: bite, chip: gameboy}
+thing_wrapper_real	thing	-6.0	0	-24.0	-24.0	false	false	0.5	0.525	-6.8	0.0000	0.0000	{set: real, event: wrapper}
+thing_wrapper_real	thing	-6.0	1	-24.0	-24.0	false	false	0.5	0.563	-6.2	0.0000	0.0000	{set: real, event: wrapper}
+thing_wrapper_real	thing	-6.0	2	-24.0	-24.0	false	false	0.5	0.481	-7.5	0.0000	0.0000	{set: real, event: wrapper}
+thing_wrapper_mouth	thing	-6.0	0	-24.0	-24.0	false	false	0.5	0.629	-11.0	0.0000	0.0000	{set: mouth, event: wrapper, chip: speech}
+thing_wrapper_snes	thing	-6.0	0	-24.0	-24.0	false	false	0.5	0.263	-11.2	0.0000	0.0000	{set: snes, event: wrapper, chip: snes}
+thing_lighter_real	thing	-5.0	0	-23.0	-23.0	false	false	0.6	0.413	-3.1	0.0000	0.0000	{set: real, event: lighter}
+thing_lighter_real	thing	-5.0	1	-23.0	-23.0	false	false	0.5	0.462	-5.6	0.0000	0.0000	{set: real, event: lighter}
+thing_lighter_mouth	thing	-5.0	0	-23.0	-23.0	false	false	0.6	0.304	-11.7	0.0000	0.0000	{set: mouth, event: lighter, chip: speech}
+thing_lighter_c64	thing	-5.0	0	-23.0	-23.0	false	false	0.0	0.266	-11.5	0.0000	0.0000	{set: c64, event: lighter, chip: c64}
+thing_bounce_real	thing	-2.0	0	-20.0	-20.0	false	false	0.1	0.990	-3.2	0.0000	0.0000	{set: real, event: bounce}
+thing_bounce_lab	thing	-2.0	0	-20.0	-20.0	false	false	0.2	0.896	-4.2	0.0000	0.0000	{set: lab, event: bounce}
+thing_bounce_cartoon	thing	-2.0	0	-20.0	-20.0	false	false	0.1	0.634	-10.6	0.0000	0.0000	{set: cartoon, event: bounce}
+thing_bounce_mouth	thing	-2.0	0	-20.0	-20.0	false	false	0.5	0.315	-6.3	0.0000	0.0000	{set: mouth, event: bounce, chip: speech}
+thing_marble_real	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.883	-2.4	0.0000	0.0000	{set: real, event: marble}
+thing_marble_lab	thing	-3.0	0	-21.0	-21.0	false	false	0.2	0.574	-5.5	0.0000	0.0000	{set: lab, event: marble}
+thing_marble_adlib	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.381	-14.3	0.0000	0.0000	{set: adlib, event: marble, chip: opl2}
+thing_marble_mouth	thing	-3.0	0	-21.0	-21.0	false	false	0.5	0.606	-7.9	0.0000	0.0000	{set: mouth, event: marble, chip: speech}
+thing_orb_glow_real	thing	-4.0	0	-22.0	-22.0	false	false	15.3	1.049	-13.9	0.0000	0.0000	{set: real, event: orb_glow}
+thing_orb_glow_lab	thing	-4.0	0	-22.0	-22.0	false	false	0.4	1.281	-12.6	0.0000	0.0000	{set: lab, event: orb_glow}
+thing_orb_glow_snes	thing	-4.0	0	-22.0	-22.0	false	false	1.2	0.814	-18.2	0.0000	0.0000	{set: snes, event: orb_glow, chip: snes}
+thing_orb_glow_gameboy	thing	-4.0	0	-22.0	-22.0	false	false	0.0	0.603	-13.5	0.0000	0.0000	{set: gameboy, event: orb_glow, chip: gameboy}
+thing_mushroom_real	thing	-2.0	0	-20.0	-20.0	false	false	2.1	0.194	-3.1	0.0000	0.0000	{set: real, event: mushroom}
+thing_mushroom_lab	thing	-2.0	0	-20.0	-20.0	false	false	0.5	0.416	-7.4	0.0000	0.0000	{set: lab, event: mushroom}
+thing_mushroom_cartoon	thing	-2.0	0	-20.0	-20.0	false	false	0.1	0.258	-12.6	0.0000	0.0000	{set: cartoon, event: mushroom}
+thing_mushroom_mouth	thing	-2.0	0	-20.0	-20.0	false	false	0.5	0.231	-3.9	0.0000	0.0000	{set: mouth, event: mushroom, chip: speech}
+thing_window_open_real	thing	-2.0	0	-20.0	-20.0	false	false	0.0	0.660	-2.0	0.0000	0.0000	{set: real, event: window_open}
+thing_window_open_cartoon	thing	-2.0	0	-20.0	-20.0	false	false	0.1	0.465	-14.6	0.0000	0.0000	{set: cartoon, event: window_open}
+thing_window_open_mouth	thing	-2.0	0	-20.0	-20.0	false	false	0.6	0.616	-11.3	0.0000	0.0000	{set: mouth, event: window_open, chip: speech}
+thing_window_close_real	thing	-1.0	0	-19.0	-19.0	false	false	5.2	0.457	-1.7	0.0000	0.0000	{set: real, event: window_close}
+thing_window_close_cartoon	thing	-1.0	0	-19.0	-19.0	false	false	0.1	0.411	-13.6	0.0000	0.0000	{set: cartoon, event: window_close}
+thing_window_close_mouth	thing	-1.0	0	-19.0	-19.0	false	false	0.6	0.502	-8.9	0.0000	0.0000	{set: mouth, event: window_close, chip: speech}
+thing_curtain_real	thing	-5.0	0	-23.0	-23.0	false	false	17.1	0.466	-11.9	0.0000	0.0000	{set: real, event: curtain}
+thing_curtain_real	thing	-5.0	1	-23.0	-23.0	false	false	0.5	0.520	-10.8	0.0000	0.0000	{set: real, event: curtain}
+thing_curtain_mouth	thing	-5.0	0	-23.0	-23.0	false	false	0.4	0.331	-15.3	0.0000	0.0000	{set: mouth, event: curtain, chip: speech}
+thing_curtain_snes	thing	-5.0	0	-23.0	-23.0	false	false	0.5	0.315	-17.8	0.0000	0.0000	{set: snes, event: curtain, chip: snes}
+thing_hammer_real	thing	2.0	0	-16.0	-16.0	false	false	0.0	0.097	-1.2	0.0000	0.0000	{set: real, event: hammer}
+thing_hammer_real	thing	2.0	1	-16.0	-16.0	false	false	0.0	0.104	-1.3	0.0000	0.0000	{set: real, event: hammer}
+thing_hammer_real	thing	2.0	2	-16.0	-16.0	false	false	0.0	0.091	-1.2	0.0000	0.0000	{set: real, event: hammer}
+thing_hammer_lab	thing	2.0	0	-16.0	-16.0	false	false	0.2	0.198	-4.7	0.0000	0.0000	{set: lab, event: hammer}
+thing_hammer_adlib	thing	2.0	0	-16.0	-16.0	false	false	0.0	0.100	-8.3	0.0000	0.0000	{set: adlib, event: hammer, chip: opl2}
+thing_hammer_mouth	thing	2.0	0	-16.0	-16.0	false	false	0.6	0.235	-2.1	0.0000	0.0000	{set: mouth, event: hammer, chip: speech}
+thing_ratchet_real	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.360	-4.2	0.0000	0.0000	{set: real, event: ratchet}
+thing_ratchet_real	thing	-3.0	1	-21.0	-21.0	false	false	0.0	0.395	-4.0	0.0000	0.0000	{set: real, event: ratchet}
+thing_ratchet_mouth	thing	-3.0	0	-21.0	-21.0	false	false	0.5	0.174	-4.2	0.0000	0.0000	{set: mouth, event: ratchet, chip: speech}
+thing_ratchet_nes	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.383	-7.5	0.0000	0.0000	{set: nes, event: ratchet, chip: nes}
+thing_impact_wrench_real	thing	4.0	0	-14.0	-14.0	false	false	0.0	0.750	-1.2	0.0000	0.0000	{set: real, event: impact_wrench}
+thing_impact_wrench_mouth	thing	4.0	0	-14.0	-14.0	false	false	0.5	0.631	-1.8	0.0000	0.0000	{set: mouth, event: impact_wrench, chip: speech}
+thing_impact_wrench_c64	thing	4.0	0	-14.0	-14.0	false	false	0.0	0.559	-3.4	0.0000	0.0000	{set: c64, event: impact_wrench, chip: c64}
+thing_compressor_real_loop	thing	1.0	0	-19.3	-17.0	true	false	0.0	1.500	-1.0	0.0304	0.0984	{set: real, event: compressor_loop, rhythm: true}
+thing_compressor_fm_loop	thing	1.0	0	-17.0	-17.0	true	false	0.0	1.200	-9.6	0.1456	0.1464	{set: fm, event: compressor_loop, rhythm: true, chip: fm}
+thing_press_real	thing	3.0	0	-15.0	-15.0	false	false	0.6	1.268	-1.8	0.0000	0.0000	{set: real, event: press}
+thing_press_lab	thing	3.0	0	-15.0	-15.0	false	false	0.3	0.929	-10.1	0.0000	0.0000	{set: lab, event: press}
+thing_press_adlib	thing	3.0	0	-15.0	-15.0	false	false	4.9	0.737	-5.7	0.0000	0.0000	{set: adlib, event: press, chip: opl2}
+thing_press_mouth	thing	3.0	0	-15.0	-15.0	false	false	0.6	0.619	-1.3	0.0000	0.0000	{set: mouth, event: press, chip: speech}
+thing_conveyor_real_loop	thing	-1.0	0	-20.6	-19.0	true	false	0.0	2.000	-1.0	0.0560	0.1872	{set: real, event: conveyor_loop, rhythm: true}
+thing_conveyor_fm_loop	thing	-1.0	0	-19.0	-19.0	true	false	0.0	1.200	-10.8	0.1392	0.1400	{set: fm, event: conveyor_loop, rhythm: true, chip: fm}
+thing_valve_real	thing	-1.0	0	-19.0	-19.0	false	false	1.9	1.400	-10.7	0.0000	0.0000	{set: real, event: valve}
+thing_valve_lab	thing	-1.0	0	-19.0	-19.0	false	false	0.5	1.127	-8.3	0.0000	0.0000	{set: lab, event: valve}
+thing_valve_cartoon	thing	-1.0	0	-19.0	-19.0	false	false	0.1	0.644	-13.7	0.0000	0.0000	{set: cartoon, event: valve}
+thing_valve_mouth	thing	-1.0	0	-19.0	-19.0	false	false	0.6	0.623	-9.3	0.0000	0.0000	{set: mouth, event: valve, chip: speech}
+thing_steam_real_loop	thing	0.0	0	-18.0	-18.0	true	false	0.0	2.000	-9.6	0.1059	0.1329	{set: real, event: steam_loop, rhythm: true}
+thing_steam_gameboy_loop	thing	0.0	0	-18.0	-18.0	true	false	0.0	1.200	-13.2	0.0400	0.0711	{set: gameboy, event: steam_loop, rhythm: true, chip: gameboy}
+thing_arc_real_loop	thing	-1.0	0	-19.0	-19.0	true	false	0.0	1.500	-1.2	0.3704	0.0037	{set: real, event: arc_loop, rhythm: true}
+thing_arc_lab_loop	thing	-1.0	0	-19.0	-19.0	true	false	0.0	1.500	-13.4	0.0225	0.0445	{set: lab, event: arc_loop, rhythm: true}
+thing_arc_c64_loop	thing	-1.0	0	-19.0	-19.0	true	false	0.0	1.200	-10.8	0.0662	0.0612	{set: c64, event: arc_loop, rhythm: true, chip: c64}
+thing_crane_real_loop	thing	0.0	0	-18.0	-18.0	true	false	0.0	1.500	-3.7	0.0036	0.0171	{set: real, event: crane_loop, rhythm: true}
+thing_crane_lab_loop	thing	0.0	0	-18.0	-18.0	true	false	0.0	1.500	-11.6	0.0231	0.0656	{set: lab, event: crane_loop, rhythm: true}
+thing_crane_c64_loop	thing	0.0	0	-18.0	-18.0	true	false	0.0	1.200	-9.4	0.0644	0.0647	{set: c64, event: crane_loop, rhythm: true, chip: c64}
+thing_puck_real	thing	0.0	0	-18.0	-18.0	false	false	0.0	0.258	-1.6	0.0000	0.0000	{set: real, event: puck}
+thing_puck_real	thing	0.0	1	-18.0	-18.0	false	false	0.0	0.283	-1.5	0.0000	0.0000	{set: real, event: puck}
+thing_puck_lab	thing	0.0	0	-18.0	-18.0	false	false	0.2	0.453	-1.9	0.0000	0.0000	{set: lab, event: puck}
+thing_puck_cartoon	thing	0.0	0	-18.0	-18.0	false	false	0.3	0.319	-9.3	0.0000	0.0000	{set: cartoon, event: puck}
+thing_puck_mouth	thing	0.0	0	-18.0	-18.0	false	false	0.6	0.402	-5.9	0.0000	0.0000	{set: mouth, event: puck, chip: speech}
+thing_capsule_real	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.759	-1.1	0.0000	0.0000	{set: real, event: capsule}
+thing_capsule_lab	thing	-3.0	0	-21.0	-21.0	false	false	0.2	0.742	-4.2	0.0000	0.0000	{set: lab, event: capsule}
+thing_capsule_adlib	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.623	-13.3	0.0000	0.0000	{set: adlib, event: capsule, chip: opl2}
+thing_capsule_mouth	thing	-3.0	0	-21.0	-21.0	false	false	0.6	0.779	-8.0	0.0000	0.0000	{set: mouth, event: capsule, chip: speech}
+thing_bumper_hit_real	thing	3.0	0	-15.0	-15.0	false	false	0.0	0.198	-1.4	0.0000	0.0000	{set: real, event: bumper_hit}
+thing_bumper_hit_real	thing	3.0	1	-15.0	-15.0	false	false	0.0	0.173	-1.3	0.0000	0.0000	{set: real, event: bumper_hit}
+thing_bumper_hit_cartoon	thing	3.0	0	-15.0	-15.0	false	false	0.1	0.288	-7.4	0.0000	0.0000	{set: cartoon, event: bumper_hit}
+thing_bumper_hit_mouth	thing	3.0	0	-15.0	-15.0	false	false	0.5	0.206	-1.2	0.0000	0.0000	{set: mouth, event: bumper_hit, chip: speech}
+thing_bumper_real_loop	thing	0.0	0	-18.2	-18.0	true	false	0.0	1.500	-1.0	0.0315	0.0477	{set: real, event: bumper_loop, rhythm: true}
+thing_bumper_c64_loop	thing	0.0	0	-18.0	-18.0	true	false	0.0	1.200	-11.9	0.1546	0.1373	{set: c64, event: bumper_loop, rhythm: true, chip: c64}
+thing_ride_real_loop	thing	-1.0	0	-19.0	-19.0	true	false	0.0	2.000	-7.0	0.1800	0.1740	{set: real, event: ride_loop, rhythm: true}
+thing_ride_nes_loop	thing	-1.0	0	-19.0	-19.0	true	false	0.0	1.200	-11.2	0.1025	0.0884	{set: nes, event: ride_loop, rhythm: true, chip: nes}
+thing_track_real_loop	thing	-4.0	0	-23.0	-22.0	true	false	0.0	2.000	-1.0	0.0262	0.0283	{set: real, event: track_loop, rhythm: true}
+thing_track_lab_loop	thing	-4.0	0	-24.0	-22.0	true	false	0.1	2.000	-1.0	0.0000	0.0000	{set: lab, event: track_loop, rhythm: true}
+thing_track_gameboy_loop	thing	-4.0	0	-22.0	-22.0	true	false	0.0	1.000	-3.8	0.0952	0.0000	{set: gameboy, event: track_loop, rhythm: true, chip: gameboy}
+thing_bin_lid_real	thing	1.0	0	-17.0	-17.0	false	false	0.0	0.344	-1.8	0.0000	0.0000	{set: real, event: bin_lid}
+thing_bin_lid_real	thing	1.0	1	-17.0	-17.0	false	false	0.0	0.374	-1.3	0.0000	0.0000	{set: real, event: bin_lid}
+thing_bin_lid_adlib	thing	1.0	0	-17.0	-17.0	false	false	0.0	0.366	-13.1	0.0000	0.0000	{set: adlib, event: bin_lid, chip: opl2}
+thing_bin_lid_mouth	thing	1.0	0	-17.0	-17.0	false	false	0.5	0.523	-4.9	0.0000	0.0000	{set: mouth, event: bin_lid, chip: speech}
+thing_clang_real	thing	3.0	0	-15.0	-15.0	false	false	0.0	0.610	-1.7	0.0000	0.0000	{set: real, event: clang}
+thing_clang_real	thing	3.0	1	-15.0	-15.0	false	false	0.0	0.674	-1.2	0.0000	0.0000	{set: real, event: clang}
+thing_clang_real	thing	3.0	2	-15.0	-15.0	false	false	0.0	0.535	-1.1	0.0000	0.0000	{set: real, event: clang}
+thing_clang_lab	thing	3.0	0	-15.0	-15.0	false	false	0.3	0.781	-10.2	0.0000	0.0000	{set: lab, event: clang}
+thing_clang_adlib	thing	3.0	0	-15.0	-15.0	false	false	0.0	0.507	-11.6	0.0000	0.0000	{set: adlib, event: clang, chip: opl2}
+thing_clang_mouth	thing	3.0	0	-15.0	-15.0	false	false	0.5	0.351	-1.8	0.0000	0.0000	{set: mouth, event: clang, chip: speech}
+thing_cone_real	thing	-1.0	0	-19.0	-19.0	false	false	0.0	0.419	-1.0	0.0000	0.0000	{set: real, event: cone}
+thing_cone_real	thing	-1.0	1	-19.0	-19.0	false	false	0.0	0.458	-1.0	0.0000	0.0000	{set: real, event: cone}
+thing_cone_cartoon	thing	-1.0	0	-19.0	-19.0	false	false	0.1	0.464	-10.0	0.0000	0.0000	{set: cartoon, event: cone}
+thing_cone_mouth	thing	-1.0	0	-19.0	-19.0	false	false	0.6	0.484	-5.0	0.0000	0.0000	{set: mouth, event: cone, chip: speech}
+thing_tyre_thud_real	thing	0.0	0	-18.0	-18.0	false	false	0.2	0.212	-1.1	0.0000	0.0000	{set: real, event: tyre_thud}
+thing_tyre_thud_real	thing	0.0	1	-18.0	-18.0	false	false	0.1	0.233	-1.9	0.0000	0.0000	{set: real, event: tyre_thud}
+thing_tyre_thud_cartoon	thing	0.0	0	-18.0	-18.0	false	false	0.1	0.364	-10.5	0.0000	0.0000	{set: cartoon, event: tyre_thud}
+thing_tyre_thud_mouth	thing	0.0	0	-18.0	-18.0	false	false	1.0	0.290	-2.1	0.0000	0.0000	{set: mouth, event: tyre_thud, chip: speech}
+thing_wood_smash_real	thing	3.0	0	-15.0	-15.0	false	false	0.0	0.702	-2.1	0.0000	0.0000	{set: real, event: wood_smash}
+thing_wood_smash_real	thing	3.0	1	-15.0	-15.0	false	false	0.0	0.777	-1.7	0.0000	0.0000	{set: real, event: wood_smash}
+thing_wood_smash_real	thing	3.0	2	-15.0	-15.0	false	false	0.0	0.516	-1.1	0.0000	0.0000	{set: real, event: wood_smash}
+thing_wood_smash_mouth	thing	3.0	0	-15.0	-15.0	false	false	0.6	0.575	-5.5	0.0000	0.0000	{set: mouth, event: wood_smash, chip: speech}
+thing_wood_smash_snes	thing	3.0	0	-15.0	-15.0	false	false	2.0	0.460	-5.3	0.0000	0.0000	{set: snes, event: wood_smash, chip: snes}
+thing_leaves_real	thing	-6.0	0	-24.0	-24.0	false	false	0.9	0.596	-10.7	0.0000	0.0000	{set: real, event: leaves}
+thing_leaves_real	thing	-6.0	1	-24.0	-24.0	false	false	2.5	0.647	-10.8	0.0000	0.0000	{set: real, event: leaves}
+thing_leaves_real	thing	-6.0	2	-24.0	-24.0	false	false	1.1	0.549	-11.4	0.0000	0.0000	{set: real, event: leaves}
+thing_leaves_mouth	thing	-6.0	0	-24.0	-24.0	false	false	0.6	0.570	-14.7	0.0000	0.0000	{set: mouth, event: leaves, chip: speech}
+thing_leaves_gameboy	thing	-6.0	0	-24.0	-24.0	false	false	0.0	0.251	-18.2	0.0000	0.0000	{set: gameboy, event: leaves, chip: gameboy}
+thing_crystal_real	thing	-2.0	0	-20.0	-20.0	false	false	0.0	1.103	-11.2	0.0000	0.0000	{set: real, event: crystal}
+thing_crystal_lab	thing	-2.0	0	-20.0	-20.0	false	false	0.1	1.008	-10.8	0.0000	0.0000	{set: lab, event: crystal}
+thing_crystal_adlib	thing	-2.0	0	-20.0	-20.0	false	false	0.0	0.806	-16.0	0.0000	0.0000	{set: adlib, event: crystal, chip: opl2}
+thing_crystal_snes	thing	-2.0	0	-20.0	-20.0	false	false	0.2	0.707	-12.4	0.0000	0.0000	{set: snes, event: crystal, chip: snes}
+thing_fountain_real_loop	thing	-3.0	0	-21.0	-21.0	true	false	0.0	2.500	-6.8	0.0419	0.0148	{set: real, event: fountain_loop, rhythm: true}
+thing_fountain_snes_loop	thing	-3.0	0	-21.0	-21.0	true	false	0.0	1.200	-15.0	0.0162	0.0148	{set: snes, event: fountain_loop, rhythm: true, chip: snes}
+thing_flag_real_loop	thing	-3.0	0	-21.0	-21.0	true	false	0.0	2.000	-2.9	0.0553	0.0523	{set: real, event: flag_loop, rhythm: true}
+thing_flag_nes_loop	thing	-3.0	0	-21.0	-21.0	true	false	0.1	1.200	-8.4	0.0000	0.0000	{set: nes, event: flag_loop, rhythm: true, chip: nes}
+thing_brush_stroke_real	thing	-6.0	0	-24.0	-24.0	false	false	3.4	0.400	-9.9	0.0000	0.0000	{set: real, event: brush_stroke}
+thing_brush_stroke_real	thing	-6.0	1	-24.0	-24.0	false	false	3.0	0.439	-9.0	0.0000	0.0000	{set: real, event: brush_stroke}
+thing_brush_stroke_real	thing	-6.0	2	-24.0	-24.0	false	false	2.0	0.367	-8.7	0.0000	0.0000	{set: real, event: brush_stroke}
+thing_brush_stroke_lab	thing	-6.0	0	-24.0	-24.0	false	false	0.5	0.533	-16.0	0.0000	0.0000	{set: lab, event: brush_stroke}
+thing_brush_stroke_cartoon	thing	-6.0	0	-24.0	-24.0	false	false	0.1	0.316	-17.3	0.0000	0.0000	{set: cartoon, event: brush_stroke}
+thing_brush_stroke_adlib	thing	-6.0	0	-24.0	-24.0	false	false	0.0	0.266	-15.2	0.0000	0.0000	{set: adlib, event: brush_stroke, chip: opl2}
+thing_brush_stroke_mouth	thing	-6.0	0	-24.0	-24.0	false	false	0.4	0.328	-15.0	0.0000	0.0000	{set: mouth, event: brush_stroke, chip: speech}
+thing_brush_flick_real	thing	-5.0	0	-23.0	-23.0	false	false	12.8	0.410	-8.9	0.0000	0.0000	{set: real, event: brush_flick}
+thing_brush_flick_real	thing	-5.0	1	-23.0	-23.0	false	false	8.4	0.458	-8.5	0.0000	0.0000	{set: real, event: brush_flick}
+thing_brush_flick_real	thing	-5.0	2	-23.0	-23.0	false	false	7.8	0.380	-6.2	0.0000	0.0000	{set: real, event: brush_flick}
+thing_brush_flick_lab	thing	-5.0	0	-23.0	-23.0	false	false	0.2	0.481	-5.9	0.0000	0.0000	{set: lab, event: brush_flick}
+thing_brush_flick_cartoon	thing	-5.0	0	-23.0	-23.0	false	false	0.1	0.340	-14.5	0.0000	0.0000	{set: cartoon, event: brush_flick}
+thing_brush_flick_mouth	thing	-5.0	0	-23.0	-23.0	false	false	0.5	0.552	-13.3	0.0000	0.0000	{set: mouth, event: brush_flick, chip: speech}
+thing_brush_slam_real	thing	1.0	0	-17.0	-17.0	false	false	0.2	0.650	-4.1	0.0000	0.0000	{set: real, event: brush_slam}
+thing_brush_slam_real	thing	1.0	1	-17.0	-17.0	false	false	0.2	0.715	-1.9	0.0000	0.0000	{set: real, event: brush_slam}
+thing_brush_slam_lab	thing	1.0	0	-17.0	-17.0	false	false	0.2	0.328	-12.6	0.0000	0.0000	{set: lab, event: brush_slam}
+thing_brush_slam_cartoon	thing	1.0	0	-17.0	-17.0	false	false	0.1	0.403	-9.8	0.0000	0.0000	{set: cartoon, event: brush_slam}
+thing_brush_slam_adlib	thing	1.0	0	-17.0	-17.0	false	false	0.1	0.351	-2.4	0.0000	0.0000	{set: adlib, event: brush_slam, chip: opl2}
+thing_brush_slam_mouth	thing	1.0	0	-17.0	-17.0	false	false	0.6	0.252	-1.3	0.0000	0.0000	{set: mouth, event: brush_slam, chip: speech}
+thing_siren_real_loop	thing	4.0	0	-14.0	-14.0	true	false	0.0	2.000	-6.9	0.0331	0.0020	{set: real, event: siren_loop, rhythm: true}
+thing_siren_lab_loop	thing	4.0	0	-14.0	-14.0	true	false	0.0	2.000	-9.3	0.0777	0.0018	{set: lab, event: siren_loop, rhythm: true}
+thing_siren_nes_loop	thing	4.0	0	-14.0	-14.0	true	false	0.0	1.000	-7.6	0.0868	0.0882	{set: nes, event: siren_loop, rhythm: true, chip: nes}
+thing_air_horn_real	thing	5.0	0	-13.0	-13.0	false	false	0.7	0.850	-1.7	0.0000	0.0000	{set: real, event: air_horn}
+thing_air_horn_lab	thing	5.0	0	-13.0	-13.0	false	false	0.4	0.932	-2.6	0.0000	0.0000	{set: lab, event: air_horn}
+thing_air_horn_adlib	thing	5.0	0	-13.0	-13.0	false	false	5.0	0.597	-7.4	0.0000	0.0000	{set: adlib, event: air_horn, chip: opl2}
+thing_air_horn_mouth	thing	5.0	0	-13.0	-13.0	false	false	0.6	0.848	-4.5	0.0000	0.0000	{set: mouth, event: air_horn, chip: speech}
+thing_small_motor_real	thing	-4.0	0	-22.0	-22.0	false	false	2.4	0.592	-8.6	0.0000	0.0000	{set: real, event: small_motor}
+thing_small_motor_lab	thing	-4.0	0	-22.0	-22.0	false	false	0.6	0.744	-14.1	0.0000	0.0000	{set: lab, event: small_motor}
+thing_small_motor_cartoon	thing	-4.0	0	-22.0	-22.0	false	false	0.1	0.561	-16.4	0.0000	0.0000	{set: cartoon, event: small_motor}
+thing_small_motor_mouth	thing	-4.0	0	-22.0	-22.0	false	false	0.4	0.527	-11.5	0.0000	0.0000	{set: mouth, event: small_motor, chip: speech}
+thing_fabric_top_real	thing	-3.0	0	-21.0	-21.0	false	false	0.0	0.831	-1.9	0.0000	0.0000	{set: real, event: fabric_top}
+thing_fabric_top_cartoon	thing	-3.0	0	-21.0	-21.0	false	false	0.1	0.464	-14.6	0.0000	0.0000	{set: cartoon, event: fabric_top}
+thing_fabric_top_mouth	thing	-3.0	0	-21.0	-21.0	false	false	0.5	0.378	-7.7	0.0000	0.0000	{set: mouth, event: fabric_top, chip: speech}
+thing_spray_real_loop	thing	-3.0	0	-21.0	-21.0	true	false	0.0	2.000	-10.6	0.0680	0.1014	{set: real, event: spray_loop, rhythm: true}
+thing_spray_snes_loop	thing	-3.0	0	-21.0	-21.0	true	false	0.0	1.200	-13.5	0.0537	0.0804	{set: snes, event: spray_loop, rhythm: true, chip: snes}
+step_ice_real	step	0.0	0	-22.0	-22.0	false	false	0.0	0.116	-1.7	0.0000	0.0000	{set: real, event: ice}
+step_ice_real	step	0.0	1	-22.0	-22.0	false	false	0.0	0.137	-2.6	0.0000	0.0000	{set: real, event: ice}
+step_ice_real	step	0.0	2	-22.0	-22.0	false	false	0.0	0.114	-1.1	0.0000	0.0000	{set: real, event: ice}
+step_ice_real	step	0.0	3	-22.0	-22.0	false	false	0.0	0.140	-1.1	0.0000	0.0000	{set: real, event: ice}
+step_ice_real	step	0.0	4	-22.0	-22.0	false	false	0.0	0.124	-1.8	0.0000	0.0000	{set: real, event: ice}
+step_ice_gameboy	step	0.0	0	-22.0	-22.0	false	false	0.0	0.053	-7.7	0.0000	0.0000	{set: gameboy, event: ice, chip: gameboy}
+step_slush_real	step	0.0	0	-22.0	-22.0	false	false	0.8	0.180	-4.6	0.0000	0.0000	{set: real, event: slush}
+step_slush_real	step	0.0	1	-22.0	-22.0	false	false	0.6	0.198	-6.7	0.0000	0.0000	{set: real, event: slush}
+step_slush_real	step	0.0	2	-22.0	-22.0	false	false	0.4	0.166	-5.4	0.0000	0.0000	{set: real, event: slush}
+step_slush_real	step	0.0	3	-22.0	-22.0	false	false	0.5	0.180	-8.2	0.0000	0.0000	{set: real, event: slush}
+step_slush_real	step	0.0	4	-22.0	-22.0	false	false	0.9	0.198	-4.7	0.0000	0.0000	{set: real, event: slush}
+step_slush_mouth	step	0.0	0	-22.0	-22.0	false	false	0.4	0.278	-12.3	0.0000	0.0000	{set: mouth, event: slush, chip: speech}

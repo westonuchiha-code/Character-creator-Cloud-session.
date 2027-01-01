@@ -1,0 +1,50 @@
+thumb_guitar|Thumb and fingers|Pluck|A soft guitar played with the thumb|ring=3.5 bright=.42 hard=.38 place=.22 scratch=.12 body=.7|R=.25
+steel_guitar|Steel strings|Pluck|Bright strings on a wooden box|ring=7 bright=.78 hard=.66 place=.13 scratch=.25 body=.55 stiff=.06|R=.3
+campfire_strum|Campfire strum|Pluck|Whole chords, down and up|ring=6 bright=.72 hard=.6 place=.16 scratch=.35 body=.6 stiff=.05|R=.35;play=STRUM
+twelve_strings|Twelve strings|Pluck|Two of every string, never quite together|ring=7 bright=.8 hard=.62 place=.12 scratch=.2 body=.5|R=.35;voice unison=2 detune=11 spread=.6;osc2 level=0
+palm_rest|Palm on the strings|Pluck|Short, dull and tight|ring=.35 bright=.35 hard=.6 place=.08 scratch=.2 body=.5|R=.08
+ghost_harmonics|Touched, not pressed|Pluck|Glassy tones from the middle of the string|ring=9 bright=.7 hard=.5 place=.5 semis=12 body=.35|R=.8;room mix=.35 time=3
+wire_amp|Clean amp|Pluck|A solid guitar through a small clean amp|ring=8 bright=.7 hard=.62 place=.1 scratch=.1|R=.2;dirt drive=8 tone=4200;chop depth=.25 rate=4.5;room mix=.18 time=1.6
+wire_amp_hot|Hot amp|Lead|The same strings, the amp turned right up|ring=16 bright=.7 hard=.7 place=.12 scratch=.1|R=.15;voice notes=1 glide=.03;dirt drive=34 tone=3600;filter2 type=smooth_band route=after cutoff=1300 resonance=.1 keys=0 mix=.4;lfo1 rate=5.5 pitch=.12 delay=.4;echo mix=.2 time=.33 feedback=.3
+power_fifths|Power fifths|Pluck|Two strings and a very loud amp|ring=10 bright=.65 hard=.75 place=.1 scratch=.25|R=.12;dirt drive=36 tone=3200;filter2 type=smooth_low route=after cutoff=3800 keys=0;play=FIFTHS
+big_harp|Tall harp|Pluck|Long soft strings, one after another|ring=6 bright=.5 hard=.4 place=.35 body=.4 size=1.6|R=1.6;room mix=.3 time=2.6;play=HARP
+small_harp|Lap harp|Pluck|A small harp, bright and close|ring=4 bright=.62 hard=.5 place=.3 body=.55 size=.6|R=.9;room mix=.15 time=1.4;play=HARP
+old_lute|Old lute|Pluck|Gut strings in a round wooden belly|ring=2.2 bright=.45 hard=.5 place=.14 scratch=.2 body=.8 size=.75|R=.3;voice unison=2 detune=5
+tiny_guitar|Four small strings|Pluck|A little island guitar|ring=1.1 bright=.4 hard=.45 place=.25 scratch=.15 body=.8 size=.55 semis=12|R=.25;play=STRUM
+long_zither|Long zither|Pluck|One string that bends after it is plucked|ring=5 bright=.68 hard=.7 place=.07 scratch=.3 body=.45 size=.9|R=.6;menv attack=.12 decay=.35 pitch=.7;room mix=.2 time=2
+skin_lute|Skin-faced lute|Pluck|A hard slap on a skin drum with strings|ring=.9 bright=.6 hard=.9 place=.06 scratch=.8 body=.9 size=.65|R=.2
+buzzing_long_neck|Long neck, buzzing|Pluck|It buzzes against its own bridge|ring=9 bright=.92 hard=.8 place=.05 scratch=.2 body=.35 stiff=.12|R=.8;voice unison=2 detune=4;filter2 type=smooth_band route=beside cutoff=2600 resonance=.45 keys=.6 mix=.5;menv attack=.02 decay=.25 pitch=.4;room mix=.2 time=2.4
+hammered_strings|Little hammers|Pluck|Many wires under two small hammers|ring=5 bright=.8 hard=.72 place=.16 body=.45 size=.8 stiff=.08|R=1.2;voice unison=3 detune=8 spread=.5;tempo bpm=140;arp mode=held length=1/16;room mix=.2 time=2
+five_string_picker|Picker|Pluck|Metal picks on a drum head|ring=.8 bright=.82 hard=.92 place=.05 scratch=.45 body=.7 size=.6|R=.15;play=ROLL
+grand_soft|Grand, played softly|Keys|A long piano-like string under felt|ring=11 bright=.55 hard=.36 velocity=.35 place=.12 stiff=.13 body=.35 size=2|R=.25;voice unison=2 detune=2.4 spread=.3;room mix=.16 time=1.8
+grand_bright|Grand, played hard|Keys|The same strings under a harder hammer|ring=13 bright=.7 hard=.66 velocity=.45 place=.12 stiff=.13 body=.3 size=2 scratch=.12|R=.25;voice unison=3 detune=2.4 spread=.35;room mix=.14 time=1.6
+saloon_upright|Loose upright|Keys|An old upright nobody tunes|ring=6 bright=.68 hard=.66 place=.1 stiff=.17 body=.5 size=1.4 scratch=.15|R=.2;voice unison=3 detune=17 drift=.5 spread=.4
+felt_strings|Under a blanket|Keys|Close, dark and woolly|ring=5 bright=.35 hard=.22 place=.18 stiff=.12 body=.5 size=1.5 scratch=.18|R=.35;voice unison=2 detune=4;room mix=.22 time=1.5
+wire_and_quill|Wire and quill|Keys|Every key picks a wire|ring=5 bright=.86 hard=.95 velocity=0 place=.08 stiff=.06 scratch=.35 body=.3|R=.12;voice unison=2 detune=3;room mix=.18 time=1.6
+funk_hammers|Rubber hammers|Keys|Damped strings with a pickup close by|ring=2.6 bright=.74 hard=.82 velocity=.5 place=.05 stiff=.05 scratch=.1|R=.06;filter2 type=smooth_band route=after cutoff=1700 resonance=.25 keys=.4 mix=.55;dirt drive=8 tone=6000;play=FUNK
+pedal_down|Pedal down|Keys|The whole piano rings along|ring=16 bright=.6 hard=.45 place=.12 stiff=.14 body=.35 size=2|R=4;voice unison=2 detune=3 notes=16 spread=.5;room mix=.45 time=5;ensemble mix=.2
+coin_piano|Tacks in the hammers|Keys|A hard, wiry bar-room clatter|ring=3.5 bright=.85 hard=1 place=.07 stiff=.2 scratch=.4 body=.5 size=1.2|R=.12;voice unison=2 detune=12
+upright_walk|Upright walk|Bass|A tall wooden bass, walking|ring=1.6 bright=.32 hard=.42 place=.2 scratch=.25 body=.8 size=1.9|R=.1;voice notes=1;play=WALK
+round_wound|Round strings|Bass|A solid bass with new strings|ring=6 bright=.62 hard=.55 place=.13 scratch=.15 stiff=.05|R=.08;voice notes=1;dirt drive=5 tone=3500
+flat_wound|Old flat strings|Bass|Soft and thick, an old record|ring=1.8 bright=.25 hard=.36 place=.16 scratch=.1|R=.07;voice notes=1;dirt drive=7 tone=1800
+no_frets|No frets|Bass|It sings and slides between notes|ring=9 bright=.45 hard=.4 place=.1 scratch=.08 body=.25 size=1.6|R=.1;voice notes=1 glide=.09;fenv attack=.12 decay=.8 sustain=.3;filter2 type=smooth_band route=beside cutoff=700 envelope=.9 resonance=.35 keys=.3 mix=.4;lfo1 rate=5 pitch=.12 delay=.3
+thumb_slap|Thumb and pop|Bass|The string cracks on the wood|ring=4 bright=.75 hard=.95 velocity=.5 place=.05 scratch=.7 stiff=.05|R=.05;voice notes=1;squeeze much=.5;play=SLAP
+pick_and_mute|Pick and mute|Bass|A pick, and the palm right behind it|ring=.45 bright=.55 hard=.85 place=.07 scratch=.3|R=.05;voice notes=1;dirt drive=12 tone=3000
+cable_bass|Bridge cable|Bass|A string as thick as an arm|ring=9 bright=.8 hard=.8 place=.07 stiff=.32 scratch=.3 semis=-12 body=.3 size=2.5|R=.5;voice notes=2;room mix=.2 time=3
+bar_tines|Bars|Bells|Stiff metal bars, struck soft|ring=5 bright=.7 hard=.45 place=.22 stiff=.55|R=1.5;room mix=.25 time=2.5
+rod_chimes|Garden rods|Bells|Hanging rods in a light wind|ring=9 bright=.85 hard=.7 place=.13 stiff=.8 semis=12|R=5;links=CHANCE;room mix=.35 time=4
+spring_bell|Clock spring|Bells|A coil of wire that shivers when hit|ring=4 bright=.9 hard=.9 place=.05 stiff=1 semis=-12|R=2;room mix=.3 time=2
+bowl_and_wire|Wire over a bowl|Bells|Two tones that lean on each other|ring=12 bright=.6 hard=.4 place=.3 stiff=.4 body=.4 size=.8|R=3;voice unison=2 detune=9 spread=.6;room mix=.4 time=5
+wind_harp|Harp in the window|Pad|Nobody plays it, the wind does|ring=6 bright=.62 hard=.3 place=.27 air=.75 scratch=0 body=.3|R=2.5;amp attack=.7;voice unison=2 detune=8 spread=.8;lfo1 shape=wander rate=.6;>lfo1 string.air .3;room mix=.45 time=5
+glass_wind|Wires in the snow|Pad|Thin, cold and far up|ring=12 bright=.85 hard=.5 place=.11 air=.6 scratch=0 semis=12 stiff=.1|R=3;amp attack=1.2;voice unison=3 detune=12 spread=1;ensemble mix=.4;room mix=.6 time=7
+blown_tube|Blown bamboo|Winds|More breath than note|ring=.35 bright=.45 hard=.45 place=.5 air=1 scratch=0|R=.18;amp attack=.06;voice notes=1 glide=.04;lfo1 rate=5 pitch=.15 delay=.4;room mix=.3 time=2.4
+string_choir|Breathing strings|Strings|A whole room of strings, breathed on|ring=2.5 bright=.55 hard=.5 place=.13 air=.9 scratch=0 body=.6 size=.9|R=.9;amp attack=.35;voice unison=4 detune=14 spread=.9;ensemble mix=.5;room mix=.3 time=2.8
+picked_section|Forty fingers|Strings|A whole section plucks at once|ring=.9 bright=.4 hard=.45 place=.16 scratch=.15 body=.85 size=.9|R=.35;voice unison=5 detune=13 spread=.9;ensemble mix=.35;room mix=.3 time=2.2;play=PIZZ
+rolling_strings|Rolling strings|Patterns|One chord held, the strings run by themselves|ring=3 bright=.6 hard=.5 place=.15 body=.55 scratch=.15|R=.5;tempo bpm=104;arp mode=up length=1/16 octaves=2 gate=.8;echo mix=.25 sync=1/8d feedback=.4;room mix=.2 time=2
+muted_engine|Muted machine|Patterns|Palm-muted strings, very exact|ring=.3 bright=.6 hard=.75 place=.07 scratch=.25|R=.06;tempo bpm=122;arp mode=up length=1/16 gate=.6;dirt drive=10 tone=4500;echo mix=.3 sync=1/8d feedback=.45
+string_snaps|String breaks|Game effects|Too tight, and gone|ring=.5 bright=.95 hard=1 place=.03 stiff=.5 scratch=1|R=.3;menv attack=.001 decay=.16 pitch=-24;play=E4:0:.6:1
+rubber_twang|Rubber band|Game effects|Stretched and let go|ring=.5 bright=.5 hard=.7 place=.12 scratch=.2 body=.4 size=.5|R=.2;menv attack=.03 decay=.2 pitch=5;play=G3:0:.4:1
+ruler_edge|Ruler on the desk|Game effects|It speeds up as it slides in|ring=1.4 bright=.6 hard=.9 place=.05 stiff=.3 scratch=.2 body=.9 size=.8|R=.15;menv attack=.9 decay=.2 pitch=26;play=C2:0:1:1
+cable_hit|Cable hit|Game effects|A long steel cable, struck: pyow|ring=5 bright=1 hard=1 place=.02 stiff=1 scratch=.4 semis=-12|R=2;room mix=.3 time=3;play=C2:0:.6:1
+bow_release|Bow let go|Game effects|The string snaps back, the arrow is off|ring=.28 bright=.55 hard=.8 place=.1 scratch=1 body=.6 size=.9|R=.2;osc1 wave=sine level=0;mix noise=.35 colour=.8;fenv attack=.001 decay=.12;menv attack=.001 decay=.06 pitch=9;play=A2:0:.3:1
+power_lines|Under the power lines|Atmosphere|The wires sing in the wind|ring=9 bright=.7 hard=.35 place=.06 air=.8 scratch=0 stiff=.25 semis=-12|R=2;amp attack=1.2;voice unison=3 detune=22 spread=1;mix noise=.05 colour=.4;lfo1 shape=wander rate=.4;>lfo1 string.air .35;room mix=.5 time=5;play=A2:0:7:.8;E3:0:7:.8

@@ -1,0 +1,19 @@
+cd /home/user/Character-creator-Cloud-session./packages/synth_engine; S=SCRATCH
+sed -n '/^## Every control/,$p' GUIDE.md | awk -F'|' '/^### /{printf "\n%s\n",$0} /^\| `/{print $2,$3,$4,substr($5,1,95)}' 
+T=SESSION_LOG
+python3 - <<EOF
+import json
+best=None
+for l in open('$T'):
+    if '_level.dart' not in l: continue
+    try: j=json.loads(l)
+    except: continue
+    c=j.get('message',{}).get('content')
+    if not isinstance(c,list): continue
+    for b in c:
+        if b.get('type')=='tool_use':
+            i=b['input']; t=i.get('command') or i.get('content') or ''
+            if '_level.dart' in t+str(i.get('file_path')) and 'import' in t: best=t; print(len(t),t[:80].replace('\n',' '))
+open('$S/lvl_src.txt','w').write(best or '')
+EOF
+head -c 5000 $S/lvl_src.txt; sed -n 1,200p $S/batch4.txt

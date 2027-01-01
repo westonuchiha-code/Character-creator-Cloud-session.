@@ -1,0 +1,331 @@
+@cold_glass_pad|Cold glass|Pad|Thin, clear and very wide, like light through ice
+voice unison=2 detune=10 spread=1 velocity=.3
+osc1 level=0
+morph level=.8 wave=glass place=.3
+osc2 wave=triangle level=.2 semis=12
+filter type=smooth_low cutoff=5200 keys=.5
+amp attack=1.2 decay=3 sustain=.85 release=3
+lfo1 shape=wander rate=.2
+> lfo1 morph.place .3
+phaser mix=.2 rate=.1
+room mix=.42 time=6 size=.9 shimmer=.25
+@velvet_pad|Velvet|Pad|Dark, close and even; sits under everything and asks for nothing
+voice unison=3 detune=9 velocity=.25 drift=.4
+osc1 wave=triangle level=.6
+osc2 wave=saw level=.35 semis=-12
+filter cutoff=750 resonance=.08 drive=.25 keys=.5
+amp attack=.6 decay=2 sustain=.9 release=1.8
+ensemble mix=.45 rate=.35
+room mix=.2 time=2.6
+@sunrise_pad|Sunrise|Pad|Starts almost shut and takes five seconds to open all the way
+voice unison=4 detune=16 spread=1 velocity=.2
+osc1 wave=saw level=.55
+osc2 wave=saw level=.4 semis=7
+osc3 wave=saw level=.3 semis=-12
+filter cutoff=260 resonance=.2 envelope=4.6 drive=.2 keys=.4
+amp attack=.8 decay=2 sustain=1 release=2.5
+fenv attack=5 decay=6 sustain=.7 release=3
+ensemble mix=.4
+room mix=.32 time=4.5 size=.85
+@hollow_pad|Hollow hall|Pad|Square waves in a stone room: lonely, a little holy
+voice unison=2 detune=8 velocity=.3
+osc1 wave=pulse level=.5
+osc2 wave=pulse level=.35 semis=12 width=.45
+osc3 wave=sine level=.35 semis=-12
+filter cutoff=1300 resonance=.15 keys=.5
+amp attack=.5 decay=2 sustain=.85 release=2
+lfo1 rate=.3 width=.12
+room mix=.45 time=6 size=.95 dark=.5
+@tape_pad|Faded photo|Pad|A pad off an old tape: it sways, and the top is gone
+voice unison=2 detune=20 drift=.9 velocity=.3
+osc1 wave=saw level=.5
+osc2 wave=triangle level=.5 semis=12
+mix noise=.035 colour=.5
+filter cutoff=1100 resonance=.1 drive=.4
+amp attack=.35 decay=2 sustain=.85 release=1.4
+lfo1 shape=wander rate=.7 pitch=.35
+crush mix=.2 rate=12000 bits=9
+eq high=-4 low=-2
+room mix=.25 time=2.4
+@anxious_pad|Something is wrong|Pad|Notes that lean against each other and never settle
+voice unison=3 detune=45 spread=1 drift=.8 velocity=.3
+osc1 wave=saw level=.45
+osc2 wave=saw level=.4 semis=1
+osc3 wave=triangle level=.4 semis=-12
+filter type=ladder_band cutoff=700 resonance=.35 envelope=1
+amp attack=1.6 decay=3 sustain=.9 release=2.5
+fenv attack=3 decay=4 sustain=.5
+lfo1 shape=wander rate=.35 filter=.9 pitch=.3
+shift mix=.3 by=4
+room mix=.4 time=6 size=.95 dark=.6
+@wide_sky_pad|Wide sky|Pad|Bright, open and slowly turning; for the first look at the whole map
+voice unison=5 detune=18 spread=1 velocity=.25
+osc1 wave=saw level=.5
+osc2 wave=pulse level=.3 semis=12 width=.4
+filter type=ladder_low12 cutoff=3200 resonance=.12 envelope=1 keys=.4
+amp attack=.45 decay=2 sustain=.9 release=2.2
+fenv attack=1.5 decay=4 sustain=.6
+flanger mix=.18 rate=.06 feedback=.4
+eq low=-2 high=3
+room mix=.36 time=5 size=.9
+@digital_mist|Digital mist|Pad|A cloud of small bright digital waves drifting past each other
+voice unison=4 detune=26 spread=1 velocity=.3
+osc1 level=0
+morph level=.8 wave=digital place=.2
+filter type=smooth_low cutoff=2600 resonance=.2
+amp attack=.9 decay=2 sustain=.9 release=2.4
+> wander morph.place .5
+> wander filter.cutoff .18
+> chance morph.pan .4
+ensemble mix=.35
+room mix=.38 time=4.5 size=.8
+@silk_strings|Silk strings|Strings|A soft synthetic string section that leans into each chord
+voice unison=4 detune=13 spread=.9 drift=.45 velocity=.4
+osc1 wave=saw level=.5
+osc2 wave=saw level=.35 cents=8
+filter type=ladder_low12 cutoff=2600 resonance=.05 velocity=.9 keys=.5 envelope=.5
+amp attack=.18 decay=1.5 sustain=.85 release=.5
+lfo1 rate=5.1 fade=.7 pitch=.07
+eq low=-2 high=2 mid=-2 midFreq=500
+ensemble mix=.5 rate=.7
+room mix=.25 time=2.6 size=.7
+@string_machine|String machine|Strings|The thin, swirling strings of an old electric box
+voice drift=.15 velocity=.05
+osc1 wave=saw level=.45
+osc2 wave=saw level=.4 semis=12
+filter type=smooth_high cutoff=380 keys=.3
+amp attack=.08 decay=1 sustain=.95 release=.6
+ensemble mix=1 rate=.85 depth=.75
+phaser mix=.3 rate=.18
+eq high=-2
+room mix=.12
+@short_bows|Short bows|Strings|Quick, biting strokes for running and fighting
+play=stabs
+voice unison=4 detune=15 spread=.8 velocity=.5 drift=.4
+osc1 wave=saw level=.55
+osc2 wave=saw level=.4 semis=-12
+filter type=ladder_low12 cutoff=1700 envelope=1.6 velocity=1.8 drive=.25 keys=.4
+amp attack=.012 decay=.22 sustain=.15 release=.12
+fenv attack=.003 decay=.12 sustain=.2
+menv decay=.03 noise=.08
+eq mid=2 midFreq=1200
+room mix=.24 time=1.7 size=.6
+@low_bows|Low bows|Strings|Deep and grave; hold a key and it digs in
+voice unison=3 detune=11 drift=.45 velocity=.4
+osc1 wave=saw level=.6
+osc2 wave=pulse level=.25 width=.3
+osc3 wave=saw level=.35 semis=-12
+filter cutoff=750 resonance=.1 drive=.35 envelope=1.6 velocity=.8
+amp attack=.13 decay=1 sustain=.9 release=.4
+fenv attack=.7 decay=2 sustain=.6
+lfo1 rate=4.6 fade=.9 pitch=.09
+room mix=.24 time=2.4 size=.7
+@plucked_section|Plucked section|Strings|A whole section plucking together, not quite at once
+voice unison=5 detune=12 spread=1 drift=.6 velocity=.5
+osc1 wave=triangle level=.6
+osc2 wave=saw level=.25
+filter cutoff=850 envelope=2.2 velocity=1.2 keys=.5
+amp attack=.003 decay=.5 sustain=0 release=.3
+fenv attack=.001 decay=.14 sustain=0
+menv decay=.014 noise=.2
+room mix=.28 time=1.8 size=.65
+@shaking_strings|Shaking strings|Strings|Bows trembling on the spot: danger is close
+voice unison=5 detune=22 spread=1 drift=.7 velocity=.4
+osc1 wave=saw level=.55
+osc2 wave=saw level=.35 semis=12
+filter type=ladder_low12 cutoff=2100 keys=.5
+amp attack=.25 decay=1 sustain=.9 release=.4
+lfo1 shape=triangle rate=11 level=.55 pitch=.12
+room mix=.28 time=2.4
+@bold_brass|Bold brass|Brass|Synthetic brass that swells open: fanfares and winning screens
+voice unison=3 detune=11 drift=.3 velocity=.4
+osc1 wave=saw level=.6
+osc2 wave=saw level=.45 cents=-7
+filter cutoff=520 resonance=.15 drive=.35 envelope=2.7 velocity=1.2 keys=.4
+amp attack=.03 decay=.6 sustain=.85 release=.16
+fenv attack=.07 decay=.6 sustain=.55 release=.15
+menv decay=.05 pitch=-.8
+lfo1 rate=5 fade=.6 pitch=.07
+room mix=.2 time=1.9 size=.6
+@brass_stab|Brass stab|Brass|One short punch from the whole section
+play=stabs
+voice unison=5 detune=16 spread=.9 velocity=.4
+osc1 wave=saw level=.55
+osc2 wave=pulse level=.35 width=.4
+osc3 wave=saw level=.35 semis=-12
+filter cutoff=700 resonance=.18 drive=.45 envelope=3 velocity=1.4
+amp attack=.004 decay=.28 sustain=.1 release=.1
+fenv attack=.008 decay=.16 sustain=.05
+menv decay=.03 pitch=1.5
+squeeze much=.4
+room mix=.2 time=1.2
+@far_horns|Far horns|Brass|Round horns on the other side of a valley
+voice unison=2 detune=7 drift=.35 velocity=.45
+osc1 wave=triangle level=.6
+osc2 wave=saw level=.35
+filter cutoff=620 envelope=1 velocity=.9 keys=.5
+amp attack=.09 decay=1 sustain=.85 release=.35
+fenv attack=.2 decay=1 sustain=.6
+menv decay=.09 pitch=-.5
+echo mix=.16 time=.45 feedback=.3 dark=.7
+room mix=.42 time=4 size=.9
+@muted_brass|Muted brass|Brass|Pinched and talkative; the wheel opens and shuts the hand over it
+voice notes=1 glide=.02 velocity=.4
+osc1 wave=saw level=.7
+filter type=ladder_band cutoff=1250 resonance=.3 drive=.4 envelope=.6 keys=.5
+amp attack=.02 decay=.4 sustain=.8 release=.09
+fenv attack=.05 decay=.3 sustain=.4
+lfo1 rate=5.5 fade=.4 pitch=.14
+vowel mix=.5 place=.9
+> wheel vowel.place -.7
+room mix=.16 time=1.2
+@low_blast|Low blast|Brass|Huge, slow low brass: something very big has arrived
+voice unison=6 detune=20 spread=.9 drift=.5 velocity=.2
+osc1 wave=saw level=.6
+osc2 wave=saw level=.5 semis=-12
+osc3 wave=saw level=.25 semis=7
+filter cutoff=240 resonance=.12 drive=.65 envelope=3.2
+amp attack=.02 decay=3 sustain=.6 release=1.2
+fenv attack=.25 decay=2 sustain=.35 release=.8
+dirt drive=10 tone=6000
+room mix=.32 time=4 size=.95
+@church_pipes|Stone church|Organ|Rows of pipes in a very large room
+voice velocity=0 drift=.12
+osc1 level=0
+fm level=.85 wiring=six_tones keys=0
+op1 level=.8 ratio=1
+op2 level=.6 ratio=2 cents=2
+op3 level=.4 ratio=4 cents=-3
+op4 level=.25 ratio=3
+op5 level=.5 ratio=0
+op6 level=.2 ratio=8 cents=2
+amp attack=.045 decay=.1 sustain=1 release=.18
+menv decay=.05 noise=.1
+mix noise=.012 colour=.6
+filter type=smooth_low cutoff=9000
+room mix=.45 time=6 size=1 dark=.4
+@click_organ|Clicking wheels|Organ|A tone-wheel organ with a click on the key and dirt in the box
+voice velocity=.05 drift=.05
+osc1 level=0
+fm level=.85 wiring=six_tones keys=0
+op1 level=.8 ratio=1
+op2 level=.7 ratio=2
+op3 level=.65 ratio=3
+op4 level=.25 ratio=4
+op5 level=.6 ratio=0
+op6 level=.3 ratio=6 decay=.25 sustain=0
+amp attack=.002 decay=.1 sustain=1 release=.02
+menv decay=.007 noise=.35
+dirt drive=9 tone=4500
+rotor mix=.7 rate=6.4
+room mix=.1
+@small_reed_organ|Pedal reeds|Organ|Pumped by foot: it breathes in and out a little
+voice velocity=.1 drift=.35 unison=2 detune=7
+osc1 wave=pulse level=.45 width=.28
+osc2 wave=saw level=.3
+filter type=smooth_low cutoff=2300 resonance=.1 keys=.5
+amp attack=.07 decay=.2 sustain=.95 release=.1
+lfo1 shape=wander rate=1.2 level=.18
+mix noise=.012
+eq mid=3 midFreq=1100 low=-2
+room mix=.14 time=1.1 size=.35
+@combo_organ|Garage organ|Organ|Reedy and cheeky, with a fast wobble
+voice velocity=0 drift=.05
+osc1 wave=pulse level=.45
+osc2 wave=pulse level=.35 semis=12
+osc3 wave=pulse level=.2 semis=19
+filter type=smooth_low cutoff=5000
+amp attack=.003 decay=.1 sustain=1 release=.03
+lfo1 rate=6.8 pitch=.13
+dirt drive=6 tone=5000
+room mix=.14 time=1
+@ooh_choir|Quiet choir|Voices|Soft voices with closed mouths
+voice unison=4 detune=14 spread=.9 drift=.5 velocity=.35
+osc1 level=0
+morph level=.8 wave=choir place=.75
+mix noise=.02 colour=.7
+filter type=smooth_low cutoff=2200 keys=.4
+amp attack=.35 decay=1 sustain=.9 release=.9
+lfo1 rate=4.9 fade=.8 pitch=.1
+ensemble mix=.35
+room mix=.38 time=4 size=.85
+@aah_stab|Choir hit|Voices|A whole choir shouts one syllable
+play=stabs
+voice unison=5 detune=18 spread=1 drift=.5 velocity=.3
+osc1 level=0
+osc2 wave=saw level=.2
+morph level=.8 wave=vowels place=.1
+filter cutoff=3500 envelope=1.2
+amp attack=.02 decay=.5 sustain=.1 release=.3
+menv decay=.06 pitch=1.2 noise=.03
+vowel mix=.4 place=.05
+room mix=.35 time=2.8 size=.8
+@one_singer|One singer|Voices|A single made-up voice that slides between notes; the wheel changes the vowel
+voice notes=1 glide=.08 drift=.4 velocity=.4
+osc1 wave=saw level=.55
+mix noise=.03 colour=.8
+filter type=smooth_low cutoff=4200
+amp attack=.06 decay=.5 sustain=.9 release=.18
+lfo1 rate=5.4 fade=.35 pitch=.28
+vowel mix=.95 place=.15
+> wheel vowel.place .8
+> menv vowel.place .25
+menv attack=.25 decay=.6 sustain=.2
+echo mix=.12 time=.35
+room mix=.28 time=2.4
+@tin_man|Tin man|Voices|A robot with only a few words, spoken through a pipe
+voice notes=1 drift=0
+osc1 wave=pulse level=.6 width=.2
+filter type=smooth_band cutoff=1500 resonance=.2
+amp attack=.003 decay=.3 sustain=.85 release=.04
+vowel mix=1 place=.5 size=-3
+lfo1 shape=steps rate=7
+> lfo1 vowel.place .5
+shift mix=.4 by=65
+crush mix=.4 rate=9000 bits=7
+flanger mix=.25 rate=.2 feedback=.7
+@breath_flute|Breath flute|Winds|A soft synthetic flute with air around the note
+voice notes=1 glide=.02 velocity=.45 drift=.3
+osc1 wave=triangle level=.65
+osc2 wave=sine level=.2 semis=12
+mix noise=.09 colour=.75
+filter type=smooth_low cutoff=3200 velocity=1 keys=.6
+amp attack=.045 decay=.3 sustain=.85 release=.12
+menv decay=.09 noise=.22 pitch=-.4
+lfo1 rate=5 fade=.55 pitch=.1 level=.12
+room mix=.26 time=2.2
+@reed_pipe|Reed pipe|Winds|Nasal and plaintive, from a hillside somewhere
+voice notes=1 glide=.03 velocity=.4 drift=.3
+osc1 wave=pulse level=.6 width=.14
+filter type=smooth_band cutoff=1300 resonance=.15 keys=.5
+amp attack=.03 decay=.3 sustain=.9 release=.07
+menv decay=.07 pitch=-1.5
+lfo1 rate=5.6 fade=.4 pitch=.17
+room mix=.24 time=1.8
+@clay_whistle|Clay whistle|Winds|A round little whistle made of earth
+voice notes=1 glide=.015 velocity=.4 drift=.4
+osc1 wave=sine level=.8
+osc2 wave=sine level=.08 semis=19
+mix noise=.05 colour=.65
+filter type=smooth_low cutoff=3500
+amp attack=.025 decay=.2 sustain=.9 release=.06
+menv decay=.04 pitch=-2 noise=.15
+lfo1 rate=5.5 fade=.5 pitch=.12
+room mix=.22 time=1.6
+@low_wood|Low wood|Winds|A dark, woody tube that warms up as you press harder
+voice notes=1 glide=.02 velocity=.5 drift=.25
+osc1 wave=pulse level=.7
+filter cutoff=700 resonance=.08 velocity=1.8 keys=.6 envelope=.5
+amp attack=.035 decay=.4 sustain=.9 release=.09
+menv decay=.04 noise=.08
+lfo1 rate=4.8 fade=.7 pitch=.06
+room mix=.2 time=1.8
+@wind_pipes|Pipes on the wind|Winds|A row of pipes blown softly, more air than note
+voice velocity=.4 drift=.5
+osc1 wave=triangle level=.8
+mix noise=.55 colour=.6
+filter type=smooth_band cutoff=700 resonance=.55 keys=1
+amp attack=.06 decay=.7 sustain=.45 release=.35
+menv decay=.1 noise=.4
+echo mix=.2 time=.36 feedback=.4
+room mix=.36 time=3.2

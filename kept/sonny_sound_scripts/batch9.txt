@@ -1,0 +1,481 @@
+@lone_fiddle|Lone fiddle|Strings|One player, leaning into it
+play=A4:0:0.485:.6;C5:0.5:0.242:.7;E5:0.75:0.97:.95;D5:1.75:0.242:.7;C5:2.0:0.242:.7;B4:2.25:0.728:.8;G4:3.0:0.242:.6;A4:3.25:1.552:.9
+voice notes=1 glide=.05
+osc1 level=0
+blow level=.8 kind=bow push=.42 place=.12 bright=.62 air=.14 body=.7 size=.6 start=.07
+lfo1 rate=5.2 fade=.35 pitch=.22
+room mix=.2 time=1.8
+amp attack=.004 sustain=1 release=.18
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@barn_fiddle|Barn dance|Strings|Quick bow, rough strings, boots on wood
+play=D5:0:0.136:.9;F#5:0.14:0.136:0.8;A5:0.28:0.136:0.8;F#5:0.42:0.136:0.8;D5:0.56:0.136:.9;F#5:0.7:0.136:0.8;A5:0.84:0.136:0.8;F#5:0.98:0.136:0.8;E5:1.12:0.136:.9;G5:1.26:0.136:0.8;B5:1.4:0.136:0.8;G5:1.54:0.136:0.8;E5:1.68:0.136:0.8;C#5:1.82:0.136:0.8;A4:1.96:0.136:0.8;C#5:2.1:0.136:0.8;D5:2.24:0.679:1
+voice notes=2
+osc1 level=0
+blow level=.8 kind=bow push=.62 place=.1 bright=.75 air=.3 body=.75 size=.6 start=.02
+amp attack=.004 sustain=1 release=.05
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@tenor_bow|Tenor of the strings|Strings|A tall cello-like voice, close to the ear
+play=A2:0:0.485:.6;C3:0.5:0.242:.7;E3:0.75:0.97:.95;D3:1.75:0.242:.7;C3:2.0:0.242:.7;B2:2.25:0.728:.8;G2:3.0:0.242:.6;A2:3.25:1.552:.9
+voice notes=1 glide=.06
+osc1 level=0
+blow level=.8 kind=bow push=.42 place=.14 bright=.5 air=.12 body=.75 size=1.15 start=.1
+lfo1 rate=5.2 fade=.35 pitch=.2
+room mix=.2 time=2
+amp attack=.004 sustain=1 release=.25
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@bowed_floor|Bowed floor|Bass|The biggest string in the room, bowed
+play=E1:0:0.97:.8;G1:1.0:0.485:.7;A1:1.5:1.164:.95;D1:2.7:0.485:.6;E1:3.2:1.552:.9
+voice notes=1
+osc1 level=0
+blow level=.8 kind=bow push=.5 place=.13 bright=.4 air=.2 body=.6 size=2 start=.08
+amp attack=.004 sustain=1 release=.2
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@four_players|Four players|Strings|A small group round one lamp
+voice unison=2 detune=9 spread=.7 drift=.4
+osc1 level=0
+blow level=.8 kind=bow push=.4 place=.13 bright=.55 air=.12 body=.7 size=.8 start=.12
+lfo1 rate=5.2 fade=.35 pitch=.12
+room mix=.25 time=2.2
+amp attack=.004 sustain=1 release=.3
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@wide_players|Hall of players|Strings|Rows and rows of them
+voice unison=4 detune=17 spread=1 drift=.5
+osc1 level=0
+blow level=.8 kind=bow push=.38 place=.14 bright=.5 air=.12 body=.55 size=.8 start=.25
+ensemble mix=.4
+lfo1 rate=5.2 fade=.35 pitch=.1
+room mix=.35 time=3
+amp attack=.004 sustain=1 release=.6
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@near_the_bridge|Near the bridge|Strings|Thin, icy, all edge
+voice unison=2 detune=8 spread=.8
+osc1 level=0
+blow level=.8 kind=bow push=.75 place=.03 bright=.95 air=.3 body=.35 size=.6 start=.12
+lfo1 shape=wander rate=3 pitch=.1
+room mix=.4 time=3.5
+amp attack=.004 sustain=1 release=.3
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@trembling_bows|Trembling bows|Strings|Something is behind the door
+voice unison=3 detune=14 spread=.9
+osc1 level=0
+blow level=.8 kind=bow push=.4 place=.09 bright=.6 air=.25 body=.5 size=.8 start=.02
+lfo1 shape=triangle rate=11
+room mix=.3 time=2.5
+amp attack=.004 sustain=1 release=.25
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> lfo1 blow.push .3
+> lfo1 voice.volume .12
+> wheel blow.push .35
+@singing_saw|Bent saw|Strings|A carpenter's saw, bowed, wailing
+play=A4:0:0.485:.6;C5:0.5:0.242:.7;E5:0.75:0.97:.95;D5:1.75:0.242:.7;C5:2.0:0.242:.7;B4:2.25:0.728:.8;G4:3.0:0.242:.6;A4:3.25:1.552:.9
+voice notes=1 glide=.22
+osc1 level=0
+blow level=.8 kind=bow push=.35 place=.4 bright=.2 air=.12 start=.2
+lfo1 rate=5.2 fade=.35 pitch=.45
+room mix=.45 time=3.5
+amp attack=.004 sustain=1 release=.6
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@two_string_bow|Two silk strings|Strings|A small skin-faced fiddle that slides
+play=A4:0:0.485:.6;C5:0.5:0.242:.7;E5:0.75:0.97:.95;D5:1.75:0.242:.7;C5:2.0:0.242:.7;B4:2.25:0.728:.8;G4:3.0:0.242:.6;A4:3.25:1.552:.9
+voice notes=1 glide=.1
+osc1 level=0
+blow level=.8 kind=bow push=.5 place=.08 bright=.6 air=.2 body=.95 size=.42 start=.06
+lfo1 rate=5.2 fade=.35 pitch=.35
+room mix=.25 time=2
+amp attack=.004 sustain=1 release=.15
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@wheel_and_drone|Crank and drone|Strings|A wheel rubs the strings, two of them never change
+play=A2:0:5:.7;E3:0:5:.6;A4:0:0.485:.9;B4:0.5:0.242:0.8;C#5:0.75:0.728:.9;E5:1.5:0.242:0.8;D5:1.75:0.242:0.8;C#5:2.0:0.242:0.8;B4:2.25:0.485:0.8;A4:2.75:0.242:0.8;B4:3.0:0.242:0.8;A4:3.25:1.552:.9
+voice unison=2 detune=5
+osc1 level=0
+blow level=.8 kind=bow push=.6 place=.09 bright=.78 air=.3 body=.6 size=.8 start=.05
+lfo1 shape=triangle rate=3.2
+amp attack=.004 sustain=1 release=.1
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> lfo1 blow.push .18
+> wheel blow.push .35
+@night_reed|After midnight|Winds|A big soft reed, mostly breath
+play=A3:0:0.485:.6;C4:0.5:0.242:.7;E4:0.75:0.97:.95;D4:1.75:0.242:.7;C4:2.0:0.242:.7;B3:2.25:0.728:.8;G3:3.0:0.242:.6;A3:3.25:1.552:.9
+voice notes=1 glide=.04
+osc1 level=0
+blow level=.8 kind=reed push=.3 place=.12 bright=.42 air=.6 body=.3 size=1.1 start=.05
+lfo1 rate=5.2 fade=.35 pitch=.18
+room mix=.28 time=2.2
+amp attack=.004 sustain=1 release=.14
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@street_reed|Street corner reed|Winds|Loud, brassy, under a bridge
+voice notes=1 glide=.03
+osc1 level=0
+blow level=.8 kind=reed push=.75 place=.08 bright=.72 air=.3 start=.02
+lfo1 rate=5.2 fade=.35 pitch=.2
+dirt drive=6 tone=7000
+room mix=.25 time=1.8
+amp attack=.004 sustain=1 release=.08
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@wooden_reed|Black wood|Winds|Hollow and round, from low to high
+voice notes=1 glide=.02
+osc1 level=0
+blow level=.8 kind=reed push=.35 place=.5 bright=.42 air=.12 start=.04
+lfo1 rate=5.2 fade=.35 pitch=.05
+room mix=.2 time=1.8
+amp attack=.004 sustain=1 release=.1
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@deep_wood|Deep wood|Winds|The same black wood, twice as long
+voice notes=1
+osc1 level=0
+blow level=.8 kind=reed push=.4 place=.46 bright=.35 air=.18 semis=-12 start=.05
+room mix=.2 time=2
+amp attack=.004 sustain=1 release=.12
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@sand_reed|Two thin reeds|Winds|Nasal and lonely, over the sand
+voice notes=1 glide=.03
+osc1 level=0
+blow level=.8 kind=reed push=.45 place=.02 bright=.5 air=.1 body=.35 size=.5 start=.05
+lfo1 rate=5.2 fade=.35 pitch=.2
+room mix=.3 time=2.5
+amp attack=.004 sustain=1 release=.1
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@market_reed|Snake market|Winds|Sharp, buzzing, bends every note
+play=A4:0:0.485:.6;C5:0.5:0.242:.7;E5:0.75:0.97:.95;D5:1.75:0.242:.7;C5:2.0:0.242:.7;B4:2.25:0.728:.8;G4:3.0:0.242:.6;A4:3.25:1.552:.9
+voice notes=1 glide=.07
+osc1 level=0
+blow level=.8 kind=reed push=.85 place=.04 bright=.85 air=.15 body=.3 size=.45 start=.02
+menv attack=.03 decay=.09 pitch=-.8
+lfo1 rate=5.2 fade=.35 pitch=.4
+amp attack=.004 sustain=1 release=.06
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@bag_and_pipes|Bag and pipes|Winds|It never stops for breath
+play=A2:0:5:.7;E3:0:5:.6;A4:0:0.485:.9;B4:0.5:0.242:0.8;C#5:0.75:0.728:.9;E5:1.5:0.242:0.8;D5:1.75:0.242:0.8;C#5:2.0:0.242:0.8;B4:2.25:0.485:0.8;A4:2.75:0.242:0.8;B4:3.0:0.242:0.8;A4:3.25:1.552:.9
+voice unison=2 detune=6
+osc1 level=0
+blow level=.8 kind=reed push=.8 place=.05 bright=.8 air=.1 start=.03
+amp attack=.004 sustain=1 release=.05
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@mouth_reeds|Back porch reeds|Winds|A row of tiny reeds and two hands round it
+play=D4:0:0.242:.7;F4:0.25:0.242:.8;G4:0.5:0.582:1;Ab4:1.2:0.194:.7;G4:1.4:0.194:.8;F4:1.6:0.339:.9;D4:1.95:0.582:.8;C4:2.75:0.194:.6;D4:2.95:1.164:1
+osc1 level=0
+blow level=.8 kind=reed push=.55 place=.14 bright=.6 air=.35 body=.3 size=.5 start=.03
+menv attack=.02 decay=.1 pitch=-.7
+lfo1 rate=5.5
+filter2 type=smooth_band route=after cutoff=1500 resonance=.1 keys=.2 mix=.4
+amp attack=.004 sustain=1 release=.08
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> lfo1 blow.push .15
+> lfo1 filter.cutoff .08
+> wheel blow.push .35
+@squeeze_box|Squeeze box|Organ|Bellows and buttons, a little out of tune
+voice unison=2 detune=14 spread=.4
+osc1 level=0
+blow level=.8 kind=reed push=.5 place=.12 bright=.6 air=.12 start=.04
+room mix=.15 time=1.3
+amp attack=.004 sustain=1 release=.07
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@silver_flute|Silver flute|Winds|Clear, with air round the edges
+voice notes=1 glide=.02
+osc1 level=0
+blow level=.8 kind=flute push=.45 place=.2 bright=.45 air=.3 start=.05
+lfo1 rate=5.2 fade=.35 pitch=.16
+room mix=.28 time=2.4
+amp attack=.004 sustain=1 release=.12
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@bamboo_low|Low bamboo|Winds|A long pipe, half of it is wind
+play=A4:0:0.485:.6;C5:0.5:0.242:.7;E5:0.75:0.97:.95;D5:1.75:0.242:.7;C5:2.0:0.242:.7;B4:2.25:0.728:.8;G4:3.0:0.242:.6;A4:3.25:1.552:.9
+voice notes=1 glide=.09
+osc1 level=0
+blow level=.8 kind=flute push=.3 place=.3 bright=.3 air=.95 start=.08
+menv attack=.05 decay=.14 pitch=-.9
+lfo1 rate=5.2 fade=.35 pitch=.25
+room mix=.4 time=3.5
+amp attack=.004 sustain=1 release=.25
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@bottle_tops|Across the bottle|Winds|A row of bottles, filled to different lines
+voice notes=4
+osc1 level=0
+blow level=.8 kind=flute push=.35 place=.5 bright=.05 air=.7 start=.06
+room mix=.15 time=1.2
+amp attack=.004 sustain=1 release=.15
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@penny_whistle|Penny whistle|Winds|Small, bright and quick
+play=D5:0:0.136:.9;F#5:0.14:0.136:0.8;A5:0.28:0.136:0.8;F#5:0.42:0.136:0.8;D5:0.56:0.136:.9;F#5:0.7:0.136:0.8;A5:0.84:0.136:0.8;F#5:0.98:0.136:0.8;E5:1.12:0.136:.9;G5:1.26:0.136:0.8;B5:1.4:0.136:0.8;G5:1.54:0.136:0.8;E5:1.68:0.136:0.8;C#5:1.82:0.136:0.8;A4:1.96:0.136:0.8;C#5:2.1:0.136:0.8;D5:2.24:0.679:1
+voice notes=1
+osc1 level=0
+blow level=.8 kind=flute push=.7 place=.15 bright=.7 air=.18 semis=12 start=.015
+amp attack=.004 sustain=1 release=.05
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@four_hole_clay|Four holes in clay|Winds|Round, with four holes and a string
+voice notes=1 glide=.03
+osc1 level=0
+blow level=.8 kind=flute push=.4 place=.45 bright=.1 air=.2 semis=12 start=.03
+lfo1 rate=5.2 fade=.35 pitch=.12
+room mix=.35 time=3
+amp attack=.004 sustain=1 release=.1
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@pipe_choir|Wooden pipes|Organ|Soft pipes in a stone room
+voice unison=2 detune=4
+osc1 level=0
+blow level=.8 kind=flute push=.4 place=.3 bright=.25 air=.12 start=.05
+room mix=.45 time=4.5 size=1
+amp attack=.004 sustain=1 release=.35
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@steam_organ|Steam organ|Organ|A fairground, slightly too hot
+voice unison=2 detune=16
+osc1 level=0
+blow level=.8 kind=flute push=.9 place=.1 bright=.8 air=.4 start=.015
+lfo1 rate=6 pitch=.12
+dirt drive=5 tone=8000
+amp attack=.004 sustain=1 release=.05
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@gold_horn|Gold horn|Brass|One player, warm, then blazing
+play=G3:0:0.388:.7;C4:0.4:0.194:.7;C4:0.6:0.194:.8;E4:0.8:0.388:.85;G4:1.2:0.873:1;E4:2.1:0.291:.8;G4:2.4:1.455:1
+voice notes=1 glide=.02
+osc1 level=0
+blow level=.8 kind=brass push=.55 place=.2 bright=.6 air=.1 start=.03
+lfo1 rate=5.2 fade=.35 pitch=.1
+room mix=.25 time=2.2
+amp attack=.004 sustain=1 release=.1
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@cup_mute|Cup over the bell|Brass|Small and pinched, a joke or a secret
+play=D4:0:0.242:.7;F4:0.25:0.242:.8;G4:0.5:0.582:1;Ab4:1.2:0.194:.7;G4:1.4:0.194:.8;F4:1.6:0.339:.9;D4:1.95:0.582:.8;C4:2.75:0.194:.6;D4:2.95:1.164:1
+voice notes=1 glide=.03
+osc1 level=0
+blow level=.8 kind=brass push=.6 place=.1 bright=.7 air=.15 start=.03
+filter2 type=smooth_band route=after cutoff=1500 resonance=.35 keys=0 mix=.85
+lfo1 rate=5.2 fade=.35 pitch=.18
+room mix=.2 time=1.5
+amp attack=.004 sustain=1 release=.08
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@wah_mute|Talking mute|Brass|A hand over the bell, wah
+play=D4:0:0.242:.7;F4:0.25:0.242:.8;G4:0.5:0.582:1;Ab4:1.2:0.194:.7;G4:1.4:0.194:.8;F4:1.6:0.339:.9;D4:1.95:0.582:.8;C4:2.75:0.194:.6;D4:2.95:1.164:1
+voice notes=1 glide=.04
+osc1 level=0
+blow level=.8 kind=brass push=.65 place=.12 bright=.75 air=.15 start=.03
+filter2 type=smooth_band route=after cutoff=600 resonance=.4 envelope=1.8 keys=0 mix=.9
+fenv attack=.14 decay=.3 sustain=.35
+lfo1 rate=5.2 fade=.35 pitch=.15
+room mix=.2 time=1.5
+amp attack=.004 sustain=1 release=.08
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@slide_brass|Sliding brass|Brass|It never lands straight on a note
+play=A4:0:0.485:.6;C5:0.5:0.242:.7;E5:0.75:0.97:.95;D5:1.75:0.242:.7;C5:2.0:0.242:.7;B4:2.25:0.728:.8;G4:3.0:0.242:.6;A4:3.25:1.552:.9
+voice notes=1 glide=.16
+osc1 level=0
+blow level=.8 kind=brass push=.6 place=.25 bright=.55 air=.12 semis=-12 start=.04
+lfo1 rate=5.2 fade=.35 pitch=.1
+room mix=.22 time=2
+amp attack=.004 sustain=1 release=.1
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@round_horn|Hunting horn|Brass|Far off, over the hills
+play=G3:0:0.388:.7;C4:0.4:0.194:.7;C4:0.6:0.194:.8;E4:0.8:0.388:.85;G4:1.2:0.873:1;E4:2.1:0.291:.8;G4:2.4:1.455:1
+voice notes=2
+osc1 level=0
+blow level=.8 kind=brass push=.35 place=.4 bright=.4 air=.12 start=.07
+room mix=.55 time=4.5 size=1
+amp attack=.004 sustain=1 release=.3
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@floor_brass|Floor shaker|Bass|A tuba-sized thing, short and fat
+voice notes=1
+osc1 level=0
+blow level=.8 kind=brass push=.5 place=.35 bright=.3 air=.12 start=.03
+amp attack=.004 sustain=1 release=.08
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@brass_wall|Brass wall|Brass|Every seat in the row stands up
+voice unison=4 detune=12 spread=.9 drift=.4
+osc1 level=0
+blow level=.8 kind=brass push=.75 place=.2 bright=.7 air=.1 start=.03
+room mix=.25 time=2
+amp attack=.004 sustain=1 release=.15
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@swelling_brass|They rise|Brass|Starts under the floor and ends in the roof
+play=F3:0:2.2:.9;C4:0:2.2:.9;A4:0:2.2:.9;G3:2.6:2.2:1;D4:2.6:2.2:1;B4:2.6:2.2:1
+voice unison=3 detune=11 spread=.9
+osc1 level=0
+blow level=.8 kind=brass push=.05 place=.2 bright=.75 air=.1 start=.3
+menv attack=1.4 rise=.6 decay=.5 sustain=1 release=.4
+room mix=.35 time=3
+amp attack=.004 sustain=1 release=.5
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> menv blow.push .9
+> menv voice.volume .15
+> wheel blow.push .35
+@stab_brass|Punch line|Brass|Short, tight, right on the beat
+play=C4:0:.12:1;E4:0:.12:1;A4:0:.12:1;C4:.3:.1:.8;E4:.3:.1:.8;A4:.3:.1:.8;D4:.75:.14:1;F4:.75:.14:1;B4:.75:.14:1;C4:1.2:.5:1;E4:1.2:.5:1;A4:1.2:.5:1
+voice unison=3 detune=9 spread=.7
+osc1 level=0
+blow level=.8 kind=brass push=.9 place=.13 bright=.85 air=.12 start=.008
+menv attack=.001 decay=.06 pitch=-1.2
+squeeze much=.3
+room mix=.15 time=1
+amp attack=.004 sustain=1 release=.05
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@long_mountain_horn|Mountain horn|Brass|Four metres of wood, one breath
+play=C3:0:1.4:.8;G3:1.5:.9:.7;C4:2.5:2:1
+voice notes=1 glide=.12
+osc1 level=0
+blow level=.8 kind=brass push=.4 place=.3 bright=.45 air=.25 semis=-12 start=.18
+echo mix=.3 time=.7 feedback=.35
+room mix=.5 time=5 size=1
+amp attack=.004 sustain=1 release=.7
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@drone_tube|Hollow log|Brass|A deep buzz that never needs air
+play=D2:0:5:.9
+voice notes=1
+osc1 level=0
+blow level=.8 kind=brass push=.7 place=.3 bright=.7 air=.3 semis=-12 start=.08
+lfo1 shape=triangle rate=2.6
+lfo2 shape=wander rate=1.1
+filter2 type=smooth_band route=beside cutoff=700 resonance=.5 keys=0 mix=.6
+amp attack=.004 sustain=1 release=.2
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> lfo1 filter2.cutoff .22
+> lfo2 blow.push .3
+> lfo2 filter2.cutoff .12
+> wheel blow.push .35
+@scraped_bowl|Rubbed bowl|Bells|A stick goes round and round the rim
+play=C4:0:3.5:.8;G4:3:3:.7
+voice unison=2 detune=5 spread=.8
+osc1 level=0
+blow level=.8 kind=bow push=.25 place=.45 bright=.12 air=.15 start=1.2
+room mix=.5 time=6 size=1
+amp attack=.004 sustain=1 release=3
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> wheel blow.push .35
+@bowed_vibes|Bowed metal bars|Pad|Metal that starts from nothing
+voice unison=2 detune=6 spread=1
+osc1 level=0
+blow level=.8 kind=bow push=.2 place=.5 bright=.3 air=.1 start=.9
+lfo1 rate=4.5
+room mix=.5 time=5
+amp attack=.004 sustain=1 release=2.5
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> lfo1 voice.volume .08
+> wheel blow.push .35
+@breath_choir_pad|Row of flutes|Pad|Many quiet flutes breathing in turn
+voice unison=4 detune=14 spread=1
+osc1 level=0
+blow level=.8 kind=flute push=.25 place=.4 bright=.15 air=.6 start=.6
+lfo1 shape=wander rate=.7
+room mix=.5 time=5
+amp attack=.004 sustain=1 release=1.8
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> lfo1 blow.air .3
+> wheel blow.push .35
+@rust_drones|Rusted gate choir|Pad|Bows on old iron, very slowly
+voice unison=3 detune=26 spread=1
+osc1 level=0
+blow level=.8 kind=bow push=.8 place=.06 bright=.7 air=.4 start=1
+lfo1 shape=wander rate=.5
+filter type=smooth_low keys=0 envelope=0 cutoff=2600
+room mix=.55 time=6 size=1
+amp attack=.004 sustain=1 release=2
+> lfo1 blow.place .15
+> lfo1 blow.push .3
+> wheel blow.push .35
+@gate_hinge|Dry hinge|Game effects|A door that wants oil
+play=G2:0:1.2:1
+osc1 level=0
+blow level=.8 kind=bow push=.9 place=.05 bright=.7 air=.5 body=.9 size=.8 start=.05
+lfo1 shape=wander rate=6
+menv attack=.7 decay=.5 pitch=9
+amp attack=.004 sustain=1 release=.1
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> lfo1 voice.tune .18
+> lfo1 blow.push .5
+@rubber_lets_go|Rubber lets go|Game effects|Rubber on a warm road
+play=A5:0:1.1:1
+voice unison=3 detune=60 spread=.6
+osc1 level=0
+blow level=.8 kind=bow push=.95 place=.3 bright=.75 air=.8 start=.04
+lfo1 shape=wander rate=7 pitch=.9
+menv attack=.25 decay=.8 pitch=3
+dirt drive=9 tone=6000
+amp attack=.004 sustain=1 release=.12
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+@referee|Referee|Game effects|A pea whistle: stop
+play=E5:0:.18:.9;E5:.28:.75:1
+voice unison=2 detune=90
+osc1 level=0
+blow level=.8 kind=flute push=1 place=.1 bright=.9 air=.6 semis=24 start=.01
+lfo1 shape=triangle rate=34 pitch=.7
+amp attack=.004 sustain=1 release=.04
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> lfo1 blow.push .5
+> lfo1 voice.volume .2
+@ship_horn|Harbour horn|Game effects|Big ship, small harbour
+play=F2:0:2.2:1;A2:0:2.2:.9
+voice notes=4 unison=2 detune=8
+osc1 level=0
+blow level=.8 kind=brass push=.8 place=.35 bright=.5 air=.25 start=.12
+room mix=.5 time=5 size=1
+amp attack=.004 sustain=1 release=.5
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+@old_car_horn|Rubber bulb horn|Game effects|A squeeze: a-oo-gah's little cousin
+play=A3:0:.22:1;A3:.32:.4:1
+osc1 level=0
+blow level=.8 kind=brass push=.95 place=.1 bright=.75 air=.3 start=.015
+menv attack=.05 decay=.12 pitch=2.5
+filter2 type=smooth_band route=after cutoff=900 resonance=.3 keys=0 mix=.7
+amp attack=.004 sustain=1 release=.06
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+@party_blower|Party blower|Game effects|Rolls out, gives up
+play=E4:0:.8:1
+osc1 level=0
+blow level=.8 kind=reed push=.95 place=.05 bright=.9 air=.6 start=.02
+menv attack=.35 decay=.3 pitch=-7
+lfo1 shape=triangle rate=28 pitch=.8
+amp attack=.004 sustain=1 release=.05
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+@sad_trombone|Oh no|Game effects|You lost, and it laughs
+play=Bb4:0:.32:.9;A4:.36:.32:.85;Ab4:.72:.32:.85;G4:1.08:1.3:1
+voice notes=1 glide=.03
+osc1 level=0
+blow level=.8 kind=brass push=.6 place=.2 bright=.6 air=.12 semis=-12 start=.03
+lfo1 rate=5.2 fade=.35 pitch=.35
+filter2 type=smooth_band route=after cutoff=800 resonance=.2 keys=0 mix=.4
+room mix=.2 time=1.6
+amp attack=.004 sustain=1 release=.15
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+@wind_in_door|Wind under the door|Atmosphere|It finds a note, loses it, finds another
+play=A3:0:7:.8;D4:0:7:.6
+voice notes=2 unison=2 detune=30 spread=1
+osc1 level=0
+mix noise=.1 colour=.5
+blow level=.8 kind=flute push=.35 place=.4 bright=.3 air=1 start=.8
+lfo1 shape=wander rate=.7 pitch=3
+lfo2 shape=wander rate=.4
+room mix=.5 time=4
+amp attack=.004 sustain=1 release=1.5
+filter type=smooth_low keys=0 envelope=0 cutoff=16000
+> lfo2 blow.level .5
