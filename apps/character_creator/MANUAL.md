@@ -710,10 +710,10 @@ character: they only change how it is shown.*
   (bar and rest, work, shops, with
   things, carrying a stack), Japanese manners, Older people (a stooped
   stand and a slow, short-stepped walk: any character can play them),
-  Short dances (thirteen little loops), Celebration jumps (twelve, from
+  Short dances (eighteen little loops), Celebration jumps (twelve, from
   small happy hops to a front flip), Kicks (eleven, from a quick snap to a
   flying kick and one from a handstand), Boxing (seven: bouncing, jabs, a
-  hook, a duck, knees, covering up), Gestures (thirteen: thumbs up, a
+  hook, a duck, knees, covering up), Gestures (fourteen: thumbs up, a
   salute, come here, watching you...; the hands take the right shape by
   themselves), Swagger (nine for showing off: high steps, tugging the
   collar, whipping off the shades, a fist out ahead, a deadpan hop...),
@@ -722,9 +722,25 @@ character: they only change how it is shown.*
   nails, shouting at a phone...), Party and stage (seven: stomping,
   cheering, sharp arms, singing with the mic held out to the crowd...),
   Falls (sixteen ways to go down, off balance, sky diving),
+  Turning on the way (walking and running round a curve to the left or the
+  right, and turning back in a walk or a run),
+  Slopes and stairs (twenty: walking and running up and down a steep ramp, a
+  gentle one, stairs and shallow steps, and standing on a slope facing up,
+  down or across it; on the flat the usual walk and run play),
+  Ways of walking (thirteen for different people: a slow stroll, in a fine
+  mood, tough, stooped and tired, elegant, a catwalk strut, hands in the
+  pockets, talking with the hands, a helmet hanging from one hand, arms out
+  like an aeroplane, hand in hand with someone on the left or the right,
+  and running all over the place),
   Goofy walks (eight ways to walk: long and loose, head back, big
   lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
   a thumb in the pocket),
+  Running with something going on (a run with a full bag held up in each
+  hand, being shot on the run: a hand to the chest, staggering on, and skipping
+  along),
+  Crawling and scooting (nine: feeling the way, quick, on the elbows,
+  dragging along, prowling, laughing, at a crowd, hurt, and walking on the
+  knees),
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
@@ -777,7 +793,8 @@ character: they only change how it is shown.*
   with a thing in the hand. *Bar and rest*: get onto a bar stool at a
   counter, sit there with the fore arms on it (loop), drink from a glass
   standing by the right hand, get off; drop onto a sofa worn out and
-  slump there (loop); get into bed, sleep on the back (loop), get out.
+  slump there (loop); lounge in an armchair, playing with the hair (loop);
+  get into bed, sleep on the back (loop), get out.
   *Work* (all loops, a tool in the hand): pull a wrench round at a bench,
   repair something low down on one knee, work on the back under a
   vehicle, weld at a bench behind a hand mask, sweep the floor with a
@@ -807,7 +824,7 @@ character: they only change how it is shown.*
   hold it clear of the chest: their file says so.
   *Standing about* (all loops, for people waiting in a street): stand
   easy with the weight going from one leg to the other, arms crossed,
-  hands on the hips, hands behind the back, check a wristwatch, tap a
+  hands on the hips, hands behind the back, hands in front, setting the glasses straight, check a wristwatch, tap a
   foot with a hand on the hip, rock on the heels with the hands in
   front, scratch the head, stretch with the arms over the head. The
   hands lie on the character's own hips, chest and back, whatever its
@@ -825,6 +842,12 @@ character: they only change how it is shown.*
   (loop), shiver with cold (loop), wipe the brow in the heat (loop),
   cough. (Wave, Shake head, Shrug, Turn around and Walk are already in
   the other groups.)
+  *Asleep*: a nap on a sofa with the hat (or just the chin) down and a
+  look out from under it, nodding off on a seat with the arms crossed,
+  in bed turning the head over, snoring with an arm thrown up, and
+  tipping over on a sofa to sleep curled up (the hands hold a blanket's
+  edge: a game puts its own there). The eyes stay shut while they sleep,
+  here and in the export.
   *Sitting and talking*: sit down on a bench (starts standing with the
   bench behind, like the stool and the sofa), sit there (loop), talk and
   listen on the bench (loops, turned to someone beside), laugh out loud
@@ -6342,6 +6365,10 @@ What a character is:
   the figure's own skin (one mesh), so nothing worn can cut through
   anything in any move: a hem over the jeans, a jeans leg stacking on the
   shoe, a flare at the ankle.
+- **Standing at ease**: the arms hang close to the sides with the hands
+  loose, the weight shifts from foot to foot and the chest breathes. The
+  hips bend round, with a soft fold in front, in skin and in every trouser
+  leg.
 - **Block hands**: rough, chunky hands as the games of that time had
   them, with the fingers and knuckles painted on. Each hand shape is a
   model of its own, swapped in; no hand is ever bent into another. The

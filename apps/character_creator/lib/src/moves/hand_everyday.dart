@@ -20,6 +20,7 @@ class HandGoal {
     this.reach = 0.96,
     this.fist = 0,
     this.face,
+    this.lies = false,
   }) : wrist = null,
        turn = null;
 
@@ -35,7 +36,8 @@ class HandGoal {
   }) : at = wrist,
        palm = Vector3(0, 0, 1),
        fingers = Vector3(0, -1, 0),
-       fist = 0;
+       fist = 0,
+       lies = false;
   final Vector3? wrist;
   final Quaternion? turn;
   final Vector3 at;
@@ -46,6 +48,11 @@ class HandGoal {
   /// How far the hand is closed round what it holds (0 open, 1 a fist):
   /// [at] is then the middle of the grip, nearer the wrist.
   final double fist;
+
+  /// Whether the palm itself lies on [at], at ease: a thumb that hangs
+  /// below it goes to the side of what it lies on, and does not hold the
+  /// palm off it.
+  final bool lies;
 
   /// How much of the arm's length the wrist may be from the shoulder: a
   /// point further off is brought in level towards the shoulder.
@@ -527,6 +534,13 @@ void _closeLoop(AnimationClip clip, int count) {
   }
 }
 
+/// The points of a hand's [skin] in the middle of its palm: between the
+/// wrist and the fingers ([long]: the whole hand), away from the thumb.
+List<Vector3> _palmOf(List<Vector3> skin, double long) => [
+  for (final p in skin)
+    if (-p.y > 0.25 * long && -p.y < 0.6 * long && p.z.abs() < 0.2 * long) p,
+];
+
 void _everyday(
   Node root,
   Map<String, Node> joints,
@@ -702,9 +716,11 @@ void _everyday(
       final z = x.cross(y);
       final turn = (goal.turn ?? _frame(x, y, z)) * arm.rh.conjugated();
       // How far the wrist's middle stands off what the palm lies on.
-      final under = skin.isEmpty
+      // (lying at ease: under the palm's own middle, thumb left out)
+      final palmSkin = goal.lies ? _palmOf(skin, long) : skin;
+      final under = palmSkin.isEmpty
           ? thick
-          : skin
+          : palmSkin
                 .map((p) => (x * p.x + y * p.y + z * p.z).dot(palm))
                 .reduce(math.max);
       var wrist =

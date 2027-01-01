@@ -236,6 +236,7 @@ Every move any character can play (both creators), as the Moves page groups them
 - Get off a bar stool (once) `stoolOff`* (2.6 s)
 - Drop onto a sofa, worn out (once, then held; sofa behind) `sofaFlop`* (3.2 s)
 - Slumped on a sofa (loop) `sofaSlump`* (loop)
+- Lounge in an armchair, playing with the hair (loop) `chairLounge`* (loop)
 - Get into bed (once; bed behind, the pillow to the right) `bedGetIn`* (5.8 s)
 - Asleep in bed, on the back (loop) `bedSleep`* (loop)
 - Get out of bed (once) `bedGetUp`* (6.4 s)
@@ -299,6 +300,8 @@ Every move any character can play (both creators), as the Moves page groups them
 - Arms crossed, rocking from side to side (loop) `standCrossedRock`* (loop)
 - Stand with the hands on the hips (loop) `standHandsHips`* (loop)
 - Stand with the hands behind the back (loop) `standHandsBack`* (loop)
+- Stand with the hands in front, looking about (loop) `standHandsFront`* (loop)
+- Wait, setting the glasses straight (loop) `standWaitFace`* (loop)
 - Wait and check a wristwatch (loop) `standCheckWatch`* (loop)
 - Wait tapping a foot, a hand on the hip (loop) `standTapFoot`* (loop)
 - Rock on the heels, hands in front (loop) `standRockHeels`* (loop)
@@ -343,6 +346,15 @@ Every move any character can play (both creators), as the Moves page groups them
 - Listen, sitting at a table (loop) `tableListen`* (loop)
 - Get up from a bench (once) `benchUp`* (2.4 s)
 
+## Everyday: asleep
+
+- Nap on a sofa, the hat down, and a look out from under it (loop) `sofaNap`* (loop)
+- Nod off on a seat, the arms crossed (loop) `benchNodOff`* (loop)
+- Asleep in bed, the head turning over (loop) `bedTurnHead`* (loop)
+- Snoring in bed, an arm thrown up (loop) `bedSnore`* (loop)
+- Tip over asleep on a sofa and curl up (once, then held) `sofaCurlUp`* (6.4 s)
+- Curled up asleep on a sofa (loop) `sofaCurlSleep`* (loop)
+
 ## Everyday: in a hatch
 
 - Climb down into a hatch (once; ends standing in it) `hatchIn`* (4.3 s)
@@ -384,6 +396,11 @@ Every move any character can play (both creators), as the Moves page groups them
 - Short dance: knee and look back `shortKneeTurn` (loop)
 - Short dance: drop and bounce `shortDropBounce` (loop)
 - Short dance: elbows and kick `shortCrossKick` (loop)
+- Short dance: street sway, talking hands `shortRapSway` (loop)
+- Short dance: cross over and reach `shortReachCross` (loop)
+- Short dance: low swing, arms up `shortLowSwing` (loop)
+- Short dance: shuffle and kick out `shortShuffle` (loop)
+- Short dance: creeping skeleton `shortCreep` (loop)
 
 ## Celebration jumps
 
@@ -439,6 +456,7 @@ Every move any character can play (both creators), as the Moves page groups them
 - Gesture: snap it in two `gestSnapStick`* (1.6 s)
 - Gesture: hand across the throat `gestThroat`* (2.0 s)
 - Gesture: fist to the chin (loop) `gestFistChin`* (loop)
+- Gesture: palms up, ta-da `gestPalmsUp`* (2.7 s)
 
 ## Swagger
 
@@ -500,6 +518,22 @@ Every move any character can play (both creators), as the Moves page groups them
 - Off balance (loop) `offBalance`* (loop)
 - Free fall, sky dive (loop) `skyDive`* (loop)
 
+## Ways of walking
+
+- Walk: a slow stroll, looking about `walkStroll`* (loop)
+- Walk: in a fine mood, arms swinging `walkJaunty`* (loop)
+- Walk: tough, shoulders rolling `walkTough`* (loop)
+- Walk: stooped and tired, trudging `walkStooped`* (loop)
+- Walk: elegant, unhurried, chin up `walkElegant`* (loop)
+- Walk: catwalk strut, hands on the hips `walkCatwalk`* (loop)
+- Walk: hands in the pockets, head down `walkPockets`* (loop)
+- Walk: talking with the hands `walkTalk`* (loop)
+- Walk: a helmet hanging from one hand `walkHelmet`* (loop)
+- Walk: playing, arms out wide and tipping `walkArmsOut`* (loop)
+- Walk: hand in hand, someone on the left `walkHandLeft`* (loop)
+- Walk: hand in hand, someone on the right `walkHandRight`* (loop)
+- Run: flailing, elbows out `runFlail`* (loop)
+
 ## Goofy walks
 
 - Goofy walk: long and loose `walkLoose`* (loop)
@@ -510,6 +544,58 @@ Every move any character can play (both creators), as the Moves page groups them
 - Goofy walk: bouncy stroll `walkBouncy`* (loop)
 - Goofy walk: flinging the arms `walkFling`* (loop)
 - Walk: a thumb in the pocket, no hurry `walkPocket`* (loop)
+
+## Turning on the way
+
+- Walk, turning left (loop) `walkTurnLeft`* (loop)
+- Walk, turning right (loop) `walkTurnRight`* (loop)
+- Run, turning left (loop) `runTurnLeft`* (loop)
+- Run, turning right (loop) `runTurnRight`* (loop)
+- Turn back in a walk, by the left (once) `walkAboutLeft`* (1.2 s)
+- Turn back in a walk, by the right (once) `walkAboutRight`* (1.2 s)
+- Turn back in a run, by the left (once) `runAboutLeft`* (1.1 s)
+- Turn back in a run, by the right (once) `runAboutRight`* (1.1 s)
+
+## Slopes and stairs
+
+- Walk up a slope (loop) `walkUpSlope`* (loop)
+- Walk down a slope (loop) `walkDownSlope`* (loop)
+- Walk up stairs (loop) `walkUpStairs`* (loop)
+- Walk down stairs (loop) `walkDownStairs`* (loop)
+- Walk up a gentle slope (loop) `walkUpGentle`* (loop)
+- Walk down a gentle slope (loop) `walkDownGentle`* (loop)
+- Walk up shallow steps (loop) `walkUpStairsLow`* (loop)
+- Walk down shallow steps (loop) `walkDownStairsLow`* (loop)
+- Run up a slope (loop) `runUpSlope`* (loop)
+- Run down a slope (loop) `runDownSlope`* (loop)
+- Run up a gentle slope (loop) `runUpGentle`* (loop)
+- Run down a gentle slope (loop) `runDownGentle`* (loop)
+- Run up stairs, two at a time (loop) `runUpStairs`* (loop)
+- Run down stairs, two at a time (loop) `runDownStairs`* (loop)
+- Run up shallow steps, two at a time (loop) `runUpStairsLow`* (loop)
+- Run down shallow steps, two at a time (loop) `runDownStairsLow`* (loop)
+- Stand on a slope, facing up (loop) `standUpSlope`* (loop)
+- Stand on a slope, facing down (loop) `standDownSlope`* (loop)
+- Stand across a slope, up on the left (loop) `standSlopeLeft`* (loop)
+- Stand across a slope, up on the right (loop) `standSlopeRight`* (loop)
+
+## Crawling and scooting
+
+- Crawl low, feeling the way (loop) `crawlSearch`* (loop)
+- Crawl, quick (loop) `crawlQuick`* (loop)
+- Crawl on the elbows (loop) `crawlElbows`* (loop)
+- Drag along by the arms (loop) `crawlDrag`* (loop)
+- Crawl, prowling (loop) `crawlProwl`* (loop)
+- Crawl, laughing (loop) `crawlGiggle`* (loop)
+- Crawl at the crowd, big arms (loop) `crawlStage`* (loop)
+- Crawl, hurt (loop) `crawlHurt`* (loop)
+- Walk on the knees (loop) `kneeWalk`* (loop)
+
+## Running with something going on
+
+- Run with a full bag in each hand (loop) `runBags`* (loop)
+- Shot while running, staggers on (once, out of and into the run) `runShot`* (2.9 s)
+- Skip along (loop) `skipAlong`* (loop)
 
 ## Walking stick
 

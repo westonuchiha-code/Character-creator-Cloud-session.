@@ -11,6 +11,7 @@ import 'package:character_kit/realistic.dart';
 import '../blood_layer.dart';
 import '../held_props.dart' show glbPropSet, realisticPropFiles;
 import '../glb_moves.dart' show glbMoveIds;
+import '../moves/moves_ground.dart' show groundClipSet, groundIds;
 import '../realistic_moves.dart';
 import 'realistic_cloth_markers.dart';
 
@@ -66,8 +67,12 @@ Uint8List realisticGlbJob(RealisticGlbJob job) {
           ? realisticClothMarkers(body, clips, cloth)
           : const {},
       clothKeys: cloth,
-      // (The held props the clips show, each a .glb of its own.)
-      clipSet: glbPropSet(job.$2),
+      clipSet: {
+        // (the held props the clips show, each a .glb of its own)
+        ...glbPropSet(job.$2),
+        // (which clips to mix on a slope or stairs)
+        if (job.$2.any(groundIds.contains)) 'ground': groundClipSet(),
+      },
     ).glb,
     worn: d.blood,
     sole: realisticSole(body),

@@ -23,6 +23,11 @@ import 'moves/moves_dance.dart';
 import 'moves/moves_elder.dart' show elderIds;
 import 'moves/moves_cheers.dart' show cheerIds;
 import 'moves/moves_falls.dart' show tumbleIds;
+import 'moves/moves_crawl.dart' show crawlIds;
+import 'moves/moves_ground.dart';
+import 'moves/moves_running.dart' show runningIds;
+import 'moves/moves_walks.dart' show walkerIds;
+import 'moves/moves_turning.dart' show turningIds;
 import 'moves/moves_goofy.dart' show goofyIds;
 import 'moves/moves_boxing.dart' show boxingIds;
 import 'moves/moves_gestures.dart' show gestureIds;
@@ -260,6 +265,11 @@ List<(String, List<Move>)> get moveGroups {
               !mannerIds.contains(m.id) &&
               !elderIds.contains(m.id) &&
               !goofyIds.contains(m.id) &&
+              !turningIds.contains(m.id) &&
+              !groundIds.contains(m.id) &&
+              !crawlIds.contains(m.id) &&
+              !runningIds.contains(m.id) &&
+              !walkerIds.contains(m.id) &&
               !shortDanceIds.contains(m.id) &&
               !cheerIds.contains(m.id) &&
               !tumbleIds.contains(m.id) &&
@@ -311,7 +321,15 @@ List<(String, List<Move>)> get moveGroups {
     // Falling down and being off balance (moves_falls.dart).
     ('Falls', these(tumbleIds)),
     // Silly ways to walk (moves_goofy.dart).
+    ('Ways of walking', these(walkerIds)),
     ('Goofy walks', these(goofyIds)),
+    // Round a curve, and back the other way (moves_turning.dart).
+    ('Turning on the way', these(turningIds)),
+    // Up and down slopes and stairs (moves_ground.dart).
+    ('Slopes and stairs', these(groundIds)),
+    ('Crawling and scooting', these(crawlIds)),
+    // With full bags, and shot on the run (moves_running.dart).
+    ('Running with something going on', these(runningIds)),
     // With a walking stick held (moves_stick.dart).
     ('Walking stick', these(stickMoveIds)),
     // The JRPG set (moves_jrpg.dart): each label says loop or once and

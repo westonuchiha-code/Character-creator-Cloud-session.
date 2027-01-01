@@ -14,8 +14,10 @@
 import 'dart:math' as math;
 
 import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/moves/fists.dart' show moveHand;
 import 'package:character_creator/src/moves/gear_moves.dart'
     show WeaponClass, gearMove, gearSafe, gearStanceId, weaponClass;
+import 'package:character_creator/src/moves/moves_crawl.dart' show crawlIds;
 import 'package:character_creator/src/moves/moves_vape.dart' show vapeTiming;
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/rig.dart';
@@ -224,7 +226,19 @@ Future<List<String>> _check(
       bigRight: big.right,
       bigLeft: big.left,
     );
+    // (A crawl's empty hands in the shapes they lie down in, as the stage
+    // puts them before it builds the clip: stage.dart _play.)
+    final shaped = <String, HandShape>{};
+    for (final side in crawlIds.contains(m.id) ? ['L', 'R'] : <String>[]) {
+      final to = moveHand(m.id, side), was = c.handShape(side);
+      if (to != null &&
+          (was == HandShape.open || was == HandShape.relaxed) &&
+          c.setHandShape(side, HandShape.named(to))) {
+        shaped[side] = was;
+      }
+    }
     final played = buildClip(m, stage);
+    shaped.forEach(c.setHandShape);
     final exported = loaded.animations[id]!;
     final d = m.duration;
     final keys = (d * glbClipFps).ceil();

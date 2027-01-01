@@ -4841,6 +4841,33 @@ void _touch(
       }
       out[t.spot] = math.max(out[t.spot] ?? 0, math.min(inside, 0.08 * size));
     }
+    if (t.tuck && trousersSeenTo[root] != null && skin.isNotEmpty) {
+      final phases = <Map<Skin, Float32List>>[];
+      for (var k = 0; k < 12; k++) {
+        toRest();
+        clip.apply(clip.duration * k / 12);
+        phases.add(
+          _skinned(root, jr * Matrix4.inverted(_worlds(root)[joint]!)),
+        );
+      }
+      toRest();
+      final went = _inPocket(
+        root,
+        arms,
+        phases,
+        skin,
+        centre,
+        fingers,
+        back,
+        arm.sign,
+        long,
+        size,
+      );
+      if (went != null) {
+        (centre, fingers, back) = went;
+        (pocketedHands[clip] ??= {}).add(t.side);
+      }
+    }
     plan.add((
       arm: arm,
       joint: joint,
@@ -4928,6 +4955,129 @@ void _touch(
       lay(n, i, w, poles[n]);
     }
   }
+}
+
+/// How high up the trousers of a figure (by its root) are seen under its
+/// top, at rest: where a hand can go in their pockets. None: nowhere.
+final trousersSeenTo = Expando<double>();
+
+/// The sides ('L', 'R') whose hand a clip has in the trousers' pocket.
+final pocketedHands = Expando<Set<String>>();
+
+/// The hand lying on a pocket at [centre] put in it: the finger tips turned
+/// back under the cloth, and the hand moved in just as far as keeps all of
+/// it below the pocket's mouth under the cloth in every one of [phases] (the
+/// clothes as the legs swing), seen from the front and from the side, with the
+/// wrist as far out as can be. Null if no way in hides it, or the top hangs
+/// over the pocket.
+(Vector3 centre, Vector3 fingers, Vector3 back)? _inPocket(
+  Node root,
+  Set<Node> arms,
+  List<Map<Skin, Float32List>> phases,
+  List<Vector3> skin,
+  Vector3 centre,
+  Vector3 fingers,
+  Vector3 back,
+  double sign,
+  double long,
+  double size,
+) {
+  final seen = trousersSeenTo[root]!;
+  final cells = <(int, int), double>{};
+  final cell = 0.005 * size;
+  const none = double.negativeInfinity;
+  // How far back the cloth in front of ([x], [y]) ever goes.
+  double cloth(double x, double y) =>
+      cells[((x / cell).round(), (y / cell).round())] ??= phases
+          .map((p) => _frontRay(root, arms, x, y, none, points: p))
+          .reduce(math.min);
+  // (the same figure turned to face its own side)
+  final turned = [
+    for (final points in phases)
+      {
+        for (final MapEntry(key: skin, value: p) in points.entries)
+          skin: Float32List.fromList([
+            for (var k = 0; k < p.length; k += 3) ...[
+              p[k + 2],
+              p[k + 1],
+              p[k] * sign,
+            ],
+          ]),
+      },
+  ];
+  final sides = <(int, int), double>{};
+  // How far in the cloth outside of (z, y) ever goes.
+  double side(double z, double y) =>
+      sides[((z / cell).round(), (y / cell).round())] ??= turned
+          .map((p) => _frontRay(root, arms, z, y, none, points: p))
+          .reduce(math.min);
+  (Vector3, Vector3, Vector3)? best;
+  var least = double.infinity;
+  // (from where it lies: lower, further in from the hip's side, the
+  // fingers turned in towards the thigh)
+  for (var n = 0; n < 4 * 5 * 6; n++) {
+    final aside = n % 4, swing = n ~/ 4 % 5 * 10, deg = n ~/ 20 * 9;
+    final tip =
+        Quaternion.axisAngle(
+          Vector3(1, 0, 0),
+          deg * math.pi / 180,
+        ).asRotationMatrix() *
+        Quaternion.axisAngle(
+          Vector3(0, 0, 1),
+          -sign * swing * math.pi / 180,
+        ).asRotationMatrix();
+    final f = tip.transformed(fingers.clone()) as Vector3;
+    final b = tip.transformed(back.clone()) as Vector3;
+    final wrist =
+        centre -
+        fingers * (long * 0.5) -
+        Vector3(sign * aside * 0.01, 0.035, 0) * size;
+    // (the mouth: across the knuckles)
+    final mouth = wrist.y - 0.35 * long;
+    if (mouth > seen - 0.005 * size) return null;
+    final x = b * sign, y = -f, z = x.cross(y);
+    var push = -0.03 * size;
+    var covered = true;
+    final heel = <(double, double)>[], into = <Vector3>[];
+    for (final p in skin) {
+      final q = wrist + x * p.x + y * p.y + z * p.z;
+      if (q.y < mouth) {
+        // (a little to spare towards the hip's side, where the cloth turns
+        // away fast)
+        final near = math.min(
+          cloth(q.x, q.y),
+          cloth(q.x + sign * 0.007 * size, q.y),
+        );
+        if (near == none) {
+          covered = false;
+          break;
+        }
+        push = math.max(push, q.z - near + 0.012 * size);
+        into.add(q);
+      } else if (q.y > mouth + 0.15 * long) {
+        final near = cloth(q.x, q.y);
+        if (near != none) heel.add((q.z, near));
+      }
+    }
+    if (!covered ||
+        into.any((q) => q.x * sign > side(q.z - push, q.y) - 0.01 * size)) {
+      continue;
+    }
+    var deep = 0.0;
+    var bare = 0;
+    for (final (qz, near) in heel) {
+      deep = math.max(deep, near - (qz - push));
+      if (qz - push > near + 0.004 * size) bare++;
+    }
+    // (some of it is seen going in, or the arm ends in the clothes)
+    if (bare < heel.length * 0.15) continue;
+    final cost = deep + (0.0002 * deg + 0.0002 * swing + 0.002 * aside) * size;
+    if (cost < least) {
+      least = cost;
+      best = (wrist - Vector3(0, 0, push) + f * (long * 0.5), f, b);
+    }
+  }
+  return best;
 }
 
 /// The faces of the skin that follows [joint], as the figure stands at
@@ -5327,7 +5477,18 @@ double? _meets(
   if (t.spot == Spot.pocket || t.spot == Spot.belt) {
     final belt = t.spot == Spot.belt;
     final y = hipsAt.y + (belt ? 0.12 : -0.02) * trunk;
-    final x = s * waist(y) * (belt ? 0.72 : 0.62);
+    // (further out to the side: on the trousers' own outline, not on a
+    // jacket's wider hem over them)
+    var wide = waist(y);
+    if (t.across != 0) {
+      for (var o = 0.3 * size; o > 0.05 * size; o -= 0.01 * size) {
+        final hit = _frontRay(root, arms, s * o, y - 0.09 * size, double.nan);
+        if (hit.isNaN) continue;
+        wide = o;
+        break;
+      }
+    }
+    final x = s * wide * ((belt ? 0.72 : 0.62) - t.across);
     final front = _frontRay(root, arms, x, y, hipsAt.z + 0.08 * size);
     return (
       'hips',

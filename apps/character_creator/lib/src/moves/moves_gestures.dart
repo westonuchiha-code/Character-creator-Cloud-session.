@@ -17,6 +17,7 @@ const gestureIds = [
   'gestSnapStick',
   'gestThroat',
   'gestFistChin',
+  'gestPalmsUp',
 ];
 
 /// The hands they are done with (a side left out keeps the one it has).
@@ -31,6 +32,7 @@ const gestureHands = <String, Map<String, String>>{
   'gestSnapStick': {'L': 'fist', 'R': 'fist'},
   'gestThroat': {'R': 'chop'},
   'gestFistChin': {'R': 'fist'},
+  'gestPalmsUp': {'L': 'flat', 'R': 'flat'},
 };
 
 const _down = Arm((0.22, -1, 0.02), (0.1, -1, 0.2));
@@ -498,5 +500,80 @@ final gestures = <Move>[
     Beat(0.5, head: (13, -4, -3)),
     Beat(1.0, chest: (4, 4, 0), head: (10, -6, -4)),
     Beat(1.5, head: (13, -5, -4)),
+  ]),
+  // Both palms turned up at the sides, and bounced there with the
+  // shoulders: there you have it, or who knows.
+  plantedMove('gestPalmsUp', 'Gesture: palms up, ta-da', 2.7, loop: false, [
+    _easy,
+    const Beat(
+      0.3,
+      lift: -0.05,
+      spine: (3, 0, 0),
+      chest: (5, 0, 0),
+      head: (5, 0, 0),
+      armL: Arm((0.4, -0.95, 0.15), (0.3, -0.85, 0.5), turn: 70),
+      armR: Arm((0.4, -0.95, 0.15), (0.3, -0.85, 0.5), turn: 70),
+    ),
+    const Beat(
+      0.65,
+      lift: -0.02,
+      x: -0.03,
+      hips: (0, -10, -3),
+      spine: (-3, -6, 2),
+      chest: (-5, -8, 2),
+      head: (-8, 12, 6),
+      armL: Arm((0.45, -0.85, 0.1), (0.75, 0.55, 0.55), turn: 160),
+      armR: Arm((0.45, -0.85, 0.1), (0.75, 0.55, 0.55), turn: 160),
+    ),
+    const Beat(
+      0.95,
+      lift: -0.03,
+      chest: (-4, -8, 3),
+      head: (-6, 14, 7),
+      armL: Arm((0.45, -0.85, 0.1), (0.75, 0.42, 0.55), turn: 160),
+      armR: Arm((0.45, -0.85, 0.1), (0.75, 0.42, 0.55), turn: 160),
+    ),
+    const Beat(
+      1.15,
+      lift: -0.05,
+      chest: (1, -8, -2),
+      head: (-1, 14, 4),
+      armL: Arm((0.45, -0.85, 0.1), (0.75, 0.12, 0.55), turn: 160),
+      armR: Arm((0.45, -0.85, 0.1), (0.75, 0.12, 0.55), turn: 160),
+    ),
+    const Beat(
+      1.35,
+      lift: -0.03,
+      chest: (-4, -8, 3),
+      head: (-6, 14, 7),
+      armL: Arm((0.45, -0.85, 0.1), (0.75, 0.42, 0.55), turn: 160),
+      armR: Arm((0.45, -0.85, 0.1), (0.75, 0.42, 0.55), turn: 160),
+    ),
+    const Beat(
+      1.55,
+      lift: -0.05,
+      chest: (1, -8, -2),
+      head: (-1, 14, 4),
+      armL: Arm((0.45, -0.85, 0.1), (0.75, 0.12, 0.55), turn: 160),
+      armR: Arm((0.45, -0.85, 0.1), (0.75, 0.12, 0.55), turn: 160),
+    ),
+    const Beat(
+      1.75,
+      lift: -0.03,
+      chest: (-4, -8, 3),
+      head: (-6, 14, 7),
+      armL: Arm((0.45, -0.85, 0.1), (0.75, 0.42, 0.55), turn: 160),
+      armR: Arm((0.45, -0.85, 0.1), (0.75, 0.42, 0.55), turn: 160),
+    ),
+    const Beat(
+      1.95,
+      lift: -0.05,
+      chest: (1, -8, -2),
+      head: (-1, 14, 4),
+      armL: Arm((0.45, -0.85, 0.1), (0.75, 0.12, 0.55), turn: 160),
+      armR: Arm((0.45, -0.85, 0.1), (0.75, 0.12, 0.55), turn: 160),
+    ),
+    _rest(2.5),
+    const Beat(2.7),
   ]),
 ];

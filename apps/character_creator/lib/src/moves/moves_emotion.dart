@@ -24,6 +24,7 @@ import 'package:engine3d/engine3d.dart' show Matrix4, Vector3;
 import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_human.dart' show humanMove;
+import 'moves_running.dart' show shotClutch;
 
 part 'moves_photo.dart';
 
@@ -111,17 +112,27 @@ class EmotionTouch {
     this.rub = 0,
     this.rubs = 1,
     this.backOf = false,
+    this.tuck = false,
     this.pole,
     this.from = 0,
     this.by = 0,
+    this.until = double.infinity,
+    this.gone = double.infinity,
   });
 
   /// When the hand sets off for the spot and when it is there (seconds):
   /// until [from] the arm does what the move says. Both 0: there all along.
   final double from, by;
 
+  /// When it lets go of the spot again, and is back to the move's own arm.
+  final double until, gone;
+
   /// How far the hand is on its way at [time]: 0 the move's own arm, 1 there.
   double on(double time) {
+    if (time > until) {
+      final k = ((gone - time) / (gone - until)).clamp(0.0, 1.0);
+      return k * k * (3 - 2 * k);
+    }
     if (by <= 0 || time >= by) return 1;
     if (time <= from) return 0;
     final k = (time - from) / (by - from);
@@ -132,6 +143,11 @@ class EmotionTouch {
   /// forward), if not where the spot usually has it.
   final (double, double, double)? pole;
 
+  /// In the pocket, not on it: the fingers go in under the cloth as far as
+  /// hides them the whole move, the wrist stays out. Where a figure's cloth
+  /// has no room for them the hand lies on the pocket.
+  final bool tuck;
+
   /// The back of the hand laid on the spot, not the palm.
   final bool backOf;
 
@@ -141,6 +157,8 @@ class EmotionTouch {
 
   /// How far over to the other side the spot is, in parts of half the
   /// shoulders' width (the right hand on the heart: on the left).
+  /// A pocket or the belt: in parts of half the waist's width (less than
+  /// 0: further out to its own side).
   final double across;
 
   /// Held this much further off (metres, Juno's size): a hand over the
@@ -170,8 +188,31 @@ final emotionTouch = <String, List<EmotionTouch>>{
     EmotionTouch('L', Spot.eyes, lift: -0.1, from: 0.35, by: 0.8),
     EmotionTouch('R', Spot.eyes, lift: -0.1, from: 0.35, by: 0.8),
   ],
+  // (shot on the run: a hand to the chest, moves_running.dart)
+  'runShot': [
+    EmotionTouch(
+      'L',
+      Spot.heart,
+      across: 0.35,
+      from: shotClutch.from,
+      by: shotClutch.by,
+      until: shotClutch.until,
+      gone: shotClutch.gone,
+    ),
+  ],
   // (the walk with a thumb in the pocket, moves_goofy.dart)
-  'walkPocket': const [EmotionTouch('R', Spot.pocket, lift: -0.045)],
+  'walkPocket': const [
+    EmotionTouch('R', Spot.pocket, lift: -0.045, across: -0.18, tuck: true),
+  ],
+  // (moves_walks.dart)
+  'walkPockets': const [
+    EmotionTouch('L', Spot.pocket, lift: -0.045, across: -0.18, tuck: true),
+    EmotionTouch('R', Spot.pocket, lift: -0.045, across: -0.18, tuck: true),
+  ],
+  'walkCatwalk': const [
+    EmotionTouch('L', Spot.hip),
+    EmotionTouch('R', Spot.hip),
+  ],
 };
 
 /// Moves with the hands palm to palm before the chest, as

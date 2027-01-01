@@ -577,10 +577,61 @@ class Ps2Model {
   // are, down through the ring the legs begin at to the thigh itself
   // (`_legWeight`): a ring that stayed with the hips between two that
   // turn with the leg stood in or out of the outline as a notch.
-  Map<int, double> _hipWeight(double y, double x) {
-    final k = 0.5 * rSmooth(f.hipsY, _crotchY, y) * rSmooth(0.03, 0.1, x.abs());
+  //
+  // In front the cloth folds where a thigh does: along the groin, from the
+  // hip joint's own height at the side down to the crotch in the middle.
+  // What lies under that line goes with the thigh and what lies over it
+  // stays. (Folded at the crotch, a hand's breadth under the joint, a
+  // raised thigh pushed out forward as a block of its own.)
+  Map<int, double> _hipWeight(V3 p) {
+    final y = p.$2, ax = p.$1.abs();
+    final behind = 0.5 * rSmooth(f.hipsY, _crotchY, y) * rSmooth(0.03, 0.1, ax);
+    final front = math.min(_groinWeight(y, ax), _underWaist(y, p.$3));
+    final k = _lerp(behind, front, _ahead(p.$3));
     if (k <= 0) return {FJ.hips: 1};
-    return {FJ.hips: 1 - k, (x > 0 ? FJ.upperLegL : FJ.upperLegL + 3): k};
+    return {FJ.hips: 1 - k, (p.$1 > 0 ? FJ.upperLegL : FJ.upperLegL + 3): k};
+  }
+
+  // How low what hangs over the trousers ends, where it does.
+  double _over = double.infinity;
+
+  // The same of a ribbed band, close round the hips.
+  double? _band;
+
+  // How far what is over the trousers lies down on the thighs (a long tee):
+  // it is lifted by a thigh and hides the fold, so there cloth and leg go
+  // on bending together, both by the crotch.
+  double get _draped =>
+      _over.isFinite ? rSmooth(0.03, 0.08, f.legTopY - _over) : 0;
+
+  // The height a thigh folds at to the side: its joint's, or just under a
+  // hem that hangs a little lower, so the thigh comes out from beneath it.
+  double get _foldY {
+    final down = f.legTopY - _over;
+    if (down <= 0) return f.legTopY;
+    return math.max(_crotchY, _over - 0.05 * rSmooth(0, 0.03, down));
+  }
+
+  // How far the front may go with a thigh and still stay under what is
+  // round the hips over it (a band that stays with the hips, or with
+  // the waist bare the belt; a loose hem goes up with the thigh): what
+  // lies ahead of the hip joint swings up as the thigh does, and cut
+  // through both when the thigh came high in a run.
+  double _underWaist(double y, double z) {
+    const sin = 0.94, cos = 0.34; // (A thigh raised 70 degrees.)
+    final top = _band ?? (_over.isFinite ? null : f.hipsY - 0.045);
+    if (top == null) return 1;
+    final up = z * sin + (f.legTopY - y) * (1 - cos);
+    return up <= 0 ? 1 : ((top - y) / up).clamp(0.0, 1.0);
+  }
+
+  // How far a point is the front's, where the fold shows.
+  double _ahead(double z) => rSmooth(-0.02, 0.06, z) * (1 - _draped);
+
+  // How far the front goes with the thigh, [ax] from the middle.
+  double _groinWeight(double y, double ax) {
+    final fold = _lerp(_crotchY, _foldY, rSmooth(0.0, 0.1, ax));
+    return 0.96 * rSmooth(fold + 0.05, fold - 0.05, y) * rSmooth(0.0, 0.05, ax);
   }
 
   // How much narrower than the figure her hips are drawn, by the height
@@ -604,6 +655,17 @@ class Ps2Model {
   /// What is worn round the legs ('sock', 'boot', 'over'), innermost first
   /// (`ps2_shoes.dart`).
   final legLayers = <String, LegLayer>{};
+
+  /// How high up its trousers are seen: to the top's hem where that hangs
+  /// over them, all the way else (infinity). Null where there is no pocket
+  /// to put a hand in: bare legs, a skirt, leggings, a bib.
+  double? get trousersSeenTo {
+    final b = bottom;
+    if (b.bare || b.bib || identical(b.shape, LowLegCuts.leggings)) return null;
+    final row = marks['hem'];
+    if (!overHips || row == null) return double.infinity;
+    return sheets.firstWhere((s) => s.name == 'trunk').rowP[row];
+  }
 
   /// The hoodie's hem.
   double get hoodieHem => f.hipsY - 0.075;
@@ -751,11 +813,19 @@ class Ps2Model {
     );
   }
 
-  Map<int, double> _legWeight(double y) {
+  Map<int, double> _legWeight(double y, [double z = -1, double ax = 1]) {
     const up = FJ.upperLegL, low = FJ.lowerLegL;
     if (y < f.kneeY - 0.07) return {low: 1};
     final k = rSmooth(f.kneeY - 0.07, f.kneeY + 0.07, y);
-    final h = 0.3 * rSmooth(_crotchY - 0.11, _crotchY, y);
+    // (Its inside, close to the middle, comes away from the hips over a
+    // hand's breadth: gone with the thigh at once, it folded in behind the
+    // cloth over it, whose edge then showed as a flap's.)
+    final inside =
+        0.9 * rSmooth(0.08, 0.01, ax) * rSmooth(-0.06, 0.02, z) * (1 - _draped);
+    final h = math.max(
+      _lerp(0.3, 0.04, _ahead(z)) * rSmooth(_crotchY - 0.11, _crotchY, y),
+      inside * rSmooth(_crotchY - 0.16, _crotchY + 0.01, y),
+    );
     return {
       if (h > 0) FJ.hips: h,
       up: k * (1 - h),
@@ -816,7 +886,7 @@ class Ps2Model {
         row.add(
           _c(
             p,
-            weight ?? _legWeight(y),
+            weight ?? _legWeight(y, p.$3, p.$1.abs()),
             // (A bare leg thins or fills out over a longer way: under
             // no cloth, a step there shows.)
             leg: rSmooth(

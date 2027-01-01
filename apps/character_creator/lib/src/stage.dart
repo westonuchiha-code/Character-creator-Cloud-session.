@@ -22,7 +22,10 @@ import 'moves/gear_moves.dart';
 import 'moves/gear_state.dart';
 import 'moves/moves.dart';
 import 'moves/fists.dart';
+import 'moves/moves_crawl.dart' show crawlIds;
+import 'moves/moves_everyday.dart' show asleepAt;
 import 'moves/moves_gun.dart' show gunHolds;
+import 'moves/moves_running.dart' show runningFace;
 import 'moves/handset_prop.dart';
 import 'moves/potion_prop.dart';
 import 'moves/stack_prop.dart';
@@ -694,10 +697,16 @@ class CharacterStageState extends State<CharacterStage>
     );
     // (The gun let go first, and taken last: each puts back what it found.)
     _gripGun(false);
-    _shapeHands(base.id);
+    // (As an export poses it: a crawl leans on its hands, so it is posed
+    // with the shapes they lie down in; any other move with the figure's
+    // own hands, its shapes shown after.)
+    final leans = crawlIds.contains(base.id);
+    _handsBack();
+    if (leans) _shapeHands(base.id);
     _gripGun(gunHolds.containsKey(base.id) && !_stowed);
     final m = _stowed ? base : _withGear(base);
     final clip = buildClip(m, rig);
+    if (!leans) _shapeHands(base.id);
     final anim = _anim ?? (_anim = Animator({}));
     anim.clips[m.id] = clip;
     anim.play(m.id, fade: fade, from: m.loop ? from % m.duration : 0);
@@ -708,14 +717,19 @@ class CharacterStageState extends State<CharacterStage>
   final _shaped = <String, HandShape>{};
   FacetCharacter? _shapedOn;
 
-  /// Puts the figure's empty hands in the shapes of move [id] (moveHand),
-  /// after giving back those of the move before it.
-  void _shapeHands(String id) {
+  /// Gives back the hands the move before this one gave another shape.
+  void _handsBack() {
     final c = _char;
-    if (identical(c, _shapedOn))
+    if (identical(c, _shapedOn)) {
       _shaped.forEach((s, h) => c?.setHandShape(s, h));
+    }
     _shaped.clear();
     _shapedOn = c;
+  }
+
+  /// Puts the figure's empty hands in the shapes of move [id] (moveHand).
+  void _shapeHands(String id) {
+    final c = _char;
     if (c == null) return;
     for (final side in ['L', 'R']) {
       final to = moveHand(id, side), was = c.handShape(side);
@@ -912,7 +926,14 @@ class CharacterStageState extends State<CharacterStage>
       _preview.update(_time, cameraTurn: _cameraTurn);
       final ctl = widget.controller;
       if (ctl.mood == null && ctl.expression == null) {
-        final f = c.faceAt(_time, talking: moodPreview.talking);
+        // (Asleep: the eyes stay shut while the move sleeps.)
+        final shut = asleepAt(hold?.move ?? widget.move, _anim?.time ?? 0);
+        final own = runningFace(hold?.move ?? widget.move, _anim?.time ?? 0);
+        final f = shut ?? false
+            ? FacetFace.blink
+            : own != null && own != 'neutral'
+            ? FacetFace.values.byName(own)
+            : c.faceAt(_time, talking: moodPreview.talking);
         if (f != c.face) c.setFace(f);
       } else if (ctl.mood != null &&
           (moodPreview.talking || moodPreview.blinking)) {

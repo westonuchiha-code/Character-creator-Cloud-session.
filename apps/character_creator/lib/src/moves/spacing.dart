@@ -685,8 +685,15 @@ void _standing(_Room room, Map<String, Matrix4> rest) {
 /// body as it is posed now, and where ('L3 chest': the left arm's fourth
 /// point in the chest), beyond what they are standing at rest. For the
 /// test of the rule; [spaceArms] must have measured the figure (any clip
-/// built for it has).
-(double, String) armOverlap(Node root, {bool head = true, bool legs = true}) {
+/// built for it has). [hipsWhole]: in the hips and the thighs all of it
+/// counts, nothing forgiven for how it stands at rest (a hand that hangs
+/// there for good).
+(double, String) armOverlap(
+  Node root, {
+  bool head = true,
+  bool legs = true,
+  bool hipsWhole = false,
+}) {
   final room = _rooms[root];
   if (room == null || room.slabs.isEmpty) return (0, '');
   final w = _worlds(root);
@@ -705,7 +712,9 @@ void _standing(_Room room, Map<String, Matrix4> rest) {
         head: head,
         legs: legs,
       )) {
-        final over = room.over('$side$k$part', depth, out);
+        final whole =
+            hipsWhole && (part.startsWith('hips') || part.contains('Leg'));
+        final over = whole ? depth : room.over('$side$k$part', depth, out);
         if (over > worst) (worst, where) = (over, '$side$k $part');
       }
     }

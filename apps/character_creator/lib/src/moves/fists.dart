@@ -1,17 +1,21 @@
 import 'moves_boxing.dart' show boxingHits, boxingIds;
 import 'moves_cheers.dart' show cheerFists;
+import 'moves_crawl.dart' show crawlHands;
+import 'moves_everyday.dart' show everydayById, phoneHands;
 import 'moves_drama.dart' show dramaHands;
 import 'moves_gestures.dart' show gestureHands;
 import 'moves_party.dart' show partyHands;
-import 'moves_everyday.dart' show phoneHands;
 import 'moves_goofy.dart' show goofyFists;
 import 'moves_kicks.dart' show kickFists, kickHits;
+import 'moves_running.dart' show runningFists;
+import 'moves_walks.dart' show walkerFists, walkerHands;
 import 'moves_swagger.dart' show swaggerHands;
 
 /// The moves done with both hands closed into fists (a hand that carries
 /// something keeps its own).
 const fistMoves = {
-  ...goofyFists, ...cheerFists, ...kickFists, ...boxingIds, //
+  ...goofyFists, ...cheerFists, ...kickFists, ...boxingIds,
+  ...runningFists, ...walkerFists, //
 };
 
 /// The hand shape move [id] puts an empty hand in ([side] `L` or `R`):
@@ -22,7 +26,10 @@ String? moveHand(String id, String side) => fistMoves.contains(id)
           swaggerHands[id] ??
           dramaHands[id] ??
           partyHands[id] ??
-          phoneHands[id])?[side];
+          crawlHands[id] ??
+          walkerHands[id] ??
+          phoneHands[id] ??
+          everydayById[id]?.shapes)?[side];
 
 /// The kicks' and punches' cues in the exported files: a `hit` on the foot,
 /// hand or knee that lands it.

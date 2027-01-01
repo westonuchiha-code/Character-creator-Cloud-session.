@@ -338,6 +338,99 @@ final _standHandsBack = () {
   );
 }();
 
+/// Standing about politely (loop): one hand over the other in front, hardly
+/// stirring, the eyes going from one thing to the next, a breath.
+final _standHandsFront = () {
+  const w = [(0.0, -0.55), (4.6, -0.55), (6.0, 0.4), (8.4, 0.4), (9.0, -0.55)];
+  return BodyScore(
+    s: {
+      ..._weight(w),
+      'lz': [0, 0.02],
+      'ryaw': [0, 14],
+      'py': [0, -0.008],
+      'pp': [0, -1],
+    },
+    j: {
+      ..._weightTrunk(w, pitch: -1, chest: -1),
+      'neck': [(0, 0, 0, 0)],
+      'head': [
+        (0, 0, 4, 0),
+        (1.0, 0, 5, 0),
+        (1.5, -2, -30, 2),
+        (2.9, -1, -32, 2),
+        (3.4, 2, 10, -2),
+        (4.5, 2, 12, -2),
+        (5.1, -3, 34, -3),
+        (6.4, -3, 32, -3),
+        (7.1, 8, 4, 0),
+        (8.2, 7, 2, 0),
+        (9.0, 0, 4, 0),
+      ],
+      ..._armsPlaced,
+    },
+  );
+}();
+
+/// Kept waiting (loop): the hands in front, one goes up to the face to set
+/// the glasses straight, a look off to each side, down again, a look at the
+/// floor, from one foot to the other.
+final _standWaitFace = () {
+  const w = [(0.0, _r), (2.9, _r), (3.9, _l), (6.2, _l), (7.0, _r)];
+  return BodyScore(
+    s: {
+      ..._weight(w),
+      'py': [0, -0.012],
+    },
+    j: {
+      ..._weightTrunk(w),
+      'neck': [
+        (0, 0, 0, 0),
+        (0.9, 5, 0, 0),
+        (2.1, 2, 0, 0),
+        (4.9, 7, 0, 0),
+        (6.1, 7, 0, 0),
+        (7.0, 0, 0, 0),
+      ],
+      'head': [
+        (0, 0, 0, 0),
+        (0.9, 7, -6, -4),
+        (1.5, 2, -4, -3),
+        (2.2, -3, 26, 2),
+        (3.1, -2, 28, 2),
+        (3.9, -2, -26, 0),
+        (4.5, 0, -24, 0),
+        (5.1, 15, 4, 0),
+        (6.1, 14, 6, 0),
+        (7.0, 0, 0, 0),
+      ],
+      ..._armsPlaced,
+    },
+  );
+}();
+
+/// The right hand: the finger tips to the rim of the glasses beside the
+/// eye, a little push, and down to the other hand again.
+HandGoal? _glassesRight(HandScene s) {
+  final up = _smooth(_key([(0.2, 0), (0.95, 1), (1.75, 1), (2.6, 0)], s.t));
+  final low = _inFront(s, -1);
+  if (up <= 0 || low == null) return low;
+  final push = _smooth(_key([(1.0, 0), (1.2, 1), (1.45, 0)], s.t));
+  final high = s.way('head', _v(0, 1, 0)), left = s.way('head', _v(1, 0, 0));
+  final ahead = s.way('head', _v(0, 0, 1));
+  final at =
+      _onHead(s, _v(-0.62, -0.42, 0.72)) -
+      left * (0.012 * s.k) +
+      high * (0.012 * push * s.k);
+  final there = HandGoal(
+    at,
+    palm: left * 0.75 - ahead * 0.5,
+    fingers: high * 0.9 + left * 0.12 - ahead * 0.05,
+    pole: _v(-0.6, -0.8, 0.1),
+    face: 'eyes',
+  );
+  return up >= 1 ? there : _blend(low, there, up);
+}
+
 /// Checking a wristwatch (loop): waiting with the weight on the right
 /// leg, the left wrist brought up before the chest and looked at, down
 /// again, a look off along the street, a breath out.
@@ -653,6 +746,26 @@ final everydayStand = <Everyday>[
     loop: true,
     left: (s) => _behindBack(s, 1),
     right: (s) => _behindBack(s, -1),
+    group: 'townStand',
+  ),
+  Everyday(
+    'standHandsFront',
+    'Stand with the hands in front, looking about (loop)',
+    9.0,
+    _standHandsFront,
+    loop: true,
+    left: (s) => _inFront(s, 1),
+    right: (s) => _inFront(s, -1),
+    group: 'townStand',
+  ),
+  Everyday(
+    'standWaitFace',
+    'Wait, setting the glasses straight (loop)',
+    7.0,
+    _standWaitFace,
+    loop: true,
+    left: (s) => _inFront(s, 1),
+    right: _glassesRight,
     group: 'townStand',
   ),
   Everyday(

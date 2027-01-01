@@ -26,7 +26,7 @@ const goofyFists = {'walkPunch', 'walkBouncy'};
 typedef _V = (double, double, double);
 
 /// Round and round through [at] (part of the cycle, value), smoothly.
-_V _round(List<(double, _V)> at, double p) {
+_V roundAt(List<(double, _V)> at, double p) {
   p -= p.floorToDouble();
   final n = at.length;
   var i = at.lastIndexWhere((k) => k.$1 <= p);
@@ -53,40 +53,45 @@ double _wave(double p) => math.cos(2 * math.pi * p);
 
 /// [gait] walked as [id]; [trunk] is laid over the walk's own spine, neck
 /// and head, [arms] take the place of its arms (part of the cycle in: the
-/// left foot lands at 0, the right one at a half).
-Move _goofy(
+/// left foot lands at 0, the right one at a half). With [cycles] the loop is
+/// that many of the gait's long, and the trunk and arms go on counting.
+Move gaitOver(
   String id,
   String label,
   double duration,
   Gait gait, {
   required Pose Function(double p) trunk,
   required Pose Function(double p) arms,
+  int cycles = 1,
 }) {
   final g = gaitMove(id, label, duration, gait);
   return Move(
     id,
     label,
-    duration,
+    duration * cycles,
     [
-      for (final (i, (t, pose)) in g.keys.indexed)
-        (
-          t,
-          () {
-            // (the last key is the first again)
-            final p = i == g.keys.length - 1 ? 0.0 : t / duration;
-            final over = trunk(p);
-            return {
-              ...pose,
-              for (final e in over.entries)
-                e.key: (
-                  (pose[e.key]?.$1 ?? 0) + e.value.$1,
-                  (pose[e.key]?.$2 ?? 0) + e.value.$2,
-                  (pose[e.key]?.$3 ?? 0) + e.value.$3,
-                ),
-              ...arms(p),
-            };
-          }(),
-        ),
+      for (var n = 0; n < cycles; n++)
+        for (final (i, (t, pose)) in g.keys.indexed)
+          // (each but the last one's end is the next one's start)
+          if (i < g.keys.length - 1 || n == cycles - 1)
+            (
+              t + n * duration,
+              () {
+                // (the last key is the first again)
+                final p = i == g.keys.length - 1 ? 0.0 : n + t / duration;
+                final over = trunk(p);
+                return {
+                  ...pose,
+                  for (final e in over.entries)
+                    e.key: (
+                      (pose[e.key]?.$1 ?? 0) + e.value.$1,
+                      (pose[e.key]?.$2 ?? 0) + e.value.$2,
+                      (pose[e.key]?.$3 ?? 0) + e.value.$3,
+                    ),
+                  ...arms(p),
+                };
+              }(),
+            ),
     ],
     grounded: g.grounded,
     floorSlack: g.floorSlack,
@@ -96,11 +101,11 @@ Move _goofy(
 /// Both arms going through the same [upper] and [fore] half a cycle apart
 /// (written for the right one, forward at 0, as the left foot lands; the
 /// left one is its mirror).
-Pose _pair(List<(double, _V)> upper, List<(double, _V)> fore, double p) {
-  final (rx, ry, rz) = _round(upper, p);
-  final (lx, ly, lz) = _round(upper, p + 0.5);
-  final (fx, fy, fz) = _round(fore, p);
-  final (gx, gy, gz) = _round(fore, p + 0.5);
+Pose armPair(List<(double, _V)> upper, List<(double, _V)> fore, double p) {
+  final (rx, ry, rz) = roundAt(upper, p);
+  final (lx, ly, lz) = roundAt(upper, p + 0.5);
+  final (fx, fy, fz) = roundAt(fore, p);
+  final (gx, gy, gz) = roundAt(fore, p + 0.5);
   return {
     'upperArmR': (rx, ry, rz),
     'upperArmL': (lx, -ly, -lz),
@@ -111,7 +116,7 @@ Pose _pair(List<(double, _V)> upper, List<(double, _V)> fore, double p) {
 
 /// Long and loose: big open steps, the heel flicked up behind, leaning
 /// back a little with the arms just hanging along.
-Move _loose() => _goofy(
+Move _loose() => gaitOver(
   'walkLoose',
   'Goofy walk: long and loose',
   0.94,
@@ -140,7 +145,7 @@ Move _loose() => _goofy(
     'neck': (4, 0, 0),
     'head': (3 - 3 * _wave(2 * p - 0.2), 0, -3 * _wave(p - 0.05)),
   },
-  arms: (p) => _pair(
+  arms: (p) => armPair(
     const [(0, (-15, 0, -7)), (0.5, (15, 0, -7))],
     const [(0.08, (-14, 0, 0)), (0.58, (-5, 0, 0))],
     p,
@@ -149,7 +154,7 @@ Move _loose() => _goofy(
 
 /// Head tipped right back, rolling from foot to foot, one arm drifting out
 /// to the side and then the other.
-Move _headBack() => _goofy(
+Move _headBack() => gaitOver(
   'walkHeadBack',
   'Goofy walk: head back, wobbling',
   1.9,
@@ -181,7 +186,7 @@ Move _headBack() => _goofy(
       'head': (-19, 6 * _wave(p - 0.35), -9 * _wave(p - 0.28)),
     };
   },
-  arms: (p) => _pair(
+  arms: (p) => armPair(
     const [
       (0.0, (-8, 0, -11)),
       (0.2, (-6, 0, -40)),
@@ -195,7 +200,7 @@ Move _headBack() => _goofy(
 );
 
 /// Leaning right into it: big low lunges, the arms swung straight.
-Move _stomp() => _goofy(
+Move _stomp() => gaitOver(
   'walkStomp',
   'Goofy walk: leaning in, big lunges',
   0.86,
@@ -228,7 +233,7 @@ Move _stomp() => _goofy(
       'head': (-31 - 5 * low, 0, 0),
     };
   },
-  arms: (p) => _pair(
+  arms: (p) => armPair(
     const [
       (0.05, (-116, 0, -8)),
       (0.3, (-50, 0, -9)),
@@ -242,7 +247,7 @@ Move _stomp() => _goofy(
 
 /// Too cool: hunched, rolling the shoulders, one hand at the jacket, the
 /// other arm swung low across the front.
-Move _cool() => _goofy(
+Move _cool() => gaitOver(
   'walkCool',
   'Goofy walk: too cool',
   1.06,
@@ -275,7 +280,7 @@ Move _cool() => _goofy(
     };
   },
   arms: (p) {
-    final (x, y, z) = _round(const [
+    final (x, y, z) = roundAt(const [
       (0.05, (-44, 0, 13)),
       (0.3, (-18, 0, -4)),
       (0.55, (10, 0, -15)),
@@ -292,7 +297,7 @@ Move _cool() => _goofy(
 );
 
 /// Knees up to the waist, punching straight ahead with every step.
-Move _punch() => _goofy(
+Move _punch() => gaitOver(
   'walkPunch',
   'Goofy walk: high knees and punches',
   0.87,
@@ -326,7 +331,7 @@ Move _punch() => _goofy(
     };
   },
   // (the arm across from the knee that is up)
-  arms: (p) => _pair(
+  arms: (p) => armPair(
     const [
       (0.0, (-86, 0, -4)),
       (0.12, (-64, 0, -6)),
@@ -349,7 +354,7 @@ Move _punch() => _goofy(
 
 /// A cartoon stroll: right down into each step and up on the toes between,
 /// the elbows pumping.
-Move _bouncy() => _goofy(
+Move _bouncy() => gaitOver(
   'walkBouncy',
   'Goofy walk: bouncy stroll',
   1.1,
@@ -380,7 +385,7 @@ Move _bouncy() => _goofy(
       'head': (-1 - 5 * _wave(2 * p - 0.3), 0, -5 * _wave(p - 0.15)),
     };
   },
-  arms: (p) => _pair(
+  arms: (p) => armPair(
     const [(0.03, (-42, 0, -10)), (0.53, (40, 0, -16))],
     const [(0.06, (-104, 0, 0)), (0.56, (-72, 0, 0))],
     p,
@@ -389,7 +394,7 @@ Move _bouncy() => _goofy(
 
 /// Flinging itself along: long lunges, one arm thrown up over the head,
 /// the other out ahead.
-Move _fling() => _goofy(
+Move _fling() => gaitOver(
   'walkFling',
   'Goofy walk: flinging the arms',
   0.93,
@@ -422,26 +427,26 @@ Move _fling() => _goofy(
     };
   },
   arms: (p) {
-    final (rx, ry, rz) = _round(const [
+    final (rx, ry, rz) = roundAt(const [
       (0.0, (-128, 0, -16)),
       (0.14, (-142, 0, -20)),
       (0.36, (-52, 0, -14)),
       (0.56, (30, 0, -16)),
       (0.78, (-34, 0, -14)),
     ], p);
-    final (fx, _, _) = _round(const [
+    final (fx, _, _) = roundAt(const [
       (0.0, (-14, 0, 0)),
       (0.18, (-46, 0, 0)),
       (0.4, (-34, 0, 0)),
       (0.6, (-6, 0, 0)),
     ], p);
-    final (lx, _, lz) = _round(const [
+    final (lx, _, lz) = roundAt(const [
       (0.03, (-98, 0, 10)),
       (0.28, (-30, 0, 11)),
       (0.53, (34, 0, 18)),
       (0.78, (-26, 0, 11)),
     ], p + 0.5);
-    final (gx, _, _) = _round(const [
+    final (gx, _, _) = roundAt(const [
       (0.1, (-28, 0, 0)),
       (0.6, (-6, 0, 0)),
     ], p + 0.5);
@@ -456,7 +461,7 @@ Move _fling() => _goofy(
 
 /// In no hurry at all: upright and slow, a thumb hooked in the pocket,
 /// the shoulders rolling a little over the other arm's easy swing.
-Move _pocket() => _goofy(
+Move _pocket() => gaitOver(
   'walkPocket',
   'Walk: a thumb in the pocket, no hurry',
   1.24,
@@ -489,7 +494,7 @@ Move _pocket() => _goofy(
     };
   },
   arms: (p) {
-    final (x, _, z) = _round(const [
+    final (x, _, z) = roundAt(const [
       (0.03, (22, 0, 8)),
       (0.53, (-24, 0, 6)),
     ], p);

@@ -895,7 +895,8 @@ from the file, it is different for each move and character).
 `grip`: `kind` (`ledge`, `rope` or `wall`) and `at` (`[x, y, z]` metres
 from the root, for this character: the middle of the ledge's edge, a
 point on the rope's line, a point on the wall's face), so a game puts its
-ledge, rope or wall there. Stairs need no clip: `walk` with foot IK. Weapons
+ledge, rope or wall there. Stairs and ramps
+have clips of their own (Slopes and stairs, below). Weapons
 while walking: `walk`, `run` and `idle` have no `@<loadout>` variants
 and are `gear: stowed`: the stage puts the gear away for them, so a game
 does too (see "Gear held or stowed").
@@ -1029,16 +1030,17 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | swim | `swimIdle`, `swimForward`, `swimUnder` (loops), `swimOut` (onto a bank): Platformer moves |
 | field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
 | field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `crouchWalk`, `crawl` (Platformer moves) |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkStroll`, `walkJaunty`, `walkTough`, `walkStooped`, `walkElegant`, `walkCatwalk`, `walkPockets`, `walkTalk`, `walkHelmet`, `walkArmsOut`, `walkHandLeft`, `walkHandRight`, `runFlail` (ways of walking, below), `skipAlong`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight`, `runAboutLeft`, `runAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves), `runBags`, `runShot` (Running with something going on), `crawlSearch`, `crawlQuick`, `crawlElbows`, `crawlDrag`, `crawlProwl`, `crawlGiggle`, `crawlStage`, `crawlHurt`, `kneeWalk` (Crawling and scooting), `walkUpSlope`, `walkDownSlope`, `walkUpGentle`, `walkDownGentle`, `runUpSlope`, `runDownSlope`, `runUpGentle`, `runDownGentle`, `walkUpStairs`, `walkDownStairs`, `walkUpStairsLow`, `walkDownStairsLow`, `runUpStairs`, `runDownStairs`, `runUpStairsLow`, `runDownStairsLow`, `standUpSlope`, `standDownSlope`, `standSlopeLeft`, `standSlopeRight` (Slopes and stairs) |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land`, `doubleJump`, `secondHop`, `longJump`, `wallSlideLeft`, `wallSlideRight`, `wallKickLeft`, `wallKickRight`, `landHard`, `glideHang`, `groundPoundStart`, `groundPoundFall`, `groundPoundLand` (Platformer moves) |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
-| field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep`; `gestThumbsUp`, `gestConfetti`, `gestHipSwing`, `gestSalute`, `gestPerfect`, `gestShyFingers`, `gestBeckon`, `gestWatching`, `gestShoulderRoll`, `gestPalmTap`, `gestSnapStick`, `gestThroat`, `gestFistChin`; `swagHighStep`, `swagCollar`, `swagShades`, `swagTense`, `swagFistPoint`, `swagArmChop`, `swagHopOut`, `swagFoldAway`, `swagArmsUp`; `dramaHideFace`, `dramaHips`, `dramaHandPlay`, `dramaFinger`, `dramaHairBounce`, `dramaLaugh`, `dramaScream`, `dramaCartwheel`, `dramaSplits`, `dramaNails`, `dramaWhat`, `dramaPhone`, `dramaHairFlick`, `dramaHairToss`, `dramaComeHere`, `dramaPresent`; `partyStomp`, `partyCheer`, `partySharp`, `partyHeadHands`, `partyWide`, `partyStageSing`, `partyCrawl` |
+| field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep`; `gestThumbsUp`, `gestConfetti`, `gestHipSwing`, `gestSalute`, `gestPerfect`, `gestShyFingers`, `gestBeckon`, `gestWatching`, `gestShoulderRoll`, `gestPalmTap`, `gestSnapStick`, `gestThroat`, `gestFistChin`, `gestPalmsUp`; `swagHighStep`, `swagCollar`, `swagShades`, `swagTense`, `swagFistPoint`, `swagArmChop`, `swagHopOut`, `swagFoldAway`, `swagArmsUp`; `dramaHideFace`, `dramaHips`, `dramaHandPlay`, `dramaFinger`, `dramaHairBounce`, `dramaLaugh`, `dramaScream`, `dramaCartwheel`, `dramaSplits`, `dramaNails`, `dramaWhat`, `dramaPhone`, `dramaHairFlick`, `dramaHairToss`, `dramaComeHere`, `dramaPresent`; `partyStomp`, `partyCheer`, `partySharp`, `partyHeadHands`, `partyWide`, `partyStageSing`, `partyCrawl` |
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
 | field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeQuickUp`, `ledgeQuickUpRun`, `ledgeJumpUp`, `ledgeJumpUpRun` (Platformer moves), `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `sleep`, `lie`, `getUp` (from lying) |
 | field | townRest | at a stool and counter, on a sofa, in a bed: see "Everyday moves" below (each clip says where its furniture stands) |
+| field | townSleep | asleep: a nap on a sofa with the hat down, nodding off on a seat, two in bed, tipping over on a sofa and curling up: see "Everyday moves" below (each says when the eyes are shut) |
 | field | townWork | work with a tool in the hand (wrench, hammer, welding torch, broom) at a bench, at something low, under a vehicle: see "Everyday moves" below |
 | field | townShop | the keeper behind a shop counter (standing, waving a customer over, handing something across, wiping a glass) and cooking at a stove: see "Everyday moves" below |
 | field | townThings | with a thing in the hands: a hand radio, a map, typing standing at a console, binoculars, carrying a box (standing, walking, putting it down, picking it up), petting an animal, a throw with a pull first: see "Everyday moves" below |
@@ -1152,6 +1154,13 @@ going through the head. `emoGrief` and `emoLoneliness` kneel (as
 squats. Test: `test/emotion_moves_test.dart` (every mood's pose in the
 export with its mood; feet, arms and hands on every base).
 
+**Standing, on the realistic bodies** (`moves/realistic_stand.dart`).
+`idle` in a low-poly realistic character's file is its own: 6 seconds, the
+arms hanging close to the sides (how close is found for the body and the
+clothes it wears, one angle for the whole loop), both hands `relaxed`, the
+weight going over to one foot and back, two breaths. Nothing else is
+different for a game. Test: `test/realistic_bends_test.dart`.
+
 **Older people** (`moves/moves_elder.dart`). `elderIdle` and `elderWalk`
 are an older way to stand and walk, in every character's file like any
 field clip (they are moves, not a body: a game plays them in place of
@@ -1170,11 +1179,146 @@ with its own `rootSpeed`: `walkLoose` (long loose steps), `walkHeadBack`
 lunges), `walkCool` (hunched, a hand at the jacket, one arm swinging
 across), `walkPunch` (high knees and punches), `walkBouncy` (deep bouncy
 steps, arms pumping), `walkFling` (long steps, the arms flung about) and
-the calm one, `walkPocket` (upright, in no hurry, a thumb hooked in the
-pocket, put there on each body).
+the calm one, `walkPocket` (upright, in no hurry, a hand at the pocket,
+put there on each body). On the realistic characters the hand is in the
+pocket, the fingers out of sight under the cloth, the wrist out; where a
+long top hangs over the pocket, or there is none (a skirt, leggings), it
+lies on the front of the hip instead.
 `walkPunch` and `walkBouncy` are posed for closed fists (the clip's
 `hands`: `L` and `R` `fist`). They are for empty hands: a character with a
 weapon puts it away (`gear`). Test: `test/goofy_walks_test.dart`.
+
+**Ways of walking** (`moves/moves_walks.dart`). Thirteen loops in every
+character's file, to play in place of `walk` (the last in place of `run`)
+for different people, each with its own `rootSpeed`:
+
+| Clip | Who walks so |
+|---|---|
+| `walkStroll` | out for a slow stroll, looking about |
+| `walkJaunty` | in a fine mood: springy, the arms swung high and far back |
+| `walkTough` | looking for trouble: heavy, the shoulders rolling, fists off the sides (`hands` both `fist`) |
+| `walkStooped` | bent and tired, trudging |
+| `walkElegant` | tall and unhurried, the hips swaying, the chin up |
+| `walkCatwalk` | a strut along one line, both hands on this character's own hips |
+| `walkPockets` | both hands in the pockets, the head down (on the hips where there is no pocket free, as `walkPocket`) |
+| `walkTalk` | talking with the hands |
+| `walkHelmet` | sure of himself, a helmet (or a bucket) hanging from the right hand, clear of the leg: `held` (`item` `helmet`, `hand` `right`, `attach` `grip_R`); the game hangs its own there, or plays it with none |
+| `walkArmsOut` | playing at aeroplanes: the arms out wide, tipping from side to side |
+| `walkHandLeft`, `walkHandRight` | hand in hand with someone on the left, on the right |
+| `runFlail` | running for it, the elbows out, the fore arms thrown about |
+
+For two hand in hand play `walkHandLeft` on the one on the right and
+`walkHandRight` on the other, started together. Each clip's `handInHand`
+says `hand` (`left` or `right`), `attach` (the grip node that hand is at)
+and `partnerClip`. Stand the two side by side so the two grip nodes meet,
+and move both at ONE speed (theirs differ a little with their legs; play
+each clip faster or slower by as much). The held hands swing to and fro
+together; between a tall one and a short one they meet at different heights,
+which a game can close with its own arm reach. `walkStroll`, `walkTalk`, `walkArmsOut` and
+the two hand in hand are several steps long, so what they do does not come
+round at every step. Test: `test/walker_moves_test.dart`.
+
+**Running with something going on** (`moves/moves_running.dart`), in every
+character's file:
+
+| Clip | What | In its extras |
+|---|---|---|
+| `runBags` | loop: short quick steps, a full bag's handles in each fist, held up beside the shoulders clear of the legs | `rootSpeed`; `hands` both `fist`; `held`: a list, one per hand, each `item` (`bag`), `hand` and `attach` (`grip_L`, `grip_R`): the game hangs its own bag there, or plays it with none |
+| `runShot` | once: shot from behind in the middle of a run, the chest thrown out, the head back, the left hand to the chest; staggers on, weaving and folded over, and runs again | `from` and `next`: `run` at 0 (start it as `run` comes round to 0, go back into `run` there); `rootOffset`; `cues`: `shot`, when it lands (the blood, the sound); `faces`: a list, each `at` (seconds) and `face`, the face picture to show from then on (see "Faces") |
+
+`skipAlong` is a loop too: skipping along, a step and a hop on each foot, the
+arms swinging wide, with its `rootSpeed`. (In a hop the standing foot leaves
+the floor and comes down a little further on.)
+
+`runShot` can be cut at any time into a fall (`fallFaceFirst`, `fallTripReach`...)
+for a shot that kills. Test: `test/running_moves_test.dart`.
+
+**Slopes and stairs** (`moves/moves_ground.dart`), loops in every
+character's file, worked out on that character's own legs and shoes, so the
+feet stand still on the ground and do not go into it:
+
+| Ground | Walk | Run | Stand |
+|---|---|---|---|
+| a slope of 21.8 degrees (a ramp 0.4 up in 1) | `walkUpSlope`, `walkDownSlope` | `runUpSlope`, `runDownSlope` | `standUpSlope`, `standDownSlope` (facing up, down it), `standSlopeLeft`, `standSlopeRight` (across it, going up on the character's left, right) |
+| a gentle slope of 10 degrees | `walkUpGentle`, `walkDownGentle` | `runUpGentle`, `runDownGentle` | the stands above mixed with `idle` |
+| flat | `walk` | `run` | `idle` |
+| stairs of 0.2 up by 0.25 deep | `walkUpStairs`, `walkDownStairs` | `runUpStairs`, `runDownStairs` | `idle` |
+| shallow steps of 0.15 up by 0.3 deep | `walkUpStairsLow`, `walkDownStairsLow` | `runUpStairsLow`, `runDownStairsLow` | `idle` |
+
+Walking takes one step with each foot, running two. The root goes along at
+`rootSpeed` and up at `rootClimb` (below 0: down), metres a second, this
+character's own; keep the body upright, do not tip it with the slope. The
+clip's `ground` says what it is for: `kind` (`slope` or `stairs`), `gait`
+(`walk`, `run` or `stand`), and for a slope `degrees` (below 0: down; a
+stand's is always above 0, with `facing`: `up` or `down`, the way the
+character looks; `left` or `right`, the side the slope goes up on), for stairs `rise` (below 0: down) and
+`run` in metres, `stepsPerCycle`, and `stepAhead`.
+
+On stairs the root moves along the straight line through the steps' front
+edges. At the clip's start one of those edges is `stepAhead` metres ahead of
+the root, so start the clip there, or move it on to the part of its round
+that fits (one round covers `stepsPerCycle` steps).
+
+**Any other slope: mix two.** `extras.clipSet.ground` lists the clips by how
+steep they are: `slope.walk` and `slope.run` (`degrees` and `clip`, from the
+steepest down to the steepest up, with the flat `walk` and `run` at 0),
+`slope.stand` (`facing`, `degrees`, `clip`) and `stairs.walk`, `stairs.run`
+(`rise`, `run`, `stepsEach`, `clip`). Take the slope under the character,
+going the way it goes, and the two clips either side of it. The share of the
+steeper one is (slope - lower) / (higher - lower). Play both at the SAME PART
+of their round (all of them, and the flat ones, put the left foot down at
+the start), and mix their length, `rootSpeed` and `rootClimb` by the same
+share. Half way between two the feet are within about 3 cm of the ground
+(2 cm walking); foot IK closes that if the camera is near. Steeper than the
+steepest: play the steepest. Going across a slope, use the slope along the
+way it goes. Mix stairs only from one size to the next in the same gait and
+direction, with foot IK; for steps very near one of the two sizes, play that
+one. Test: `test/ground_moves_test.dart` reads all of it back from the file.
+
+**Crawling and scooting** (`moves/moves_crawl.dart`). Nine loops in every
+character's file, each with its `rootSpeed`:
+
+| Clip | What | `hands` |
+|---|---|---|
+| `crawlSearch` | low and slow, a hand sweeping the floor ahead before it takes any weight (smoke, the dark) | `flat` |
+| `crawlQuick` | quick on hands and knees, the head up, the feet off the floor | `flat` |
+| `crawlElbows` | on the belly, elbow over elbow, a knee drawn up beside each push | `fist` |
+| `crawlDrag` | pulled along by the arms, the legs dragging behind | `flat` |
+| `crawlProwl` | slow and cat-like, long reaches, a foot flicked up | `flat` |
+| `crawlGiggle` | laughing too hard to get up, on a fore arm and a hand | `flat` |
+| `crawlStage` | at a crowd, each arm thrown out wide | `flat` |
+| `crawlHurt` | worn out, on elbows and knees, the head hanging | `fist` |
+| `kneeWalk` | upright on the knees, the fists up at the chest | `fist` |
+
+Move the root along +Z at `rootSpeed` (or slower or faster with the clip's
+own speed changed as much) and the knee, elbow or palm that is down stays on
+its spot. Show the hand shapes the clip names: they are what it lies on. A
+clip is worked out on each figure's own arms, legs and clothes, so its height
+off the floor is right as it is: do not add a lift. They are for empty hands
+(`gear`). Test: `test/crawl_moves_test.dart` (the man, the woman and the low
+poly frames, read back from the file).
+
+**Turning on the way** (`moves/moves_turning.dart`). In every character's
+file, so that nobody spins on the spot while the legs walk on:
+
+| Clips | What | `extras` |
+|---|---|---|
+| `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight` | loops: the walk and the run round a curve, leaning in, the head looking round first, the outer foot taking the longer steps | `rootSpeed` (metres a second along the character's own +Z) and `rootTurnRate` (degrees a second, + to the left: 90 walking, 150 running) |
+| `walkAboutLeft`, `walkAboutRight` | once: back the way they came in three short steps, already walking away at the end | `from` and `next` (`{clip, at}`: the clip each follows and goes on into, and the second of it), `rootTurnDegrees` (180, -180), `rootOffset` |
+| `runAboutLeft`, `runAboutRight` | once: the same in a run, in four short steps | the same (from and into `run`) |
+| `runTurn` | once: back in a run with a skid, the arms thrown out wide (Platformer moves) | the same |
+
+The loops are as long as `walk` and `run` and the feet land at the same
+moments. So a game keeps one clock for the straight loop and the turning
+one and mixes them by how fast it is turning: turning at `r` degrees a
+second, the turning loop has the weight `r / rootTurnRate` (1 at most) and
+the straight one the rest. Turn the root at most `rootTurnRate`, and ease
+`r` in and out over about 0.15 s. The planted foot then stays on its spot.
+For a turn of more than about 135 degrees wait for `from.at` in the loop
+(by the left or by the right, whichever comes first), play the turn back,
+at its end turn the root by `rootTurnDegrees` and move it by `rootOffset`,
+and go on in `next`. The straight `walk` and `run` are not changed. Test:
+`test/turning_moves_test.dart`.
 
 **Celebration jumps** (`moves/moves_cheers.dart`, scene `field`, group
 `cheer`). Twelve, in every character's file: `cheerWideJump`,
@@ -1186,11 +1330,12 @@ facing as they began. All stay on the spot (the flip lands about 0.3 m
 ahead inside the clip). `hands` says which are posed for fists.
 
 **Short dances** (`moves/moves_short_dances.dart`, scene `dance`, in the
-all-moves file). Thirteen loops of a step or two (`shortKickSpin`,
+all-moves file). Eighteen loops of a step or two (`shortKickSpin`,
 `shortLeanBack`, `shortHipsLow`, `shortHipSway`, `shortWideRock`,
 `shortSpinDrop`, `shortKissKick`, `shortElbowFrame`, `shortHipHitch`,
-`shortLeanStep`, `shortKneeTurn`, `shortDropBounce`, `shortCrossKick`),
-1.6 to 4 seconds, to play alone or one after another.
+`shortLeanStep`, `shortKneeTurn`, `shortDropBounce`, `shortCrossKick`, `shortRapSway`,
+`shortReachCross`, `shortLowSwing`, `shortShuffle`, `shortCreep`),
+1.6 to 5.6 seconds, to play alone or one after another.
 
 **Falls** (`moves/moves_falls.dart`, scene `field`, group `fall`).
 Sixteen. They play once and end where the figure comes to lie, kneel or
@@ -1208,7 +1353,7 @@ lands it (`footR`, `footL`, `handL`, `handR`, or `lowerLegR` for a knee), so
 a game knows when to deal the damage and where to put its spark.
 
 **Gestures** (`moves/moves_gestures.dart`, scene `field`, group `gesture`).
-Thirteen. `gestHipSwing`, `gestShyFingers`, `gestBeckon`,
+Fourteen. `gestHipSwing`, `gestShyFingers`, `gestBeckon`,
 `gestShoulderRoll`, `gestPalmTap` and `gestFistChin` loop; the others play
 once from standing and back. Several are posed for a hand shape of their
 own (the clip's `hands`: `thumbsUp`, `point`, `peace`, `pinch`, `flat`,
@@ -1310,12 +1455,13 @@ bed or the character's own belly and come to its own lips.
 | Key | What it is |
 |---|---|
 | `scale` | this character's size against the base figure (its hips' height / 0.865): all the numbers below are already multiplied by it |
-| `furniture` | a list, each `kind` (`stool`, `counter`, `sofa`, `bed`, `bench`, `stove`, `console`: the keys typed on standing, `workpiece`: the low thing being repaired, `creeper`: the low board a mechanic lies on, `vehicleUnderside`: here `at.y` is how high the underside is over the floor and the body is under it, `hatch`: an opening, `size` is the hole and `at.y` its rim), `at` (`[x, y, z]` metres from the root, the clip's start axes, +X her left, +Z ahead: the middle of its top surface, `y` the top's height), `size` (`[wide along X, deep along Z]` of the top) and, on the piece the body sits or lies on, `rests: true`; on the table of the seated table clips also `pushedOut`: `at` while she sits down or gets up. The table is drawn in over the knees (its edge just clear of this character's belly), so a game that keeps it still has her slide in along the bench, or draws the table in during `benchSit` |
+| `furniture` | a list, each `kind` (`stool`, `counter`, `sofa`, `armchair`: also `arms`, how far `out` from its middle the middle of each arm is and its `top`, metres, `bed`, `bench`, `stove`, `console`: the keys typed on standing, `workpiece`: the low thing being repaired, `creeper`: the low board a mechanic lies on, `vehicleUnderside`: here `at.y` is how high the underside is over the floor and the body is under it, `hatch`: an opening, `size` is the hole and `at.y` its rim), `at` (`[x, y, z]` metres from the root, the clip's start axes, +X her left, +Z ahead: the middle of its top surface, `y` the top's height), `size` (`[wide along X, deep along Z]` of the top) and, on the piece the body sits or lies on, `rests: true`; on the table of the seated table clips also `pushedOut`: `at` while she sits down or gets up. The table is drawn in over the knees (its edge just clear of this character's belly), so a game that keeps it still has her slide in along the bench, or draws the table in during `benchSit` |
 | `held` | only when a hand holds something: a list, each `item` (what to show: `glass`, `wrench`, `hammer`, `weldingTorch`, `weldingMask`, `broom`, `goods`: whatever is handed over, `cloth`, `pan`, `spoon`, `radio`, `map`, `binoculars`, `box`, `thrown`: whatever is thrown, `phoneHandset`: On the phone, below), `hand` (`right`, `left`, or `both`: on the right hand's node, the left hand placed on it too), `attach` (`grip_R` or `grip_L`: the node a game parents its own item to), `take` and `release` (seconds into the clip: in the hand between them; none: held from the start or to the end), `from` and `to` (`[x, y, z]`: where it stands before it is taken and after it is put down; a box: the middle of its base), `size` (only on a thing held between both hands: `[wide, tall, deep]` the hands are placed for, the `wide` side between them), `turn` (only on the phone: degrees about +Y the thing at `from` / `to` is turned from facing +Z) |
 | `workAt` | only on work clips: `[x, y, z]`, the spot the tool works on (the bolt, the nail, the middle of the weld seam, the middle of the pan, the back of the animal being petted): where a game puts the thing being worked on, sparks or dust |
 | `startsAt`, `endsAt` | only on the clips that start (`hatchIn`) or end (`hatchOut`) standing somewhere else than at the root: `[x, y, z]`, where the feet stand then, metres from the root |
 | `cues` | only where the clip has moments a game hangs a sound or an effect on: a list, each `name` and `at` (seconds into the clip). `hit`: a hammer blow lands; `sparksOn` / `sparksOff`: the weld burns between them; `shake`: the pan is thrown forward; `talkOn` / `talkOff`: she talks into the radio between them; `stroke`: the hand comes down on the animal's back; `release`: the throw lets go; `take` / `hangUp`: the handset leaves the phone, is back on it |
-| `fit` | only on `underCarWork` (below) and on clips with a hand at the character's own face (`stoolDrink`, `radioTalk`, `binocularsLook`, `standScratchHead`, `talkWhisper`, `listenDoubt`, `lookout`, `wipeBrow`, `cough`, the phone's): whether THIS character's arms get there, measured on its own solved arms when the clip is made, not from the kind of body. `handReachesFace` (true or false), `short` (metres the worse hand stays from its place; 0: it is there), `marker` (`green`, `yellow` up to 10 mm short, `red` beyond, as in "Fit markers"), `conflicts` (none on a green: each `code` `handShortOfFace`, `level`, `part` `right hand` or `left hand`, `into` `mouth`, `chin`, `brow`, `eyes`, `ear` or `head`, `mm`, `says`) and `blocks: false`: the clip is there and plays either way, a game picks another beat for that character if it minds. A `conflicts` entry `armInBody` (`part`, `mm`): the arm that hangs free in the clip stays in this character's body or clothes. On `underCarWork` `fit` says instead whether the head with its hair and hat stays under the vehicle: `headFitsUnder`, `through` (metres it goes through the underside), `marker`, `blocks: false` and `conflicts` (`code` `headThroughVehicle`, `part` `head`, `into` `vehicleUnderside`, `mm`, `says`): take the hat off, stand the vehicle higher or pick another worker |
+| `faces` | only where somebody sleeps: a list, each `at` (seconds into the clip) and `face`, the face picture to show from then on (`face_blink`: the eyes shut; `face_neutral`: awake); see "Faces" |
+| `fit` | only on `underCarWork` (below) and on clips with a hand at the character's own face (`stoolDrink`, `radioTalk`, `binocularsLook`, `standScratchHead`, `talkWhisper`, `listenDoubt`, `lookout`, `wipeBrow`, `cough`, `sofaNap`, `standWaitFace`, the phone's): whether THIS character's arms get there, measured on its own solved arms when the clip is made, not from the kind of body. `handReachesFace` (true or false), `short` (metres the worse hand stays from its place; 0: it is there), `marker` (`green`, `yellow` up to 10 mm short, `red` beyond, as in "Fit markers"), `conflicts` (none on a green: each `code` `handShortOfFace`, `level`, `part` `right hand` or `left hand`, `into` `mouth`, `chin`, `brow`, `eyes`, `ear` or `head`, `mm`, `says`) and `blocks: false`: the clip is there and plays either way, a game picks another beat for that character if it minds. A `conflicts` entry `armInBody` (`part`, `mm`): the arm that hangs free in the clip stays in this character's body or clothes. On `underCarWork` `fit` says instead whether the head with its hair and hat stays under the vehicle: `headFitsUnder`, `through` (metres it goes through the underside), `marker`, `blocks: false` and `conflicts` (`code` `headThroughVehicle`, `part` `head`, `into` `vehicleUnderside`, `mm`, `says`): take the hat off, stand the vehicle higher or pick another worker |
 
 A game stands the character on the root, puts its own stool, counter,
 sofa or bed at `at` (a seat's top at `at.y`; a bigger or smaller
@@ -1336,14 +1482,15 @@ stowed` when the character carries any).
 
 | Group | Clips |
 |---|---|
-| `townRest` | `stoolSit` (once: a stool behind her, a counter ahead; a hand each side on the counter, one foot up on the stool's rest, pushed up and back onto the seat, ends as `stoolIdle` starts), `stoolIdle` (loop: seated, the fore arms on the counter, a glance aside), `stoolDrink` (once, from and back to `stoolIdle`: takes the `glass` standing by the right hand, drinks with the head back, puts it down), `stoolOff` (once: down off the stool, standing where `stoolSit` started), `sofaFlop` (once, then held: drops back onto a sofa behind her, worn out, and slumps; ends as `sofaSlump` starts), `sofaSlump` (loop: slumped, the legs out on their heels, the head back, slow breaths), `bedGetIn` (once: a bed behind her, lying across, the pillow to her right; sits on its edge, swings the legs up and round, lies back; ends as `bedSleep` starts), `bedSleep` (loop: asleep on the back, the right hand on the belly), `bedGetUp` (once: sits up, legs off the side, stands where `bedGetIn` started) |
+| `townRest` | `stoolSit` (once: a stool behind her, a counter ahead; a hand each side on the counter, one foot up on the stool's rest, pushed up and back onto the seat, ends as `stoolIdle` starts), `stoolIdle` (loop: seated, the fore arms on the counter, a glance aside), `stoolDrink` (once, from and back to `stoolIdle`: takes the `glass` standing by the right hand, drinks with the head back, puts it down), `stoolOff` (once: down off the stool, standing where `stoolSit` started), `sofaFlop` (once, then held: drops back onto a sofa behind her, worn out, and slumps; ends as `sofaSlump` starts), `sofaSlump` (loop: slumped, the legs out on their heels, the head back, slow breaths), `chairLounge` (loop: lounging in an armchair as if it were a throne, the right hand playing with the hair, then both fore arms along the chair's arms), `bedGetIn` (once: a bed behind her, lying across, the pillow to her right; sits on its edge, swings the legs up and round, lies back; ends as `bedSleep` starts), `bedSleep` (loop: asleep on the back, the right hand on the belly), `bedGetUp` (once: sits up, legs off the side, stands where `bedGetIn` started) |
 | `townWork` | all loops, the tool in the hand from start to end. `wrenchStand` (at a `bench`: the left hand braced flat on it, the right pulls a `wrench` round a bolt at `workAt` towards the body, the weight going back behind the pull, swings it back, pulls again), `repairCrouch` (down on the right knee at a low `workpiece`, the left hand holding it, the right turning a `wrench` on its near face), `underCarWork` (on the back on a `creeper`, the head and arms under the `vehicleUnderside` ahead of the root, one knee up; the left palm up against the underside, the right turning a `wrench` there), `weld` (bent over a `bench`: a `weldingMask` held before the face in the left hand, a `weldingTorch` in the right drawn along a seam from `sparksOn` to `sparksOff`, then the torch lifted and the mask aside for a look), `sweep` (a `broom` in both hands, drawn across the floor ahead from her right to her left with the weight and the chest going with it, lifted back, a shorter stroke), `hammer` (at a `bench`: the left hand steadies the work, the `hammer` comes up from the elbow and lands on `workAt` at each `hit`, twice a round, the body dropping in behind the blow) |
 | `townShop` | the keeper stands on the root behind a `counter` (lower than the bar's; the customer is on its far side, +Z). `counterStand` (loop: leaning on both hands flat on the counter, the weight going from foot to foot, a look along the shop), `counterBeckon` (once, from and back to `counterStand`: the right hand out over the counter at shoulder height, palm down, the fingers drawn down towards her twice, the body leaning in after it), `counterHand` (once, from and back to `counterStand`: takes the `goods` standing at `from` by the right hand, carries them across leaning out on the left arm, holds them out at `to` over the far side, where the customer takes them at `release`), `wipeGlass` (loop: a `glass` in the left hand before the chest, a `cloth` in the right worked round in its mouth, then the glass held up for a look), `cookStove` (loop, at a `stove`: a `pan`'s handle in the left hand, the pan at `workAt`; a `spoon` in the right stirs round in it, then is lifted while the pan is shaken to and fro twice, at each `shake`) |
 | `townThings` | `radioTalk` (loop: a `radio` in the right hand at the mouth, talking with small nods from `talkOn` to `talkOff`, then lowered a little and listened to, the eyes going round), `mapRead` (loop: a `map` open in both hands before the chest, the eyes over it, then up and off to her left at the land and back), `typeStand` (loop, at a `console`: both hands on the keys, each in its own time, the eyes on a screen over them with a look down at the hands), `binocularsLook` (loop: `binoculars` at the eyes in both hands, the elbows out, the body turning slowly from her right to her left and back), `boxIdle` (loop: a `box` in both arms before the belly, leaning back against its weight, a hitch for a better hold), `boxWalk` (loop on the spot, `rootSpeed` like `walk`: short steps with the box, the arms still), `boxPutDown` (once, from `boxIdle`: down on bent knees, the box set on the floor ahead at `to` and let go at `release`, up again with empty arms), `boxPickUp` (once, `boxPutDown` backwards: down to the box standing at `from`, hands on it at `take`, up into `boxIdle`), `petAnimal` (once, from and back to standing: down on bent knees, the right hand strokes back along the animal's back at `workAt` at each `stroke`, three times), `throwWindup` (once, from and back to standing: the weight back, the chest turned away, the right hand with the `thrown` thing drawn far back and up, the left arm out at the mark; then round and over the shoulder, let go at `release`, followed through down in front with the right heel up), `grenadeThrow` (once, from and back to standing: the `grenade` in the right hand brought up before the chest, the left hand on its ring, the pin out sideways at `pinOut`: hide the grenade's `pin` node then; then the same throw, let go at `release`: let its `lever` fly), `minePlace` (once, from holding a `mine` before the belly in both hands: down on bent knees, the mine set on the floor at `to` by `release`, the right hand down on its top at `armed`, standing up again) |
 | `townStack` | two old monitors carried in both arms, one on the other, and what happens when somebody runs into it; see "Carrying a stack" below. `stackWalk` (loop on the spot, `rootSpeed` like `walk`: leaning back, small quick steps, looking round one side and then the other, a wobble in between), `stackStand` (loop: the weight from leg to leg, a hitch for a better hold), `stackNearMiss` (once, from and back to `stackStand`: they sway from `sway` on, the right hand flies up and catches the upper one at `catch`), `stackKnockedOver` (once, from `stackStand`: hit from the front at `hit`, the monitors leave the arms at `release`, on his back at `land`; they come down at `lowLands` and `highLands`), `stackGetUp` (once: from how that ends up to standing, arms empty), `runCrash` (once, no stack: the one who ran into somebody; starts running, `hit`, thrown back onto the seat at `land`, quickly up again by `up`, ends standing) |
-| `townStand` | all loops, no furniture, empty hands, so several people in one street do not stand alike: `standEasy` (the weight on her left leg, over onto the right and back, arms loose, a look about), `standArmsCrossed` (weight on the right leg, leaning back a little, a slow look to her left), `standCrossedRock` (arms crossed, rocking from leg to leg in time, the chin up), `standHandsHips` (feet apart, chest up, looking from side to side), `standHandsBack` (upright, one hand in the other at the small of the back, a look up and round), `standCheckWatch` (the left wrist brought up before the chest and looked at, then a look along the street), `standTapFoot` (weight on the left leg, left hand on the hip, the right foot out and its toes tapping at each `tap` cue), `standRockHeels` (hands one over the other in front, up on the toes, back onto the heels), `standScratchHead` (the right hand up to the back of the head, a scratch, a look round), `standStretch` (both arms up over the head, up on the toes, let down out to the sides). Each can be cut or cross-faded at any time; the hands are placed on this character's own hips, chest and back |
+| `townStand` | all loops, no furniture, empty hands, so several people in one street do not stand alike: `standEasy` (the weight on her left leg, over onto the right and back, arms loose, a look about), `standArmsCrossed` (weight on the right leg, leaning back a little, a slow look to her left), `standCrossedRock` (arms crossed, rocking from leg to leg in time, the chin up), `standHandsHips` (feet apart, chest up, looking from side to side), `standHandsBack` (upright, one hand in the other at the small of the back, a look up and round), `standHandsFront` (hands one over the other in front, hardly stirring, looking from one thing to the next), `standWaitFace` (waiting: a hand up to set the glasses straight, a look each way, one at the floor), `standCheckWatch` (the left wrist brought up before the chest and looked at, then a look along the street), `standTapFoot` (weight on the left leg, left hand on the hip, the right foot out and its toes tapping at each `tap` cue), `standRockHeels` (hands one over the other in front, up on the toes, back onto the heels), `standScratchHead` (the right hand up to the back of the head, a scratch, a look round), `standStretch` (both arms up over the head, up on the toes, let down out to the sides). Each can be cut or cross-faded at any time; the hands are placed on this character's own hips, chest and back |
 | `townTalk` | all loops, cut or cross-faded at any time, for two people facing each other. `workAt` is where the other one's face is: straight ahead at talking distance (1.1 m on the base figure, scaled to this character). Stand the two that far apart, each facing the other; nothing of either comes past half way, so they never touch, whichever clips they play (when the two differ in size, use the bigger one's distance). `talkCalm` (weight on one leg, one hand turning over low with the words, then the other leg and the other hand), `talkExcited` (leaning in, bouncing on the knees, both hands up and thrown open), `talkArgue` (a foot forward, the weight thrown onto it with each chop of the right hand at the `point` cues, left hand on the hip, then back on the heels with the hand wide), `talkExplain` (this on her right, that on her left, the two brought together, laid out wide; the chest and eyes go with the hands), `talkWhisper` (a look over each shoulder, then leaning in with the right hand stood beside the mouth from `whisperOn` to `whisperOff`), `listenNod` (hands one over the other in front, head a little to one side, nods), `listenDoubt` (leaning back, left arm across the belly, right hand at the chin, a slow shake of the head, the chin up), `laughAlong` (head back on the breath in, shoulders shaking, folding over a hand on the belly, up again) |
 | `townBeats` | once, from standing and back to standing, unless marked: `pointWay` (weight and head to her left first, then the left arm out along the road at `point`; `workAt` is a spot the arm points at, to her left and a little ahead, so turn the character until that lies on the road), `beckonCome` (chin up, the right hand out palm up at shoulder height, drawn in from the elbow to beside the face, fingers up, at each `beckon`), `surpriseBack` (head and chest jerk back, hands up, the right foot steps back and catches the weight, a stare, the foot brought back: the root does not move), `lookUpHuge` (the head up first, the chest after, a foot set back; `workAt` is where the huge thing is looked at), `lookDownEdge` (a half step to an edge at `workAt`, hips back, arms out for balance, head and chest out over the drop, back again), `kneelToChild` (down onto the right knee, left hand on the left knee; ends kneeling; `workAt` is a child's face before it), `kneelChildTalk` (loop on one knee: nods, the right hand talking), `kneelChildUp` (up again: `kneelToChild` backwards), `handToHeart` (the right hand onto the chest, the head bowed over it), `lookout` (loop: feet apart, the right hand shading the eyes, the body turning slowly from side to side), `shiverCold` (loop: arms hugged round the body, shoulders up, shaking, a stamp of each foot), `wipeBrow` (loop: sagging in the heat, the back of the right hand drawn across the brow), `cough` (the right fist before the lips, the chest jerking at each `cough`) |
+| `townSleep` | `sofaNap` (loop: half lying on a `sofa`, the chin down so a worn hat's brim is over the eyes, a hand on the belly; the hand comes up to the brim, a look out from under it to both sides, and down again), `benchNodOff` (loop: on a `bench`, any seat of that height, the arms crossed; the head sinks in steps, forward and to one side, a start, and it settles back), `bedTurnHead` (loop: in a `bed` as `bedSleep`, the head rolling slowly from one side to the other; cross-fades with `bedSleep`), `bedSnore` (loop: in a `bed`, big breaths, the left arm thrown up beside the head, the right lifting off the belly and flopping back), `sofaCurlUp` (once, then held: sitting on a `sofa`, a blanket held to the chest, nodding, tipping over to her left, the legs coming up after; ends as `sofaCurlSleep` starts), `sofaCurlSleep` (loop: curled up on the side, breathing). `held` says `blanket` for both hands: the blanket's edge is in both fists, a game hangs its own there, or none. The head lies a pillow's height off the bed, as in `bedSleep` |
 | `townSeat` | a `bench` behind (any seat of that height: a chair, a crate) and, for the table clips, a `table` ahead, both in `furniture` for this character. `benchSit` (once, starts standing like `stoolSit` and `sofaFlop`, so it follows anything that ends standing: a look back, hips back and chest forward, down, upright with the hands on the thighs; ends as `benchIdle` starts), `benchIdle` (loop: hands on the thighs, looking about), `benchTalk` (loop: turned to someone beside on her left at `workAt`, the right hand talking), `benchListen` (loop: leaning forward on the thighs, head turned to `workAt`, nods), `benchLaugh` (loop: laughing hard, thrown back, folding over to slap the thigh), `tableTalk` (loop: the left fore arm on the table, the right hand talking over it; `workAt` is the face of someone across the table), `tableListen` (loop: leaning on both fore arms, hands together on the table, nods), `benchUp` (once: `benchSit` backwards, ends standing). All the loops have the same hips and feet: cross-fade from one to another over about 0.2 s |
 | `townHatch` | a `hatch`: an opening in a deck, square, `size` wide and deep for this character (the body and fitted clothes go through without touching; a long coat or a big pack on the back is not measured), its rim level with the deck and `at.y` over the floor inside (about the waist). The root is on that floor, under the middle of the opening, in all three clips, and never moves: put the character's root there once (or the hatch over the root) and play them one after the other. Only the opening's own space is needed: the deck is behind the rim (-Z) for `hatchIn` and `hatchOut`, and may be anything on the other sides. `hatchIn` (once: starts standing on the deck at `startsAt`, the toes at the rim, facing it; a look in, down to sit on the deck with the hands beside, the right leg over the rim, then the left, forward to the edge, off it on the hands, both feet on the floor inside at `land`, the hands on the rim; ends as `turretStand` starts), `turretStand` (loop: a hand on the rim each side, the weight going over, a long look to the left, then to the right), `hatchOut` (once, `hatchIn` backwards and slower: ends standing on the deck at `endsAt`). Coming from a walk on the deck, stop with the character at `startsAt` measured from the hatch's root; going back to one, move the root to `endsAt` as the next clip starts |
 
@@ -1728,7 +1875,7 @@ skin, before any swaying bones (`extras.joints` still lists the 17).
 
 | Joints | Parent | What |
 |--------|--------|------|
-| `bend_<child>_<pct>`: `upperLegL/R`, `lowerLegL/R` and `footL/R` at 25, 50, 75; `upperArmL/R` at 50, 75; `lowerArmL/R` at 50 | the child's parent (`hips`, `upperLeg`, `lowerLeg`, `chest`, `upperArm`) | the hips, knees, ankles, shoulders and elbows bend round: each is at the child joint, turned `pct` % of the child's turn. The skin near a joint follows these instead of a mix of the two bones (a mix of two bones far apart in angle pulls the skin flat), so a limb keeps its thickness however far it bends, and so do the sleeves, trousers, socks and greaves on it. The clips turn them; a game that turns a limb itself (aiming, IK, a ragdoll) turns these too, or the cloth is crushed in the armpit |
+| `bend_<child>_<pct>`: `upperLegL/R`, `lowerLegL/R` and `footL/R` at 25, 50, 75; `upperArmL/R` at 50, 75; `lowerArmL/R` at 50 | the child's parent (`hips`, `upperLeg`, `lowerLeg`, `chest`, `upperArm`) | the hips, knees, ankles, shoulders and elbows bend round: each is at the child joint, turned `pct` % of the child's turn. The skin near a joint follows these instead of a mix of the two bones (a mix of two bones far apart in angle pulls the skin flat), so a limb keeps its thickness however far it bends, and so do the sleeves, trousers, socks and greaves on it. The clips turn them; a game that turns a limb itself (aiming, IK, a ragdoll) turns these too, or the cloth is crushed in the armpit. On the low-poly realistic bodies the skin's rings near the hips share the bend: a soft fold in front of the hip |
 | `tailHinge` | `hips` | a shirt tail's front flap, swung up by a lifted thigh |
 | `cloth_<panel>_<chain>_<k>` | `k` = 0: `hips`; else `cloth_<panel>_<chain>_<k-1>` | long cloth: panels `skirt` (skirts and tassets, a closed ring of 8 chains) and `tail` (a long top's tail); a bone per ~15 cm of length. Each sits on a point of the cloth and turns only as `hips` does (no chain of turns); the cloth's corners are shared by the up to four points round them |
 
@@ -11136,6 +11283,8 @@ them:
 - What is measured: the character's own skinned triangles (body,
   clothes, hair, hat, a bag on the trunk) at eight moments of the clip.
   Codes: `armInTrunk` (a fore arm or hand in the hips, spine or chest),
+  (a hand in the trousers' pocket on purpose, `walkPocket` and
+  `walkPockets`, is not one),
   `armInHead`, `armInLeg` (in a thigh or shin), `legInLeg` (a shin or
   foot in the other leg), `handInHand` (a hand or fore arm in the other),
   `underFloor` (anything of the body under the floor), `hairInBody` (the

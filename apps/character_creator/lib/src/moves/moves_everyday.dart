@@ -4,6 +4,9 @@
 //    with the fore arms on it, drinking from a glass that stands on it,
 //    getting off; dropping onto a sofa and slumping there; getting into
 //    a bed, asleep on the back, getting up again;
+//  * asleep (moves_everyday_sleep.dart): a nap on a sofa, nodding off on
+//    a seat, the head turning over in bed, snoring, tipping over on a sofa
+//    and curling up;
 //  * work (moves_everyday_work.dart): a wrench at a bench, a repair
 //    crouched at something low, on the back under a vehicle, welding,
 //    sweeping, hammering;
@@ -46,6 +49,7 @@ part 'moves_everyday_hatch.dart';
 part 'moves_everyday_phone.dart';
 part 'moves_everyday_seat.dart';
 part 'moves_everyday_shop.dart';
+part 'moves_everyday_sleep.dart';
 part 'moves_everyday_stack.dart';
 part 'moves_everyday_stand.dart';
 part 'moves_everyday_talk.dart';
@@ -64,8 +68,12 @@ class Furniture {
     this.w,
     this.d, {
     this.out = 0,
+    this.arms,
   });
   final String kind;
+
+  /// An armchair's arms: how far out from its middle, and their top.
+  final (double, double)? arms;
   final double x, top, z, w, d;
 
   /// How much further ahead (+Z) it stands while the figure sits down to
@@ -135,6 +143,8 @@ class Everyday {
     this.endsAt,
     this.deck,
     this.stack,
+    this.asleep = const [],
+    this.shapes = const {},
   });
   final String id, label;
   final double duration;
@@ -177,7 +187,14 @@ class Everyday {
   /// `sparksOn` and `sparksOff`): (name, seconds).
   final List<(String, double)> cues;
 
-  /// Its group in a game export (`townRest`, `townWork`, `townShop`,
+  /// When the eyes are shut, asleep: (from, to), seconds.
+  final List<(double, double)> asleep;
+
+  /// The shapes its empty hands are shown in (`L`, `R`), where they are
+  /// not open.
+  final Map<String, String> shapes;
+
+  /// Its group in a game export (`townRest`, `townSleep`, `townWork`, `townShop`,
   /// `townThings`, `townStand`, `townTalk`,
   /// `townBeats`, `townSeat`, `townHatch`).
   final String group;
@@ -680,6 +697,112 @@ const _sofaSlump = BodyScore(
   },
 );
 
+// ------------------------------------------------------------ an armchair
+
+/// The armchair behind: the sofa's seat, one wide, with arms.
+const _chairArm = (0.36, 0.6);
+const _armchair = Furniture(
+  'armchair',
+  0,
+  _sofaTop,
+  _sofaFront - _sofaDeep / 2,
+  0.6,
+  _sofaDeep,
+  arms: _chairArm,
+);
+
+const _loungeLength = 7.0;
+
+/// Lounging in an armchair as if it were a throne (loop): low in it, the
+/// knees apart; the right hand plays with the hair, lets it go and drops
+/// back onto the chair's arm, the head tips over, and rolls the other way.
+const _chairLounge = BodyScore(
+  s: {
+    'pz': [0, -0.27],
+    'px': [0, 0, 1.4, 0.012, 3.4, -0.01, 5.0, -0.012, _loungeLength, 0],
+    'py': [0, -0.352],
+    'pp': [0, -31, 3.2, -33, _loungeLength, -31],
+    'pr': [0, 2, 1.4, 3, 3.6, -2, 5.2, -2, _loungeLength, 2],
+    'lx': [0, 0.1],
+    'rx': [0, -0.07],
+    'lz': [0, 0.14],
+    'rz': [0, 0.28],
+    'lp': [0, -4],
+    'rp': [0, -18],
+    'lyaw': [0, 24],
+    'ryaw': [0, 20],
+    'lk': [0, 22, 3.4, 26, _loungeLength, 22],
+    'rk': [0, 20, 3.4, 16, _loungeLength, 20],
+  },
+  j: {
+    'spine': [
+      (0, 13, 0, -3),
+      (1.4, 12, -2, -4),
+      (3.6, 14, 2, 3),
+      (5.2, 14, 2, 3),
+      (_loungeLength, 13, 0, -3),
+    ],
+    'chest': [
+      (0, 8, 0, -2),
+      (1.4, 6, -3, -3),
+      (3.6, 9, 3, 2),
+      (5.2, 7, 3, 2),
+      (_loungeLength, 8, 0, -2),
+    ],
+    'neck': [(0, 0, 0, 0), (3.4, -4, 0, 0), (_loungeLength, 0, 0, 0)],
+    'head': [
+      (0, -4, 0, 6),
+      (1.0, -2, -8, 15),
+      (2.0, -4, -10, 13),
+      (3.0, -9, 4, -5),
+      (4.0, -6, 9, -16),
+      (5.4, -4, 10, -16),
+      (6.3, -5, 2, 0),
+      (_loungeLength, -4, 0, 6),
+    ],
+    ..._armsPlaced,
+  },
+);
+
+/// A hand lying over the end of the chair's arm.
+HandGoal _onChairArm(HandScene s, double side) => HandGoal(
+  s.base(side * _chairArm.$1, _chairArm.$2 + 0.012, -0.03),
+  palm: _v(0, -1, 0),
+  fingers: _v(side * 0.05, -0.18, 1),
+  pole: _v(side * 0.45, -0.9, -0.45),
+);
+
+/// The right hand: up to the hair beside the face, drawn out along it
+/// twice, and dropped on the chair's arm.
+HandGoal _hairHand(HandScene s) {
+  final off = _key([
+    (0, 0),
+    (0.75, 1),
+    (2.35, 1),
+    (3.05, 0),
+    (_loungeLength, 0),
+  ], s.t);
+  final along = _key([
+    (0.7, 0),
+    (1.15, 1),
+    (1.5, 0),
+    (2.1, 1.15),
+    (2.5, 1.15),
+  ], s.t);
+  final out = s.way('head', _v(-1, 0, 0)), down = s.way('head', _v(0, -1, 0));
+  final back = s.way('head', _v(0, 0, -1));
+  final hair = HandGoal(
+    s.eyes +
+        out * ((0.078 + 0.12 * along) * s.k) +
+        down * ((0.02 + 0.13 * along) * s.k) +
+        back * (0.045 * s.k),
+    palm: back * 0.5 - out * 0.6 - down * 0.1,
+    fingers: -down + out * (0.2 + 0.5 * along),
+    pole: _v(-1, -0.5, 0.1),
+  );
+  return _blend(_onChairArm(s, -1), hair, off);
+}
+
 // ----------------------------------------------------------------- a bed
 
 /// The bed behind, lying across (along X): its top, its near edge, how
@@ -998,6 +1121,17 @@ final everydayRest = <Everyday>[
     seatAt: 0,
   ),
   Everyday(
+    'chairLounge',
+    'Lounge in an armchair, playing with the hair (loop)',
+    _loungeLength,
+    _chairLounge,
+    loop: true,
+    left: (s) => _onChairArm(s, 1),
+    right: _hairHand,
+    furniture: const [_armchair],
+    seatAt: 0,
+  ),
+  Everyday(
     'bedGetIn',
     'Get into bed (once; bed behind, the pillow to the right)',
     _bedInLength,
@@ -1048,6 +1182,7 @@ final everydayAll = <Everyday>[
   ...everydayTalk,
   ...everydayBeats,
   ...everydaySeat,
+  ...everydaySleep,
   ...everydayHatch,
 ];
 
@@ -1072,6 +1207,7 @@ final everydayGroups = <(String, List<String>)>[
   ('Everyday: talking', [for (final e in everydayTalk) e.id]),
   ('Everyday: scene beats', [for (final e in everydayBeats) e.id]),
   ('Everyday: sitting and talking', [for (final e in everydaySeat) e.id]),
+  ('Everyday: asleep', [for (final e in everydaySleep) e.id]),
   ('Everyday: in a hatch', [for (final e in everydayHatch) e.id]),
 ];
 
@@ -1275,12 +1411,15 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
                 _r4(f.top * k),
                 _r4((f.z + f.out) * k),
               ],
+            if (f.arms case (final x, final top)?)
+              'arms': {'out': _r4(x * k), 'top': _r4(top * k)},
             if (i == 0 && e.seatAt != null) 'rests': true,
           },
       ],
       if (e.startsAt case final p?) 'startsAt': p3(p),
       if (e.endsAt case final p?) 'endsAt': p3(p),
       if (e.workAt case final p?) 'workAt': p3(p),
+      if (e.asleep.isNotEmpty) 'faces': _sleepFaces(e),
       if (e.cues.isNotEmpty)
         'cues': [
           for (final (name, at) in e.cues) {'name': name, 'at': at},
@@ -1307,6 +1446,7 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
 /// The hand shapes move [id] is posed for where a hand holds something
 /// ([Held.shape]); empty for a move that holds nothing.
 Map<String, String> everydayHandShapes(String id) => {
+  ...?everydayById[id]?.shapes,
   for (final h in everydayById[id]?.held ?? const <Held>[])
     if (!h.open) ...{
       if (h.hand != 'left') 'R': h.shape,

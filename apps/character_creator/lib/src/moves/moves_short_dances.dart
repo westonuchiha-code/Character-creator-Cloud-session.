@@ -17,6 +17,11 @@ const shortDanceIds = [
   'shortKneeTurn',
   'shortDropBounce',
   'shortCrossKick',
+  'shortRapSway',
+  'shortReachCross',
+  'shortLowSwing',
+  'shortShuffle',
+  'shortCreep',
 ];
 
 // Arms: (out, up, ahead) of the upper arm, then of the fore arm.
@@ -34,9 +39,33 @@ const _low = Arm((0.3, -0.75, 0.75), (-0.35, -0.6, 0.75));
 const _face = Arm((0.45, -0.5, 0.8), (-0.25, 0.95, 0.3));
 const _across = Arm((0.12, -0.2, 1), (-0.9, 0.3, 0.55));
 const _acrossLow = Arm((0.2, -0.7, 0.85), (-0.9, -0.15, 0.6));
+const _out = Arm((0.8, -0.45, 0.1), (0.5, 0.05, 0.85));
 const _back = Arm((0.45, -0.75, -0.6), (0.3, -0.85, -0.2));
 
 const _l = Foot(0.11, 0, yaw: 10), _r = Foot(-0.11, 0, yaw: -10);
+
+// (hands together by one shoulder; a chop ahead, up and down; a fore arm
+// swung across low, and out the other way)
+const _clapOwn = Arm((0.5, -0.55, 0.65), (-0.12, 0.75, 0.65));
+const _clapOver = Arm((-0.2, -0.45, 0.87), (-0.75, 0.5, 0.45));
+const _chopUp = Arm((0.3, -0.9, 0.3), (-0.05, 0.5, 0.87));
+const _chopDown = Arm((0.35, -0.9, 0.25), (-0.05, -0.15, 1));
+const _swishIn = Arm((0.45, -0.55, 0.7), (-0.95, -0.25, 0.25));
+const _swishOut = Arm((0.72, -0.5, 0.45), (0.35, -0.9, 0.3));
+const _curve = Arm((0.6, 0.85, 0.15), (-0.85, 0.5, 0.15));
+
+/// (the same, thrown over higher and clear of a big head)
+const _over = Arm((0.62, 0.85, 0.3), (-0.6, 0.72, 0.35));
+const _high = Arm((0.55, 0.85, 0), (0.45, 0.9, 0.05));
+const _push = Arm((0.15, 0.05, 1), (0.05, 0.15, 1));
+
+// (the creeper's claws: out ahead at the face's height and at the waist,
+// gathered in before the chest; a hand over the brow; elbows up behind)
+const _clawHigh = Arm((0.35, -0.35, 0.87), (-0.05, 0.55, 0.85));
+const _clawLow = Arm((0.4, -0.75, 0.55), (-0.1, -0.1, 1));
+const _clawNear = Arm((0.5, -0.8, 0.35), (-0.25, 0.75, 0.6));
+const _lookOut = Arm((0.72, 0.3, 0.63), (-0.62, 0.6, 0.35));
+const _elbowsUp = Arm((0.85, 0.1, -0.35), (0.15, -0.7, 0.7));
 
 final shortDances = <Move>[
   // A leg swung high across, the whole body round after it, and down into
@@ -1315,6 +1344,602 @@ final shortDances = <Move>[
       left: Foot(0.1, 0, yaw: 8),
       chest: (0, -10, 0),
       hips: (0, 0, 0),
+    ),
+  ]),
+  // In no hurry on a street corner, as a rapper performs: swaying from one
+  // foot to the other, hands clapped by the shoulder, then chopping the
+  // words out ahead.
+  plantedMove('shortRapSway', 'Short dance: street sway, talking hands', 4.0, [
+    const Beat(
+      0,
+      lift: -0.05,
+      x: 0.1,
+      left: Foot(0.15, 0, yaw: 14),
+      right: Foot(-0.15, 0.05, yaw: -16, toes: 24), //
+      hips: (0, 10, 8),
+      spine: (2, 4, -5),
+      chest: (3, 10, -6),
+      head: (4, -6, 5),
+      armL: _down,
+      armR: _acrossLow,
+    ),
+    const Beat(0.25, lift: -0.085, head: (9, -6, 5)),
+    const Beat(
+      0.5,
+      left: Foot(0.15, 0, yaw: 14, toes: 24),
+      right: Foot(-0.15, 0.05, yaw: -16),
+      lift: -0.045,
+      x: -0.1,
+      hips: (0, -10, -8),
+      spine: (2, -4, 5),
+      chest: (3, -12, 6),
+      head: (4, 8, -5),
+      armL: _acrossLow,
+      armR: _loose,
+    ),
+    const Beat(0.75, lift: -0.085, head: (9, 8, -5)),
+    // (the hands come together by the right shoulder)
+    const Beat(
+      1.0,
+      lift: -0.04,
+      x: -0.11,
+      hips: (0, -14, -7),
+      spine: (-2, -6, 4),
+      chest: (-4, -18, 5),
+      head: (-4, -10, 6),
+      armL: _clapOver,
+      armR: _clapOwn,
+    ),
+    const Beat(
+      1.25,
+      lift: -0.08,
+      chest: (0, -20, 6),
+      head: (4, -12, 8),
+      armL: Arm((-0.1, -0.5, 0.86), (-0.55, 0.45, 0.7)),
+      armR: Arm((0.6, -0.55, 0.58), (0.1, 0.7, 0.7)),
+    ),
+    const Beat(
+      1.5,
+      lift: -0.045,
+      armL: _clapOver,
+      armR: _clapOwn,
+      head: (-3, -14, 6), //
+    ),
+    const Beat(1.75, lift: -0.08, x: -0.04, head: (5, -6, 2)),
+    // (square to you, a hand on every beat)
+    const Beat(
+      2.0,
+      left: Foot(0.15, 0, yaw: 14),
+      right: Foot(-0.15, 0.05, yaw: -16, toes: 24),
+      lift: -0.05,
+      x: 0.09,
+      hips: (0, 6, 7),
+      spine: (4, 2, -3),
+      chest: (6, 8, -4),
+      head: (0, -4, 4),
+      armL: _chopUp,
+      armR: _chopDown,
+    ),
+    const Beat(2.25, lift: -0.085, head: (8, -4, 4)),
+    const Beat(
+      2.5,
+      left: Foot(0.15, 0, yaw: 14, toes: 24),
+      right: Foot(-0.15, 0.05, yaw: -16),
+      lift: -0.05,
+      x: -0.09,
+      hips: (0, -6, -7),
+      spine: (4, -2, 3),
+      chest: (6, -8, 4),
+      head: (0, 4, -4),
+      armL: _chopDown,
+      armR: _chopUp,
+    ),
+    const Beat(2.75, lift: -0.085, head: (8, 4, -4)),
+    const Beat(
+      3.0,
+      left: Foot(0.15, 0, yaw: 14),
+      right: Foot(-0.15, 0.05, yaw: -16, toes: 24),
+      lift: -0.05,
+      x: 0.09,
+      hips: (0, 6, 7),
+      spine: (4, 2, -3),
+      chest: (6, 10, -4),
+      head: (0, -6, 5),
+      armL: _chopUp,
+      armR: _belly,
+    ),
+    const Beat(3.25, lift: -0.085, head: (8, -4, 4)),
+    const Beat(
+      3.5,
+      left: Foot(0.15, 0, yaw: 14, toes: 24),
+      right: Foot(-0.15, 0.05, yaw: -16),
+      lift: -0.05,
+      x: -0.1,
+      hips: (0, -10, -8),
+      spine: (2, -4, 5),
+      chest: (3, -14, 6),
+      head: (2, 8, -6),
+      armL: _belly,
+      armR: _wide,
+    ),
+    const Beat(3.75, lift: -0.085, x: 0.0, head: (8, 2, 0), armR: _loose),
+  ]),
+  // Long lines, unhurried: a foot crossed over on its toes, one arm out and
+  // one over the head, the leg swept out, and across to the other side to
+  // hang over it.
+  plantedMove('shortReachCross', 'Short dance: cross over and reach', 5.6, [
+    const Beat(
+      0,
+      lift: -0.03,
+      x: 0.05,
+      left: Foot(0.12, 0, yaw: 16),
+      right: Foot(-0.16, 0.02, yaw: -14), //
+      hips: (0, 0, 4),
+      spine: (0, 0, -3),
+      chest: (0, 0, -3),
+      head: (4, 0, -4),
+      armL: _loose,
+      armR: _loose,
+    ),
+    const Beat(
+      0.35,
+      lift: -0.05,
+      x: 0.09,
+      right: Foot(0.02, 0.25, up: 0.07, yaw: -4, toes: 30),
+      armR: Arm((0.9, -0.5, 0.1), (0.9, -0.3, 0.3)),
+      armL: Arm((0.9, -0.3, 0.1), (0.8, 0.1, 0.4)),
+    ),
+    const Beat(
+      0.75,
+      lift: -0.05,
+      x: 0.1,
+      right: Foot(0.22, 0.25, yaw: 8, toes: 28), //
+      hips: (0, 10, 6),
+      spine: (-3, -4, 8),
+      chest: (-4, -6, 10),
+      head: (0, -14, 12),
+      armR: _wide,
+      armL: _high,
+    ),
+    const Beat(1.15, spine: (-4, -4, 10), chest: (-5, -6, 12)),
+    const Beat(
+      1.5,
+      lift: -0.06,
+      x: 0.1,
+      armL: _curve,
+      head: (-4, -20, 14),
+      right: Foot(0.18, 0.25, up: 0.03, yaw: 4, toes: 28),
+    ),
+    // (and the leg sweeps out, leaning off from it)
+    const Beat(
+      1.95,
+      lift: -0.05,
+      x: 0.11,
+      right: Foot(-0.52, 0.16, up: 0.34, yaw: -28, toes: 26), //
+      hips: (0, -6, -14),
+      spine: (0, 0, 2),
+      chest: (0, 0, 4),
+      head: (0, -24, 4),
+      armR: Arm((1, 0.1, 0.1), (1, 0.25, 0.2)),
+    ),
+    const Beat(
+      2.45,
+      lift: -0.09,
+      x: 0.0,
+      right: Foot(-0.3, 0, yaw: -20), //
+      hips: (0, 0, -3),
+      spine: (4, 0, 2),
+      chest: (4, 0, 2),
+      head: (6, -6, 2),
+      armL: _wide,
+      armR: _wide,
+    ),
+    const Beat(
+      2.85,
+      lift: -0.07,
+      x: -0.22,
+      left: Foot(0.0, 0.24, up: 0.07, yaw: 6, toes: 30), //
+      hips: (0, 0, -6),
+      armL: _loose,
+      armR: Arm((0.9, 0.2, 0.1), (0.7, 0.6, 0.2)),
+    ),
+    const Beat(
+      3.25,
+      lift: -0.09,
+      x: -0.24,
+      left: Foot(-0.4, 0.3, yaw: 2, toes: 14), //
+      hips: (4, -12, -8),
+      spine: (8, 2, -12),
+      chest: (6, 4, -14),
+      head: (10, 10, -16),
+      armL: Arm((0.3, -1, 0.25), (0.05, -1, 0.3)),
+      armR: Arm((0.75, -0.65, -0.1), (0.7, -0.7, 0.2)),
+    ),
+    const Beat(
+      3.85,
+      lift: -0.11,
+      spine: (11, 2, -14),
+      chest: (8, 4, -16),
+      head: (14, 12, -18),
+    ),
+    const Beat(
+      4.3,
+      lift: -0.07,
+      x: -0.2,
+      left: Foot(-0.08, 0.22, up: 0.07, yaw: 6, toes: 24), //
+      hips: (0, 0, 0),
+      spine: (4, 0, -2),
+      chest: (2, 0, -2),
+      head: (4, 0, -4),
+      armL: _wide,
+      armR: _loose,
+    ),
+    const Beat(4.7, lift: -0.07, x: -0.06, left: Foot(0.12, 0, yaw: 16)),
+    const Beat(
+      5.05,
+      lift: -0.05,
+      x: 0.04,
+      right: Foot(-0.24, 0.03, up: 0.06, yaw: -16, toes: 14),
+      armL: _loose,
+    ),
+    const Beat(5.35, lift: -0.04, right: Foot(-0.16, 0.02, yaw: -14)),
+  ]),
+  // Down low with the fore arms swinging from side to side and the knees
+  // after them, then up with both arms, throwing them over from one side to
+  // the other.
+  plantedMove('shortLowSwing', 'Short dance: low swing, arms up', 4.0, [
+    for (final (i, s) in const [1, -1, 1, -1].indexed) ...[
+      Beat(
+        i * 0.5,
+        lift: -0.16,
+        x: 0.07 * s,
+        // (the free foot hooked back behind the other)
+        left: s > 0
+            ? const Foot(0.11, 0, yaw: 8)
+            : const Foot(0.03, -0.16, up: 0.1, yaw: 4, toes: 48),
+        right: s > 0
+            ? const Foot(-0.03, -0.16, up: 0.1, yaw: -4, toes: 48)
+            : const Foot(-0.11, 0, yaw: -8),
+        hips: (16, -8.0 * s, 9.0 * s),
+        spine: (13, 0, -6.0 * s),
+        chest: (8, 9.0 * s, -6.0 * s),
+        head: (-24, -8.0 * s, 6.0 * s),
+        armL: s > 0 ? _swishOut : _swishIn,
+        armR: s > 0 ? _swishIn : _swishOut,
+      ),
+      Beat(
+        i * 0.5 + 0.25,
+        lift: -0.2,
+        x: 0,
+        left: const Foot(0.11, 0, yaw: 8),
+        right: const Foot(-0.11, 0, yaw: -8),
+        hips: const (18, 0, 0),
+        spine: const (14, 0, 0),
+        chest: const (9, 0, 0),
+        head: const (-24, 0, 0), //
+        armL: const Arm((0.5, -0.75, 0.5), (-0.25, -0.85, 0.5)),
+        armR: const Arm((0.5, -0.75, 0.5), (-0.25, -0.85, 0.5)),
+      ),
+    ],
+    for (final (i, s) in const [1, -1, 1, -1].indexed) ...[
+      Beat(
+        2 + i * 0.5,
+        lift: -0.05,
+        x: 0.07 * s,
+        left: Foot(0.13, 0, yaw: 10, toes: s > 0 ? 0 : 26),
+        right: Foot(-0.13, 0, yaw: -10, toes: s > 0 ? 26 : 0),
+        hips: (0, 0, 7.0 * s),
+        spine: (-2, 0, -2.0 * s),
+        chest: (-3, 6.0 * s, 3.0 * s),
+        head: (-4, 4.0 * s, 4.0 * s), //
+        armL: s > 0 ? _wide : _over,
+        armR: s > 0 ? _over : _wide,
+      ),
+      Beat(
+        2.25 + i * 0.5,
+        lift: i == 3 ? -0.12 : -0.085,
+        x: 0,
+        left: const Foot(0.13, 0, yaw: 10),
+        right: const Foot(-0.13, 0, yaw: -10),
+        hips: i == 3 ? const (8, 0, 0) : const (0, 0, 0),
+        spine: i == 3 ? const (8, 0, 0) : const (-3, 0, 0),
+        chest: const (-2, 0, 0),
+        head: const (-6, 0, 0), //
+        armL: i == 3 ? _wide : _upWide,
+        armR: i == 3 ? _wide : _upWide,
+      ),
+    ],
+  ]),
+  // A shuffle: heels flicked out to either side, a knee across, a run on
+  // the spot, both hands pushed out to the side over a lifted knee, and a
+  // turn on the ball of the foot.
+  plantedMove(
+    'shortShuffle',
+    'Short dance: shuffle and kick out',
+    4.8,
+    turns: 1,
+    [
+      for (final (i, s) in const [1, -1, 1, -1].indexed) ...[
+        // (out to the side on the heel, hopping in under it)
+        Beat(
+          i * 0.4,
+          lift: -0.09,
+          x: -0.05 * s,
+          left: s > 0
+              ? const Foot(0.5, 0.08, up: 0.1, yaw: 34, toes: -14)
+              : const Foot(0.02, 0, yaw: 12),
+          right: s > 0
+              ? const Foot(-0.02, 0, yaw: -12)
+              : const Foot(-0.5, 0.08, up: 0.1, yaw: -34, toes: -14),
+          hips: (4, 0, -8.0 * s),
+          spine: (4, 0, 5.0 * s),
+          chest: (4, -8.0 * s, 4.0 * s),
+          head: (4, 6.0 * s, -3.0 * s),
+          armL: s > 0 ? _wide : _low,
+          armR: s > 0 ? _low : _wide, //
+        ),
+        Beat(
+          i * 0.4 + 0.2,
+          lift: -0.03,
+          x: 0,
+          left: const Foot(0.1, 0.02, up: 0.07, yaw: 12, toes: 18),
+          right: const Foot(-0.1, 0.02, up: 0.05, yaw: -12, toes: 18),
+          hips: const (4, 0, 0),
+          spine: const (4, 0, 0),
+          chest: const (4, 0, 0),
+          head: const (2, 0, 0),
+          armL: _loose,
+          armR: _loose,
+        ),
+      ],
+      // (a knee across, and the foot kicked out of it)
+      const Beat(
+        1.6,
+        lift: -0.08,
+        x: -0.05,
+        right: Foot(-0.06, 0, yaw: -8),
+        left: Foot(-0.06, 0.3, up: 0.36, yaw: -14, toes: 24), //
+        hips: (-4, -18, 4),
+        spine: (6, 4, 0),
+        chest: (6, 20, 0),
+        head: (4, 0, 0),
+        armL: Arm((0.5, -0.8, -0.4), (0.3, -0.6, 0.4)),
+        armR: _across,
+      ),
+      const Beat(
+        1.85,
+        lift: -0.06,
+        left: Foot(0.3, 0.42, up: 0.16, yaw: 18, toes: -18),
+        hips: (-4, 8, -4),
+        chest: (6, -14, 0),
+        armL: _wide,
+        armR: _loose,
+      ),
+      const Beat(
+        2.1,
+        lift: -0.08,
+        x: 0.05,
+        left: Foot(0.06, 0, yaw: 8),
+        right: Foot(-0.14, -0.26, up: 0.16, yaw: -14, toes: 48), //
+        hips: (6, 0, 0),
+        spine: (8, 0, 0),
+        chest: (6, -14, 0),
+        armL: _goal,
+        armR: _back,
+      ),
+      // (the arms change over by the front, not straight through the body)
+      const Beat(2.225, armL: _out, armR: _out),
+      const Beat(
+        2.35,
+        lift: -0.08,
+        x: -0.04,
+        left: Foot(0.14, -0.26, up: 0.16, yaw: 14, toes: 48),
+        right: Foot(-0.06, 0, yaw: -8), //
+        chest: (6, 14, 0),
+        armL: _back,
+        armR: _goal,
+      ),
+      // (both hands pushed out to her right over the lifted left knee)
+      const Beat(
+        2.7,
+        lift: -0.06,
+        x: -0.05,
+        left: Foot(0.08, 0.3, up: 0.34, yaw: 6, toes: 20), //
+        hips: (-6, -16, -6),
+        spine: (2, -18, 4),
+        chest: (4, -24, 4),
+        head: (0, 18, 0),
+        armL: _push,
+        armR: _push,
+      ),
+      const Beat(2.95, lift: -0.09, chest: (8, -26, 5)),
+      const Beat(
+        3.25,
+        lift: -0.1,
+        x: 0.02,
+        left: Foot(0.2, 0.02, yaw: 14), //
+        hips: (2, 0, 0),
+        spine: (4, 8, 0),
+        chest: (4, 14, 0),
+        head: (0, 8, 0),
+        armL: _wide,
+        armR: _acrossLow,
+      ),
+      // (round on it, the other foot in after)
+      const Beat(
+        3.55,
+        lift: -0.05,
+        x: 0.08,
+        turn: 90,
+        left: Foot(0.12, 0.02, yaw: 8, toes: 24),
+        right: Foot(-0.02, 0.06, up: 0.14, yaw: -4, toes: 28), //
+        spine: (2, 0, 0),
+        chest: (2, 6, 0),
+        armL: _frame,
+        armR: _frame,
+      ),
+      const Beat(3.85, lift: -0.04, turn: 230),
+      const Beat(
+        4.15,
+        lift: -0.1,
+        x: 0.0,
+        turn: 345,
+        left: Foot(0.14, 0.01, yaw: 10), //
+        right: Foot(-0.16, 0.02, up: 0.03, yaw: -14),
+        armL: _wide,
+        armR: _wide,
+      ),
+      const Beat(
+        4.4,
+        lift: -0.13,
+        turn: 360,
+        left: Foot(0.14, 0, yaw: 12),
+        right: Foot(-0.16, 0, yaw: -14), //
+        chest: (8, 0, 0),
+        head: (-4, 0, 0),
+        armL: _loose,
+        armR: _loose,
+      ),
+      const Beat(
+        4.6,
+        lift: -0.05,
+        left: Foot(0.24, 0.04, up: 0.07, yaw: 20, toes: 6),
+        right: Foot(-0.08, 0, up: 0.02, yaw: -12, toes: 8),
+        x: -0.02,
+      ),
+    ],
+  ),
+  // Creeping like a skeleton in an old cartoon: long low lunges with the
+  // claws out ahead, a stop to look about from under a hand, sinking right
+  // down with the elbows up, and on.
+  plantedMove('shortCreep', 'Short dance: creeping skeleton', 5.6, [
+    const Beat(
+      0,
+      lift: -0.16,
+      z: 0.0,
+      left: Foot(0.1, 0.3, yaw: 10),
+      right: Foot(-0.12, -0.34, yaw: -34, toes: 22), //
+      hips: (8, -14, 0),
+      spine: (12, 6, 0),
+      chest: (12, 10, 0),
+      head: (-18, 0, 0),
+      armL: _clawHigh,
+      armR: _clawLow,
+    ),
+    const Beat(
+      0.45,
+      lift: -0.24,
+      z: 0.1,
+      chest: (16, 2, 4),
+      head: (-22, 6, 6),
+      armL: _clawLow,
+      armR: _clawHigh,
+    ),
+    const Beat(
+      0.9,
+      lift: -0.18,
+      z: 0.02,
+      chest: (12, 12, -4),
+      head: (-20, -8, -6), //
+      armL: _clawHigh,
+      armR: _clawLow,
+    ),
+    // (up on the back foot, the front one lifted: who goes there?)
+    const Beat(
+      1.35,
+      lift: -0.07,
+      z: -0.1,
+      left: Foot(0.1, 0.2, up: 0.2, yaw: 8, toes: 26),
+      right: Foot(-0.12, -0.14, yaw: -24), //
+      hips: (-4, -10, 0),
+      spine: (-6, 4, 0),
+      chest: (-4, 6, 0),
+      head: (0, 0, 0),
+      armL: _clawNear,
+      armR: _clawNear,
+    ),
+    const Beat(
+      1.8,
+      lift: -0.17,
+      z: 0.0,
+      left: Foot(0.12, 0.3, yaw: 12), //
+      hips: (4, -12, 0),
+      spine: (8, -10, 0),
+      chest: (6, -14, 0),
+      head: (-8, -26, 0),
+      armL: _clawLow,
+      armR: _lookOut,
+    ),
+    const Beat(2.15, head: (-8, -10, 4)),
+    const Beat(
+      2.6,
+      spine: (8, 14, 0),
+      chest: (6, 18, 0),
+      head: (-8, 30, 0), //
+    ),
+    // (right down, the elbows up behind)
+    const Beat(
+      3.05,
+      lift: -0.3,
+      z: 0.06,
+      right: Foot(-0.14, -0.34, yaw: -30, toes: 34), //
+      hips: (16, -8, 0),
+      spine: (20, 0, 0),
+      chest: (20, 0, 0),
+      head: (-36, 0, 0),
+      armL: _elbowsUp,
+      armR: _elbowsUp,
+    ),
+    const Beat(3.3, lift: -0.25, head: (-34, -12, -8)),
+    const Beat(3.55, lift: -0.3, head: (-36, 12, 8)),
+    // (the back foot comes through, high and slow)
+    const Beat(
+      4.0,
+      lift: -0.08,
+      z: 0.06,
+      left: Foot(0.1, 0.1, yaw: 10),
+      right: Foot(-0.1, 0.26, up: 0.34, yaw: -6, toes: 28), //
+      hips: (-4, 4, 0),
+      spine: (2, 0, 0),
+      chest: (0, -8, 0),
+      head: (-4, 4, 0),
+      armL: _clawHigh,
+      armR: _clawNear,
+    ),
+    const Beat(
+      4.5,
+      lift: -0.2,
+      z: 0.04,
+      left: Foot(0.12, -0.26, yaw: 30, toes: 24),
+      right: Foot(-0.1, 0.34, yaw: -10), //
+      hips: (8, 14, 0),
+      spine: (12, -6, 0),
+      chest: (12, -10, 0),
+      head: (-20, 0, 0),
+      armL: _clawLow,
+      armR: _clawHigh,
+    ),
+    const Beat(
+      4.85,
+      lift: -0.24,
+      z: 0.08,
+      chest: (15, -2, -4),
+      head: (-22, -6, -6), //
+      armL: _clawHigh,
+      armR: _clawLow,
+    ),
+    const Beat(
+      5.25,
+      lift: -0.08,
+      z: 0.02,
+      left: Foot(0.1, 0.24, up: 0.24, yaw: 8, toes: 26),
+      right: Foot(-0.12, 0.02, yaw: -18), //
+      hips: (-2, 0, 0),
+      spine: (2, 0, 0),
+      chest: (2, 4, 0),
+      head: (-8, 0, 0),
+      armL: _clawNear,
+      armR: _clawNear,
     ),
   ]),
 ];

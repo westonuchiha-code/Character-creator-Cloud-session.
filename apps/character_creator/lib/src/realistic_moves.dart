@@ -13,8 +13,10 @@ import 'package:engine3d/engine3d.dart';
 
 import 'gear_floor.dart';
 import 'glb_moves.dart';
+import 'moves/realistic_stand.dart';
 import 'moves/gear_moves.dart' show gearMove;
-import 'moves/moves_everyday.dart' show everydayFirstMove, phoneHands;
+import 'moves/moves_everyday.dart'
+    show everydayById, everydayFirstMove, phoneHands;
 import 'moves/moves_gun.dart'
     show firstPersonOf, gunHoldOf, gunLeftShapes, isGunReload;
 import 'moves/moves.dart' show Move, moveById;
@@ -22,6 +24,9 @@ import 'moves/moves_remix.dart' show climbIds, platformHeld, rigSpecs;
 import 'moves/rig.dart';
 import 'moves/skin_bones.dart';
 import 'moves/spacing.dart' show measureClosely;
+import 'moves/moves_crawl.dart' show crawlHands, crawlIds;
+import 'moves/hand_place.dart' show trousersSeenTo;
+import 'moves/moves_ground.dart';
 import 'realistic_arms.dart';
 
 /// Hangs a loaded figure's arms, [degrees] out from its sides, without a
@@ -204,6 +209,7 @@ Character realisticRig(
   );
   rigSpecs[rig] = body.spec;
   measureClosely(root);
+  trousersSeenTo[root] = body.ps2?.trousersSeenTo;
   _bodyOf[rig] = body;
   return rig;
 }
@@ -321,7 +327,11 @@ FacetClip bakeRealisticClip(String id, Character rig) {
   final own = _handsIn(gearMove(moveById(id)!));
   final hands = (
     first: {
+      if ((id == 'idle' || groundStands.containsKey(id)) && body?.ps2 != null)
+        ...realisticIdleHands,
       ...own.first,
+      ...?crawlHands[id],
+      ...?everydayById[id]?.shapes,
       // (round a phone's handset)
       ...?phoneHands[id],
       // (the left hand on a gun)
@@ -368,24 +378,29 @@ FacetClip bakeRealisticClip(String id, Character rig) {
     on,
     sword: gun != null,
     use: clipUse(id),
-    ready: body?.ps2 == null ? null : _unsquashed,
+    ready: body?.ps2 == null ? null : (m) => _unsquashed(realisticMove(m)),
     handShapes: body?.ps2 == null
         ? null
         : {'L': 'open', 'R': 'open', ...hands.first},
     handChanges: body?.ps2 == null ? const [] : hands.then,
-    settle:
-        firstPersonOf.containsKey(id) ||
-            everydayFirstMove(id) != null ||
-            climbIds.contains(id) ||
-            platformHeld(id) ||
-            id.startsWith('ledge') ||
-            id.startsWith('ride')
+    settle: groundStands.containsKey(id)
+        ? (body?.ps2 == null ? null : (clip) => hangAtEase(clip, on))
+        : firstPersonOf.containsKey(id) ||
+              everydayFirstMove(id) != null ||
+              climbIds.contains(id) ||
+              groundGaits.containsKey(id) ||
+              crawlIds.contains(id) ||
+              platformHeld(id) ||
+              id.startsWith('ledge') ||
+              id.startsWith('ride')
         ? null
         : (clip) => keptOnFloor(
             // (The low-poly body's arms are folded against the wall, lying
             // on each other: hand_place.dart.)
             armsPassIn.contains(id) && !(id == 'leanWall' && body?.ps2 != null)
                 ? armsApart(clip, on)
+                : id == 'idle' && body?.ps2 != null
+                ? hangAtEase(clip, on)
                 : clip,
             on,
           ),

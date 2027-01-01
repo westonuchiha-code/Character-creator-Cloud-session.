@@ -15,8 +15,10 @@
 import 'dart:math' as math;
 
 import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/moves/fists.dart' show moveHand;
 import 'package:character_creator/src/moves/gear_moves.dart' show gearMove;
 import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/moves_crawl.dart' show crawlIds;
 import 'package:character_creator/src/moves/rig.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_kit/facet.dart';
@@ -185,7 +187,19 @@ Future<List<String>> _check(String wear, CharacterDesign design) async {
   for (final id in glbMoveIds(all: true, loadout: loadout)) {
     if (_onlyMoves.isNotEmpty && !_onlyMoves.split(',').contains(id)) continue;
     final m = gearMove(moveById(id)!, loadout: loadout);
+    // (A crawl's empty hands in the shapes they lie down in, as the stage
+    // and the file put them before they build the clip: stage.dart _play.)
+    final shaped = <String, HandShape>{};
+    for (final side in crawlIds.contains(id) ? ['L', 'R'] : <String>[]) {
+      final to = moveHand(id, side), was = c.handShape(side);
+      if (to != null &&
+          (was == HandShape.open || was == HandShape.relaxed) &&
+          c.setHandShape(side, HandShape.named(to))) {
+        shaped[side] = was;
+      }
+    }
     final played = buildClip(m, stage);
+    shaped.forEach(c.setHandShape);
     final exported = loaded?.animations[id];
     final d = m.duration;
     final keys = (d * glbClipFps).ceil();
@@ -318,7 +332,8 @@ void main() {
       test('$name, $wear: cloth in every move, stage and file', () async {
         final problems = await _check('$name, $wear', dress(base));
         expect(problems, isEmpty, reason: problems.join('\n'));
-      }, timeout: const Timeout(Duration(minutes: 6)));
+        // (every move baked and solved: 6 to 8 minutes alone)
+      }, timeout: const Timeout(Duration(minutes: 20)));
     }
   }
 }

@@ -27,7 +27,7 @@ import 'moves/moves_gun.dart'
 import 'moves/moves_brush.dart'
     show brushMoveIds, brushPaint, brushPlays, brushSolved;
 import 'moves/moves_jrpg.dart' show jrpgLimit;
-import 'moves/hand_place.dart' show wallContact;
+import 'moves/hand_place.dart' show pocketedHands, wallContact;
 import 'moves/moves_emotion.dart'
     show
         emotionPoses,
@@ -44,6 +44,9 @@ import 'moves/moves_everyday.dart'
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
+import 'moves/moves_walks.dart' show walkerExtras, walkerIds;
+import 'moves/moves_running.dart';
+import 'moves/moves_turning.dart' show turningIds, turningJoins, turningRates;
 import 'moves/moves_remix.dart'
     show
         battleRoot,
@@ -61,6 +64,8 @@ import 'moves/moves_remix.dart'
 import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
 import 'moves/steady_arms.dart' show armJumpFit;
+import 'moves/moves_crawl.dart';
+import 'moves/moves_ground.dart';
 import 'pose_export.dart';
 
 /// Keys per second in the baked clips.
@@ -183,6 +188,13 @@ final Map<String, ClipUse> gameClips = {
   // ---- older people (moves_elder.dart)
   'elderIdle': _f('idle'),
   'elderWalk': _f('locomotion'),
+  // ---- round a curve, and back (moves_turning.dart)
+  for (final id in turningIds) id: _f('locomotion'),
+  for (final id in groundIds)
+    id: _f(groundStands.containsKey(id) ? 'idle' : 'locomotion'),
+  for (final id in crawlIds) id: _f('locomotion'),
+  for (final id in runningIds) id: _f('locomotion'),
+  for (final id in walkerIds) id: _f('locomotion'),
   // ---- goofy walks (moves_goofy.dart)
   'walkLoose': _f('locomotion'),
   'walkHeadBack': _f('locomotion'),
@@ -270,6 +282,7 @@ final Map<String, ClipUse> gameClips = {
   'gestSnapStick': _f('gesture'),
   'gestThroat': _f('gesture'),
   'gestFistChin': _f('gesture'),
+  'gestPalmsUp': _f('gesture'),
   // (moves_swagger.dart)
   'swagHighStep': _f('gesture'),
   'swagCollar': _f('gesture'),
@@ -662,7 +675,7 @@ FacetClip bakeGlbClip(
           measureClipFit(fitBody, d, (t) {
             restPose(rig);
             clip.apply(math.min(t, d - 1e-7));
-          }),
+          }, pocketed: pocketedHands[clip] ?? const {}),
           rig.hipsY / rig.liftRef,
           moveFitBase['$id@${lo.name}'] ?? moveFitBase[id],
         );
@@ -785,6 +798,20 @@ FacetClip bakeGlbClip(
       // metres in the clip's start axes) and `rootTurnDegrees` (+ left)
       // at its end; a seat says where the hips sit.
       if (rootKind == 'speed') 'rootSpeed': _r(floorSpeed(feet, times)),
+      // (Round a curve: that far along +Z each second, turning
+      // `rootTurnRate` degrees, + to the left, as it goes.)
+      if (rootKind == 'arc') ...{
+        'rootSpeed': _r(
+          floorSpeed(feet, times, turning: turningRates[id]! / 180 * math.pi),
+        ),
+        'rootTurnRate': turningRates[id]!,
+      },
+      // (On a slope or stairs: `rootSpeed` along and `rootClimb` up.)
+      if (rootKind == 'ground') ...groundExtras(id, legSizeOf(rig)),
+      if (turningJoins[id] case final join?) ...{
+        'from': {'clip': join.from.$1, 'at': join.from.$2},
+        'next': {'clip': join.next.$1, 'at': join.next.$2},
+      },
       if (rootKind == 'end' || rootKind == 'seat')
         (rootKind == 'seat' ? 'seatOffset' : 'rootOffset'): [
           _r(hips[(n - 1) * 3] - hips[0]),
@@ -809,6 +836,9 @@ FacetClip bakeGlbClip(
       // Platformer moves: what comes before and after, the wall, the
       // water, the bar, and how the root goes.
       ...?platformExtras(id, clip, rig),
+      ...?crawlExtras(id, rig),
+      ...?runningExtras(id),
+      ...?walkerExtras(id),
       // Riding a board: the stance class, where the soles stand on the
       // deck (`rideFeet`), a push's speed, an ollie's deck track.
       ...?rideExtras(clip, times),
@@ -848,11 +878,13 @@ FacetClip bakeGlbClip(
 /// The speed (m/s, + ahead) the floor goes back under a planted foot:
 /// over the frames where a foot is flat on the floor (within 4 mm of its
 /// lowest), how fast it goes back, both feet averaged.
-/// [sideways]: along X (+ to her left) instead.
+/// [sideways]: along X (+ to her left) instead. [turning]: radians a second
+/// the root turns (+ left) meanwhile, which a foot out to the side feels.
 double floorSpeed(
   Map<String, List<Vector3>> feet,
   List<double> times, {
   bool sideways = false,
+  double turning = 0,
 }) {
   var sum = 0.0, span = 0.0;
   for (final f in feet.values) {
@@ -860,6 +892,7 @@ double floorSpeed(
     for (var k = 0; k + 1 < f.length; k++) {
       if (f[k].y > low + 0.004 || f[k + 1].y > low + 0.004) continue;
       sum += sideways ? f[k].x - f[k + 1].x : f[k].z - f[k + 1].z;
+      sum += turning * (f[k].x + f[k + 1].x) / 2 * (times[k + 1] - times[k]);
       span += times[k + 1] - times[k];
     }
   }
@@ -984,6 +1017,23 @@ List<FacetClip> glbClips(
   // the stage measures only a vape wand there, and the game's own wand
   // is not this file's.)
   final bare = allLoadouts ? facetRig(model, skinned: true) : null;
+  // (A crawl leans on its hands: posed with the shapes they lie down in.)
+  final onHands = <String, Character>{};
+  Character of(String id) {
+    if (!crawlIds.contains(id)) return rig;
+    final hands = clipHands(id, own);
+    return onHands['$hands'] ??= facetRig(
+      FacetModel.holding(
+        model.spec,
+        model.look,
+        leftHand: HandShape.named(hands['L']),
+        rightHand: HandShape.named(hands['R']),
+      ),
+      skinned: true,
+      rightHand: rightHand,
+    );
+  }
+
   final bakes = <FacetClip Function()>[
     for (final id in glbMoveIds(
       all: all,
@@ -994,7 +1044,7 @@ List<FacetClip> glbClips(
     )) ...[
       () => bakeGlbClip(
         id,
-        rig,
+        of(id),
         sword: sword,
         shield: shield,
         loadout: l,
@@ -1100,6 +1150,9 @@ Map<String, Object?> glbClipSet({
     'naming': 'moveId[@loadout]',
     // The energy attacks' clips by origin (energy_clips.dart).
     'energy': energyClipSet,
+    // The slopes' and stairs' clips by how steep they are
+    // (moves_ground.dart).
+    'ground': groundClipSet(),
     // The paintbrush clips, with a brush in the right hand
     // (brush_clips.dart).
     if (brush != null) 'paint': brushClipSet(brush),
