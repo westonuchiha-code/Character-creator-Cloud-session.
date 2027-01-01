@@ -1,0 +1,19 @@
+name: route_picture
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter: {sdk: flutter}
+  character_creator: {path: "/home/user/Character-creator-Cloud-session./apps/character_creator"}
+  character_kit: {path: "/home/user/Character-creator-Cloud-session./packages/character_kit"}
+  engine3d: {path: "/home/user/Character-creator-Cloud-session./packages/engine3d"}
+  room_kit: {path: "/home/user/Character-creator-Cloud-session./packages/room_kit"}
+  car_kit: {path: "/home/user/Character-creator-Cloud-session./packages/car_kit"}
+  monster_kit: {path: "/home/user/Character-creator-Cloud-session./packages/monster_kit"}
+  item_kit: {path: "/home/user/Character-creator-Cloud-session./packages/item_kit"}
+  font_kit: {path: "/home/user/Character-creator-Cloud-session./packages/font_kit"}
+  pixel_kit: {path: "/home/user/Character-creator-Cloud-session./packages/pixel_kit"}
+  lighting_kit: {path: "/home/user/Character-creator-Cloud-session./packages/lighting_kit"}
+  vector_math: any
+dev_dependencies:
+  flutter_test: {sdk: flutter}

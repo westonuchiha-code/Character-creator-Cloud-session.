@@ -1,0 +1,101 @@
+{
+ "kind": "character",
+ "version": 2,
+ "model": "facet",
+ "name": "Heroine",
+ "body": "slim",
+ "bodyName": "Small frame",
+ "proportions": {
+  "height": 0.94,
+  "head": 1.08,
+  "legs": 0.98,
+  "shoulders": 1.0,
+  "build": 1.0
+ },
+ "face": {
+  "eyes": "glossy80s",
+  "eyeY": 0.4,
+  "eyeGap": 0.2,
+  "eyeW": 0.2,
+  "eyeH": 0.22,
+  "browTilt": 0.0,
+  "browThick": 1.0,
+  "mouthY": 0.17,
+  "nose": 1.0,
+  "noseW": 1.0,
+  "freckles": false,
+  "lashes": true,
+  "ears": false,
+  "earSize": 1.0,
+  "width": 1.0,
+  "jaw": 1.0,
+  "chin": 1.0,
+  "highlight": "star",
+  "browStyle": "thinArch",
+  "marks": [
+   "freckles"
+  ]
+ },
+ "hair": "sideBraid",
+ "top": "shirt_short_button",
+ "bottom": "skirt_plaid_mini",
+ "shoes": "highTop",
+ "socks": "tights_opaque",
+ "accessories": {
+  "head": "hat_wizard",
+  "neck": "neck_tie_skinny",
+  "back": "bag_mini_backpack_suede"
+ },
+ "colors": {
+  "skin": 4290279504,
+  "skinShade": 4292778624,
+  "hair": 4290222824,
+  "hairShade": 4286208696,
+  "hairLight": 4293319423,
+  "eye": 4293958174,
+  "top": 4294373596,
+  "topShade": 4291541926,
+  "accent": 4294937148,
+  "accentShade": 4290527774,
+  "under": 4280953402,
+  "bottom": 4285151890,
+  "bottomShade": 4280297022,
+  "shoe": 4294933034,
+  "shoeShade": 4291217622,
+  "sole": 4294373596,
+  "blush": 4293954186,
+  "line": 4280950832,
+  "sock": 4283050598,
+  "sockShade": 4291086034,
+  "hat": 4279395179,
+  "hatAccent": 4294947900,
+  "outer": 4279663232,
+  "trim": 4294947900,
+  "necklace": 4294933034,
+  "pendant": 4279395179,
+  "bottomTrim": 4294947900,
+  "bag": 4294933034,
+  "bag2": 4290924570,
+  "bagMetal": 4294099504
+ },
+ "outer": "coat_long",
+ "outerOpen": true,
+ "weapons": {
+  "right": {
+   "kind": "weapon",
+   "type": "steelPen",
+   "colourway": "",
+   "name": "First wand",
+   "parts": {
+    "cart": "globe",
+    "tip": "round"
+   },
+   "options": {
+    "body.size": 1.4,
+    "body.finish": 10.0,
+    "cart.glass": 4.0,
+    "cart.inside": 1.0
+   }
+  }
+ }
+}
