@@ -35,7 +35,7 @@ export 'src/home_objects.dart';
 export 'src/office_objects.dart';
 export 'src/town_objects.dart';
 export 'src/road_signs.dart';
-export 'src/street_objects.dart';
+export 'src/street_objects.dart' hide ScrapPile, scrapArc, scrapColours;
 export 'src/road_furniture.dart';
 export 'src/puddles.dart';
 export 'src/wet_ground.dart';

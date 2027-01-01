@@ -11,8 +11,12 @@ part of 'street_objects.dart';
 //   spTyres     stacks of old tyres, the tallest over a person's head
 //
 // Three paints a model (body, trim, accent), bare steel (metal) and
-// rubber; the tyres are all bare rubber until a colourway paints them. A heap is a dark mound with parts lying all over it, so there
-// is no hole to see through and nothing hangs in the air.
+// rubber; the tyres are all bare rubber until a colourway paints them.
+// A heap is a dark mound with parts lying all over it, so there is no
+// hole to see through and nothing hangs in the air. The two heaps are
+// kept ready made (scrap_heaps.g.dart): tool/scrap_heaps_test.dart piles
+// them up, cuts the parts where they run through each other and leaves
+// out what never shows.
 
 const _spA = 0xFFE0A81E, _spB = 0xFF2A8C86, _spC = 0xFFB8443A;
 const _spSteel = 0xFF8E9298, _spPale = 0xFFD8D4C8;
@@ -22,9 +26,13 @@ const _spRubber = 0xFF26262A, _spCore = 0xFF3E3632;
 /// hair off, so that each is a colour of its own to change).
 const _spRubberB = 0xFF26262B, _spRubberC = 0xFF27262A;
 
-/// Loose triangles by colour, made into one mesh a colour.
-class _Scrap {
+/// Loose triangles by colour, made into one mesh a colour (tool/
+/// scrap_heaps_test.dart builds the heaps with it too).
+class ScrapPile {
   final _pos = <int, List<double>>{};
+
+  /// Each colour's corners (x y z, nine numbers a triangle).
+  Map<int, List<double>> get corners => _pos;
 
   void tri(int c, Vector3 a, Vector3 b, Vector3 d) =>
       (_pos[c] ??= []).addAll([a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z]);
@@ -137,7 +145,7 @@ class _Scrap {
 }
 
 /// The turn that takes [from] to [to] (unit vectors).
-Quaternion _spArc(Vector3 from, Vector3 to) {
+Quaternion scrapArc(Vector3 from, Vector3 to) {
   final c = from.cross(to), d = from.dot(to);
   if (c.length < 1e-6) {
     return d > 0
@@ -147,151 +155,36 @@ Quaternion _spArc(Vector3 from, Vector3 to) {
   return Quaternion.axisAngle(c.normalized(), math.atan2(c.length, d));
 }
 
-/// A heap [rx] by [rz] (half its size) and about [h] high, of [n] parts.
-void _spMound(ShapeKit k, double rx, double rz, double h, int n, int seed) {
-  final rnd = math.Random(seed);
-  final out = _Scrap();
-  // (Two humps, so it is a heap and not a cone.)
-  final hump = 0.3 * rx;
-  double top(double x, double z) {
-    double one(double cx, double cz, double hh, double s) {
-      final dx = (x - cx) / (rx * s), dz = (z - cz) / (rz * s);
-      final d = math.sqrt(dx * dx + dz * dz);
-      return d >= 1 ? 0 : hh * (1 - math.pow(d, 1.5));
+/// The paints, steel, pale plastic, rubber and the mound's dark, as
+/// scrap_heaps.g.dart numbers them.
+const scrapColours = [_spA, _spB, _spC, _spSteel, _spPale, _spRubber, _spCore];
+
+/// A heap as its tool made it.
+void _spStored(ShapeKit k, List<(int, String)> heap) {
+  final out = ScrapPile();
+  for (final (c, packed) in heap) {
+    final v = zlib.decode(base64Decode(packed));
+    // (Hundredths of a millimetre, 24 bits with a sign.)
+    double at(int i) {
+      final n = v[i * 3] | v[i * 3 + 1] << 8 | v[i * 3 + 2] << 16;
+      return (n >= 0x800000 ? n - 0x1000000 : n) / 100000;
     }
 
-    return math.max(
-      one(-hump * 0.5, 0, h, 0.84),
-      one(hump * 1.4, 0.06 * rz, h * 0.68, 0.6),
-    );
-  }
-
-  Vector3 normal(double x, double z) {
-    const e = 0.08;
-    return Vector3(
-      (top(x - e, z) - top(x + e, z)) / (2 * e),
-      1,
-      (top(x, z - e) - top(x, z + e)) / (2 * e),
-    )..normalize();
-  }
-
-  // The mound itself.
-  const cols = 10, rows = 8;
-  Vector3 g(int i, int j) {
-    final x = (i / cols * 2 - 1) * rx * 0.92,
-        z = (j / rows * 2 - 1) * rz * 0.92;
-    return Vector3(x, math.max(0, top(x, z) - 0.12), z);
-  }
-
-  for (var i = 0; i < cols; i++) {
-    for (var j = 0; j < rows; j++) {
-      final a = g(i, j), b = g(i + 1, j), c = g(i + 1, j + 1), d = g(i, j + 1);
-      if (a.y + b.y + c.y + d.y <= 0) continue;
-      out
-        ..tri(_spCore, a, d, c)
-        ..tri(_spCore, a, c, b);
-    }
-  }
-  // The parts, evenly over it (a sunflower's spread), lying the way it
-  // slopes, each a little askew.
-  const kinds = [
-    'door', 'bonnet', 'tyre', 'wing', 'door', 'bumper', 'bonnet', 'tyre',
-    'door', 'wing', 'bonnet', 'bumper', 'door', 'bonnet', 'wheel', //
-  ];
-  const paints = [_spA, _spB, _spC, _spA, _spSteel, _spB, _spPale];
-  for (var i = 0; i < n; i++) {
-    final f = math.sqrt((i + 0.5) / n) * 0.97;
-    final a = i * 2.39996 + rnd.nextDouble() * 0.3;
-    final x = math.cos(a) * f * (rx - 0.35), z = math.sin(a) * f * (rz - 0.35);
-    final kind = kinds[i % kinds.length];
-    final paint = paints[rnd.nextInt(paints.length)];
-    final up =
-        (normal(x, z) +
-              Vector3(
-                    rnd.nextDouble() - 0.5,
-                    rnd.nextDouble() * 0.3,
-                    rnd.nextDouble() - 0.5,
-                  ) *
-                  0.4)
-          ..normalize();
-    // (Its flat side: a door's, a wing's and a wheel's is z, a bonnet's
-    // and a tyre's y; a bumper lies on its back.)
-    final flat = switch (kind) {
-      'bonnet' || 'tyre' => Vector3(0, 1, 0),
-      'bumper' => Vector3(1, 0, 0),
-      _ => Vector3(0, 0, 1),
-    };
-    final q =
-        _spArc(flat, up) *
-        Quaternion.axisAngle(flat, rnd.nextDouble() * 2 * math.pi);
-    // (Its low corner in the heap, or on the ground at the foot.)
-    final at = Vector3(x, top(x, z), z) + up * (rnd.nextDouble() * 0.2);
-    var low = double.infinity;
-    final m = Matrix4.compose(at, q, Vector3.all(1));
-    if (kind != 'tyre') {
-      final (corners, _) = scrapParts[kind]!;
-      for (var c = 0; c < corners.length; c += 3) {
-        low = math.min(
-          low,
-          m
-              .transform3(
-                Vector3(
-                  corners[c] / 1000,
-                  corners[c + 1] / 1000,
-                  corners[c + 2] / 1000,
-                ),
-              )
-              .y,
-        );
-      }
-    } else {
-      low = at.y - 0.31 * math.sqrt(1 - up.y * up.y) - 0.1 * up.y;
-    }
-    if (low < 0.01) at.y += 0.01 - low;
-    // (None reaches out of the heap's own ground.)
-    if (kind == 'tyre') {
-      at
-        ..x = at.x.clamp(0.36 - rx, rx - 0.36)
-        ..z = at.z.clamp(0.36 - rz, rz - 0.36);
-    } else {
-      final (corners, _) = scrapParts[kind]!;
-      final placed = Matrix4.compose(at, q, Vector3.all(1));
-      var ox = 0.0, oz = 0.0;
-      for (var c = 0; c < corners.length; c += 3) {
-        final p = placed.transform3(
-          Vector3(
-            corners[c] / 1000,
-            corners[c + 1] / 1000,
-            corners[c + 2] / 1000,
-          ),
-        );
-        if (p.x.abs() - rx + 0.03 > ox.abs()) {
-          ox = p.x.sign * (p.x.abs() - rx + 0.03);
-        }
-        if (p.z.abs() - rz + 0.03 > oz.abs()) {
-          oz = p.z.sign * (p.z.abs() - rz + 0.03);
-        }
-      }
-      at
-        ..x -= ox
-        ..z -= oz;
-    }
-    if (kind == 'tyre') {
-      out.tyre(at, q);
-    } else {
-      out.part(kind, paint, at, q);
+    Vector3 corner(int i) => Vector3(at(i), at(i + 1), at(i + 2));
+    for (var i = 0; i < v.length ~/ 3; i += 9) {
+      out.tri(scrapColours[c], corner(i), corner(i + 3), corner(i + 6));
     }
   }
   out.into(k);
 }
 
-void _spHeapBig(ShapeKit k) => _spMound(k, 4.5, 3, 4.4, 104, 5);
-void _spHeap(ShapeKit k) => _spMound(k, 2, 2, 1.9, 38, 9);
+void _spHeapBig(ShapeKit k) => _spStored(k, scrapHeapBig);
+void _spHeap(ShapeKit k) => _spStored(k, scrapHeap);
 
 /// Bonnets in one pile, doors in another, a few more leaning on them.
 void _spPanels(ShapeKit k) {
   final rnd = math.Random(3);
-  final out = _Scrap();
+  final out = ScrapPile();
   final flat = Quaternion.axisAngle(Vector3(1, 0, 0), -math.pi / 2);
   const paints = [_spA, _spC, _spB, _spPale, _spA, _spSteel, _spB, _spC];
   Quaternion askew() =>
@@ -330,7 +223,7 @@ void _spPanels(ShapeKit k) {
 /// Four stacks of old tyres, each a little crooked, one against them.
 void _spTyres(ShapeKit k) {
   final rnd = math.Random(8);
-  final out = _Scrap();
+  final out = ScrapPile();
   // (Painted in no strict order, as they were thrown on.)
   const paints = [_spRubber, _spRubberB, _spRubber, _spRubberC, _spRubberB];
   var on = 0;

@@ -23,6 +23,8 @@
 /// (docs/MODEL_RULES.md).
 library;
 
+import 'dart:convert' show base64Decode;
+import 'dart:io' show zlib;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -37,6 +39,7 @@ import 'low_detail.dart' show buildingLowDetail;
 import 'nature_photos.dart' show naturePhotoOf;
 import 'nature_shapes.dart';
 import 'photo_tiles.dart' show photoTexId;
+import 'scrap_heaps.g.dart';
 import 'scrap_parts.g.dart';
 
 part 'street_signs.dart';
