@@ -112,10 +112,11 @@ class FacetMesh {
 }
 
 class _Poly {
-  _Poly(this.idx, this.uv, this.normals);
+  _Poly(this.idx, this.uv, this.normals, [this.sort]);
   final List<int> idx;
   final List<double> uv;
   final List<Vector3>? normals;
+  final Vector3? sort;
 }
 
 /// Builds a faceted mesh from flat polygons: every polygon keeps its own
@@ -150,6 +151,12 @@ class FacetBuilder {
 
   /// Whether a triangle below [sortFrom] sorts at its highest corner.
   bool sortRoot = false;
+
+  /// Polygons added while this is set sort as if they stood that much off
+  /// from where they are (a scarf's end lying on a broad back sorts over
+  /// it however the back leans). Not with [sortFrom], which sets it for
+  /// the whole mesh.
+  Vector3? sortBy;
   final _pos = <Vector3>[];
   final _wt = <Wt>[];
   final _shade = <double>[];
@@ -206,7 +213,9 @@ class FacetBuilder {
     _hang.addAll(o._hang);
     _cloth.addAll(o._cloth);
     for (final p in o._polys) {
-      _polys.add(_Poly([for (final i in p.idx) i + at], p.uv, p.normals));
+      _polys.add(
+        _Poly([for (final i in p.idx) i + at], p.uv, p.normals, p.sort),
+      );
     }
   }
 
@@ -283,9 +292,14 @@ class FacetBuilder {
   void poly(List<int> idx, List<(double, double)> texels, {List<Vector3>? n}) {
     assert(idx.length == texels.length && idx.length >= 3);
     _polys.add(
-      _Poly(List.of(idx), [
-        for (final t in texels) ...[t.$1 / pageSize, t.$2 / pageSize],
-      ], n),
+      _Poly(
+        List.of(idx),
+        [
+          for (final t in texels) ...[t.$1 / pageSize, t.$2 / pageSize],
+        ],
+        n,
+        sortBy,
+      ),
     );
   }
 
@@ -414,18 +428,26 @@ class FacetBuilder {
         : null;
     final indices = Uint32List(tris * 3);
     final from = sortFrom;
-    final sort = from == null ? null : Float32List(tris * 3);
+    final sort = from == null && _polys.every((p) => p.sort == null)
+        ? null
+        : Float32List(tris * 3);
     var v = 0, t = 0;
     for (final p in _polys) {
       final n = _normal(p.idx);
       final base = v;
-      if (sort != null) {
+      if (from == null) {
+        if (p.sort case final o? when sort != null) {
+          for (var k = 0; k + 2 < p.idx.length; k++) {
+            sort.setAll((t + k) * 3, [o.x, o.y, o.z]);
+          }
+        }
+      } else if (sort != null) {
         final c = Vector3.zero();
         for (final i in p.idx) {
           c.add(_pos[i]);
         }
         c.scale(1 / p.idx.length);
-        final o = c - from!;
+        final o = c - from;
         // (Below the head, hanging hair sorts out from its axis, not
         // down.)
         if (o.y < 0) o.y *= sortDown;

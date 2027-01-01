@@ -4,6 +4,9 @@ part of 'street_objects.dart';
 // realistic look (they stand beside the brighter nature set, which stays
 // as it is).
 //   ntdPineTall, ntdPineBroad, ntdPineLean     dark pines, branches low
+//   ntdPineYoung                               a young one, a little over
+//                                              head high, thick to the
+//                                              ground: nobody gets past it
 //   ntdPineWall                                8 m of a wood of them: a
 //                                              town's edge (a lining)
 //   ntdEarthBank                               8 m of a bank of earth, turf
@@ -23,7 +26,7 @@ part of 'street_objects.dart';
 //   ntdReedClump                               tall reeds, feathery heads
 
 const _dwNeedle = 0xFF24302A, _dwNeedleDark = 0xFF161E1B;
-const _dwNeedleLight = 0xFF364531, _dwShade = 0xFF0B1316;
+const _dwNeedleLight = 0xFF364531, _dwShade = 0xFF100F0E;
 const _dwBark = 0xFF3E3630, _dwBarkDark = 0xFF2A2522;
 const _dwDead = 0xFF6A645C, _dwDeadDark = 0xFF46413C;
 const _dwBlade = 0xFFB4CC86, _dwBladeDark = 0xFF829A5E;
@@ -175,7 +178,8 @@ void _dwBough(
 /// [whorls] rings of boughs (up to [most] in each); a trunk bare of
 /// needles to [bare] of its height; [snags] bare dead branches low down;
 /// a [dead] top is a bare spike. [front] (a wall's): no bough reaches
-/// more than this far towards (fx, fz).
+/// more than this far towards (fx, fz). A bough shorter than [least] is
+/// left out; they sink [hang] times as much as a big tree's.
 void _dwPineAt(
   NtKit n,
   double x,
@@ -200,6 +204,8 @@ void _dwPineAt(
   double front = 1e9,
   double gaps = 0.12,
   double bigFrom = 1.9,
+  double least = 0.3,
+  double hang = 1,
 }) {
   final q = _DwRand(seed);
   final crook = q.of(0, 6.28);
@@ -267,7 +273,7 @@ void _dwPineAt(
       // (A wall's: nothing out over the road.)
       final ahead = dir.x * fx + dir.z * fz;
       if (ahead > 0.2) len = math.min(len, front / ahead);
-      if (len < 0.3) continue;
+      if (len < least) continue;
       final (cx, cz) = mid(y + up);
       final from = Vector3(cx, base + y + up, cz);
       _dwBough(
@@ -275,7 +281,7 @@ void _dwPineAt(
         from,
         dir,
         len,
-        0.74 - 0.36 * f + q.of(-0.08, 0.1),
+        (0.74 - 0.36 * f + q.of(-0.08, 0.1)) * hang,
         math.min(math.pi / count * 1.25, 0.95 / len) * q.of(0.85, 1.15),
         tone < 0.5
             ? _dwNeedle
@@ -313,7 +319,7 @@ void _dwPineAt(
   }
 }
 
-/// Dark pine [kind] (0 tall, 1 broad, 2 leaning).
+/// Dark pine [kind] (0 tall, 1 broad, 2 leaning, 3 young).
 void _dwPine(ShapeKit k, int kind) {
   final n = NtKit(k);
   switch (kind) {
@@ -334,6 +340,27 @@ void _dwPine(ShapeKit k, int kind) {
         bare: 0.24,
         shape: 0.7,
         snags: 3,
+      );
+    case 3:
+      _dwPineAt(
+        n,
+        0,
+        0,
+        0,
+        3,
+        29,
+        reach: 1.3,
+        low: 0.3,
+        whorls: 12,
+        most: 8,
+        bare: 0,
+        snags: 0,
+        root: 0.4,
+        shape: 0.8,
+        gaps: 0.05,
+        bigFrom: 0.9,
+        least: 0.08,
+        hang: 0.6,
       );
     default:
       _dwPineAt(
@@ -491,16 +518,70 @@ void _dwPineWall(
     final crown = foot + Vector3(0, tall * 0.8, 0);
     _dwLimb(n, [foot, crown], [0.07 * s, 0], 3, _dwBarkDark);
   });
-  n.done();
 
   // The wood behind them, one dark mass, its top ragged and never seen
   // but between crowns.
+  // (How much of it stands at a point: a run's own ends fall away over
+  // their last 2 m.)
+  double falls(int j) {
+    final end = math.min(capStart ? j : 9, capEnd ? p.length - 1 - j : 9);
+    return end == 0 ? 0.4 : (end == 1 ? 0.75 : 1.0);
+  }
+
+  // (Its face is trees too, wherever a gap in front shows it: low boughs
+  // hung one over another from the ground to its top, each its own size
+  // and way, and young tops standing up along its edge.)
+  row(0.2, 0.62, (m, arc) {
+    var j = 0;
+    while (j + 2 < p.length && p[j + 1].arc < arc) {
+      j++;
+    }
+    final t = (arc - p[j].arc) / math.max(1e-6, p[j + 1].arc - p[j].arc);
+    final fall = falls(j) + (falls(j + 1) - falls(j)) * t;
+    const tiers = 7;
+    for (var i = 0; i <= tiers; i++) {
+      double h(int v) => _flHash(m * 16 + i, seed * 7 + 90 + v);
+      final top = i == tiers;
+      final y = (0.5 + (4.9 / (tiers - 1)) * math.min(i, tiers - 1)) * s * fall;
+      // (Just before the mass at that height, see [_dwWood].)
+      final deep =
+          1.45 +
+          (y < 3.2 * s ? 0.1 * y / s : 0.32 + 0.2 * (y / s - 3.2)) * fall;
+      final (x, g, z, fx, fz) = stand(arc, deep, 0.5 * h(1) - 0.25);
+      final ax = -fz, az = fx;
+      Vector3 at(double along, double up, double out) =>
+          Vector3(x + ax * along + fx * out, g + up, z + az * along + fz * out);
+      final wide = (0.42 + 0.4 * h(2)) * s;
+      final c = h(3) < 0.3
+          ? _dwNeedle
+          : (h(3) < 0.75 ? _dwNeedleDark : _dwShade);
+      final (a, b, tip) = top
+          ? (
+              at(-wide, y - 0.8 * s, 0.05),
+              at(wide, y - 0.8 * s, 0.05),
+              at(0.5 * h(4) - 0.25, y + (0.6 + 1.9 * h(5)) * s * fall, -0.2),
+            )
+          : (
+              at(wide * 0.7, y + 0.55 * s * fall, -0.02),
+              at(-wide * 0.7, y + (0.35 + 0.4 * h(5)) * s * fall, -0.02),
+              at(
+                0.9 * h(4) - 0.45,
+                math.max(0.02, y - (0.45 + 0.75 * h(6)) * s),
+                0.2 + 0.25 * h(7),
+              ),
+            );
+      // (Its face to the road.)
+      final face = (b - a).cross(tip - a);
+      final (q, r) = face.x * fx + face.z * fz >= 0 ? (a, b) : (b, a);
+      n.tri(q, r, tip, c, tex: 'nt_needle', ub: (0, 1), uc: (1, 0));
+    }
+  });
+  n.done();
+
   Vector3 at(int j, int r) {
     final q = p[j];
     final (d0, y, rag) = _dwWood[r];
-    // (A run's own ends: the wood falls away over its last 2 m.)
-    final end = math.min(capStart ? j : 9, capEnd ? p.length - 1 - j : 9);
-    final fall = end == 0 ? 0.4 : (end == 1 ? 0.75 : 1.0);
+    final fall = falls(j);
     final d = 1.45 + (d0 - 1.45) * fall;
     final top = rag * (1.6 * _flHash(q.i, 31 + seed * 13) - 0.4);
     return Vector3(
@@ -526,8 +607,9 @@ void _dwPineWall(
   }
   if (capStart) wood.tris.addAll(_flCap(p, at, rows, 0, -1).tris);
   if (capEnd) wood.tris.addAll(_flCap(p, at, rows, p.length - 1, 1).tris);
-  // (A blue-black: the realistic look brings every green up to a leaf's
-  // green, and this is the shadow under the trees.)
+  // (A black with no colour of its own: the realistic look brings every
+  // green up to a leaf's green, blue shows as flat blue patches between
+  // the boughs, and this is the shadow under the trees.)
   _frNature(k, wood, Matrix4.identity(), _dwShade, 'nt_needle');
 }
 
@@ -1507,7 +1589,7 @@ void _dwReedClump(ShapeKit k) {
 
 /// Those with a Photo look too.
 const _dwTrees = {
-  'ntdPineTall', 'ntdPineBroad', 'ntdPineLean', //
+  'ntdPineTall', 'ntdPineBroad', 'ntdPineLean', 'ntdPineYoung', //
   'ntdDeadClaw', 'ntdDeadForked', 'ntdDeadLean',
 };
 
@@ -1518,6 +1600,7 @@ final darkWoodsObjects = <RoomObjectType>[
         ('ntdPineTall', 'Dark pine, tall', 3, 14, (k) => _dwPine(k, 0)),
         ('ntdPineBroad', 'Dark pine, broad', 3, 10, (k) => _dwPine(k, 1)),
         ('ntdPineLean', 'Dark pine, leaning', 3, 12, (k) => _dwPine(k, 2)),
+        ('ntdPineYoung', 'Dark pine, young', 2, 3, (k) => _dwPine(k, 3)),
         ('ntdDeadClaw', 'Dead tree, claw', 2, 6, (k) => _dwDeadTree(k, 0)),
         ('ntdDeadForked', 'Dead tree, forked', 2, 7, (k) => _dwDeadTree(k, 1)),
         ('ntdDeadLean', 'Dead tree, leaning', 2, 5.3, (k) => _dwDeadTree(k, 2)),
@@ -1631,6 +1714,16 @@ const _dwCattailSlots = [
   ColourSlot('body', [_dwBlade, _dwBladeDark, _dwBladeDry, _dwBroad]),
   ColourSlot('trim', [_dwCattail]),
 ];
+
+/// The young pine's other colours: ones that stand out among the dark
+/// pines (a tree that shuts a way should be seen to).
+final _darkWoodsWays = <String, List<RoomColourway>>{
+  'ntdPineYoung': [
+    _way('rust', 'Dying, rust', body: 0xFFA2582C, trim: 0xFF4A3A34),
+    _way('ashen', 'Ashen green', body: 0xFF93A08A, trim: 0xFF5C5450),
+    _way('wine', 'Wine red', body: 0xFF7C2C34, trim: 0xFF3A3032),
+  ],
+};
 const _darkWoodsSlots = <String, List<ColourSlot>>{
   'ntdEarthBank': [
     ColourSlot('body', [_dwEarth, _dwEarthDark, _dwEarthPale]),
@@ -1640,6 +1733,7 @@ const _darkWoodsSlots = <String, List<ColourSlot>>{
   'ntdPineTall': _dwPineSlots,
   'ntdPineBroad': _dwPineSlots,
   'ntdPineLean': _dwPineSlots,
+  'ntdPineYoung': _dwPineSlots,
   'ntdPineWall': [
     ColourSlot('body', [_dwNeedle, _dwNeedleDark, _dwNeedleLight, _dwShade]),
     ColourSlot('trim', [_dwBark, _dwBarkDark]),

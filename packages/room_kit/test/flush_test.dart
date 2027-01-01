@@ -64,6 +64,8 @@ const _limits = <String, int>{
   'obj:ntdPineTall': 130,
   'obj:ntdPineBroad': 114,
   'obj:ntdPineLean': 119,
+  // (A young one, as its elders; measured 2026-12-31.)
+  'obj:ntdPineYoung': 115,
   'obj:ntdPineWall': 58,
   'obj:ntdDeadClaw': 158,
   'obj:ntdDeadForked': 187,

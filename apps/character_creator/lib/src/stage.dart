@@ -25,6 +25,8 @@ import 'moves/fists.dart';
 import 'moves/moves_gun.dart' show gunHolds;
 import 'moves/handset_prop.dart';
 import 'moves/potion_prop.dart';
+import 'moves/stack_prop.dart';
+import 'moves/stack_track.dart' show stackTracks;
 import 'moves/rig.dart';
 import 'pad_core.dart';
 import 'moves_picker.dart' show PortraitPose, stagePlay;
@@ -742,6 +744,24 @@ class CharacterStageState extends State<CharacterStage>
     }
   }
 
+  /// The two monitors of the stack moves (stack_prop.dart): made the first
+  /// time one plays.
+  StackProp? _stack;
+
+  /// Puts the two monitors where the move playing now has them, or takes
+  /// them away.
+  void _placeStack() {
+    final c = _char, anim = _anim;
+    if (c == null || anim == null) return;
+    final clip =
+        anim.clips[_holding == null ? widget.move : stagePlay.held?.move];
+    if (_stack == null) {
+      if (clip == null || stackTracks[clip] == null) return;
+      _scene.root.add((_stack = StackProp()).root);
+    }
+    _stack!.place(clip, c.root, anim.time);
+  }
+
   /// The potion bottle of a drinking move (potion_prop.dart).
   final Node _potion = potionBottle();
 
@@ -888,6 +908,7 @@ class CharacterStageState extends State<CharacterStage>
         _play(fade: 0.25);
       }
       c.animate(_time);
+      _placeStack();
       _preview.update(_time, cameraTurn: _cameraTurn);
       final ctl = widget.controller;
       if (ctl.mood == null && ctl.expression == null) {
@@ -949,6 +970,7 @@ class CharacterStageState extends State<CharacterStage>
           ..play(posed.id, fade: 0, from: pose!.at)
           ..update(0);
         c.animate(_time);
+        _placeStack();
       }
       final t = _time;
       final img = await snapshotOver(

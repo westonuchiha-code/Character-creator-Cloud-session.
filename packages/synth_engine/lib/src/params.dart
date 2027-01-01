@@ -1,6 +1,7 @@
 // Every control the synthesizer has: its range, its default and what it
 // does. The sound files, the app's knobs and the written guide are all
 // read from this one list, so they can't disagree.
+import 'scale.dart';
 
 /// One control.
 class Param {
@@ -164,6 +165,46 @@ final patternRows = <String, Param Function(int step)>{
     'Moves whatever is connected to `steps`.',
   ),
 };
+
+/// The most points a drawn curve has.
+const mostPoints = 16;
+const drawnLines = ['straight', 'smooth', 'steps'];
+const drawnPlays = ['once', 'hold', 'round', 'there_and_back'];
+
+/// The rows of a drawn curve: each a list in a sound file.
+final drawnRows = <String, Param Function(int curve, int point)>{
+  'point': (n, i) => Param(
+    'draw$n.point$i',
+    'Point $i',
+    -1,
+    1,
+    0,
+    'How high each point is. 0 leaves what is connected where its knob is.',
+  ),
+  'wide': (n, i) => Param(
+    'draw$n.wide$i',
+    'Way $i',
+    0.01,
+    1,
+    1,
+    'How long the way from each point to the next one is, beside the others.',
+  ),
+};
+
+/// The rows that are written as lists, by section.
+final listRows = <String, List<String>>{
+  'seq': [...patternRows.keys],
+  'draw1': [...drawnRows.keys],
+  'draw2': [...drawnRows.keys],
+};
+
+/// The row a control is one place of, if it is in one.
+String? rowOf(Param p) {
+  for (final row in listRows[p.section] ?? const <String>[]) {
+    if (RegExp('^$row\\d+\$').hasMatch(p.name)) return row;
+  }
+  return null;
+}
 
 Param _choice(String id, String label, List<String> c, int def, String about) =>
     Param(id, label, 0, c.length - 1.0, def.toDouble(), about, choices: c);
@@ -337,6 +378,62 @@ List<Param> _more(String id, String what) => [
     0,
     '$what: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round.',
   ),
+];
+
+List<Param> _draw(int n) => [
+  Param(
+    'draw$n.time',
+    'Length',
+    0.02,
+    60,
+    1,
+    'How long it takes from the first point to the last.',
+    unit: 's',
+    log: true,
+  ),
+  Param(
+    'draw$n.bars',
+    'In bars',
+    0,
+    16,
+    0,
+    'Or its length in bars at the sound\'s tempo; 0 goes by the seconds.',
+    whole: true,
+  ),
+  Param(
+    'draw$n.points',
+    'Points',
+    2,
+    16,
+    4,
+    'How many points it has.',
+    whole: true,
+  ),
+  _choice(
+    'draw$n.line',
+    'Line',
+    drawnLines,
+    0,
+    'How it goes from point to point.',
+  ),
+  _choice(
+    'draw$n.play',
+    'Goes',
+    drawnPlays,
+    0,
+    '`once` stays at the last point, `hold` waits at one point until the key is let go, the others go on for as long as the note is heard.',
+  ),
+  Param(
+    'draw$n.stay',
+    'Waits at',
+    1,
+    16,
+    2,
+    'With `hold`: the point it waits at.',
+    whole: true,
+  ),
+  for (final row in drawnRows.values)
+    for (var i = 1; i <= mostPoints; i++) row(n, i),
 ];
 
 List<Param> _lfo(int n) => [
@@ -547,6 +644,103 @@ final List<Param> params = [
     0.5,
     'How much softer a soft key press is.',
   ),
+  _choice(
+    'scale.tuning',
+    'Tuning',
+    tunings,
+    0,
+    'How the keys are tuned: `equal` as pianos are, `pure` with chords that do not beat, `fifths`, `meantone` and `old_organ` as before pianos, `rast` and `bayati` with notes between the keys, two gamelan tunings, nineteen notes or 24 `quarter_tones` to the octave, or your `own`.',
+  ),
+  _choice(
+    'scale.root',
+    'Root',
+    rootNames,
+    0,
+    'The note the tuning, the scale and the chords start from.',
+  ),
+  _choice(
+    'scale.keep',
+    'Keep to',
+    [...scales.keys],
+    0,
+    'Keys outside this scale play the nearest note in it, so no key is wrong.',
+  ),
+  Param(
+    'scale.a4',
+    'Concert pitch',
+    400,
+    480,
+    440,
+    'What the A above middle C is.',
+    unit: 'Hz',
+  ),
+  for (var i = 1; i <= 12; i++)
+    Param(
+      'scale.own$i',
+      i == 1 ? 'Root' : 'Key $i',
+      -100,
+      100,
+      0,
+      'For the tuning `own`: how far key $i, counted from the root, is out.',
+      unit: 'ct',
+    ),
+  _choice(
+    'chord.kind',
+    'Chord',
+    [...chords.keys],
+    0,
+    'One key plays a whole chord. `in_key` gives each key the chord that belongs to it in the scale it is kept to (major if none).',
+  ),
+  Param(
+    'chord.turn',
+    'Turned',
+    0,
+    3,
+    0,
+    'How many of its lowest notes go up an octave.',
+    whole: true,
+  ),
+  _choice(
+    'chord.open',
+    'Open',
+    _onOff,
+    0,
+    'Every second note an octave higher, for a wide chord.',
+  ),
+  _choice(
+    'chord.bass',
+    'With bass',
+    _onOff,
+    0,
+    'The key itself an octave lower, too.',
+  ),
+  Param(
+    'chord.strum',
+    'Strum',
+    0,
+    0.5,
+    0,
+    'How long after one note of it the next one comes, as on a guitar.',
+    unit: 's',
+  ),
+  _choice(
+    'chord.way',
+    'Strummed',
+    strumWays,
+    0,
+    'From the lowest note up, from the highest down, or each in turn.',
+  ),
+  for (var i = 1; i <= 4; i++)
+    Param(
+      'chord.own$i',
+      'Own note $i',
+      -24,
+      24,
+      0,
+      'For the chord `own`: another note, so far from the key. 0 is none.',
+      unit: 'st',
+      whole: true,
+    ),
   ..._osc(1, 0.8),
   ..._osc(2, 0),
   _choice(
@@ -1030,6 +1224,8 @@ final List<Param> params = [
   Param('menv.noise', 'To noise', 0, 1, 0, 'It adds noise.'),
   ..._lfo(1),
   ..._lfo(2),
+  ..._draw(1),
+  ..._draw(2),
   Param(
     'grain.level',
     'Grains',
@@ -1586,6 +1782,8 @@ final sections = <String, String>{
   'zone': 'Which notes it plays',
   'blend': 'Between two sounds',
   'voice': 'The whole instrument: notes at once, unison, glide, drift',
+  'scale': 'Which note each key is: tuning and scale',
+  'chord': 'What one key plays: a chord, struck or strummed',
   'osc1': 'Oscillator 1',
   'osc2': 'Oscillator 2',
   'osc3': 'Oscillator 3',
@@ -1603,6 +1801,8 @@ final sections = <String, String>{
   'lfo1': 'Slow or fast wobble 1',
   'lfo2': 'Slow or fast wobble 2',
   'grain': 'The recording in grains: held still, smeared or scattered',
+  'draw1': 'A curve drawn by hand, for links from `draw1`',
+  'draw2': 'Another drawn curve, for links from `draw2`',
   'rec': 'A recording as a sound source',
   'dirt': 'Overdrive',
   'crush': 'Crush',

@@ -51,6 +51,8 @@ class TileView {
   /// [pictures]: the pictures by file name (from the map file's
   /// folder), held by whoever builds this ([pictureFiles] says which).
   /// It stands at [at]; its meshes have the colours of blend [stamp].
+  /// [from]: its own file, or the folder it is in (the sky and the
+  /// backdrop lie beside the map file, not in `tiles/`).
   TileView(
     PreparedTile p,
     Map<String, ui.Image> pictures, {
@@ -58,19 +60,22 @@ class TileView {
     required int stamp,
     this.far = false,
     this.times,
+    String from = 'tiles/',
   }) : id = p.id,
        area = p.area,
        tables = p.tables,
        layout = p.layout,
        movers = p.movers,
        extras = p.extras,
-       pictureFiles = picturesOf(p.model),
+       pictureFiles = picturesOf(p.model, from: from),
        root = Node(name: p.id, position: at, visible: false) {
     final m = p.model;
     for (final (i, s) in m.surfaces.indexed) {
       final file = m.pictureFiles[m.pictureOf[i]];
       s
-        ..texture = file == null ? null : pictures[worldFileOf(file)]
+        ..texture = file == null
+            ? null
+            : pictures[worldFileOf(file, from: from)]
         ..crisp = false;
       if (takesLight(s)) _lightable.add(s);
     }
@@ -125,10 +130,15 @@ class TileView {
     }
   }
 
-  /// The picture files [model] draws with, from the map file's folder.
-  static List<String> picturesOf(PreparedModel model) => {
+  /// The picture files [model] draws with, from the map file's folder:
+  /// [from] is where its own file is.
+  static List<String> picturesOf(
+    PreparedModel model, {
+    String from = 'tiles/',
+  }) => {
     for (final i in model.pictureOf)
-      if (model.pictureFiles[i] case final String uri) worldFileOf(uri),
+      if (model.pictureFiles[i] case final String uri)
+        worldFileOf(uri, from: from),
   }.toList();
 
   final String id;

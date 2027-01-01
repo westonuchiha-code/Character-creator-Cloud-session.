@@ -94,44 +94,53 @@ typedef PackEffect = ({
   Map<String, ({Uint8List bytes, List<String> effects})> rigs,
 });
 
+/// [fx]'s files: its sheet, its description and, for one that partly
+/// glows, its glow picture (EXPORTS.md, Effects: Light).
+PackEffect _effectFiles(
+  VfxEffect fx,
+  Map<String, ({Uint8List bytes, List<String> effects})> rigs,
+) {
+  final pictures = effectPictures(fx);
+  final glow = glowImageName(fx);
+  return (
+    png: pictures['${fx.name}.png']!,
+    json: utf8.encode(const JsonEncoder.withIndent('  ').convert(sidecar(fx))),
+    editable: {
+      if (pictures[glow] case final bytes?) 'glow': (file: glow, bytes: bytes),
+    },
+    rigs: rigs,
+  );
+}
+
 /// The files of the library effect or emote [name] (an
 /// [effectItems] name), run in the background.
 PackEffect packEffectJob(String name) {
   const enc = JsonEncoder.withIndent('  ');
   // (A colour version of a shooting or wasteland effect:
-  // `<name>_<tint>`.)
+  // `<name>_<tint>`; a hit in one of its sizes: `<name>_<size>`.)
   for (final fx in [
     ...shootingVariants(),
     ...wastelandVariants(),
     for (final (fx, _) in moreVariants()) fx,
+    ...sizedHits,
   ]) {
     if (fx.name != name) continue;
-    return (
-      png: encodePng(exportSheet(fx)),
-      json: utf8.encode(enc.convert(sidecar(fx))),
-      editable: const {},
-      rigs: const {},
-    );
+    return _effectFiles(fx, const {});
   }
   final item = effectItems().firstWhere((i) => i.name == name);
   if (item.fx case final fx?) {
-    return (
-      png: encodePng(exportSheet(fx)),
-      json: utf8.encode(enc.convert(sidecar(fx))),
-      editable: const {},
-      rigs: {
-        for (final r in racingRigsOf(fx.name))
-          '${r.name}.racingrig.json': (
-            bytes: utf8.encode(enc.convert(r.toJson())),
-            effects: racingRigEffects(r).toList(),
-          ),
-        for (final r in fireRigsOf(fx.name))
-          '${r.name}.firerig.json': (
-            bytes: utf8.encode(enc.convert(r.toJson())),
-            effects: {for (final c in r.cards) c.effect}.toList(),
-          ),
-      },
-    );
+    return _effectFiles(fx, {
+      for (final r in racingRigsOf(fx.name))
+        '${r.name}.racingrig.json': (
+          bytes: utf8.encode(enc.convert(r.toJson())),
+          effects: racingRigEffects(r).toList(),
+        ),
+      for (final r in fireRigsOf(fx.name))
+        '${r.name}.firerig.json': (
+          bytes: utf8.encode(enc.convert(r.toJson())),
+          effects: {for (final c in r.cards) c.effect}.toList(),
+        ),
+    });
   }
   final files = emoteFiles(name.substring(6));
   final sprite = '$name.pixelforge.json';
@@ -151,7 +160,8 @@ Future<PackEffect> packEffectInBackground(String name) =>
 
 /// Every effect and emote of the library, by name, with its group, then
 /// the shooting and wasteland effects' colour versions (`<name>_<tint>`: a pack holds
-/// every colour, the game picks).
+/// every colour, the game picks), and the hits' sizes (`<name>_small`,
+/// `_medium`, `_large`).
 List<(String name, String group)> allPackEffects() => [
   // (The paint and mud splatters and tyre tracks are folders of their own.)
   for (final i in effectItems())
@@ -159,6 +169,9 @@ List<(String name, String group)> allPackEffects() => [
   for (final fx in shootingVariants()) (fx.name, 'Shooting'),
   for (final fx in wastelandVariants()) (fx.name, 'Wasteland'),
   for (final (fx, group) in moreVariants()) (fx.name, group),
+  for (final i in effectItems())
+    if (i.sized)
+      for (final s in HitSize.values) ('${i.name}_${s.name}', i.group),
 ];
 
 /// A character's portrait for each basic emotion ([portraitEmotions]) as

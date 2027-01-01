@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Kick drawn",
+  "about": "The drop in pitch is a curve you can take hold of",
+  "kind": "Drums",
+  "voice": {"volume": 1.9, "notes": 16, "drift": 0, "velocity": 0.4},
+  "osc1": {"wave": "sine", "level": 1},
+  "draw1": {"time": 0.35, "points": 5, "point": [1, 0.25, 0.05, 0, -0.06], "wide": [0.05, 0.1, 0.3, 1]},
+  "filter": {"type": "smooth_low", "cutoff": 9000, "envelope": 0},
+  "amp": {"attack": 0.001, "decay": 0.4, "sustain": 0, "release": 0.08},
+  "dirt": {"drive": 7},
+  "links": [
+    {"from": "draw1", "to": "voice.tune", "by": 0.9},
+    {"from": "padx", "to": "voice.tune", "by": 0.12},
+    {"from": "pady", "to": "dirt.drive", "by": 0.45}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 0.5, "for": 0.3, "velocity": 0.8},
+    {"note": "C2", "at": 1, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 1.25, "for": 0.2, "velocity": 0.6},
+    {"note": "C2", "at": 1.5, "for": 0.3, "velocity": 1}
+  ]
+}

@@ -25,6 +25,18 @@ const _leafD = 0.045, _leafBack = 0.015;
 /// A round hole is square; a shutter leaves room for its housing.
 (double, double) openingSpan(RoomOpening o, double l, double h) {
   final top = math.min(o.top, h - (o.roll ? 0.32 : 0.08));
+  if (o.styleInfo?.tall case final shape?) {
+    // (As tall as the wall takes, its sill lower before it is squat.)
+    final top = math.min(o.top, h - 0.15);
+    final bottom = math.max(
+      RoomOpening.minSill,
+      math.min(o.bottom, top - RoomOpening.minTall),
+    );
+    if (shape != TallShape.round) return (bottom, top);
+    final across = math.min(l, h - 0.15 - RoomOpening.minSill);
+    final y0 = math.max(RoomOpening.minSill, math.min(bottom, top - across));
+    return (y0, y0 + across);
+  }
   if (o.style == 'round') {
     final mid = (o.bottom + top) / 2;
     return (mid - l / 2, mid + l / 2);
@@ -41,6 +53,9 @@ const _leafD = 0.045, _leafBack = 0.015;
   double y0,
   double y1,
 ) {
+  if (o.styleInfo?.tall case final t? when t != TallShape.rect) {
+    return tallOutline(t, a, l, y0, y1);
+  }
   switch (o.style) {
     case 'round':
       final c = (a + l / 2, (y0 + y1) / 2);
@@ -432,6 +447,7 @@ RoomPart _styledOpening(
   double u1,
   double h, [
   double maxOpen = doorOpenAngle,
+  double depth = wallThickness,
 ]) {
   final s = o.styleInfo!;
   final l = u1 - u0;
@@ -566,20 +582,33 @@ RoomPart _styledOpening(
       ),
     );
   } else {
-    final poly = _holeShape(o, 0, l, y0, y1);
-    _window(frame, s.id, l, y0, y1, poly);
+    extras['window'] = {
+      'width': round4(l),
+      'sill': round4(y0),
+      'top': round4(y1),
+      if (s.tall != null) ...{
+        'shape': s.tall!.name,
+        // (In one of the looks its own glass is not there.)
+        if (o.pane == null) ...{'glass': o.glassPattern, 'tint': o.glassTint},
+      },
+    };
+    RoomPart? sheet;
+    if (s.tall case final shape?) {
+      final line = tallOutline(shape, 0, l, y0, y1);
+      // (A yard's thick wall: its outside surround on its outside.)
+      _tallFrame(frame, shape, l, y0, y1, line, depth);
+      sheet = _tallGlass(o, shape, l, y0, y1, line);
+    } else {
+      _window(frame, s.id, l, y0, y1, _holeShape(o, 0, l, y0, y1));
+    }
     if (o.pane != null) {
-      // (Its glass in the look: every painted pane's faces, wherever its
-      // sashes hold them; glass blocks have none and only take cloth.)
+      // (Its glass in the look: a tall one's sheet, or every painted
+      // pane's faces, wherever its sashes hold them; glass blocks have
+      // none and only take cloth.)
       bool glass(ShapePart p) => p.tex?.startsWith('op_pane') ?? false;
       final panes = frame.parts.where(glass).toList();
       final all = frame.parts.toList();
       extras['pane'] = o.pane!.toJson();
-      extras['window'] = {
-        'width': round4(l),
-        'sill': round4(y0),
-        'top': round4(y1),
-      };
       return RoomPart(
         'window_${o.id}',
         position: Vector3(u0, 0, 0),
@@ -591,7 +620,8 @@ RoomPart _styledOpening(
           ]),
           ..._insideWindow(
             o,
-            panes.isEmpty ? null : _merge(panes, all: all, cull: all),
+            sheet?.mesh ??
+                (panes.isEmpty ? null : _merge(panes, all: all, cull: all)),
             l,
             y0,
             y1,
@@ -599,17 +629,15 @@ RoomPart _styledOpening(
         ],
       );
     }
-    extras['window'] = {
-      'width': round4(l),
-      'sill': round4(y0),
-      'top': round4(y1),
-    };
+    if (sheet != null) children.add(sheet);
   }
+  var frameParts = _kitParts('opening_${o.id}_frame', frame.parts);
+  if (o.shines) frameParts = _litPanes(o, frameParts);
   return RoomPart(
     '${s.kind == OpeningKind.door ? 'doorway' : 'window'}_${o.id}',
     position: Vector3(u0, 0, 0),
     extras: s.kind == OpeningKind.door && s.leaf ? {'style': s.id} : extras,
-    children: [..._kitParts('opening_${o.id}_frame', frame.parts), ...children],
+    children: [...frameParts, ...children],
   );
 }
 
@@ -716,7 +744,9 @@ List<RoomPart> _insideWindow(
   if (cloth) {
     // (Hung on the room's side, clear of the trim and the sill's edge.)
     final curtains = p.look == WindowLook.curtains;
-    const z = 0.105, over = 0.09;
+    // (A tall one's stone sill stands farther out.)
+    final z = o.styleInfo?.tall == null ? 0.105 : 0.17;
+    const over = 0.09;
     final x0 = -over, w = l + over * 2;
     final top = y1 + 0.09, low = y0 - (curtains ? 0.14 : 0.03);
     final bays = baysOf(w, top - low);
@@ -789,7 +819,8 @@ List<RoomPart> _insideWindow(
         shade(0xFF6E5A48, 0.88 + (_seedOf('${o.id}:c$k') % 100) / 420),
         l / 2,
         y0 + tall * (k + 0.5) / count,
-        (cloth ? 0.15 : 0.092) + (k.isOdd ? 0.024 : 0),
+        (cloth ? (o.styleInfo?.tall == null ? 0.15 : 0.215) : 0.092) +
+            (k.isOdd ? 0.024 : 0),
         turnZ: tilt,
         tex: 'worn',
         map: _worn,

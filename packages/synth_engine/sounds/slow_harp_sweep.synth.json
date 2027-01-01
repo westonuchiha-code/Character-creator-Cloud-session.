@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Harp sweep",
+  "about": "One key and the whole hand goes across the strings",
+  "kind": "Pluck",
+  "voice": {"volume": -6.0, "notes": 16},
+  "string": {"level": 0.8, "ring": 9, "bright": 0.5, "hard": 0.3, "place": 0.35, "body": 0.4, "size": 1.4},
+  "osc1": {"level": 0},
+  "chord": {"kind": "nine", "open": "on", "strum": 0.09},
+  "filter": {"type": "smooth_low", "cutoff": 7000, "envelope": 0},
+  "amp": {"attack": 0.001, "decay": 8, "sustain": 0.8, "release": 1.2},
+  "room": {"mix": 0.35, "time": 3.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 1.4, "velocity": 0.7},
+    {"note": "F3", "at": 1.6, "for": 1.6, "velocity": 0.8}
+  ]
+}

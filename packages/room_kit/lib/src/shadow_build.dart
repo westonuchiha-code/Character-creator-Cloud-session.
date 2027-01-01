@@ -32,6 +32,10 @@ const buildingShadowReach = 1.5;
 /// A flat piece of shadows being put together: quads of ground, each
 /// with its corner of the picture.
 class _ShadowMesh {
+  _ShadowMesh({this.cells = 1});
+
+  /// The fewest cells a side a [patch] is cut in.
+  final int cells;
   final pos = <double>[], uvs = <double>[];
   final idx = <int>[];
 
@@ -48,6 +52,7 @@ class _ShadowMesh {
     double Function(double x, double z) y,
     Vector3 Function(Vector3 world) local,
   ) {
+    n = math.max(n, cells);
     double side(int a, int b) => math.sqrt(
       math.pow(c[a].$1 - c[b].$1, 2) + math.pow(c[a].$2 - c[b].$2, 2),
     );
@@ -395,13 +400,23 @@ typedef _FootLine = List<(double x, double z, double nx, double nz)>;
   }
 
   const q = math.pi / 2;
-  final deck = [if (p.deck) (-hw, hw, p.front, hd)];
+  // (What stands out from its front, past the walls: a deck, a porch, a
+  // clock tower. Each from a little inside them.)
+  final out = [
+    if (p.deck) (-hw, hw, p.front, hd),
+    if (p.porch) (p.porchSide.$1, p.porchSide.$2, p.front - 0.5, hd),
+    if (p.clockTower)
+      (p.tower.$1, p.tower.$2, p.front - 0.5, p.front + BuildingPlan.towerOut),
+  ];
   switch (b.form) {
     case BuildingForm.box:
+      return p.deck
+          ? ([(-hw, hw, -hd, hd)], line)
+          : ([(-hw, hw, -hd, p.front), ...out], line);
     case BuildingForm.walled:
       return ([(-hw, hw, -hd, hd)], line);
     case BuildingForm.containers:
-      return ([p.body(0), ...deck], line);
+      return ([p.body(0), ...out], line);
     case BuildingForm.arch:
       final (rx, _) = p.arch;
       return ([(-rx, rx, -hd, hd)], line);
@@ -431,15 +446,35 @@ typedef _FootLine = List<(double x, double z, double nx, double nz)>;
     case BuildingForm.tower:
       arc(0, 0, p.towerRadius, p.towerRadius, 0, 4 * q);
   }
-  return (deck, line);
+  return (out, line);
 }
 
 /// The dark band along the foot of building [b] of [d] and its wings, as
 /// each is built (round where it is round), following the ground
 /// (`<id>_shadow`, room space).
 RoomPart? _buildingShadow(RoomDesign d, AreaBuilding b) {
-  double y(double x, double z) => groundHeight(d, x, z) + shadowLift;
-  final out = _ShadowMesh();
+  // (On its paving: cut finer, to lie on it out to its edge and over
+  // that; under the wall, as high as just inside the wall's face.)
+  final paved = b.paving > 0 && d.streets.isNotEmpty;
+  double y(double x, double z) {
+    const under = 0.15, e = 0.01;
+    if (paved) {
+      double deep(double x, double z) => buildingInsideAny(d, b, x, z);
+      final at = deep(x, z) - under;
+      if (at > 0) {
+        final gx = deep(x + e, z) - deep(x - e, z);
+        final gz = deep(x, z + e) - deep(x, z - e);
+        final l = math.sqrt(gx * gx + gz * gz);
+        if (l > 1e-9) {
+          x -= gx / l * at;
+          z -= gz / l * at;
+        }
+      }
+    }
+    return groundHeight(d, x, z) + shadowLift;
+  }
+
+  final out = _ShadowMesh(cells: paved ? 7 : 1);
   // (The picture's contact blot: its middle at the wall, its rim out.)
   const e = 0.5 / shadowSize;
   const mid = (0.5, 0.25), rimU = (1 - e, 0.25), rimV = (0.5, e / 2);
@@ -576,6 +611,71 @@ const cedarShadowReach = 5.0, rockShadowReach = 1.8;
 /// How far a full-height earth bank's shade reaches out before its foot.
 const bankShadowReach = 1.0;
 
+final _treeShades = Expando<_TreeShade>();
+
+/// How far each corner of the ground's square metres is from the nearest
+/// wall of trees (those within its reach), and which span each square
+/// metre is nearest to.
+class _TreeShade {
+  final far = <(int, int), double>{};
+  final cells = <String, List<(int, int)>>{};
+}
+
+_TreeShade _treeShade(RoomDesign d) => _treeShades[d.land] ??= () {
+  final out = _TreeShade();
+  final by = <(int, int), String>{};
+  final (fx, fz) = (d.widthM / 2, d.depthM / 2);
+  for (final run in liningLayout(d)) {
+    if (run.lining.kind == LiningKind.rock ||
+        run.lining.kind == LiningKind.bank) {
+      continue;
+    }
+    for (final s in run.spans) {
+      final line = s.line;
+      for (var k = 0; k + 1 < line.length; k++) {
+        final (ax, _, az) = line[k];
+        final (bx, _, bz) = line[k + 1];
+        final dx = bx - ax, dz = bz - az;
+        final len = dx * dx + dz * dz;
+        const r = cedarShadowReach;
+        final i1 = (math.max(ax, bx) + r + fx).floor();
+        final j1 = (math.max(az, bz) + r + fz).floor();
+        for (var i = (math.min(ax, bx) - r + fx).ceil(); i <= i1; i++) {
+          for (var j = (math.min(az, bz) - r + fz).ceil(); j <= j1; j++) {
+            final x = i - fx - ax, z = j - fz - az;
+            final t = len == 0
+                ? 0.0
+                : ((x * dx + z * dz) / len).clamp(0.0, 1.0);
+            final ex = x - dx * t, ez = z - dz * t;
+            final far = math.sqrt(ex * ex + ez * ez);
+            if (far >= r || far >= (out.far[(i, j)] ?? r)) continue;
+            out.far[(i, j)] = far;
+            by[(i, j)] = s.id;
+          }
+        }
+      }
+    }
+  }
+  // (Each square metre with a corner in reach: its nearest corner's.)
+  final done = <(int, int)>{};
+  for (final (i, j) in out.far.keys) {
+    for (final (a, b) in [(i, j), (i - 1, j), (i, j - 1), (i - 1, j - 1)]) {
+      if (!done.add((a, b))) continue;
+      var least = double.infinity;
+      String? whose;
+      for (final c in [(a, b), (a + 1, b), (a, b + 1), (a + 1, b + 1)]) {
+        final far = out.far[c];
+        if (far != null && far < least) {
+          least = far;
+          whose = by[c];
+        }
+      }
+      (out.cells[whose!] ??= []).add((a, b));
+    }
+  }
+  return out;
+}();
+
 /// The shade along the foot of lining span [s] of [d] (a wall of trees:
 /// wide and lighter, falling over the road beside it; a rock face: a
 /// narrow dark band; an earth bank: narrower, before it only), in the span's own space (`<id>_shadow`).
@@ -616,7 +716,57 @@ RoomPart? _liningShadow(RoomDesign d, LiningSpan s, LiningKind kind) {
       );
     }
   }
-  for (var i = 0; kind != LiningKind.bank && i + 1 < line.length; i++) {
+  if (trees) {
+    // A square metre at a time, each as dark as it is near the trees, and
+    // by the nearest span alone: no gap, and nothing twice as dark, where
+    // walls turn a corner, end or face each other.
+    double v(double far) =>
+        mid.$2 + (rim.$2 - mid.$2) * (far / reach).clamp(0.0, 1.0);
+    final near = _treeShade(d);
+    final (fx, fz) = (d.widthM / 2, d.depthM / 2);
+    double dark(int i, int j) => v(near.far[(i, j)] ?? reach);
+    void square(int i, int j, int n) {
+      (double, double) uv(int a, int b) => (0.5, dark(a, b));
+      final (x, z) = (i - fx, j - fz);
+      out.patch(
+        [(x, z), (x + n, z), (x + n, z + n), (x, z + n)],
+        [uv(i, j), uv(i + n, j), uv(i + n, j + n), uv(i, j + n)],
+        1,
+        y,
+        local,
+      );
+    }
+
+    // (Four in one where it darkens evenly over them.)
+    const even = 0.012;
+    final mine = {...?near.cells[s.id]};
+    for (final (i, j) in mine) {
+      final (a, b) = (i & ~1, j & ~1);
+      final four = [(a, b), (a + 1, b), (a, b + 1), (a + 1, b + 1)];
+      final (nw, ne, sw, se) = (
+        dark(a, b),
+        dark(a + 2, b),
+        dark(a, b + 2),
+        dark(a + 2, b + 2),
+      );
+      bool fits(int i, int j, double as) => (dark(i, j) - as).abs() < even;
+      if (four.every(mine.contains) &&
+          fits(a + 1, b, (nw + ne) / 2) &&
+          fits(a, b + 1, (nw + sw) / 2) &&
+          fits(a + 2, b + 1, (ne + se) / 2) &&
+          fits(a + 1, b + 2, (sw + se) / 2) &&
+          fits(a + 1, b + 1, (nw + ne + sw + se) / 4)) {
+        if ((i, j) == (a, b)) square(a, b, 2);
+      } else {
+        square(i, j, 1);
+      }
+    }
+  }
+  for (
+    var i = 0;
+    kind != LiningKind.bank && !trees && i + 1 < line.length;
+    i++
+  ) {
     final (ax, _, az) = line[i];
     final (bx, _, bz) = line[i + 1];
     final dx = bx - ax, dz = bz - az;
@@ -632,7 +782,7 @@ RoomPart? _liningShadow(RoomDesign d, LiningSpan s, LiningKind kind) {
           (ax + nx * sg, az + nz * sg),
         ],
         [mid, mid, rim, rim],
-        trees ? 2 : 1,
+        1,
         y,
         local,
       );

@@ -32,13 +32,14 @@ class _Set {
     String? way,
     bool alt = false,
     String? value,
+    int level = 0,
   }) {
     if (mirror) {
       final t = roomObjectType(type)!;
       x = d.width - x - (turn.isEven ? t.w : t.d);
       if (turn.isOdd) turn = 4 - turn;
     }
-    final (next, why) = placeObject(d, type, x, z, turn, id: id);
+    final (next, why) = placeObject(d, type, x, z, turn, id: id, level: level);
     if (next == null) throw StateError('$id ($type) at $x, $z: $why');
     d = next.copyWith(
       objects: [
@@ -459,9 +460,7 @@ RoomOpening _window(
   pane: pane,
 );
 
-/// NOT USED IN THE FIRST TOWN ([keptInsides]).
-///
-/// The corner store: the shop's own lit glass at the front and the
+/// The second town's shop, the game's first: the shop's own lit glass at the front and the
 /// sides, the counter by it with room for the clerk behind, one double
 /// run of shelves, the cooler humming at the back, and the way up to the
 /// clerk's rooms shut.
@@ -469,7 +468,7 @@ RoomDesign cornerStore() {
   const glass = InsideWindow(WindowLook.glow);
   final s = _Set(
     RoomDesign(
-      name: 'The corner store',
+      name: 'The shop',
       width: 16,
       depth: 16,
       height: 3,
@@ -517,7 +516,7 @@ RoomDesign cornerStore() {
         ),
         _window('window_right', RoomWall.right, 7, glass, style: null),
         _window('window_left', RoomWall.left, 1, glass, style: null),
-        _window('window_back_1', RoomWall.back, 3, glass),
+        _window('window_back_1', RoomWall.back, 0, glass),
         _window('window_back_2', RoomWall.back, 9, glass),
       ],
     ),
@@ -534,13 +533,15 @@ RoomDesign cornerStore() {
     ..put('shelves_4', 'reShelves', 5, 7, 1)
     ..put('shelves_5', 'reShelves', 0, 5, 1, way: 'maroon')
     ..put('shelves_6', 'reShelves', 0, 8, 1)
-    ..put('cooler', 'twCooler', 7, 0, 0, way: 'whiteSteel')
+    // (The coolers in a row between the back windows.)
+    ..put('cooler_1', 'twCooler', 3, 0, 0, way: 'whiteSteel')
+    ..put('cooler_2', 'twCooler', 6, 0, 0, way: 'whiteSteel')
     ..put('magazines', 'reMagRack', 0, 12, 1)
     ..put('fruit_1', 'reCrate', 1, 14, 2)
     ..put('fruit_2', 'reCrate', 3, 14, 2, way: 'green')
     ..put('barrel', 'vgBarrel', 10, 1, 0, way: 'tar')
-    ..put('crate_1', 'crate', 3, 0, 0)
-    ..put('crate_2', 'crate', 2, 0, 0)
+    ..put('crate_1', 'crate', 0, 0, 0)
+    ..put('crate_2', 'crate', 0, 1, 0)
     ..put('bin', 'twMallBin', 5, 15, 2, way: 'greenGrey')
     ..put('notice_board', 'apNoticeBoard', 8, 15, 2)
     ..put('fan', 'hmFanPedestal', 14, 14, 3)
@@ -551,10 +552,375 @@ RoomDesign cornerStore() {
   return s.d.copyWith(
     marks: const [
       RoomMark(MarkKind.start, -0.5, 3.1, facing: 180),
-      RoomMark(MarkKind.exit, -0.5, 3.7),
-      // (The clerk, behind the counter.)
-      RoomMark(MarkKind.npc, 3.0, 1.5, facing: 270),
+      RoomMark(MarkKind.exit, -0.5, 3.7, to: 'Second town'),
+      // (The clerk, behind the counter; a customer at the shelves.)
+      RoomMark(MarkKind.npc, 2.8, 1.2, facing: 270),
+      RoomMark(MarkKind.npc, -0.2, 0.2, facing: 270),
     ],
+  );
+}
+
+/// The second town's healing house. One tall hall behind the arched door:
+/// the long counter ahead, with the healing machine and the attendant
+/// behind it; the bench on the left; the terminal on the right; and
+/// through the wide arch the foot of the round tower, with the second
+/// counter, for playing with friends.
+RoomDesign healInside() {
+  const glow = InsideWindow(WindowLook.glow);
+  RoomOpening round(String id, RoomWall wall, int at) => RoomOpening(
+    id: id,
+    kind: OpeningKind.window,
+    wall: wall,
+    at: at,
+    width: 2,
+    style: 'tallRound',
+    tall: 1,
+    sillAt: 2.4,
+    pane: glow,
+  );
+  final s = _Set(
+    RoomDesign(
+      name: 'The healing house',
+      width: 32,
+      depth: 16,
+      height: 3.8,
+      floor: 'pkLinoleum',
+      walls: 'phEnamelTiles',
+      ceiling: 'whitePlaster',
+      style: RoomStyle.realistic,
+      // (All but the hall, 11 m by 8, and the tower's 5 m square.)
+      cut: {
+        for (var x = 22; x < 32; x++)
+          for (var z = 0; z < 16; z++)
+            if (z < 4 || z >= 14) (x, z),
+      },
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 10,
+          style: 'porthole',
+        ),
+        _window(
+          'window_front_1',
+          RoomWall.front,
+          4,
+          glow,
+          wide: 2,
+          style: 'arch',
+        ),
+        _window(
+          'window_front_2',
+          RoomWall.front,
+          16,
+          glow,
+          wide: 2,
+          style: 'arch',
+        ),
+        round('window_front_3', RoomWall.front, 1),
+        round('window_front_4', RoomWall.front, 7),
+        round('window_front_5', RoomWall.front, 13),
+        round('window_front_6', RoomWall.front, 19),
+        _window(
+          'window_left_1',
+          RoomWall.left,
+          3,
+          glow,
+          wide: 2,
+          style: 'arch',
+        ),
+        _window(
+          'window_left_2',
+          RoomWall.left,
+          12,
+          glow,
+          wide: 2,
+          style: 'arch',
+        ),
+        _window('window_tower', RoomWall.right, 7, glow, wide: 4),
+      ],
+    ),
+  );
+  s
+    // The healing counter, wall to wall round the attendant.
+    ..put('counter_1', 'ofReception', 2, 5, 0, way: 'whiteTeal')
+    ..put('counter_2', 'ofReception', 6, 5, 0, way: 'whiteTeal')
+    ..put('counter_3', 'ofReception', 10, 5, 0, way: 'whiteTeal')
+    ..put('healing_tank_1', 'reTank', 3, 0, 0, way: 'amber')
+    ..put('healing_machine', 'reLabDesk', 6, 0, 0, way: 'cream')
+    ..put('healing_tank_2', 'reTank', 11, 0, 0, way: 'amber')
+    ..put('medicine_cabinet', 'wkMedCabinet', 14, 0, 0, way: 'cream')
+    ..put('basin', 'apBasin', 1, 0, 0)
+    // The terminal, on the wall by the tower.
+    ..put('terminal_desk', 'desk', 18, 0, 0, way: 'mallTeal')
+    ..put('terminal', 'apComputer', 18, 0, 0)
+    ..put('clock', 'hmWallClock', 10, 0, 0)
+    // The bench, and the mat at the door.
+    ..put('bench', 'sfBench', 0, 8, 1, way: 'teal')
+    ..put('mat', 'rug', 9, 12, 0, way: 'mallTeal')
+    ..put('notice_board', 'apNoticeBoard', 22, 4, 0)
+    // The second counter, in the tower.
+    ..put('friends_counter', 'ofReception', 27, 7, 3, way: 'whiteTeal')
+    ..put('friends_machine', 'dgPanel', 31, 5, 3)
+    // Plants, in pairs.
+    ..put('plant_1', 'rePlant', 0, 15, 0)
+    ..put('plant_2', 'rePlant', 1, 15, 0)
+    ..put('plant_3', 'rePlant', 13, 15, 0)
+    ..put('plant_4', 'rePlant', 14, 15, 0)
+    ..put('plant_5', 'rePlant', 20, 15, 0)
+    ..put('plant_6', 'rePlant', 21, 15, 0)
+    ..put('lamp_1', 'skPendant', 6, 10, 0)
+    ..put('lamp_2', 'skPendant', 15, 10, 0)
+    ..put('lamp_3', 'skPendant', 26, 8, 0);
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, -2.5, 3.0, facing: 180),
+      RoomMark(MarkKind.exit, -2.5, 3.7, to: 'Second town'),
+      // (The attendant, behind the counter.)
+      RoomMark(MarkKind.npc, -4, -1.8),
+      // (The second attendant, behind the friends' counter.)
+      RoomMark(MarkKind.npc, 6.8, 0.5, facing: 270),
+      // (Sitting on the bench, and somebody passing through.)
+      RoomMark(MarkKind.npc, -7.5, 0.6, facing: 90),
+      RoomMark(MarkKind.npc, 1.2, 1.2, facing: 300),
+    ],
+  );
+}
+
+/// The second town's ochre house, the toadstool: one tall round-cornered
+/// room, and the room sat on top of it a sleeping loft up its own stairs,
+/// boxed in under it as in the first town's houses.
+RoomDesign ochreHouse() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFB08A6A);
+  final s = _Set(
+    RoomDesign(
+      name: 'The ochre house',
+      width: 20,
+      depth: 16,
+      height: 4.8,
+      floor: 'phBoardFloor',
+      walls: 'stripes',
+      ceiling: 'beams',
+      style: RoomStyle.realistic,
+      cut: {
+        for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
+          (x, 15 - z),
+          (19 - x, 15 - z),
+        },
+      },
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 9,
+          style: 'plank',
+        ),
+        // (As in the town, where each stands on the round wall outside.)
+        _window('window_front_1', RoomWall.front, 5, curtains),
+        _window('window_front_2', RoomWall.front, 12, curtains),
+        _window('window_back_1', RoomWall.back, 1, curtains),
+        _window('window_back_2', RoomWall.back, 5, curtains),
+        // (Up in the loft.)
+        RoomOpening(
+          id: 'window_back_3',
+          kind: OpeningKind.window,
+          wall: RoomWall.back,
+          at: 15,
+          width: 3,
+          style: 'slider',
+          pane: curtains,
+          level: 1,
+        ),
+        _window('window_left_1', RoomWall.left, 5, curtains),
+        _window('window_left_2', RoomWall.left, 11, curtains),
+        _window('window_right_1', RoomWall.right, 6, curtains),
+        _window('window_right_2', RoomWall.right, 11, curtains),
+      ],
+      decks: const [
+        RoomDeck(
+          id: 'loft',
+          x: 14,
+          z: 0,
+          width: 6,
+          depth: 6,
+          height: 2.4,
+          solid: true,
+          rail: 'banister',
+          trim: 0xFF5A4030,
+          stairs: [RoomStair(id: 'stairs_up', side: RoomWall.left, width: 2)],
+        ),
+      ],
+    ),
+  );
+  s
+    // The kitchen, beside the loft.
+    ..put('fridge', 'reFridge', 18, 10, 3, way: 'harvestGold')
+    ..put('sink', 'reSink', 18, 6, 3, way: 'green')
+    ..put('stove', 'reStove', 18, 8, 3, way: 'avocado')
+    ..put('kettle', 'ktKettle', 18, 8, 3, way: 'cherryCola')
+    // The table.
+    ..put('table', 'reTable', 8, 7, 0, way: 'pine')
+    ..put('table_chair_1', 'reChair', 9, 6, 0, way: 'oldGreen')
+    ..put('table_chair_2', 'reChair', 8, 9, 2, way: 'oldGreen')
+    ..put('table_chair_3', 'reChair', 10, 9, 2, way: 'oldGreen')
+    ..put('mug', 'mug', 9, 7, 0)
+    // The sofa under its window, the shelves.
+    ..put('sofa', 'reSofa', 0, 5, 1, way: 'mustard')
+    ..put('sofa_rug', 'rug', 2, 5, 1, way: 'rustSky')
+    ..put('floor_lamp', 'reFloorLamp', 0, 4, 0, way: 'greenShade')
+    ..put('bookshelf_1', 'shelf', 3, 15, 2)
+    ..put('bookshelf_2', 'shelf', 15, 15, 2)
+    ..put('sideboard', 'hmDresser', 0, 9, 1, way: 'cherryBrass')
+    ..put('radio', 'vtValveRadio', 0, 9, 1, way: 'blondeOak')
+    ..put('plant_1', 'rePlant', 0, 13, 0, way: 'greenPot')
+    ..put('plant_2', 'rePlant', 19, 13, 0, way: 'whitePot')
+    ..put('clock', 'hmWallClock', 0, 9, 1)
+    ..put('lamp', 'skPendant', 9, 11, 0, way: 'mustardPanel')
+    // Up in the loft: two beds.
+    ..put('bed_1', 'reBed', 16, 0, 3, level: 1)
+    ..put('bed_2', 'reBed', 16, 3, 3, way: 'whiteIron', level: 1);
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, 0, 3, facing: 180),
+      RoomMark(MarkKind.exit, 0, 3.7, to: 'Second town'),
+      // (One sitting at the table, one by the sofa.)
+      RoomMark(MarkKind.npc, -0.25, -0.75),
+      RoomMark(MarkKind.npc, -2.75, 1.75, facing: 60),
+    ],
+  );
+}
+
+/// The second town's plum house, the tall cone: the table and the kitchen
+/// in the cone, a landing up to the floor above, and the half dome beside
+/// it open to them, where one of them sews.
+RoomDesign plumHouse() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFB08A6A);
+  final s = _Set(
+    RoomDesign(
+      name: 'The plum house',
+      width: 24,
+      depth: 14,
+      height: 4.6,
+      floor: 'walnut',
+      walls: 'mint',
+      ceiling: 'beams',
+      style: RoomStyle.realistic,
+      cut: {
+        // (The cone is round outside, and so is the half dome, lower.)
+        for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
+          (x, z),
+          (x, 13 - z),
+          (23 - x, 13 - z),
+          (23 - x, 4 + z),
+        },
+        for (var x = 14; x < 24; x++)
+          for (var z = 0; z < 4; z++) (x, z),
+      },
+      openings: [
+        const RoomOpening(
+          id: 'front_door',
+          kind: OpeningKind.door,
+          wall: RoomWall.front,
+          at: 6,
+          style: 'plank',
+        ),
+        _window('window_front_1', RoomWall.front, 3, curtains),
+        _window('window_front_2', RoomWall.front, 9, curtains),
+        _window('window_front_3', RoomWall.front, 16, curtains),
+        _window('window_left_1', RoomWall.left, 3, curtains),
+        _window('window_left_2', RoomWall.left, 8, curtains),
+        _window('window_right', RoomWall.right, 7, curtains),
+        // (Over the landing.)
+        const RoomOpening(
+          id: 'window_back',
+          kind: OpeningKind.window,
+          wall: RoomWall.back,
+          at: 10,
+          width: 3,
+          style: 'slider',
+          pane: curtains,
+          level: 1,
+        ),
+      ],
+      decks: const [
+        RoomDeck(
+          id: 'landing',
+          x: 10,
+          z: 0,
+          width: 4,
+          depth: 3,
+          height: 2.4,
+          solid: true,
+          rail: 'banister',
+          trim: 0xFF5A4030,
+          stairs: [RoomStair(id: 'stairs_up', side: RoomWall.left, width: 3)],
+        ),
+      ],
+    ),
+  );
+  s
+    // The kitchen, along the left.
+    ..put('fridge', 'reFridge', 0, 3, 1, way: 'paleMint')
+    ..put('sink', 'reSink', 0, 5, 1, way: 'blue')
+    ..put('stove', 'reStove', 0, 7, 1, way: 'charcoal')
+    ..put('kettle', 'ktKettle', 0, 7, 1, way: 'cherryCola')
+    // The table.
+    ..put('table', 'reTable', 6, 5, 0, way: 'dark')
+    ..put('table_chair_1', 'reChair', 5, 5, 1, way: 'darkOak')
+    ..put('table_chair_2', 'reChair', 9, 6, 3, way: 'darkOak')
+    ..put('mug', 'mug', 7, 5, 0)
+    ..put('lamp', 'skPendant', 7, 7, 0, way: 'mustardPanel')
+    // In the half dome: the sewing, and a chair to sit in.
+    ..put('sewing_machine', 'reSewing', 18, 4, 0, way: 'greenMachine')
+    ..put('sewing_chair', 'reChair', 18, 5, 2, way: 'darkOak')
+    ..put('bookshelf', 'shelf', 15, 4, 0)
+    ..put('half_dome_rug', 'rug', 17, 8, 0, way: 'mallTeal')
+    ..put('armchair', 'reArmchair', 21, 9, 3, way: 'oxblood')
+    ..put('floor_lamp', 'reFloorLamp', 22, 11, 0, way: 'redShade')
+    ..put('plant_1', 'rePlant', 13, 12, 0, way: 'whitePot')
+    ..put('clock', 'hmWallClock', 14, 13, 2);
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, -2.5, 2.4, facing: 180),
+      RoomMark(MarkKind.start, -0.75, -2.75, facing: 270),
+      RoomMark(MarkKind.exit, -2.5, 3.15, to: 'Second town'),
+      RoomMark(
+        MarkKind.exit,
+        0.25,
+        -2.75,
+        facing: 90,
+        to: "The plum house's bedroom",
+      ),
+      // (One sewing with their back to the door, one at the table.)
+      RoomMark(MarkKind.npc, 3.25, -0.75, facing: 180),
+      RoomMark(MarkKind.npc, -1.25, -0.25, facing: 270),
+    ],
+  );
+}
+
+/// Upstairs there, in the cone, with a window each way.
+RoomDesign plumBedroom() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFB08A6A);
+  return _cottageBedroom(
+    name: "The plum house's bedroom",
+    down: 'The plum house',
+    floor: 'walnut',
+    walls: 'mint',
+    windows: [
+      _window('window_back', RoomWall.back, 2, curtains),
+      _window('window_left', RoomWall.left, 6, curtains),
+      _window('window_right', RoomWall.right, 5, curtains),
+      _window('window_front', RoomWall.front, 2, curtains),
+    ],
+    ways: const {
+      'bed': 'oxblood',
+      'bed_lamp': 'brown',
+      'wardrobe': 'darkOak',
+      'dresser': 'cherryBrass',
+      'radio': 'redLacquer',
+    },
   );
 }
 
@@ -806,14 +1172,15 @@ _Set _cottageRoom({
   return s;
 }
 
-/// A cottage's bedroom, up under the thatch (no windows: there are none in
-/// the roof outside), and the stairs down to the room called [down].
+/// A cottage's bedroom, up under the roof (with [windows] only where the
+/// roof outside has them), and the stairs down to the room called [down].
 RoomDesign _cottageBedroom({
   required String name,
   required String down,
   required String floor,
   required String walls,
   required Map<String, String> ways,
+  List<RoomOpening> windows = const [],
 }) {
   final s = _Set(
     RoomDesign(
@@ -826,6 +1193,7 @@ RoomDesign _cottageBedroom({
       ceiling: 'beams',
       style: RoomStyle.realistic,
       cut: const {(0, 0), (13, 0), (0, 10)},
+      openings: windows,
       pits: [
         RoomPit(
           id: 'stairwell',
@@ -1016,11 +1384,9 @@ final insides = <String, RoomDesign Function()>{
   'couple_house': coupleHouse,
   'couple_bedroom': coupleBedroom,
   'neighbour_house': neighbourHouse,
-};
-
-/// Rooms made and kept for later: in no town yet, and not written with
-/// the rest. The corner store waits for the second town, which has the
-/// game's first shop; the first town has none.
-final keptInsides = <String, RoomDesign Function()>{
+  'heal_inside': healInside,
   'store_inside': cornerStore,
+  'ochre_house': ochreHouse,
+  'plum_house': plumHouse,
+  'plum_bedroom': plumBedroom,
 };

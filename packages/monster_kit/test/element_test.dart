@@ -5,7 +5,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show FacetLook, glbJson;
+import 'package:character_kit/facet.dart'
+    show FacetLook, glbJson, glbJsonWithoutShadow;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
@@ -56,8 +57,10 @@ void main() {
     final j = glbJson(exportMonsterGlb(m))!;
     expect((j['extras'] as Map).containsKey('effects'), isFalse);
     expect(((j['extras'] as Map)['game'] as Map)['element'], isNull);
-    expect(j['images'] as List, hasLength(1));
-    expect(j['materials'] as List, hasLength(2));
+    // (But for the shadow it stands in.)
+    final own = glbJsonWithoutShadow(j);
+    expect(own['images'] as List, hasLength(1));
+    expect(own['materials'] as List, hasLength(2));
   });
 
   test('its three parts are picked apart, and each does its own', () {
@@ -228,6 +231,8 @@ void main() {
       final g = await loadGltfModel(glb, name: name);
       var tris = 0, cut = 0;
       void walk(Node n) {
+        // (Its shadow is hidden, and no part of it.)
+        if (!n.visible) return;
         tris += n.mesh?.triangleCount ?? 0;
         for (final (_, count, s) in n.parts ?? const <(int, int, Surface)>[]) {
           if (s.name != 'monster_glow') continue;
@@ -366,6 +371,8 @@ void main() {
       final g = await loadGltfModel(glb, name: name);
       var tris = 0, cut = 0;
       void walk(Node n) {
+        // (Its shadow is hidden, and no part of it.)
+        if (!n.visible) return;
         tris += n.mesh?.triangleCount ?? 0;
         for (final (_, count, s) in n.parts ?? const <(int, int, Surface)>[]) {
           if (s.name == 'monster_glow') cut += count;

@@ -5,6 +5,7 @@
 //     tool/dark_woods_sheet_test.dart --dart-define=OUT=<folder>
 //   (ONLY=ntdPineTall: one piece, or SCENE=edge / SCENE=grass /
 //   SCENE=steps: the three heights of grass side by side,
+//   SCENE=young: the young pine's colours before a wood's edge, close to,
 //   SCENE=bank: an earth bank along a rise, with its way up)
 import 'dart:io';
 import 'dart:math' as math;
@@ -170,6 +171,55 @@ void main() {
         (
           '${triangles(d) - triangles(land(120))} tris',
           await shot(d, 20, 1.7, 4),
+        ),
+      ]);
+    }
+    if (_only == '' && (_scene == '' || _scene == 'young')) {
+      var d = repairRoom(
+        land(80).copyWith(
+          linings: [
+            const RoomLining(
+              id: 'edge',
+              kind: LiningKind.pines,
+              points: [(12, 36), (68, 36)],
+            ),
+          ],
+        ),
+      );
+      const ways = [null, 'rust', 'ashen', 'wine'];
+      for (final (i, w) in ways.indexed) {
+        final (next, why) = placeObject(
+          d,
+          'ntdPineYoung',
+          32 + i * 4,
+          42,
+          0,
+          id: 'young_$i',
+        );
+        expect(next, isNotNull, reason: why);
+        d = next!.copyWith(
+          objects: [
+            for (final o in next.objects)
+              o.id == 'young_$i' ? o.copyWith(colourway: () => w) : o,
+          ],
+        );
+      }
+      await sheet('young', [
+        (
+          'original, rust, ashen, wine; post 1.7 m',
+          await shot(
+            d,
+            8,
+            1.8,
+            1.3,
+            extra: [
+              Node(
+                mesh: boxMesh(0.1, 1.7, 0.1),
+                material: Surface(color: 0xFFE8E0D0),
+                position: Vector3(4.2, 0.85, 1.5),
+              ),
+            ],
+          ),
         ),
       ]);
     }

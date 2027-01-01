@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Blue notes only",
+  "about": "Round strings; whatever you hit is in the blues",
+  "kind": "Bass",
+  "voice": {"volume": -3.6, "notes": 1, "glide": 0.02},
+  "string": {"level": 1, "ring": 2.5, "bright": 0.35, "hard": 0.4, "place": 0.2, "body": 0.5, "size": 2},
+  "osc1": {"level": 0},
+  "scale": {"keep": "blues", "root": "E"},
+  "filter": {"type": "smooth_low", "cutoff": 2600, "envelope": 0},
+  "amp": {"attack": 0.001, "decay": 2, "sustain": 0.8, "release": 0.08},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E2", "at": 0, "for": 0.35, "velocity": 0.9},
+    {"note": "F#2", "at": 0.4, "for": 0.35, "velocity": 0.7},
+    {"note": "G2", "at": 0.8, "for": 0.35, "velocity": 0.8},
+    {"note": "A2", "at": 1.2, "for": 0.35, "velocity": 0.8},
+    {"note": "A#2", "at": 1.6, "for": 0.2, "velocity": 0.7},
+    {"note": "B2", "at": 1.8, "for": 0.55, "velocity": 0.9},
+    {"note": "D3", "at": 2.4, "for": 0.35, "velocity": 0.8},
+    {"note": "E3", "at": 2.8, "for": 1, "velocity": 0.95}
+  ]
+}

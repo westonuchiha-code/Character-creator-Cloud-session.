@@ -453,6 +453,9 @@ void main() {
           // is held.
           for (final h in e.held) {
             if (h.hand != 'both') continue;
+            // (Its right hand leaves to catch the upper one:
+            // stack_moves_test.dart.)
+            if (e.id == 'stackNearMiss') continue;
             double? between;
             for (var i = 0; i < n; i++) {
               final t = e.duration * i / n;

@@ -23,6 +23,7 @@ import 'moves/hand_place.dart' show handsetInHand;
 import 'moves/handset_prop.dart';
 import 'moves/moves.dart' show moveById;
 import 'moves/potion_prop.dart';
+import 'stack_export.dart';
 
 /// A held prop the stage draws for some moves.
 class HeldPropDef {
@@ -139,7 +140,7 @@ HeldPropDef _handset(String side) => HeldPropDef(
   type: 'handset',
   attach: 'grip_$side',
   moves: side == 'L' ? handsetLeftMoves : handsetMoves,
-  build: phoneHandset,
+  build: () => phoneHandset(pictures: false),
   inHand: (_, grip) => handsetInHand(grip),
   shown: handsetShown,
   picture: handsetPicture,
@@ -190,6 +191,7 @@ List<Map<String, Object?>>? clipProps(String moveId) {
           'show': [_r(tIn), _r(tOut)],
           if (p.handShape != 'fist') 'handShape': p.handShape,
         },
+    ...stackClipProps(moveId, moveById(moveId)?.duration ?? 0),
   ];
   return out.isEmpty ? null : out;
 }
@@ -208,8 +210,8 @@ String propFileStem(HeldPropDef p) => 'prop - ${p.id}';
 
 /// The file extras that list the props the clips use ([moveIds]).
 Map<String, Object?> glbPropSet(Iterable<String> moveIds) {
-  final ps = propsFor(moveIds);
-  if (ps.isEmpty) return const {};
+  final ps = propsFor(moveIds), stack = stackPropSet(moveIds);
+  if (ps.isEmpty && stack.isEmpty) return const {};
   return {
     'props': {
       for (final p in ps)
@@ -223,6 +225,7 @@ Map<String, Object?> glbPropSet(Iterable<String> moveIds) {
               if (moveIds.contains(id)) id,
           ],
         },
+      ...stack,
     },
   };
 }
@@ -533,6 +536,9 @@ List<(String, Uint8List)> propFiles(
       ' - ${propFileStem(p)}.glb',
       exportPropGlb(p, s, character: name, points: points),
     ),
+  // (The monitor the stack moves carry two of.)
+  if (moveIds.any(stackMoves.contains))
+    (stackFileSuffix, exportStackMonitorGlb(s.hipsY, character: name)),
 ];
 
 /// [propFiles] for a realistic character [d].

@@ -9,6 +9,7 @@ import 'package:room_kit/room_kit.dart';
 
 const _most = {
   'ntdPineTall': 1000, 'ntdPineBroad': 1000, 'ntdPineLean': 1000, //
+  'ntdPineYoung': 750,
   'ntdPineWall': 3200, 'ntdEarthBank': 1000,
   'ntdDeadClaw': 700, 'ntdDeadForked': 700, 'ntdDeadLean': 700,
   'ntdGrassKnee': 700, 'ntdGrassKnee2': 700,
@@ -125,6 +126,29 @@ void main() {
       expect(low, isNotEmpty, reason: id);
       for (final s in low) {
         expect(s.area, lessThan(0.8), reason: id);
+      }
+    }
+  });
+
+  test('a young pine shuts a way: solid from the ground to over a head, '
+      'its whole metre wide', () {
+    final all = objectSolids(roomObjectType('ntdPineYoung')!);
+    for (final (y, wide) in [(0.4, 1.0), (1.0, 0.8), (1.7, 0.4)]) {
+      final at = [
+        for (final s in all)
+          if (s.bottom <= y && s.top >= y) ...s.outline,
+      ];
+      expect(at, isNotEmpty, reason: 'nothing at $y m');
+      for (final of in <double Function((double, double))>[
+        (p) => p.$1,
+        (p) => p.$2,
+      ]) {
+        final v = at.map(of);
+        expect(
+          v.reduce(math.max) - v.reduce(math.min),
+          greaterThan(wide),
+          reason: 'at $y m',
+        );
       }
     }
   });

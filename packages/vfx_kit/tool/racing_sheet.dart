@@ -84,6 +84,11 @@ void main(List<String> a) {
     ...shallowsSplashes,
     waterWake,
   ]);
-  _sheet('$dir/flat_debris.png', [debrisGlass, debrisPlastic, debrisMetal]);
+  _sheet('$dir/flat_debris.png', [
+    debrisGlass,
+    debrisPlastic,
+    debrisMetal,
+    debrisWood,
+  ]);
   _sheet('$dir/flat_wreck.png', wreckEffects);
 }

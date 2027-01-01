@@ -114,7 +114,8 @@ Float32List turnNoseXToZList(Float32List xyz) {
 /// What a .glb's meshes really reach, read from its POSITION data with
 /// every node's translation, rotation and scale (skinned meshes in their
 /// bind pose, where the exports' vertices already are). Nodes whose
-/// extras [skip] answers true for are left out, with what is under them.
+/// extras [skip] answers true for are left out, with what is under them;
+/// so is the shadow on the ground (`extras.shadow`), no part of a thing.
 /// (For checking the exports' `size` and `bounds`.)
 ExportBox glbMeshBox(
   Uint8List glb, {
@@ -136,6 +137,7 @@ ExportBox glbMeshBox(
   void walk(int index, Matrix4 parent) {
     final n = nodes[index];
     final extras = n['extras'];
+    if (extras is Map && extras['shadow'] == true) return;
     if (skip != null && extras is Map && skip(extras.cast())) return;
     final t = floats(n['translation'] as List?, const [0, 0, 0]);
     final r = floats(n['rotation'] as List?, const [0, 0, 0, 1]);

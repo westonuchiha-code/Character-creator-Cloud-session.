@@ -80,6 +80,9 @@ dependencies:
   flutter_soloud: 5.3.2
 
 dev_dependencies:
+  # (tool/school_pictures_test.dart paints its landscapes.)
+  landscape:
+    path: ../../packages/landscape
   flutter_test:
     sdk: flutter
   integration_test:

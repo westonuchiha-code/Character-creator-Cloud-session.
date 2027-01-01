@@ -22,6 +22,7 @@ import 'package:vehicle_kit/vehicle_kit.dart'
 import 'package:vfx_kit/vfx_kit.dart'
     show
         bloodEffectBase,
+        cleanLookName,
         encodePng,
         energyFiles,
         fireRigsOf,
@@ -893,7 +894,11 @@ Future<PackResult> writeGamePack(
       'files': {for (final f in files.entries) '$dir/${f.key}': f.value.length},
     });
   }
-  // Effects: the flipbook sheet and its description each.
+  // Effects: the flipbook sheet and its description each (one that has a
+  // clean look with that look beside it: the game picks).
+  for (final name in fx.toList()) {
+    if (cleanLookName(name) case final clean?) fx.add(clean);
+  }
   final rigsWritten = <String>{};
   steps = allSteps();
   for (final (i, name) in fx.indexed) {

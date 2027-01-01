@@ -197,58 +197,73 @@ void main() {
     );
   }, timeout: const Timeout(Duration(minutes: 20)));
 
-  test('the .glb has every attack, with its cues, range and advance', () async {
-    for (final d in [
-      ...t.presets,
-      for (final cap in t.slot('cap')!.options)
-        for (final arms in t.slot('arms')!.options)
-          _make('${cap.id}/${arms.id}', {'cap': cap.id, 'arms': arms.id}, 3),
+  // (A test for the ready-made ones and one for each cap: there are too many
+  // mushrooms for one test's time.)
+  for (final (which, designs) in [
+    ('ready-made', t.presets),
+    for (final cap in t.slot('cap')!.options)
+      (
+        cap.id,
+        [
+          for (final arms in t.slot('arms')!.options)
+            _make('${cap.id}/${arms.id}', {'cap': cap.id, 'arms': arms.id}, 3),
+        ],
+      ),
+  ]) {
+    test(
+      'the .glb has every attack, with its cues, range and advance: '
+      '$which',
+      () => _exported(designs),
+    );
+  }
+}
+
+Future<void> _exported(List<MonsterDesign> designs) async {
+  for (final d in designs) {
+    final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
+    final s = MushroomSpec(d);
+    final glb = exportMonsterGlb(m);
+    final json = glbJson(glb)!;
+    final extras = json['extras'] as Map;
+    final clips = extras['clips'] as Map;
+    final g = await loadGltfModel(glb, name: d.name);
+    for (final (id, cues) in [
+      ('quake', [('hit', 'cap_front')]),
+      ('capSwat', [('hit', 'cap_front')]),
+      (
+        'sleepSpores',
+        [
+          ('cast', 'cap_front'),
+          for (var i = 0; i < 3; i++) ('sleep', 'cap_front'),
+        ],
+      ),
+      ('stampCall', [('call', 'core')]),
     ]) {
-      final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
-      final s = MushroomSpec(d);
-      final glb = exportMonsterGlb(m);
-      final json = glbJson(glb)!;
-      final extras = json['extras'] as Map;
-      final clips = extras['clips'] as Map;
-      final g = await loadGltfModel(glb, name: d.name);
-      for (final (id, cues) in [
-        ('quake', [('hit', 'cap_front')]),
-        ('capSwat', [('hit', 'cap_front')]),
-        (
-          'sleepSpores',
-          [
-            ('cast', 'cap_front'),
-            for (var i = 0; i < 3; i++) ('sleep', 'cap_front'),
-          ],
-        ),
-        ('stampCall', [('call', 'core')]),
-      ]) {
-        final why = '${d.name} $id';
-        final x = clips[id] as Map;
-        expect(x['loop'], isFalse, reason: why);
-        expect(x['group'], 'battle', reason: why);
-        final events = (x['events'] as List).cast<Map>();
-        expect(
-          [for (final e in events) (e['event'], e['at'])],
-          cues,
-          reason: why,
-        );
-        for (final e in events) {
-          expect(e['time'], inInclusiveRange(0.1, x['duration'] as num));
-          expect(extras['attachPoints'], contains(e['at']));
-        }
-        if (cues.first.$1 == 'hit') {
-          // (Out past the front of its stem.)
-          expect(x['range'], greaterThan(s.stemR(s.yMid)), reason: why);
-        }
-        expect(x['advances'], isA<bool>(), reason: why);
-        expect(
-          g.animations[id]!.duration,
-          closeTo(m.clip(id)!.duration, 1e-3),
-          reason: why,
-        );
+      final why = '${d.name} $id';
+      final x = clips[id] as Map;
+      expect(x['loop'], isFalse, reason: why);
+      expect(x['group'], 'battle', reason: why);
+      final events = (x['events'] as List).cast<Map>();
+      expect(
+        [for (final e in events) (e['event'], e['at'])],
+        cues,
+        reason: why,
+      );
+      for (final e in events) {
+        expect(e['time'], inInclusiveRange(0.1, x['duration'] as num));
+        expect(extras['attachPoints'], contains(e['at']));
       }
-      expect((clips['attack'] as Map)['range'], greaterThan(0));
+      if (cues.first.$1 == 'hit') {
+        // (Out past the front of its stem.)
+        expect(x['range'], greaterThan(s.stemR(s.yMid)), reason: why);
+      }
+      expect(x['advances'], isA<bool>(), reason: why);
+      expect(
+        g.animations[id]!.duration,
+        closeTo(m.clip(id)!.duration, 1e-3),
+        reason: why,
+      );
     }
-  });
+    expect((clips['attack'] as Map)['range'], greaterThan(0));
+  }
 }

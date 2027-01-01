@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart' show FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
 
+import 'arena_data.dart';
 import 'build.dart';
 import 'design.dart';
 import 'catalogue.dart';
@@ -47,13 +48,20 @@ const worldTileSize = 96;
 const worldVersion = 1;
 
 /// The parts of an area that are in a world's folder once, not in its
-/// tiles: the far backdrop, the sky, and the loose pieces fences and
+/// tiles: the far backdrop, the sky, the open sea past the area's edge,
+/// and the loose pieces fences and
 /// closed roads throw (hidden; a game copies them).
 const _onceFiles = {
   'area_backdrop': 'backdrop',
   'area_sky': 'sky',
+  'area_sea': 'sea',
+  'area_sea_shore': 'sea',
+  'area_sea_foam': 'sea',
+  'area_sea_far': 'sea',
   'fence_pieces': 'pieces',
   'closure_pieces': 'pieces',
+  'break_pieces': 'pieces',
+  'arena_pieces': 'pieces',
   'rail_pieces': 'pieces',
 };
 
@@ -591,6 +599,8 @@ Map<String, Object?> exportRoomWorld(
       'fenceRuns': {...f, 'pieces': pieces['fence'] ?? const {}},
     if (area.lists['closures'] case final Map c)
       'closures': {...c, 'pieces': pieces['closure'] ?? const {}},
+    if (area.lists['arenas'] case final Map a)
+      'arenas': {...a, 'pieces': pieces['arena'] ?? const {}},
     if (area.lists['railRuns'] case final Map r)
       'railRuns': {...r, 'pieces': pieces['rail'] ?? const {}},
     if (shortcuts.isNotEmpty) 'shortcuts': shortcuts,
@@ -624,10 +634,12 @@ Map<String, Object?> exportRoomWorld(
     for (final k in _runLists)
       if (lists[k] != null) k: lists[k],
     'tracks': ?lists['tracks'],
+    'arenas': ?lists['arenas'],
     'shortcuts': ?lists['shortcuts'],
     'railRuns': ?lists['railRuns'],
     'backdrop': ?once['backdrop'],
     'sky': ?once['sky'],
+    'sea': ?once['sea'],
     'pieces': ?once['pieces'],
     // (The area itself, as the Room Creator opens it.)
     'design': {'file': '$mapName.design.json'},
@@ -746,6 +758,7 @@ class _World {
           ...area.breakables,
           ...wallBreakables(model.root),
           ...area.closureBreakables,
+          ...area.arenaBreakables,
         ]
         case final bs when bs.isNotEmpty)
       'breakables': bs,
@@ -755,11 +768,7 @@ class _World {
   /// The loose pieces' data, by the kind of thing that throws them.
   Map<String, Object?> get pieces => {
     for (final p in model.root.children)
-      if (const {
-        'fence_pieces',
-        'closure_pieces',
-        'rail_pieces',
-      }.contains(p.name))
+      if (_onceFiles[p.name] == 'pieces')
         p.name.split('_').first: {for (final c in p.children) c.name: c.extras},
   };
 
@@ -1325,6 +1334,7 @@ class _World {
   }
 
   /// The file there is once for the world, [file] (`backdrop`, `sky`,
+  /// `sea`,
   /// `pieces`), or null when the area has nothing for it.
   Uint8List? once(String file, _Pictures pictures) {
     final parts = _once[file];
@@ -1352,6 +1362,7 @@ class _World {
           if (design.time case final t?) 'time': t.name,
           'light': ?model.root.extras['light'],
           if (file == 'sky') 'skyThings': _skyThings(),
+          if (file == 'sea') 'sea': ?seaGameData(design, model.root),
           if (file == 'backdrop')
             'backdrop': {'kind': design.backdrop.name, 'node': 'area_backdrop'},
           if (file == 'pieces')
@@ -1484,6 +1495,11 @@ class _World {
         'triangles':
             'each square split from its back left corner '
             '(-x, -z) to its front right',
+        'bentOverHills': ?bentOverHillsData(
+          d,
+          inTile: (i, j) => i >= i0 && i <= i1 && j >= j0 && j <= j1,
+          at: at,
+        ),
       },
       if (skid != null)
         'skidTerrain': {
@@ -1547,13 +1563,16 @@ class _Area {
   late final List<Map<String, Object?>> closureBreakables = [
     ..._closureBreakables(d),
   ];
+  late final List<Map<String, Object?>> arenaBreakables = [
+    ..._arenaBreakables(d),
+  ];
   late final Map? skidTerrain = roomSkidMarks(d, const [])['terrain'] as Map?;
 
   /// The roads as ribbons, for the far versions.
   late final FarRoads farRoads = FarRoads(d, roads);
 
   /// The lists of its .glb's extras that need nothing built (the loose
-  /// pieces of `fenceRuns` and `closures` are the built area's).
+  /// pieces of `fenceRuns`, `closures` and `arenas` are the built area's).
   late final Map<String, Object?> lists = () {
     final closures = closureGameData(d);
     final wires = d.wires
@@ -1571,6 +1590,8 @@ class _Area {
       if (liningGameData(d) case final ls when ls.isNotEmpty) 'linings': ls,
       if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
       if (closures.isNotEmpty) 'closures': {'closures': closures},
+      if (arenaGameData(d) case final all when all.isNotEmpty)
+        'arenas': {'arenas': all},
       // (Each run whole, without its sections: a tile's file has its own.)
       'railRuns': ?railGameData(d, null),
       if (trackLinesOf(d).isNotEmpty)
@@ -1627,6 +1648,7 @@ class _Area {
 List<Map<String, Object?>> _breakables(RoomDesign d) => breakables(d);
 List<Map<String, Object?>> _closureBreakables(RoomDesign d) =>
     closureBreakables(d);
+List<Map<String, Object?>> _arenaBreakables(RoomDesign d) => arenaBreakables(d);
 
 /// Every light of [d], where the built area has it ([RoomModel.lights]),
 /// from the design alone.
@@ -1662,8 +1684,11 @@ Object? worldListEntry(Object? e, Set<String> names, Vector3 at) {
   Object? walk(Object? v, String key) {
     if (v is Map) {
       if (v['node'] case final String n) {
-        if (!names.contains(n)) return null;
-        named++;
+        // (What a thing breaks into is in the world's own pieces file.)
+        if (!n.startsWith('breakpiece_')) {
+          if (!names.contains(n)) return null;
+          named++;
+        }
       }
       final out = <String, Object?>{};
       for (final f in v.entries) {

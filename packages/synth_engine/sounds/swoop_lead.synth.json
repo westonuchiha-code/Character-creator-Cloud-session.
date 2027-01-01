@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Drawn swoop",
+  "about": "Every note dives, overshoots and settles",
+  "kind": "Lead",
+  "voice": {"volume": 0.4, "notes": 1},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "osc2": {"wave": "saw", "level": 0.5, "cents": 9},
+  "draw1": {"time": 0.45, "points": 4, "point": [-0.6, 0.25, -0.08, 0], "wide": [0.35, 0.3, 0.35], "line": "smooth"},
+  "filter": {"type": "ladder_low24", "cutoff": 3200, "resonance": 0.25, "envelope": 0.8},
+  "amp": {"attack": 0.003, "decay": 0.3, "sustain": 0.85, "release": 0.15},
+  "echo": {"mix": 0.25, "time": 0.28},
+  "links": [
+    {"from": "draw1", "to": "voice.tune", "by": 0.25},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.55, "velocity": 0.8},
+    {"note": "G4", "at": 0.6, "for": 0.55, "velocity": 0.8},
+    {"note": "A4", "at": 1.2, "for": 0.55, "velocity": 0.9},
+    {"note": "D5", "at": 1.8, "for": 1.4, "velocity": 1}
+  ]
+}

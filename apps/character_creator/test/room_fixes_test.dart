@@ -230,6 +230,7 @@ void main() {
     for (final p in d.paths) 'path ${p.id}',
     for (final s in d.streets) 'street ${s.id}',
     for (final t in d.tracks) 'track ${t.id}',
+    for (final a in d.arenas) 'arena ${a.id}',
     for (final b in d.buildings) 'building ${b.id}',
     for (final f in d.fenceRuns) 'fence ${f.id}',
     for (final c in d.closures) 'closure ${c.id}',
@@ -261,11 +262,15 @@ void main() {
           ],
           closures: const [RoomClosure(id: 'closure1', street: 'street1')],
           buildings: [BuildingType.house.make('b1', 50, 40)],
+          arenas: const [
+            RoomArena(id: 'arena1', x: 60, z: 62, width: 20, length: 20),
+          ],
         ),
       );
       all = c.design;
       expect(all.waters, isNotEmpty);
       expect(all.closures, isNotEmpty);
+      expect(all.arenas, isNotEmpty);
     }
     for (final d in [
       livingRoomSample,

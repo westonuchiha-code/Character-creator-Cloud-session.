@@ -53,6 +53,8 @@ const fallOnHands = <String, List<(double, double)>>{
   'sadKneel': [(6.4, 0), (7.3, 1), (60, 1)],
   'fallKneesHands': [(0.7, 0), (0.95, 1), (60, 1)],
   'fallBuckle': [(1.05, 0), (1.35, 1), (60, 1)],
+  // (moves_platform.dart: down and up again)
+  'landHard': [(0.12, 0), (0.27, 1), (1.02, 1), (1.25, 0)],
 };
 
 /// When the hands rest on the thighs in seiza (palms down, fingers

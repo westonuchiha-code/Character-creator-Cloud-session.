@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:export_assets/insides.dart';
 import 'package:export_assets/town.dart';
+import 'package:export_assets/town_2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -50,6 +51,24 @@ const _named = <String, List<String>>{
     'stove', 'sink', 'fridge', 'cabinet',
   ],
   'couple_bedroom': ['bed', 'radio', 'wardrobe', 'dresser', 'clock'],
+  'store_inside': [
+    'counter', 'shelves_1', 'shelves_2', 'cooler_1', 'cooler_2', //
+    'magazines', 'notice_board',
+  ],
+  'plum_house': [
+    'table', 'table_chair_2', 'stove', 'sink', 'fridge', 'armchair', //
+    'sewing_machine', 'sewing_chair', 'bookshelf', 'clock',
+  ],
+  'plum_bedroom': ['bed', 'radio', 'wardrobe', 'dresser', 'clock'],
+  'ochre_house': [
+    'bed_1', 'bed_2', 'table', 'table_chair_1', 'sofa', 'stove', //
+    'sink', 'fridge', 'radio', 'clock', 'bookshelf_1',
+  ],
+  'heal_inside': [
+    'counter_1', 'counter_2', 'counter_3', 'healing_machine', //
+    'healing_tank_1', 'healing_tank_2', 'terminal', 'bench', //
+    'friends_counter', 'friends_machine', 'clock', 'notice_board',
+  ],
 };
 
 /// How many places for people each room has.
@@ -59,13 +78,22 @@ const _people = {
   'gamer_house': 1,
   'couple_house': 2,
   'neighbour_house': 1,
+  'heal_inside': 4,
+  'store_inside': 2,
+  'ochre_house': 2,
+  'plum_house': 2,
 };
 
 void main() {
   test('every way out leads to a room or area there is', () {
     final town = firstTown();
-    final all = {town.name, for (final make in insides.values) make().name};
-    expect(all, hasLength(insides.length + 1));
+    final town2 = secondTown();
+    final all = {
+      town.name,
+      town2.name,
+      for (final make in insides.values) make().name,
+    };
+    expect(all, hasLength(insides.length + 2));
     final inward = {for (final b in town.buildings) ...b.rooms.values};
     expect(inward, {
       homeDownstairs().name,
@@ -75,6 +103,10 @@ void main() {
       coupleHouse().name,
       neighbourHouse().name,
     });
+    // (The second town's, as they are made.)
+    expect({
+      for (final b in town2.buildings) ...b.rooms.values,
+    }, containsAll([healInside().name, cornerStore().name, ochreHouse().name]));
     for (final make in insides.values) {
       final outs = make().marks.where((m) => m.kind == MarkKind.exit);
       expect(outs, isNotEmpty);
@@ -86,8 +118,16 @@ void main() {
 
   test('the first town has no shop: its houses are only homes', () {
     const shop = ['reCheckout', 'reShelves', 'reMagRack', 'twCheckout'];
-    for (final make in insides.values) {
-      final d = make();
+    // (Its rooms, and those upstairs from them.)
+    final inward = {for (final b in firstTown().buildings) ...b.rooms.values};
+    final rooms = [for (final make in insides.values) make()];
+    final first = [
+      for (final d in rooms)
+        if (d.marks.any((m) => m.to == 'First town' || inward.contains(m.to)))
+          d,
+    ];
+    expect(first, hasLength(9));
+    for (final d in first) {
       expect(d.objects.where((o) => shop.contains(o.type)), isEmpty);
       expect(
         d.marks.map((m) => m.kind).toSet().difference({
@@ -95,22 +135,6 @@ void main() {
         }),
         isEmpty,
       );
-    }
-  });
-
-  test('a room kept for later is whole, and in no town', () {
-    final inward = {
-      for (final b in firstTown().buildings) ...b.rooms.values,
-      for (final make in insides.values)
-        for (final m in make().marks) m.to,
-    };
-    for (final MapEntry(key: name, value: make) in keptInsides.entries) {
-      final d = make(), r = repairRoom(d);
-      expect(insides, isNot(contains(name)));
-      expect(inward, isNot(contains(d.name)));
-      expect(r.objects.length, d.objects.length);
-      expect(r.openings.length, d.openings.length);
-      expect(exportRoomGlb(d, look: FacetLook.clean), isNotEmpty);
     }
   });
 
@@ -132,7 +156,13 @@ void main() {
         expect(r.objects.length, d.objects.length);
         expect(r.openings.length, d.openings.length);
         expect(r.marks.length, d.marks.length);
-        final floors = ['home', 'couple', 'rival'].any(name.startsWith);
+        final floors = [
+          'home',
+          'couple',
+          'rival',
+          'ochre',
+          'plum',
+        ].any(name.startsWith);
         expect(r.decks.length + r.pits.length, floors ? 1 : 0);
         for (final k in r.decks) {
           expect(k.stairs, hasLength(1));

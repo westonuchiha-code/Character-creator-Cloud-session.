@@ -15,6 +15,12 @@ void main() {
     expect(fog['far'], 40);
     expect(fog['color'], '#2A3550');
     expect(j['lighting'], 'vertex');
+    // (Bright light keeping its colour is said only when it is on.)
+    expect(j.containsKey('brightLight'), isFalse);
+    expect(
+      renderLookJson(options: o.copyWith(keepHue: true))['brightLight'],
+      'keepHue',
+    );
   });
 
   test('the clean look and a file\'s own filter', () {

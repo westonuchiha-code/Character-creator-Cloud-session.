@@ -68,6 +68,7 @@ Map<String, Uint8List> bodyBloodFilesJob(Object? _) => {
     'filter': 'nearest',
     'blend': 'alpha',
     'fade': 'opacity',
+    'light': 'scene',
     'parts': {
       for (final e in bodyBloodCells.entries)
         e.key: {
@@ -140,6 +141,7 @@ Map<String, Uint8List> footprintFilesJob(Object? _) {
     'filter': 'nearest',
     'blend': 'alpha',
     'fade': 'opacity',
+    'light': 'scene',
     'levels': [
       for (final l in PrintLevel.values)
         {'id': l.name, 'label': l.label, 'note': l.note},

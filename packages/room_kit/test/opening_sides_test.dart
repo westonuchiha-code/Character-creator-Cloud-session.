@@ -60,18 +60,33 @@ void main() {
             style: style,
           );
           final d = room.copyWith(openings: [o]);
-          final inset = style == null ? 0.0 : openingInset;
+          final tall = openingStyle(style)?.tall;
+          final inset = style == null
+              ? 0.0
+              : tall != null
+              ? tallInset
+              : openingInset;
           final wide = cells * RoomDesign.cell - 2 * inset;
           final (y0, y1) = style == null
               ? (o.bottom, o.top)
               : openingSpan(o, wide, d.wallHeight);
-          // (A round one's cut closes itself; an arch's from its spring.)
-          final want = style == 'round'
+          // (A round one's cut closes itself; an arch's from its spring:
+          // a tall one's head is as high as half its width, a pointed
+          // one's as two arcs of its width, neither over 0.6 of it.)
+          double head(double h) => h < (y1 - y0) * 0.6 ? h : (y1 - y0) * 0.6;
+          final want = style == 'round' || tall == TallShape.round
               ? const <(double, double)>[]
               : [
                   (
                     y0,
-                    style == 'arch' || style == 'archway' ? y1 - wide / 2 : y1,
+                    switch (tall) {
+                      TallShape.arch => y1 - head(wide / 2),
+                      TallShape.pointed => y1 - head(wide * 0.866),
+                      _ =>
+                        style == 'arch' || style == 'archway'
+                            ? y1 - wide / 2
+                            : y1,
+                    },
                   ),
                 ];
           final part = 'wall_${wall.name}_edge';

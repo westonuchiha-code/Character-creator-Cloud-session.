@@ -99,6 +99,40 @@ final _rooms = <String, (RoomDesign Function(), List<(Vector3, Vector3)>)>{
       (Vector3(0, 9, 0.02), Vector3(0, 0, 0)),
     ],
   ),
+  'heal': (
+    healInside,
+    [
+      (Vector3(-2.3, 2.2, 3.8), Vector3(-2.6, 1.0, -2.0)),
+      (Vector3(1.6, 2.1, 2.8), Vector3(-6.4, 0.9, -1.4)),
+      (Vector3(-3.6, 2.2, 2.6), Vector3(6.6, 0.9, -0.4)),
+      (Vector3(0, 14, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
+  'plum': (
+    plumHouse,
+    [
+      (Vector3(-2.2, 2.2, 3.2), Vector3(-1.9, 0.9, -2.0)),
+      (Vector3(-1.6, 2.1, 2.2), Vector3(4.2, 0.7, -0.2)),
+      (Vector3(0.6, 2.1, 1.8), Vector3(-5.0, 0.8, -0.6)),
+      (Vector3(0, 13.5, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
+  'plum_bed': (
+    plumBedroom,
+    [
+      (Vector3(-2.2, 1.9, 2.3), Vector3(0.8, 0.5, -1.8)),
+      (Vector3(2.8, 1.9, 0.6), Vector3(-2.2, 0.5, -0.8)),
+    ],
+  ),
+  'ochre': (
+    ochreHouse,
+    [
+      (Vector3(0.3, 2.2, 3.8), Vector3(0.2, 1.1, -2.0)),
+      (Vector3(-2.0, 2.2, 2.8), Vector3(4.2, 1.2, -2.0)),
+      (Vector3(1.6, 2.2, 2.6), Vector3(-4.4, 0.8, -0.8)),
+      (Vector3(0, 13, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
   'store': (
     cornerStore,
     [

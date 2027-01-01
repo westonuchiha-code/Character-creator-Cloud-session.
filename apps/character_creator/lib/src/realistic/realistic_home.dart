@@ -795,7 +795,8 @@ class RealisticHomeState extends State<RealisticHome> {
       all,
     ));
     if (!mounted) return;
-    // (The props its clips show, each its own file: EXPORTS.md, Props.)
+    // (The props its clips show, each its own file: EXPORTS.md, Props; the
+    // monitor of the stack moves too, where every move goes in.)
     final props = await runInBackground(realisticPropsJob, (
       design.toJson(),
       all,

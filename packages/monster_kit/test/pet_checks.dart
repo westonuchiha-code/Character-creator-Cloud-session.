@@ -686,6 +686,8 @@ void petExportChecks(Pet pet) {
       var tris = 0;
       final nodes = <String>{};
       void count(Node n) {
+        // (Its shadow is hidden, and no part of it.)
+        if (!n.visible) return;
         tris += n.mesh?.triangleCount ?? 0;
         nodes.add(n.name);
         n.children.forEach(count);

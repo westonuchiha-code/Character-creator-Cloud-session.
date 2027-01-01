@@ -29,11 +29,12 @@ String guide() {
       ..writeln('| control | range | default | what it does |')
       ..writeln('|---|---|---|---|');
     // A row of steps is one list.
-    final rows = s.key == 'seq'
-        ? {for (final row in patternRows.keys) 'seq.${row}1': row}
-        : null;
+    final rows = {
+      for (final row in listRows[s.key] ?? const <String>[])
+        '${s.key}.${row}1': row,
+    };
     for (final p in params.where((p) => p.section == s.key)) {
-      if (rows != null && !rows.containsKey(p.id)) continue;
+      if (rowOf(p) != null && !rows.containsKey(p.id)) continue;
       final range = p.choices != null
           ? p.choices!.map((c) => '`"$c"`').join(' ')
           : '${_n(p.min)} to ${_n(p.max)}'
@@ -42,7 +43,7 @@ String guide() {
       final def = p.choices != null
           ? '`"${p.choices![p.def.round()]}"`'
           : _n(p.def);
-      b.writeln('| `${rows?[p.id] ?? p.name}` | $range | $def | ${p.about} |');
+      b.writeln('| `${rows[p.id] ?? p.name}` | $range | $def | ${p.about} |');
     }
     b.writeln();
   }
@@ -56,9 +57,8 @@ String _movers() => [
 
 String _fixed() => [
   for (final p in params)
-    if (p.choices == null && !Link.canMove(p) && p.section != 'seq')
-      '`${p.id}`',
-  'the rows of `seq`',
+    if (p.choices == null && !Link.canMove(p) && rowOf(p) == null) '`${p.id}`',
+  'the rows of `seq`, `draw1` and `draw2`',
 ].join(', ');
 
 String _wirings() => [

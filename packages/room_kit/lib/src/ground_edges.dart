@@ -40,7 +40,7 @@ const roadEdgeAlong = 8.0, roadEdgeAcross = 2.0, roadEdgeIn = 0.2;
 /// edge themselves).
 String? shoulderKind(String id) => switch (id) {
   'grass' || 'phMeadow' || 'phGrass' || 'phLitter' => 'soil',
-  'phDirt' || 'phEarth' || 'wlHardpan' || 'wlCracked' => 'earth',
+  'phDirt' || 'phEarth' || 'phMud' || 'wlHardpan' || 'wlCracked' => 'earth',
   'phGravel' || 'phStones' || 'phPebbles' || 'wlDryRock' => 'stones',
   'phSand' ||
   'phSandWhite' ||

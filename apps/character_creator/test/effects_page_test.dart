@@ -199,6 +199,21 @@ void main() {
     expect(bytes, File('${fx.path}/$name.png').readAsBytesSync());
     await tester.runAsync(page.exportSelected);
     expect((await kept()).length, 1);
+    // One that partly glows is kept with its glow picture.
+    await tester.runAsync(
+      () => page.exportList([
+        page.items.firstWhere((i) => i.name == 'backfire_pop_small'),
+      ]),
+    );
+    final pop = (await kept()).firstWhere(
+      (a) => a.name == 'backfire_pop_small',
+    );
+    final popFile = pop.extra['vfx']! as Map;
+    expect(popFile['light'], 'mixed');
+    expect(
+      base64Decode(pop.extra['glowPng']! as String),
+      File('${fx.path}/${popFile['glowImage']}').readAsBytesSync(),
+    );
 
     // A fire also writes its rigs (as data that reads back) and the
     // parts' flipbooks they are laid out from.
@@ -222,6 +237,13 @@ void main() {
         expect(File('${fires.path}/${c.effect}.vfx.json').existsSync(), isTrue);
       }
     }
+    // Fire with smoke in it: its glow picture is written and kept too.
+    final side = jsonDecode(
+      File('${fires.path}/fire_engine_medium.vfx.json').readAsStringSync(),
+    ) as Map;
+    expect(side['light'], 'mixed');
+    final glow = File('${fires.path}/${side['glowImage']}');
+    expect(glow.existsSync(), isTrue);
     expect(fireRigsOf('fire_engine_medium').map((r) => r.seat), [
       'panel',
       'line',

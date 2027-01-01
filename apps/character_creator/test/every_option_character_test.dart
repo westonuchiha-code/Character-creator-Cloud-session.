@@ -20,6 +20,9 @@ import 'package:character_creator/src/game_pack/game_pack.dart'
     show packThingJob;
 import 'package:character_creator/src/game_pack/pack_extras.dart'
     show characterCompanions;
+import 'package:character_creator/src/glb_moves.dart'
+    show bakeGlbClip, carriedBigness, facetRig, glbStand, rightHandGear;
+import 'package:character_creator/src/moves/gear_moves.dart' show designLoadout;
 import 'package:character_creator/src/moves/moves_emotion.dart'
     show emotionMoveOf;
 import 'package:character_creator/src/moves_picker.dart'
@@ -52,6 +55,32 @@ const _shownOnly = {'face/Mood', 'moves/Moves', 'moves/Pose'};
 /// export uses, on the model it uses.
 Uint8List _bare(Shot s) =>
     exportFacetGlb(buildModelJob(s), design: s.$1, faces: false);
+
+/// [_bare] with the idle, baked as the real export bakes it: the shadow on
+/// the ground lies as the idle stands, so without that clip it is another
+/// one (ground_shadow.dart, withPersonShadow).
+Uint8List _standing(Shot s) {
+  final d = CharacterDesign.fromJson(s.$1);
+  final model = buildModelJob(s);
+  final big = carriedBigness(d), right = rightHandGear(d);
+  return exportFacetGlb(
+    model,
+    design: s.$1,
+    faces: false,
+    stand: glbStand(model, right),
+    clips: [
+      bakeGlbClip(
+        'idle',
+        facetRig(model, skinned: true, rightHand: right),
+        sword: d.rightHand != null,
+        shield: d.leftArm != null,
+        loadout: designLoadout(d),
+        bigRight: big.right,
+        bigLeft: big.left,
+      ),
+    ],
+  );
+}
 
 int _print(Shot s) => printOf(_bare(s));
 
@@ -139,7 +168,7 @@ Map<String, int> _packed(Shot s) {
   final all = piecesOf(pack.glb);
   // (With the blood layer every exported character has: its cuts add
   // corners to a mesh, never move one: body_blood_test.dart.)
-  final bare = characterBloodGlb(_bare(s), CharacterDesign.fromJson(s.$1));
+  final bare = characterBloodGlb(_standing(s), CharacterDesign.fromJson(s.$1));
   for (final e in piecesOf(bare).entries) {
     if (all[e.key] != e.value) {
       throw StateError(

@@ -38,6 +38,48 @@ ChoiceRow _pick<T extends Enum>(
     Choice(name(v), selected: v == now, pick: () => set(v)),
 ], id: id);
 
+/// A ready sign as its board has it, five cells long.
+class ShopSignPicture extends StatelessWidget {
+  const ShopSignPicture(this.sign, {super.key});
+  final ShopSign sign;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: AspectRatio(
+      aspectRatio: signCells * signCellW / signCellH,
+      child: CustomPaint(painter: _SignPainter(sign)),
+    ),
+  );
+}
+
+class _SignPainter extends CustomPainter {
+  const _SignPainter(this.sign);
+  final ShopSign sign;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final img = roomTextureImage(shopSignsTexture);
+    if (img == null) return;
+    final wide = signCells * signCellW / signCellH;
+    for (final r in shopSignRun(sign, wide, 1)) {
+      canvas.drawImageRect(
+        img,
+        Rect.fromLTRB(
+          r.u0 * img.width,
+          r.v0 * img.height,
+          r.u1 * img.width,
+          r.v1 * img.height,
+        ),
+        Rect.fromLTRB(r.x0 * size.width, 0, r.x1 * size.width, size.height),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SignPainter old) => old.sign != sign;
+}
+
 /// The building being changed (the one picked, else the first).
 AreaBuilding? pickedBuilding(RoomCtx ctx) {
   final all = ctx.d.buildings;
@@ -210,6 +252,15 @@ List<PageRow> buildingRows(RoomCtx ctx) {
       onChanged: (v) => setB(b.copyWith(lit: v)),
     ),
   ]);
+  for (final (prefix, side) in missingDoors(b)) {
+    rows.add(
+      NoteRow(
+        '${prefix.isEmpty ? 'No' : 'Wing ${prefix.substring(1, prefix.length - 1)}: no'} '
+        'wall for a ${side.name} door: a wing or stairs are there, or it '
+        'is too short or low (marked in the export).',
+      ),
+    );
+  }
   // Where each door leads.
   final keys = buildingDoorKeys(b);
   if (keys.isNotEmpty) {
@@ -434,7 +485,8 @@ String _doorName(String key) {
     return '$who ${m[2]} ${_doorName(m[3]!).toLowerCase()}';
   }
   if (key.startsWith('flat_')) return 'Flat ${key.substring(5)}';
-  return key[0].toUpperCase() + key.substring(1);
+  final name = key.replaceAll('_', ' ');
+  return name[0].toUpperCase() + name.substring(1);
 }
 
 /// Width, depth, floors and their height.
@@ -590,13 +642,31 @@ List<PageRow> _partRows(
       (c) => b.copyWith(roofColour: c ?? b.roofColour),
     ),
     _pick(
-      walled ? 'Gate' : 'Shutter',
+      walled
+          ? 'Gate'
+          : fronted && b.ground == GroundFloor.entrance
+          ? 'Front doors'
+          : 'Shutter',
       '$id:shutter',
       ShutterState.values,
       b.shutter,
       (v) => v.label,
       (v) => set(b.copyWith(shutter: v)),
     ),
+    if (fronted &&
+        (b.ground == GroundFloor.entrance || BuildingPlan(b).clockTower))
+      NumberRow(
+        'Doors along the front',
+        id: '$id:doorsAlong',
+        value: b.doorsAlong.toDouble().clamp(-b.width / 2, b.width / 2),
+        min: -b.width / 2,
+        max: b.width / 2,
+        steps: b.width,
+        format: (v) => v == 0
+            ? 'Middle'
+            : '${_m(v.abs() * RoomDesign.cell)} ${v < 0 ? 'left' : 'right'}',
+        onChanged: (v) => set(b.copyWith(doorsAlong: v.round())),
+      ),
     if (walled)
       flag(
         'Corner towers',
@@ -604,7 +674,39 @@ List<PageRow> _partRows(
         b.corners,
         (v) => b.copyWith(corners: v),
       ),
+    for (final (side, label, to) in [
+      (DoorSide.back, 'Back', (bool v) => b.copyWith(backDoor: v)),
+      (DoorSide.left, 'Left side', (bool v) => b.copyWith(leftDoor: v)),
+      (DoorSide.right, 'Right side', (bool v) => b.copyWith(rightDoor: v)),
+    ])
+      flag(
+        '$label ${walled ? 'gate' : 'door'}',
+        '${side.name}Door',
+        b.doorOn(side),
+        to,
+      ),
     flag('Sign board', 'sign', b.sign, (v) => b.copyWith(sign: v)),
+    if (b.hasSignBoard)
+      ChoiceRow(
+        'Sign picture',
+        [
+          Choice(
+            'Blank',
+            selected: b.signPicture == null,
+            pick: () => set(b.copyWith(signPicture: () => null)),
+          ),
+          for (final s in shopSigns)
+            Choice(
+              s.label,
+              selected: b.signPicture == s.id,
+              picture: () => ShopSignPicture(s),
+              pick: () => set(b.copyWith(signPicture: () => s.id)),
+            ),
+        ],
+        id: '$id:signPicture',
+        grid: true,
+        gridTitle: 'SIGN PICTURES',
+      ),
     flag(
       'Rooftop clutter',
       'clutter',
@@ -653,6 +755,22 @@ List<PageRow> _partRows(
         b.crown,
         (v) => b.copyWith(crown: v),
       ),
+      if (b.form == BuildingForm.box) ...[
+        // (Only where one can stand: a small building has no room for it.)
+        if (BuildingPlan(b.copyWith(clockTower: true)).clockTower)
+          flag(
+            'Clock tower',
+            'clockTower',
+            b.clockTower,
+            (v) => b.copyWith(clockTower: v),
+          ),
+        flag(
+          'Fence round the roof',
+          'roofFence',
+          b.roofFence,
+          (v) => b.copyWith(roofFence: v),
+        ),
+      ],
     ],
   ];
 }

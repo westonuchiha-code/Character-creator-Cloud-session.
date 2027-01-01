@@ -18,9 +18,12 @@ import 'package:image/image.dart' as img;
 import '../attach_points.dart';
 import '../body.dart' show facetBindJoints;
 import '../cloth.dart' show legBends;
+import '../energy_anchors.dart' show facetCarriedNodes;
 import '../face_sets.dart';
+import '../glb_design.dart' show glbJson;
 import '../gltf_export.dart'
     show FacetClip, facetBendExtras, facetFacesExtras, gearName;
+import '../ground_shadow.dart' show withPersonShadow;
 import '../mesh.dart' show facetJoints;
 import '../move_fit_markers.dart' show bodyUseExtras, bodyUseProfile;
 import '../parts.dart' show ColorChannel, PartSlot;
@@ -102,6 +105,9 @@ Map<String, RealisticBindJoint> realisticBind(FacetSpec s) {
   return out;
 }
 
+/// How far up the head from the chin (head heights) the painted lips meet.
+const _mouthUp = 0.2;
+
 /// Where a realistic body's attach points are: the same names on the
 /// same joints as every character's ([facetAttachNames]), set on this
 /// body's own head.
@@ -132,6 +138,7 @@ List<AttachPoint> realisticAttachPoints(
   final own = {
     'head_top': onHead((0, form.f.height, form.f.headZ)),
     'face': onHead(form.headPoint(0, 0.53).$1),
+    'mouth': onHead(form.headPoint(0, _mouthUp).$1),
     'ear_L': onHead((lobe.$1, lobe.$2, form.f.headZ - 0.012), 0.004),
     'ear_R': onHead((-lobe.$1, lobe.$2, form.f.headZ - 0.012), 0.004),
   };
@@ -153,7 +160,9 @@ List<AttachPoint> realisticAttachPoints(
                 a.joint,
                 own[a.name]!,
                 a.rotation,
-                gearScale: a.gearScale,
+                gearScale: a.name == 'mouth' && low != null
+                    ? ps2HeldScale(low, s)
+                    : a.gearScale,
                 mouthBelow: a.mouthBelow,
                 // (Its painted brows, a share of its head.)
                 browAbove: a.browAbove == null ? null : s.head.height * 0.06,
@@ -261,6 +270,7 @@ RealisticBodyExport exportRealisticBody(
   int fine = 2,
   RealisticPictures? pictures,
   bool everyKey = false,
+  bool shadow = true,
   Map<String, Object?> clipSet = const {},
 }) {
   final body = RealisticBody.build(design);
@@ -927,11 +937,31 @@ RealisticBodyExport exportRealisticBody(
       'extras': {
         'attach': a.name,
         'gearScale': ?a.gearScale,
+        if (a.name == 'mouth') 'face': mouthHoldFace,
         'mouthBelow': ?a.mouthBelow,
         'browAbove': ?a.browAbove,
       },
     });
     ((nodes[nodeOf[a.joint]!]['children'] ??= <int>[]) as List<int>).add(
+      nodes.length - 1,
+    );
+  }
+
+  // The two things carried in both arms, where a clip has them
+  // (facetCarriedNodes): on the hips, at rest where its first key is.
+  for (final name in facetCarriedNodes) {
+    final first = clips
+        .where((c) => c.attachTranslations.containsKey(name))
+        .firstOrNull;
+    if (first == null) continue;
+    animated[name] = nodes.length;
+    nodes.add({
+      'name': name,
+      'translation': [...first.attachTranslations[name]!.take(3)],
+      'rotation': [...first.attachRotations[name]!.take(4)],
+      'extras': {'carried': name, 'keyed': true},
+    });
+    ((nodes[nodeOf['hips']!]['children'] ??= <int>[]) as List<int>).add(
       nodes.length - 1,
     );
   }
@@ -998,6 +1028,10 @@ RealisticBodyExport exportRealisticBody(
     for (final e in c.attachRotations.entries) {
       final n = animated[e.key];
       if (n != null) channel(n, 'rotation', e.value, 'VEC4');
+    }
+    for (final e in c.attachTranslations.entries) {
+      final n = animated[e.key];
+      if (n != null) channel(n, 'translation', e.value, 'VEC3');
     }
     keys.end();
     animations.add({
@@ -1254,7 +1288,11 @@ RealisticBodyExport exportRealisticBody(
   u32(data.length);
   u32(0x004E4942);
   out.add(data);
-  return RealisticBodyExport(out.toBytes(), json, body);
+  if (!shadow) return RealisticBodyExport(out.toBytes(), json, body);
+  // (The shadow it stands in, hidden: EXPORTS.md, Shadows under what
+  // moves.)
+  final file = withPersonShadow(out.toBytes());
+  return RealisticBodyExport(file, glbJson(file)!, body);
 }
 
 /// The design a realistic body's .glb was made from (its extras), or

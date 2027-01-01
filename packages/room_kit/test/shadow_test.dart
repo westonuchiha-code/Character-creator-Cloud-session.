@@ -210,6 +210,64 @@ void main() {
     expect(rock, greaterThan(3));
   });
 
+  test('the shade under walls of trees: no spot twice, however they turn', () {
+    final bare = repairRoom(
+      RoomDesign(
+        name: 'corners',
+        width: 100,
+        depth: 100,
+        floor: 'phGrass',
+        outdoor: true,
+        linings: const [
+          RoomLining(
+            id: 'zigzag',
+            kind: LiningKind.pines,
+            points: [(10, 60), (40, 40), (44, 60), (70, 58)],
+          ),
+          RoomLining(
+            id: 'facing',
+            kind: LiningKind.cedars,
+            points: [(70, 70), (40, 72)],
+          ),
+        ],
+      ),
+    );
+    final d = bare.copyWith(terrain: () => RoomTerrain.flat(bare));
+    final over = <(int, int), int>{};
+    var area = 0.0;
+    void walk(RoomPart p, Matrix4 at) {
+      final here = at.multiplied(
+        Matrix4.compose(p.position, p.rotation, Vector3.all(1)),
+      );
+      if (p.extras['shadow'] == true) {
+        final m = p.mesh!;
+        Vector3 corner(int i) => here.transformed3(
+          Vector3(
+            m.positions[m.indices[i] * 3],
+            0,
+            m.positions[m.indices[i] * 3 + 2],
+          ),
+        );
+        for (var i = 0; i < m.indices.length; i += 3) {
+          final a = corner(i), b = corner(i + 1), c = corner(i + 2);
+          final (u, v) = (b - a, c - a);
+          area += (u.x * v.z - u.z * v.x).abs() / 2;
+          final q = (a + b + c) * (1 / 3);
+          final k = ((q.x * 6).floor(), (q.z * 6).floor());
+          over[k] = (over[k] ?? 0) + 1;
+        }
+      }
+      for (final c in p.children) {
+        walk(c, here);
+      }
+    }
+
+    walk(buildRoomModel(d).root, Matrix4.identity());
+    expect(over.values.where((n) => n > 1), isEmpty);
+    // (56 m of trees by 5 m each side, and round their four ends, once.)
+    expect(area, inInclusiveRange(500, 800));
+  });
+
   test('a building\'s band has its own shape, round where it is round, and '
       'its wings have theirs', () {
     for (final form in BuildingForm.values) {

@@ -272,6 +272,15 @@ Every move any character can play (both creators), as the Moves page groups them
 - Pull the pin and throw a grenade `grenadeThrow`* (2.9 s)
 - Put a mine down and arm it (from holding it) `minePlace`* (3.4 s)
 
+## Everyday: carrying a stack
+
+- Walk struggling with two monitors (loop) `stackWalk`* (loop)
+- Stand holding two monitors (loop) `stackStand`* (loop)
+- Nearly drop two monitors, and catch them `stackNearMiss`* (2.6 s)
+- Knocked over carrying two monitors `stackKnockedOver`* (2.0 s)
+- Get up after being knocked over `stackGetUp`* (2.8 s)
+- Run into someone, fall and jump up `runCrash`* (2.3 s)
+
 ## Everyday: on the phone
 
 - Pick up the phone (once) `phonePickUp`* (2.8 s)
@@ -716,6 +725,34 @@ Every move any character can play (both creators), as the Moves page groups them
 - Let go of a ledge (once; root drops) `ledgeDrop`* (0.4 s)
 - Climb a rope (loop; root climbs) `ropeClimb`* (loop)
 - Climb a wall or vines (loop; root climbs) `wallClimb`* (loop)
+
+## Platformer
+
+- Double jump: a flip in the air (once) `doubleJump`* (0.8 s)
+- Second hop in the air, no flip (once) `secondHop`* (0.6 s)
+- Long jump out of a run (once; root moves ahead) `longJump`* (1.3 s)
+- Slide down a wall on the left (loop; root goes down) `wallSlideLeft`* (loop)
+- Slide down a wall on the right (loop; root goes down) `wallSlideRight`* (loop)
+- Kick off a wall on the left (once; root goes right) `wallKickLeft`* (0.7 s)
+- Kick off a wall on the right (once; root goes left) `wallKickRight`* (0.7 s)
+- Turn round in a run (once; ends running back) `runTurn`* (0.9 s)
+- Teeter on an edge, facing out (loop) `teeterFront`* (loop)
+- Teeter on an edge, back to it (loop) `teeterBack`* (loop)
+- Walk crouched (loop; root moves ahead) `crouchWalk`* (loop)
+- Crawl (loop; root moves ahead) `crawl`* (loop)
+- Tread water (loop) `swimIdle`* (loop)
+- Swim on the surface (loop; root moves ahead) `swimForward`* (loop)
+- Swim under water (loop; root moves ahead) `swimUnder`* (loop)
+- Climb out of water onto a bank (once; root goes up and ahead) `swimOut`* (2.4 s)
+- Quick pull-up from a ledge (once; to standing) `ledgeQuickUp`* (0.5 s)
+- Quick pull-up from a ledge (once; into a run) `ledgeQuickUpRun`* (0.5 s)
+- Jump, catch a ledge and up (once; to standing) `ledgeJumpUp`* (0.6 s)
+- Jump, catch a ledge and up (once; into a run) `ledgeJumpUpRun`* (0.6 s)
+- Land from high up: knees and hands, then up (once) `landHard`* (2.1 s)
+- Hang from something overhead (loop; gliding) `glideHang`* (loop)
+- Ground pound: over in the air (once) `groundPoundStart`* (0.5 s)
+- Ground pound: straight down (loop; root goes down) `groundPoundFall`* (loop)
+- Ground pound: both feet into the ground (once) `groundPoundLand`* (0.9 s)
 
 ## JRPG field: door and hand over
 

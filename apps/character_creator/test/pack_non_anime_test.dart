@@ -69,6 +69,12 @@ void main() {
     expect(
       [for (final c in files.companions) (c.suffix, c.role, c.slot)],
       [
+        // (The props its clips show, in the same files.)
+        (' - prop - potion.glb', 'prop', null),
+        (' - prop - potionLeft.glb', 'prop', null),
+        (' - prop - phoneHandset.glb', 'prop', null),
+        (' - prop - phoneHandsetLeft.glb', 'prop', null),
+        (' - prop - monitor.glb', 'prop', null),
         (' - carried rightHand.glb', 'weapon', 'rightHand'),
         (' - carried leftArm.glb', 'weapon', 'leftArm'),
       ],
@@ -78,8 +84,14 @@ void main() {
       'rightHand',
       'leftArm',
     ]);
-    expect(files.companions[0].bytes, gearGlbJob((gun.toJson(), look)));
-    expect(files.companions[1].bytes, gearGlbJob((shield.toJson(), look)));
+    final props = realisticPropsJob((armed.toJson(), false));
+    expect(props, hasLength(5));
+    for (final (i, (suffix, bytes)) in props.indexed) {
+      expect(files.companions[i].suffix, suffix);
+      expect(files.companions[i].bytes, bytes, reason: suffix);
+    }
+    expect(files.companions[5].bytes, gearGlbJob((gun.toJson(), look)));
+    expect(files.companions[6].bytes, gearGlbJob((shield.toJson(), look)));
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('no equip set is offered for one', () {

@@ -67,7 +67,9 @@ class RoomPlatform {
   /// Metres (the least its [made] can be: [PlatformMade.thick]).
   final double thick;
 
-  /// Its top where it rests, metres over the floor.
+  /// Its top where it rests, metres over the floor: at least [thick], so
+  /// it stands clear of it; down to 0 (level with the floor) and under it
+  /// where all of it is over a pit ([platformIn]).
   final double top;
   final PlatformMotion motion;
 
@@ -82,7 +84,9 @@ class RoomPlatform {
   /// Cells a side: 1 m to 8 m (a hung one 1.5 m along at least: its
   /// frame's posts stand inside its footprint).
   static const minCells = 2, maxCells = 16, minHung = 3;
-  static const maxThick = 3.0, maxTop = 40.0;
+
+  /// [minTop]: as far down as the deepest pit goes.
+  static const maxThick = 3.0, minTop = -20.0, maxTop = 40.0;
 
   /// How far over a hung bridge its chains are made fast.
   static const dropChain = 0.5;
@@ -143,7 +147,7 @@ class RoomPlatform {
       width: w,
       depth: round ? w : depth.clamp(least, maxCells),
       thick: t,
-      top: _cm(top.clamp(t, maxTop)),
+      top: _cm(top.clamp(minTop, maxTop)),
       motion: m.copyWith(hang: _cm(m.hang), rise: _cm(m.rise)),
     );
   }
@@ -160,10 +164,15 @@ class RoomPlatform {
   /// The type id that says its shape: what it is made of, its cells, its
   /// top and thickness (cm), and a hung one's chains (how far up a bridge
   /// hangs, where they are made fast, `c` the ceiling or `f` a frame):
-  /// `platform-stone-4x4-100t22`, `platform-grid-4x4-100t14-0-300c`.
+  /// `platform-stone-4x4-100t22`, `platform-grid-4x4-100t14-s0-300c`; under
+  /// the floor, `m` before the number: `platform-stone-4x4-m80t22`.
   String get typeId {
-    int cm(double v) => (v * 100).round();
-    final up = motion.kind == PlatformKind.drop ? cm(motion.rise) : 0;
+    String cm(double v) {
+      final n = (v * 100).round();
+      return n < 0 ? 'm${-n}' : '$n';
+    }
+
+    final up = motion.kind == PlatformKind.drop ? cm(motion.rise) : '0';
     return '$platformTypePrefix${made.name}-${width}x$depth-${cm(top)}'
         't${cm(thick)}${round ? 'r' : ''}'
         '${hung ? '-${motion.kind == PlatformKind.drop ? 'd' : 's'}$up'
@@ -253,6 +262,9 @@ class PlatformBuild {
 
 final _types = <String, RoomObjectType>{};
 
+/// Why one hung in a frame cannot be over a pit.
+const platformFramePit = 'Its frame needs a floor: there is a pit there';
+
 /// Whether the platform of type [id] may be over a pit: any but one hung
 /// in a frame, whose posts need a floor.
 bool platformOverPit(String id) => isPlatformType(id) && !id.endsWith('f');
@@ -262,17 +274,17 @@ RoomObjectType? platformObjectType(String id) {
   if (!isPlatformType(id)) return null;
   if (_types[id] case final t?) return t;
   final m = RegExp(
-    r'^platform-([a-z]+)-(\d+)x(\d+)-(\d+)t(\d+)(r)?(?:-([sd])(\d+)-(\d+)([cf]))?$',
+    r'^platform-([a-z]+)-(\d+)x(\d+)-(m?\d+)t(\d+)(r)?(?:-([sd])(\d+)-(m?\d+)([cf]))?$',
   ).firstMatch(id);
   if (m == null) return null;
   final made = PlatformMade.values.where((v) => v.name == m[1]).firstOrNull;
-  int n(int i) => int.parse(m[i]!);
+  int n(int i) => int.parse(m[i]!.replaceFirst('m', '-'));
   final w = n(2), d = n(3);
   if (made == null ||
       math.min(w, d) < RoomPlatform.minCells ||
       math.max(w, d) > RoomPlatform.maxCells ||
       n(5) < 1 ||
-      n(4) < n(5) ||
+      n(4) < RoomPlatform.minTop * 100 ||
       n(4) > RoomPlatform.maxTop * 100) {
     return null;
   }
@@ -300,7 +312,8 @@ RoomObjectType? platformObjectType(String id) {
     'Platforms',
     w,
     d,
-    hung ? b.pivot + (ceiling ? 0 : 0.08) : b.top,
+    // (Nothing of one level with the floor or lower stands over it.)
+    math.max(0, hung ? b.pivot + (ceiling ? 0 : 0.08) : b.top),
     (k) {
       platformShape(k, b);
       k.movable(

@@ -18,7 +18,7 @@ import 'moves/moves_everyday.dart' show everydayFirstMove, phoneHands;
 import 'moves/moves_gun.dart'
     show firstPersonOf, gunHoldOf, gunLeftShapes, isGunReload;
 import 'moves/moves.dart' show Move, moveById;
-import 'moves/moves_remix.dart' show climbIds, rigSpecs;
+import 'moves/moves_remix.dart' show climbIds, platformHeld, rigSpecs;
 import 'moves/rig.dart';
 import 'moves/skin_bones.dart';
 import 'moves/spacing.dart' show measureClosely;
@@ -194,8 +194,9 @@ final _handed = Expando<Map<String, Character>>();
 /// handle, over an edge or a thing given, a fist otherwise.
 String _closedHand(String id) => switch (id) {
   'ladderClimb' || 'ladderClimbTop' || 'ropeClimb' => 'grip',
+  'glideHang' => 'grip',
   'doorOpen' || 'doorPull' => 'grip',
-  'wallClimb' || 'giveItem' || 'receiveItem' => 'grab',
+  'wallClimb' || 'giveItem' || 'receiveItem' || 'swimOut' => 'grab',
   _ when id.startsWith('ledge') => 'grab',
   _ => 'fist',
 };
@@ -353,6 +354,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
         firstPersonOf.containsKey(id) ||
             everydayFirstMove(id) != null ||
             climbIds.contains(id) ||
+            platformHeld(id) ||
             id.startsWith('ledge') ||
             id.startsWith('ride')
         ? null

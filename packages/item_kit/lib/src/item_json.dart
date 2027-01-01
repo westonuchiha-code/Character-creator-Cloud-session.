@@ -61,6 +61,22 @@ Map<String, Object?> itemGameJson(ItemModel m) {
       ...i.game,
       'hold': {'point': _v(i.hold), 'radius': _r(i.holdRadius)},
       for (final e in i.points.entries) e.key: _v(e.value),
+      if (i.inMouth case final m?) ...{
+        'bite': _v(i.bite!.$1),
+        'inMouth': {
+          'attach': 'mouth',
+          'position': _v(m.position),
+          'rotation': [
+            for (final x in [
+              m.rotation.x,
+              m.rotation.y,
+              m.rotation.z,
+              m.rotation.w,
+            ])
+              _r(x),
+          ],
+        },
+      },
       ..._size(lo, hi),
       'iconView': _icon(m.iconView),
       'extra': i.carrier,

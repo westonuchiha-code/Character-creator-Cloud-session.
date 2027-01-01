@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'anchors.dart';
 import 'endings.dart';
+import 'light.dart';
 import 'reveal.dart';
 import 'room.dart';
 
@@ -257,6 +258,54 @@ class Emitter {
     this.swirlEnd = 1,
   });
 
+  /// The same emitter [k] times as big in every direction, in the same
+  /// time (hit_sizes.dart).
+  Emitter scaled(double k) => Emitter(
+    shape: shape,
+    radius: radius * k,
+    width: width * k,
+    height: height * k,
+    burst: burst,
+    burstAt: burstAt,
+    rate: rate,
+    lifeMin: lifeMin,
+    lifeMax: lifeMax,
+    speedMin: speedMin * k,
+    speedMax: speedMax * k,
+    direction: direction,
+    spread: spread,
+    outward: outward,
+    gravity: gravity * k,
+    drag: drag,
+    sprite: sprite,
+    size: [for (final s in size) Key(s.t, s.value * k)],
+    sizeJitter: sizeJitter,
+    colour: colour,
+    spinMin: spinMin,
+    spinMax: spinMax,
+    twinkle: twinkle,
+    twinkleHz: twinkleHz,
+    ownColour: ownColour,
+    homeTint: homeTint,
+    // (Longer by its speed, which is [k] times as fast.)
+    stretch: stretch / k,
+    curl: curl * k,
+    curlHz: curlHz,
+    trail: trail,
+    trailGap: trailGap,
+    emitFor: emitFor,
+    orbit: orbit * k,
+    orbitHz: orbitHz,
+    drift: drift * k,
+    offsetX: offsetX * k,
+    offsetY: offsetY * k,
+    flatten: flatten,
+    swirl: swirl * k,
+    swirlHz: swirlHz,
+    swirlTilt: swirlTilt,
+    swirlEnd: swirlEnd,
+  );
+
   double sizeAt(double t) => _curve(size, t, (a, b, f) => a + (b - a) * f);
   int colourAt(double t) => _curve(colour, t, _lerpArgb);
 
@@ -395,6 +444,13 @@ class VfxEffect {
   /// scaled up with hard pixels.
   final int pixelScale;
 
+  /// A clean look: every pixel is the average of [smoothSamples] x
+  /// [smoothSamples] finer ones, so edges are smooth, and colours are not
+  /// cut down to 15 bits. For an effect drawn at full resolution
+  /// ([pixelScale] 1) in solid shapes (dots, shards, rocks...): sprites
+  /// one pixel thin (streaks, stars) and [edge] come out finer still.
+  final bool smooth;
+
   /// Ordered (Bayer) dithering of transparency, PS1 style.
   final bool dither;
 
@@ -463,6 +519,15 @@ class VfxEffect {
   /// it, as it hides the ground.
   final bool flat;
 
+  /// The side of its drawing in pixels, for one of a hit's sizes
+  /// (hit_sizes.dart). Null: what [drawnFrameSize] says.
+  final int? drawnPixels;
+
+  /// How many low-res pixels a thin line in it (a star's arm, a streak)
+  /// is wide, over what it is as made: a drawing with more pixels keeps
+  /// its weight.
+  final double line;
+
   const VfxEffect({
     required this.name,
     required this.emitters,
@@ -475,6 +540,7 @@ class VfxEffect {
     this.pivotX = 0.5,
     this.pivotY = 0.5,
     this.pixelScale = 2,
+    this.smooth = false,
     this.dither = false,
     this.ditherLevels = 4,
     this.edge = 0,
@@ -489,7 +555,11 @@ class VfxEffect {
     this.tile = false,
     this.strip = false,
     this.flat = false,
-  }) : ownFrames = frames;
+    this.drawnPixels,
+    this.line = 1,
+  }) : assert(!smooth || pixelScale == 1, 'smooth: at full resolution'),
+       assert(!smooth || !dither, 'smooth: no dither'),
+       ownFrames = frames;
 
   /// [room], or the one listed for this effect's name (most: none).
   FrameRoom get frameRoom => room ?? vfxRooms[name] ?? FrameRoom.none;
@@ -523,18 +593,35 @@ class VfxEffect {
   /// The same effect with this much [edge].
   VfxEffect withEdge(double edge) => _copy(name, tint, edge);
 
-  VfxEffect _copy(String name, int colour, double edge) => VfxEffect(
+  /// The same effect [k] times as big, in the same time, drawn [pixels]
+  /// square with its thin lines [line] low-res pixels wide.
+  VfxEffect scaled(
+    double k, {
+    required String name,
+    required int pixels,
+    required double line,
+  }) => _copy(name, tint, edge, k: k, drawnPixels: pixels, line: line);
+
+  VfxEffect _copy(
+    String name,
+    int colour,
+    double edge, {
+    double k = 1,
+    int? drawnPixels,
+    double? line,
+  }) => VfxEffect(
     name: name,
-    emitters: emitters,
+    emitters: k == 1 ? emitters : [for (final e in emitters) e.scaled(k)],
     frames: ownFrames,
     endingFrames: ending,
     fps: fps,
     loop: loop,
     blend: blend,
-    billboardMetres: billboardMetres,
+    billboardMetres: billboardMetres * k,
     pivotX: pivotX,
     pivotY: pivotY,
     pixelScale: pixelScale,
+    smooth: smooth,
     dither: dither,
     ditherLevels: ditherLevels,
     edge: edge,
@@ -542,13 +629,15 @@ class VfxEffect {
     tint: colour,
     aimDegrees: aimDegrees,
     anchor: anchorName,
-    reachMetres: reachMetres,
+    reachMetres: reachMetres == null ? null : reachMetres! * k,
     travelSeconds: travelSeconds,
     reveal: reveal,
     room: frameRoom.isNone ? null : frameRoom,
     tile: tile,
     strip: strip,
     flat: flat,
+    drawnPixels: drawnPixels ?? this.drawnPixels,
+    line: line ?? this.line,
   );
 
   double get duration => frames / fps;
@@ -576,6 +665,7 @@ class VfxEffect {
     if (reachMetres != null) 'reachMetres': reachMetres,
     if (travelSeconds != null) 'travelSeconds': travelSeconds,
     'pixelScale': pixelScale,
+    if (smooth) 'smooth': true,
     'dither': dither,
     if (ditherLevels != 4) 'ditherLevels': ditherLevels,
     if (edge != 0) 'edge': edge,
@@ -587,7 +677,12 @@ class VfxEffect {
     if (tile) 'tile': true,
     if (strip) 'strip': true,
     if (flat) 'flat': true,
-    'emitters': [for (final e in emitters) e.toJson()],
+    if (drawnPixels != null) 'drawnPixels': drawnPixels,
+    if (line != 1) 'line': line,
+    'emitters': [
+      for (final e in emitters)
+        {...e.toJson(), ...layerLight(this, e).toJson()},
+    ],
   };
 
   factory VfxEffect.fromJson(Map<String, Object?> j) {
@@ -605,6 +700,7 @@ class VfxEffect {
       pivotX: pivot[0].toDouble(),
       pivotY: pivot[1].toDouble(),
       pixelScale: (j['pixelScale'] as num? ?? 2).toInt(),
+      smooth: j['smooth'] as bool? ?? false,
       dither: j['dither'] as bool? ?? false,
       ditherLevels: (j['ditherLevels'] as num? ?? 4).toInt(),
       edge: (j['edge'] as num? ?? 0).toDouble(),
@@ -621,6 +717,8 @@ class VfxEffect {
       tile: j['tile'] as bool? ?? false,
       strip: j['strip'] as bool? ?? false,
       flat: j['flat'] as bool? ?? false,
+      drawnPixels: (j['drawnPixels'] as num?)?.toInt(),
+      line: (j['line'] as num? ?? 1).toDouble(),
       emitters: [
         for (final e in (j['emitters'] as List).cast<Map<String, Object?>>())
           Emitter.fromJson(e),

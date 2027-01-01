@@ -27,6 +27,12 @@ const facetEnergyOrigins = [
 /// space is right: a game reads its world transform).
 const facetEnergyOriginNode = 'energy_origin';
 
+/// The nodes a clip keys for the two things carried one on the other in
+/// both arms (the lower, the upper): empty nodes on the hips, in a file
+/// with such a clip only. Each stands where the middle of its thing's base
+/// is, the thing's own +Z its front.
+const facetCarriedNodes = ['stack_low', 'stack_high'];
+
 /// The file extras that mark how the energy clips fit this character
 /// ([clips]: each energy clip's own `energy` extras by clip name): under
 /// `energyFit`, per origin whether every clip that starts there fits,
