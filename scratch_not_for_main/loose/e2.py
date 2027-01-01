@@ -1,0 +1,17 @@
+import sys; sys.path.insert(0,'/tmp/claude-0/s/657987531631/scratchpad')
+from ed import F
+r=F('lib/src/moves/floor_rest.dart')
+r.one(r"_settle\(c, skins, size, 0, lies: lies\);","// (hands that are planted after come down to it, they do not hold it up)\n      _settle(\n        c,\n        skins,\n        size,\n        0,\n        lies: lies,\n        arms: !fallOnHands.containsKey(clip.name),\n      );")
+r.one(r"  double\? lies,\n\}\)","  double? lies,\n  bool arms = true,\n})")
+r.one(r"Vector3\(0, _lowest\(points\), 0\);","Vector3(0, _lowest(points, arms: arms), 0);")
+r.one(r"/// The lowest of the figure \(not the hair\)\.\ndouble _lowest\(Map<String, List<Vector3>> points\) => \[","/// The lowest of the figure (not the hair; the [arms] or not).\ndouble _lowest(Map<String, List<Vector3>> points, {bool arms = true}) => [")
+r.one(r"if \(e\.key != 'hair'\) _low","if (e.key != 'hair' && (arms || !e.key.startsWith('upperArm')))\n      _low")
+r.one(r"import 'rig.dart';","import 'moves_manners.dart' show fallOnHands;\nimport 'rig.dart';")
+f=F('lib/src/moves/moves_falls.dart'); one=f.one
+one(r"lift: -0\.38,","lift: -0.42,",'fallKneesHands'); one(r"lift: -0\.4,","lift: -0.43,",'fallKneesHands',2); one(r"lift: -0\.39,","lift: -0.42,",'fallKneesHands')
+one(r"lift: -0\.42,","lift: -0.44,",'fallBuckle',2); one(r"lift: -0\.43,","lift: -0.45,",'fallBuckle')
+one(r"armL: _prop,\s*armR: _prop","armL: Arm((0.6, -0.15, 1), (0.1, 0.1, 1)), armR: Arm((0.6, -0.15, 1), (0.1, 0.1, 1))",'fallBuckle')
+one(r"Foot\((-?)0\.12, ([-\d.]+), up: 0\.4[0-9]*",r"Foot(\g<1>0.13, \2, up: 0.34",'fallCurlUp',4)
+t=F('test/planted_moves_test.dart')
+t.one(r"            if \(!const \{'skin:body', 'skin:hem'\}\.contains\(node\.name\)\) continue;","            if (!node.name.startsWith('skin:hand') &&\n                !const {'skin:body', 'skin:hem'}.contains(node.name)) {\n              continue;\n            }")
+f.save(); r.save(); t.save()

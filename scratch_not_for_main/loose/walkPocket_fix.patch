@@ -1,0 +1,26 @@
+diff --git a/apps/character_creator/lib/src/moves/moves_emotion.dart b/apps/character_creator/lib/src/moves/moves_emotion.dart
+index 1baa4eab..68ed7b03 100644
+--- a/apps/character_creator/lib/src/moves/moves_emotion.dart
++++ b/apps/character_creator/lib/src/moves/moves_emotion.dart
+@@ -195,7 +195,7 @@ final emotionTouch = <String, List<EmotionTouch>>{
+     ),
+   ],
+   // (the walk with a thumb in the pocket, moves_goofy.dart)
+-  'walkPocket': const [EmotionTouch('R', Spot.pocket, lift: -0.045)],
++  'walkPocket': const [EmotionTouch('R', Spot.pocket, lift: -0.045, across: -0.18)],
+   // (moves_walks.dart)
+   'walkPockets': const [
+     EmotionTouch('L', Spot.pocket, lift: -0.045, across: -0.18),
+diff --git a/apps/character_creator/lib/src/moves/moves_walks.dart b/apps/character_creator/lib/src/moves/moves_walks.dart
+index fcfcd635..ddf44ca9 100644
+--- a/apps/character_creator/lib/src/moves/moves_walks.dart
++++ b/apps/character_creator/lib/src/moves/moves_walks.dart
+@@ -44,7 +44,7 @@ const walkerRoot = <String, String>{
+ };
+ 
+ /// Hands in the pockets: nothing moves them off the clothes again.
+-const walkerPocketed = {'walkPockets'};
++const walkerPocketed = {'walkPockets', 'walkPocket'};
+ 
+ double _wave(double p) => math.cos(2 * math.pi * p);
+ 

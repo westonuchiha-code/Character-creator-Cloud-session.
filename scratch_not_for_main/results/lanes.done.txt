@@ -1,0 +1,10 @@
+cc climb_moves 0
+cc platform_moves 0
+cc ride_moves 0
+cc battle_clips 0
+kit realistic_body 0
+kit realistic_carry 0
+kit realistic_chest 0
+kit realistic_panels 0
+kit realistic_ps2 0
+kit realistic_trousers 0

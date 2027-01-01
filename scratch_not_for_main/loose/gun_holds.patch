@@ -1,0 +1,19 @@
+diff --git a/tmp/claude-0/s/657987531631/scratchpad/hp_main_nogun.dart b/lib/src/moves/hand_place.dart
+index e13fb70a..4e41e186 100644
+--- a/tmp/claude-0/s/657987531631/scratchpad/hp_main_nogun.dart
++++ b/lib/src/moves/hand_place.dart
+@@ -2086,6 +2086,14 @@ void _gun(
+           settled((from: l.to, to: l.to, u: 1)) * l.u;
+     }
+     final (offR, offL) = put(at, l);
++    // (Each hand stays on the gun: the right one's grip, and the left
++    // one's wherever on it it is.)
++    _holdsOn(root, clip, right, t, gun.grip, _rot(turn, Vector3(0, 0, 1)));
++    if (free &&
++        still &&
++        (l == null || (l.u <= 0 ? l.from : l.to).onBody == null)) {
++      _holdsOn(root, clip, left, t, gripL, axis);
++    }
+     solved
+       ..rightOff = math.max(solved.rightOff, offR.length)
+       ..leftOff = math.max(

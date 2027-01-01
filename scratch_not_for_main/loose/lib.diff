@@ -1,0 +1,1518 @@
+diff --git a/apps/character_creator/EXPORTS.md b/apps/character_creator/EXPORTS.md
+index 405ac6e..4fe9ad3 100644
+--- a/apps/character_creator/EXPORTS.md
++++ b/apps/character_creator/EXPORTS.md
+@@ -779,6 +779,7 @@ hand (the right holds the sword): its clip's `props` say `potionLeft` on
+ | field | townTalk | two people talking, all loops: calm talk, excited talk, arguing, explaining with the hands, whispering behind a hand, listening and nodding, doubtful listening, laughing along: see "Everyday moves" below |
+ | field | townBeats | short scene beats: pointing the way, beckoning, a step back in surprise, looking up at something huge, looking down over an edge, kneeling to a child, a hand to the heart, a lookout, shivering, wiping the brow, a cough: see "Everyday moves" below |
+ | field | townSeat | sitting and talking on a bench or at a table: sitting down, sitting, talking, listening, getting up: see "Everyday moves" below |
++| field | townHatch | a hatch in a deck (a tank's turret, a boat, a roof): climbing down into it, standing waist-deep in it, climbing out: see "Everyday moves" below |
+ | field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
+ | field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
+ 
+@@ -821,10 +822,12 @@ bed or the character's own belly and come to its own lips.
+ | Key | What it is |
+ |---|---|
+ | `scale` | this character's size against the base figure (its hips' height / 0.865): all the numbers below are already multiplied by it |
+-| `furniture` | a list, each `kind` (`stool`, `counter`, `sofa`, `bed`, `bench`, `stove`, `console`: the keys typed on standing, `workpiece`: the low thing being repaired, `creeper`: the low board a mechanic lies on, `vehicleUnderside`: here `at.y` is how high the underside is over the floor and the body is under it), `at` (`[x, y, z]` metres from the root, the clip's start axes, +X her left, +Z ahead: the middle of its top surface, `y` the top's height), `size` (`[wide along X, deep along Z]` of the top) and, on the piece the body sits or lies on, `rests: true` |
++| `furniture` | a list, each `kind` (`stool`, `counter`, `sofa`, `bed`, `bench`, `stove`, `console`: the keys typed on standing, `workpiece`: the low thing being repaired, `creeper`: the low board a mechanic lies on, `vehicleUnderside`: here `at.y` is how high the underside is over the floor and the body is under it, `hatch`: an opening, `size` is the hole and `at.y` its rim), `at` (`[x, y, z]` metres from the root, the clip's start axes, +X her left, +Z ahead: the middle of its top surface, `y` the top's height), `size` (`[wide along X, deep along Z]` of the top) and, on the piece the body sits or lies on, `rests: true`; on the table of the seated table clips also `pushedOut`: `at` while she sits down or gets up. The table is drawn in over the knees (its edge just clear of this character's belly), so a game that keeps it still has her slide in along the bench, or draws the table in during `benchSit` |
+ | `held` | only when a hand holds something: a list, each `item` (what to show: `glass`, `wrench`, `hammer`, `weldingTorch`, `weldingMask`, `broom`, `goods`: whatever is handed over, `cloth`, `pan`, `spoon`, `radio`, `map`, `binoculars`, `box`, `thrown`: whatever is thrown), `hand` (`right`, `left`, or `both`: on the right hand's node, the left hand placed on it too), `attach` (`grip_R` or `grip_L`: the node a game parents its own item to), `take` and `release` (seconds into the clip: in the hand between them; none: held from the start or to the end), `from` and `to` (`[x, y, z]`: where it stands before it is taken and after it is put down; a box: the middle of its base), `size` (only on a thing held between both hands: `[wide, tall, deep]` the hands are placed for, the `wide` side between them) |
+ | `workAt` | only on work clips: `[x, y, z]`, the spot the tool works on (the bolt, the nail, the middle of the weld seam, the middle of the pan, the back of the animal being petted): where a game puts the thing being worked on, sparks or dust |
++| `startsAt`, `endsAt` | only on the clips that start (`hatchIn`) or end (`hatchOut`) standing somewhere else than at the root: `[x, y, z]`, where the feet stand then, metres from the root |
+ | `cues` | only where the clip has moments a game hangs a sound or an effect on: a list, each `name` and `at` (seconds into the clip). `hit`: a hammer blow lands; `sparksOn` / `sparksOff`: the weld burns between them; `shake`: the pan is thrown forward; `talkOn` / `talkOff`: she talks into the radio between them; `stroke`: the hand comes down on the animal's back; `release`: the throw lets go |
++| `fit` | only on clips with a hand at the character's own face (`stoolDrink`, `radioTalk`, `binocularsLook`, `standScratchHead`, `talkWhisper`, `listenDoubt`, `lookout`, `wipeBrow`, `cough`): whether THIS character's arms get there, measured on its own solved arms when the clip is made, not from the kind of body. `handReachesFace` (true or false), `short` (metres the worse hand stays from its place; 0: it is there), `marker` (`green`, `yellow` up to 10 mm short, `red` beyond, as in "Fit markers"), `conflicts` (none on a green: each `code` `handShortOfFace`, `level`, `part` `right hand` or `left hand`, `into` `mouth`, `chin`, `brow`, `eyes` or `head`, `mm`, `says`) and `blocks: false`: the clip is there and plays either way, a game picks another beat for that character if it minds |
+ 
+ A game stands the character on the root, puts its own stool, counter,
+ sofa or bed at `at` (a seat's top at `at.y`; a bigger or smaller
+@@ -851,8 +854,9 @@ stowed` when the character carries any).
+ | `townThings` | `radioTalk` (loop: a `radio` in the right hand at the mouth, talking with small nods from `talkOn` to `talkOff`, then lowered a little and listened to, the eyes going round), `mapRead` (loop: a `map` open in both hands before the chest, the eyes over it, then up and off to her left at the land and back), `typeStand` (loop, at a `console`: both hands on the keys, each in its own time, the eyes on a screen over them with a look down at the hands), `binocularsLook` (loop: `binoculars` at the eyes in both hands, the elbows out, the body turning slowly from her right to her left and back), `boxIdle` (loop: a `box` in both arms before the belly, leaning back against its weight, a hitch for a better hold), `boxWalk` (loop on the spot, `rootSpeed` like `walk`: short steps with the box, the arms still), `boxPutDown` (once, from `boxIdle`: down on bent knees, the box set on the floor ahead at `to` and let go at `release`, up again with empty arms), `boxPickUp` (once, `boxPutDown` backwards: down to the box standing at `from`, hands on it at `take`, up into `boxIdle`), `petAnimal` (once, from and back to standing: down on bent knees, the right hand strokes back along the animal's back at `workAt` at each `stroke`, three times), `throwWindup` (once, from and back to standing: the weight back, the chest turned away, the right hand with the `thrown` thing drawn far back and up, the left arm out at the mark; then round and over the shoulder, let go at `release`, followed through down in front with the right heel up) |
+ | `townStand` | all loops, no furniture, empty hands, so several people in one street do not stand alike: `standEasy` (the weight on her left leg, over onto the right and back, arms loose, a look about), `standArmsCrossed` (weight on the right leg, leaning back a little, a slow look to her left), `standHandsHips` (feet apart, chest up, looking from side to side), `standHandsBack` (upright, one hand in the other at the small of the back, a look up and round), `standCheckWatch` (the left wrist brought up before the chest and looked at, then a look along the street), `standTapFoot` (weight on the left leg, left hand on the hip, the right foot out and its toes tapping at each `tap` cue), `standRockHeels` (hands one over the other in front, up on the toes, back onto the heels), `standScratchHead` (the right hand up to the back of the head, a scratch, a look round), `standStretch` (both arms up over the head, up on the toes, let down out to the sides). Each can be cut or cross-faded at any time; the hands are placed on this character's own hips, chest and back |
+ | `townTalk` | all loops, cut or cross-faded at any time, for two people facing each other. `workAt` is where the other one's face is: straight ahead at talking distance (1.1 m on the base figure, scaled to this character). Stand the two that far apart, each facing the other; nothing of either comes past half way, so they never touch, whichever clips they play (when the two differ in size, use the bigger one's distance). `talkCalm` (weight on one leg, one hand turning over low with the words, then the other leg and the other hand), `talkExcited` (leaning in, bouncing on the knees, both hands up and thrown open), `talkArgue` (a foot forward, the weight thrown onto it with each chop of the right hand at the `point` cues, left hand on the hip, then back on the heels with the hand wide), `talkExplain` (this on her right, that on her left, the two brought together, laid out wide; the chest and eyes go with the hands), `talkWhisper` (a look over each shoulder, then leaning in with the right hand stood beside the mouth from `whisperOn` to `whisperOff`), `listenNod` (hands one over the other in front, head a little to one side, nods), `listenDoubt` (leaning back, left arm across the belly, right hand at the chin, a slow shake of the head, the chin up), `laughAlong` (head back on the breath in, shoulders shaking, folding over a hand on the belly, up again) |
+-| `townBeats` | once, from standing and back to standing, unless marked: `pointWay` (weight and head to her left first, then the left arm out along the road at `point`; `workAt` is a spot the arm points at, to her left and a little ahead, so turn the character until that lies on the road), `beckonCome` (chin up, the right hand out palm up and drawn in at each `beckon`), `surpriseBack` (head and chest jerk back, hands up, the right foot steps back and catches the weight, a stare, the foot brought back: the root does not move), `lookUpHuge` (the head up first, the chest after, a foot set back; `workAt` is where the huge thing is looked at), `lookDownEdge` (a half step to an edge at `workAt`, hips back, arms out for balance, head and chest out over the drop, back again), `kneelToChild` (down onto the right knee, left fore arm on the left knee; ends kneeling; `workAt` is a child's face before it), `kneelChildTalk` (loop on one knee: nods, the right hand talking), `kneelChildUp` (up again: `kneelToChild` backwards), `handToHeart` (the right hand onto the chest, the head bowed over it), `lookout` (loop: feet apart, the right hand shading the eyes, the body turning slowly from side to side), `shiverCold` (loop: arms hugged round the body, shoulders up, shaking, a stamp of each foot), `wipeBrow` (loop: sagging in the heat, the back of the right hand drawn across the brow), `cough` (the fist to the mouth, the chest jerking at each `cough`) |
++| `townBeats` | once, from standing and back to standing, unless marked: `pointWay` (weight and head to her left first, then the left arm out along the road at `point`; `workAt` is a spot the arm points at, to her left and a little ahead, so turn the character until that lies on the road), `beckonCome` (chin up, the right hand out palm up at shoulder height, drawn in from the elbow to beside the face, fingers up, at each `beckon`), `surpriseBack` (head and chest jerk back, hands up, the right foot steps back and catches the weight, a stare, the foot brought back: the root does not move), `lookUpHuge` (the head up first, the chest after, a foot set back; `workAt` is where the huge thing is looked at), `lookDownEdge` (a half step to an edge at `workAt`, hips back, arms out for balance, head and chest out over the drop, back again), `kneelToChild` (down onto the right knee, left hand on the left knee; ends kneeling; `workAt` is a child's face before it), `kneelChildTalk` (loop on one knee: nods, the right hand talking), `kneelChildUp` (up again: `kneelToChild` backwards), `handToHeart` (the right hand onto the chest, the head bowed over it), `lookout` (loop: feet apart, the right hand shading the eyes, the body turning slowly from side to side), `shiverCold` (loop: arms hugged round the body, shoulders up, shaking, a stamp of each foot), `wipeBrow` (loop: sagging in the heat, the back of the right hand drawn across the brow), `cough` (the right fist before the lips, the chest jerking at each `cough`) |
+ | `townSeat` | a `bench` behind (any seat of that height: a chair, a crate) and, for the table clips, a `table` ahead, both in `furniture` for this character. `benchSit` (once, starts standing like `stoolSit` and `sofaFlop`, so it follows anything that ends standing: a look back, hips back and chest forward, down, upright with the hands on the thighs; ends as `benchIdle` starts), `benchIdle` (loop: hands on the thighs, looking about), `benchTalk` (loop: turned to someone beside on her left at `workAt`, the right hand talking), `benchListen` (loop: leaning forward on the thighs, head turned to `workAt`, nods), `tableTalk` (loop: the left fore arm on the table, the right hand talking over it; `workAt` is the face of someone across the table), `tableListen` (loop: leaning on both fore arms, hands together on the table, nods), `benchUp` (once: `benchSit` backwards, ends standing). All the loops have the same hips and feet: cross-fade from one to another over about 0.2 s |
++| `townHatch` | a `hatch`: an opening in a deck, square, `size` wide and deep for this character (the body and fitted clothes go through without touching; a long coat or a big pack on the back is not measured), its rim level with the deck and `at.y` over the floor inside (about the waist). The root is on that floor, under the middle of the opening, in all three clips, and never moves: put the character's root there once (or the hatch over the root) and play them one after the other. Only the opening's own space is needed: the deck is behind the rim (-Z) for `hatchIn` and `hatchOut`, and may be anything on the other sides. `hatchIn` (once: starts standing on the deck at `startsAt`, the toes at the rim, facing it; a look in, down to sit on the deck with the hands beside, the right leg over the rim, then the left, forward to the edge, off it on the hands, both feet on the floor inside at `land`, the hands on the rim; ends as `turretStand` starts), `turretStand` (loop: a hand on the rim each side, the weight going over, a long look to the left, then to the right), `hatchOut` (once, `hatchIn` backwards and slower: ends standing on the deck at `endsAt`). Coming from a walk on the deck, stop with the character at `startsAt` measured from the hatch's root; going back to one, move the root to `endsAt` as the next clip starts |
+ 
+ Test: `test/everyday_moves_test.dart` (every base, the realistic bodies
+ too: on the furniture, feet planted, hands on the counter, the moves
+@@ -864,7 +868,13 @@ out over the far side, the cloth at the glass, the spoon over the pan; both hand
+ way apart on a box, a map and binoculars, the radio nearer the mouth
+ to talk, the hands over the keys, the box set down and the arms up
+ empty, the stroking hand at the animal, the throw from behind the
+-shoulder to well ahead of it; the extras, and a written .glb read back).
++shoulder to well ahead of it; the hand beckoned with palm up and drawn
++in beside the face, no hand through the bench on the way down or up, the
++hands on the table and its edge clear of the belly; nothing through
++the deck round a hatch, the feet on the deck and then on the floor inside,
++the hands on the rim, the hips never jumping; `fit` true to the
++pose on every base, and read back from an ordinary body's file and from
++one with very short arms and a big head; the extras, and a written .glb read back).
+ Sheets: `tool/everyday_sheet_test.dart` (the furniture drawn from the
+ clips' own extras).
+ 
+diff --git a/apps/character_creator/MANUAL.md b/apps/character_creator/MANUAL.md
+index 834faee..726352f 100644
+--- a/apps/character_creator/MANUAL.md
++++ b/apps/character_creator/MANUAL.md
+@@ -604,7 +604,8 @@ character: they only change how it is shown.*
+   behind a hand, listen and nod, listen doubtfully with a hand at the
+   chin, laugh along. Two people at the exported talking distance never
+   touch, whatever they are doing.
+-  *Scene beats* (short, from standing and back): point the way, beckon,
++  *Scene beats* (short, from standing and back): point the way, beckon
++  (the hand out palm up, drawn in beside the face twice),
+   step back in surprise, look up at something huge, look down over an
+   edge, kneel down to a child (then talk on one knee as a loop, and get
+   up), a hand to the heart, keep a lookout with a hand over the eyes
+@@ -614,8 +615,14 @@ character: they only change how it is shown.*
+   *Sitting and talking*: sit down on a bench (starts standing with the
+   bench behind, like the stool and the sofa), sit there (loop), talk and
+   listen on the bench (loops, turned to someone beside), talk and listen
+-  at a table (loops, the fore arms on it), get up. Every seated loop has
++  at a table (loops, the fore arms on it: the table is drawn in close, and
++  the exported file says where it stands while sitting down), get up. Every seated loop has
+   the same hips and feet, so they cross-fade into one another.
++  *In a hatch* (a tank's turret, a boat, a roof): climb down into it from
++  the deck behind, stand in it waist-deep with the hands on its rim
++  looking about (loop), climb out again. The opening is sized to this
++  character, and the figure starts and ends up on the deck: on the stage
++  that is as high over the floor as the rim.
+   The stage shows the character alone (no furniture, empty hands); the
+   exported .glb says for each clip where the stool, counter, sofa or bed
+   stands for this character, what the hand holds and when it is taken and
+@@ -623,6 +630,11 @@ character: they only change how it is shown.*
+   sparks, so a game puts its own furniture, glass and tools there (EXPORTS.md,
+   Everyday moves). Every body and size sits right on the seat and lies
+   right on the bed: the hips are fitted to it and the feet stay planted.
++  A big head on short arms (Mini, the shortest sliders) can be out of reach
++  of its own hands: shading the eyes, wiping the brow, scratching the head
++  and binoculars stop short there. Nothing is locked out; the exported clip
++  says so for that character (`everyday.fit`: `handReachesFace` and how far
++  short), so a game can pick another beat.
+ - **Japanese manners**: bows from the hips with a straight back and the
+   eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
+   (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with
+diff --git a/apps/character_creator/lib/src/moves/hand_everyday.dart b/apps/character_creator/lib/src/moves/hand_everyday.dart
+index 6b26555..0662a79 100644
+--- a/apps/character_creator/lib/src/moves/hand_everyday.dart
++++ b/apps/character_creator/lib/src/moves/hand_everyday.dart
+@@ -19,6 +19,7 @@ class HandGoal {
+     this.by = 1,
+     this.reach = 0.96,
+     this.fist = 0,
++    this.face,
+   });
+   final Vector3 at;
+   final Vector3 palm, fingers;
+@@ -32,8 +33,22 @@ class HandGoal {
+   /// How much of the arm's length the wrist may be from the shoulder: a
+   /// point further off is brought in level towards the shoulder.
+   final double reach;
++
++  /// The place of the figure's own face this hand belongs at (`mouth`,
++  /// `chin`, `brow`, `eyes`, `head`): how far short of it the arm stays is
++  /// measured ([faceReach]). Null for any other goal.
++  final String? face;
+ }
+ 
++/// How far a hand stays from the place of its own face it belongs at: which
++/// [hand] (`right`, `left`), which [place] ([HandGoal.face]) and how many
++/// metres [short] at the worst moment (0: it gets there).
++typedef FaceReach = ({String hand, String place, double short});
++
++/// For each figure (its root node) the hands at the face of each move built
++/// for it: measured on the solved arms, not known from the kind of body.
++final faceReach = Expando<Map<String, List<FaceReach>>>();
++
+ /// What a move's hand reads to say where it goes: the figure as it is
+ /// posed at this moment.
+ class HandScene {
+@@ -144,6 +159,19 @@ class HandScene {
+   }
+ }
+ 
++/// Feet standing on something higher than the floor the root is on (the
++/// deck round a hatch): its [top], how far forward of the root they stand
++/// ([z]) and where it ends ([edge]), base figure metres, and how much of the time each foot stands
++/// there ([left], [right]: time, 0 to 1). A figure's own ankles are higher
++/// or lower than the base figure's, so its soles are put on it here.
++typedef DeckFeet = ({
++  double top,
++  double z,
++  double edge,
++  List<(double, double)> left,
++  List<(double, double)> right,
++});
++
+ /// A hand's aim: where it goes in the scene, or null to leave it as the
+ /// keys have it.
+ typedef HandAim = HandGoal? Function(HandScene s);
+@@ -213,19 +241,26 @@ typedef HandAim = HandGoal? Function(HandScene s);
+ /// with the clothes that are painted on it, no hanging cloth) under the
+ /// hips, or with [lying] under the hips, the back and the chest, as the
+ /// figure under [root] is posed now: a seat's or a bed's top is there.
++/// With [edge] what it sits on ends there (forward of it is a hatch's
++/// opening): the thighs count too, and only what is behind the edge does.
+ /// Null on a figure without that skin.
+-double? restUnder(Node root, {bool lying = false}) {
++double? restUnder(Node root, {bool lying = false, double? edge}) {
+   final worlds = <Node, Matrix4>{};
+   for (final child in root.children) {
+     child.visit(Matrix4.identity(), (n, m) => worlds[n] = m.clone());
+   }
+   double? low;
++  void take(double y) {
++    if (low == null || y < low!) low = y;
++  }
++
+   for (final child in root.children) {
+     final skin = child.skin, mesh = child.mesh;
+     if (skin == null || mesh == null || child.name != 'skin:body') continue;
+     skin.update(mesh, worlds[child]!, worlds);
+     final per = skin.jointIndices.length ~/ mesh.vertexCount;
+     final p = mesh.positions, m = worlds[child]!;
++    final at = List<Vector3?>.filled(mesh.vertexCount, null);
+     for (var v = 0; v < mesh.vertexCount; v++) {
+       var best = 0;
+       for (var q = 1; q < per; q++) {
+@@ -234,9 +269,23 @@ double? restUnder(Node root, {bool lying = false}) {
+       final j = skin.jointIndices[v * per + best];
+       if (j >= skin.joints.length) continue;
+       final n = skin.joints[j].name;
+-      if (n != 'hips' && !(lying && (n == 'spine' || n == 'chest'))) continue;
+-      final y = m.transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])).y;
+-      if (low == null || y < low) low = y;
++      if (n != 'hips' &&
++          !(edge != null && n.contains('upperLeg')) &&
++          !(lying && (n == 'spine' || n == 'chest'))) {
++        continue;
++      }
++      final a = at[v] = m.transformed3(
++        Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]),
++      );
++      if (edge == null || a.z < edge) take(a.y);
++    }
++    if (edge == null) continue;
++    // (and where its surface passes the edge)
++    final ix = mesh.indices;
++    for (var f = 0; f < ix.length; f++) {
++      final a = at[ix[f]], b = at[ix[f % 3 == 2 ? f - 2 : f + 1]];
++      if (a == null || b == null || (a.z < edge) == (b.z < edge)) continue;
++      take(a.y + (b.y - a.y) * (edge - a.z) / (b.z - a.z));
+     }
+   }
+   return low;
+@@ -247,15 +296,20 @@ double? restUnder(Node root, {bool lying = false}) {
+ /// up or down until the body's own underside ([restUnder]) is at [top],
+ /// and the legs are bent again so each ankle stays exactly where it was
+ /// (on the floor, on a stool's rest, on the bed). So a thick body does
+-/// not sink into its seat nor a thin one hover over it.
++/// not sink into its seat nor a thin one hover over it. The feet that
++/// stand on a [deck] are put flat on it in the same way (no [top]: only
++/// they are).
+ void _restOn(
+   Node root,
+   Map<String, Node> joints,
+   AnimationClip clip,
+   int count,
+-  double top,
+-  List<(double, double)> rests,
+-) {
++  double? top,
++  List<(double, double)> rests, {
++  DeckFeet? deck,
++  Map<String, Matrix4> rest = const {},
++  double k = 1,
++}) {
+   final hips = joints['hips'];
+   Channel? of(Node? n, AnimPath path) {
+     for (final ch in clip.channels) {
+@@ -265,7 +319,8 @@ void _restOn(
+   }
+ 
+   final travel = of(hips, AnimPath.translation);
+-  if (hips == null || travel == null || rests.isEmpty) return;
++  if (hips == null || travel == null) return;
++  if (rests.isEmpty && deck == null) return;
+   final legs = [
+     for (final side in ['L', 'R'])
+       (
+@@ -275,6 +330,7 @@ void _restOn(
+         of(joints['upperLeg$side'], AnimPath.rotation),
+         of(joints['lowerLeg$side'], AnimPath.rotation),
+         of(joints['foot$side'], AnimPath.rotation),
++        side == 'L' ? deck?.left : deck?.right,
+       ),
+   ];
+   void put(Channel c, int i, Quaternion q) {
+@@ -294,29 +350,99 @@ void _restOn(
+   final keys = math.min(count, travel.times.length);
+   // (a loop's last key is its first: copied at the end)
+   final last = clip.loop && keys > 2 ? keys - 1 : keys;
++  // How far up each key's hips go to have the weight on it.
++  double lift(int i) {
++    final t = travel.times[i];
++    final by = top == null || rests.isEmpty ? 0.0 : _eased(rests, t);
++    if (by <= 0) return 0;
++    clip.apply(t);
++    final under = restUnder(
++      root,
++      lying: true,
++      edge: deck == null ? null : deck.edge * k,
++    );
++    // (null: none of it over the deck any more, nothing to rest)
++    return under == null ? 0 : by * (top! - under);
++  }
++
++  final lifts = [for (var i = 0; i < last; i++) lift(i)];
++  if (deck != null) {
++    // Coming off a deck's edge the last of the body leaves it all at once:
++    // the hips go up before it and down after it no faster than a metre a
++    // second, and round the corners of that.
++    final want = [...lifts];
++    for (var i = 1; i < last; i++) {
++      final step = (travel.times[i] - travel.times[i - 1]) * k;
++      want[i] = math.max(want[i], want[i - 1] - step);
++    }
++    for (var i = last - 2; i >= 0; i--) {
++      final step = (travel.times[i + 1] - travel.times[i]) * k;
++      want[i] = math.max(want[i], want[i + 1] - step);
++    }
++    final most = [
++      for (var i = 0; i < last; i++)
++        [for (var d = -3; d <= 3; d++) want[(i + d).clamp(0, last - 1)]]
++            .reduce(math.max),
++    ];
++    for (var i = 0; i < last; i++) {
++      var sum = 0.0, all = 0.0;
++      for (var d = -6; d <= 6; d++) {
++        final w = 7.0 - d.abs();
++        sum += w * most[(i + d).clamp(0, last - 1)];
++        all += w;
++      }
++      lifts[i] = sum / all;
++    }
++  }
+   for (var i = 0; i < last; i++) {
+     final t = travel.times[i];
+-    final by = _eased(rests, t);
+-    if (by <= 0) continue;
++    final dy = lifts[i];
++    if (dy.abs() < 1e-4 && deck == null) continue;
+     clip.apply(t);
+-    final under = restUnder(root, lying: true);
+-    if (under == null) return;
+-    final dy = by * (top - under);
+-    if (dy.abs() < 1e-4) continue;
+     final w = _worlds(root);
+     travel.values[i * 3 + 1] += dy;
+     final above = _turn(w['hips']!);
+-    for (final (upper, lower, foot, cu, cl, cf) in legs) {
++    for (final (upper, lower, foot, cu, cl, cf, on) in legs) {
+       if (upper == null || lower == null || foot == null) continue;
+       if (cu == null || cl == null || cf == null) continue;
+       final h = w[upper.name]!.getTranslation();
+       final kn = w[lower.name]!.getTranslation();
+       final a = w[foot.name]!.getTranslation();
+       final qu = _turn(w[upper.name]!), ql = _turn(w[lower.name]!);
+-      final qf = _turn(w[foot.name]!);
++      var qf = _turn(w[foot.name]!);
++      final way = _rot(qf, Vector3(0, 0, 1));
++      var a1 = a;
++      final flat = on == null ? 0.0 : _eased(on, t);
++      if (flat > 0) {
++        // (flat on the deck, its toes the way they point)
++        final own = rest[foot.name]!;
++        final toes = _rot(_turn(own), Vector3(0, 0, 1));
++        final level = Quaternion.axisAngle(
++          Vector3(0, 1, 0),
++          math.atan2(way.x, way.z) - math.atan2(toes.x, toes.z),
++        );
++        qf = _nlerpQ(qf, level * _turn(own), flat);
++        final ankle = own.getTranslation();
++        final there = Vector3(
++          a.x,
++          deck!.top * k + ankle.y,
++          deck.z * k + ankle.z,
++        );
++        a1 = a + (there - a) * flat;
++      }
++      if (deck != null) {
++        // (a leg hanging in the opening goes up with the hips)
++        a1 = a1 + Vector3(0, dy * (1 - flat), 0);
++        // (over the deck, and just past its edge, the sole stays above it)
++        // (the heel is most of an ankle's height behind the ankle)
++        final sole = rest[foot.name]!.getTranslation().y;
++        final past = math.max(0.0, a1.z - deck.edge * k - 0.85 * sole);
++        final low = deck.top * k + sole;
++        if (a1.y < low - 5 * past) a1 = Vector3(a1.x, low - 5 * past, a1.z);
++      }
+       final l1 = (kn - h).length, l2 = (a - kn).length;
+       final h2 = h + Vector3(0, dy, 0);
+-      var to = a - h2;
++      var to = a1 - h2;
+       var d = to.length;
+       final most = (l1 + l2) * 0.999;
+       if (d > most) {
+@@ -327,7 +453,7 @@ void _restOn(
+       // (the knee stays on the side of the leg's line it is on)
+       var out = (kn - h) - along * (kn - h).dot(along);
+       if (out.length2 < 1e-8) {
+-        out = _rot(qf, Vector3(0, 0, 1));
++        out = way.clone();
+         out -= along * out.dot(along);
+       }
+       if (out.length2 < 1e-8) continue;
+@@ -362,7 +488,13 @@ void _everyday(
+   AnimationClip clip,
+   int count,
+   void Function() toRest,
+-  ({HandAim? left, HandAim? right, double? top, List<(double, double)> rests})
++  ({
++    HandAim? left,
++    HandAim? right,
++    double? top,
++    List<(double, double)> rests,
++    DeckFeet? deck,
++  })
+   aims,
+ ) {
+   final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+@@ -426,11 +558,22 @@ void _everyday(
+   final lap = facesOf((n) => n == 'hips' || n.startsWith('upperLeg'));
+   final trunk = facesOf((n) => n == 'hips' || n == 'spine' || n == 'chest');
+   double? seatTop;
+-  if (aims.top case final top?) {
+-    seatTop = top * k;
+-    _restOn(root, joints, clip, count, seatTop, aims.rests);
++  if (aims.top case final top?) seatTop = top * k;
++  if (seatTop != null || aims.deck != null) {
++    _restOn(
++      root,
++      joints,
++      clip,
++      count,
++      seatTop,
++      aims.rests,
++      deck: aims.deck,
++      rest: rest,
++      k: k,
++    );
+   }
+   final last = clip.loop && count > 2 ? count - 1 : count;
++  final short = <(_Arm, String), double>{};
+   for (var i = 0; i < last; i++) {
+     final t = left.cu.times[i];
+     final pulled = Vector3.zero();
+@@ -483,6 +626,7 @@ void _everyday(
+           goal.at -
+           fingers * (long * (0.5 - 0.17 * goal.fist)) -
+           palm * (under + 0.012 * size * goal.fist);
++      final asked = wrist;
+       final shoulder = w[arm.upper.name]!.getTranslation();
+       final most = goal.reach * (arm.l1 + arm.l2);
+       if ((wrist - shoulder).length > most) {
+@@ -507,7 +651,20 @@ void _everyday(
+         clip: clip,
+         root: root,
+       );
++      if (goal.face case final place? when goal.by > 0.999) {
++        clip.apply(t);
++        final off =
++            (_worlds(root)[arm.hand.name]!.getTranslation() - asked).length;
++        final key = (arm, place);
++        short[key] = math.max(short[key] ?? 0, off);
++      }
+     }
+   }
++  if (short.isNotEmpty) {
++    (faceReach[root] ??= {})[clip.name] = [
++      for (final MapEntry(key: (arm, place), value: off) in short.entries)
++        (hand: arm == right ? 'right' : 'left', place: place, short: off),
++    ];
++  }
+   if (last < count) _closeLoop(clip, count);
+ }
+diff --git a/apps/character_creator/lib/src/moves/moves_everyday.dart b/apps/character_creator/lib/src/moves/moves_everyday.dart
+index 9ec3381..2f2ac3f 100644
+--- a/apps/character_creator/lib/src/moves/moves_everyday.dart
++++ b/apps/character_creator/lib/src/moves/moves_everyday.dart
+@@ -13,7 +13,9 @@
+ //  * with things (moves_everyday_things.dart): a hand radio, a map,
+ //    typing standing up, binoculars, carrying a box (standing, walking,
+ //    putting it down, picking it up), petting an animal, a throw with a
+-//    pull first.
++//    pull first;
++//  * a hatch (moves_everyday_hatch.dart): down into it, standing in it,
++//    out again.
+ //
+ // The body is scored from where the weight is (moves_body.dart: the feet
+ // stay where they are put). Each move is played at furniture, and says
+@@ -27,7 +29,7 @@ import 'dart:math' as math;
+ 
+ import 'package:engine3d/engine3d.dart';
+ 
+-import 'hand_place.dart' show HandAim, HandGoal, HandScene;
++import 'hand_place.dart' show DeckFeet, HandAim, HandGoal, HandScene, faceReach;
+ import 'moves.dart';
+ import 'moves_body.dart';
+ import 'moves_gait.dart';
+@@ -35,6 +37,7 @@ import 'moves_human.dart';
+ import 'rig.dart';
+ 
+ part 'moves_everyday_beats.dart';
++part 'moves_everyday_hatch.dart';
+ part 'moves_everyday_seat.dart';
+ part 'moves_everyday_shop.dart';
+ part 'moves_everyday_stand.dart';
+@@ -46,9 +49,21 @@ part 'moves_everyday_work.dart';
+ /// its top ([x], [top], [z]) and how wide ([w], along X) and deep ([d],
+ /// along Z) the top is; base figure metres from the root.
+ class Furniture {
+-  const Furniture(this.kind, this.x, this.top, this.z, this.w, this.d);
++  const Furniture(
++    this.kind,
++    this.x,
++    this.top,
++    this.z,
++    this.w,
++    this.d, {
++    this.out = 0,
++  });
+   final String kind;
+   final double x, top, z, w, d;
++
++  /// How much further ahead (+Z) it stands while the figure sits down to
++  /// it or gets up: a table is drawn in over the knees once she sits.
++  final double out;
+ }
+ 
+ /// A thing a hand holds in a move: [item] (what a game shows: `glass`,
+@@ -100,6 +115,9 @@ class Everyday {
+     this.workAt,
+     this.cues = const [],
+     this.made,
++    this.startsAt,
++    this.endsAt,
++    this.deck,
+   });
+   final String id, label;
+   final double duration;
+@@ -126,13 +144,22 @@ class Everyday {
+   /// base figure metres from the root), if the move works on one.
+   final (double, double, double)? workAt;
+ 
++  /// Where the figure stands as the move starts and as it ends, where
++  /// that is not at the root (climbing into and out of a hatch: on the
++  /// deck); base figure metres from the root.
++  final (double, double, double)? startsAt, endsAt;
++
++  /// The feet while they stand on something higher than the floor the
++  /// root is on.
++  final DeckFeet? deck;
++
+   /// Moments a game may want to mark (a hammer's `hit`, a weld's
+   /// `sparksOn` and `sparksOff`): (name, seconds).
+   final List<(String, double)> cues;
+ 
+   /// Its group in a game export (`townRest`, `townWork`, `townShop`,
+   /// `townThings`, `townStand`, `townTalk`,
+-  /// `townBeats`, `townSeat`).
++  /// `townBeats`, `townSeat`, `townHatch`).
+   final String group;
+ }
+ 
+@@ -451,6 +478,7 @@ HandGoal? _stoolDrinkRight(HandScene s) {
+     palm: out.palm,
+     fingers: out.fingers,
+     pole: out.pole,
++    face: toLips == 1 ? 'mouth' : null,
+   );
+ }
+ 
+@@ -998,6 +1026,7 @@ final everydayAll = <Everyday>[
+   ...everydayTalk,
+   ...everydayBeats,
+   ...everydaySeat,
++  ...everydayHatch,
+ ];
+ 
+ /// The everyday moves by id.
+@@ -1016,6 +1045,7 @@ final everydayGroups = <(String, List<String>)>[
+   ('Everyday: talking', [for (final e in everydayTalk) e.id]),
+   ('Everyday: scene beats', [for (final e in everydayBeats) e.id]),
+   ('Everyday: sitting and talking', [for (final e in everydaySeat) e.id]),
++  ('Everyday: in a hatch', [for (final e in everydayHatch) e.id]),
+ ];
+ 
+ /// The hands hand_place.dart puts for each ([HandAim]s).
+@@ -1027,6 +1057,7 @@ final everydayHands =
+         HandAim? right,
+         double? top,
+         List<(double, double)> rests,
++        DeckFeet? deck,
+       })
+     >{
+       for (final e in everydayAll)
+@@ -1036,6 +1067,7 @@ final everydayHands =
+             right: e.right,
+             top: e.seatAt == null ? null : e.furniture.first.top,
+             rests: e.rests,
++            deck: e.deck,
+           ),
+     };
+ 
+@@ -1057,6 +1089,46 @@ double everydayScale(Character c) => c.hipsY / 0.865;
+ 
+ double _r4(double v) => (v * 10000).round() / 10000;
+ 
++/// A clip's `fit`: whether the hands of move [id] that belong at the face
++/// (the mouth, the brow, the eyes) get there on the figure [rig], measured
++/// on its own solved arms when the move was built for it (a big head on
++/// short arms stays out of reach). Graded like the other fit markers: up
++/// to 10 mm short is yellow, more is red; under 1 mm it is there. Null for
++/// a move with no hand at the face. It never refuses anything.
++Map<String, Object>? _faceFit(String id, Character rig) {
++  final reach = faceReach[rig.root]?[id];
++  if (reach == null) return null;
++  var worst = 0.0;
++  for (final r in reach) {
++    worst = math.max(worst, r.short);
++  }
++  final far = [
++    for (final r in reach)
++      if (r.short >= 0.001) r,
++  ];
++  String level(double short) => short > 0.01 ? 'red' : 'yellow';
++  return {
++    'marker': far.isEmpty ? 'green' : level(worst),
++    'handReachesFace': worst <= 0.01,
++    'short': far.isEmpty ? 0.0 : _r4(worst),
++    if (far.isNotEmpty)
++      'conflicts': [
++        for (final r in far)
++          {
++            'code': 'handShortOfFace',
++            'level': level(r.short),
++            'part': '${r.hand} hand',
++            'into': r.place,
++            'mm': (r.short * 1000).round(),
++            'says':
++                'the ${r.hand} hand stays ${(r.short * 1000).round()} mm short '
++                'of the ${r.place}: the arm is too short for the head',
++          },
++      ],
++    'blocks': false,
++  };
++}
++
+ /// What a game needs to set move [id] up, for the figure [rig] its
+ /// [clip] is built for (a clip's extras `everyday`): the size of this
+ /// figure against the base figure's (`scale`), each piece of
+@@ -1078,15 +1150,24 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
+   return {
+     'everyday': {
+       'scale': _r4(k),
++      'fit': ?_faceFit(id, rig),
+       'furniture': [
+         for (final (i, f) in e.furniture.indexed)
+           {
+             'kind': f.kind,
+             'at': [_r4(f.x * k), _r4(f.top * k), _r4(f.z * k)],
+             'size': [_r4(f.w * k), _r4(f.d * k)],
++            if (f.out > 0)
++              'pushedOut': [
++                _r4(f.x * k),
++                _r4(f.top * k),
++                _r4((f.z + f.out) * k),
++              ],
+             if (i == 0 && e.seatAt != null) 'rests': true,
+           },
+       ],
++      if (e.startsAt case final p?) 'startsAt': p3(p),
++      if (e.endsAt case final p?) 'endsAt': p3(p),
+       if (e.workAt case final p?) 'workAt': p3(p),
+       if (e.cues.isNotEmpty)
+         'cues': [
+diff --git a/apps/character_creator/lib/src/moves/moves_everyday_beats.dart b/apps/character_creator/lib/src/moves/moves_everyday_beats.dart
+index 6745eb2..b366c05 100644
+--- a/apps/character_creator/lib/src/moves/moves_everyday_beats.dart
++++ b/apps/character_creator/lib/src/moves/moves_everyday_beats.dart
+@@ -30,6 +30,24 @@ HandGoal? _atBrow(
+     pole: left * (side * 0.75) + _v(0, -0.45, 0) + ahead * 0.5,
+     by: by,
+     reach: 0.98,
++    face: 'brow',
++  );
++}
++
++/// The right fist held before the lips, its thumb's side to them.
++HandGoal? _fistAtLips(HandScene s, double by) {
++  if (by <= 0) return null;
++  final ahead = s.way('head', _v(0, 0, 1));
++  final up = s.way('head', _v(0, 1, 0));
++  final left = s.way('head', _v(1, 0, 0));
++  return HandGoal(
++    s.lips + ahead * (0.055 * s.k) - up * (0.02 * s.k) - left * (0.01 * s.k),
++    palm: left,
++    fingers: up * 0.8 + left * 0.45,
++    pole: left * -0.6 + _v(0, -0.8, 0) + ahead * 0.1,
++    by: by,
++    fist: 1,
++    face: 'mouth',
+   );
+ }
+ 
+@@ -62,7 +80,13 @@ HandGoal? _hugged(HandScene s, double side) {
+   final left = s.way('chest', _v(1, 0, 0));
+   final at = other + (elbow - other) * (side > 0 ? 0.55 : 0.8);
+   return HandGoal(
+-    at + ahead * ((side > 0 ? 0.075 : 0.06) * s.k) + left * (side * 0.02 * s.k),
++    _roundFront(
++      s,
++      side,
++      at +
++          ahead * ((side > 0 ? 0.075 : 0.06) * s.k) +
++          left * (side * 0.02 * s.k),
++    ),
+     palm: -ahead + left * (-side * 0.4),
+     fingers: left * -side + _v(0, 0.25, 0),
+     pole: left * (side * 0.4) + _v(0, -0.9, 0) + ahead * 0.2,
+@@ -129,7 +153,8 @@ HandGoal? _pointLeft(HandScene s) {
+ }
+ 
+ /// Beckoning: the chin up and the weight back first, then the right
+-/// hand out palm up and drawn in to the shoulder twice: come here.
++/// hand out palm up at shoulder height and drawn in from the elbow to
++/// beside the face twice, the fingers coming up and back: come here.
+ const _beckonCome = BodyScore(
+   s: {
+     'lx': [0, 0.03],
+@@ -182,16 +207,33 @@ const _beckonCome = BodyScore(
+   },
+ );
+ 
+-const _beckonR = <_Gest>[
+-  (0.0, 0.16, -0.36, 0.16, 0),
+-  (0.3, 0.16, -0.36, 0.16, 0),
+-  (0.8, 0.2, -0.16, 0.36, 1),
+-  (1.15, 0.17, -0.04, 0.16, 1),
+-  (1.5, 0.2, -0.16, 0.36, 1),
+-  (1.9, 0.17, -0.04, 0.16, 1),
+-  (2.3, 0.2, -0.18, 0.3, 1),
+-  (3.0, 0.16, -0.36, 0.16, 0),
+-];
++HandGoal? _beckonHere(HandScene s) {
++  final by = _smooth(_key([(0.25, 0), (0.8, 1), (2.35, 1), (2.95, 0)], s.t));
++  if (by <= 0) return null;
++  final inn = _key([(0.8, 0), (1.15, 1), (1.5, 0), (1.9, 1), (2.3, 0)], s.t);
++  final sh = s.at('upperArmR');
++  final left = s.way('chest', _v(1, 0, 0));
++  final ahead = s.way('chest', _v(0, 0, 1));
++  final head = s.at('head');
++  // Out: ahead of the shoulder, clear of the head; in: beside the face.
++  final side = math.max(
++    (sh - head).dot(left).abs() + 0.03 * s.k,
++    _headHalf(s) + 0.07 * s.k,
++  );
++  final d = (s.eyes - s.lips).length;
++  final out = sh + left * (-0.03 * s.k) + ahead * (0.42 * s.k);
++  final near =
++      Vector3(head.x, math.min(s.lips.y - 0.4 * d, sh.y + 0.2 * s.k), head.z) +
++      left * -side +
++      ahead * (0.17 * s.k);
++  return HandGoal(
++    out + (near - out) * inn,
++    palm: _v(0, 1 - 0.75 * inn, 0) - ahead * inn + left * 0.15,
++    fingers: ahead * (1 - 1.15 * inn) + _v(0, 0.15 + 0.95 * inn, 0),
++    pole: left * -0.45 + _v(0, -0.9, 0) - ahead * 0.1,
++    by: by,
++  );
++}
+ 
+ /// A step back in surprise: the head and chest jerk back, the hands
+ /// fly up before the chest, the right foot catches the weight behind;
+@@ -510,9 +552,9 @@ const _kneelToChild = BodyScore(
+ /// The left fore arm on the left knee ([by] of the way there).
+ HandGoal? _onKnee(HandScene s, double by) {
+   if (by <= 0) return null;
+-  final knee = s.at('lowerLegL');
+   return HandGoal(
+-    Vector3(knee.x - 0.05 * s.k, knee.y + 0.075 * s.k, knee.z - 0.02 * s.k),
++    // (on the thigh's own top, just behind the knee)
++    s.thigh('L', 0.72),
+     palm: _v(0, -1, 0),
+     fingers: _v(-0.8, -0.2, 0.5),
+     pole: _v(0.8, -0.3, -0.5),
+@@ -818,7 +860,7 @@ final everydayBeats = <Everyday>[
+     'Beckon: come here',
+     3.0,
+     _beckonCome,
+-    right: (s) => _gesture(s, -1, _beckonR, up: 0.9, inward: 0.1),
++    right: _beckonHere,
+     cues: const [('beckon', 1.15), ('beckon', 1.9)],
+     group: 'townBeats',
+   ),
+@@ -936,11 +978,9 @@ final everydayBeats = <Everyday>[
+     'Cough into a fist',
+     2.4,
+     _cough,
+-    right: (s) => _atMouth(
++    right: (s) => _fistAtLips(
+       s,
+-      -1,
+       _smooth(_key([(0.25, 0), (0.7, 1), (1.5, 1), (2.2, 0)], s.t)),
+-      shield: 0.25,
+     ),
+     cues: const [('cough', 0.75), ('cough', 1.2)],
+     group: 'townBeats',
+diff --git a/apps/character_creator/lib/src/moves/moves_everyday_hatch.dart b/apps/character_creator/lib/src/moves/moves_everyday_hatch.dart
+new file mode 100644
+index 0000000..2f761f9
+--- /dev/null
++++ b/apps/character_creator/lib/src/moves/moves_everyday_hatch.dart
+@@ -0,0 +1,429 @@
++// Everyday life, a hatch in a deck (a tank's turret, a boat, a roof): down
++// into it, standing waist-deep in it, and out of it again. The root is on
++// the floor inside, under the middle of the opening, in all three, so a
++// game puts its own hatch over the root once and plays them one after the
++// other; the deck she climbs in from and out onto is behind (-Z), level
++// with the rim.
++part of 'moves_everyday.dart';
++
++/// The rim (as high as the waist over the floor inside) and the opening,
++/// as wide as it is long: the widest body goes through it. Base figure.
++const _rimTop = 0.97, _rimHalf = 0.445;
++const _hatchRing = Furniture(
++  'hatch',
++  0,
++  _rimTop,
++  0,
++  2 * _rimHalf,
++  2 * _rimHalf,
++);
++
++/// Where she stands on the deck, the toes short of the rim.
++const _deckZ = -0.7;
++
++/// How long climbing in takes, and climbing out (the same way back, the
++/// push up slower than the drop).
++const _hatchLength = 4.3;
++const _hatchOutLength = 5.4;
++
++/// Down into the hatch: a look into it, down to sit on the deck behind
++/// the rim with the hands beside her, one leg over it and in, then the
++/// other, forward to the edge, the weight on the hands and off it down to
++/// the floor inside, straight again with the hands on the rim.
++const _hatchIn = BodyScore(
++  s: {
++    'pz': [
++      0,
++      _deckZ,
++      0.35,
++      _deckZ - 0.03,
++      0.95,
++      -1.0,
++      1.2,
++      -1.02,
++      1.5,
++      -1.02,
++      1.9,
++      -0.97,
++      2.25,
++      -0.72,
++      2.5,
++      -0.55,
++      2.83,
++      -0.24,
++      3.11,
++      -0.06,
++      3.46,
++      0,
++      _hatchLength,
++      0,
++    ],
++    'py': [
++      0,
++      _rimTop,
++      0.35,
++      _rimTop - 0.06,
++      0.95,
++      _rimTop - 0.66,
++      1.25,
++      _rimTop - 0.815,
++      1.3,
++      _rimTop - 0.815,
++      2.3,
++      _rimTop - 0.815,
++      2.55,
++      _rimTop - 0.7,
++      2.83,
++      _rimTop - 0.72,
++      3.19,
++      -0.005,
++      3.39,
++      -0.05,
++      3.74,
++      0,
++      _hatchLength,
++      0,
++    ],
++    'pp': [
++      0,
++      0,
++      0.35,
++      12,
++      0.7,
++      10,
++      1.05,
++      -28,
++      1.25,
++      -36,
++      1.8,
++      -36,
++      2.05,
++      -30,
++      2.45,
++      -2,
++      2.83,
++      10,
++      3.32,
++      8,
++      3.88,
++      0,
++      _hatchLength,
++      0,
++    ],
++    'px': [0, 0, 1.45, 0.015, 1.9, -0.015, 2.3, 0, _hatchLength, 0],
++    // The right leg first, then the left: up over the rim, in, hanging,
++    // down to the floor.
++    'rz': [
++      0,
++      _deckZ,
++      1.25,
++      _deckZ,
++      1.5,
++      -0.45,
++      1.75,
++      -0.33,
++      2.1,
++      -0.32,
++      2.4,
++      -0.24,
++      2.9,
++      -0.1,
++      3.15,
++      0,
++      _hatchLength,
++      0,
++    ],
++    'ry': [
++      0,
++      _rimTop,
++      1.25,
++      _rimTop,
++      1.45,
++      _rimTop + 0.08,
++      1.7,
++      _rimTop + 0.0,
++      2.0,
++      _rimTop - 0.12,
++      2.45,
++      _rimTop - 0.4,
++      2.9,
++      0.2,
++      3.29,
++      0,
++      _hatchLength,
++      0,
++    ],
++    'rp': [
++      0,
++      0,
++      1.25,
++      0,
++      1.45,
++      6,
++      1.75,
++      10,
++      2.4,
++      14,
++      2.97,
++      12,
++      3.32,
++      0,
++      _hatchLength,
++      0,
++    ],
++    'lz': [
++      0,
++      _deckZ,
++      1.55,
++      _deckZ,
++      1.78,
++      -0.46,
++      2.0,
++      -0.33,
++      2.3,
++      -0.28,
++      2.5,
++      -0.22,
++      2.9,
++      -0.1,
++      3.11,
++      0,
++      _hatchLength,
++      0,
++    ],
++    'ly': [
++      0,
++      _rimTop,
++      1.55,
++      _rimTop,
++      1.75,
++      _rimTop + 0.08,
++      1.98,
++      _rimTop + 0.0,
++      2.2,
++      _rimTop - 0.12,
++      2.5,
++      _rimTop - 0.38,
++      2.9,
++      0.18,
++      3.22,
++      0,
++      _hatchLength,
++      0,
++    ],
++    'lp': [
++      0,
++      0,
++      1.55,
++      0,
++      1.75,
++      6,
++      2.0,
++      10,
++      2.5,
++      14,
++      2.93,
++      12,
++      3.25,
++      0,
++      _hatchLength,
++      0,
++    ],
++    'lx': [0, 0.03],
++    'rx': [0, -0.03],
++    'lyaw': [0, 6],
++    'ryaw': [0, 6],
++    'lk': [0, 4, 1.0, 10, 1.9, 6, 2.5, -2, 3.04, -2, _hatchLength, 2],
++    'rk': [0, 4, 1.0, 10, 1.9, 6, 2.5, -2, 3.04, -2, _hatchLength, 2],
++  },
++  j: {
++    'spine': [
++      (0, 0, 0, 0),
++      (0.4, 8, 0, 0),
++      (0.8, 18, 0, 0),
++      (1.25, 34, 0, 0),
++      (2.0, 32, 0, 0),
++      (2.5, 14, 0, 0),
++      (3.46, 6, 0, 0),
++      (_hatchLength, 0, 0, 0),
++    ],
++    'chest': [
++      (0, 0, 0, 0),
++      (0.95, 14, 0, 0),
++      (2.1, 6, 0, 0),
++      (2.83, 4, 0, 0),
++      (_hatchLength, 0, 0, 0),
++    ],
++    'neck': [
++      (0, 0, 0, 0),
++      (0.4, 10, 0, 0),
++      (1.0, -4, 0, 0),
++      (2.4, 6, 0, 0),
++      (3.32, 4, 0, 0),
++      (_hatchLength, 0, 0, 0),
++    ],
++    'head': [
++      (0, 0, 0, 0),
++      (0.3, 16, 0, 0),
++      (0.8, 6, 0, 0),
++      (1.5, 8, 6, 0),
++      (1.95, 8, -6, 0),
++      (2.62, 14, 0, 0),
++      (3.46, 2, 0, 0),
++      (_hatchLength, 0, 0, 0),
++    ],
++    ..._armsPlaced,
++  },
++);
++
++/// A hand flat on the rim beside her.
++HandGoal _onRim(HandScene s, double side, {double z = 0.02}) => HandGoal(
++  s.base(side * (_rimHalf + 0.04), _rimTop, z),
++  palm: _v(0, -1, 0),
++  fingers: _v(-side * 0.1, 0, 1),
++  pole: _v(side * 0.75, -0.1, -0.65),
++);
++
++/// A hand flat on the deck beside the hips, wherever they are: the arm
++/// taking the weight as she sits down and moves along.
++HandGoal _onDeck(HandScene s, double side) {
++  final hips = s.at('hips');
++  final shoulder = s.at(side > 0 ? 'upperArmL' : 'upperArmR');
++  return HandGoal(
++    Vector3(shoulder.x + side * 0.12 * s.k, _rimTop * s.k, hips.z - 0.06 * s.k),
++    palm: _v(0, -1, 0),
++    fingers: _v(side * 0.35, 0, 0.9),
++    pole: _v(side * 0.7, 0, -0.7),
++  );
++}
++
++HandGoal? _hatchHand(HandScene s, double side) {
++  final by = _smooth(_key([(0.35, 0), (1.0, 1)], s.t));
++  if (by <= 0) return null;
++  final u = _smooth(_key([(2.35, 0), (2.95, 1)], s.t));
++  return _blend(_onDeck(s, side), _onRim(s, side), u, by: by);
++}
++
++/// Standing in the hatch (loop): waist-deep, a hand on the rim each side,
++/// the weight going over, a long look to her left, then to her right.
++const _turretStand = BodyScore(
++  s: {
++    'px': [0, 0, 1.4, 0.02, 3.2, 0.02, 4.6, -0.02, 6.6, -0.02, 8.0, 0],
++    'pr': [0, 0, 1.4, -1.5, 3.2, -1.5, 4.6, 1.5, 6.6, 1.5, 8.0, 0],
++    'py': [0, 0, 1.4, -0.006, 3.9, 0, 5.2, -0.006, 8.0, 0],
++    'lx': [0, 0.03],
++    'rx': [0, -0.03],
++    'lyaw': [0, 6],
++    'ryaw': [0, 6],
++    'lk': [0, 2],
++    'rk': [0, 2],
++  },
++  j: {
++    'spine': [
++      (0, 0, 0, 0),
++      (1.4, 1, 6, 0),
++      (3.2, 1, 6, 0),
++      (4.6, 1, -6, 0),
++      (6.6, 1, -6, 0),
++      (8.0, 0, 0, 0),
++    ],
++    'chest': [
++      (0, 0, 0, 0),
++      (1.3, 1, 9, 1),
++      (3.2, 0, 9, 1),
++      (4.5, 1, -9, -1),
++      (6.6, 0, -9, -1),
++      (8.0, 0, 0, 0),
++    ],
++    'neck': [
++      (0, 0, 0, 0),
++      (1.0, 0, 12, 0),
++      (3.2, 0, 14, 0),
++      (4.2, 0, -12, 0),
++      (6.6, 0, -14, 0),
++      (8.0, 0, 0, 0),
++    ],
++    'head': [
++      (0, 0, 0, 0),
++      (0.9, -3, 24, 0),
++      (2.1, 3, 30, 0),
++      (3.2, -2, 22, 0),
++      (4.1, 0, -22, 0),
++      (5.4, 3, -30, 0),
++      (6.6, -3, -24, 0),
++      (8.0, 0, 0, 0),
++    ],
++    ..._armsPlaced,
++  },
++);
++
++/// When climbing out is where climbing in is at [t].
++double _outAt(double t) => (_hatchLength - t) * _hatchOutLength / _hatchLength;
++
++/// Where the figure stands on the deck behind the rim.
++const _onDeckAt = (0.0, _rimTop, _deckZ);
++
++/// Into a hatch, in it, out of it.
++final everydayHatch = <Everyday>[
++  Everyday(
++    'hatchIn',
++    'Climb down into a hatch (once; ends standing in it)',
++    _hatchLength,
++    _hatchIn,
++    left: (s) => _hatchHand(s, 1),
++    right: (s) => _hatchHand(s, -1),
++    furniture: const [_hatchRing],
++    seatAt: 1.4,
++    rests: const [(0.85, 0), (1.2, 1), (2.9, 1), (3.15, 0)],
++    startsAt: _onDeckAt,
++    deck: (
++      top: _rimTop,
++      z: _deckZ,
++      edge: -_rimHalf,
++      left: const [(1.55, 1), (1.7, 0)],
++      right: const [(1.25, 1), (1.4, 0)],
++    ),
++    cues: const [('land', 3.3)],
++    group: 'townHatch',
++  ),
++  Everyday(
++    'turretStand',
++    'Stand in a hatch, hands on its rim (loop)',
++    8.0,
++    _turretStand,
++    loop: true,
++    left: (s) => _onRim(s, 1),
++    right: (s) => _onRim(s, -1),
++    furniture: const [_hatchRing],
++    group: 'townHatch',
++  ),
++  Everyday(
++    'hatchOut',
++    'Climb out of a hatch (once; ends on the deck behind it)',
++    _hatchOutLength,
++    _reversed(_hatchIn, _hatchLength, _hatchOutLength),
++    left: _reversedAim((s) => _hatchHand(s, 1), _hatchLength, _hatchOutLength),
++    right: _reversedAim(
++      (s) => _hatchHand(s, -1),
++      _hatchLength,
++      _hatchOutLength,
++    ),
++    furniture: const [_hatchRing],
++    seatAt: _outAt(1.4),
++    rests: [
++      (_outAt(3.15), 0),
++      (_outAt(2.9), 1),
++      (_outAt(1.2), 1),
++      (_outAt(0.85), 0),
++    ],
++    endsAt: _onDeckAt,
++    deck: (
++      top: _rimTop,
++      z: _deckZ,
++      edge: -_rimHalf,
++      left: [(_outAt(1.7), 0), (_outAt(1.55), 1)],
++      right: [(_outAt(1.4), 0), (_outAt(1.25), 1)],
++    ),
++    group: 'townHatch',
++  ),
++];
+diff --git a/apps/character_creator/lib/src/moves/moves_everyday_seat.dart b/apps/character_creator/lib/src/moves/moves_everyday_seat.dart
+index 717b493..1a4d8ea 100644
+--- a/apps/character_creator/lib/src/moves/moves_everyday_seat.dart
++++ b/apps/character_creator/lib/src/moves/moves_everyday_seat.dart
+@@ -8,7 +8,12 @@ part of 'moves_everyday.dart';
+ /// The bench behind (its seat's top, front edge and depth) and the
+ /// table ahead (its top, near edge and depth); base figure.
+ const _seatTop = 0.45, _seatFront = -0.14, _seatDeep = 0.4, _seatWide = 1.5;
+-const _tableTop = 0.72, _tableEdge = 0.24, _tableDeep = 0.7, _tableWide = 1.2;
++
++/// The table is drawn in over the knees, so the fore arms lie on it (its
++/// edge clear of the widest belly, see the test); while
++/// she sits down or gets up it stands [_tableOut] further off.
++const _tableTop = 0.72, _tableEdge = 0.0, _tableDeep = 0.7, _tableWide = 1.2;
++const _tableOut = 0.24;
+ const _seatBench = Furniture(
+   'bench',
+   0,
+@@ -24,6 +29,7 @@ const _table = Furniture(
+   _tableEdge + _tableDeep / 2,
+   _tableWide,
+   _tableDeep,
++  out: _tableOut,
+ );
+ 
+ /// Seated: where the hips are, and the feet flat under the knees.
+@@ -112,7 +118,7 @@ HandGoal? _onTable(
+   double side,
+   double by, {
+   double x = 0.13,
+-  double z = 0.14,
++  double z = 0.06,
+ }) {
+   if (by <= 0) return null;
+   return HandGoal(
+@@ -184,14 +190,14 @@ final _benchTalk = BodyScore(
+ );
+ 
+ const _benchTalkR = <_Gest>[
+-  (0.0, 0.1, -0.3, 0.26, 1),
+-  (0.8, 0.02, -0.24, 0.32, 1),
+-  (1.6, 0.12, -0.3, 0.28, 1),
+-  (2.4, 0.0, -0.22, 0.32, 1),
+-  (3.4, 0.1, -0.34, 0.24, 1),
+-  (4.4, 0.02, -0.24, 0.32, 1),
+-  (5.4, 0.14, -0.28, 0.28, 1),
+-  (6.4, 0.1, -0.3, 0.26, 1),
++  (0.0, 0.16, -0.17, 0.27, 1),
++  (0.8, 0.09, -0.09, 0.32, 1),
++  (1.6, 0.2, -0.16, 0.29, 1),
++  (2.4, 0.08, -0.07, 0.32, 1),
++  (3.4, 0.18, -0.2, 0.25, 1),
++  (4.4, 0.09, -0.1, 0.32, 1),
++  (5.4, 0.22, -0.13, 0.28, 1),
++  (6.4, 0.16, -0.17, 0.27, 1),
+ ];
+ 
+ /// Listening, seated on the bench (loop): leaning forward with the
+@@ -248,17 +254,34 @@ final _tableTalk = BodyScore(
+   },
+ );
+ 
+-const _tableTalkR = <_Gest>[
+-  (0.0, 0.14, -0.14, 0.3, 1),
+-  (0.9, 0.2, -0.08, 0.34, 1),
+-  (1.8, 0.1, -0.12, 0.36, 1),
+-  (2.7, 0.24, -0.1, 0.3, 1),
+-  (3.6, 0.14, -0.16, 0.28, 1),
+-  (4.5, 0.1, -0.04, 0.3, 1),
+-  (5.4, 0.22, -0.1, 0.34, 1),
+-  (6.3, 0.12, -0.12, 0.34, 1),
+-  (7.2, 0.14, -0.14, 0.3, 1),
+-];
++/// The right hand talking over the table: (time, out to the right, over
++/// its top, past its edge), base figure.
++HandGoal _tableTalkRight(HandScene s) {
++  double key(double Function((double, double, double, double)) of) => _key([
++    for (final g in const [
++      (0.0, 0.17, 0.09, 0.1),
++      (0.9, 0.22, 0.16, 0.13),
++      (1.8, 0.12, 0.1, 0.16),
++      (2.7, 0.27, 0.14, 0.11),
++      (3.6, 0.17, 0.07, 0.08),
++      (4.5, 0.13, 0.19, 0.12),
++      (5.4, 0.25, 0.12, 0.14),
++      (6.3, 0.14, 0.11, 0.14),
++      (7.2, 0.17, 0.09, 0.1),
++    ])
++      (g.$1, of(g)),
++  ], s.t);
++  return HandGoal(
++    s.base(
++      -key((g) => g.$2),
++      _tableTop + key((g) => g.$3),
++      _tableEdge - 0.04 + key((g) => g.$4),
++    ),
++    palm: _v(0.35, 0.6, 0.25),
++    fingers: _v(0.15, 0.1, 0.9),
++    pole: _v(-0.7, -0.7, -0.3),
++  );
++}
+ 
+ /// Listening at a table (loop): leaning on both fore arms, the hands
+ /// one over the other on the table, nods, a look down at the hands.
+@@ -311,7 +334,9 @@ Everyday _seatMove(
+   group: 'townSeat',
+ );
+ 
+-double _sitHands(double t) => _smooth(_key([(1.5, 0), (2.2, 1)], t));
++/// The hands go onto the thighs as the knees bend, and ride down on them
++/// (clear of the seat the hips come down on).
++double _sitHands(double t) => _smooth(_key([(0.35, 0), (1.0, 1)], t));
+ 
+ /// The sitting and talking moves.
+ final everydaySeat = <Everyday>[
+@@ -359,8 +384,8 @@ final everydaySeat = <Everyday>[
+     _tableTalk,
+     table: true,
+     left: (s) => _onTable(s, 1, 1),
+-    right: (s) => _gesture(s, -1, _tableTalkR, up: 0.6),
+-    workAt: (0, 0.95, _tableEdge + _tableDeep + 0.36),
++    right: _tableTalkRight,
++    workAt: (0, 0.95, 2 * _tableEdge + _tableDeep + 0.24),
+   ),
+   _seatMove(
+     'tableListen',
+@@ -368,9 +393,9 @@ final everydaySeat = <Everyday>[
+     7.0,
+     _tableListen,
+     table: true,
+-    left: (s) => _onTable(s, 1, 1, x: 0.05, z: 0.16),
+-    right: (s) => _onTable(s, -1, 1, x: 0.03, z: 0.13),
+-    workAt: (0, 0.95, _tableEdge + _tableDeep + 0.36),
++    left: (s) => _onTable(s, 1, 1, x: 0.05, z: 0.08),
++    right: (s) => _onTable(s, -1, 1, x: 0.03, z: 0.06),
++    workAt: (0, 0.95, 2 * _tableEdge + _tableDeep + 0.24),
+   ),
+   _seatMove(
+     'benchUp',
+diff --git a/apps/character_creator/lib/src/moves/moves_everyday_stand.dart b/apps/character_creator/lib/src/moves/moves_everyday_stand.dart
+index 8ecf4ec..97c0ac6 100644
+--- a/apps/character_creator/lib/src/moves/moves_everyday_stand.dart
++++ b/apps/character_creator/lib/src/moves/moves_everyday_stand.dart
+@@ -71,6 +71,51 @@ HandGoal? _onHip(HandScene s, double side, {double by = 1}) {
+   );
+ }
+ 
++/// How long the arm on [side] is, shoulder to wrist.
++double _armLong(HandScene s, double side) {
++  final n = side > 0 ? 'L' : 'R';
++  final e = s.at('lowerArm$n');
++  return (e - s.at('upperArm$n')).length + (s.at('hand$n') - e).length;
++}
++
++/// Half as wide as the head, as near as the face tells its size.
++double _headHalf(HandScene s) => 1.6 * (s.eyes - s.lips).length;
++
++/// [to], a place in front of the body, for the hand on [side]; where the
++/// arm is too short for the way round a wide body, as far towards it
++/// over the front of the body as the arm does reach (so the hand lies on
++/// the body, not in it).
++Vector3 _roundFront(HandScene s, double side, Vector3 to) {
++  final shoulder = s.at(side > 0 ? 'upperArmL' : 'upperArmR');
++  // (the wrist reaches: the middle of the palm is half a hand further on)
++  final most = 0.93 * _armLong(s, side) + 0.07 * s.k;
++  if ((to - shoulder).length <= most) return to;
++  final c = s.at('chest');
++  final left = s.way('chest', _v(1, 0, 0));
++  final ahead = s.way('chest', _v(0, 0, 1));
++  final near =
++      Vector3(c.x, _trunkY(s, 0.8), c.z) +
++      left * ((shoulder - c).dot(left) * 0.55);
++  Vector3 at(double u) {
++    final p = near + (to - near) * u;
++    final hit = s.onTrunk(p + ahead * (0.8 * s.k), -ahead);
++    if (hit == null) return p;
++    final out = (hit - p).dot(ahead) + 0.02 * s.k;
++    return out > 0 ? p + ahead * out : p;
++  }
++
++  var a = 0.0, b = 1.0;
++  for (var i = 0; i < 12; i++) {
++    final m = (a + b) / 2;
++    if ((at(m) - shoulder).length <= most) {
++      a = m;
++    } else {
++      b = m;
++    }
++  }
++  return at(a);
++}
++
+ /// The arms crossed on the chest: the right hand on the left of it,
+ /// the left hand tucked in on the right under the other arm.
+ HandGoal? _crossed(HandScene s, double side) {
+@@ -122,7 +167,7 @@ HandGoal? _inFront(HandScene s, double side) {
+       ahead * (0.6 * s.k);
+   final hit = s.onTrunk(from, -ahead) ?? from - ahead * (0.5 * s.k);
+   return HandGoal(
+-    hit + ahead * ((side < 0 ? 0.01 : 0.04) * s.k),
++    _roundFront(s, side, hit + ahead * ((side < 0 ? 0.01 : 0.04) * s.k)),
+     palm: -ahead,
+     fingers: left * -side + _v(0, -0.7, 0),
+     pole: left * (side * 0.7) - ahead * 0.5 + _v(0, -0.3, 0),
+@@ -361,6 +406,8 @@ const _standRockHeels = BodyScore(
+     'ryaw': [0, 6],
+     'lp': [0, 0, 0.9, 13, 1.5, 13, 2.2, 0, 2.9, -9, 3.4, -9, 4.0, 0],
+     'rp': [0, 0, 0.9, 13, 1.5, 13, 2.2, 0, 2.9, -9, 3.4, -9, 4.0, 0],
++    // (the legs stay straight: the body goes up with the heels)
++    'py': [0, 0, 0.9, 0.03, 1.5, 0.03, 2.2, 0, 4.0, 0],
+     'pz': [
+       0,
+       0,
+@@ -437,6 +484,7 @@ HandGoal? _scratchRight(HandScene s) {
+     pole: _v(-0.9, -0.1, -0.35),
+     by: by,
+     reach: 0.98,
++    face: 'head',
+   );
+ }
+ 
+@@ -452,7 +500,11 @@ const _standStretch = BodyScore(
+     'lp': [0, 0, 1.0, 0, 1.7, 12, 2.9, 12, 3.6, 0, 6.5, 0],
+     'rp': [0, 0, 1.0, 0, 1.7, 12, 2.9, 12, 3.6, 0, 6.5, 0],
+     'pz': [0, 0, 1.7, 0.035, 2.9, 0.035, 3.6, 0, 6.5, 0],
+-    'py': [0, -0.01, 1.0, -0.012, 3.6, -0.02, 4.4, -0.01, 6.5, -0.01],
++    // (up on straight legs as the heels leave the floor)
++    'py': [
++      0, -0.01, 1.0, -0.012, 1.7, 0.022, 2.9, 0.022, 3.6, -0.02, 4.4, //
++      -0.01, 6.5, -0.01,
++    ],
+     'pp': [0, 0, 1.7, -5, 2.9, -6, 3.6, 2, 4.6, 0, 6.5, 0],
+   },
+   j: {
+@@ -499,7 +551,9 @@ HandGoal? _stretchHand(HandScene s, double side) {
+   // (let down out to the sides, clear of the body, to where they hang)
+   final down = _smooth(_key([(2.9, 0), (4.1, 1)], s.t));
+   final sh = (s.at('upperArmL') + s.at('upperArmR')) / 2.0;
+-  final out = math.sin(math.pi * up) * 0.24 + 0.1 + 0.2 * down;
++  // (up beside the head, however big it is, not through it)
++  final beside = math.max(0.1, _headHalf(s) / s.k + 0.05);
++  final out = math.sin(math.pi * up) * 0.24 + beside + 0.2 * down;
+   return HandGoal(
+     sh +
+         _v(
+diff --git a/apps/character_creator/lib/src/moves/moves_everyday_talk.dart b/apps/character_creator/lib/src/moves/moves_everyday_talk.dart
+index ee176d7..c97fa1f 100644
+--- a/apps/character_creator/lib/src/moves/moves_everyday_talk.dart
++++ b/apps/character_creator/lib/src/moves/moves_everyday_talk.dart
+@@ -68,9 +68,15 @@ HandGoal? _atMouth(HandScene s, double side, double by, {double shield = 0}) {
+   final up = s.way('head', _v(0, 1, 0));
+   final left = s.way('head', _v(1, 0, 0));
+   final chin =
+-      s.lips - up * (1.25 * d) + ahead * (0.35 * d) + left * (side * 0.2 * d);
++      s.lips -
++      up * (0.3 * d + 0.06 * s.k) +
++      ahead * (0.12 * d) +
++      left * (side * 0.2 * d);
+   final beside =
+-      s.lips + left * (side * 1.25 * d) + ahead * (0.15 * d) - up * (0.5 * d);
++      s.lips +
++      left * (side * 1.25 * d) +
++      ahead * (0.15 * d) -
++      up * (0.1 * d + 0.04 * s.k);
+   return HandGoal(
+     chin + (beside - chin) * shield,
+     palm:
+@@ -83,6 +89,7 @@ HandGoal? _atMouth(HandScene s, double side, double by, {double shield = 0}) {
+         ahead * (0.35 * shield),
+     pole: left * (side * 0.35) + _v(0, -0.9, 0) + ahead * 0.1,
+     by: by,
++    face: shield > 0.5 ? 'mouth' : 'chin',
+   );
+ }
+ 
+diff --git a/apps/character_creator/lib/src/moves/moves_everyday_things.dart b/apps/character_creator/lib/src/moves/moves_everyday_things.dart
+index 86de9c5..c56f4ab 100644
+--- a/apps/character_creator/lib/src/moves/moves_everyday_things.dart
++++ b/apps/character_creator/lib/src/moves/moves_everyday_things.dart
+@@ -66,6 +66,7 @@ HandGoal? _radioRight(HandScene s) {
+     -1,
+     fist: 0.9,
+     pole: _v(-0.6, -0.8, 0.1),
++    face: away == 0 ? 'mouth' : null,
+   );
+ }
+ 
+@@ -208,6 +209,7 @@ HandGoal? _binocularHand(HandScene s, double side) {
+     side,
+     fist: 0.6,
+     pole: _v(side * 0.75, -0.65, 0.05),
++    face: 'eyes',
+   );
+ }
+ 
+diff --git a/apps/character_creator/lib/src/moves/moves_everyday_work.dart b/apps/character_creator/lib/src/moves/moves_everyday_work.dart
+index 269d2b9..13f303f 100644
+--- a/apps/character_creator/lib/src/moves/moves_everyday_work.dart
++++ b/apps/character_creator/lib/src/moves/moves_everyday_work.dart
+@@ -18,6 +18,7 @@ HandGoal _grip(
+   double by = 1,
+   double fist = 1,
+   double reach = 0.96,
++  String? face,
+ }) {
+   final u = axis.normalized();
+   final p = (palm - u * palm.dot(u))..normalize();
+@@ -29,6 +30,7 @@ HandGoal _grip(
+     by: by,
+     fist: fist,
+     reach: reach,
++    face: face,
+   );
+ }
+ 

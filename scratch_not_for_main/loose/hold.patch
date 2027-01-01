@@ -1,0 +1,251 @@
+diff --git a/apps/character_creator/lib/src/moves/hand_place.dart b/apps/character_creator/lib/src/moves/hand_place.dart
+index 18fbd636..82b8145e 100644
+--- a/apps/character_creator/lib/src/moves/hand_place.dart
++++ b/apps/character_creator/lib/src/moves/hand_place.dart
+@@ -665,6 +665,34 @@ bool clearWand(
+   return moved;
+ }
+ 
++/// Where a hand has hold of something in a clip, [placeHands] put it there
++/// and nothing after may take it off ([steadyArms]): at [t] seconds, the
++/// middle of its grip ([at]) and the way what it holds runs ([along]), both
++/// in the hand's own frame. The hand may be turned round it, not moved.
++typedef HandHold = ({double t, Vector3 at, Vector3 along});
++
++/// For each clip, the holds of each hand (`L`, `R`), in time order.
++final handHolds = Expando<Map<String, List<HandHold>>>();
++
++/// Notes that [arm]'s hand, as [clip] has it at [t], holds something that
++/// runs [along] (the world) through [grip] (the hand's own frame).
++void _holdsOn(
++  Node root,
++  AnimationClip clip,
++  _Arm arm,
++  double t,
++  Vector3 grip,
++  Vector3 along,
++) {
++  final hand = _turn(_worlds(root)[arm.hand.name]!);
++  final sides = handHolds[clip] ??= {};
++  (sides[arm.side] ??= []).add((
++    t: t,
++    at: grip.clone(),
++    along: _rot(hand.conjugated(), along.normalized()),
++  ));
++}
++
+ /// Solves the arms of move [id], if it is one whose hands are placed, in
+ /// every one of the [count] keys of [clip] for the figure under [root].
+ /// [toRest] stands the figure as it was made.
+@@ -1854,6 +1882,11 @@ void _brush(
+       (offR, offL) = put(at, 1);
+     }
+     if (p.by >= 1) {
++      // (a staff in both hands: each stays on it)
++      if (two) {
++        _holdsOn(root, clip, left, t, gripL, a);
++        _holdsOn(root, clip, right, t, brush.grip, a);
++      }
+       if (offR.length > solved.rightOff) {
+         solved
+           ..rightOff = offR.length
+diff --git a/apps/character_creator/lib/src/moves/steady_arms.dart b/apps/character_creator/lib/src/moves/steady_arms.dart
+index 3dc77328..fa89c57e 100644
+--- a/apps/character_creator/lib/src/moves/steady_arms.dart
++++ b/apps/character_creator/lib/src/moves/steady_arms.dart
+@@ -11,12 +11,15 @@
+ // where it is after, the hand keeping its place and its turn; only where
+ // that does not do it is the arm itself eased. Nothing is taken that puts
+ // the arm deeper in the body than it was, and what is fast on purpose (a
+-// throw's release, a dancer's pop) stays fast.
++// throw's release, a dancer's pop) stays fast. A hand that has hold of
++// something (hand_place.dart's [handHolds]: the second hand on a staff)
++// stays on it: its elbow is led across, its grip never.
+ import 'dart:math' as math;
+ import 'dart:typed_data';
+ 
+ import 'package:engine3d/engine3d.dart';
+ 
++import 'hand_place.dart' show HandHold, handHolds;
+ import 'moves.dart' show restPose;
+ import 'rig.dart';
+ import 'spacing.dart';
+@@ -211,6 +214,37 @@ void _steady(
+     return step;
+   }
+ 
++  // What the hand has hold of at [t] (between two keys that both hold,
++  // too), if anything.
++  final holds = handHolds[clip]?[side] ?? const <HandHold>[];
++  HandHold? holdAt(double t) {
++    for (final (i, h) in holds.indexed) {
++      if ((h.t - t).abs() < 1e-3) return h;
++      if (i > 0 &&
++          h.t > t &&
++          holds[i - 1].t < t &&
++          h.t - holds[i - 1].t < 0.05) {
++        return t - holds[i - 1].t < h.t - t ? holds[i - 1] : h;
++      }
++    }
++    return null;
++  }
++
++  // How much of a turn of the fore arm in the frame up to [t] is the elbow
++  // opening or closing between a shoulder and a hold that are where they
++  // are (degrees): that is the pace of the thing held (a staff brought
++  // down), not an arm thrown about.
++  double byHold(double t) {
++    if (holdAt(t) == null || holdAt(t - 1 / 30) == null) return 0;
++    double bend(double x) {
++      final hand = handAt(x), elbow = handAt(x, 1), top = handAt(x, 0);
++      final a = (top - elbow).normalized(), b = (hand - elbow).normalized();
++      return math.acos(a.dot(b).clamp(-1.0, 1.0)) * 180 / math.pi;
++    }
++
++    return (bend(t) - bend(t - 1 / 30)).abs();
++  }
++
+   /// Where any of the arm's joints jumps, over the limits of [armJumps], or
+   /// the hand does (joint 3, in millimetres), in the frames an export
+   /// writes ([half]: in those halfway between them) from [lo] to [hi];
+@@ -256,7 +290,8 @@ void _steady(
+               spike: strict ? 20 : 25,
+               snap: strict ? 36 : 45,
+             ))
+-              (t: times[i], joint: k, by: _between(q[i - 1], q[i])),
++              if (k != 1 || byHold(times[i]) < _between(q[i - 1], q[i]) * 0.8)
++                (t: times[i], joint: k, by: _between(q[i - 1], q[i])),
+       ].where((j) => j.t >= lo && j.t <= hi).toList()
+       ..sort((a, b) => a.t.compareTo(b.t));
+   }
+@@ -285,6 +320,13 @@ void _steady(
+     );
+   }
+ 
++  // The grip in the world, and the way what it holds runs, at [t].
++  (Vector3, Vector3) gripAt(double t, HandHold h) {
++    final p = look(end(t));
++    // (the hand's place and turn: a closed mitt's own scale is not in it)
++    return (p.wrist + p.world[2].rotated(h.at), p.world[2].rotated(h.along));
++  }
++
+   double deepAt(double t) {
+     restPose(c);
+     clip.apply(t);
+@@ -418,7 +460,17 @@ void _steady(
+         for (final m in marks)
+           if (m > a && m < b) (m, handAt(m)),
+       ];
++      // What the hand has hold of, it keeps hold of.
++      final grips = [
++        for (final x in times)
++          if (holdAt(x) case final h?) (x, h, gripAt(x, h)),
++      ];
+       bool good() {
++        for (final (x, h, was) in grips) {
++          final now = gripAt(x, h);
++          if ((now.$1 - was.$1).length > 0.003 * size) return false;
++          if (now.$2.dot(was.$2) < 0.996) return false;
++        }
+         for (final half in const [false, true]) {
+           for (final j in near(half)) {
+             final was = had[half ? 1 : 0].any(
+diff --git a/apps/character_creator/test/brush_moves_test.dart b/apps/character_creator/test/brush_moves_test.dart
+index 66b5f34e..77615ec9 100644
+--- a/apps/character_creator/test/brush_moves_test.dart
++++ b/apps/character_creator/test/brush_moves_test.dart
+@@ -14,6 +14,9 @@
+ //    on the ground;
+ //  * with a staff brush the left fist is on the brush's `grip_second`
+ //    all through the work, and the clip says its left hand is a fist;
++//  * a staff brush's arms do not jump between two of the file's frames, on
++//    any regular body: the only quick turn is an elbow opening as the
++//    staff takes the hand along (the slam's blow);
+ //  * the brush never goes into the body: the head, the torso, the legs,
+ //    the other arm (one-handed), any deeper than it is in the battle
+ //    stance the move starts from and ends in (a stance that itself has
+@@ -45,6 +48,24 @@ Vector3 _v3(Object? o) {
+   return Vector3(l[0].toDouble(), l[1].toDouble(), l[2].toDouble());
+ }
+ 
++/// The degrees between two turns.
++double _between(Quaternion a, Quaternion b) {
++  final d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
++  return 2 * math.acos(d.abs().clamp(0.0, 1.0)) * 180 / math.pi;
++}
++
++/// How far the elbow of [side] is bent in the pose [w], degrees.
++double _elbow(Map<String, Matrix4> w, String side) {
++  final e = w['lowerArm$side']!.getTranslation();
++  final a = (w['upperArm$side']!.getTranslation() - e).normalized();
++  final b = (w['hand$side']!.getTranslation() - e).normalized();
++  return math.acos(a.dot(b).clamp(-1.0, 1.0)) * 180 / math.pi;
++}
++
++/// Bodies that are only ever simple NPCs: their arms are not held to it.
++bool _npcOnly(String base) =>
++    base.startsWith('Mini') || base.startsWith('Extreme');
++
+ /// How far [p] is inside the capsule from [a] to [b], [r] round.
+ double _inBone(Vector3 p, Vector3 a, Vector3 b, double r) {
+   final ab = b - a;
+@@ -257,6 +278,59 @@ void main() {
+             }
+           }
+ 
++          // The arms on a staff: no joint jumps from one frame to the next.
++          if (staff && !_npcOnly(baseName)) {
++            final last = (x.model.animations[id]!.duration * 30).floor() - 1;
++            final poses = [
++              for (var f = 0; f <= last; f++)
++                {
++                  for (final s in ['L', 'R'])
++                    for (final j in [
++                      'chest',
++                      'upperArm$s',
++                      'lowerArm$s',
++                      'hand$s',
++                    ])
++                      j: x.pose(id, f / 30)[j]!.clone(),
++                },
++            ];
++            for (final s in ['L', 'R']) {
++              for (final (from, j) in [
++                ('chest', 'upperArm$s'),
++                ('upperArm$s', 'lowerArm$s'),
++              ]) {
++                final q = [
++                  for (final w in poses)
++                    Quaternion.fromRotation(
++                      (Matrix4.inverted(w[from]!) * w[j]! as Matrix4)
++                          .getRotation(),
++                    )..normalize(),
++                ];
++                for (var f = 1; f + 1 < q.length; f++) {
++                  final a = _between(q[f - 1], q[f]);
++                  final b = _between(q[f], q[f + 1]);
++                  final before = f > 1 ? _between(q[f - 2], q[f - 1]) : 0.0;
++                  final spike =
++                      math.min(a, b) > 25 &&
++                      _between(q[f - 1], q[f + 1]) < math.min(a, b) * 0.6;
++                  final snap = a > 45 && math.max(before, b) < a * 0.25;
++                  if (!spike && !snap) continue;
++                  final opens = (_elbow(poses[f], s) - _elbow(poses[f - 1], s))
++                      .abs();
++                  final what =
++                      '$who: $j turns ${a.round()} degrees in one frame at '
++                      '${(f / 30).toStringAsFixed(2)} s (the elbow opens '
++                      '${opens.round()})';
++                  if (j.startsWith('lowerArm') && opens > a * 0.8) {
++                    lines.add(what);
++                  } else {
++                    wrong.add(what);
++                  }
++                }
++              }
++            }
++          }
++
+           // The body, all through: the second hand, the brush clear of it.
+           final clip = x.model.animations[id]!;
+           final d = clip.duration;

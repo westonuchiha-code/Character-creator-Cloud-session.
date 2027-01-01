@@ -1,0 +1,80 @@
+diff --git a/apps/character_creator/lib/src/moves/steady_arms.dart b/apps/character_creator/lib/src/moves/steady_arms.dart
+index 3dc77328..d6e46f0e 100644
+--- a/apps/character_creator/lib/src/moves/steady_arms.dart
++++ b/apps/character_creator/lib/src/moves/steady_arms.dart
+@@ -133,6 +133,8 @@ List<int> handJumps(List<double> steps, double least, {double share = 0.4}) => [
+ /// the arms as the move has them ([armKeys]), before any of it was fitted
+ /// to the figure. [head], [legs]: as for [spaceArms]. [marks]:
+ /// the moments a blow or a touch lands, when the hand stays where it is.
++final dbgMends = <String>[];
++
+ void steadyArms(
+   Character c,
+   AnimationClip clip,
+@@ -445,6 +447,42 @@ void _steady(
+         return true;
+       }
+ 
++      final refs = ['handO', '', 'head', 'hips', 'chest', 'upperLegL', 'upperLegR'];
++      List<List<Vector3>> places() => [
++        for (final x in times)
++          () {
++            restPose(c);
++            clip.apply(end(x));
++            final w = <String, Matrix4>{};
++            for (final child in c.root.children) {
++              child.visit(Matrix4.identity(), (n, m) => w[n.name] = m.clone());
++            }
++            final h = w['hand$side']!.getTranslation();
++            return [
++              for (final r in refs)
++                r.isEmpty
++                    ? h
++                    : Matrix4.inverted(w[r == 'handO' ? 'hand${side == 'L' ? 'R' : 'L'}' : r]!).transformed3(h.clone()),
++            ];
++          }(),
++      ];
++      final pre = places();
++      void dbg() {
++        final post = places();
++        final parts = <String>[];
++        for (final (r, n) in refs.indexed) {
++          var spread = 0.0, off = 0.0;
++          for (var i = 0; i < pre.length; i++) {
++            off = math.max(off, (post[i][r] - pre[i][r]).length);
++            for (var k = 0; k < i; k++) {
++              spread = math.max(spread, (pre[i][r] - pre[k][r]).length);
++            }
++          }
++          parts.add('${n.isEmpty ? 'world' : n} ${(spread * 1000).round()}>${(off * 1000).round()}');
++        }
++        dbgMends.add('${clip.name} $side ${a.toStringAsFixed(2)}-${b.toStringAsFixed(2)} jump@${t.toStringAsFixed(2)} fast ${(fast * 1000).round()} | ${parts.join(' ')}');
++      }
++
+       for (final turns in _ways(times, posed, side == 'L' ? 1 : -1)) {
+         if (turns == null) continue;
+         use([
+@@ -454,7 +492,10 @@ void _steady(
+             else
+               _spliced(ch, times, [for (final q in turns) q[k]]),
+         ]);
+-        if (good()) return true;
++        if (good()) {
++          dbg();
++          return true;
++        }
+         use(own);
+       }
+       // (none of them clear of the body: the same, each given room from it)
+@@ -519,7 +560,10 @@ void _steady(
+             else
+               _spliced(ch, times, [for (final q in roomy) q[k]]),
+         ]);
+-        if (good()) return true;
++        if (good()) {
++          dbg();
++          return true;
++        }
+         use(own);
+       }
+     }
