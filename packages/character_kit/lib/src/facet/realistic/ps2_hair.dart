@@ -317,6 +317,53 @@ extension Ps2Hair on Ps2Model {
     return (p.$1, p.$2, _lerp(p.$3, math.max(z, was.$3), on));
   }
 
+  // Hair lying on what is worn on the back (a hood, a collar) is carried by
+  // it: tied to the head alone it would be pressed in through it each time
+  // the head tips back.
+  void _carriedByClothes() {
+    final ids = {for (final s in hairSheets) ...s.ids};
+    // (Only hair that hangs on down the back: a bob, ending by the collar,
+    // swings with the head.)
+    var end = 1.0;
+    for (final id in ids) {
+      final p = corners[id].at;
+      if (p.$3 > f.headZ - 0.03 || p.$1.abs() > 0.06) continue;
+      end = math.min(end, _heightOf(p));
+    }
+    final hangs = rSmooth(-0.275, -0.29, end);
+    if (hangs <= 0) return;
+    for (final id in ids) {
+      final c = corners[id], p = c.at, h = _heightOf(p);
+      if (h > 0.2 || p.$3 > f.headZ - 0.03) continue;
+      final held = (c.weight[FJ.head] ?? 0) + (c.weight[FJ.neck] ?? 0);
+      if (held <= 0) continue;
+      // (Just over the rim of it too, less the higher it is.)
+      var near = 0.0;
+      for (var d = 0; d <= 4; d++) {
+        final z = _bodyZ(p.$1, p.$2 - 0.01 * d * _size, front: false);
+        if (z == null) continue;
+        near = (1 - 0.15 * d) * rSmooth(0.11, 0.05, z - p.$3);
+        break;
+      }
+      final on =
+          0.95 *
+          hangs *
+          near *
+          rSmooth(0.3, 0.08, h) *
+          rSmooth(0.13, 0.1, p.$1.abs());
+      if (on <= 0) continue;
+      c.weight = {
+        for (final e in c.weight.entries)
+          e.key: e.key == FJ.head || e.key == FJ.neck
+              ? e.value * (1 - on)
+              : e.value,
+      };
+      for (final e in _trunkWeight(p.$2).entries) {
+        c.weight[e.key] = (c.weight[e.key] ?? 0) + held * on * e.value;
+      }
+    }
+  }
+
   // Long hair laid over what is worn on the back (a hood, a collar, a
   // thick jacket): wherever it would go in under the cloth it is moved out
   // to lie on it, whole rows of it, so it never comes out again below. Not
@@ -432,7 +479,7 @@ extension Ps2Hair on Ps2Model {
             final o = _add(_add(_mul(p, u), _mul(q, v)), _mul(r, w));
             final z = cloth(o.$1, o.$2);
             if (z == null) continue;
-            final over = o.$3 - (z - 0.008 * _size);
+            final over = o.$3 - (z - 0.012 * _size);
             // (Far in front of it: that is hair down the other side.)
             if (over <= 0.0005 || over > 0.17) continue;
             for (final (id, k) in [(a, u), (b, v), (c, w)]) {

@@ -98,6 +98,34 @@ List<_P> _placed(RealisticBody b) =>
   return (middle * cell, edge * cell);
 }
 
+/// [at] with the head tipped back by [deg], a third of it in the neck, each
+/// corner following its joints as a game moves it.
+List<_P> _lookingUp(RealisticBody body, List<_P> at, double deg) {
+  final low = body.ps2!, f = low.f;
+  _P tip(_P p, double deg, _P round) {
+    final a = deg * math.pi / 180, c = math.cos(a), s = math.sin(a);
+    final y = p.$2 - round.$2, z = p.$3 - round.$3;
+    return (p.$1, round.$2 + y * c + z * s, round.$3 - y * s + z * c);
+  }
+
+  final neck = (0.0, f.neckY, f.headZ);
+  final head = (0.0, f.chinY + 0.08 * f.headH, f.headZ);
+  return [
+    for (final (i, p) in at.indexed)
+      () {
+        final w = low.corners[i].weight;
+        final n = tip(p, deg / 3, neck);
+        final h = tip(n, deg * 2 / 3, tip(head, deg / 3, neck));
+        final wn = w[FJ.neck] ?? 0, wh = w[FJ.head] ?? 0, o = 1 - wn - wh;
+        return (
+          p.$1 * o + n.$1 * wn + h.$1 * wh,
+          p.$2 * o + n.$2 * wn + h.$2 * wh,
+          p.$3 * o + n.$3 * wn + h.$3 * wh,
+        );
+      }(),
+  ];
+}
+
 /// Every corner of the exported file's `hair` mesh.
 List<_P> _inFile(Uint8List glb) {
   final data = ByteData.sublistView(glb);
@@ -127,7 +155,113 @@ List<_P> _inFile(Uint8List glb) {
   ];
 }
 
+/// How much of each corner of the exported file's `hair` the head and neck
+/// hold, for the corners behind the back below [under].
+List<double> _heldByHead(Uint8List glb, double under, double behind) {
+  final data = ByteData.sublistView(glb);
+  final n = data.getUint32(12, Endian.little);
+  final j = jsonDecode(utf8.decode(glb.sublist(20, 20 + n))) as Map;
+  List<Map> of(String k) => (j[k] as List).cast<Map>();
+  final node = of('nodes').singleWhere((n) => n['name'] == 'hair');
+  final joints = [
+    for (final i in of('skins')[node['skin'] as int]['joints'] as List)
+      of('nodes')[i as int]['name'],
+  ];
+  final out = <double>[];
+  for (final p
+      in (of('meshes')[node['mesh'] as int]['primitives'] as List)
+          .cast<Map>()) {
+    (int, int, int, int) open(String k) {
+      final a = of('accessors')[(p['attributes'] as Map)[k] as int];
+      final v = of('bufferViews')[a['bufferView'] as int];
+      final type = a['componentType'] as int;
+      final size = type == 5126 ? 4 : (type == 5123 ? 2 : 1);
+      return (
+        28 +
+            n +
+            (v['byteOffset'] as int? ?? 0) +
+            (a['byteOffset'] as int? ?? 0),
+        v['byteStride'] as int? ?? size * (a['type'] == 'VEC3' ? 3 : 4),
+        size,
+        a['count'] as int,
+      );
+    }
+
+    double read((int, int, int, int) o, int i, int k) {
+      final at = o.$1 + i * o.$2 + k * o.$3;
+      return switch (o.$3) {
+        4 => data.getFloat32(at, Endian.little),
+        2 => data.getUint16(at, Endian.little).toDouble(),
+        _ => data.getUint8(at).toDouble(),
+      };
+    }
+
+    final pos = open('POSITION'), on = open('JOINTS_0');
+    final w = open('WEIGHTS_0');
+    for (var i = 0; i < pos.$4; i++) {
+      if (read(pos, i, 1) > under || read(pos, i, 2) > behind) continue;
+      if (read(pos, i, 0).abs() > 0.06) continue;
+      var held = 0.0, all = 0.0;
+      for (var k = 0; k < 4; k++) {
+        final share = read(w, i, k);
+        all += share;
+        if (const ['head', 'neck'].contains(joints[read(on, i, k).round()])) {
+          held += share;
+        }
+      }
+      out.add(held / all);
+    }
+  }
+  return out;
+}
+
 void main() {
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: in the file long hair on a hood is carried by it', () {
+      List<double> held(String hair) {
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {'hair': hair, 'top': 'low_hoodie_raglan'},
+        );
+        final f = RealisticBody.build(d).ps2!.f;
+        return _heldByHead(
+          exportRealisticBody(d, faces: false, picture: 128).glb,
+          f.chinY - 0.1 * f.headH,
+          f.headZ - 0.03,
+        );
+      }
+
+      final long = held('low_hair_long_fade');
+      expect(long.length, greaterThan(10));
+      expect(long.reduce(math.max), lessThan(0.25));
+      // (A bob swings with the head.)
+      expect(held('low_hair_soft_bob').reduce(math.max), greaterThan(0.5));
+    });
+
+    // (Before the cloth carried it, up to 72 and 116 cm2.)
+    test('${sex.label}: and stays over it looking up', () {
+      final bad = <String>[];
+      for (final p in lowParts) {
+        if (p.slot != PartSlot.hair || !p.listed) continue;
+        final body = RealisticBody.build(
+          RealisticDesign(
+            sex: sex,
+            outfit: ROutfit.of(sex),
+            clothes: {'hair': p.id, 'top': 'low_hoodie_raglan'},
+          ),
+        );
+        final at = _placed(body);
+        for (final (deg, most) in const [(12.0, 20), (30.0, 55)]) {
+          final (middle, _) = _band(body, _lookingUp(body, at, deg), 180);
+          if (middle > most) {
+            bad.add('${p.id} at $deg: ${middle.toStringAsFixed(1)} cm2');
+          }
+        }
+      }
+      expect(bad, isEmpty);
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
   for (final sex in RealisticSex.values) {
     test('${sex.label}: in the exported file it lies over the hood too', () {
       for (final hat in const [null, 'low_hat_melon']) {
