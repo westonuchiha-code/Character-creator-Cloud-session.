@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2027-01-01: EDDIE (not pushed): third and fourth of the GIF queue: `runBags` (a full bag held up in each hand) and `runShot` (shot in the middle of a run, staggers on, back into the run), moves_running.dart, on every character; running_moves_test reads the files back. Not judged by the owner yet.
 - 2026-12-31: EDDIE (not pushed): asleep, second of the GIF queue: `sofaNap`, `benchNodOff`, `bedTurnHead`, `bedSnore`, `sofaCurlUp`, `sofaCurlSleep` (moves_everyday_sleep.dart), on every character. The clip's `everyday.faces` says when the eyes are shut; the creator shows it too. Not judged by the owner yet.
   - The creator's preview now shows 13 older dances and gestures as their exported files play them (it had closed the hands before working the arms out, up to 10 cm off). The exports are as they were.
   - move_fit_base.dart worked out again: the turning, slope, stair, crawl and sleep moves were not in it.

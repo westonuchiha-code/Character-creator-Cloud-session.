@@ -716,6 +716,8 @@ character: they only change how it is shown.*
   Goofy walks (eight ways to walk: long and loose, head back, big
   lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
   a thumb in the pocket),
+  Running with something going on (a run with a full bag held up in each
+  hand, and being shot on the run: a hand to the chest, staggering on),
   Crawling and scooting (nine: feeling the way, quick, on the elbows,
   dragging along, prowling, laughing, at a crowd, hurt, and walking on the
   knees),

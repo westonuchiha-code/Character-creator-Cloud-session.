@@ -25,6 +25,7 @@ import 'moves/moves_cheers.dart' show cheerIds;
 import 'moves/moves_falls.dart' show tumbleIds;
 import 'moves/moves_crawl.dart' show crawlIds;
 import 'moves/moves_ground.dart';
+import 'moves/moves_running.dart' show runningIds;
 import 'moves/moves_turning.dart' show turningIds;
 import 'moves/moves_goofy.dart' show goofyIds;
 import 'moves/moves_boxing.dart' show boxingIds;
@@ -266,6 +267,7 @@ List<(String, List<Move>)> get moveGroups {
               !turningIds.contains(m.id) &&
               !groundGaits.containsKey(m.id) &&
               !crawlIds.contains(m.id) &&
+              !runningIds.contains(m.id) &&
               !shortDanceIds.contains(m.id) &&
               !cheerIds.contains(m.id) &&
               !tumbleIds.contains(m.id) &&
@@ -323,6 +325,8 @@ List<(String, List<Move>)> get moveGroups {
     // Up and down slopes and stairs (moves_ground.dart).
     ('Slopes and stairs', these(groundGaits.keys)),
     ('Crawling and scooting', these(crawlIds)),
+    // With full bags, and shot on the run (moves_running.dart).
+    ('Running with something going on', these(runningIds)),
     // With a walking stick held (moves_stick.dart).
     ('Walking stick', these(stickMoveIds)),
     // The JRPG set (moves_jrpg.dart): each label says loop or once and

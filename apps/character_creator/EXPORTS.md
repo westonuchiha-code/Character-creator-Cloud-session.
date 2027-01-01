@@ -1029,7 +1029,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | swim | `swimIdle`, `swimForward`, `swimUnder` (loops), `swimOut` (onto a bank): Platformer moves |
 | field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
 | field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight`, `runAboutLeft`, `runAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves), `crawlSearch`, `crawlQuick`, `crawlElbows`, `crawlDrag`, `crawlProwl`, `crawlGiggle`, `crawlStage`, `crawlHurt`, `kneeWalk` (Crawling and scooting) |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight`, `runAboutLeft`, `runAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves), `runBags`, `runShot` (Running with something going on), `crawlSearch`, `crawlQuick`, `crawlElbows`, `crawlDrag`, `crawlProwl`, `crawlGiggle`, `crawlStage`, `crawlHurt`, `kneeWalk` (Crawling and scooting) |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land`, `doubleJump`, `secondHop`, `longJump`, `wallSlideLeft`, `wallSlideRight`, `wallKickLeft`, `wallKickRight`, `landHard`, `glideHang`, `groundPoundStart`, `groundPoundFall`, `groundPoundLand` (Platformer moves) |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
@@ -1183,6 +1183,17 @@ pocket, put there on each body).
 `walkPunch` and `walkBouncy` are posed for closed fists (the clip's
 `hands`: `L` and `R` `fist`). They are for empty hands: a character with a
 weapon puts it away (`gear`). Test: `test/goofy_walks_test.dart`.
+
+**Running with something going on** (`moves/moves_running.dart`), in every
+character's file:
+
+| Clip | What | In its extras |
+|---|---|---|
+| `runBags` | loop: short quick steps, a full bag's handles in each fist, held up beside the shoulders clear of the legs | `rootSpeed`; `hands` both `fist`; `held`: a list, one per hand, each `item` (`bag`), `hand` and `attach` (`grip_L`, `grip_R`): the game hangs its own bag there, or plays it with none |
+| `runShot` | once: shot from behind in the middle of a run, the chest thrown out, the head back, the left hand to the chest; staggers on, weaving and folded over, and runs again | `from` and `next`: `run` at 0 (start it as `run` comes round to 0, go back into `run` there); `rootOffset`; `cues`: `shot`, when it lands (the blood, the sound); `faces`: a list, each `at` (seconds) and `face`, the face picture to show from then on (see "Faces") |
+
+`runShot` can be cut at any time into a fall (`fallFaceFirst`, `fallTripReach`...)
+for a shot that kills. Test: `test/running_moves_test.dart`.
 
 **Crawling and scooting** (`moves/moves_crawl.dart`). Nine loops in every
 character's file, each with its `rootSpeed`:

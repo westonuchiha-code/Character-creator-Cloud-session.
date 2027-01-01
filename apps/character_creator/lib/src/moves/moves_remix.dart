@@ -41,6 +41,7 @@ import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
 import 'moves_planted.dart';
+import 'moves_running.dart' show runningRoot;
 import 'moves_turning.dart' show turningBack;
 import 'rig.dart';
 import 'skin_bones.dart';
@@ -2282,6 +2283,7 @@ const fieldRoot = <String, String>{
   'walkBouncy': 'speed',
   'walkFling': 'speed',
   'walkPocket': 'speed',
+  ...runningRoot,
   'stickWalk': 'speed',
   'push': 'speed',
   'pull': 'speed',

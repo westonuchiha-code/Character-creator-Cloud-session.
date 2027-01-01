@@ -24,6 +24,7 @@ import 'package:engine3d/engine3d.dart' show Matrix4, Vector3;
 import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_human.dart' show humanMove;
+import 'moves_running.dart' show shotClutch;
 
 part 'moves_photo.dart';
 
@@ -114,14 +115,23 @@ class EmotionTouch {
     this.pole,
     this.from = 0,
     this.by = 0,
+    this.until = double.infinity,
+    this.gone = double.infinity,
   });
 
   /// When the hand sets off for the spot and when it is there (seconds):
   /// until [from] the arm does what the move says. Both 0: there all along.
   final double from, by;
 
+  /// When it lets go of the spot again, and is back to the move's own arm.
+  final double until, gone;
+
   /// How far the hand is on its way at [time]: 0 the move's own arm, 1 there.
   double on(double time) {
+    if (time > until) {
+      final k = ((gone - time) / (gone - until)).clamp(0.0, 1.0);
+      return k * k * (3 - 2 * k);
+    }
     if (by <= 0 || time >= by) return 1;
     if (time <= from) return 0;
     final k = (time - from) / (by - from);
@@ -169,6 +179,18 @@ final emotionTouch = <String, List<EmotionTouch>>{
   'dramaNails': const [
     EmotionTouch('L', Spot.eyes, lift: -0.1, from: 0.35, by: 0.8),
     EmotionTouch('R', Spot.eyes, lift: -0.1, from: 0.35, by: 0.8),
+  ],
+  // (shot on the run: a hand to the chest, moves_running.dart)
+  'runShot': [
+    EmotionTouch(
+      'L',
+      Spot.heart,
+      across: 0.35,
+      from: shotClutch.from,
+      by: shotClutch.by,
+      until: shotClutch.until,
+      gone: shotClutch.gone,
+    ),
   ],
   // (the walk with a thumb in the pocket, moves_goofy.dart)
   'walkPocket': const [EmotionTouch('R', Spot.pocket, lift: -0.045)],

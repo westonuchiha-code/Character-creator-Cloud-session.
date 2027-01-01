@@ -29,6 +29,7 @@ import 'moves_falls.dart' show tumbles;
 import 'moves_boxing.dart' show boxing, boxingIds;
 import 'moves_gestures.dart' show gestureIds, gestures;
 import 'moves_kicks.dart' show kickIds, kicks;
+import 'moves_running.dart';
 import 'moves_short_dances.dart' show shortDanceIds, shortDances;
 import 'moves_swagger.dart' show swagger, swaggerIds;
 import 'moves_drama.dart' show drama, dramaIds;
@@ -1878,6 +1879,7 @@ final moves = <Move>[
   ...turningMoves,
   ...groundMoves,
   ...crawlMoves,
+  ...runningMoves,
   ...shortDances,
   ...cheers,
   ...tumbles,

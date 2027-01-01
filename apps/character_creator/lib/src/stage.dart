@@ -25,6 +25,7 @@ import 'moves/fists.dart';
 import 'moves/moves_crawl.dart' show crawlIds;
 import 'moves/moves_everyday.dart' show asleepAt;
 import 'moves/moves_gun.dart' show gunHolds;
+import 'moves/moves_running.dart' show runningFace;
 import 'moves/potion_prop.dart';
 import 'moves/stack_prop.dart';
 import 'moves/stack_track.dart' show stackTracks;
@@ -907,8 +908,11 @@ class CharacterStageState extends State<CharacterStage>
       if (ctl.mood == null && ctl.expression == null) {
         // (Asleep: the eyes stay shut while the move sleeps.)
         final shut = asleepAt(hold?.move ?? widget.move, _anim?.time ?? 0);
+        final own = runningFace(hold?.move ?? widget.move, _anim?.time ?? 0);
         final f = shut ?? false
             ? FacetFace.blink
+            : own != null && own != 'neutral'
+            ? FacetFace.values.byName(own)
             : c.faceAt(_time, talking: moodPreview.talking);
         if (f != c.face) c.setFace(f);
       } else if (ctl.mood != null &&
