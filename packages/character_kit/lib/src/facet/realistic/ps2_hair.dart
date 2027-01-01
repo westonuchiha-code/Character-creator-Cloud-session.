@@ -297,7 +297,21 @@ extension Ps2Hair on Ps2Model {
     final on = rSmooth(held - (_thick(deg) ? 0.2 : 0.185) - slow, held, h);
     if (h > 0.9) h = math.min(1.03, 0.9 + (h - 0.9) * _lerp(1, 0.6, on));
     final m = to(_hatRoom(deg, h), on);
-    return (p.$1 * m, f.chinY + h * k, _skullMid + z * m);
+    return _offBack(p, (p.$1 * m, f.chinY + h * k, _skullMid + z * m));
+  }
+
+  // [p], hair drawn in from [was] under a hat: behind, still clear of what is
+  // worn on the back (a hood, a collar), eased out to it from above.
+  V3 _offBack(V3 was, V3 p) {
+    final h = _heightOf(p);
+    if (h > 0.3 || p.$3 > f.headZ || p.$3 <= was.$3) return p;
+    var z = p.$3;
+    for (var i = -8; i <= 8; i++) {
+      final b = _bodyZ(p.$1, f.chinY + (h + i * 0.05) * f.headH, front: false);
+      if (b == null) continue;
+      z = math.min(z, b - 0.01 * _size + 0.8 * (i * 0.05).abs() * f.headH);
+    }
+    return (p.$1, p.$2, math.max(z, was.$3));
   }
 
   // The last of it, with the hat made: hair that still goes through its
@@ -388,7 +402,7 @@ extension Ps2Hair on Ps2Model {
       final room = _hatRoom(math.atan2(p.$1, z) * 180 / math.pi, h) - more;
       if (r <= room) return p;
       final m = _lerp(1, room / r, by);
-      return (p.$1 * m, p.$2, _skullMid + z * m);
+      return _offBack(p, (p.$1 * m, p.$2, _skullMid + z * m));
     }
 
     for (var pass = 0; pass < 16; pass++) {
