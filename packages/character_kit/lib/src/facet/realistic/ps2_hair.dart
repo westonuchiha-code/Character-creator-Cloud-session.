@@ -334,22 +334,21 @@ extension Ps2Hair on Ps2Model {
     if (hangs <= 0) return;
     for (final id in ids) {
       final c = corners[id], p = c.at, h = _heightOf(p);
-      if (h > 0.2 || p.$3 > f.headZ - 0.03) continue;
+      if (h > 0.45 || p.$3 > f.headZ - 0.03) continue;
       final held = (c.weight[FJ.head] ?? 0) + (c.weight[FJ.neck] ?? 0);
       if (held <= 0) continue;
       // (Just over the rim of it too, less the higher it is.)
       var near = 0.0;
-      for (var d = 0; d <= 4; d++) {
+      for (var d = 0; d <= 8; d++) {
         final z = _bodyZ(p.$1, p.$2 - 0.01 * d * _size, front: false);
         if (z == null) continue;
-        near = (1 - 0.15 * d) * rSmooth(0.11, 0.05, z - p.$3);
+        near = (1 - 0.08 * d) * rSmooth(0.18, 0.09, z - p.$3);
         break;
       }
       final on =
-          0.95 *
           hangs *
           near *
-          rSmooth(0.3, 0.08, h) *
+          rSmooth(0.45, 0.15, h) *
           rSmooth(0.13, 0.1, p.$1.abs());
       if (on <= 0) continue;
       c.weight = {
