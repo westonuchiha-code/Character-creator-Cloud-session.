@@ -149,10 +149,18 @@ class RFaceLook {
   /// 1), or null.
   final int? tone;
 
-  /// The parts in place of the start's own (each 0..[RFaceArt.tones] -
-  /// 1 of its sheet), or null. [ears]: on a whole head, the ears of
+  /// The parts in place of the start's own (each 0..[RFaceArt.parts] -
+  /// 1), or null. [ears]: on a whole head, the ears of
   /// another head (0..[RFaceArt.heads] - 1).
   final int? nose, eyes, ears, lips, brows;
+
+  /// Whether its eyes blink and glance with pictures of their own
+  /// (eyes that came with them, [RFaceArt.eyesMove]; a fantasy iris is
+  /// laid in the sheet's eyes).
+  bool get eyesMove {
+    final e = part(eyes);
+    return e != null && iris == null && RFaceArt.eyesMove(e);
+  }
 
   /// The fantasy iris its eyes have, or null: their own.
   final RIris? iris;
@@ -227,7 +235,8 @@ class RFaceLook {
 
   factory RFaceLook.fromJson(Object? j, {RFaceLook or = man}) {
     if (j is! Map) return or;
-    int? n(String k, [int count = RFaceArt.tones]) {
+    int? n(String k, [int? most]) {
+      final count = most ?? RFaceArt.tones;
       final v = j[k];
       return v is num ? v.round().clamp(0, count - 1) : null;
     }
@@ -244,14 +253,14 @@ class RFaceLook {
           : or.shape,
       age: j['age'] is num ? (j['age'] as num).toDouble().clamp(0.0, 1.0) : 0.2,
       tone: n('tone'),
-      nose: n('nose'),
-      eyes: n('eyes'),
+      nose: n('nose', RFaceArt.parts),
+      eyes: n('eyes', RFaceArt.parts),
       ears: n(
         'ears',
         head == null && face != null ? RFaceArt.tones : RFaceArt.heads,
       ),
-      lips: n('lips'),
-      brows: n('brows'),
+      lips: n('lips', RFaceArt.parts),
+      brows: n('brows', RFaceArt.parts),
       iris: RIris.of(j['iris']),
       teeth: RTeeth.of(j['teeth']),
       beard: RBeard.of(j['beard']),

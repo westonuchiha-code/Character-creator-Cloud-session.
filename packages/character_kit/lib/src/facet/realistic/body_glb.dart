@@ -363,7 +363,7 @@ RealisticBodyExport exportRealisticBody(
   {
     final seen = <Uint8List, int>{};
     final list = faces
-        ? realisticFaceList(faceSets, moodSet, design.sex)
+        ? realisticFaceList(faceSets, moodSet, design.sex, design.face.eyesMove)
         : [('face_neutral', RFaceParts.rest)];
     for (final (name, parts) in list) {
       final px = painter.picture(parts);
@@ -397,6 +397,9 @@ RealisticBodyExport exportRealisticBody(
     final over = painter.overLayer;
     if (over != null) layer('layer_over', tile(over), side);
     layer('atlas_eyes', tiles(painter.atlas()), side * 4);
+    if (design.face.eyesMove) {
+      layer('atlas_eyes_more', tiles(painter.atlas(more: true)), side * 4);
+    }
     for (final (name, set) in const [
       ('mouths', RMouthSet.mouths),
       ('en', RMouthSet.en),
@@ -1241,12 +1244,13 @@ RealisticBodyExport exportRealisticBody(
             'age': RFaceArt.headAges[design.face.head!].name,
           },
         if (moodSet != null) ...{
-          ...realisticFaceSetsJson(design.sex),
+          ...realisticFaceSetsJson(design.sex, design.face.eyesMove),
           // The pictures' layers, each laid out as the face's picture
           // is: `bare` (the face with no eyes, mouth or brows), an eyes
           // tile, a mouth tile, `brows`, then `over` (what is worn on
           // it). The atlases are 4 x 4 tiles of the face's size, in the
-          // order of `eyes`, `mouths` and `speech`.
+          // order of `eyes`, `mouths` and `speech` (`atlas_eyes_more`:
+          // the eyes after the 16, of a face that has them).
           'layers': {
             'order': ['bare', 'mouth', 'eyes', 'brows', 'over'],
             'tile': [side, side],
