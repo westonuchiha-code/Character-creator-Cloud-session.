@@ -126,9 +126,11 @@ void main() {
           if ((c as Map)['target']['path'] == 'rotation')
             (nodes[c['target']['node'] as int] as Map)['name'] as String,
       };
+      // (an energy attack's clip also keys where the attack starts)
       expect(targets.difference(extraJoints), {
         ...facetJoints,
         'shield_L',
+        if (e['energy'] != null) 'energy_origin',
       }, reason: name);
       expect(targets, containsAll(extraJoints), reason: name);
     }

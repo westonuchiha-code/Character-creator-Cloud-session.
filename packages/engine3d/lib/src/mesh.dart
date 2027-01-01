@@ -58,6 +58,7 @@ class Clear {
     this.cover = 0.1,
     this.edge = 0.4,
     this.shine = 0.6,
+    this.glow = false,
   });
 
   /// Coloured clear plastic: a slightly milky body, soft glints.
@@ -79,6 +80,11 @@ class Clear {
 
   /// The sun's glint on it.
   final double shine;
+
+  /// Glowing (energy, flames of light): nothing behind it is filtered;
+  /// its own colour (and texture), [cover] of the way and more toward
+  /// the rims by [edge], is added to what is drawn. Black adds nothing.
+  final bool glow;
 }
 
 /// Triangles: positions, normals and texture coordinates per vertex.

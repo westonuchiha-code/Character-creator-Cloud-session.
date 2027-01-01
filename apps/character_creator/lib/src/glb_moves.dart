@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 
+import 'energy_clips.dart';
 import 'held_props.dart' show clipProps, glbPropSet;
 import 'moves/gear_moves.dart';
 import 'moves/gear_state.dart';
@@ -16,6 +17,7 @@ export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
 import 'moves/moves_jrpg.dart' show jrpgLimit;
 import 'moves/moves_emotion.dart' show emotionPoses, moodOfMove;
+import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
@@ -72,6 +74,8 @@ final Map<String, ClipUse> gameClips = {
   'defendMagic': _b('magic'),
   'heal': _b('magic'),
   'castChant': _b('magic'),
+  // (energy attacks, bare hands: moves_energy.dart, energy_clips.dart)
+  for (final id in energyUse.keys) id: _b('energy'),
   // (vape magic: a vape wand's export only)
   'vapeCast': _b('magic'),
   'vapeCastBig': _b('magic'),
@@ -334,6 +338,13 @@ FacetClip bakeGlbClip(
   final handsAt = fieldHands[id];
   final feet = <String, List<Vector3>>{};
   final hands = <String, List<Vector3>>{};
+  // (an energy move: where its attack starts, key by key)
+  final energy = EnergyOriginTrack.of(
+    id,
+    rig,
+    n,
+    loadout ?? loadoutOf(sword: sword, shield: shield),
+  );
   for (var k = 0; k < n; k++) {
     restPose(rig);
     // (A looping clip wraps to its start at its end: stop just short.)
@@ -374,6 +385,7 @@ FacetClip bakeGlbClip(
     shieldTurn.setAll(k * 4, [st.x, st.y, st.z, st.w]);
     final h = rig.joints['hips']!.position;
     hips.setAll(k * 3, [h.x, h.y, h.z]);
+    energy?.sample(k, times[k]);
     if (rootKind != null || handsAt != null) {
       rig.root.visit(Matrix4.identity(), (nd, w) {
         if (nd.name == 'footL' || nd.name == 'footR') {
@@ -394,6 +406,7 @@ FacetClip bakeGlbClip(
   final jt = jumpTimings[id];
   final size = rig.hipsY / rig.liftRef;
   final events =
+      energy?.events ??
       vapeEvents(m.id) ??
       limitEvents(id, loadout ?? loadoutOf(sword: sword, shield: shield));
   return FacetClip(
@@ -402,8 +415,17 @@ FacetClip bakeGlbClip(
     rotations: rot,
     hips: hips,
     scales: scale,
-    attachRotations: {'shield_L': shieldTurn},
+    attachRotations: {
+      'shield_L': shieldTurn,
+      if (energy != null) facetEnergyOriginNode: energy.rotations,
+    },
+    attachTranslations: {
+      if (energy != null) facetEnergyOriginNode: energy.translations,
+    },
     extras: {
+      // An energy attack's clip (EXPORTS.md "Energy attacks"): its
+      // origin, its times and whether it fits this character.
+      if (energy != null) 'energy': energy.extras,
       'moveId': id,
       'label': m.label,
       'loop': m.loop,
@@ -744,6 +766,8 @@ Map<String, Object?> glbClipSet({
     ),
     'fps': glbClipFps,
     'naming': 'moveId[@loadout]',
+    // The energy attacks' clips by origin (energy_clips.dart).
+    'energy': energyClipSet,
     'loadouts': [for (final l in Loadout.values) l.name],
     // The clips to play by role: the plain looping battle idle (its
     // variant for this loadout beside it), the field idle, and the Gear

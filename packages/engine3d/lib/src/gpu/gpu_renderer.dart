@@ -1118,7 +1118,7 @@ class _FrameState {
             textured ? 1 : 0,
             mode.toDouble(),
             mipped ? 1 : 0,
-            0,
+            c != null && c.glow ? 1 : 0,
           ])
           ..setAll(core.fragAt['clear']!, [
             c?.tint ?? 0,
@@ -1391,9 +1391,10 @@ class _FrameState {
       );
       final c = d.surface.clear!;
       for (final (mode, blend, on) in [
-        (1, multiply, true),
-        (4, under, seeThrough),
-        (2, over, c.cover > 0.004 || c.edge > 0.004),
+        // (Glowing: no filter, its colour added.)
+        (1, multiply, !c.glow),
+        (4, under, seeThrough && !c.glow),
+        (2, c.glow ? add : over, c.cover > 0.004 || c.edge > 0.004),
         (3, add, c.shine > 0.004),
       ]) {
         if (!on) continue;
