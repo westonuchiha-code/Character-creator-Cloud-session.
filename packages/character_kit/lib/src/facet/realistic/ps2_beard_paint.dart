@@ -9,6 +9,7 @@ class LowBeardLook {
     this.waves = 0,
     this.sway = 0,
     this.braid = 0,
+    this.curls = 0,
   });
 
   /// How clearly its strands show (0-1), how many waves there are down it
@@ -17,6 +18,10 @@ class LowBeardLook {
 
   /// The crossings of the braid it is in (0: loose).
   final int braid;
+
+  /// How tightly it curls: small coils all over in place of strands (0:
+  /// it does not; 1: about a centimetre each).
+  final double curls;
 }
 
 class LowBeardPaint extends LowPaint {
@@ -47,7 +52,9 @@ extension _BeardPaint on _Ps2Painter {
     final hairs = _noise(deg * 0.9, h * 34) - 0.5;
     var a =
         rSmooth(line + 0.045, line - 0.012, h + 0.05 * hairs) *
-        rSmooth(101, 90, ad + 7 * hairs) *
+        (b.sides < 90
+            ? rSmooth(b.sides, b.sides - 10, ad + 5 * hairs)
+            : rSmooth(101, 90, ad + 7 * hairs)) *
         0.92;
     a *= 1 - inFace * rSmooth(0.19, 0.165, hx.abs());
     if (a <= 0) return c;
@@ -59,6 +66,43 @@ extension _BeardPaint on _Ps2Painter {
       ),
       a,
     );
+  }
+
+  // Tight curls at [x], [y] (metres), [many] to the metre: small coils
+  // packed together, each lit on top, its hairs running round it, dark
+  // where it meets the next.
+  double _coils(double x, double y, double many) {
+    double any(int i, int j, int k) {
+      final v = math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453;
+      return v - v.floorToDouble();
+    }
+
+    // (Pushed about, so no rows show.)
+    final px = x * many + 0.7 * _noise(x * many * 0.6, y * many * 0.6 + 82);
+    final py = y * many + 0.7 * _noise(x * many * 0.6 + 50, y * many * 0.6);
+    final cx = px.floor(), cy = py.floor();
+    var near = 9.0, next = 9.0, turn = 0.0, up = 0.0, own = 0.0;
+    for (var j = cy - 1; j <= cy + 1; j++) {
+      for (var i = cx - 1; i <= cx + 1; i++) {
+        final dx = px - i - any(i, j, 1);
+        final dy = py - j - any(i, j, 2);
+        final d = math.sqrt(dx * dx + dy * dy);
+        if (d < near) {
+          next = near;
+          near = d;
+          turn = math.atan2(dy, dx);
+          up = -dy;
+          own = any(i, j, 3);
+        } else if (d < next) {
+          next = d;
+        }
+      }
+    }
+    return 0.5 +
+        0.42 * rSmooth(0, 0.4, next - near) +
+        0.3 * up +
+        0.24 * (own - 0.5) +
+        0.13 * math.sin(turn + near * 11 + own * 6);
   }
 
   Uint8List beardPicture(int size) {
@@ -95,11 +139,12 @@ extension _BeardPaint on _Ps2Painter {
       final tip =
           b.cut *
           e *
-          (0.3 + 0.7 * e / pic.h) *
+          rSmooth(0.55, 0.95, e / pic.h) *
+          rSmooth(0.72, 0.4, (2 * u - 1).abs()) *
           (0.65 * _noise(u * 24, 63) + 0.35 * hair);
       // (Its back is whole up its slanting sides, where a cut would show
       // light between the two.)
-      tips[x] = e - 0.4 * tip * rSmooth(0.7, 0.95, e / pic.h) + 0.01;
+      tips[x] = e - 0.4 * tip + 0.01;
       for (var y = 0; y < pic.h * n; y++) {
         final v = (y + 0.5) / n, down = (v / e).clamp(0.0, 1.0);
         final long = v / pic.h;
@@ -119,6 +164,11 @@ extension _BeardPaint on _Ps2Painter {
             look.strands * (0.2 * broad + 0.36 * mid + 0.5 * fine) -
             0.16 * rSmooth(0.75, 1, down);
         if (look.waves > 0) t *= 1 + 0.1 * math.cos(turn) * on;
+        if (look.curls > 0) {
+          t =
+              _coils(u * 0.3, long * wide, 110 * look.curls) -
+              0.12 * rSmooth(0.75, 1, down);
+        }
         final i = y * n + x;
         tone[i] = t;
         // (Beside the ear it ends in strands too.)

@@ -90,10 +90,30 @@ RealisticDesign _on(
   return best;
 }
 
+/// Where its chin is and how high its head, at its own size.
+(double, double) _chinOf(RealisticDesign d, Ps2Model low) {
+  final (at, _) = low.place(d.spec);
+  final head = low.sheets.firstWhere((s) => s.name == 'head');
+  double y(int row) => at[head.at(row, Ps2Model.headCols ~/ 2)].$2;
+  return (y(1), (y(4) - y(1)) / 0.26);
+}
+
+/// How high the edge of its beard is on the cheek, [deg] round.
+double _edge(RealisticDesign d, double deg) {
+  final line = (d.wear!.at(PartSlot.beard)!.cut as LowBeardCut).shape.line;
+  for (var i = 2; i < line.length; i += 2) {
+    if (deg > line[i]) continue;
+    final t = (deg - line[i - 2]) / (line[i] - line[i - 2]);
+    return line[i - 1] + (line[i + 1] - line[i - 1]) * t;
+  }
+  return line.last;
+}
+
 /// How far what it wears comes out through the front of its beard (metres).
 double _through(RealisticDesign d) {
   final body = RealisticBody.build(d), low = body.ps2!;
   final gear = body.headgear;
+  final (chin, headH) = _chinOf(d, low);
   final beard = gear.firstWhere((p) => p.page == RPage.beard);
   final rest = [
     low.part(d.spec, hands: false, shape: d.shape, tweaks: d.tweaks),
@@ -113,6 +133,10 @@ double _through(RealisticDesign d) {
     for (var x = -x1; x <= x1; x += 0.012) {
       final b = _front(beard, x, y);
       if (b == null) continue;
+      // (Its own edge is set into the cheek: that strip is left out.)
+      final deg = math.atan2(x, b.$1 - low.f.headZ).abs() * 180 / math.pi;
+      final h = (y - chin) / headH;
+      if (h > _edge(d, deg) - 0.03) continue;
       for (final p in rest) {
         final z = _front(p, x, y);
         // (Square to it: a cheek runs nearly straight back.)
@@ -205,11 +229,7 @@ void main() {
           final body = RealisticBody.build(d), low = body.ps2!;
           final beard = body.headgear.firstWhere((p) => p.page == RPage.beard);
           // (Where every face and every word of its mouth is drawn.)
-          final (at, _) = low.place(d.spec);
-          final head = low.sheets.firstWhere((s) => s.name == 'head');
-          double y(int row) => at[head.at(row, Ps2Model.headCols ~/ 2)].$2;
-          final chin = y(1), up = y(4) - chin; // (.26 of the head's height.)
-          final k = up / 0.26;
+          final (chin, k) = _chinOf(d, low);
           for (final (x, h) in _mouths) {
             if (_front(beard, x * k, chin + h * k) != null) {
               bad.add('${b.id} $why over the mouth at $x $h');

@@ -11,6 +11,7 @@ part of 'ps2_shape.dart';
 class LowBeard {
   const LowBeard({
     this.line = cheeks,
+    this.sides = 90,
     required this.end,
     required this.full,
     required this.wide,
@@ -36,6 +37,9 @@ class LowBeard {
   ];
 
   final List<double> line;
+
+  /// How far round it goes: to the ear (90), or on the chin alone.
+  final double sides;
 
   /// How low it ends and how far it stands off the jaw, by degrees round.
   final List<double> end, full;
@@ -127,7 +131,8 @@ extension Ps2Beard on Ps2Model {
   /// Moves the beard's corners out to where the head as it is drawn, flat
   /// from corner to corner, is nowhere through it. (Each is off the head's
   /// round shape already, but an angular jaw has its corners between the
-  /// beard's.) Its edge is left: there it grows out of the cheek.
+  /// beard's.) Its edge goes the other way, into the cheek as drawn: off it
+  /// anywhere, light shows between the two from the side.
   void _offJaw(List<V3> front, int cols, int rows, List<V3> placed) {
     final head = sheets.firstWhere((s) => s.name == 'head');
     final top = front.fold(-1e9, (m, p) => math.max(m, p.$2));
@@ -160,7 +165,34 @@ extension Ps2Beard on Ps2Model {
 
     const cuts = 4;
     final gap = 0.001 * _size;
-    for (var pass = 0; pass < 4; pass++) {
+    final less = List<double>.filled(cols, 0);
+    for (var j = 0; j + 1 < cols; j++) {
+      for (var n = 0; n <= cuts; n++) {
+        final w = n / cuts;
+        final p = _add(_mul(front[j], 1 - w), _mul(front[j + 1], w));
+        final z = p.$3 - f.headZ, l = math.sqrt(p.$1 * p.$1 + z * z);
+        final skin = out(p, l);
+        if (skin == null) continue;
+        final over = l - skin + 1.5 * gap;
+        if (n < cuts) less[j] = math.max(less[j], over);
+        if (n > 0) less[j + 1] = math.max(less[j + 1], over);
+      }
+    }
+    // (The rows under it come in with it, less and less: alone it leaves a
+    // ridge. Both sides alike, however the face is cut; not under the lip,
+    // where nothing is seen past it.)
+    const ease = [1.0, 0.72, 0.42, 0.16];
+    for (var i = 0; i < ease.length && i < rows; i++) {
+      for (var j = 0; j < cols; j++) {
+        final c = i * cols + j, p = front[c], z = p.$3 - f.headZ;
+        final deg = math.atan2(p.$1, z).abs() * 180 / math.pi;
+        final both = (less[j] + less[cols - 1 - j]) / 2 * rSmooth(10, 26, deg);
+        final l = math.sqrt(p.$1 * p.$1 + z * z);
+        final k = (l - math.min(both, 0.0055 * _size) * ease[i]) / l;
+        front[c] = (p.$1 * k, p.$2, f.headZ + z * k);
+      }
+    }
+    for (var pass = 0; pass < 6; pass++) {
       final more = List<double>.filled(front.length, 0);
       for (var i = 0; i < rows; i++) {
         for (var j = 0; j + 1 < cols; j++) {
@@ -181,7 +213,9 @@ extension Ps2Beard on Ps2Model {
                 final z = p.$3 - f.headZ;
                 final l = math.sqrt(p.$1 * p.$1 + z * z);
                 if (l < 1e-6) continue;
-                final need = (out(p, l) ?? 0) + gap - l;
+                // (The edge stays, so the rest of the piece goes as much
+                // further.)
+                final need = ((out(p, l) ?? 0) + gap - l) / (1 - edge);
                 if (need <= 0) continue;
                 for (var q = 0; q < 3; q++) {
                   if (w[q] == 0 || c[q] < cols) continue;
@@ -240,8 +274,8 @@ extension Ps2Beard on Ps2Model {
       }
     }
     final degs = [
-      for (final d in LowBeard.columns.reversed) -d,
-      ...LowBeard.columns.skip(1),
+      for (final d in LowBeard.columns.reversed) -d * b.sides / 90,
+      for (final d in LowBeard.columns.skip(1)) d * b.sides / 90,
     ];
     const up = 5;
     final cols = degs.length, rows = up + b.down;
@@ -250,7 +284,7 @@ extension Ps2Beard on Ps2Model {
     // Where it is [h] high, [deg] round: on the face over the jaw, and from
     // there down in a round of its own, as wide as it is full.
     V3 hung(double deg, double h) {
-      final r = math.min(deg.abs(), 90) * 0.93 * math.pi / 180;
+      final r = math.min(deg.abs() * 90 / b.sides, 90) * 0.93 * math.pi / 180;
       final w = rTab(b.wide, h) * z;
       return (
         w * math.sin(r) * deg.sign,
@@ -265,7 +299,8 @@ extension Ps2Beard on Ps2Model {
       final off = -0.0015 + (rTab(b.full, a) * z + 0.0015) * grown;
       final on = _headAt(deg, math.max(h, jaw), off), to = hung(deg, h);
       // (By the ear it stays on the jaw: nothing to see in behind it.)
-      final t = rSmooth(0.28, -0.1, h) * grown * rSmooth(91, 73, a);
+      final t =
+          rSmooth(0.28, -0.1, h) * grown * rSmooth(91, 73, a * 90 / b.sides);
       final p = (
         _lerp(on.$1, to.$1, t),
         f.chinY + h * k,
@@ -375,7 +410,7 @@ extension Ps2Beard on Ps2Model {
           // (Flat behind its front at that height, inside its outline.)
           final h = _lerp(_heightOf(end), 0.035, i / 3);
           final on = at(deg, h, rTab(b.line, deg.abs()));
-          final side = hung(90, h);
+          final side = hung(b.sides, h);
           p = (on.$1 * 0.9, on.$2, math.min(on.$3 - 0.004 * z, side.$3));
           p = _overChest(p, 0.006 * z, worn);
         }
@@ -409,7 +444,13 @@ extension Ps2Beard on Ps2Model {
     sheet('beardBack', 4, cols, back, backUv, wound: true);
     for (final t in b.tails) {
       for (final side in t.x == 0 ? const [1.0] : const [1.0, -1.0]) {
-        _beardTail(t, side, front[rows * cols + cols ~/ 2].$3, worn, sheet);
+        // (From the beard's own end there, nearest to it.)
+        var root = front[rows * cols];
+        for (final p in front.skip(rows * cols)) {
+          final x = t.x * side * z;
+          if ((p.$1 - x).abs() < (root.$1 - x).abs()) root = p;
+        }
+        _beardTail(t, side, root.$3, worn, sheet);
       }
     }
   }
@@ -422,8 +463,19 @@ extension Ps2Beard on Ps2Model {
     void Function(String, int, int, List<int>, List<(double, double)>) sheet,
   ) {
     final z = _size, k = f.headH;
-    const sides = 6;
-    final rows = math.max(4, t.lumps * 2);
+    // (Two of them, each thinner: four sides do.)
+    final sides = t.x == 0 ? 6 : 4;
+    final rows = t.lumps == 0 ? 8 : t.lumps * 2;
+    // (Loose, it is full between its ties.)
+    double full(double v) {
+      for (var i = 0; i + 1 < t.ties.length; i++) {
+        final a = t.ties[i], b = t.ties[i + 1];
+        if (v < a || v > b) continue;
+        return 1 + 0.35 * math.sin(math.pi * (v - a) / (b - a));
+      }
+      return 1;
+    }
+
     double thick(double v) => t.thick * z * _lerp(1, t.tip, v);
     // (It hangs in one line over what it lies on, not in and out of it.)
     const steps = 16;
@@ -491,7 +543,12 @@ extension Ps2Beard on Ps2Model {
       for (var i = 0; i <= rows; i++)
         (
           0.01 + (last - 0.01) * i / rows,
-          thick(last * i / rows) * (t.lumps == 0 || i.isOdd ? 1 : 1 - t.lump),
+          thick(last * i / rows) *
+              (t.lumps == 0
+                  ? full(i / rows)
+                  : i.isOdd
+                  ? 1
+                  : 1 - t.lump),
         ),
       (last + 0.35 * t.brush, thick(last) * 1.15),
       (last + 0.75 * t.brush, thick(last) * 0.8),
