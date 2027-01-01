@@ -184,8 +184,8 @@ extension Ps2Beard on Ps2Model {
                 final need = (out(p, l) ?? 0) + gap - l;
                 if (need <= 0) continue;
                 for (var q = 0; q < 3; q++) {
-                  if (w[q] > 0 && c[q] >= cols)
-                    more[c[q]] = math.max(more[c[q]], need);
+                  if (w[q] == 0 || c[q] < cols) continue;
+                  more[c[q]] = math.max(more[c[q]], need);
                 }
               }
             }
