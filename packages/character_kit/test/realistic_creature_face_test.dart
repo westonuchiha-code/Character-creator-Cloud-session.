@@ -151,7 +151,7 @@ void main() {
         'bare',
         const RFaceLook(face: 12, shape: 3, age: 0.6),
         _f,
-        '2657811adff1fbbb',
+        '7980d27e4e5a5a12',
       ),
       (
         'changed',
@@ -166,7 +166,7 @@ void main() {
           moustache: true,
         ),
         _m,
-        '3dc2a78510ad09eb',
+        '74f5e22fe82ac029',
       ),
       (
         'goat',

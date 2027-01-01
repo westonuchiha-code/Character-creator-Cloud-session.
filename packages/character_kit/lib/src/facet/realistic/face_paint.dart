@@ -676,7 +676,8 @@ class RFacePainter {
       final r = part.px[i * 4] / ref.$1 * lr / l;
       final g = part.px[i * 4 + 1] / ref.$2 * lr / l;
       final b = part.px[i * 4 + 2] / ref.$3 * lr / l;
-      final w = rSmooth(1.02, 1.1, r / math.max(g, 1e-3));
+      // (Redder than it, or, in a brown or a grey skin, pinker.)
+      final w = rSmooth(1.02, 1.1, math.max(r, b) / math.max(g, 1e-3));
       hue.px[i * 4] = r * w;
       hue.px[i * 4 + 1] = g * w;
       hue.px[i * 4 + 2] = b * w;
@@ -685,22 +686,44 @@ class RFacePainter {
     final soft = _blurred(hue, 2);
     final out = toned.copy();
     for (var i = 0; i < _n * _n; i++) {
-      final a = soft.px[i * 4 + 3];
-      if (part.px[i * 4 + 3] <= 0 || a < 0.02) continue;
-      final w = math.max(hue.px[i * 4 + 3], rSmooth(0.3, 0.6, a)) * share;
+      if (part.px[i * 4 + 3] <= 0) continue;
       final lu = math.max(
         _lum(under.px[i * 4], under.px[i * 4 + 1], under.px[i * 4 + 2]),
         1e-3,
       );
-      // (Lips are never lighter than the skin they are in.)
       final lo = _lum(out.px[i * 4], out.px[i * 4 + 1], out.px[i * 4 + 2]);
-      final l = lo < lu * 0.7 ? lo : lu * (0.7 + 0.35 * (lo / lu - 0.7));
+      // (No pale line round them: nothing there is lighter than the
+      // skin.)
+      if (lo > lu) {
+        final k = 1 + (lu / lo - 1) * share;
+        for (var c = 0; c < 3; c++) {
+          out.px[i * 4 + c] *= k;
+        }
+      }
+      final a = soft.px[i * 4 + 3];
+      if (a < 0.02) continue;
+      // (A speck of it alone is the skin's, not a lip's.)
+      final w =
+          math.max(
+            hue.px[i * 4 + 3] * rSmooth(0.35, 0.55, a),
+            rSmooth(0.45, 0.65, a),
+          ) *
+          share;
+      // (Lips are never lighter than the skin they are in, nor is the
+      // dark between a dark skin's as black on a pale one.)
+      final q = math.min(lo / lu, 1.2);
+      final l =
+          lu * (q < 0.7 ? 0.7 * math.pow(q / 0.7, 0.8) : 0.7 + 0.5 * (q - 0.7));
+      // (Their hue: never less red than this, or a brown skin's are
+      // lost in a paler one; and a dark skin's are bluer than it, which
+      // on a pale one would be mauve.)
+      final h = [
+        math.max(soft.px[i * 4] / a, 1.12),
+        math.min(soft.px[i * 4 + 1] / a, 0.94),
+        (soft.px[i * 4 + 2] / a).clamp(0.8, 0.95),
+      ];
       for (var c = 0; c < 3; c++) {
-        // (A dark skin's lips are bluer than it: on a pale one they
-        // would be mauve.)
-        final h = soft.px[i * 4 + c] / a;
-        final want =
-            under.px[i * 4 + c] / lu * (c == 2 ? math.min(h, 0.95) : h) * l;
+        final want = under.px[i * 4 + c] / lu * h[c] * l;
         out.px[i * 4 + c] = (out.px[i * 4 + c] + (want - out.px[i * 4 + c]) * w)
             .clamp(0.0, 1.0);
       }
