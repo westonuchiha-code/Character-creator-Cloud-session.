@@ -226,6 +226,28 @@ class Ps2Model {
   final gearSheets = <PSheet>[];
   List<PSheet> get allGear => [for (final g in gear.values) ...g];
 
+  /// The pictures [gear] is on, each with the slots that share it: one, and
+  /// another for what would lie where something else worn already is (a
+  /// scarf's ends, a belt).
+  late final List<List<PartSlot>> gearPages = () {
+    bool clash(PartSlot a, PartSlot b) => gear[a]!.any(
+      (s) => gear[b]!.any((o) {
+        final p = s.rect, q = o.rect;
+        return s.name == o.name ||
+            p.x < q.x + q.w &&
+                q.x < p.x + p.w &&
+                p.y < q.y + q.h &&
+                q.y < p.y + p.h;
+      }),
+    );
+    final pages = <List<PartSlot>>[];
+    for (final slot in gear.keys) {
+      final free = pages.where((p) => !p.any((o) => clash(slot, o)));
+      free.isEmpty ? pages.add([slot]) : free.first.add(slot);
+    }
+    return pages;
+  }();
+
   // Corners lit as another one is, and ones lit straight out from another
   // (`ps2_plain_hair.dart`).
   final _likeBase = <int, int>{}, _outward = <int, int>{};

@@ -592,16 +592,24 @@ RealisticBodyExport exportRealisticBody(
   // The hair and the hat: each a picture and a material of its own.
   final headMaterial = <RPart, int>{};
   for (final p in body.headgear) {
+    var on = 0;
     if (p.page == RPage.gear) {
-      // (All of it on one.)
-      final first = headMaterial.keys.where((o) => o.page == p.page);
+      // (All of it on one, but for what would lie over something there.)
+      int at(RPart p) =>
+          low!.gearPages.indexWhere((l) => l.any((s) => s.name == p.slot));
+      on = at(p);
+      final first = headMaterial.keys.where(
+        (o) => o.page == p.page && at(o) == on,
+      );
       if (first.isNotEmpty) {
         headMaterial[p] = headMaterial[first.first]!;
         continue;
       }
     }
-    final pic = LowHeadPicture.of(low!, p.page, design.face);
-    final called = p.page == RPage.gear ? 'gear' : p.name;
+    final pic = LowHeadPicture.of(low!, p.page, design.face, gear: on);
+    final called = p.page == RPage.gear
+        ? 'gear${on == 0 ? '' : '${on + 1}'}'
+        : p.name;
     final glass = p.page == RPage.frame || p.page == RPage.lens;
     // (Glasses: small, a quarter of the figure's picture.)
     final size = lowPicture!.size ~/ (glass ? 2 : 1);

@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2027-01-01: CHLOE (branch photo-clothes-penny, first commit): worn together, a scarf and a belt, a bag or arm warmers were painted over one another: they shared one picture and their places in it overlapped. Now what would overlap goes on a second picture, `gear2` (EXPORTS.md, Scarves). realistic_gear_pages_test.dart tries every kind with every other.
 - 2027-01-01: CHLOE (branch photo-clothes): the owner's job goes on ("Go ahead and make the missing ones after the labels", then about 280 more photos): 313 more pieces for the non-anime characters: 160 tops, 79 bottoms, 24 scarves and neck pieces, 15 hats, 11 bags, 5 belts, 5 for the wrists, 4 glasses, 4 shoes, 3 socks, 3 underpants. Workwear, uniforms, school, sleepwear, swimwear, ponchos and raincoats to the hips, scarves over or under a jacket, clear plastic, punk, and steampunk and pirate. Dresses are two pieces, a top and a short skirt; no long coats.
   - Clear clothes: the plastic is a mesh of its own over the figure (EXPORTS.md, Clear clothes), up to about 1,000 triangles more.
   - New checks: realistic_film_test, realistic_colours_test (every colour offered changes something in the files: 13 did nothing and are gone); tool/hat_hair_sheet_test.dart draws hats over hair.

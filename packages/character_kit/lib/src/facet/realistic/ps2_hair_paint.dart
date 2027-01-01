@@ -157,10 +157,16 @@ class LowHatPaint extends LowPaint {
 /// The picture of the hair, the hat or the glasses (frame and lenses on
 /// one) that is a piece of its own.
 class LowHeadPicture {
-  LowHeadPicture._(this._o, this.page);
+  LowHeadPicture._(this._o, this.page, this._at);
+  final int _at;
 
-  static LowHeadPicture of(Ps2Model m, RPage page, RFaceLook look) =>
-      LowHeadPicture._(_Ps2Painter(m, look), page);
+  /// ([gear]: which of `Ps2Model.gearPages`.)
+  static LowHeadPicture of(
+    Ps2Model m,
+    RPage page,
+    RFaceLook look, {
+    int gear = 0,
+  }) => LowHeadPicture._(_Ps2Painter(m, look), page, gear);
 
   final _Ps2Painter _o;
   final RPage page;
@@ -202,7 +208,7 @@ class LowHeadPicture {
     final m = _o.m;
     final key =
         '${m.sex.name} ${m.form.hashCode} ${m.wear.paintKey} '
-        '${_gear ? 'gear' : _slot.name} $size '
+        '${_gear ? 'gear$_at' : _slot.name} $size '
         '${_o.look.key}${_plain ? ' ${LowHairPictures._turn}' : ''}';
     if (_made.length > 8) _made.clear();
     return _made.putIfAbsent(key, () => _paint(size));
@@ -215,7 +221,7 @@ class LowHeadPicture {
     final all = _hair
         ? _o.m.hairSheets
         : _gear
-        ? _o.m.allGear
+        ? [for (final on in _o.m.gearPages[_at]) ..._o.m.gear[on]!]
         : _glass
         ? [..._o.m.glassSheets, ..._o.m.lensSheets]
         : _o.m.hatSheets;
