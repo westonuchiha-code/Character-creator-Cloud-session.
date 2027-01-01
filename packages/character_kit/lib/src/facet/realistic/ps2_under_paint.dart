@@ -483,6 +483,7 @@ extension _UnderPaint on _Ps2Painter {
 
   // Skin or the pair on it.
   _Rgb _wearing(LowUnder w, _At p, double l) {
+    if (_clearShorts(p) case final shorts?) return shorts;
     // (No cloth is darker than her skin beside it is ever painted, and
     // between the legs, facing down, it is only in a soft shade: the seat's
     // deep shades add up there to a black patch under a raised thigh.)

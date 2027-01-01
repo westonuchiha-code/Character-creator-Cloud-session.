@@ -961,6 +961,7 @@ List<PageRow> _top(TabCtx ctx) {
         'A jacket is zipped over it: wear the jacket open (Jacket page) '
         'to see the top.',
       ),
+    ?garmentFitRow(part, 'anime'),
     ..._partColours(ctx, part, ColorScope.top),
     if (hasFinish(part)) finishRow(ctx, 'top'),
   ];
@@ -975,6 +976,7 @@ List<PageRow> _bottoms(TabCtx ctx) {
   final part = FacetParts.bottom(d.bottom);
   return [
     optRow(ctx, 'Bottoms', opts, framing: Framing.legs),
+    ?garmentFitRow(part, 'anime'),
     // (Tassets of plates: those plates in glass. Leather stays leather.)
     if (part?.buildGlass != null)
       clearRow(ctx, CharacterDesign.bottomClear, framing: Framing.legs),

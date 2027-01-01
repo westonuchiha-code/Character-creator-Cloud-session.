@@ -1025,13 +1025,19 @@ extension _Ps2Garments on Ps2Model {
       final out = (d / 15).round().isEven ? 0.13 : 0.0;
       return at(d, end, full(d) * 0.6, out * rSmooth(60, 100, d.abs()));
     });
-    for (final (tag, t) in const [
+    // (Under a hat a row more: it bends where the edge holds it.)
+    final under = hat != null && hat!.band == 0 && !hat!.cups;
+    for (final (tag, own) in [
       (2.0, 0.16),
       (3.0, 0.42),
+      if (under) (3.5, -1.0),
       (4.0, 0.72),
       (5.0, 1.0),
     ]) {
       add(tag, (d, end) {
+        final t = own < 0
+            ? ((_held(d) - end) / (top - end)).clamp(0.47, 0.67)
+            : own;
         final h = _lerp(end, top, t);
         // (Full over the ears, thinned out to its ends.)
         final thin = 0.013 * s * rSmooth(0.45, 0.1, t);
@@ -1043,7 +1049,7 @@ extension _Ps2Garments on Ps2Model {
       (6.0, 0.9, 1.0, -0.02),
       (7.0, 0.62, 1.07, -0.035),
     ]) {
-      final last = grid[5], zm = f.headZ + z * k;
+      final last = grid[rowP.indexOf(5)], zm = f.headZ + z * k;
       final row = <int>[
         for (var j = 0; j < _shagCols; j++)
           () {
@@ -1146,6 +1152,14 @@ class LowTopCut extends LowCut {
   /// It as it is worn inside dungarees (`LowTop.inside`).
   late final LowTopCut inside = switch (shape) {
     final LowTop cut when !identical(cut.inside, cut) => LowTopCut(cut.inside),
+    _ => this,
+  };
+
+  /// It as it is worn under braces: in at the waist, all else as it is.
+  late final LowTopCut braced = switch (shape) {
+    final LowTop cut when !identical(cut.inside, cut) => LowTopCut(
+      cut.tuckedIn(hood: cut.hood),
+    ),
     _ => this,
   };
 

@@ -103,8 +103,12 @@ extension _Ps2Trousers on Ps2Model {
       LowHem.gathered => end + 0.1 * s,
       LowHem.cropped => end + 0.025 * s,
     };
-    // (Straight cloth over a rolled hem needs no row close to it.)
-    final near = cut.hem == LowHem.cuff ? 0.045 : 0.015;
+    // (Straight cloth over a rolled or gathered hem needs no row close to it.)
+    final near = switch (cut.hem) {
+      LowHem.cuff => 0.045,
+      LowHem.gathered => 0.055,
+      _ => 0.015,
+    };
     for (final y in places) {
       if (y > stop + near * s) go(y);
     }
@@ -277,6 +281,7 @@ abstract final class LowLegCuts {
     end: 0.03,
     deep: 0.085,
   );
+  static const balloonIn = LowLegs(_balloon, hem: LowHem.gathered, end: 0.05);
   static const capri = LowLegs(_boot, hem: LowHem.cropped, end: 0.27);
   static const kneeShorts = LowLegs(_shorts, hem: LowHem.cropped, end: 0.5);
   static const longShorts = LowLegs(
@@ -286,6 +291,7 @@ abstract final class LowLegCuts {
   );
   static const boxers = LowLegs(_boxers, hem: LowHem.cropped, end: 0.66);
   static const looseShorts = LowLegs(_boxers, hem: LowHem.cropped, end: 0.6);
+  static const boardShorts = LowLegs(_boxers, hem: LowHem.cropped, end: 0.485);
   static const hotShorts = LowLegs(_skinny, hem: LowHem.cropped, end: 0.69);
   static const cutoffs = LowLegs(_shorts, hem: LowHem.cropped, end: 0.655);
 }

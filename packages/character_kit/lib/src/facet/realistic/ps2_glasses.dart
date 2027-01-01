@@ -200,16 +200,21 @@ extension Ps2Glasses on Ps2Model {
         push = most + 0.004;
       }
       final from = (0.0, f.chinY + earY * k, f.headZ + earZ * k);
-      for (var go = 0; go < 5 && !stuck; go++) {
+      for (var go = 0; go < 14 && !stuck; go++) {
         var most = 0.0;
         for (var j = 0; j < around; j++) {
           for (final (out, back) in [(rim(turn(j)), s.deep), (0.0, 0.0)]) {
             final (x, y) = _edge(s, turn(j), out);
-            final way = _sub(raw(x, y, front(x) - back), from);
-            for (final (a, b, c) in solid) {
-              final hit = _along(from, way, a, b, c);
-              if (hit != null && hit > 1) {
-                most = math.max(most, (hit - 1) * _len(way) / k + 0.01);
+            final to = raw(x, y, front(x) - back);
+            // (Seen level from the head's middle too: a brim turned up in
+            // front of them.)
+            for (final eye in [from, (0.0, to.$2, f.headZ)]) {
+              final way = _sub(to, eye);
+              for (final (a, b, c) in solid) {
+                final hit = _along(eye, way, a, b, c);
+                if (hit != null && hit > 1) {
+                  most = math.max(most, (hit - 1) * _len(way) / k + 0.01);
+                }
               }
             }
           }

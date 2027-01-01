@@ -4,9 +4,34 @@ part of 'ps2_shape.dart';
 
 /// What a belt is: plain leather, woven web, leather with rows of eyelets,
 /// studded leather plates on rings, or a chain of ovals.
-enum LowBeltKind { leather, web, eyelets, conchos, ovals }
+enum LowBeltKind {
+  leather,
+  web,
+  eyelets,
+  conchos,
+  ovals,
 
-enum LowBeltBuckle { none, square, plate }
+  /// Rows of pyramids; brass rounds in loops.
+  pyramids,
+  rounds,
+}
+
+enum LowBeltBuckle {
+  none,
+  square,
+  plate,
+
+  /// A big engraved oval; a butterfly.
+  western,
+  butterfly;
+
+  /// How wide it is (metres), and how high against the belt.
+  (double, double) get size => switch (this) {
+    western => (0.084, 1.75),
+    butterfly => (0.112, 2.1),
+    _ => (0.052, 1.22),
+  };
+}
 
 /// A belt, metres on the figure the clothes were drawn on.
 class LowBelt {
@@ -46,9 +71,12 @@ class LowSwag {
 }
 
 class LowWaistCut extends LowGearCut {
-  const LowWaistCut({this.belt, this.swags = const []});
+  const LowWaistCut({this.belt, this.swags = const [], this.pouches = false});
   final LowBelt? belt;
   final List<LowSwag> swags;
+
+  /// Pouches and a radio on the belt, round behind the hips.
+  final bool pouches;
 
   @override
   void build(Ps2Model m) => m._waistGear(this);
@@ -73,7 +101,10 @@ extension Ps2Belts on Ps2Model {
         f.hipsY - 0.004 + (skirt == null ? bottom.rise : skirt.rise * s);
     if (cut.belt case final b? when !overHips) {
       // (With nothing round the hips there is nothing for a belt to hold.)
-      if (skirt != null || !bottom.bare || b.low < 0) _belt(b, waist, skirt);
+      if (skirt != null || !bottom.bare || b.low < 0) {
+        _belt(b, waist, skirt);
+        if (cut.pouches) _pouches(b, waist);
+      }
     }
     // (A skirt swings: chains hang on trousers.)
     if (skirt != null || bottom.bare) return;
@@ -87,6 +118,69 @@ extension Ps2Belts on Ps2Model {
     }
     for (final (i, w) in cut.swags.indexed) {
       _swag(w, i, waist, hem);
+    }
+  }
+
+  // What is carried on a duty belt: its place round (degrees), its width,
+  // height and depth (metres), how far over the belt it starts.
+  static const _carried = [
+    (52.0, 0.052, 0.062, 0.03, 0.004),
+    (-52.0, 0.052, 0.062, 0.03, 0.004),
+    (128.0, 0.05, 0.105, 0.034, 0.03),
+    (-128.0, 0.062, 0.07, 0.034, 0.004),
+    (180.0, 0.068, 0.056, 0.03, 0.004),
+  ];
+
+  void _pouches(LowBelt b, double waist) {
+    final s = _size, y0 = waist - b.low * s;
+    for (final (i, (deg, wide, high, deep, up)) in _carried.indexed) {
+      final a = deg * math.pi / 180, zm = _body(y0).zm;
+      final out = (math.sin(a), 0.0, math.cos(a));
+      final along = (-math.cos(a), 0.0, math.sin(a));
+      var r = 0.0;
+      for (final v in const [0.0, 0.5, 1.0]) {
+        final hull = _outline(y0 + (up - v * high) * s);
+        for (final k in const [-0.8, 0.0, 0.8]) {
+          final q = a + k * wide * s / 2 / 0.15;
+          r = math.max(
+            r,
+            Ps2Tied._reach(hull, zm, q) * math.cos(q - a) +
+                _skirtOut(v * high * s),
+          );
+        }
+      }
+      // (Under a hand high: a few faces each.)
+      const cols = [(-1.0, 0.0), (-0.86, 1.0), (0.86, 1.0), (1.0, 0.0)];
+      const rows = [
+        (0.0, 0.94, 0.0),
+        (0.1, 1.0, 1.0),
+        (0.92, 1.0, 1.0),
+        (1.0, 0.94, 0.0),
+      ];
+      _sheet(
+        'duty$i',
+        PRect(144 + 73.0 * i, 312, 72, 56),
+        [
+          for (final (v, w, d) in rows)
+            [
+              for (final (u, e) in cols)
+                _c(
+                  _add(
+                    (0, y0 + (up - v * high) * s, zm),
+                    _add(
+                      _mul(out, r + 0.004 + d * e * deep * s),
+                      _mul(along, -u * w * wide * s / 2),
+                    ),
+                  ),
+                  const {FJ.hips: 1},
+                ),
+            ],
+        ],
+        colP: const [-1.25, -0.95, 0.95, 1.25],
+        rowP: [for (final (v, _, _) in rows) v],
+        us: const [0, 0.14, 0.86, 1],
+        into: gearSheets,
+      ).built = true;
     }
   }
 
@@ -147,7 +241,8 @@ extension Ps2Belts on Ps2Model {
       into: gearSheets,
     ).built = true;
     if (b.buckle == LowBeltBuckle.none) return;
-    final w = 0.052 * s, h = high * 1.22, y = topAt(0) - high / 2;
+    final (wide, tall) = b.buckle.size;
+    final w = wide * s, h = high * tall, y = topAt(0) - high / 2;
     final plate = <List<int>>[];
     for (final v in const [-0.5, 0.5]) {
       final row = <int>[];

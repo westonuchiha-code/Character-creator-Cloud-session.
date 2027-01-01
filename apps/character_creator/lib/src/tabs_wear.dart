@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'catalog_wear.dart';
+import 'moves/moves_dance.dart' show danceLabel, danceOrder;
 import 'render.dart';
 import 'rows.dart';
 import 'tabs.dart';
@@ -218,6 +219,7 @@ List<PageRow> slotPage(
   return [
     row,
     if (note != null) NoteRow(note),
+    ?garmentFitRow(worn, 'anime'),
     if (worn is AccessoryPart && _takesClear(ctx, worn))
       clearRow(ctx, slot.name, framing: framing),
     // (See-through, it is all the one tint: its colours would not show.)
@@ -227,6 +229,23 @@ List<PageRow> slotPage(
       ...wearColours(ctx, worn),
   ];
 }
+
+/// Which moves [part], worn on [body] (`female`, `male`, `anime`), is not
+/// compatible with, and whether it is a long skirt or coat (EXPORTS.md, Fit
+/// markers: `fitMarkers.clothes`); null when it suits every move.
+NoteRow? garmentFitRow(FacetPart? part, String body) {
+  if (part == null) return null;
+  final note = clothesFitNote(part, body, moveLabel: _moveName);
+  return note == null ? null : NoteRow(note, warn: true);
+}
+
+// A move's name in words: a dance as the Moves page calls it, any other
+// from its id, which is what its clip is called in a file.
+String _moveName(String id) => danceOrder.contains(id)
+    ? danceLabel(id)
+    : id
+          .replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}')
+          .trim();
 
 /// What is worn at [slot] is made of clear plastic or glass (not
 /// glasses: only their lenses are): it shows in the tint alone, so its

@@ -163,8 +163,22 @@ class LowHat {
     this.band = 0,
     this.brim,
     this.tails = const [],
+    this.pieces = const [],
     this.cups = false,
+    this.side = 0,
+    this.helmet = false,
   });
+
+  /// How far its top falls to one side (metres).
+  final double side;
+
+  /// A closed helmet: a shell right round the head and its face, out to a
+  /// guard over the chin, goggles in its port and a peak over them (of the
+  /// rest only the line is used: where hair is held in under it).
+  final bool helmet;
+
+  /// What stands on it (at most eight).
+  final List<LowHatPiece> pieces;
 
   /// Ear defenders: a cup over each ear and an arch between them over
   /// whatever hair is there (nothing else of the hat is used).
@@ -216,6 +230,9 @@ abstract final class HAtlas {
   static const brim = PRect(0, 256, 512, 96);
   static const under = PRect(0, 352, 512, 96);
   static const knot = PRect(0, 448, 256, 64);
+
+  /// A helmet's goggles (it has no knot).
+  static const goggles = PRect(0, 448, 512, 64);
   static const whole = PRect(0, 0, size, size, 0);
 }
 
@@ -236,8 +253,14 @@ extension Ps2Hair on Ps2Model {
 
   /// How far out hair under the hat may be at [h], [deg] round.
   double _hatRoom(double deg, double h) {
-    final (x, z) = form.headShare(deg, math.min(h, 0.9));
-    final r = math.sqrt(x * x + z * z) * f.headH + 0.006;
+    double wide(double h) {
+      final (x, z) = form.headShare(deg, h);
+      return math.sqrt(x * x + z * z) * f.headH + 0.003;
+    }
+
+    var r = wide(math.min(h, 0.9));
+    // (Not out again where the neck goes over into the shoulders.)
+    if (h < 0.3) r = math.min(r, wide(0.3));
     if (h <= 0.9) return r;
     final t = (h - 0.9) / 0.14;
     return r * math.sqrt(math.max(0, 1 - t * t));
@@ -248,7 +271,7 @@ extension Ps2Hair on Ps2Model {
     final k = f.headH, z = p.$3 - _skullMid;
     var h = (p.$2 - f.chinY) / k;
     final r = math.sqrt(p.$1 * p.$1 + z * z);
-    if (h < 0.05) return p;
+    if (h < -0.6) return p;
     if (hat!.cups) return _underCups(p);
     final deg = math.atan2(p.$1, z) * 180 / math.pi;
     final line = hatLine(deg), band = hat!.band;
@@ -268,8 +291,10 @@ extension Ps2Hair on Ps2Model {
     }
     // (Thick hair is held in a little under the edge, and under a brim
     // down to where the brim hangs: it comes out from below it.)
-    final held = _thick(deg) ? line - 0.13 - _droop(deg) : line - 0.015;
-    final on = rSmooth(held - (_thick(deg) ? 0.2 : 0.185), held, h);
+    final held = _held(deg);
+    // (Under a hat down to the neck it comes out slowly: it hangs.)
+    final slow = 0.35 * rSmooth(0.3, 0.1, line);
+    final on = rSmooth(held - (_thick(deg) ? 0.2 : 0.185) - slow, held, h);
     if (h > 0.9) h = math.min(1.03, 0.9 + (h - 0.9) * _lerp(1, 0.6, on));
     final m = to(_hatRoom(deg, h), on);
     return (p.$1 * m, f.chinY + h * k, _skullMid + z * m);
@@ -280,17 +305,37 @@ extension Ps2Hair on Ps2Model {
     final b = hat!.brim;
     if (b == null) return 0;
     var d = deg;
-    while (d < b.from - 14) {
+    while (d < b.from - 18) {
       d += 360;
     }
-    if (d > b.to + 14) return 0;
+    if (d > b.to + 18) return 0;
     return (LowHair._tab(b.down, d) + b.bow) * _size / f.headH;
+  }
+
+  // Down to where the hat holds hair in [deg] round: a little under its edge,
+  // and under its brim. (Where the edge climbs steeply, as low as it is
+  // beside: what lies on either side of there is one piece of hair.)
+  double _held(double deg) {
+    final own = hatLine(deg);
+    final beside = [
+      for (final d in const [-42, -28, -16, 16, 28, 42]) hatLine(deg + d),
+    ].reduce(math.min);
+    final line = math.min(own, beside + 0.05);
+    return line - (_thick(deg) ? 0.13 : 0.035) - math.max(0, _droop(deg));
+  }
+
+  /// The highest a tail may be tied [deg] round (shares over the chin): below
+  /// the hat that is on it, and below its brim.
+  double tieUnder(double deg) {
+    if (hat == null || hat!.band > 0 || hat!.cups) return 9;
+    // (One turned up leaves it where the edge is.)
+    return hatLine(deg) - math.max(0, _droop(deg)) - 0.09;
   }
 
   // Whether the hair stands well off the head [deg] round.
   bool _thick(double deg) {
     final s = hair.shape;
-    if (s == null) return false;
+    if (s == null) return hair.ends != null;
     return s.puff != null || LowHair._tab(s.full, deg) > 0.045;
   }
 
@@ -499,9 +544,7 @@ extension Ps2Hair on Ps2Model {
       // it would stand out through the hat.
       double over(int j, double t) {
         final d = deg(j);
-        final held = _thick(d)
-            ? hatLine(d) - 0.13 - _droop(d)
-            : hatLine(d) - 0.015;
+        final held = _held(d);
         return high(j, t) - held;
       }
 
@@ -639,9 +682,7 @@ extension Ps2Hair on Ps2Model {
       // stand out through the hat.
       double over(double t) {
         final d = _lerp(c.deg, c.toDeg, t) + c.bow * math.sin(t * math.pi);
-        final held = _thick(d)
-            ? hatLine(d) - 0.13 - _droop(d)
-            : hatLine(d) - 0.015;
+        final held = _held(d);
         return _lerp(c.h, c.toH, t) - held;
       }
 
@@ -704,15 +745,18 @@ extension Ps2Hair on Ps2Model {
     final k = f.headH;
     double deg(int j) => -180 + 360 * j / cols;
     final mid = (0.0, f.chinY + p.y * k, f.headZ + p.z * k);
+    // (Under a hat in closer rows: it bends where the edge holds it.)
+    final under = hat != null && hat!.band == 0 && !hat!.cups;
     // (With no bulge under its edge it grows out of the head.)
     final steps = [
       (0.0, 0.0),
       (0.0, p.under > 0 ? 0.62 : 0.2),
       (0.08, p.under > 0 ? 0.97 : 0.75),
+      if (under) (0.16, 0.99),
       (0.25, 1.0),
-      if (hat != null && hat!.band == 0) (0.35, 1.0),
+      if (under) ...const [(0.32, 1.0), (0.38, 1.0)],
       (0.45, 1.0),
-      if (hat != null && hat!.band == 0) (0.55, 1.0),
+      if (under) ...const [(0.51, 1.0), (0.58, 1.0)],
       (0.65, 1.0),
       (0.84, 1.0),
     ];
@@ -786,7 +830,8 @@ extension Ps2Hair on Ps2Model {
     const n = 6, rows = 7;
     for (final side in t.deg == 180 ? const [1.0] : const [1.0, -1.0]) {
       final d = t.deg * side;
-      final root = _headAt(d, t.from, 0);
+      final from = into == hatSheets ? t.from : math.min(t.from, tieUnder(d));
+      final root = _headAt(d, from, 0);
       final way = d * math.pi / 180;
       final out = (math.sin(way), 0.0, math.cos(way));
       final grid = <List<int>>[];
@@ -799,7 +844,7 @@ extension Ps2Hair on Ps2Model {
         final o =
             t.out * z * rSmooth(0, 0.3, u) * (1 - 0.35 * u) +
             over * z * rSmooth(0, 0.35, u);
-        final y = t.from - t.length * math.pow(u, 1.3);
+        final y = from - t.length * math.pow(u, 1.3);
         var c = _add((root.$1, f.chinY + y * k, root.$3), _mul(out, o));
         final r =
             t.thick *
@@ -1004,6 +1049,7 @@ extension Ps2Hair on Ps2Model {
 
   void _hat(LowHat s) {
     if (s.cups) return _cups();
+    if (s.helmet) return _helmet(s);
     final k = f.headH, z = _size;
     double deg(int j) => -180 + 360 * j / hatCols;
     int c(V3 p) => _c(p, const {FJ.head: 1}, head: 1);
@@ -1011,7 +1057,11 @@ extension Ps2Hair on Ps2Model {
     double over(double d) => s.band > 0 && !_thick(d) ? 0.006 : 0;
     V3 leant(V3 p) {
       final h = (p.$2 - f.chinY) / k;
-      return (p.$1, p.$2, p.$3 - s.lean * rSmooth(0.8, s.peak, h));
+      return (
+        p.$1 + s.side * z * rSmooth(0.74, s.peak, h),
+        p.$2 - 0.5 * s.side * z * rSmooth(0.74, 1, h) * (p.$1 / (0.1 * z)),
+        p.$3 - s.lean * rSmooth(0.8, s.peak, h),
+      );
     }
 
     List<int> ring(double t, double off, [double lift = 0]) {
@@ -1024,7 +1074,7 @@ extension Ps2Hair on Ps2Model {
                 : _lerp(line, 0.88, t) + lift;
             final o = (off + over(d)) * z;
             if (h <= domeFrom) {
-              return c(_headAt(d <= -180 ? 180 : d, h, o));
+              return c(leant(_headAt(d <= -180 ? 180 : d, h, o)));
             }
             if (s.band > 0) {
               // (On the hair's own dome.)
@@ -1087,6 +1137,204 @@ extension Ps2Hair on Ps2Model {
     for (final t in s.tails) {
       _tail(t, 'knot', hatSheets, HAtlas.knot);
     }
+    _hatPieces(s);
+  }
+
+  void _helmet(LowHat s) {
+    final k = f.headH, z = _size;
+    int c(V3 p) => _c(p, const {FJ.head: 1}, head: 1);
+    // The head at its widest, and its nose.
+    var wide = 0.0, ahead = 0.0, behind = 0.0;
+    for (var h = 0.0; h <= 0.9; h += 0.05) {
+      wide = math.max(wide, _headAt(90, h).$1);
+      ahead = math.max(ahead, _headAt(0, h).$3 - f.headZ);
+      behind = math.max(behind, f.headZ - _headAt(180, h).$3);
+    }
+    wide += 0.031 * z;
+    ahead += 0.012 * z;
+    behind += 0.03 * z;
+    // A place on it: [d] round, [h] up; its share of the width and of the
+    // depth ahead and behind; how far its front stands out as a snout (a
+    // wedge) or a brow (round).
+    V3 at(
+      double d,
+      double h,
+      double w,
+      double a,
+      double b, [
+      double snout = 0,
+      double brow = 0,
+    ]) {
+      final r = d * math.pi / 180;
+      final x = math.sin(r), y = math.cos(r);
+      final q = math
+          .pow(math.pow(x.abs(), 2.3) + math.pow(y.abs(), 2.3), 1 / 2.3)
+          .toDouble();
+      final wedge = math.pow(math.max(0.0, 1 - d.abs() / 72), 1.2);
+      return (
+        d.abs() == 180 ? 0 : x / q * wide * w,
+        f.chinY + h * k,
+        f.headZ +
+            y / q * (y > 0 ? ahead * a : behind * b) +
+            (snout * wedge + brow * rSmooth(62, 8, d.abs())) * z,
+      );
+    }
+
+    // Round it: close columns over the eyes' port and the snout.
+    const degs = <double>[
+      -180, -158, -135, -110, -85, -62, -48, -24, 0, //
+      24, 48, 62, 85, 110, 135, 158, 180,
+    ];
+    final grid = <List<int>>[], rowP = <double>[];
+    void ring(V3 Function(double d) p) {
+      final row = [for (final d in degs.take(degs.length - 1)) c(p(d))];
+      grid.add(row..add(row.first));
+      rowP.add(grid.length - 1);
+    }
+
+    // Its lower edge rises behind, clear of the neck; the guard's top
+    // edge rises from the snout to the cheeks.
+    double back(double d) => rSmooth(50, 180, d.abs());
+    double cheek(double d) => rSmooth(0, 62, d.abs());
+    ring((d) => at(d, -0.03 + 0.035 * back(d), 0.74, 0.74, 0.7, 0.03));
+    ring((d) => at(d, -0.085 + 0.035 * back(d), 0.86, 0.86, 0.8, 0.052));
+    ring((d) => at(d, 0.03 + 0.02 * back(d), 0.96, 0.93, 0.93, 0.072));
+    ring((d) => at(d, 0.16, 1, 0.96, 1, 0.082));
+    ring((d) => at(d, 0.29 + 0.09 * cheek(d), 1.01, 0.97, 1, 0.058));
+    // The port: set back to just off the face between the guard and the
+    // brow.
+    for (final (h, up) in const [(0.35, 0.07), (0.665, 0.0)]) {
+      ring((d) {
+        final a = d.abs();
+        if (a > 55) return at(d, h + up * cheek(d), 1.02, 1, 1.02);
+        final r = _lerp(0.97, 0.955, a / 48);
+        return at(d, h + up * cheek(d), r, r, r);
+      });
+    }
+    // (How high; how wide; how far ahead, behind; the brow.)
+    const dome = <(double, double, double, double, double)>[
+      (0.71, 1.04, 1.02, 1.03, 0.02),
+      (0.88, 0.98, 0.95, 0.98, 0.004),
+      (1.03, 0.8, 0.76, 0.8, 0),
+      (1.13, 0.5, 0.48, 0.5, 0),
+    ];
+    for (final (h, w, a, b, brow) in dome) {
+      ring((d) => at(d, h, w, a, b, 0, brow));
+    }
+    final tip = c((0, f.chinY + 1.165 * k, f.headZ - 0.005));
+    grid.add([for (var j = 0; j < degs.length; j++) tip]);
+    rowP.add(grid.length - 1);
+    _sheet(
+      'crown',
+      HAtlas.crown,
+      grid.reversed.toList(),
+      colP: degs,
+      rowP: rowP.reversed.toList(),
+      us: [for (final d in degs) (d + 180) / 360],
+      into: hatSheets,
+    );
+
+    // The goggles in the port: a frame and its lens round the face, its
+    // ends out on the shell where the strap goes on.
+    const gDegs = <double>[-57, -40, -20, 0, 20, 40, 57];
+    final goggles = <List<int>>[];
+    for (final (out, row) in const [(0.0, 0), (1.0, 1), (1.0, 2), (0.0, 3)]) {
+      goggles.add([
+        for (final d in gDegs)
+          () {
+            final a = d.abs(), end = a > 50;
+            // (Higher over the nose, lower on the cheeks.)
+            final low = 0.4 + 0.045 * rSmooth(26, 4, a) + 0.03 * cheek(d);
+            final h = switch (row) {
+              0 => 0.668,
+              1 => 0.648,
+              2 => low,
+              _ => low - 0.02,
+            };
+            final r = end
+                ? 1.03 + 0.012 * out
+                : _lerp(0.96, 0.955, a / 48) +
+                      out * _lerp(0.024 * z / ahead, 0.09, a / 40);
+            return c(at(d, end ? _lerp(h, 0.53, 0.35) : h, r, r, r));
+          }(),
+      ]);
+    }
+    _sheet(
+      'goggles',
+      HAtlas.goggles,
+      goggles,
+      colP: gDegs,
+      rowP: const [0, 1, 2, 3],
+      us: [for (final d in gDegs) (d + 57) / 114],
+      into: hatSheets,
+    );
+
+    // The peak: moulded, long and wide, rising from the brow, its sides
+    // coming back down onto the shell.
+    V3 onDome(double d, double h) {
+      var i = 0;
+      while (i + 2 < dome.length && dome[i + 1].$1 < h) {
+        i++;
+      }
+      final a = dome[i], b = dome[i + 1];
+      final t = ((h - a.$1) / (b.$1 - a.$1)).clamp(0.0, 1.0);
+      return at(
+        d,
+        h,
+        _lerp(a.$2, b.$2, t),
+        _lerp(a.$3, b.$3, t),
+        _lerp(a.$4, b.$4, t),
+        0,
+        _lerp(a.$5, b.$5, t),
+      );
+    }
+
+    // (Across it: its two outer columns are the foot of a wall down each
+    // side.)
+    const across = <double>[-1, -0.86, -0.45, 0, 0.45, 0.86, 1];
+    final peak = <List<int>>[];
+    for (final t in const [0.0, 0.45, 1.0]) {
+      peak.add([
+        for (final v in across)
+          () {
+            final foot = v.abs() == 1;
+            final u = foot ? 0.9 * v : v;
+            final wall = foot ? _lerp(0.03, 0.013, t) * z : 0.0;
+            final root = onDome(u * 68, 0.935 - 0.17 * u * u - wall / k);
+            final end = (
+              u * 0.09 * z,
+              f.chinY + (1.005 - 0.05 * u * u) * k - wall,
+              f.headZ + ahead + (0.13 - 0.035 * u * u) * z,
+            );
+            return c((
+              _lerp(root.$1 * 0.985, end.$1, t) * (foot ? 1.03 : 1),
+              _lerp(root.$2, end.$2, t) + 0.012 * z * math.sin(math.pi * t),
+              _lerp(root.$3 - 0.003 * z, end.$3, t),
+            ));
+          }(),
+      ]);
+    }
+    final top = _sheet(
+      'brim',
+      HAtlas.brim,
+      peak,
+      colP: across,
+      rowP: const [0, 0.45, 1],
+      into: hatSheets,
+    )..face = 1;
+    hatSheets.add(
+      PSheet(
+        'under',
+        HAtlas.under,
+        top.rows,
+        top.cols,
+        top.ids,
+        top.us,
+        top.vs,
+        colP: across,
+        rowP: top.rowP,
+      )..face = -1,
+    );
   }
 
   void _brim(LowBrim b, LowHat s) {

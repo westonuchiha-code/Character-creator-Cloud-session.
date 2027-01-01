@@ -31,6 +31,17 @@ enum LowCloth {
 
   /// Knitted in bands of zigzags.
   knit,
+
+  /// A leopard's rings all over; a chessboard's squares.
+  leopard,
+  board,
+
+  /// Satin; ribbed corduroy; blotches of three colours; one of
+  /// `ps2_photo_paint.dart`'s prints ([LowTrousers.weave]).
+  satin,
+  cord,
+  camo,
+  photo,
 }
 
 enum LowWaist {
@@ -47,6 +58,23 @@ enum LowWaist {
 
 /// What is sewn on, cut in or worn through.
 enum LowSewn {
+  /// Stars laid over it; a bony hand on the thigh; a hide's chaps over it;
+  /// one side wrapped across and tied; chains hung at the side.
+  starsOver,
+  boneHand,
+  chaps,
+  wrapFront,
+  sideChains,
+
+  /// Lace round the hem; laced up the outsides; a number on one thigh; a
+  /// slung belt of big eyelets; two studded belts; a pair of wings behind.
+  laceHem,
+  sideLaces,
+  number,
+  bigEyelets,
+  studBelts,
+  wings,
+
   // Seams.
   panels, // long curved ones down the front
   curve, // one sweeping from the hip round under the knee
@@ -92,6 +120,16 @@ enum LowSewn {
   hoops, // broad stripes round it
   strings, // long cords hanging from the pocket
   band, // an elastic waistband in the second colour
+  piped, // two stripes round the hem and under the waistband
+  dressStripe, // one broad one down the side
+  kneePanels, // a second layer of cloth over the knees
+  quilt, // patches of different prints all over
+  holes, // huge ones cut out of the front
+  // Pieced in the second and third colours (swimming trunks').
+  swoop, // a curve sweeping down across the front, its edge piped
+  corner, // a slanting corner at the hem
+  sideBlock, // the outsides, their edge piped
+  bars, // three broad slanting bands
 }
 
 /// A pair as it is painted.
@@ -106,7 +144,18 @@ class LowTrousers {
     this.stitch = false,
     this.girth = 0.0016,
     this.crisp = false,
+    this.weave = LowTopWeave.plain,
+    this.at = 0.05,
+    this.clear = false,
   });
+
+  /// Clear plastic over snug shorts in the third colour, its seams in the
+  /// second.
+  final bool clear;
+
+  /// Which print [LowCloth.photo] is, and how big (metres).
+  final LowTopWeave weave;
+  final double at;
   final LowCloth cloth;
   final LowWaist waist;
   final Set<LowSewn> sewn;
@@ -133,6 +182,8 @@ extension _TrouserPaint on _Ps2Painter {
       m.wear.at(PartSlot.bottom) != null && (m.wear.skirt == null || onSkirt)
       ? own(PartSlot.bottom, ch)
       : own(PartSlot.underpants, under);
+  bool _has(String ch) =>
+      m.wear.at(PartSlot.bottom)?.own.containsKey(ch) ?? true;
   _Rgb get _cloth => _of(ColorChannel.bottom, ColorChannel.underpants);
   _Rgb get _second => _of(ColorChannel.bottomTrim, ColorChannel.underpantsTrim);
   _Rgb get _third =>
@@ -204,6 +255,13 @@ extension _TrouserPaint on _Ps2Painter {
         return _mul(c, 0.08 + 0.93 * l * (0.95 + 0.07 * loop - 0.05 * rib));
       case LowCloth.animal:
         return _mul(_hides(_across(p), p.y), 0.1 + 0.9 * l);
+      case LowCloth.leopard:
+        return _mul(_rings(_across(p) * 0.8, p.y * 0.8), 0.1 + 0.9 * l);
+      case LowCloth.board:
+        const size = 0.034;
+        final on =
+            ((_across(p) / size + 100.5).floor() + (p.y / size).floor()).isEven;
+        return _mul(on ? _cloth : _second, 0.08 + 0.93 * l);
       case LowCloth.marble:
         final u = _across(p);
         final warp = _fbm(u * 14 + 3, p.y * 12);
@@ -211,7 +269,112 @@ extension _TrouserPaint on _Ps2Painter {
         final here = rSmooth(0.42, 0.56, _fbm(u * 11 + 9, p.y * 9 + 2));
         final smoke = here * (0.35 + 0.65 * rSmooth(0.07, 0.0, ray));
         return _mul(_mix(_cloth, _second, smoke), 0.08 + 0.93 * l);
+      case LowCloth.satin:
+        final u = _across(p);
+        final fall = _fbm(u * 30 + 7, p.y * 4.5);
+        final shine = rSmooth(0.5, 0.72, fall) * rSmooth(0.5, 0.95, l);
+        final c = _mul(_cloth, 0.16 + 0.8 * l + 0.24 * (fall - 0.5));
+        return _mix(c, (1, 0.99, 1), 0.2 * shine);
+      case LowCloth.cord:
+        final rib = math.sin(_across(p) * 2 * math.pi / 0.0078);
+        final nap = _fbm(p.x * 30 + p.z * 26, p.y * 12) - 0.5;
+        return _mul(_cloth, l * (0.99 + 0.12 * rib + 0.16 * nap));
+      case LowCloth.camo:
+        final u = _across(p) * 0.9, v = p.y;
+        final a = _fbm(u * 15 + 3, v * 24), b = _fbm(u * 17 + 31, v * 27 + 8);
+        final c = b > 0.57 ? _third : (a > 0.51 ? _second : _cloth);
+        return _mul(c, 0.06 + 0.94 * l);
+      case LowCloth.photo:
+        final second = _has(ColorChannel.bottomTrim) ? _second : _cloth;
+        final third = _has(ColorChannel.bottomMetal) ? _third : second;
+        final c = _photoPrint(w.weave, _across(p), -p.y, w.at, [
+          _cloth,
+          second,
+          third,
+          _mix(second, third, 0.5),
+        ]);
+        return _mul(c, 0.08 + 0.93 * l);
     }
+  }
+
+  // Its print's or its pieces' colour at a place, if it is pieced there;
+  // how far off the nearest seam between them is (metres).
+  (_Rgb?, double) _pieced(LowTrousers w, _At p) {
+    final has = w.sewn.contains;
+    final u = _across(p), front = p.nz > 0;
+    final low = _hemY, top = m.crotchTop + 0.2 * s;
+    final v = (p.y - low) / (top - low); // 0 the hem, 1 the waist
+    if (has(LowSewn.swoop)) {
+      final d = u - 0.035 - 0.15 * math.pow(v.clamp(0.0, 1.0), 1.7);
+      if (!front) return (u > 0.1 ? _second : null, (u - 0.1).abs());
+      if (d.abs() < 0.0065) return (_third, 1);
+      return (d > 0 ? _second : null, 1);
+    }
+    if (has(LowSewn.corner)) {
+      final d = p.y - low - 0.95 * (u - (front ? 0.02 : 0.05));
+      if (d.abs() < 0.006) return (_third, 1);
+      return (d < 0 ? _second : null, 1);
+    }
+    if (has(LowSewn.sideBlock)) {
+      final d = u - 0.118;
+      if (d.abs() < 0.0055) return (_third, 1);
+      return (d > 0 ? _second : null, 1);
+    }
+    if (has(LowSewn.bars)) {
+      final d = v + 0.9 * (u - 0.08);
+      if (d < 0.34) return (_third, (d - 0.34).abs() * 0.3);
+      if (d < 0.67) return (_second, (d - 0.5).abs() * 0.3);
+      return (null, (d - 0.67).abs() * 0.3);
+    }
+    if (has(LowSewn.quilt)) {
+      const wide = 0.088, high = 0.094;
+      final j = (p.y / high).floor();
+      final a = u / wide + 0.37 * (j % 2) + (front ? 0 : 7), i = a.floor();
+      final n = (_hash(i, j) * 6).floor() + (front ? 0 : 1);
+      final inks = [_cloth, _second, _third, _mix(_second, (1, 1, 1), 0.6)];
+      final turned = [
+        inks[n % 3],
+        inks[(n + 1) % 3],
+        inks[(n + 2) % 3],
+        inks[3],
+      ];
+      final c = switch (n % 6) {
+        0 => turned[0],
+        1 => _photoPrint(LowTopWeave.spots, u, p.y, 0.022, turned),
+        2 => _photoPrint(LowTopWeave.slant, u, p.y, 0.02, turned),
+        3 => _photoPrint(LowTopWeave.flowers, u, p.y, 0.046, turned),
+        4 => _photoPrint(LowTopWeave.gingham, u, p.y, 0.016, turned),
+        _ => _photoPrint(LowTopWeave.pinstripes, u, p.y, 0.012, turned),
+      };
+      final e = math.min(
+        math.min(a - i, 1 - a + i) * wide,
+        math.min(p.y / high - j, 1 - p.y / high + j) * high,
+      );
+      return (c, e);
+    }
+    return (null, 1);
+  }
+
+  // A leopard's: broken rings of the second colour, the third in them.
+  _Rgb _rings(double u, double v) {
+    const cell = 0.0195;
+    final i0 = (u / cell).floor(), j0 = (v / cell).floor();
+    for (var i = i0 - 1; i <= i0 + 1; i++) {
+      for (var j = j0 - 1; j <= j0 + 1; j++) {
+        final h = _hash(i, j), k = _hash(i + 17, j + 5);
+        final dx = u / cell - i - 0.5 - 0.5 * (h - 0.5) - 0.5 * (j % 2);
+        final dy = v / cell - j - 0.5 - 0.5 * (k - 0.5);
+        final a = math.atan2(dy, dx);
+        final r = math.sqrt(dx * dx + dy * dy * 1.3);
+        final size = 0.36 + 0.1 * k + 0.05 * math.sin(a * 3 + h * 9);
+        if (r > size) continue;
+        final gap = math.sin(a * 2 + h * 12) > 0.8 || k < 0.15 && a > 0;
+        return r > size - 0.17
+            ? (gap ? _cloth : _second)
+            : _mix(_cloth, _third, 0.85);
+      }
+    }
+    return _cloth;
   }
 
   // Slanting patches: zebra stripes, a leopard's rings and spots, each on
@@ -242,11 +405,17 @@ extension _TrouserPaint on _Ps2Painter {
 
   // Small bright shapes scattered on the ground, each its own way up:
   // striped and dotted triangles, squiggles, curls, bars (our own).
-  _Rgb _printed(double u, double v) {
+  _Rgb _printed(double u, double v, {_Rgb? on, List<_Rgb>? colours}) {
     const cell = 0.047;
-    final gold = _mix(_third, (1, 0.85, 0.15), 0.75);
-    final inks = [_second, _third, gold, (0.96, 0.96, 0.96)];
-    var c = _cloth;
+    final inks =
+        colours ??
+        [
+          _second,
+          _third,
+          _mix(_third, (1, 0.85, 0.15), 0.75),
+          (0.96, 0.96, 0.96),
+        ];
+    var c = on ?? _cloth;
     final cx = (u / cell).floor(), cy = (v / cell).floor();
     for (var i = cx - 1; i <= cx + 1; i++) {
       for (var j = cy - 1; j <= cy + 1; j++) {
@@ -339,6 +508,7 @@ extension _TrouserPaint on _Ps2Painter {
       if (p.row < hem + 1) return _mul(_cloth, 0.32);
       return _shin(p, rSmooth(hem + 1.6, hem + 1, p.row));
     }
+    if (w.clear) return _clearLeg(p);
     if (cuff != null && !_gathered && p.row > cuff - 1 && p.row < cuff) {
       return _mul(_cloth, 0.5);
     }
@@ -458,6 +628,24 @@ extension _TrouserPaint on _Ps2Painter {
       );
       l += dl;
       fade += df;
+    }
+    final (piece, seam) = _pieced(w, p);
+    if (piece != null) over = piece;
+    if (seam < 0.02) l += _Ps2Painter.crease(seam, 0.0028, 0.2);
+    if (has(LowSewn.dressStripe) && off(90).abs() < 0.0135) over = _second;
+    if (has(LowSewn.kneePanels) && a.abs() < 82) {
+      final d = math.max(
+        off(0).abs() - 70 * g,
+        (p.y - kn - 0.02).abs() - 0.17 * s,
+      );
+      if (d < 0) {
+        l += 0.04;
+        fade += 0.25;
+        sew(d + 0.004, 0.2);
+        sew(d + 0.014, 0.05);
+      } else {
+        l -= 0.2 * rBell(d, 0.005);
+      }
     }
     if (has(LowSewn.stripes)) {
       final d = -off(90);
@@ -703,6 +891,7 @@ extension _TrouserPaint on _Ps2Painter {
       if (v < 1) over = _second;
       if (v >= 1 && v < 2) over = (0.95, 0.95, 0.96);
     }
+    if (has(LowSewn.piped) && _MorePaint._piped(p.y - _legHemY)) over = _second;
     if (has(LowSewn.hearts)) {
       final n = (p.y / 0.085).floor();
       final size = 0.021 + 0.007 * _hash(n, 4);
@@ -837,6 +1026,8 @@ extension _TrouserPaint on _Ps2Painter {
       }
     }
     for (final (on, deg, y, hw, hh, open) in [
+      (LowSewn.holes, 4.0, 0.6, 0.086, 0.088, true),
+      (LowSewn.holes, 6.0, -0.02, 0.076, 0.06, true),
       (LowSewn.rips, 0.0, 0.03, 0.062, 0.03, true),
       (LowSewn.rips, 22.0, 0.42, 0.036, 0.016, false),
       (LowSewn.smallRips, 10.0, 0.7, 0.024, 0.013, false),
@@ -886,6 +1077,14 @@ extension _TrouserPaint on _Ps2Painter {
     // The hem.
     if (!_gathered && cuff == null && p.row > hem - 1) {
       final edge = (hem - p.row) * _lastRow;
+      if (has(LowSewn.laceHem) && edge < 0.03) {
+        final u = a * w.girth, wave = (u / 0.017) % 1.0 - 0.5;
+        if (edge < 0.007 * (1 - 4 * wave * wave)) return skinLit(l - 0.12);
+        final dx = wave * 0.017, dy = edge - 0.017;
+        final r = math.sqrt(dx * dx + dy * dy);
+        final hole = (r - 0.0045).abs() < 0.0013 || (edge - .025).abs() < .001;
+        return _mul(_second, (l + 0.05) * (hole ? 0.6 : 1));
+      }
       if (has(LowSewn.frayed)) {
         final long = 0.02 + 0.022 * _noise(a * 0.9, 4);
         if (edge < long && _noise(a * 2.6, 9) > 0.35) {
@@ -914,6 +1113,7 @@ extension _TrouserPaint on _Ps2Painter {
     l += (_Ps2Painter.lit(p) - l) * join;
     final seat = seatLight(p);
     l = (l + seat).clamp(0.28, 1.14);
+    solid ??= _punkLeg(w, p, a, t, l);
     if (solid != null) return solid!;
     fade += 0.6 * math.max(0.0, seat);
     if (fine) {
@@ -947,6 +1147,11 @@ extension _TrouserPaint on _Ps2Painter {
     LowCloth.animal ||
     LowCloth.marble ||
     LowCloth.floral ||
+    LowCloth.leopard ||
+    LowCloth.board ||
+    LowCloth.satin ||
+    LowCloth.camo ||
+    LowCloth.photo ||
     LowCloth.knit => true,
     _ => false,
   };
@@ -964,6 +1169,7 @@ extension _TrouserPaint on _Ps2Painter {
 
   _Rgb trouserHips(LowTrousers w, _At p, double top) {
     if (w.crisp) return denimHips(w, p, top);
+    if (w.clear) return _clearHips(p, top);
     final d = top - p.y;
     final front = p.nz > 0;
     final ax = p.x.abs();
@@ -976,7 +1182,11 @@ extension _TrouserPaint on _Ps2Painter {
       LowCloth.animal,
       LowCloth.marble,
       LowCloth.floral,
+      LowCloth.leopard,
+      LowCloth.board,
       LowCloth.knit,
+      LowCloth.satin,
+      LowCloth.photo,
     }.contains(w.cloth);
     final flat = w.waist == LowWaist.elastic || w.waist == LowWaist.drawstring;
     var fade = front
@@ -1019,6 +1229,7 @@ extension _TrouserPaint on _Ps2Painter {
       if (v < 1) over = _second;
       if (v >= 1 && v < 2) over = (0.95, 0.95, 0.96);
     }
+    if (has(LowSewn.piped) && _MorePaint._piped(d - 0.034)) over = _second;
     if (has(LowSewn.hearts)) {
       // (The dots go on up; the hearts are the legs'.)
       final u = _across(p) / 0.042, v = p.y / 0.045;
@@ -1027,6 +1238,10 @@ extension _TrouserPaint on _Ps2Painter {
       final dy = (v - j - 0.2 - 0.6 * _hash(j, i)) * 0.045;
       if (dx * dx + dy * dy < 0.0000075) over = _third;
     }
+    final (piece, seam) = _pieced(w, p);
+    if (piece != null) over = piece;
+    if (seam < 0.02) l += _Ps2Painter.crease(seam, 0.0028, 0.2);
+    if (has(LowSewn.dressStripe) && side < 0.0135) over = _second;
     if (has(LowSewn.stripes) && deg < 90) {
       if (side < 0.0055 || (side - 0.018).abs() < 0.0055) over = _second;
     }
@@ -1257,6 +1472,7 @@ extension _TrouserPaint on _Ps2Painter {
         c = _mix(c, _mul(ink, lift), thread);
       }
     }
+    solid ??= _punkHips(w, p, d, lift);
     if (solid case final metal?) c = metal;
 
     // The waistband.

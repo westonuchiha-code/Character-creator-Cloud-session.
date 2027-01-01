@@ -6,6 +6,22 @@ part of 'ps2_paint.dart';
 
 /// What is on a skirt besides its cloth.
 enum LowSkirtSewn {
+  /// Rows of studs at the hem; straps with rings; a zip all the way down
+  /// and two short ones; its hem cut in points over a second layer; a line
+  /// of the second colour along every tier; its waist laced.
+  studRows,
+  ringStraps,
+  fullZip,
+  pointed,
+  piping,
+  lacedWaist,
+
+  /// Dyed fur round the hem, in points; a yoke with a scalloped, laced
+  /// edge over a second cloth.
+  furPoints,
+  scallopLaced,
+
+  photos, // (clear plastic) instant photos in rows of pockets
   band, // a waistband
   hemStripes, // two stripes round the hem
   snaps, // a row of press studs down the front, off the middle
@@ -28,6 +44,16 @@ enum LowSkirtSewn {
   ruched, // drawn up at the side seams
   edge, // a dark bound hem
   gathers, // gathered in at the waistband
+  pairs, // two rows of round metal buttons down a dress's front
+  lace, // lace in the second colour along every hem and a bodice's edge
+  chestBow, // a satin bow between a bodice's cups
+  apron, // a flat panel over the front of its pleats
+  bigBow, // a big satin bow at one side of the waist
+  bands, // bands of lace and of the second colour, all the way down
+  drape, // folds drawn round to one hip
+  sash, // a belt of the second colour, tied in a bow in front
+  wrap, // one side laid over the other, tied at the hip
+  bigFlowers, // big cloth flowers round the hem, their middles the third
 }
 
 /// The cloths only skirts come in (`LowTrousers.cloth` has the others).
@@ -56,7 +82,12 @@ class LowSkirtPaint extends LowPaint {
     this.print = LowSkirtCloth.woven,
     this.shine = 0.0,
     this.pleatsFrom = 0.0,
+    this.bodice = LowTopLine.tank,
+    this.clear = false,
   });
+
+  /// How a dress's bodice is cut.
+  final LowTopLine bodice;
   final LowSkirtCloth print;
 
   /// How glossy it is (leather, satin), and how far down (0-1) its pleats
@@ -69,8 +100,13 @@ class LowSkirtPaint extends LowPaint {
       LowSkirtSewn.fringe,
       LowSkirtSewn.lacing,
       LowSkirtSewn.cutouts,
+      LowSkirtSewn.pointed,
     }.contains,
   );
+
+  /// Of clear plastic: see-through itself (`clearSkirtAt`), snug shorts in
+  /// the second colour under it, its trim in the third.
+  final bool clear;
 
   /// Its cloth (as a pair of trousers' is).
   final LowTrousers cloth;
@@ -101,10 +137,30 @@ class LowSkirtPicture {
     final k = size / LowSkirtBody.pictureW;
     final w = size, h = (LowSkirtBody.pictureH * k).round();
     final out = Uint8List(w * h * 4);
-    final open = (skirt.part.paint as LowSkirtPaint).open;
+    final w0 = skirt.part.paint as LowSkirtPaint;
+    final open = w0.open;
     const sub = 2;
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
+        final to = (y * w + x) * 4;
+        if (w0.clear) {
+          var c = (0.0, 0.0, 0.0), a = 0.0;
+          for (var i = 0; i < sub * sub; i++) {
+            final (q, b) = o.clearSkirtAt(
+              skirt,
+              (x + (i % sub + 0.5) / sub) / k,
+              (y + (i ~/ sub + 0.5) / sub) / k,
+            );
+            c = (c.$1 + q.$1 * b, c.$2 + q.$2 * b, c.$3 + q.$3 * b);
+            a += b;
+          }
+          final by = 255 / math.max(a, 1e-6);
+          out[to] = (c.$1 * by).round().clamp(0, 255);
+          out[to + 1] = (c.$2 * by).round().clamp(0, 255);
+          out[to + 2] = (c.$3 * by).round().clamp(0, 255);
+          out[to + 3] = (a / (sub * sub) * 255).round().clamp(0, 255);
+          continue;
+        }
         var c = (0.0, 0.0, 0.0);
         for (var i = 0; i < sub * sub; i++) {
           final s = o.skirtAt(
@@ -114,7 +170,6 @@ class LowSkirtPicture {
           );
           c = (c.$1 + s.$1, c.$2 + s.$2, c.$3 + s.$3);
         }
-        final to = (y * w + x) * 4;
         out[to] = (c.$1 / (sub * sub) * 255).round().clamp(0, 255);
         out[to + 1] = (c.$2 / (sub * sub) * 255).round().clamp(0, 255);
         out[to + 2] = (c.$3 / (sub * sub) * 255).round().clamp(0, 255);
@@ -190,6 +245,9 @@ extension _SkirtPaint on _Ps2Painter {
         }
       }
     }
+    if (has(LowSkirtSewn.pointed) && deep - p.d < _points(p.u, 9, 0.5)) {
+      return false;
+    }
     if (has(LowSkirtSewn.cutouts) && _hole(p.u, p.d, p.round) < 0) return false;
     if (has(LowSkirtSewn.lacing)) {
       final g = _gap(p.x);
@@ -240,6 +298,8 @@ extension _SkirtPaint on _Ps2Painter {
     var sewnIn = 0.0;
     // Folds: what stands out catches the light, what is folded in is dark.
     var fold = 0.0;
+    // (How far up from the hem of what is there.)
+    var edgeUp = deep - d;
     if (!onBand && tiers.isEmpty) {
       final below = rSmooth(bandH, bandH + 0.05, d);
       final shut = w.pleatsFrom * deep;
@@ -275,6 +335,18 @@ extension _SkirtPaint on _Ps2Painter {
         fold -= 0.25 * rBell(side, 0.004);
       }
     }
+    if (has(LowSkirtSewn.drape) && !lining) {
+      fold += 0.13 * _draped(x, d) * rSmooth(1.0, 0.6, (u - 0.5).abs() * 2);
+    }
+    if (has(LowSkirtSewn.apron)) {
+      final e = _box(x, d, 0, 0, 0.112 * s, 0.6 * deep);
+      if (e < 0) {
+        fold = 0.05 + 0.1 * rBell(e + 0.004, 0.003);
+        fold += _Ps2Painter.crease((e + 0.011).abs(), 0.0024, 0.16);
+      } else {
+        fold -= 0.34 * rSmooth(0.016, 0, e);
+      }
+    }
     // Tiers: each gathered at its top, in the shade of the one over it.
     if (tiers.isNotEmpty) {
       final at = [0.0, ...tiers, 1.0];
@@ -285,6 +357,7 @@ extension _SkirtPaint on _Ps2Painter {
         final next = last ? 9.0 : (at[i + 1] - 0.03) * built;
         if (down < from || down >= math.min(till, next)) continue;
         final f = (down - from) / (till - from);
+        edgeUp = math.min(till, next) - down;
         final n = u * 34 + i * 7.3;
         final g = math.sin(n * 2 * math.pi + 3 * _noise(u * 40, i * 5.0 + f));
         fold += w.folds * g * (0.2 - 0.08 * f);
@@ -377,6 +450,60 @@ extension _SkirtPaint on _Ps2Painter {
     if (w.grey > 0) {
       c = _mix(c, (0.72, 0.74, 0.8), (w.grey * (fold + 0.12)).clamp(0.0, 0.5));
     }
+    if (has(LowSkirtSewn.lace)) {
+      final scallop = 0.004 * math.sin(u * round * 2 * math.pi / 0.014).abs();
+      final deepOf = 0.0125 + scallop;
+      if (edgeUp < deepOf) {
+        final hole = _noise(u * round * 420, edgeUp * 420) > 0.66;
+        c = _mul(_second, lit.clamp(0.45, 1.1) * (hole ? 1.7 : 1));
+      } else {
+        c = _mul(c, 1 - 0.25 * rSmooth(deepOf + 0.006, deepOf, edgeUp));
+      }
+    }
+    if (has(LowSkirtSewn.bands) && !onBand) {
+      final t = (d - bandH) / 0.052, n = t.floor(), f = t - n;
+      if (n.isOdd) {
+        c = _mix(c, _mul(_second, lit.clamp(0.4, 1.1)), 0.9);
+      } else {
+        // (Eyelets in rows, the edges scalloped.)
+        final hx = (u * round / 0.011 + (f * 4).floor() * 0.5) % 1.0 - 0.5;
+        final hy = (f * 4) % 1.0 - 0.5;
+        if (hx * hx + hy * hy < 0.05) c = _mul(_mix(c, _second, 0.45), 0.9);
+      }
+      c = _mul(c, 1 - 0.2 * rBell(math.min(f, 1 - f) * 0.052, 0.002));
+    }
+    if (has(LowSkirtSewn.bigBow)) {
+      final bx = x - 0.062 * s, by = d - 0.026 * s, ax = bx.abs() / s;
+      final yy = by / s;
+      final loop = _poly(
+        const [
+          0, 0.008, 0.04, 0.034, 0.086, 0.038, 0.092, -0.03, 0.04, //
+          -0.026, 0, -0.008,
+        ],
+        ax,
+        yy,
+      );
+      final tail = _poly(
+        const [0, 0.004, 0.012, 0.004, 0.05, 0.1, 0.022, 0.108],
+        ax,
+        yy,
+      );
+      final knot = _box(ax, yy, 0, 0, 0.012, 0.015);
+      final e = math.min(math.min(loop, tail), knot);
+      c = _mul(c, 1 - 0.35 * rSmooth(0.014, 0, e));
+      if (e < 0) {
+        final crease = math.sin(math.atan2(yy, ax + 0.01) * 9);
+        final l2 =
+            0.95 +
+            0.1 * crease -
+            0.25 * rBell(knot, 0.003) +
+            0.12 * rBell(e + 0.004, 0.002);
+        c = _mul(_third, l2);
+      }
+    }
+    if (has(LowSkirtSewn.pairs)) {
+      c = _stud(c, x.abs() - 0.05 * s, d - 0.045 * s, 0.0105 * s);
+    }
     if (has(LowSkirtSewn.hemStripes)) {
       final up = deep - d;
       final on = math.max(
@@ -443,10 +570,59 @@ extension _SkirtPaint on _Ps2Painter {
       );
       c = _mix(c, _mul(_third, 0.3), rSmooth(0.0034, 0.0022, r));
     }
+    if (has(LowSkirtSewn.bigFlowers)) {
+      final n = (round / (0.062 * s)).round();
+      final t = u * n + 0.5, i = t.floor() % n;
+      final dx = (t - t.floor() - 0.5) * round / n;
+      final dy = d - deep + (0.034 + 0.026 * (i % 2)) * s;
+      final r = math.sqrt(dx * dx + dy * dy), a = math.atan2(dy, dx) + i;
+      final petal = 0.027 * s * (0.78 + 0.26 * math.cos(a * 5));
+      c = _mul(c, 1 - 0.35 * rSmooth(petal + 0.008, petal, r));
+      if (r < 0.007 * s) {
+        c = _mul(_third, 1.15 - 30 * r);
+      } else if (r < petal) {
+        final vein = rBell(math.cos(a * 5) + 1, 0.5);
+        c = _mul(_second, 1 - 0.28 * vein - 0.12 * rBell(r - petal, 0.003));
+      }
+    }
+    if (has(LowSkirtSewn.wrap)) {
+      final e = (x + 0.03 * s) / s - 0.2 * (1 - d / deep) + 0.06;
+      c = _mul(
+        c,
+        1 -
+            0.4 * rBell(e, 0.0035) -
+            0.2 * rSmooth(-0.03, 0, e) * (e < 0 ? 1 : 0),
+      );
+      if (e > 0 && e < 0.011) c = _mul(_second, lit.clamp(0.4, 1.1));
+      c = _bow(c, x - 0.105 * s, d - 0.014 * s, 0.026 * s);
+    }
+    if (has(LowSkirtSewn.sash)) {
+      final y = d / s - 0.02, ax = x.abs() / s;
+      final loop = _poly(
+        const [0, -0.004, 0.03, -0.02, 0.048, -0.01, 0.044, 0.014, 0, 0.006],
+        ax,
+        y,
+      );
+      final tail = _poly(
+        const [0, 0, 0.01, 0, 0.034, 0.09, 0.016, 0.096],
+        ax,
+        y - (x > 0 ? 0.0 : 0.015),
+      );
+      final e = math.min(
+        math.min(loop, tail),
+        math.min(y.abs() - 0.017, _box(ax, y, 0, 0, 0.009, 0.011)),
+      );
+      if (e < 0) {
+        final edge = 0.2 * rBell(e + 0.003, 0.002);
+        c = _mul(_second, (lit + 0.06 + edge).clamp(0.4, 1.15));
+      } else {
+        c = _mul(c, 1 - 0.3 * rSmooth(0.01, 0, e));
+      }
+    }
     if (has(LowSkirtSewn.cord)) c = _tied(c, x, d, round);
     if (has(LowSkirtSewn.belt)) c = _heartBelt(c, x, d);
     if (has(LowSkirtSewn.chains)) c = _starChains(c, x, d);
-    return c;
+    return _punkSkirt(w, c, u, x, d, deep, edgeUp, lit);
   }
 
   // How far across its print a place is: straight down all round, not

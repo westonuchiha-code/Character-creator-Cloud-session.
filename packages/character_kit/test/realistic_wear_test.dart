@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
@@ -302,7 +303,11 @@ void main() {
         expect(back.colors[ColorChannel.top], 0xFF9BD12E);
 
         final body = RealisticBody.build(d), low = body.ps2!;
-        expect(body.triangles, lessThanOrEqualTo(3000), reason: id);
+        // (Clear plastic is a piece of its own over the figure, with a
+        // budget of its own: EXPORTS.md, Clear clothes.)
+        final film = body.film?.triangles ?? 0;
+        expect(body.triangles - film, lessThanOrEqualTo(3000), reason: id);
+        expect(film, lessThanOrEqualTo(1000), reason: '$id, its plastic');
         expect(
           (_json(glb)['extras']! as Map)['triangles'],
           body.triangles,
@@ -415,6 +420,21 @@ void main() {
       'low_bustier_fringe',
       'low_knit_shoulders',
       'low_crop_frill',
+      'low_knit_foldover',
+      'low_dress_top_flowers',
+      'low_top_brocade',
+      'low_swim_top_band',
+      'low_tee_shoulder_layer',
+      'low_top_off_shoulder_corset',
+      'low_top_scrubber',
+      'low_blouse_plaid_puff',
+      'low_clear_dress_photos',
+      'low_corset_splatter',
+      'low_sweat_off_number',
+      'low_swim_one_strapless',
+      'low_top_eyes_shoulder',
+      'low_top_fur_points',
+      'low_top_net_buckles',
     };
     for (final sex in RealisticSex.values) {
       for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
@@ -564,7 +584,9 @@ void main() {
         final back = t.colP.firstWhere((d) => d.abs() == 180);
         final why = '${sex.name} $worn $id';
         // (Worn over it: only where that is open.)
-        expect(red(back, spine), !over, reason: '$why, back');
+        // (Or through clear plastic.)
+        final through = body.film != null;
+        expect(red(back, spine), !over || through, reason: '$why, back');
         final seen = !over || (top.shape?.open(-0.03) ?? 0) > 0.003;
         expect(red(0, chest), seen, reason: '$why, chest');
         expect(realisticGlbDesign(glb)!.clothes['bottom'], worn);
@@ -577,8 +599,9 @@ void main() {
 
   test('worn open, a jacket stands off the top under it', () {
     // How much deeper than its two sides the middle of its front lies, in
-    // the figure that is exported, just above the waist.
-    (double, double) deep(RealisticSex sex, String top) {
+    // the figure that is exported, just above the waist. (The side: the
+    // first column out of the opening, or [column].)
+    (double, double, int) deep(RealisticSex sex, String top, [int? column]) {
       final d = RealisticDesign(
         sex: sex,
         outfit: ROutfit.of(sex),
@@ -587,26 +610,34 @@ void main() {
       final body = RealisticBody.build(d), low = body.ps2!;
       final gap = low.top.shape?.open(-0.1) ?? 0.0;
       final t = low.sheets.firstWhere((s) => s.name == 'trunk');
-      final mid = t.colP.indexOf(0), side = t.colP.indexOf(22.5);
+      final mid = t.colP.indexOf(0);
       final want = body.spec.chestY - 0.1;
       var r = low.marks['arm']!;
       while (low.corners[t.at(r, mid)].at.$2 > want) {
         r++;
       }
+      var side = column ?? t.colP.indexOf(22.5);
+      while (column == null &&
+          low.corners[t.at(r, side)].at.$1.abs() < gap + 0.012 &&
+          side + 1 < t.cols &&
+          t.colP[side + 1].abs() < 90) {
+        side++;
+      }
       return (
         gap,
         low.corners[t.at(r, side)].at.$3 - low.corners[t.at(r, mid)].at.$3,
+        side,
       );
     }
 
     for (final sex in RealisticSex.values) {
-      final (none, shut) = deep(sex, 'low_track_top');
-      expect(none, 0);
+      expect(deep(sex, 'low_track_top').$1, 0);
       var open = 0;
       for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
-        final (gap, by) = deep(sex, p.id);
+        final (gap, by, side) = deep(sex, p.id);
         if (gap < 0.03) continue;
         open++;
+        final shut = deep(sex, 'low_track_top', side).$2;
         expect(by, greaterThan(shut + 0.005), reason: '${sex.name} ${p.id}');
       }
       expect(open, greaterThan(9));
@@ -795,6 +826,31 @@ void main() {
     }
   });
 
+  test('a swimsuit on bare legs is worn alone', () {
+    final swim = lowParts.where(
+      (p) => p.cut is LowTopCut && (p.cut as LowTopCut).shape?.swim == true,
+    );
+    expect(swim, hasLength(8));
+    for (final sex in RealisticSex.values) {
+      for (final p in swim) {
+        Uint8List on(int under) {
+          final d = RealisticDesign(
+            sex: sex,
+            outfit: ROutfit.of(sex),
+            clothes: {'top': p.id, 'bottom': LowWear.bare},
+            colors: {ColorChannel.underpants: under},
+          );
+          final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+          expect(realisticGlbDesign(glb)!.clothes['top'], p.id);
+          return Uint8List.fromList(_bodyPicture(glb).getBytes());
+        }
+
+        // (Whatever underwear is chosen, none of it shows.)
+        expect(on(0xFF10E010), on(0xFFE010E0), reason: '${sex.name} ${p.id}');
+      }
+    }
+  });
+
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {
       final base = RealisticDesign(
@@ -814,26 +870,32 @@ void main() {
           p.slot.name: p.id,
         },
       );
-      Uint8List painted(RealisticDesign d) {
+      Uint8List painted(RealisticDesign d, [int size = 128]) {
         final body = RealisticBody.build(d);
         for (final part in body.headgear) {
           if (part.slot != p.slot.name) continue;
           return LowHeadPicture.of(body.ps2!, part.page, d.face).at(256);
         }
-        return body.skirt == null || p.slot != PartSlot.bottom
-            ? Ps2Picture.of(body.ps2!, d.face, size: 128).rgba
-            : LowSkirtPicture.of(
-                body.ps2!,
-                body.skirt!,
-                d.face,
-                size: 256,
-              ).rgba;
+        final figure = Ps2Picture.of(body.ps2!, d.face, size: size).rgba;
+        final skirt = body.skirt;
+        if (skirt == null || p.slot != PartSlot.bottom) return figure;
+        // (The shorts under a clear skirt are on the figure.)
+        return Uint8List.fromList([
+          ...LowSkirtPicture.of(body.ps2!, skirt, d.face, size: 256).rgba,
+          ...figure,
+        ]);
       }
 
       final own = Uint8List.fromList(painted(base));
       for (final ch in p.channels) {
-        final other = painted(base.copyWith(colors: {ch: 0xFF00FF40}));
-        expect(other, isNot(equals(own)), reason: '${p.id} $ch');
+        final green = base.copyWith(colors: {ch: 0xFF00FF40});
+        // (Small things, a shirt's buttons, only show in the sharp picture.)
+        if (!listEquals(painted(green), own)) continue;
+        expect(
+          listEquals(painted(green, 512), painted(base, 512)),
+          isFalse,
+          reason: '${p.id} $ch',
+        );
       }
     }
   });
