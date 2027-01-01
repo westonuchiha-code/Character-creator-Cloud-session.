@@ -42,7 +42,21 @@ const slimeCuts = <SlimeCut>[
   (around: 22, rings: 8, arm: 5, eye: 6, thorn: 3, small: 5, things: 2),
   (around: 22, rings: 8, arm: 5, eye: 6, thorn: 3, small: 5, things: 1),
   (around: 22, rings: 7, arm: 5, eye: 6, thorn: 3, small: 4, things: 1),
+  (around: 20, rings: 6, arm: 4, eye: 6, thorn: 3, small: 4, things: 1),
+  (around: 18, rings: 6, arm: 4, eye: 5, thorn: 3, small: 3, things: 1),
+  (around: 16, rings: 5, arm: 3, eye: 5, thorn: 3, small: 3, things: 1),
 ];
+
+/// A brain's, tried before the rest: its folds need it.
+const brainCut = (
+  around: 60,
+  rings: 22,
+  arm: 8,
+  eye: 12,
+  thorn: 6,
+  small: 8,
+  things: 6,
+);
 
 /// The most triangles a slime has, its element's lights and all.
 const slimeBudget = 3150;

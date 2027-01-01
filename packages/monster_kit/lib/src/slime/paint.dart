@@ -10,8 +10,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
-    show PhotoTile, TexRect, mixColor, photoTile, shadeColor;
+    show PhotoTile, TexRect, mixColor, photoTile, shadeColor, weaponTileGrain;
+import 'package:engine3d/engine3d.dart' show Vector3;
 
+import 'flesh.dart';
 import 'relics.dart';
 import 'spec.dart';
 
@@ -48,6 +50,16 @@ abstract final class SlimeTex {
   static const gold = TexRect(112, 64, 16, 16);
   // (Below: what it has swallowed, relics.dart.)
   static const seed = TexRect(108, 112, 16, 16);
+
+  /// The jelly's picture: flesh, which has more to show, has the room a
+  /// swallowed thing's would take (none with nothing swallowed).
+  static TexRect bodyOf(SlimeSpec s) =>
+      s.isFlesh && s.relics.isEmpty ? flesh : body;
+  static const flesh = TexRect(0, 80, 104, 48);
+  static const vein = TexRect(124, 112, 4, 16);
+
+  /// A fleshy one's flat top ([SlimeSpec.crownUv]).
+  static const crown = TexRect(104, 80, 24, 24);
 }
 
 const _black = 0xFF000000, _white = 0xFFFFFFFF;
@@ -196,7 +208,12 @@ Uint32List paintSlimePage(SlimeSpec s, int scale) {
   ];
 
   // The body: u round it (0.5 its front), v its top (0) to its foot (1).
-  fill(SlimeTex.body, (u, v, x, y) {
+  final bed = s.veins == 'none' || s.finish != 'solid' ? null : _VeinBed(s);
+  int skinAt(double u, double v, int x, int y) {
+    if (s.isFlesh) {
+      // (As fine as it is painted: the tile over and over, not stretched.)
+      return fleshColor(s, u, v, (u * 416).floor(), (v * 192).floor());
+    }
     var col = s.isBlock ? blockAt(u, v) : jellyAt(v);
     final a = (u - 0.5) * 2 * math.pi;
     switch (s.surface) {
@@ -294,8 +311,22 @@ Uint32List paintSlimePage(SlimeSpec s, int scale) {
       if (slimeHash(x, y, 2) > 0.97) col = mixColor(col, _white, 0.3);
     }
     return grain(solid ? rubber : acrylic, col, x, y, 0.22);
+  }
+
+  fill(SlimeTex.bodyOf(s), (u, v, x, y) {
+    final col = skinAt(u, v, x, y);
+    return bed == null ? col : bed.over(col, u, v);
   });
+  if (s.hasCrown) {
+    fill(SlimeTex.crown, (u, v, x, y) {
+      final (t, a) = s.crownAt(u, v);
+      final u1 = a / (2 * math.pi) + 0.5, v1 = s.skinV(t);
+      final col = fleshColor(s, u1, v1, (u * 96).floor(), (v * 96).floor());
+      return bed == null ? col : bed.over(col, u1, v1);
+    });
+  }
   fill(SlimeTex.pool, (u, v, x, y) {
+    if (s.base == 'wetPool') return _wetPool(s, u, v);
     final col = mixColor(jellyAt(0.9), deep, 0.2 * v);
     return grain(acrylic, col, x, y, 0.2);
   });
@@ -347,6 +378,8 @@ Uint32List paintSlimePage(SlimeSpec s, int scale) {
           if ((v - (0.2 + 0.4 * u)).abs() < 0.05) {
             col = shadeColor(jellyAt(0.4), 0.45);
           }
+        case 'bloodshot':
+          col = _bloodshot(s, u - 0.5, v - 0.5);
         case 'many':
         case 'cyclops':
           // (A wet eyeball: veined white, a ringed iris, a slit.)
@@ -391,6 +424,11 @@ Uint32List paintSlimePage(SlimeSpec s, int scale) {
     final t = c['teeth']!;
     return shadeColor(mixColor(t, _white, 0.2 * (1 - u)), 1.05 - 0.25 * u);
   });
+
+  if (s.maw) _paintMaw(s, fill);
+  if (s.veins != 'none') {
+    fill(SlimeTex.vein, (u, v, x, y) => _veinColor(s, u, v));
+  }
 
   // What floats inside.
   final boneC = c['bone']!;
@@ -529,4 +567,333 @@ Uint32List paintSlimePage(SlimeSpec s, int scale) {
     }
   }
   return px;
+}
+
+/// The light the detail is painted under: from above, in front, to its right.
+final _light = Vector3(-0.35, 0.75, 0.56).normalized();
+
+/// A fleshy body's picture at ([u], [v]): its folds or muscles shaded as the
+/// light falls across them, wet on their swells.
+int fleshColor(SlimeSpec s, double u, double v, int x, int y) {
+  final c = s.colors;
+  final jelly = c['jelly']!, deep = c['deep']!;
+  final fat = c['fat']!, vein = c['vein']!;
+  final t = s.skinT(v), a = (u - 0.5) * 2 * math.pi;
+  final p = s.fleshAt(t, a);
+  double lit(double here, double there, double k) =>
+      ((here - there) * k).clamp(-1.0, 1.0);
+  final foot = _soft(t, 0.14, 0.0);
+  int col;
+  double wet;
+  if (s.surface == 'brain') {
+    final h = brainFold(p), d = brainDent(p);
+    final slope = lit(h, brainFold(p + _light * 0.06), 1.5);
+    final fine = lit(d, brainDent(p + _light * 0.03), 0.8);
+    col = mixColor(jelly, deep, 0.92 * _soft(h, 0.72, 0.12));
+    // (Blood shows through by the grooves; the tops are paler.)
+    col = mixColor(col, vein, 0.22 * _soft(h, 0.9, 0.55));
+    col = mixColor(col, _white, 0.16 * _soft(h, 0.86, 1.0));
+    final tone = fleshNoise(p.x * 2.4, p.y * 2.4, p.z * 2.4, 71) - 0.5;
+    col = mixColor(col, tone > 0 ? fat : vein, tone.abs() * 0.5);
+    col = shadeColor(col, 1 + 0.34 * slope + 0.1 * fine - 0.1 * (1 - d));
+    final red = brainVessel(p) * _soft(h, 0.25, 0.6);
+    col = mixColor(col, vein, 0.75 * red);
+    wet = _soft(slope, 0.3, 0.85) * _soft(h, 0.5, 0.85);
+  } else if (s.surface == 'raw') {
+    final h = rawBulge(p), d = rawCrease(p);
+    final slope = lit(h, rawBulge(p + _light * 0.07), 2.6);
+    final fine = lit(d, rawCrease(p + _light * 0.02), 0.7);
+    final tone = fleshNoise(p.x * 3.6, p.y * 3.6, p.z * 3.6, 85);
+    final spot = fleshNoise(p.x * 13, p.y * 13, p.z * 13, 86);
+    col = mixColor(jelly, deep, 0.62 * _soft(h, 0.55, 0.15));
+    col = mixColor(col, fat, 0.4 * _soft(tone, 0.5, 0.85) * _soft(h, 0.4, 0.8));
+    col = mixColor(col, vein, 0.34 * _soft(tone, 0.45, 0.15));
+    col = shadeColor(col, 0.93 + 0.14 * spot);
+    col = mixColor(col, vein, 0.5 * brainVessel(p * 1.25));
+    col = shadeColor(col, 1 + 0.3 * slope + 0.1 * fine - 0.16 * (1 - d));
+    if (s.maw && a.abs() < 1.4) {
+      // (Stretched red round the lips, drawn into creases that run to them.)
+      final (x, y) = s.mawXY(t, a);
+      final e = math.sqrt(x * x + y * y);
+      final near = _soft(e, 1.75, 1.0);
+      final ray = 0.5 + 0.5 * math.sin(math.atan2(y, x) * 30 + 5 * tone);
+      col = mixColor(
+        col,
+        mixColor(c['gum']!, c['mouth']!, 0.3),
+        0.62 * near * near,
+      );
+      col = shadeColor(col, 1 - 0.2 * near * ray * _soft(e, 1.0, 1.15));
+    }
+    wet = _soft(slope, 0.16, 0.6) * _soft(spot, 0.3, 0.62) * _soft(d, 0.3, 1);
+  } else {
+    final (e1, e2) = s.skinWays(t, a);
+    final m = muscleOn(p, e1, e2), g = m.grain;
+    final h = muscleSwell(m.gap);
+    final slope = lit(
+      h,
+      muscleSwell(muscleOn(p + _light * 0.06, e1, e2).gap),
+      1.3,
+    );
+    // (Each muscle its own red, its grain running one way.)
+    final own = slimeHash(m.id, 3, 62);
+    final f1 = 0.5 - 0.5 * muscleFibre(p, g);
+    col = mixColor(jelly, deep, 0.15 + 0.5 * own);
+    col = mixColor(col, deep, 0.42 * _soft(f1, 0.4, 0.85));
+    col = shadeColor(col, 0.93 + 0.16 * _soft(f1, 0.6, 0.2));
+    // Marbling: fine threads of fat through it, with the grain and across.
+    final thread = marbling(p, g, e1, e2);
+    col = mixColor(col, fat, 0.72 * thread);
+    // The fat between them: pink where it meets the red, creamy in its middle.
+    final wide =
+        0.03 + 0.07 * fleshNoise(p.x * 1.4 + 4, p.y * 1.4, p.z * 1.4, 67);
+    final edge = _soft(m.gap, wide * 1.5, wide * 0.75);
+    final pink = mixColor(fat, jelly, 0.34);
+    final cream = mixColor(
+      pink,
+      shadeColor(fat, 0.94 + 0.16 * fleshNoise(p.x * 9, p.y * 9, p.z * 9, 68)),
+      _soft(m.gap, wide, wide * 0.25),
+    );
+    col = mixColor(col, cream, edge);
+    col = shadeColor(col, 1 + 0.3 * slope);
+    wet =
+        _soft(slope, 0.22, 0.8) *
+        (1 - 0.6 * edge) *
+        _soft(fleshNoise(p.x * 11, p.y * 5, p.z * 11, 69), 0.35, 0.6);
+  }
+  // (Darker and bloodier by its foot; mixed with its dark, pale fat is grey.)
+  col = shadeColor(mixColor(col, jelly, 0.3 * foot), 1 - 0.42 * foot);
+  col = mixColor(col, 0xFFFFF4EC, 0.62 * wet * (1 - foot));
+  return _rub('hide', col, x, y, 0.16);
+}
+
+/// [col] with the grain of the weapons' photo tile [tile] at ([x], [y]).
+int _rub(String tile, int col, int x, int y, double gain) {
+  final k = weaponTileGrain(tile, x, y) * gain;
+  return k < 0
+      ? mixColor(col, mixColor(col, _black, 0.75), -k)
+      : mixColor(col, _white, k);
+}
+
+/// A real eye at ([dx], [dy]) from its middle (half its width 0.5): a wide
+/// pupil in a threaded iris, the white gone yellow and shot with blood.
+int _bloodshot(SlimeSpec s, double dx, double dy) {
+  final iris = s.colors['eyes']!, vein = s.colors['vein']!;
+  final r = math.sqrt(dx * dx + dy * dy) * 2, g = math.atan2(dy, dx);
+  const edge = 0.56, pupil = 0.25;
+  int col;
+  if (r > edge) {
+    col = mixColor(0xFFF2E8DA, 0xFFD8A890, _soft(r, 0.72, 1.0));
+    // (Vessels in from its rim, forking as they come.)
+    final bend = 0.35 * math.sin(r * 13 + 2) + 0.2 * math.sin(r * 23);
+    var red = 0.0;
+    for (final (n, w, to) in const [(7.0, 0.2, 0.58), (12.0, 0.16, 0.72)]) {
+      final x = (g + bend / n * 3) / (2 * math.pi) * n + n;
+      final f = (x - x.floor() - 0.5).abs() * 2;
+      final much = 0.5 + 0.5 * slimeHash(x.floor() % n.toInt(), 1, 98);
+      red = math.max(red, much * _soft(f, w, 0.0) * _soft(r, to, to + 0.14));
+    }
+    col = mixColor(col, vein, 0.85 * red + 0.3 * _soft(r, 0.84, 1.0));
+    col = mixColor(col, 0xFF2A1A1A, 0.6 * _soft(r, edge + 0.07, edge));
+  } else {
+    final thread = _noise(g / (2 * math.pi) * 30 + 30, r * 4, 99, 30);
+    col = mixColor(
+      shadeColor(mixColor(iris, 0xFFE8D090, 0.35), 1.1),
+      shadeColor(iris, 0.5),
+      _soft(r, 0.3, edge),
+    );
+    col = shadeColor(col, 0.72 + 0.6 * thread);
+    col = mixColor(col, 0xFF050304, _soft(r, pupil + 0.05, pupil));
+  }
+  // (Shadowed under its lid; the light in it.)
+  col = shadeColor(col, 1 - 0.35 * _soft(dy, -0.18, -0.48));
+  final gleam = math.exp(
+    -math.pow((dx + 0.11) / 0.075, 2) - math.pow((dy + 0.13) / 0.055, 2),
+  );
+  return mixColor(col, _white, math.min(0.95, 1.3 * gleam));
+}
+
+/// A vein's picture: a soft light along its top, its blood darker at its foot.
+/// A thick wet pool: [u] round it, [v] from under the slime (0) to its rim
+/// (1): dark where it is deep, thin and bright by the rim, the light caught
+/// where its edge rounds over.
+int _wetPool(SlimeSpec s, double u, double v) {
+  final jelly = s.colors['jelly']!, deep = s.colors['deep']!;
+  final a = u * 2 * math.pi, x = math.cos(a), z = math.sin(a);
+  double n(double by, int seed) =>
+      fleshNoise(x * by + 9, z * by + 9, v * 2.5, seed);
+  var col = mixColor(
+    shadeColor(deep, 0.55),
+    mixColor(jelly, deep, 0.3),
+    _soft(v + 0.16 * (n(3, 91) - 0.5), 0.05, 0.86),
+  );
+  col = mixColor(col, shadeColor(jelly, 1.12), 0.55 * _soft(v, 0.84, 0.98));
+  double ridge(double at, double wide) =>
+      math.exp(-math.pow((v - at) / wide, 2).toDouble());
+  final edge = ridge(0.79 + 0.14 * (n(4, 92) - 0.5), 0.02 + 0.035 * n(6, 96));
+  col = mixColor(col, 0xFFFFF0EC, 0.8 * edge * _soft(n(4.2, 93), 0.47, 0.68));
+  final sheen = ridge(0.47 + 0.16 * (n(2.2, 94) - 0.5), 0.08);
+  return mixColor(col, 0xFFFFE4E0, 0.34 * sheen * _soft(n(2.6, 95), 0.5, 0.72));
+}
+
+/// The skin round raised veins: blue with what is under it, and drawn in where
+/// it meets them.
+class _VeinBed {
+  _VeinBed(this.s) {
+    for (final v in s.veinList) {
+      final pts = [for (final (t, a) in v.places) s.fleshAt(t, a) * k];
+      for (var i = 0; i + 1 < pts.length; i++) {
+        final bit = (pts[i], pts[i + 1], v.radii[i]);
+        // (Every square of the picture it comes near.)
+        for (var c = 0; c < _w * _h; c++) {
+          final (at, wide) = _squares[c];
+          final near = (at - (pts[i] + pts[i + 1]) * 0.5).length;
+          if (near < wide + (pts[i + 1] - pts[i]).length / 2 + 3 * v.radii[i]) {
+            (_bits[c] ??= []).add(bit);
+          }
+        }
+      }
+    }
+  }
+  final SlimeSpec s;
+  double get k => 0.5 * s.u;
+  static const _w = 40, _h = 20;
+  final _bits = List<List<(Vector3, Vector3, double)>?>.filled(_w * _h, null);
+
+  Vector3 _at(double u, double v) =>
+      s.fleshAt(s.isFlesh ? s.skinT(v) : 1 - v, (u - 0.5) * 2 * math.pi) * k;
+
+  /// Each square's middle, and how far its corners are from there.
+  late final _squares = [
+    for (var c = 0; c < _w * _h; c++)
+      () {
+        final u = c % _w, v = c ~/ _w;
+        final mid = _at((u + 0.5) / _w, (v + 0.5) / _h);
+        var wide = 0.0;
+        for (final (x, y) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) {
+          final d = (_at((u + x) / _w, (v + y) / _h) - mid).length;
+          wide = math.max(wide, d * 1.15);
+        }
+        return (mid, wide);
+      }(),
+  ];
+
+  int over(int col, double u, double v) {
+    final c =
+        (v * _h).floor().clamp(0, _h - 1) * _w +
+        (u * _w).floor().clamp(0, _w - 1);
+    final bits = _bits[c];
+    if (bits == null) return col;
+    final p = _at(u, v);
+    var x = 9.0;
+    for (final (a, b, r) in bits) {
+      final way = b - a, l = way.length2;
+      final f = l < 1e-12 ? 0.0 : ((p - a).dot(way) / l).clamp(0.0, 1.0);
+      x = math.min(x, (p - a - way * f).length / r);
+    }
+    if (x > 3) return col;
+    final vein = s.colors['vein']!;
+    final blue = mixColor(col, vein, 0.5 * _soft(x, 2.9, 1.1));
+    return shadeColor(blue, 1 - 0.4 * _soft(x, 1.5, 0.95));
+  }
+}
+
+int _veinColor(SlimeSpec s, double u, double v) {
+  final vein = s.colors['vein']!;
+  final top = math.exp(-math.pow((u - 0.42) / 0.16, 2).toDouble());
+  final skin = mixColor(vein, s.colors['jelly']!, 0.3);
+  return mixColor(shadeColor(skin, 0.78), mixColor(vein, _white, 0.3), top);
+}
+
+/// A maw's pictures: its lip and gums, its throat and tongue, its teeth.
+void _paintMaw(
+  SlimeSpec s,
+  void Function(TexRect r, int Function(double u, double v, int x, int y) f)
+  fill,
+) {
+  final c = s.colors;
+  final gum = c['gum']!, mouth = c['mouth']!, tooth = c['teeth']!;
+  final skin = c['jelly']!;
+  final rubber = photoTile('rubber');
+  int grain(PhotoTile? t, int col, int x, int y, double gain) =>
+      t == null ? col : t.texel(col, x, y, gain: gain);
+  // (Across it: once from a corner to the middle of a lip.)
+  fill(SlimeTex.lip, (u, v, x, y) {
+    if (v < 0.5) {
+      // The lip: its skin turning to wet red, drawn in fine creases.
+      final k = v * 2;
+      final crease = _noise(u * 15, k * 2.2, 31);
+      var col = mixColor(skin, mixColor(gum, mouth, 0.3), _soft(k, 0.02, 0.62));
+      col = shadeColor(col, 0.8 + 0.34 * _soft(crease, 0.25, 0.7));
+      final shine =
+          math.exp(-math.pow((k - 0.44) / 0.1, 2)) *
+          _soft(_noise(u * 3, 3.3, 32), 0.3, 0.75) *
+          (0.6 + 0.4 * crease);
+      col = mixColor(col, 0xFFFFF0EC, 0.5 * shine);
+      return grain(
+        rubber,
+        mixColor(col, shadeColor(mouth, 0.6), 0.7 * _soft(k, 0.72, 1.0)),
+        x,
+        y,
+        0.14,
+      );
+    }
+    // The gums: dark under the lip, pale and swollen over each root.
+    final k = (v - 0.5) * 2;
+    final swell = 0.5 + 0.5 * math.cos(u * 2 * math.pi * 3.5);
+    var col = mixColor(gum, mouth, 0.55 * _soft(k, 0.35, 0.0));
+    col = shadeColor(col, 0.84 + 0.26 * swell * _soft(k, 0.1, 0.5));
+    final red = _noise(u * 18, k * 3, 33);
+    col = mixColor(col, mouth, 0.35 * _soft(red, 0.6, 0.85));
+    final shine =
+        math.exp(-math.pow((k - 0.46) / 0.11, 2)) * _soft(swell, 0.5, 0.95);
+    return grain(rubber, mixColor(col, 0xFFFFF4F0, 0.55 * shine), x, y, 0.12);
+  });
+  fill(SlimeTex.mouth, (u, v, x, y) {
+    if (v < 0.48) {
+      // Down the throat: black, ribbed red nearer its front.
+      final k = v / 0.48;
+      final rib = 0.5 + 0.5 * math.sin(k * 26 + math.sin(u * 9));
+      final col = mixColor(
+        shadeColor(mouth, 0.16),
+        mixColor(mouth, gum, 0.35),
+        _soft(k, 0.25, 1.0) * (0.72 + 0.28 * rib),
+      );
+      return grain(rubber, col, x, y, 0.14);
+    }
+    // The tongue: rough, its middle dark, its back in shadow. (u round it,
+    // its top at 0.)
+    final k = (v - 0.48) / 0.52;
+    final top = math.min(u, 1 - u) * 2;
+    var col = mixColor(gum, mouth, 0.18 + 0.5 * _soft(k, 0.5, 0.0));
+    col = mixColor(col, mouth, 0.5 * _soft(top, 0.07, 0.0));
+    col = mixColor(col, mixColor(gum, _white, 0.4), 0.3 * slimeHash(x, y, 34));
+    return grain(rubber, shadeColor(col, 1.06 - 0.4 * top), x, y, 0.16);
+  });
+  // A tooth: [u] from its root to its edge, [v] round it (0.5 its front).
+  fill(SlimeTex.teeth, (u, v, x, y) {
+    final side = (v - 0.5).abs() * 2; // 0 in front .. 1 behind
+    // (The gum comes down round it, lower between it and the next.)
+    final line = 0.045 + 0.3 * side * side;
+    var col = mixColor(
+      mixColor(tooth, 0xFFB98A48, 0.5),
+      tooth,
+      _soft(u, 0.02, 0.5),
+    );
+    // (Greyer and thinner at its edge; fine lines down it.)
+    col = mixColor(col, 0xFF9AA4AC, 0.28 * _soft(u, 0.82, 1.0));
+    col = shadeColor(col, 1.08 - 0.34 * side);
+    final crack = _noise(v * 22, u * 1.6, 35);
+    col = mixColor(col, 0xFF8A6A3C, 0.3 * _soft(crack, 0.68, 0.9));
+    col = mixColor(
+      col,
+      _white,
+      0.75 *
+          math.exp(-math.pow((side - 0.16) / 0.1, 2)) *
+          math.exp(-math.pow((u - 0.46) / 0.24, 4)),
+    );
+    final root = _soft(u, line + 0.1, line);
+    col = mixColor(col, shadeColor(mixColor(gum, mouth, 0.5), 0.7), 0.6 * root);
+    if (u < line) col = gum;
+    return _rub('bone', col, x, y, 0.14);
+  });
 }

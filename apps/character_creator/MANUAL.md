@@ -4659,12 +4659,15 @@ wash. Nothing is locked: the exported file marks which move and how far
 - **Body**: Shape (Monster row; shape: dome, mound, puddle, cube, jelly
   cube, rounded jelly cube, pyramid,
   moulded jelly, tower, wave crest; surface: smooth, lumpy, drippy, bubbly,
-  honeycomb, mossy, spiny and veined, seeded like a strawberry), Finish (clear jelly, cloudy, glowing,
-  solid; foot: plain, spreading pool, droplets), Sizes (size 0.1 to 3 m,
+  honeycomb, mossy, spiny and veined, seeded like a strawberry, raw marbled
+  meat, a folded brain, bare wet flesh), Finish (clear jelly, cloudy, glowing,
+  solid; foot: plain, spreading pool, thick wet pool, droplets; veins: none, or
+  raised and beating, half sunk in the skin), Sizes (size 0.1 to 3 m,
   height, width).
 - **Face**: Face (eyes: round, dots, sleepy, angry, glowing, beady, one big
-  eye, many eyes, on stalks, none; mouth: smile, cat mouth, small and round,
-  frown, gaping, fanged maw, none), Sizes (face height, eye size, eye
+  eye, one big bloodshot eye, many eyes, on stalks, none; mouth: smile, cat
+  mouth, small and round, frown, gaping, fanged maw, a big mouth with teeth and
+  gums, none), Sizes (face height, eye size, eye
   spacing, mouth size).
 - **Tendrils & top**: Tendrils (none, two nubs, two arms, four tentacles,
   six tentacles; tendril length) and On top (nothing, sprout, cherry, leaves
@@ -4676,8 +4679,9 @@ wash. Nothing is locked: the exported file marks which move and how far
   rows more: Digested (still whole, part eaten away, mostly gone, some more
   than others) and the skull's lower jaw (on, gone).
   Greyed out on a solid slime (you could not see it).
-- **Colours**: Colourway (20) and Colours (jelly, deep colour, eyes, mouth,
-  teeth and fangs, bone, gold, steel, top; the jelly colour tints the clear
+- **Colours**: Colourway (23) and Colours (jelly, deep colour, eyes, mouth,
+  teeth and fangs, bone, gold, steel, top, and, only where it has them, fat,
+  gums and tongue, veins; the jelly colour tints the clear
   body).
 - **Moves**: idle (jiggling), battle idle (bouncing), walk (a squishing
   slide), run (bounding hops), creep, resting (melted low), happy, scared
@@ -4688,6 +4692,13 @@ wash. Nothing is locked: the exported file marks which move and how far
   (a hop aside), KO (melts), victory (springing). The body squashes and
   stretches as it moves.
 
+Meat, brain and bare flesh, the raised veins and the big mouth each go on any
+slime, in any mix, and look best with the solid finish. The brain's folds and
+the meat's muscles are really cut in, and run on over every edge. The veins
+beat all the time, faster in a fight. The big mouth gapes in the aggressive
+move, and its lunge is a bite: wide open, shut on the blow, then a swallow. On
+a puddle it is small: there is little height for it.
+
 The jelly cubes have flat bowed sides, a soft edge the light gathers in and a
 top that dishes in. They wobble like jelly: the foot holds, the top lags,
 swings back and goes on swinging, less each time; a small one shivers fast, a
@@ -4697,12 +4708,13 @@ Every slime is round and smoothly shaded, its spikes, horns and tendrils
 included; one carrying a lot is cut a little coarser, so none goes over 3,200
 triangles (with a lot on it, it shows fewer of the things it swallowed).
 
-31 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
+34 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
 Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
 Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw,
 Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone
 Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Jelly Cube, Dungeon Cube,
-Black Jelly, Squishy Cube, Strawberry Cube, Deep Light.
+Black Jelly, Squishy Cube, Strawberry Cube, Meat Cube, Brain Cube, Mouth Cube,
+Deep Light.
 
 Camera shots: Whole monster, Side, From above, Face, Back, Inside (through
 the jelly), Moving room (the Moves page: room to hop and dodge). The caption
