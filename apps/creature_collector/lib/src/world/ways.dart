@@ -24,10 +24,17 @@ const ways = <(End, End)>[
     (place: 'town', spot: 'exit_0', out: Out.north),
     (place: 'road_1', spot: 'exit_0', out: Out.south),
   ),
+  (
+    (place: 'road_1', spot: 'exit_1', out: Out.north),
+    (place: 'town_2', spot: 'exit_0', out: Out.south),
+  ),
 ];
 
 /// Ends with nothing beyond them yet: you turn back there.
-const closed = <End>[(place: 'road_1', spot: 'exit_1', out: Out.north)];
+const closed = <End>[
+  (place: 'town_2', spot: 'exit_1', out: Out.west),
+  (place: 'town_2', spot: 'exit_2', out: Out.north),
+];
 
 /// How far to each side of its middle a road's end reaches, metres; and how
 /// far inside the next area you are put down.

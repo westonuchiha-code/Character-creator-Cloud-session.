@@ -18,6 +18,7 @@ import 'package:export_assets/people.dart';
 import 'package:export_assets/slim.dart';
 import 'package:export_assets/road.dart';
 import 'package:export_assets/town.dart';
+import 'package:export_assets/town_2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart' show exportRoomGlb;
@@ -70,6 +71,8 @@ const openRooms = [
   'home_bedroom', 'home_downstairs', 'lab_inside', //
   'rival_house', 'rival_bedroom', //
   'gamer_house', 'neighbour_house', 'couple_house', 'couple_bedroom',
+  'heal_inside', 'store_inside', //
+  'ochre_house', 'plum_house', 'plum_bedroom',
 ];
 
 void main() {
@@ -89,6 +92,7 @@ void main() {
 
   write('town', 'town', () => exportRoomGlb(firstTown(), look: look));
   write('road_1', 'road', () => exportRoomGlb(firstRoad(), look: look));
+  write('town_2', 'town2', () => exportRoomGlb(secondTown(), look: look));
   for (final id in openRooms) {
     final make = insides[id]!;
     write(id, 'insides', () => exportRoomGlb(make(), look: look));

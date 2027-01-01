@@ -590,7 +590,7 @@ RealisticDesign plumSitter() =>
     );
 
 /// Every one of them, by its file's name (assets/exports/<name>.glb).
-final people = <String, RealisticDesign Function()>{
+final townspeople = <String, RealisticDesign Function()>{
   'rival_sister': rivalSister,
   'road_walker': roadWalker,
   'road_jumper': roadJumper,

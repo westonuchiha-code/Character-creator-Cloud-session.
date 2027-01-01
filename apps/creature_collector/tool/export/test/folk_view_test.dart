@@ -68,7 +68,7 @@ Future<void> _shot(Scene s, Vector3 eye, Vector3 at, String name) async {
 /// Somebody in [move], and where the seat of it is, if it has one.
 Future<(Node, List?)> _person(String name, String move) async {
   final bytes = realisticGlbJob((
-    people[name]!().toJson(), [move], false, 1024, //
+    townspeople[name]!().toJson(), [move], false, 1024, //
   ));
   final model = await loadGltfModel(bytes, name: name);
   final day =

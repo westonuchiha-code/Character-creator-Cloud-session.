@@ -37,6 +37,11 @@ const comesOut = {
   ('neighbour_house', 'town'): 'neighbour_door_out',
   ('couple_house', 'town'): 'couple_door_out',
   ('couple_bedroom', 'couple_house'): 'start_1',
+  ('heal_inside', 'town_2'): 'heal_door_out',
+  ('store_inside', 'town_2'): 'store_door_out',
+  ('ochre_house', 'town_2'): 'ochre_door_out',
+  ('plum_house', 'town_2'): 'plum_door_out',
+  ('plum_bedroom', 'plum_house'): 'start_1',
 };
 
 /// A fight that is to be: yours, theirs, and whether theirs is a wild one
@@ -89,7 +94,44 @@ class World with Asks {
         Someone.at('road_jumper', road, 'npc_1'),
       ]);
     }
+    for (final MapEntry(key: id, value: folk) in _livesIn.entries) {
+      final p = places[id];
+      if (p != null) {
+        people.addAll([
+          for (final (i, (who, make)) in folk.indexed) make(who, p, 'npc_$i'),
+        ]);
+      }
+    }
   }
+
+  /// The second town's people by where they are, in the order of its marks
+  /// npc_0, npc_1...
+  static const _livesIn =
+      <String, List<(String, Someone Function(String, Place, String))>>{
+        'town_2': [
+          ('town2_sleeper', Sleeper.at),
+          ('town2_kin', Someone.at),
+          ('town2_hall', Someone.at),
+          ('town2_pond', Someone.at),
+          ('town2_far_side', Someone.at),
+          ('town2_healer', Someone.at),
+        ],
+        'heal_inside': [
+          ('heal_keeper', Keeper.at),
+          ('heal_friends', Keeper.at),
+          ('heal_bench', Sitter.at),
+          ('heal_visitor', Someone.at),
+        ],
+        'store_inside': [
+          ('shop_clerk', Keeper.at),
+          ('shop_customer', Someone.at),
+        ],
+        'ochre_house': [
+          ('ochre_sitter', Sitter.at),
+          ('ochre_keeper', Someone.at),
+        ],
+        'plum_house': [('plum_sewer', Sitter.at), ('plum_sitter', Sitter.at)],
+      };
 
   /// Everyone else.
   final people = <Someone>[];
@@ -819,12 +861,13 @@ class World with Asks {
   void _offOthers(Follower f) {
     for (final p in people) {
       if (p.place != place.id) continue;
-      final dx = f.x - p.x, dz = f.z - p.z, room = f.wide / 2 + 0.25;
+      final (px, pz) = p is Sleeper ? p.near(f.x, f.z) : (p.x, p.z);
+      final dx = f.x - px, dz = f.z - pz, room = f.wide / 2 + 0.25;
       final d = math.sqrt(dx * dx + dz * dz);
       if (d > room || d < 1e-6) continue;
       f
-        ..x = p.x + dx / d * room
-        ..z = p.z + dz / d * room;
+        ..x = px + dx / d * room
+        ..z = pz + dz / d * room;
     }
     final r = math.min(0.5, f.wide / 2);
     final (x, z) = place.solids.pushOut(f.x, f.z, r, f.y + 0.3, f.y + 1);
@@ -838,7 +881,7 @@ class World with Asks {
   void _apart() {
     for (final p in people) {
       if (p.place != place.id) continue;
-      final (px, pz) = p.middle;
+      final (px, pz) = p.near(you.x, you.z);
       final dx = you.x - px, dz = you.z - pz;
       final d = math.sqrt(dx * dx + dz * dz);
       if (d > p.room || d < 1e-6) continue;
@@ -860,7 +903,8 @@ class World with Asks {
   Someone? get _someone {
     for (final p in people) {
       if (p.place != place.id) continue;
-      final dx = p.x - you.x, dz = p.z - you.z;
+      final (px, pz) = p is Sleeper ? p.near(you.x, you.z) : (p.x, p.z);
+      final dx = px - you.x, dz = pz - you.z;
       final d = math.sqrt(dx * dx + dz * dz);
       final ahead = (dx * math.sin(you.facing) + dz * math.cos(you.facing)) / d;
       if (d < p.reach && ahead > 0.6) return p;
@@ -875,6 +919,7 @@ class World with Asks {
     Someone(id: 'rival_sister') => "${story.rival}'s sister",
     Someone(id: 'road_walker') => 'Hiker',
     Someone(id: 'road_jumper') => 'Jumper',
+    Someone(:final id) when townsfolk.containsKey(id) => townsfolk[id]!.$1,
     _ => story.rival,
   };
 
@@ -940,8 +985,12 @@ class World with Asks {
       _acts.add((dt) => p.turnTo(you.x, you.z, dt));
       return _say([for (final l in p.after) '${p.name}: $l']);
     }
+    if (p is Sleeper) return say(sleeping);
     if (p is! Sitter) _acts.add((dt) => p.turnTo(you.x, you.z, dt));
     if (p.id == 'road_walker' && !story.gifted) return _gift();
+    if (townsfolk[p.id] case (final name, final lines)) {
+      return _say([for (final l in lines) '$name: $l']);
+    }
     _say(switch (p.id) {
       'road_walker' => hikerAfter,
       'road_jumper' => jumperSays,

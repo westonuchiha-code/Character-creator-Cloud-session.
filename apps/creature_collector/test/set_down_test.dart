@@ -35,8 +35,9 @@ void main() {
             if (!out && !spot.name.startsWith('start_')) continue;
             // (Not used: it stands off the land.)
             if (place.id == 'town' && !out) continue;
-            // (Nor this, until there is a second town to come from.)
-            if (place.id == 'road_1' && spot.name == 'start_1') continue;
+            // (Nor these, until there is somewhere to come from.)
+            if (place.id == 'town_2' && spot.name == 'start_1') continue;
+            if (place.id == 'town_2' && spot.name == 'start_2') continue;
             // (The small ones hide nobody.)
             for (final kind in const [
               'fireCat',

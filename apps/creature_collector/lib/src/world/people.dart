@@ -10,10 +10,10 @@ class Someone {
   Someone(this.id, this.place, this.x, this.y, this.z, this.facing);
 
   /// At one of a place's marked spots.
-  factory Someone.at(String id, Place p, String spot) {
-    final s = p.spot(spot)!;
-    return Someone(id, p.id, s.x, s.y, s.z, s.facing);
-  }
+  Someone.at(String id, Place p, String spot)
+    : this._on(id, p.id, p.spot(spot)!);
+  Someone._on(String id, String place, Spot s)
+    : this(id, place, s.x, s.y, s.z, s.facing);
 
   final String id;
 
@@ -33,6 +33,9 @@ class Someone {
 
   /// Nobody comes nearer than [room] to this, metres.
   (double, double) get middle => (x, z);
+
+  /// The part of them nearest to ([px], [pz]).
+  (double, double) near(double px, double pz) => middle;
   double get room => 0.55;
 
   /// Goes [dt] on towards ([tx], [tz]) at [pace]. True: there.
@@ -88,6 +91,29 @@ class Rester extends Sitter {
       (x + math.sin(seat) * before, z + math.cos(seat) * before);
   @override
   double get room => 0.9;
+}
+
+/// Someone behind a counter, talked to over it.
+class Keeper extends Someone {
+  Keeper.at(super.id, super.p, super.spot) : super.at();
+  @override
+  double get reach => 2.2;
+}
+
+/// Someone asleep on the ground: nobody steps over any of them.
+class Sleeper extends Someone {
+  Sleeper.at(super.id, super.p, super.spot) : super.at();
+
+  /// How far from the middle their head and their feet are, metres (to their
+  /// right, seen from above, below 0). The view sets it, from their own move.
+  (double, double) lies = (-0.85, 0.85);
+
+  @override
+  (double, double) near(double px, double pz) {
+    final ax = math.cos(facing), az = -math.sin(facing);
+    final on = ((px - x) * ax + (pz - z) * az).clamp(lies.$1, lies.$2);
+    return (x + ax * on, z + az * on);
+  }
 }
 
 /// Whom a monster walks behind: where they are and how fast they go.

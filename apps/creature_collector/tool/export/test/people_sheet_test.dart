@@ -36,6 +36,16 @@ const _meet = {
   'town2_pond': "Second town, at the edge of the pond",
   'town2_far_side': "Second town, far side of the pond",
   'town2_healer': "Second town, outside the healing house",
+  'heal_keeper': 'The healing house, behind the counter',
+  'heal_friends': "The healing house, the second counter",
+  'heal_bench': 'The healing house, on the bench',
+  'heal_visitor': 'The healing house, passing through',
+  'shop_clerk': 'The shop, behind the counter',
+  'shop_customer': 'The shop, at the shelves',
+  'ochre_sitter': 'The ochre house, at the table',
+  'ochre_keeper': 'The ochre house, by the sofa',
+  'plum_sewer': 'The plum house, sewing',
+  'plum_sitter': 'The plum house, at the table',
 };
 
 /// Pixels: a body's picture (2.1 m high) and a face's.

@@ -1,5 +1,5 @@
 // The first road: up it by the ways through its banks, down over them, its
-// two people, its far end that is closed, and the way back home.
+// two people, and the way back home.
 import 'dart:math' as math;
 
 import 'package:creature_collector/src/game/session.dart';
@@ -184,21 +184,6 @@ void main() {
     // (A save from before there was a road.)
     expect(storyOf(keepStory(w.story)..remove('gifted')).gifted, isFalse);
     if (had > 0) w.team.bag['potion'] = had;
-  });
-
-  test('the far end is closed: told once, and no further', () {
-    final end = w.place.spot('exit_1')!;
-    w.you
-      ..x = end.x
-      ..y = end.y
-      ..z = end.z + 3;
-    push(0, -1, 3);
-    expect((w.box! as Saying).page, 'The road is closed up ahead.');
-    run([Read()]);
-    push(0, -1, 2);
-    expect(w.box, isNull);
-    expect(w.place.id, 'road_1');
-    expect(w.you.z, greaterThan(end.z - 0.1));
   });
 
   test('from the town and back to it, in the middle and beside it', () {

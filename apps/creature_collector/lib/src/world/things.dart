@@ -166,6 +166,10 @@ const things = <String, Map<String, List<String>>>{
   'road_1': {
     'vgSignpost1': ['South: the first town.'],
   },
+  // (Its doors that stay shut. What else there is to read waits for the owner.)
+  'town_2': {
+    'hall_door': ['It is locked.'],
+  },
 };
 
 /// These are more than looked at.

@@ -57,6 +57,9 @@ class Spot {
   }
 }
 
+/// A water's outline, and how high it lies.
+typedef Water = ({List<(double, double)> round, double surface});
+
 class Place {
   Place._(
     this.id,
@@ -70,14 +73,18 @@ class Place {
   );
 
   /// The town's land goes on past where one walks (INSIDES.md).
-  static const _walked = {'town': (60.0, 70.0), 'road_1': (52.0, 98.0)};
+  static const _walked = {
+    'town': (60.0, 70.0),
+    'road_1': (52.0, 98.0),
+    'town_2': (66.0, 68.0),
+  };
 
   factory Place.read(String id, Uint8List bytes) {
     final glb = GlbFile.parse(bytes);
     final solids = Solids()..most = _walked[id];
     final things = <Thing>[];
     final spots = <Spot>[];
-    final waters = <List<(double, double)>>[];
+    final waters = <Water>[];
     final tall = <(double, double, double)>[];
     final outdoor = glb.extras['outdoor'] == true;
     void walk(int node, List<double>? box) {
@@ -150,13 +157,21 @@ class Place {
       if (outdoor) {
         if (e['area'] != null) return;
         if (e['water'] is Map) {
+          final high = [
+            for (final v in (e['surface'] as List? ?? const []).cast<num>())
+              v.toDouble(),
+          ];
+          void add(int i, List<Object?> round) => waters.add((
+            round: _round(round),
+            surface: high.length > i ? high[i] : high.firstOrNull ?? 0,
+          ));
           for (final (i, o) in (e['outline'] as List? ?? const []).indexed) {
             // (One outline, or one for each stretch of it.)
             if (o is! List || o.isEmpty) continue;
             if (o.first is List) {
-              waters.add(_round(o));
+              add(i, o);
             } else {
-              if (i == 0) waters.add(_round(e['outline']! as List));
+              if (i == 0) add(0, e['outline']! as List);
               break;
             }
           }
@@ -271,8 +286,32 @@ class Place {
     for (final n in glb.roots) {
       walk(n, null);
     }
+    _woods(glb.extras, solids);
     final banks = Bank.of(glb.extras, solids);
     return Place._(id, solids, things, spots, waters, tall, glb.extras, banks);
+  }
+
+  /// A wall of trees holds one back all along its foot, not only where its
+  /// trunks are. (The banks see to themselves.)
+  static void _woods(Json extras, Solids solids) {
+    for (final l in (extras['linings'] as List? ?? const []).cast<Json>()) {
+      if (l['solid'] != true || l['kind'] == 'bank') continue;
+      final high = (l['height']! as num).toDouble();
+      for (final s in (l['spans']! as List).cast<Json>()) {
+        final line = [
+          for (final p in (s['line']! as List).cast<List<Object?>>())
+            [for (final v in p) (v! as num).toDouble()],
+        ];
+        for (var i = 1; i < line.length; i++) {
+          final [ax, ay, az] = line[i - 1];
+          final [bx, by, bz] = line[i];
+          if ((bx - ax).abs() + (bz - az).abs() < 1e-3) continue;
+          solids
+            ..add(ax, ay - 0.5, az, bx, by - 0.5, bz, bx, by + high, bz)
+            ..add(ax, ay - 0.5, az, bx, by + high, bz, ax, ay + high, az);
+        }
+      }
+    }
   }
 
   static List<(double, double)> _round(List<Object?> l) => [
@@ -285,8 +324,8 @@ class Place {
   final List<Thing> things;
   final List<Spot> spots;
 
-  /// The outlines of its waters.
-  final List<List<(double, double)>> waters;
+  /// Its waters.
+  final List<Water> waters;
   final Json extras;
 
   /// The banks one jumps down.
@@ -316,10 +355,14 @@ class Place {
     return (x, z);
   }
 
+  /// How deep one wades, metres: into the second town's pond not at all (the
+  /// small tree is the only way to its far side).
+  double get _wades => id == 'town_2' ? 0 : 0.305;
+
   /// Whether ground at ([x], [y], [z]) is under water too deep to wade.
   bool deep(double x, double y, double z) {
-    if (y > -0.7) return false;
-    for (final round in waters) {
+    for (final (:round, :surface) in waters) {
+      if (y > surface - _wades) continue;
       var inside = false;
       for (var i = 0, k = round.length - 1; i < round.length; k = i++) {
         final (ax, az) = round[i];

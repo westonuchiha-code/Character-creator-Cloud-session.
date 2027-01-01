@@ -118,7 +118,7 @@ void main() {
     'the second town: true size, their own moves, made of what is there',
     () {
       for (final (i, name) in town2Folk.indexed) {
-        final d = people[name]!();
+        final d = townspeople[name]!();
         for (final v in d.clothes.values) {
           expect(v, isNot(contains('skirt')), reason: name);
           expect(v, isNot(contains('dress')), reason: name);
@@ -148,7 +148,7 @@ void main() {
       ];
       expect(marks, hasLength(folk.length));
       for (final (i, name) in folk.indexed) {
-        final who = people[name]!();
+        final who = townspeople[name]!();
         for (final v in who.clothes.values) {
           expect(v, isNot(contains('skirt')), reason: name);
           expect(v, isNot(contains('dress')), reason: name);

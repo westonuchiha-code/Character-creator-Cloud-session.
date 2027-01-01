@@ -183,7 +183,7 @@ void main() {
     for (final (i, name) in town2Folk.indexed) {
       final model = await loadGltfModel(
         realisticGlbJob((
-          people[name]!().toJson(),
+          townspeople[name]!().toJson(),
           [i == 0 ? 'sleep' : peopleMoves[name]!.elementAt(1)],
           false,
           1024,

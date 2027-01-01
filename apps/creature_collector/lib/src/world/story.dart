@@ -109,6 +109,46 @@ const jumperSays = [
 ];
 const roadClosed = ['The road is closed up ahead.'];
 
+/// The second town's people: what each is called, and what they say. All of it
+/// is a placeholder (the words are the first town's and the road's) until the
+/// owner has settled what is said there. Nobody in one place shares a name.
+const townsfolk = <String, (String, List<String>)>{
+  // Outdoors.
+  'town2_kin': ('Granddaughter', ['The road is closed up ahead.']),
+  'town2_hall': ('Man', ['Go ahead. I can wait.']),
+  'town2_pond': (
+    'Pond watcher',
+    ["See those banks? You can't climb them, but you can jump down."],
+  ),
+  'town2_far_side': ('Stranger', ['Wild monsters live in the tall grass.']),
+  'town2_healer': ('Helper', ["Rest it at home when it's tired."]),
+  // The healing house.
+  'heal_keeper': ('Attendant', ['Take good care of each other.']),
+  'heal_friends': (
+    'Helper',
+    ['Wild monsters live in the tall grass. Go around it if yours is tired.'],
+  ),
+  'heal_bench': (
+    'Traveler',
+    ["It's a long way, and there is nowhere to heal on it."],
+  ),
+  'heal_visitor': ('Visitor', ["Hi. So that's your partner!"]),
+  // The shop.
+  'shop_clerk': ('Clerk', ['Hi there! Is this your first time up the road?']),
+  'shop_customer': (
+    'Customer',
+    ['Use it from your bag when your monster is hurt.'],
+  ),
+  // The two homes.
+  'ochre_sitter': ('Neighbor', ['Nervous? Everybody is on a first day.']),
+  'ochre_keeper': ('Housemate', ['Mine looks tougher than yours.']),
+  'plum_sewer': ('Tailor', ["You'll do great."]),
+  'plum_sitter': ('Housemate', ["Today's the day!"]),
+};
+
+/// The old man who sleeps across the road north: only looked at.
+const sleeping = ['An old man. He is fast asleep.'];
+
 /// At the edge of town with no partner.
 const stopThere = [
   "Professor: Wait! Don't go out there!",

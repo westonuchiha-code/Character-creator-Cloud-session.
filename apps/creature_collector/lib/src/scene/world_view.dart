@@ -30,6 +30,8 @@ const placeFiles = [
   'home_bedroom', 'home_downstairs', 'town', 'road_1', 'lab_inside', //
   'rival_house', 'rival_bedroom', //
   'gamer_house', 'neighbour_house', 'couple_house', 'couple_bedroom',
+  'town_2', 'heal_inside', 'store_inside', //
+  'ochre_house', 'plum_house', 'plum_bedroom',
 ];
 
 class WorldView {
@@ -113,6 +115,10 @@ class WorldView {
     return v;
   }
 
+  /// Where it is so dim that by day too what is lit in the file is lit.
+  static const _dim = {'town_2'};
+  final _made = <Node, bool>{};
+
   /// Lamps and windows, in each area: whether they are lit.
   final _lit = <String, bool>{};
   void _lights() {
@@ -121,10 +127,10 @@ class WorldView {
     if (lit == _lit[_shown!.id]) return;
     _lit[_shown!.id] = lit;
     void walk(Node n) {
-      if (n.name.endsWith('_glow') || n.name.endsWith('_panes_lit')) {
-        n.visible = lit;
-      } else if (n.name.endsWith('_glow_off') || n.name.endsWith('_panes')) {
-        n.visible = !lit;
+      final on = n.name.endsWith('_glow') || n.name.endsWith('_panes_lit');
+      if (on || n.name.endsWith('_glow_off') || n.name.endsWith('_panes')) {
+        final made = _made[n] ??= n.visible;
+        n.visible = !lit && _dim.contains(_shown!.id) ? made : lit == on;
       }
       n.children.forEach(walk);
     }
@@ -170,6 +176,22 @@ class WorldView {
     'rival_sister': 'tableListen',
     'road_walker': 'benchIdle',
     'road_jumper': 'idle',
+    'town2_sleeper': 'sleep',
+    'town2_kin': 'idle',
+    'town2_hall': 'idle',
+    'town2_pond': 'idle',
+    'town2_far_side': 'idle',
+    'town2_healer': 'idle',
+    'heal_keeper': 'standEasy',
+    'heal_friends': 'standHandsBack',
+    'heal_bench': 'benchIdle',
+    'heal_visitor': 'idle',
+    'shop_clerk': 'standEasy',
+    'shop_customer': 'think',
+    'ochre_sitter': 'tableListen',
+    'ochre_keeper': 'standHandsHips',
+    'plum_sewer': 'tableListen',
+    'plum_sitter': 'tableListen',
   };
 
   /// What some do while they speak.
@@ -177,6 +199,21 @@ class WorldView {
     'rival_sister': 'tableTalk',
     'road_walker': 'benchTalk',
     'road_jumper': 'talkExplain',
+    'town2_kin': 'talkExplain',
+    'town2_hall': 'talkArgue',
+    'town2_pond': 'talkCalm',
+    'town2_far_side': 'talkWhisper',
+    'town2_healer': 'talkCalm',
+    'heal_keeper': 'talkCalm',
+    'heal_friends': 'talkExplain',
+    'heal_bench': 'benchTalk',
+    'heal_visitor': 'talkExcited',
+    'shop_clerk': 'talkCalm',
+    'shop_customer': 'talkCalm',
+    'ochre_sitter': 'tableTalk',
+    'ochre_keeper': 'talkExplain',
+    'plum_sewer': 'tableTalk',
+    'plum_sitter': 'tableTalk',
   };
 
   /// Every gate that can stands open.

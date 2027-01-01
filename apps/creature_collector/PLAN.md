@@ -102,9 +102,25 @@ speaks.
    jumper tells about jumping. Their words and names (Hiker, Jumper), and the
    signpost's, are ours and wait for the owner. Open: the two finds
    (`chest_0`, `chest_1`) stay empty, since the guide has only the potion here;
-   the far end is closed (`closed` in `world/ways.dart`).
+   its far end goes on into the second town.
 
-Later, not now (all need the second town): other Wardens, the gym, shop,
+17. The second town (`town_2.glb`; TOWN_2_PLAN.md). **In the game**: up from the
+   road and back, its four open buildings and the plum bedroom in and out, its
+   sixteen people in their places (`World._livesIn`) and to be talked to, over a
+   counter too (`Keeper`). The old man asleep is solid along all his length
+   (`Sleeper`) and keeps the road north shut; the hall's door is locked; the
+   road west ends where its next area will join (`closed` in `world/ways.dart`).
+   Its lamps are lit by day too (`WorldView._dim`) and its pond is not waded.
+   What its people are called and say is one table, `townsfolk` in
+   `world/story.dart`: placeholders, lines of the first town's over again, until
+   the owner has settled the words. Not built: healing, the shop, the parcel,
+   storage, wild ones in its grass, words for its things and signposts.
+   `test/town_2_test.dart` walks all of it.
+   A wall of trees is solid all along its foot, as its file says
+   (`Place._woods`), on the first road too: before, one could slip between the
+   trunks.
+
+Later, not now: other Wardens, the gym, shop,
 healing, storage.
 
 ## How it is put together

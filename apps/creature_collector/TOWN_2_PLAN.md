@@ -92,3 +92,8 @@ test/insides_view_test.dart --dart-define=ROOM=heal --dart-define=OUT=<folder>`.
   stairs (`mark_exit_1`) is the bedroom, a file of its own.
 - **The ten people in them** (`insideFolk`, settled by the owner): who is
   who is in INSIDES.md.
+
+## Open
+- The pond's far side can be walked to without the small tree: on its north
+  side the pines (`nook_pines`) stop about a metre short of the water, at about
+  (x, u) = (-39, 42.5), and the strip of pebbles between is dry.
