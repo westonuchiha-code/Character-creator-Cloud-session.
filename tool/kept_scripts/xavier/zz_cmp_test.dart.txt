@@ -1,0 +1,17 @@
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'equip_fit_common.dart' show equipBases;
+void main() {
+  test('c', () {
+    int h(List<int> b) { var h = 7; for (final v in b) { h = (h * 31 + v) & 0x3fffffffffffff; } return h; }
+    final ds = {
+      'kei': keiDesign,
+      'bo bag': boDesign.copyWith(accessories: {PartSlot.back: 'bag_mini_backpack_suede'}),
+      'first ${equipBases.first.$1}': equipBases.first.$2,
+      'last ${equipBases.last.$1}': equipBases.last.$2,
+for (final i in [2, 7, 12, 18]) 'cast $i': castDesigns[i % castDesigns.length],
+    };
+    for (final e in ds.entries) { print('PROF ${e.key} ${h(facetGlbJob((e.value.toJson(), 0)))}'); }
+  }, timeout: const Timeout(Duration(minutes: 40)));
+}

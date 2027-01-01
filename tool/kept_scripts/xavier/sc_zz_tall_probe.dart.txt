@@ -1,0 +1,45 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('p', () async {
+    await GpuRenderer.prepare();
+    final r = GpuRenderer.enabled ? GpuRenderer() : Renderer();
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    const w = 1300, h = 420;
+    final styles = ['tallLeaded', 'tallPointed', 'tallRound', 'tallColoured', 'arch'];
+    const looks = [
+      [WindowLook.curtains, WindowLook.blinds, WindowLook.curtains, WindowLook.dirty, WindowLook.curtains],
+      [WindowLook.glass, WindowLook.dirty, WindowLook.glass, WindowLook.glow, WindowLook.glass],
+    ];
+    for (var row = 0; row < 2; row++) {
+      final d = repairRoom(RoomDesign(
+        name: 'P', width: 34, depth: 14, height: 4.4,
+        openings: [
+          for (final (i, s) in styles.indexed)
+            RoomOpening.of('w$i', openingStyle(s), RoomWall.back, 2 + i * 6)
+                .copyWith(
+              pane: () => InsideWindow(looks[row][i], boards: row == 1 && i == 1),
+            ),
+        ],
+      ));
+      final v = await instantiateRoom(buildRoomModel(d));
+      final scene = Scene(sky: 0xFF2A2834, ambient: 0xFF8A8C94, sunDirection: Vector3(-0.3, -1, -0.5), sunColor: 0xFFE8E2D6)..root.add(v.root);
+      v.light(scene);
+      final at = Vector3(row == 0 ? 2.5 : 0, 1.9, 4.2);
+      final cam = Camera(yaw: 0, pitch: 0, fov: 50, near: 0.05)..position = at;
+      v.cutawayAt(at);
+      canvas.drawImage(await r.renderImage(scene, cam, RenderOptions.clean, width: w, height: h), ui.Offset(0, row * h + 0.0), ui.Paint());
+      v.dispose();
+    }
+    final b = await (await rec.endRecording().toImage(w, 2 * h)).toByteData(format: ui.ImageByteFormat.png);
+    File('SCRATCH/sc/tall_looks.png').writeAsBytesSync(Uint8List.sublistView(b!));
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}

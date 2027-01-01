@@ -1,0 +1,59 @@
+import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/moves_remix.dart' show tryFoot, platformGripOf;
+import 'package:character_creator/src/render.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'equip_fit_common.dart' show equipBases;
+import 'limb_shape.dart';
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('p', () {
+    final rigs = [for (final i in [1, 4, 7, 0, 2, 6, 8]) () {
+      final (name, design) = equipBases[i];
+      final rig = facetRig(buildModelJob((design.toJson(), 0)), skinned: true);
+      restPose(rig);
+      return (name, rig, LimbProbe(rig.root, rig.root.children.firstWhere((c) => c.name == 'skin:body')));
+    }()];
+    final tries = <List<double>>[[0, 0.75, 0.65, 0, 0, 0.08]];
+    for (final f in [[-0.25, -0.25], [-0.22, -0.22], [-0.3, -0.25]]) {
+      for (final z in [0.19, 0.205, 0.22]) {
+        tries.add([-(0.75 * f[0] + 0.65 * f[1]), 0.75, 0.65, f[0], f[1], z]);
+      }
+    }
+    for (final tr in tries) {
+      tryFoot = tr;
+      final out = <String>[];
+      for (final (name, rig, probe) in rigs) {
+        var low = 9.0; var at = ''; var deep = -9.0; var gap = 9.0;
+        for (final id in ['wallSlideLeft', 'wallKickLeft']) {
+          final clip = buildClip(moveById(id)!, rig);
+          for (var t = 0.0; t <= 0.3; t += 0.03) {
+            restPose(rig); clip.apply(t);
+            if (t < 0.17) {
+              final g = platformGripOf(clip)!;
+              final ws = <Node, Matrix4>{};
+              rig.root.visit(Matrix4.identity(), (n, w) => ws[n] = w.clone());
+              var most = -9.0;
+              for (final n in ws.keys.toList()) {
+                final m = n.mesh; if (m == null || n.name.contains('hadow')) continue;
+                n.skin?.update(m, ws[n]!, ws);
+                final q = m.positions;
+                for (var v = 0; v + 2 < q.length; v += 3) {
+                  final u = ws[n]!.transformed3(Vector3(q[v], q[v + 1], q[v + 2]));
+                  if (u.y < 0.75 * g.scale && u.x - g.wallX > most) most = u.x - g.wallX;
+                }
+              }
+              if (most > deep) deep = most; if (most < gap) gap = most;
+            }
+            for (final e in probe.thickness().entries) {
+              if (e.key.name.startsWith('lowerLegL') && e.value < low) { low = e.value; at = '${id.substring(4, 6)}${t.toStringAsFixed(2)}'; }
+            }
+          }
+        }
+        out.add('${low.toStringAsFixed(3)}/${(gap * 100).toStringAsFixed(1)}..${(deep * 100).toStringAsFixed(1)}cm');
+      }
+      print('TRY ${tr.map((x) => x.toStringAsFixed(2)).join(',')} | ${out.join(' ')}');
+    }
+  }, timeout: const Timeout(Duration(minutes: 15)));
+}

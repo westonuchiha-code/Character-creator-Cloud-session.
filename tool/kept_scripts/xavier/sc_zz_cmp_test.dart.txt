@@ -1,0 +1,146 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'zz_old.dart' as old;
+
+List<int> bits(List<double>? l) => l == null ? const [-1] : (Float32List.fromList(l)).buffer.asUint32List();
+void same(List<int> a, List<int> b, String w) {
+  if (a.length != b.length) fail('$w: ${a.length} / ${b.length}');
+  for (var i = 0; i < a.length; i++) if (a[i] != b[i]) fail('$w at $i: ${a[i]} / ${b[i]}');
+}
+int corners = 0, clipsN = 0, skins = 0, coloured = 0, files = 0;
+void surf(Surface? a, Surface? b, String w) {
+  String s(Surface? x) => x == null ? 'none' : '${x.name} ${x.color} ${x.lit} ${x.fogged} ${x.doubleSided} ${x.crisp} ${x.texture?.width}x${x.texture?.height} ${x.clear?.tint} ${x.clear?.cover} ${x.clear?.edge} ${x.clear?.shine} ${x.clear?.glow}';
+  expect(s(a), s(b), reason: w);
+}
+void nodes(Node a, Node b, String w) {
+  String s(Node n) => '${n.name} ${n.visible} ${n.layer} ${n.depthBias} ${n.sortGroup} ${n.position.storage} ${n.rotation.storage} ${n.scale.storage} ${n.children.length} ${n.parts?.map((p) => '${p.$1}/${p.$2}')}';
+  expect(s(a), s(b), reason: w);
+  surf(a.material, b.material, w);
+  if (a.parts != null) for (var i = 0; i < a.parts!.length; i++) surf(a.parts![i].$3, b.parts![i].$3, w);
+  final m = a.mesh, o = b.mesh;
+  expect(m == null, o == null);
+  if (m != null) {
+    corners += m.vertexCount;
+    if (m.colors != null) coloured++;
+    same(bits(m.positions), bits(o!.positions), '$w pos'); same(bits(m.normals), bits(o.normals), '$w nor');
+    same(bits(m.uvs), bits(o.uvs), '$w uv'); same(m.indices, o.indices, '$w idx');
+    same(m.colors ?? const [-1], o.colors ?? const [-1], '$w col');
+  }
+  final k = a.skin, l = b.skin;
+  expect(k == null, l == null, reason: '$w skin');
+  if (k != null) {
+    skins++;
+    same(k.jointIndices, l!.jointIndices, '$w joints'); same(bits(k.weights), bits(l.weights), '$w weights');
+    expect([for (final j in k.joints) j.name], [for (final j in l.joints) j.name]);
+    expect('${[for (final i in k.inverseBind) i.storage]}', '${[for (final i in l.inverseBind) i.storage]}');
+    same(bits(k.bindPositions), bits(l.bindPositions), '$w bind'); same(bits(k.bindNormals), bits(l.bindNormals), '$w bindn');
+  }
+  for (var i = 0; i < a.children.length; i++) nodes(a.children[i], b.children[i], '$w/${a.children[i].name}');
+}
+Future<Object> attempt(Future<Object> Function() f) async { try { return await f(); } catch (e) { return 'threw'; } }
+Future<bool> compare(Uint8List b, String w) async {
+  final x = await attempt(() => loadGltfModel(b)), y = await attempt(() => old.loadGltfModel(b));
+  files++;
+  if (x is String || y is String) { expect('$x', '$y', reason: '$w: only one of them refused it'); return false; }
+  final n = x as GltfModel, o = y as old.GltfModel;
+  nodes(n.node, o.node, w);
+  expect(n.animations.keys.toList(), o.animations.keys.toList());
+  for (final k in n.animations.keys) {
+    final p = n.animations[k]!.channels, q = o.animations[k]!.channels;
+    expect(p.length, q.length); clipsN++;
+    for (var i = 0; i < p.length; i++) {
+      expect('${p[i].target.name} ${p[i].path} ${p[i].step}', '${q[i].target.name} ${q[i].path} ${q[i].step}');
+      same(bits(p[i].times), bits(q[i].times), '$w $k t'); same(bits(p[i].values), bits(q[i].values), '$w $k v');
+    }
+  }
+  return true;
+}
+
+Uint8List odd(math.Random r) {
+  final bin = BytesBuilder(); final views = <Map>[], accs = <Map>[];
+  const size = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4};
+  int acc(int count, int comps, List<int> types, {double Function()? f, int Function()? ints, bool? norm, bool inter = true}) {
+    final t = types[r.nextInt(types.length)], c = size[t]!;
+    final n = norm ?? (t != 5126 && t != 5125 && r.nextBool());
+    final extra = inter && r.nextInt(3) == 0 ? r.nextInt(5) * 4 : 0;
+    final tight = c * comps, stride = extra == 0 ? tight : ((tight + 3) & ~3) + extra, off = r.nextInt(3) * 4;
+    final d = ByteData(off + count * stride + 4);
+    for (var i = 0; i < d.lengthInBytes; i++) d.setUint8(i, r.nextInt(256));
+    for (var e = 0; e < count; e++) for (var k = 0; k < comps; k++) {
+      final o = off + e * stride + k * c;
+      if (t == 5126) { d.setFloat32(o, f?.call() ?? (ints != null ? ints().toDouble() : r.nextDouble() * 4 - 2), Endian.little); continue; }
+      if (ints == null) continue;
+      final v = ints();
+      switch (c) { case 1: d.setUint8(o, v); case 2: d.setUint16(o, v, Endian.little); default: d.setUint32(o, v, Endian.little); }
+    }
+    while (bin.length % 4 != 0) bin.addByte(0);
+    views.add({'buffer': 0, 'byteOffset': bin.length, 'byteLength': d.lengthInBytes, if (extra != 0) 'byteStride': stride});
+    bin.add(d.buffer.asUint8List());
+    final cut = r.nextInt(400) == 0 ? 50 : 0;
+    accs.add({if (r.nextInt(40) != 0) 'bufferView': views.length - 1, 'byteOffset': off, 'componentType': t, 'count': count + cut,
+      'type': const {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4'}[comps], if (n) 'normalized': true});
+    return accs.length - 1;
+  }
+  final meshes = <Map>[];
+  for (var m = 0; m < 1 + r.nextInt(3); m++) {
+    final prims = <Map>[];
+    for (var p = 0; p < 1 + r.nextInt(4); p++) {
+      final n = r.nextInt(30) == 0 ? 0 : 3 + r.nextInt(40);
+      const all = [5120, 5121, 5122, 5123, 5126, 5126, 5126];
+      final wrong = r.nextInt(25) == 0 ? 1 : 0;
+      final skin = r.nextInt(3) == 0;
+      prims.add({
+        if (r.nextInt(12) == 0) 'mode': r.nextInt(6),
+        'attributes': {
+          if (r.nextInt(20) != 0) 'POSITION': acc(n, r.nextInt(40) == 0 ? 2 : 3, all),
+          if (r.nextBool()) 'NORMAL': acc(n + wrong, 3, all),
+          if (r.nextBool()) 'TEXCOORD_0': acc(n + wrong, 2, all),
+          if (r.nextInt(3) == 0) 'COLOR_0': acc(n, 3 + r.nextInt(2), const [5121, 5123, 5126]),
+          if (skin) 'JOINTS_0': acc(n + wrong, 4, const [5121, 5123], ints: () => r.nextInt(6), norm: false),
+          if (skin) 'WEIGHTS_0': acc(n, 4, const [5121, 5123, 5126]),
+        },
+        if (r.nextInt(3) != 0) 'indices': acc(r.nextInt(50), 1, const [5121, 5123, 5125], ints: () => n == 0 ? 0 : r.nextInt(r.nextInt(3000) == 0 ? n + 1 : n), norm: false, inter: false),
+        if (r.nextBool()) 'material': 0,
+      });
+    }
+    meshes.add({'name': 'm$m', 'primitives': prims});
+  }
+  final ibm = acc(4, 16, const [5126]);
+  final anims = [for (var a = 0; a < 2; a++) () {
+    final samplers = <Map>[], ch = <Map>[];
+    for (var k = 0; k < 3; k++) {
+      final rot = k == 1, keys = 1 + r.nextInt(6), cubic = r.nextInt(3) == 0; var t = 0.0;
+      samplers.add({'input': acc(keys, 1, const [5126], f: () => t += r.nextDouble()),
+        'output': acc((cubic ? 3 : 1) * keys - (r.nextInt(30) == 0 ? 1 : 0), rot ? 4 : 3, rot ? const [5120, 5122, 5123, 5126] : const [5126]),
+        'interpolation': cubic ? 'CUBICSPLINE' : r.nextBool() ? 'STEP' : 'LINEAR'});
+      ch.add({'sampler': k, 'target': {'node': r.nextInt(4), 'path': const ['translation', 'rotation', 'scale'][k]}});
+    }
+    return {'name': 'clip', 'samplers': samplers, 'channels': ch};
+  }()];
+  return Uint8List.fromList(utf8.encode(jsonEncode({
+    'materials': [{'name': 'x', 'pbrMetallicRoughness': {'baseColorFactor': [0.3, 0.6, 1, 1]}}],
+    'nodes': [for (var k = 0; k < 4; k++) {'name': 'j$k'}, for (var m = 0; m < meshes.length; m++) {'name': 'n$m', 'mesh': m, 'skin': 0}],
+    'skins': [{'joints': [0, 1, 2, 3], if (r.nextInt(4) != 0) 'inverseBindMatrices': ibm}],
+    'meshes': meshes, 'accessors': accs, 'bufferViews': views, 'animations': anims,
+    'buffers': [{'byteLength': bin.length, 'uri': 'data:application/octet-stream;base64,${base64Encode(bin.takeBytes())}'}],
+  })));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final e = Platform.environment; final shard = int.parse(e['SHARD']!);
+  test('files', () async {
+    final l = File(e['GLBS']!).readAsLinesSync();
+    for (var i = shard; i < l.length; i += 4) await compare(File(l[i]).readAsBytesSync(), l[i].split('/').last);
+    print('FILES $files files, $corners corners, $clipsN clips, $skins skins, $coloured coloured meshes');
+  }, timeout: const Timeout(Duration(minutes: 9)));
+  test('odd', () async {
+    files = corners = clipsN = skins = coloured = 0; var ok = 0;
+    for (var i = 0; i < 750; i++) if (await compare(odd(math.Random(shard * 100000 + i)), 'odd $shard/$i')) ok++;
+    print('ODD $files files ($ok read, ${files - ok} refused by both), $corners corners, $clipsN clips, $skins skins, $coloured coloured');
+  }, timeout: const Timeout(Duration(minutes: 9)));
+}

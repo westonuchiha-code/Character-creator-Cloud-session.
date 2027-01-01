@@ -1,0 +1,16 @@
+import 'dart:developer';
+import 'dart:io';
+import 'dart:convert';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
+void main() {
+  test('c', () async {
+    for (var i = 0; i < 2; i++) {
+      final w = Stopwatch()..start();
+      final b = facetGlbJob((junoDesign.toJson(), 0));
+      var h = 7; for (final v in b) { h = (h * 31 + v) & 0x3fffffffffffff; }
+      print('PROF ${w.elapsedMilliseconds} ms ${b.length} $h');
+    }
+  }, timeout: const Timeout(Duration(minutes: 15)));
+}

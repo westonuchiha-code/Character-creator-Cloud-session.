@@ -1,0 +1,1 @@
+awk '/Expected: empty/{p=0} /^  [A-Z][a-z]*$/{p=1} p' $1 | sed 's/; if a game reads it there, list it in `dataOnly`//' | grep -v "dart:\|package:" | cut -c1-${2:-150}; grep "rows,\| ms\|compared\|^real" $1

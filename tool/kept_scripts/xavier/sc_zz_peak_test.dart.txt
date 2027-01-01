@@ -1,0 +1,25 @@
+import 'dart:io';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'zz_old.dart' as old;
+int kb(String k) => int.parse(RegExp('$k:\\s+(\\d+)').firstMatch(File('/proc/self/status').readAsStringSync())!.group(1)!);
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('peak', () async {
+    final e = Platform.environment;
+    final b = File(e['GLB']!).readAsBytesSync();
+    final small = File(e['WARM']!).readAsBytesSync();
+    Future<Object> load(List<int> x) => e['WHO'] == 'old' ? old.loadGltfModel(x as dynamic) : loadGltfModel(x as dynamic);
+    for (var i = 0; i < 2; i++) await load(small);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    File('/proc/self/clear_refs').writeAsStringSync('5');
+    final was = kb('VmRSS');
+    final w = Stopwatch()..start();
+    Object? m = await load(b);
+    final first = w.elapsedMilliseconds, peak = kb('VmHWM');
+    final ms = <int>[];
+    for (var i = 0; i < 4; i++) { m = null; w.reset(); m = await load(b); ms.add(w.elapsedMilliseconds); }
+    ms.sort();
+    print('PEAK ${e['WHO']} ${e['GLB']!.split('/').last}: +${((peak - was) / 1024).round()} MB, first $first ms, after ${ms[1]} ms ${m.hashCode & 0}');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+}

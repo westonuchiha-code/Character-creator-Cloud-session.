@@ -1,0 +1,24 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+import 'package:character_creator/src/rooms/room_controller.dart';
+import 'package:character_creator/src/rooms/room_tabs.dart';
+import 'package:car_kit/car_kit.dart' show CarKit;
+void main(){
+ test('x',(){
+  print('objects ${roomObjects.length} ways ${[for(final t in roomObjects) colourwaysOf(t).length].fold(0,(a,b)=>a+b)} multi ${roomObjects.where((t)=>colourwaysOf(t).length>1).length}');
+  print('mounts ${{for (final m in RoomMount.values) m.name: roomObjects.where((t)=>t.mount==m).length}}');
+  print('states ${roomObjects.where((t)=>t.tags.states.isNotEmpty).length} holds ${roomObjects.where((t)=>t.tags.holds).length} read ${roomObjects.where((t)=>t.tags.readable!=null).length} trig ${roomObjects.where((t)=>t.tags.trigger!=null).length} swap ${roomObjects.where((t)=>t.tags.swap!=null).length} looks ${roomObjects.where((t)=>t.tags.looks!=null).length}');
+  print('statesets ${{for (final t in roomObjects) t.tags.states.join('/')}}');
+  print('finishes ${[for(final u in FinishUse.values) finishesFor(u).length]} openings ${openingStyles.length} presets ${itemPresets.length} buildingtypes ${BuildingType.values.length} cars ${CarKit.presets.length} samples ${roomSamples.length} bldgs ${roomBuildings.map((b)=>'${b.name} ${b.rooms.length}')}');
+  void t(String n, RoomDesign d){ final s=Stopwatch()..start(); final g=exportRoomGlb(d); final a=s.elapsedMilliseconds; exportRoomGlb(d); print('$n first $a ms, again ${s.elapsedMilliseconds-a}, ${g.length} b'); }
+  t('min', RoomDesign(name:'r', width: RoomDesign.minSize, depth: RoomDesign.minSize));
+  t('10', const RoomDesign(name:'r', width: 10, depth: 10));
+  t('20', const RoomDesign(name:'r', width: 20, depth: 20));
+  t('out20', const RoomDesign(name:'r', width: 20, depth: 20,outdoor:true));
+  t('out60', const RoomDesign(name:'r', width: 60, depth: 60,outdoor:true));
+  final c=RoomController(const RoomDesign(name:'r',width:40,depth:40,outdoor:true)); c.makeTerrain();
+  t('terrain40', c.design);
+  t('street', const RoomDesign(name:'r',width:60,depth:60,outdoor:true,streets:[RoomStreet(id:'s1',points:[(0,30),(59,30)])]));
+  for (final b in BuildingType.values) t('b ${b.name}', RoomDesign(name:'r',width:60,depth:60,outdoor:true,buildings:[b.make('b1',4,4)]));
+ });
+}

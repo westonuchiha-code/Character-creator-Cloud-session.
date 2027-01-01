@@ -1,0 +1,27 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+void main() => test('scan', () {
+  final out = Platform.environment['WX']!;
+  exportRoomWorld(
+    withTimeOfDay(roomSamples.firstWhere((s) => s.name == 'Town streets'), DayTime.day),
+    tileSize: 32,
+    write: (path, data) => File('$out/$path')..parent.createSync(recursive: true)..writeAsBytesSync(data),
+    read: (path) => File('$out/$path').readAsBytesSync(),
+  );
+  for (final f in Directory(out).listSync(recursive: true).whereType<File>()) {
+    if (!f.path.endsWith('.glb')) continue;
+    final b = f.readAsBytesSync();
+    final n = ByteData.sublistView(b).getUint32(12, Endian.little);
+    final j = jsonDecode(utf8.decode(b.sublist(20, 20 + n))) as Map;
+    final bad = <String>{};
+    for (final i in (j['images'] as List? ?? const [])) {
+      final u = (i as Map)['uri'] as String?;
+      if (u == null) { bad.add('embedded ${i['name']}'); continue; }
+      if (!File.fromUri(f.uri.resolve(u)).existsSync()) bad.add('$u (${i['name']})');
+    }
+    if (bad.isNotEmpty) print('${f.path.substring(out.length)}: $bad');
+  }
+}, timeout: const Timeout(Duration(minutes: 9)));

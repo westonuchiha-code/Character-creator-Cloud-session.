@@ -1,0 +1,64 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+
+int hash(List<int> b) { var h = 0x811c9dc5; for (final x in b) { h = ((h ^ x) * 0x01000193) & 0xFFFFFFFF; } return h; }
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('mem', (tester) async {
+    await tester.runAsync(() async {
+      expect(await GpuRenderer.prepare(), isTrue);
+      final e = Platform.environment;
+      final d = roomSamples.firstWhere((s) => s.name == e['AREA']);
+      final v = await instantiateRoom(buildRoomModel(d));
+      final s = Scene(sky: 0xFF8CC8F0, fogNear: 300, fogFar: 400);
+      s.root.add(v.root);
+      // The same area again and again, each with meshes of its own.
+      Node again(Node n) => Node(
+        mesh: switch (n.mesh) { null => null, final m => Mesh(positions: Float32List.fromList(m.positions), normals: Float32List.fromList(m.normals),
+          uvs: Float32List.fromList(m.uvs), indices: Uint32List.fromList(m.indices), colors: m.colors == null ? null : Uint32List.fromList(m.colors!)) },
+        material: n.material, position: n.position, rotation: n.rotation, scale: n.scale, visible: n.visible, layer: n.layer,
+        children: [for (final c in n.children) again(c)]);
+      for (var i = 1; i < 12; i++) s.root.add(again(v.root));
+      s.lights.addAll(v.lights);
+      final c = await buildFacet(junoDesign.toSpec(), look: FacetLook.ps1);
+      s.root.add(c.root);
+      var still = 0, moving = 0, meshes = 0;
+      final seen = <Mesh>{};
+      s.root.visit(Matrix4.identity(), (n, _) {
+        final m = n.mesh;
+        if (m == null || !seen.add(m)) return;
+        meshes++;
+        if (n.skin == null) { still += m.vertexCount; } else { moving += m.vertexCount; }
+      });
+      final r = GpuRenderer();
+      Future<int> shot(double yaw) async {
+        final img = await r.renderImage(s, Camera(yaw: yaw, pitch: -0.25, fov: 62, near: 0.05)..position = Vector3(0, 9, 0),
+          RenderOptions(drawDistance: 600), width: 640, height: 400);
+        final b = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
+        img.dispose();
+        return hash(b);
+      }
+      Future<double> rss() async {
+        // (Lets the collector run and the card's buffers settle.)
+        for (var i = 0; i < 12; i++) { List.filled(4 << 20, i).length; await Future<void>.delayed(const Duration(milliseconds: 60)); }
+        return ProcessInfo.currentRss / 1048576;
+      }
+      final before = await rss();
+      final pics = [for (var i = 0; i < 8; i++) await shot(i * math.pi / 4)];
+      final after = await rss();
+      final ms = <double>[];
+      for (var i = 0; i < 9; i++) { final w = Stopwatch()..start(); await shot(i * math.pi / 40); ms.add(w.elapsedMicroseconds / 1000); }
+      ms.sort();
+      print('RESULT ${jsonEncode({'area': d.name, 'meshes': meshes, 'stillCorners': still, 'movingCorners': moving,
+        'copiesMB': (still * 72 / 1048576).toStringAsFixed(1), 'rssBefore': before.round(), 'rssAfter': after.round(), 'grew': (after - before).round(), 'msMedian': ms[4].toStringAsFixed(2), 'pics': pics})}');
+    });
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}
