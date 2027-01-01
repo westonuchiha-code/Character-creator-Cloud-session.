@@ -6267,6 +6267,9 @@ A chooses, B closes):
   colour until you pick one for it (grey and white are among its ready
   colours), and the moustache takes the beard's colour; the ties of
   the braided and tied ones have a colour too.
+  A few moves (arms crossed, drinking, hugging yourself) go through the
+  bigger beards: the page says so under the character, and the exported
+  file marks each such move for the game.
   **Eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
   Lens implant, Titanium implant...) and **Teeth** a creature's mouth
   (Vampire fangs, Shark teeth, Serpent fangs and tongue, Orc tusks, Steel

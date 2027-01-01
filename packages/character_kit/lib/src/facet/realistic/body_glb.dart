@@ -28,6 +28,7 @@ import '../mesh.dart' show facetJoints;
 import '../move_fit_markers.dart' show bodyUseExtras, bodyUseProfile;
 import '../parts.dart' show ColorChannel, PartSlot;
 import '../spec.dart';
+import 'beard_fit.dart';
 import 'body_bends.dart';
 import 'body_figure.dart';
 import 'face_art.dart';
@@ -965,6 +966,20 @@ RealisticBodyExport exportRealisticBody(
   // ---- the moves
   final animations = <Map<String, Object?>>[];
   final keys = ClipKeys(bin, everyKey: everyKey);
+  // (Which of them put an arm through its beard: EXPORTS.md, Fit markers.)
+  final beardFit = clips.isEmpty
+      ? null
+      : BeardFit.of(body, [
+          for (final h in hands)
+            if (h.shape.name == 'open') h.part,
+        ]);
+  final clipExtras = {
+    for (final c in clips)
+      c.name: {
+        ...c.extras,
+        if (beardFit != null) 'beardFit': beardFit.measure(c),
+      },
+  };
   for (final c in clips) {
     final samplers = <Map<String, Object?>>[];
     final channels = <Map<String, Object?>>[];
@@ -1034,7 +1049,7 @@ RealisticBodyExport exportRealisticBody(
       'name': c.name,
       'samplers': samplers,
       'channels': channels,
-      'extras': c.extras,
+      'extras': clipExtras[c.name],
     });
   }
 
@@ -1174,8 +1189,20 @@ RealisticBodyExport exportRealisticBody(
       'pieces': triangles,
       'joints': facetJoints,
       // (What the body is meant for: EXPORTS.md, Fit markers.)
-      if (bodyUseExtras(design.toJson()) case final use?)
-        'fitMarkers': {bodyUseProfile: use},
+      // (Which clips put an arm through the beard it wears, too.)
+      if ({
+            bodyUseProfile: ?bodyUseExtras(design.toJson()),
+            if (beardFit != null)
+              beardFitProfile: BeardFit.fileExtras(
+                body.ps2!.wear.at(PartSlot.beard)!.id,
+                {
+                  for (final e in clipExtras.entries)
+                    e.key: e.value['beardFit']! as Map<String, Object?>,
+                },
+              ),
+          }
+          case final fits when fits.isNotEmpty)
+        'fitMarkers': fits,
       'legBends': {
         ...facetBendExtras,
         'keyed': [
@@ -1253,7 +1280,7 @@ RealisticBodyExport exportRealisticBody(
       'textureSize': lowPicture?.width ?? pics!.size,
       'paintedLight': paintedLight,
       'animationFps': 30,
-      if (clips.isNotEmpty) 'clips': {for (final c in clips) c.name: c.extras},
+      if (clips.isNotEmpty) 'clips': clipExtras,
       if (clipSet.isNotEmpty) 'clipSet': clipSet,
       'design': design.toJson(),
     },

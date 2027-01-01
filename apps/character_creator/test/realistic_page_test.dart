@@ -242,6 +242,20 @@ void main() {
     for (final (n, wear) in realisticWearPages.indexed) {
       expect(page.wearPage, n);
       final slot = wear.slot;
+      if (slot == PartSlot.beard) {
+        // (The note on a beard that arms go through: a long one's only.)
+        final bare = page.shown;
+        for (final (id, said) in const [
+          ('low_beard_short', findsNothing),
+          ('low_beard_long', findsOneWidget),
+        ]) {
+          page.set(bare.copyWith(clothes: {...bare.clothes, 'beard': id}));
+          await tester.pump();
+          expect(find.byKey(const Key('beardFitNote')), said, reason: id);
+        }
+        page.set(bare);
+        await tester.pump();
+      }
       final rows = page.wearRows();
       if (slot != null) {
         final names = [

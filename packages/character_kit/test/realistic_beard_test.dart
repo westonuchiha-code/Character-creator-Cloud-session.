@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
+import 'package:engine3d/engine3d.dart' show Quaternion, Vector3;
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, Object?> _json(Uint8List glb) {
@@ -268,5 +269,126 @@ void main() {
     // And without the beard the face is painted as it always was.
     final bare = grey.copyWith(clothes: const {});
     expect(bare.paintedFace.key, bare.face.key);
+  });
+
+  test('a move that puts an arm through a beard is marked in the file', () {
+    // A figure standing with its fore arms up in front of its chin, and the
+    // same with them hanging.
+    FacetClip clip(String name, double arm, double fore, double inward) {
+      List<double> q(String j) {
+        final side = j.endsWith('L') ? 1.0 : -1.0;
+        final t = j.startsWith('upperArm')
+            ? Quaternion.axisAngle(Vector3(1, 0, 0), -arm)
+            : j.startsWith('lowerArm')
+            ? Quaternion.axisAngle(Vector3(0, 1, 0), -side * inward) *
+                  Quaternion.axisAngle(Vector3(1, 0, 0), -fore)
+            : Quaternion.identity();
+        return [t.x, t.y, t.z, t.w];
+      }
+
+      return FacetClip(
+        name: name,
+        times: Float32List.fromList([0, 1]),
+        rotations: {
+          for (final j in facetJoints)
+            j: Float32List.fromList([...q(j), ...q(j)]),
+        },
+        hips: Float32List.fromList([0, 1, 0, 0, 1, 0]),
+        extras: {'label': name},
+      );
+    }
+
+    for (final sex in RealisticSex.values) {
+      Map<String, Object?> extras(String? beard) =>
+          _json(
+                exportRealisticBody(
+                  RealisticDesign(
+                    sex: sex,
+                    outfit: ROutfit.of(sex),
+                    clothes: {'beard': ?beard},
+                  ),
+                  clips: [
+                    clip('hanging', 0, 0, 0),
+                    for (var i = 0; i < 6; i++)
+                      clip('crossed$i', 0.2 + i * 0.12, 1.5, 1.2),
+                  ],
+                  faces: false,
+                  picture: 256,
+                ).glb,
+              )['extras']!
+              as Map<String, Object?>;
+      final e = extras('low_beard_long');
+      final file = (e['fitMarkers']! as Map)['beard'] as Map;
+      expect(file['beard'], 'low_beard_long');
+      expect(file['blocks'], false);
+      final clips = e['clips']! as Map;
+      expect((clips['hanging'] as Map)['label'], 'hanging');
+      expect(((clips['hanging'] as Map)['beardFit'] as Map)['marker'], 'green');
+      final marked = (file['clips'] as Map).keys.toSet();
+      expect(marked, isNotEmpty);
+      expect(marked, isNot(contains('hanging')));
+      for (final c in marked) {
+        final fit = (clips[c] as Map)['beardFit'] as Map;
+        expect(fit['marker'], isNot('green'));
+        final hit = (fit['conflicts'] as List).single as Map;
+        expect(hit['into'], 'beard');
+        expect(hit['mm'], greaterThan(10));
+      }
+      // (None without one.)
+      final none = extras(null);
+      expect((none['fitMarkers'] as Map?)?['beard'], isNull);
+      expect(((none['clips']! as Map)['crossed3'] as Map)['beardFit'], isNull);
+    }
+  });
+
+  test('a moustache in any colour stays hair on her, not lips', () {
+    // (Her lips are made up by what is redder than skin: a ginger moustache
+    // is too.) Her upper lip with it against his.
+    (double, double, double) under(RealisticSex sex) {
+      final own = sex == RealisticSex.male ? RFaceLook.man : RFaceLook.woman;
+      final d = RealisticDesign(
+        sex: sex,
+        outfit: ROutfit.of(sex),
+        face: own.copyWith(moustache: true),
+        colors: const {'beard': 0xFFB0562A},
+        clothes: const {'beard': 'low_beard_big'},
+      );
+      final low = RealisticBody.build(d).ps2!;
+      final pic = Ps2Picture.of(low, d.paintedFace, size: 512);
+      const box = Ps2Model.faceBox;
+      final k = 512 / PAtlas.size;
+      var r = 0.0, g = 0.0, b = 0.0, n = 0;
+      // (The most ginger of the texels about the mouth.)
+      final found = <(double, double, double)>[];
+      for (var y = (box.y * k).round(); y < (box.y + box.w) * k; y++) {
+        for (var x = (box.x * k).round(); x < (box.x + box.w) * k; x++) {
+          final i = (y * pic.width + x) * 4;
+          final c = (
+            pic.whole[i] + 0.0,
+            pic.whole[i + 1] + 0.0,
+            pic.whole[i + 2] + 0.0,
+          );
+          final fx = (x - box.x * k) / (box.w * k);
+          final fy = (y - box.y * k) / (box.w * k);
+          if ((fx - 0.5).abs() > 0.1 || fy < 0.25 || fy > 0.55) continue;
+          found.add(c);
+        }
+      }
+      found.sort((a, b) => (b.$1 - b.$3).compareTo(a.$1 - a.$3));
+      for (final c in found.take(40)) {
+        r += c.$1;
+        g += c.$2;
+        b += c.$3;
+        n++;
+      }
+      return (r / n, g / n, b / n);
+    }
+
+    final his = under(RealisticSex.male), hers = under(RealisticSex.female);
+    // ignore: avoid_print
+    print('ZZ $his $hers');
+    // (Ginger: far more red than blue, on both.)
+    expect(hers.$1 - hers.$3, closeTo(his.$1 - his.$3, 25));
+    expect(hers.$2 - hers.$3, closeTo(his.$2 - his.$3, 15));
   });
 }
