@@ -2057,6 +2057,11 @@ y = 0, the same 17 joints by the same names, the same attach points
 with the same `extras.clips` and the same clips sidecar. A game that
 plays a Character Creator export plays this one the same way.
 
+**47 ready-made people** for any game are in
+`apps/character_creator/exports/cast_people/<name>.character.json`; in code
+they are `castPeople` in `packages/character_kit` (`realistic.dart`). Each
+builds the same `.glb` with the same moves as a character made by hand.
+
 ### The low-poly figure (what the creator makes)
 
 A person as a console of the early 2000s drew one. What differs from a

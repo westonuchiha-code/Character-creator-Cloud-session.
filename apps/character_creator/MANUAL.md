@@ -6552,6 +6552,11 @@ A chooses, B closes):
   (the dances too); **New character** (the low-poly figure in its body's
   outfit).
 
+**47 ready-made people** (townsfolk, trainers, passers-by; no story, only
+a working name) are saved characters in `exports/cast_people`, one
+`<name>.character.json` each. Put one in the Asset Locker, load it here,
+change anything you like, and export it as any other character.
+
 What the file holds, for game makers: EXPORTS.md, "Character
 (non-anime)".
 
