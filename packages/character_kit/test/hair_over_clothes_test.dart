@@ -18,16 +18,21 @@ const _step = 0.004, _wide = 80, _tall = 150;
 List<_P> _placed(RealisticBody b) =>
     b.ps2!.place(b.spec, shape: b.design.shape, tweaks: b.design.tweaks).$1;
 
-// (Before hair was laid over clothes, up to 66 cm2 in the middle and 41 at the sides.)
-/// How much cloth lies across the hair (hair over it, hair under
-/// it), seen from [deg] round, in cm2: down the middle of the back
-/// (10 cm), and at the sides, where it parts round the neck and rests on the
-/// shoulders.
-(double, double) _band(RealisticBody body, List<_P> at, double deg) {
+/// What is seen from [deg] round on that grid: 1 hair, 2 cloth, 3 the rest;
+/// where there is hair at all; how near what is seen is, and the hair.
+typedef _View = ({
+  Uint8List what,
+  Uint8List hair,
+  Float32List depth,
+  Float32List hairDepth,
+});
+
+_View _seenFrom(RealisticBody body, List<_P> at, double deg) {
   final low = body.ps2!, f = low.f;
   final top = f.chinY + 0.35 * f.headH;
   final a = deg * math.pi / 180, sx = math.sin(a), cz = math.cos(a);
   final depth = Float32List(_wide * _tall)..fillRange(0, _wide * _tall, -9);
+  final behind = Float32List.fromList(depth);
   final what = Uint8List(_wide * _tall), hair = Uint8List(_wide * _tall);
   void cast(PSheet s, int id) {
     final t = low.triangles(s, at);
@@ -64,7 +69,10 @@ List<_P> _placed(RealisticBody b) =>
           if (u < 0 || v < 0 || u + v > 1) continue;
           final z = p.$3 * u + q.$3 * v + r.$3 * (1 - u - v);
           final o = gy * _wide + gx;
-          if (id == 1) hair[o] = 1;
+          if (id == 1) {
+            hair[o] = 1;
+            behind[o] = math.max(behind[o], z);
+          }
           if (z > depth[o]) {
             depth[o] = z;
             what[o] = id;
@@ -80,6 +88,16 @@ List<_P> _placed(RealisticBody b) =>
   for (final s in low.sheets) {
     cast(s, const {'trunk', 'arm', 'neck'}.contains(s.name) ? 2 : 3);
   }
+  return (what: what, hair: hair, depth: depth, hairDepth: behind);
+}
+
+// (Before hair was laid over clothes, up to 66 cm2 in the middle and 41 at the sides.)
+/// How much cloth lies across the hair (hair over it, hair under
+/// it), seen from [deg] round, in cm2: down the middle of the back
+/// (10 cm), and at the sides, where it parts round the neck and rests on the
+/// shoulders.
+(double, double) _band(RealisticBody body, List<_P> at, double deg) {
+  final (:what, :hair, depth: _, hairDepth: _) = _seenFrom(body, at, deg);
   var middle = 0, edge = 0;
   for (var x = 0; x < _wide; x++) {
     var last = -1;
@@ -96,6 +114,19 @@ List<_P> _placed(RealisticBody b) =>
   }
   const cell = _step * _step * 1e4;
   return (middle * cell, edge * cell);
+}
+
+/// How much of a hood's or collar's standing rim comes out through the hair
+/// it stands in (within 3 cm of it), seen from [deg] round, in cm2.
+double _rimThrough(RealisticBody body, List<_P> at, double deg) {
+  final v = _seenFrom(body, at, deg);
+  final rows = (0.55 * body.ps2!.f.headH / _step).round();
+  var n = 0;
+  for (var o = 0; o < rows * _wide; o++) {
+    if (v.what[o] != 2 || v.hair[o] != 1) continue;
+    if (v.depth[o] - v.hairDepth[o] < 0.03) n++;
+  }
+  return n * _step * _step * 1e4;
 }
 
 /// [at] with the head tipped back by [deg], a third of it in the neck, each
@@ -237,6 +268,37 @@ void main() {
       expect(long.reduce(math.max), lessThan(0.25));
       // (A bob swings with the head.)
       expect(held('low_hair_soft_bob').reduce(math.max), greaterThan(0.5));
+    });
+
+    test('${sex.label}: no hood comes out through the hair by the neck', () {
+      final bad = <String>[];
+      for (final hair in const [
+        'low_hair_rolled_curls_bow',
+        'low_hair_long_fade',
+        'low_hair_collar_waves',
+        'low_hair_cards_layered',
+        'low_hair_bubble_strands',
+        'low_hair_solid_long_fringe',
+      ]) {
+        for (final hat in const [null, 'low_hat_melon']) {
+          final body = RealisticBody.build(
+            RealisticDesign(
+              sex: sex,
+              outfit: ROutfit.of(sex),
+              clothes: {'hair': hair, 'top': 'low_hoodie_raglan', 'head': ?hat},
+            ),
+          );
+          final at = _placed(body);
+          var out = 0.0;
+          for (final deg in const [150.0, 180.0, 210.0]) {
+            out += _rimThrough(body, at, deg);
+          }
+          if (out > 7) {
+            bad.add('$hair under $hat: ${out.toStringAsFixed(1)} cm2');
+          }
+        }
+      }
+      expect(bad, isEmpty, reason: bad.join('\n'));
     });
 
     test('${sex.label}: a braid bends gently when the head turns', () {
