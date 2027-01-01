@@ -1,0 +1,3 @@
+cd /tmp/scratch/snap/apps/character_creator
+flutter test -j 2 test/cloth_moves_test.dart test/floor_rest_test.dart test/clip_smooth_test.dart test/euler_turns_test.dart test/battle_clips_test.dart test/emotion_moves_test.dart test/manners_moves_test.dart test/climb_moves_test.dart test/ride_moves_test.dart test/arm_wrist_test.dart test/vape_moves_test.dart test/vape_lips_test.dart test/brush_moves_test.dart test/energy_moves_test.dart test/glb_moves_test.dart test/potion_drink_test.dart test/mouth_point_test.dart test/gear_envelope_test.dart test/skirt_legs_test.dart test/export_standard_test.dart > /tmp/scratch/moves_tests4.log 2>&1
+echo FINISHED >> /tmp/scratch/moves_tests4.log

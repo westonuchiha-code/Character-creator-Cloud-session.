@@ -1,0 +1,39 @@
+diff --git a/apps/character_creator/EXPORTS.md b/apps/character_creator/EXPORTS.md
+index f784e6f3..eeaa60fa 100644
+--- a/apps/character_creator/EXPORTS.md
++++ b/apps/character_creator/EXPORTS.md
+@@ -528,7 +528,7 @@ name the picture it equals (`moodBlink.mood_contentment` is
+ **Which sets go in** (`exportFacetGlb(..., faceSets:)`, the Creator's
+ Save menu "Faces in .glb", also in Settings; an equip set's bare body,
+ `exportEquipSet(..., faceSets:)`, gets the same choice from the Save
+-menu, the standard sets in a game pack, as the pack's characters), listed
++menu; so do a game pack's anime characters and its equip sets), listed
+ in `faces.sets`. The Creator paints the pictures on several isolates
+ first (`paintFacePngs`, handed to the export as `facePngs:`): the file is
+ the same, byte for byte (`packages/character_kit/test/face_pngs_parallel_test.dart`,
+@@ -1786,7 +1786,12 @@ break), and it has four of its own: `extras.design.shape` holds `waist`,
+ `extras.design.proportions` and `extras.design.tweaks`. The bust is two
+ forms of its own, not a wider chest. Every body has the same mesh
+ layout, picture and joints, so one picture, one hand set and every move
+-work on all of them. Every move in the file is fitted to the body it is
++work on all of them. A move's keys that the ones round them
++give back are left out, so each channel has its own times and a joint held
++still has two keys: read each sampler's own `input`, as glTF says, and
++play it `LINEAR`. What plays is the move as baked at 30 fps, on the keys
++and between them (each turn to about a thousandth of a degree;
++`apps/character_creator/test/non_anime_keys_test.dart`). Every move in the file is fitted to the body it is
+ in: what is near the floor is kept on it, not under it (climbs, ledges
+ and rides excepted: their floor is the game's), and the arms are kept
+ off the trunk and thighs as this body measures. So are the legs: the
+@@ -8540,6 +8545,11 @@ as the Effects page writes them, as authored (untinted, not voxel), and
+ `rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
+ the effects it is for.
+ 
++An anime character carries the face pictures the Save menu's "Faces in
++.glb" asks for (Standard unless changed), and is made on every processor
++core, as the Save menu's own export is: the same file, byte for byte
++(`test/pack_faces_test.dart`).
++
+ A non-anime character is packed as its own creator exports it (its .glb
+ and `clips` sidecar, `kind` `character`; `extras.model` `realistic` in the
+ file). It has no `portraits`, `props` or `carried`, and no equip set: its

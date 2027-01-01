@@ -1,0 +1,3 @@
+cd "/home/user/Character-creator-Cloud-session./apps/character_creator"; export PATH=$PATH:/opt/flutter/bin
+flutter test --concurrency=2 test/pack_faces_test.dart test/pack_non_anime_test.dart test/game_pack_test.dart test/glb_export_job_test.dart test/equip_cloth_test.dart test/equip_set_page_test.dart test/equip_set_face_sets_test.dart test/export_standard_test.dart test/cloth_moves_test.dart test/limb_shape_test.dart test/feet_floor_test.dart test/body_blood_test.dart test/held_props_test.dart test/stick_moves_test.dart test/random_export_test.dart 2>&1 | grep "\[E\]\|passed\|failed\|Expected\|Actual" | cut -c1-250
+flutter test --concurrency=2 test/realistic_*_test.dart 2>&1 | grep "\[E\]\|passed\|failed" | cut -c1-250

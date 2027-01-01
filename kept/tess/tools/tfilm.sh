@@ -1,0 +1,3 @@
+S=/tmp/scratch; o=$S/$1; mkdir -p $o; :> $o/film.rgba
+flutter test --enable-impeller --enable-flutter-gpu tool/film_test.dart --dart-define=OUT=$o --dart-define=SCENE=$2 --dart-define=W=$3 --dart-define=H=$4 --dart-define=RATIO100=$5 --dart-define=TOUCH=$6 --dart-define=FOR=${FOR:-26} --dart-define=FROM=${FROM:-0} --dart-define=LEVEL=${LEVEL:-0} --dart-define=PICKS=${PICKS:-0} --dart-define=SAYS=${SAYS:-} > $o/log.txt 2>&1
+ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgba -s $3x$4 -r 20 -i $o/film.rgba -vf "select='gte(n,20)*not(mod(n-20,38))',scale=$7:-1,tile=$8" -frames:v 1 $o/sheet.png; tail -1 $o/log.txt
