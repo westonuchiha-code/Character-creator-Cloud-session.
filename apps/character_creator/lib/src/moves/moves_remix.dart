@@ -37,6 +37,7 @@ import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_dance.dart';
 import 'moves_gait.dart';
+import 'moves_ground.dart' show groundRoots;
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
@@ -2294,10 +2295,7 @@ const fieldRoot = <String, String>{
   'turnAround': 'end',
   'runStop': 'end',
   'runTurn': 'end',
-  'walkUpSlope': 'ground',
-  'walkDownSlope': 'ground',
-  'walkUpStairs': 'ground',
-  'walkDownStairs': 'ground',
+  ...groundRoots,
   'walkTurnLeft': 'arc',
   'walkTurnRight': 'arc',
   'runTurnLeft': 'arc',

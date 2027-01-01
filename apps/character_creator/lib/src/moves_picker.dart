@@ -266,7 +266,7 @@ List<(String, List<Move>)> get moveGroups {
               !elderIds.contains(m.id) &&
               !goofyIds.contains(m.id) &&
               !turningIds.contains(m.id) &&
-              !groundGaits.containsKey(m.id) &&
+              !groundIds.contains(m.id) &&
               !crawlIds.contains(m.id) &&
               !runningIds.contains(m.id) &&
               !walkerIds.contains(m.id) &&
@@ -326,7 +326,7 @@ List<(String, List<Move>)> get moveGroups {
     // Round a curve, and back the other way (moves_turning.dart).
     ('Turning on the way', these(turningIds)),
     // Up and down slopes and stairs (moves_ground.dart).
-    ('Slopes and stairs', these(groundGaits.keys)),
+    ('Slopes and stairs', these(groundIds)),
     ('Crawling and scooting', these(crawlIds)),
     // With full bags, and shot on the run (moves_running.dart).
     ('Running with something going on', these(runningIds)),

@@ -190,7 +190,8 @@ final Map<String, ClipUse> gameClips = {
   'elderWalk': _f('locomotion'),
   // ---- round a curve, and back (moves_turning.dart)
   for (final id in turningIds) id: _f('locomotion'),
-  for (final id in groundGaits.keys) id: _f('locomotion'),
+  for (final id in groundIds)
+    id: _f(groundStands.containsKey(id) ? 'idle' : 'locomotion'),
   for (final id in crawlIds) id: _f('locomotion'),
   for (final id in runningIds) id: _f('locomotion'),
   for (final id in walkerIds) id: _f('locomotion'),
@@ -1148,6 +1149,9 @@ Map<String, Object?> glbClipSet({
     'naming': 'moveId[@loadout]',
     // The energy attacks' clips by origin (energy_clips.dart).
     'energy': energyClipSet,
+    // The slopes' and stairs' clips by how steep they are
+    // (moves_ground.dart).
+    'ground': groundClipSet(),
     // The paintbrush clips, with a brush in the right hand
     // (brush_clips.dart).
     if (brush != null) 'paint': brushClipSet(brush),

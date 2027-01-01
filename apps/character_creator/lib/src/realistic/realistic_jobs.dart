@@ -10,6 +10,7 @@ import 'package:character_kit/realistic.dart';
 
 import '../blood_layer.dart';
 import '../glb_moves.dart' show glbMoveIds;
+import '../moves/moves_ground.dart' show groundClipSet, groundIds;
 import '../realistic_moves.dart';
 import '../stack_export.dart' show exportStackMonitorGlb;
 
@@ -51,7 +52,17 @@ Uint8List realisticGlbJob(RealisticGlbJob job) {
     }
   }
   return bloodyGlb(
-    exportRealisticBody(d, clips: clips, faces: job.$3, picture: job.$4).glb,
+    exportRealisticBody(
+      d,
+      clips: clips,
+      faces: job.$3,
+      picture: job.$4,
+      // (which clips to mix on a slope or stairs)
+      extras: {
+        if (job.$2.any(groundIds.contains))
+          'clipSet': {'ground': groundClipSet()},
+      },
+    ).glb,
     worn: d.blood,
     sole: realisticSole(body),
     step: stepOf(d.spec),

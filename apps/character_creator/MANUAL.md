@@ -713,6 +713,9 @@ character: they only change how it is shown.*
   Falls (sixteen ways to go down, off balance, sky diving),
   Turning on the way (walking and running round a curve to the left or the
   right, and turning back in a walk or a run),
+  Slopes and stairs (twenty: walking and running up and down a steep ramp, a
+  gentle one, stairs and shallow steps, and standing on a slope facing up,
+  down or across it; on the flat the usual walk and run play),
   Ways of walking (thirteen for different people: a slow stroll, in a fine
   mood, tough, stooped and tired, elegant, a catwalk strut, hands in the
   pockets, talking with the hands, a helmet hanging from one hand, arms out

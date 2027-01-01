@@ -258,7 +258,8 @@ FacetClip bakeRealisticClip(String id, Character rig) {
   final own = _handsIn(gearMove(moveById(id)!));
   final hands = (
     first: {
-      if (id == 'idle' && body?.ps2 != null) ...realisticIdleHands,
+      if ((id == 'idle' || groundStands.containsKey(id)) && body?.ps2 != null)
+        ...realisticIdleHands,
       ...own.first,
       ...?crawlHands[id],
       ...?everydayById[id]?.shapes,
@@ -311,15 +312,16 @@ FacetClip bakeRealisticClip(String id, Character rig) {
         ? null
         : {'L': 'open', 'R': 'open', ...hands.first},
     handChanges: body?.ps2 == null ? const [] : hands.then,
-    settle:
-        firstPersonOf.containsKey(id) ||
-            everydayFirstMove(id) != null ||
-            climbIds.contains(id) ||
-            groundGaits.containsKey(id) ||
-            crawlIds.contains(id) ||
-            platformHeld(id) ||
-            id.startsWith('ledge') ||
-            id.startsWith('ride')
+    settle: groundStands.containsKey(id)
+        ? (body?.ps2 == null ? null : (clip) => hangAtEase(clip, on))
+        : firstPersonOf.containsKey(id) ||
+              everydayFirstMove(id) != null ||
+              climbIds.contains(id) ||
+              groundGaits.containsKey(id) ||
+              crawlIds.contains(id) ||
+              platformHeld(id) ||
+              id.startsWith('ledge') ||
+              id.startsWith('ride')
         ? null
         : (clip) => keptOnFloor(
             // (The low-poly body's arms are folded against the wall, lying

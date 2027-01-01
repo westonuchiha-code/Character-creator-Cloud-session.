@@ -1978,6 +1978,9 @@ LegSize legSizeOf(Character c) => _legSizes[c] ??= () {
     ankleY: -sole.map((p) => p.$2).reduce(math.min),
     size: c.hipsY / c.liftRef,
     sole: sole,
+    under: low,
+    hipZ: hip.z,
+    bones: (knee - hip, ankle - knee),
   );
 }();
 final _legSizes = Expando<LegSize>();
@@ -1987,7 +1990,7 @@ AnimationClip buildClip(Move m, Character c) {
   // (A crawl is worked out on this figure's own, all of it.)
   if (c.rig == 'human' && crawlIds.contains(m.id)) return buildCrawl(m, c);
   // (On a slope or stairs the legs are worked out on this figure's own.)
-  final onGround = c.rig == 'human' && groundGaits.containsKey(m.id);
+  final onGround = c.rig == 'human' && groundRoots.containsKey(m.id);
   if (onGround) m = groundKeys(m, legSizeOf(c));
   // 'sit' turns into a body tilt, straight front legs and folded back legs
   // for this animal's proportions.

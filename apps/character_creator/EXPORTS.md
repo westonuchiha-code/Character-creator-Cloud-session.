@@ -895,7 +895,8 @@ from the file, it is different for each move and character).
 `grip`: `kind` (`ledge`, `rope` or `wall`) and `at` (`[x, y, z]` metres
 from the root, for this character: the middle of the ledge's edge, a
 point on the rope's line, a point on the wall's face), so a game puts its
-ledge, rope or wall there. Stairs need no clip: `walk` with foot IK. Weapons
+ledge, rope or wall there. Stairs and ramps
+have clips of their own (Slopes and stairs, below). Weapons
 while walking: `walk`, `run` and `idle` have no `@<loadout>` variants
 and are `gear: stowed`: the stage puts the gear away for them, so a game
 does too (see "Gear held or stowed").
@@ -1029,7 +1030,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | swim | `swimIdle`, `swimForward`, `swimUnder` (loops), `swimOut` (onto a bank): Platformer moves |
 | field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
 | field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkStroll`, `walkJaunty`, `walkTough`, `walkStooped`, `walkElegant`, `walkCatwalk`, `walkPockets`, `walkTalk`, `walkHelmet`, `walkArmsOut`, `walkHandLeft`, `walkHandRight`, `runFlail` (ways of walking, below), `skipAlong`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight`, `runAboutLeft`, `runAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves), `runBags`, `runShot` (Running with something going on), `crawlSearch`, `crawlQuick`, `crawlElbows`, `crawlDrag`, `crawlProwl`, `crawlGiggle`, `crawlStage`, `crawlHurt`, `kneeWalk` (Crawling and scooting) |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkStroll`, `walkJaunty`, `walkTough`, `walkStooped`, `walkElegant`, `walkCatwalk`, `walkPockets`, `walkTalk`, `walkHelmet`, `walkArmsOut`, `walkHandLeft`, `walkHandRight`, `runFlail` (ways of walking, below), `skipAlong`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight`, `runAboutLeft`, `runAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves), `runBags`, `runShot` (Running with something going on), `crawlSearch`, `crawlQuick`, `crawlElbows`, `crawlDrag`, `crawlProwl`, `crawlGiggle`, `crawlStage`, `crawlHurt`, `kneeWalk` (Crawling and scooting), `walkUpSlope`, `walkDownSlope`, `walkUpGentle`, `walkDownGentle`, `runUpSlope`, `runDownSlope`, `runUpGentle`, `runDownGentle`, `walkUpStairs`, `walkDownStairs`, `walkUpStairsLow`, `walkDownStairsLow`, `runUpStairs`, `runDownStairs`, `runUpStairsLow`, `runDownStairsLow`, `standUpSlope`, `standDownSlope`, `standSlopeLeft`, `standSlopeRight` (Slopes and stairs) |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land`, `doubleJump`, `secondHop`, `longJump`, `wallSlideLeft`, `wallSlideRight`, `wallKickLeft`, `wallKickRight`, `landHard`, `glideHang`, `groundPoundStart`, `groundPoundFall`, `groundPoundLand` (Platformer moves) |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
@@ -1228,6 +1229,48 @@ the floor and comes down a little further on.)
 
 `runShot` can be cut at any time into a fall (`fallFaceFirst`, `fallTripReach`...)
 for a shot that kills. Test: `test/running_moves_test.dart`.
+
+**Slopes and stairs** (`moves/moves_ground.dart`), loops in every
+character's file, worked out on that character's own legs and shoes, so the
+feet stand still on the ground and do not go into it:
+
+| Ground | Walk | Run | Stand |
+|---|---|---|---|
+| a slope of 21.8 degrees (a ramp 0.4 up in 1) | `walkUpSlope`, `walkDownSlope` | `runUpSlope`, `runDownSlope` | `standUpSlope`, `standDownSlope` (facing up, down it), `standSlopeLeft`, `standSlopeRight` (across it, going up on the character's left, right) |
+| a gentle slope of 10 degrees | `walkUpGentle`, `walkDownGentle` | `runUpGentle`, `runDownGentle` | the stands above mixed with `idle` |
+| flat | `walk` | `run` | `idle` |
+| stairs of 0.2 up by 0.25 deep | `walkUpStairs`, `walkDownStairs` | `runUpStairs`, `runDownStairs` | `idle` |
+| shallow steps of 0.15 up by 0.3 deep | `walkUpStairsLow`, `walkDownStairsLow` | `runUpStairsLow`, `runDownStairsLow` | `idle` |
+
+Walking takes one step with each foot, running two. The root goes along at
+`rootSpeed` and up at `rootClimb` (below 0: down), metres a second, this
+character's own; keep the body upright, do not tip it with the slope. The
+clip's `ground` says what it is for: `kind` (`slope` or `stairs`), `gait`
+(`walk`, `run` or `stand`), and for a slope `degrees` (below 0: down; a
+stand's is always above 0, with `facing`: `up` or `down`, the way the
+character looks; `left` or `right`, the side the slope goes up on), for stairs `rise` (below 0: down) and
+`run` in metres, `stepsPerCycle`, and `stepAhead`.
+
+On stairs the root moves along the straight line through the steps' front
+edges. At the clip's start one of those edges is `stepAhead` metres ahead of
+the root, so start the clip there, or move it on to the part of its round
+that fits (one round covers `stepsPerCycle` steps).
+
+**Any other slope: mix two.** `extras.clipSet.ground` lists the clips by how
+steep they are: `slope.walk` and `slope.run` (`degrees` and `clip`, from the
+steepest down to the steepest up, with the flat `walk` and `run` at 0),
+`slope.stand` (`facing`, `degrees`, `clip`) and `stairs.walk`, `stairs.run`
+(`rise`, `run`, `stepsEach`, `clip`). Take the slope under the character,
+going the way it goes, and the two clips either side of it. The share of the
+steeper one is (slope - lower) / (higher - lower). Play both at the SAME PART
+of their round (all of them, and the flat ones, put the left foot down at
+the start), and mix their length, `rootSpeed` and `rootClimb` by the same
+share. Half way between two the feet are within about 3 cm of the ground
+(2 cm walking); foot IK closes that if the camera is near. Steeper than the
+steepest: play the steepest. Going across a slope, use the slope along the
+way it goes. Mix stairs only from one size to the next in the same gait and
+direction, with foot IK; for steps very near one of the two sizes, play that
+one. Test: `test/ground_moves_test.dart` reads all of it back from the file.
 
 **Crawling and scooting** (`moves/moves_crawl.dart`). Nine loops in every
 character's file, each with its `rootSpeed`:
