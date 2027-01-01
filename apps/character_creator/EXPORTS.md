@@ -4689,10 +4689,22 @@ joint alone), so a game can let any of them fall, or knock one off by
 scaling its joint to 0. `game.madeOf` is `stone`. Its page is twice as wide
 and high, as with rock grown on it; crystals, geodes and cubes that grow out
 of its stones have the bottom right quarter of it. `game.leftOut` is there
-only when something picked has no place on bare rock: the slot and why
-(`{"pattern": "bare rock has no skin to be marked"}`); everything else
-picked is on it, in stone. Read back by
-`packages/monster_kit/test/stone_scorpion_test.dart`.
+only when something picked is not on it in full: what, and why
+(`{"pattern": "bare rock has no skin to be marked"}`). Everything else picked
+is on it, in stone. Besides what bare rock cannot have, it can hold:
+
+- `ornaments`: some of its small spikes and ridges are left off. This only
+  happens on a monster with a great many parts at once (ten legs, a segmented
+  back, spiny claws and geodes, say), which would go over 3,200 triangles.
+  Every stone is cut simpler first, and a few small spikes go only if that is
+  not enough. Its body, legs, claws, tail and eyes are always whole.
+- `eyes`: "Scorpion (on top)" eyes on a scorpion's shell are its two big eyes
+  only; the six small ones would be under its stones. Other shells have all
+  of them.
+
+Read back by `packages/monster_kit/test/stone_scorpion_test.dart`;
+`stone_budget_test.dart` holds every shell plate with every element's part
+under 3,200 triangles.
 
 A game pack holds the effects its monsters' `effects` name.
 **Fire Cat** and **Burning Panther** share every joint of the cat's body and

@@ -100,6 +100,33 @@ void main() {
     }
   });
 
+  test('small spikes left off for want of triangles are said to be', () {
+    const heavy = {
+      'legCount': '10',
+      'legType': 'stout',
+      'eyes': 'compound',
+      'feelers': 'whips',
+      'back': 'segments',
+      'claws': 'spiny',
+      'tailTip': 'club',
+      'plates': 'spines',
+    };
+    // (As made, and with no more on it than it has room for.)
+    for (final parts in const [
+      <String, String>{},
+      {'plates': 'spines'},
+    ]) {
+      expect(_leftOut(_built(_but(parts))).keys, isNot(contains('ornaments')));
+    }
+    for (final e in ['rockCrystalAll', 'rockGeodes']) {
+      final m = _built(_but({...heavy, 'elementParts': e}));
+      expect(_leftOut(m)['ornaments'], contains('small spikes'), reason: e);
+      final j = glbJson(exportMonsterGlb(m))!;
+      final game = (j['extras'] as Map)['game'] as Map;
+      expect((game['leftOut'] as Map)['ornaments'], isNotEmpty, reason: e);
+    }
+  });
+
   for (final (name, parts) in const [
     ('as it is ready-made', <String, String>{}),
     (

@@ -629,7 +629,8 @@ class StoneHeap {
         tendrilLift:
             0.3 -
             0.65 * (spec.height / (0.9 * spec.radius) - 0.5).clamp(0.0, 1.0) +
-            0.1 * math.sin(w),
+            0.1 * math.sin(w) +
+            _raised,
         tendrilSway: p.tendrilSway,
         tendrilWave: p.tendrilWave,
         tendrilPhase: p.tendrilPhase,
@@ -839,9 +840,97 @@ class StoneHeap {
     return out;
   }();
 
+  /// How much higher than usual its tendrils are held, opened out.
+  double _raised = 0;
+
+  /// How many rounds what bears a stone goes on drawing it back, as they are
+  /// kept off each other between a move's keys: the last are for that alone.
+  int _drawn = 5;
+
   /// Every chunk's place and turn (in the world) at each of a move's [keys]
-  /// keys.
+  /// keys. (Where a stone opens out into a tendril and has it off the one it
+  /// turns on, that is held higher or lower.)
   List<List<(Vector3, Quaternion)>> walk(SlimeRig rig, SlimeMove mv, int keys) {
+    _raised = 0;
+    if (mv.id != 'threat') return _walk(rig, mv, keys).$1;
+    final limbs = chunks.any((c) => c.limb != null);
+    List<List<(Vector3, Quaternion)>>? best;
+    var least = double.infinity;
+    for (final (up, drawn) in [
+      const (0.0, 5),
+      if (limbs)
+        for (final up in const [0.5, -0.5, 0.25, -0.25, 0.8]) (up, 5),
+      const (0.0, 0),
+      const (0.0, 14),
+    ]) {
+      _raised = up;
+      _drawn = drawn;
+      final (out, wrong) = _walk(rig, mv, keys);
+      if (wrong < least) (best, least) = (out, wrong);
+      if (wrong == 0) break;
+    }
+    _raised = 0;
+    _drawn = 5;
+    return best!;
+  }
+
+  /// How often in [out] a stone hangs on nothing, or is well into another.
+  double _wrong(
+    List<List<(Vector3, Quaternion)>> out,
+    List<_Body> bodies,
+    List<_Touch> touches,
+  ) {
+    final h = math.min(spec.height, 2 * spec.radius);
+    var n = 0.0;
+    for (var f = 0; f < 2 * out.length - 1; f++) {
+      for (final (i, b) in bodies.indexed) {
+        final (x0, q0) = out[f ~/ 2][i];
+        final (x1, q1) = out[(f + 1) ~/ 2][i];
+        b
+          ..start(
+            (x0 + x1) * 0.5,
+            f.isEven ? q0 : _part(q1 * q0.conjugated(), 0.5) * q0,
+          )
+          ..moves += 1;
+      }
+      final near = [
+        for (final t in touches)
+          if (t.near) t,
+      ];
+      final held = <_Body>{
+        for (final b in bodies)
+          if (b.sunk(-0.02 * h)) b,
+      };
+      var more = true;
+      while (more && held.length < bodies.length) {
+        more = false;
+        for (final t in near) {
+          final on = held.contains(t.a);
+          if (on == held.contains(t.b)) continue;
+          if (t.own != t.a.parts.first || t.other != t.b.parts.first) continue;
+          if (t.closest().$1 > 0.026 * h) continue;
+          held.add(on ? t.b : t.a);
+          more = true;
+        }
+      }
+      n += bodies.length - held.length;
+      for (final b in bodies) {
+        if (b.sunk(0.005 * h)) n++;
+      }
+      for (final t in near) {
+        if (t.part() > 0.02 * h) n++;
+      }
+    }
+    return n;
+  }
+
+  /// One walk through it, and how much is wrong with it (looked at only
+  /// where there is another way to go).
+  (List<List<(Vector3, Quaternion)>>, double) _walk(
+    SlimeRig rig,
+    SlimeMove mv,
+    int keys,
+  ) {
     final s = spec, length = mv.duration(s);
     final ko = mv.id == 'ko';
     const steps = 4;
@@ -1000,8 +1089,8 @@ class StoneHeap {
         }
       }
     }
-    _between(out, bodies, touches, loop: mv.loop);
-    return out;
+    _between(out, bodies, touches, rests: rests, loop: mv.loop);
+    return (out, mv.id == 'threat' ? _wrong(out, bodies, touches) : 0.0);
   }
 
   /// A game goes straight from one key to the next: what would pass through
@@ -1011,6 +1100,7 @@ class StoneHeap {
     List<List<(Vector3, Quaternion)>> out,
     List<_Body> bodies,
     List<_Touch> touches, {
+    required List<(_Body, double, _Touch, _Touch)> rests,
     required bool loop,
   }) {
     final enough = 0.004 * math.min(spec.height, 2 * spec.radius);
@@ -1024,7 +1114,7 @@ class StoneHeap {
       for (final k in look) {
         for (final part in round == 0 && plainer ? _shares : _closer) {
           // (The keys themselves too, once they have been moved.)
-          if (part == 0 && round == 0) continue;
+          if (part == 0 && round == 0 && rests.isEmpty) continue;
           for (final (i, b) in bodies.indexed) {
             final (x0, q0) = out[k][i];
             final (x1, q1) = out[k + 1][i];
@@ -1045,10 +1135,14 @@ class StoneHeap {
           var any = false;
           var deep = 0.0;
           for (var n = 0; n < 16 || n < 64 && deep > 3 * enough; n++) {
-            deep = 0.0;
+            // (Kept off one thing it is not to come off what bears it.)
+            deep = part == 0 && round < _drawn ? _draw(rests, n, enough) : 0.0;
             if (n % 8 == 7) near = close();
+            final stuck = n > 20 && n % 12 == 0;
             for (final t in near) {
-              deep = math.max(deep, t.part());
+              final d = t.part();
+              deep = math.max(deep, d);
+              if (stuck && d > 2 * enough) t.ease();
             }
             var low = false;
             for (final b in bodies) {
@@ -1095,6 +1189,49 @@ class StoneHeap {
         : Quaternion.axisAngle(w / a, a * share);
   }
 
+  /// Each on what it [rests] on, if it has come off it, a [k]th time: how far
+  /// off the furthest was.
+  double _draw(
+    List<(_Body, double, _Touch, _Touch)> rests,
+    int k,
+    double enough,
+  ) {
+    var deep = 0.0;
+    // (Drawn in first, a little at a time, then only kept apart: what is
+    // in the way is not shoved off.)
+    // (A tendril's, and what bears all that is over its mouth, take longer.)
+    for (final (b, slack, above, under) in rests) {
+      if (k >= 14) continue;
+      final (gap, way) = above.apart();
+      final (back, other) = under.apart();
+      var far = math.max(gap, back);
+      var to = gap > back ? way : -other;
+      if (far <= slack * 1.5) {
+        // (Corner to corner they may be further off than any face of them.)
+        final (d1, n1) = above.closest();
+        final (d2, n2) = under.closest();
+        if (math.min(d1, d2) > slack * 1.5) {
+          far = math.min(d1, d2);
+          to = d1 < d2 ? n1 : -n2;
+        }
+      }
+      // (A tendril's goes back to where it turns on the one before it.)
+      if (b.pins case (final own, final on)) {
+        final o = above.b;
+        final off = o.x + _by(o.q, on) - b.x - _by(b.q, own);
+        if (off.length > 0.5 * crack) to = -off.normalized();
+      }
+      if (far <= slack * (k < 6 || b.slow ? 1.1 : 1.4)) continue;
+      // (Carried over, not thrown: it gains no speed by it.)
+      final over = to * math.max((slack - far) * 0.5, -0.006 * spec.height);
+      b.x += over;
+      b._x += over;
+      b.moves++;
+      deep = math.max(deep, math.min(far - slack, enough * 1.5));
+    }
+    return deep;
+  }
+
   /// One step's shoving: none through another, none into the ground, and
   /// each on what it [rests] on (the two ways to look at where they meet).
   void _settle(
@@ -1113,39 +1250,7 @@ class StoneHeap {
     // (A few times as often for the odd knot that will not part.)
     var deep = 0.0;
     for (var k = 0; k < 24 || k < 72 && deep > 3 * enough; k++) {
-      deep = 0.0;
-      // (Drawn in first, a little at a time, then only kept apart: what is
-      // in the way is not shoved off.)
-      // (A tendril's, and what bears all that is over its mouth, take longer.)
-      for (final (b, slack, above, under) in rests) {
-        if (k >= 14) continue;
-        final (gap, way) = above.apart();
-        final (back, other) = under.apart();
-        var far = math.max(gap, back);
-        var to = gap > back ? way : -other;
-        if (far <= slack * 1.5) {
-          // (Corner to corner they may be further off than any face of them.)
-          final (d1, n1) = above.closest();
-          final (d2, n2) = under.closest();
-          if (math.min(d1, d2) > slack * 1.5) {
-            far = math.min(d1, d2);
-            to = d1 < d2 ? n1 : -n2;
-          }
-        }
-        // (A tendril's goes back to where it turns on the one before it.)
-        if (b.pins case (final own, final on)) {
-          final o = above.b;
-          final off = o.x + _by(o.q, on) - b.x - _by(b.q, own);
-          if (off.length > 0.5 * crack) to = -off.normalized();
-        }
-        if (far <= slack * (k < 6 || b.slow ? 1.1 : 1.4)) continue;
-        // (Carried over, not thrown: it gains no speed by it.)
-        final over = to * math.max((slack - far) * 0.5, -0.006 * spec.height);
-        b.x += over;
-        b._x += over;
-        b.moves++;
-        deep = math.max(deep, math.min(far - slack, enough * 1.5));
-      }
+      deep = _draw(rests, k, enough);
       if (k % 8 == 7) near = close();
       for (final t in near) {
         deep = math.max(deep, t.part());
@@ -1698,6 +1803,19 @@ class _Touch {
         o[6] * nx + o[7] * ny + o[8] * nz,
       ),
     );
+  }
+
+  /// The two eased off each other whole, the shortest way there is: one thin
+  /// enough to come out both sides of the other is pushed both ways at once by
+  /// its corners, and stays.
+  void ease() {
+    final (gap, way) = apart();
+    if (gap >= 0 || way.y < -0.5 && b.x.y < a.x.y) return;
+    final all = a.light + b.light;
+    a.x += way * (-gap * a.light / all);
+    b.x -= way * (-gap * b.light / all);
+    a.moves++;
+    b.moves++;
   }
 
   /// What of [a] is in it pushed out, and [b] off [a]: how deep the deepest

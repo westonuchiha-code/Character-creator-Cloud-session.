@@ -4791,7 +4791,11 @@ a hermit's spiral shell, and so on.
     back, claw, leg, tail tip, jaw and shell plate has its own version in
     stone (bristles are splinters); coral, barnacles and the crystals, geodes
     and cubes below grow out of it. Only patterns, leg markings and clear legs
-    have no place on bare rock.
+    have no place on bare rock. "Scorpion (on top)" eyes are its two big ones
+    on a scorpion's shell. With a great many parts on at once (ten legs, a
+    segmented back, spiny claws and geodes, say) a few of its small spikes
+    and ridges are left off, so it stays light enough for a game. The saved
+    file says so whenever something is left off.
   - Parts: crystals growing out of its back, claws and tail; a crystal for a
     sting; both; geodes broken open on it (a rough rind, coloured bands, a
     hollow full of crystals); fool's gold in cubes; or slabs of slate down

@@ -37,7 +37,10 @@ typedef StonesCut = Map<int, StonesOf>;
 typedef StoneEye = (String, Vector3, Vector3, double);
 
 class StonesOf {
-  StonesOf(this._count, this._fit, this.eyes);
+  StonesOf(this._count, this._fit, this.eyes, this.without);
+
+  /// How many of its small spikes and ridges were left off to spare triangles.
+  final int without;
   final List<StoneEye> eyes;
   final int Function() _count;
   final (List<MonsterPiece>, List<(String, Stone)>) Function() _fit;
@@ -66,6 +69,7 @@ const _geodeFill = 90;
   StonesCut? seen,
   List<RockSeat> geodes = const [],
   List<StoneEye>? eyes,
+  void Function(int)? without,
 }) {
   final known = seen ?? {};
   StonesOf cut(int plain) => known[plain] ??= _stones(s, rig, plain, geodes);
@@ -91,6 +95,7 @@ const _geodeFill = 90;
     final c = cut(plain), all = c.triangles + _geodeFill * c.opened;
     if (plain == 10 || all <= most || plain > 5 && all <= (limit ?? most)) {
       eyes?.addAll(c.eyes);
+      without?.call(c.without);
       return c.fitted;
     }
   }
@@ -306,6 +311,7 @@ StonesOf _stones(
   /// The knobs that stones of a joint run into: their middle, how thick.
   final knobs = <(String, Vector3, double)>[];
   final eyes = <StoneEye>[];
+  var without = 0;
   void lay(String joint, Stone stone) {
     all.add((joint, stone));
     shade.add(null);
@@ -529,8 +535,13 @@ StonesOf _stones(
       for (final (j, q) in all)
         if (j == joint) q,
     ];
-    if (plain > 7) n = 1;
-    if (plain > 9 && !joint.startsWith('hand')) return;
+    final few = plain > 9 && !joint.startsWith('hand')
+        ? 0
+        : plain > 7
+        ? math.min(n, 1)
+        : n;
+    without += n - few;
+    n = few;
     for (var i = 0; i < n; i++) {
       final f = n == 1 ? (from + to) / 2 : from + (to - from) * i / (n - 1);
       final size = 1 - 0.12 * (i % 2);
@@ -711,7 +722,10 @@ StonesOf _stones(
   }) {
     if (sv < first) continue;
     // (Its legs keep their shape first: these are fewer on a plain one.)
-    if (plain > 6 && r < (s.plates == 'rim' ? 0.026 : 0.028)) continue;
+    if (plain > 6 && r < (s.plates == 'rim' ? 0.026 : 0.028)) {
+      without++;
+      continue;
+    }
     plate('body', shell, sh, sv, a, r * wideK);
   }
   // (Slabs of slate, picked as its element's: split off the same rock.)
@@ -727,7 +741,7 @@ StonesOf _stones(
       plate('back', backs[i], b, 0.0, 0.0, 0.062 * k * slabK, 'armour');
     }
   }
-  if (s.backJoint != null && plain < 9) {
+  if (s.backJoint != null) {
     for (final (i, b) in s.backPlates.indexed) {
       final k = math.sqrt(b.width / (0.3 * u)).clamp(0.6, 1.4).toDouble() * u;
       for (final (a, r) in switch (s.plates) {
@@ -736,13 +750,15 @@ StonesOf _stones(
         'knobs' => [(i.isEven ? 0.3 : -0.35, 0.03)],
         'ridged' => const [(0.0, 0.026)],
         'armour' => const [(0.0, 0.055)],
-        'spines' || 'thorns' => [
-          if (plain < 4 || i.isEven) (0.6, 0.024),
-          if (plain < 4 || i.isOdd) (-0.65, 0.024),
-        ],
+        'spines' || 'thorns' => [(0.6, 0.024), (-0.65, 0.024)],
         'cones' => [(i.isEven ? 0.45 : -0.4, 0.034)],
         _ => const <(double, double)>[],
       }) {
+        final odd = s.plates == 'spines' || s.plates == 'thorns';
+        if (plain > 8 || odd && plain > 3 && i.isEven != (a > 0)) {
+          without++;
+          continue;
+        }
         plate('back', backs[i], b, 0.05, a, r * k);
       }
     }
@@ -1216,7 +1232,12 @@ StonesOf _stones(
       final fine = s.legType == 'hairy' ? 0.3 : 0.5;
       final long = math.max(r * (fine < 0.4 ? 1.6 : 1.9), 0.024 * u);
       final high = Vector3(0, 1, 0);
-      if (plain < 4) spikes('thigh$x', p[0], p[1], high, 1, long, r * fine);
+      if (plain < 4) {
+        spikes('thigh$x', p[0], p[1], high, 1, long, r * fine);
+      } else {
+        without++;
+      }
+      if (plain > 2) without++;
       spikes(
         'shin$x',
         p[1],
@@ -1615,5 +1636,5 @@ StonesOf _stones(
     );
   }
 
-  return StonesOf(count, fitted, eyes);
+  return StonesOf(count, fitted, eyes, without);
 }

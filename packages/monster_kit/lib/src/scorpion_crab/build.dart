@@ -1275,6 +1275,7 @@ MonsterModel _build(
     pieces.addAll(made.pieces);
     stones = made.seats;
   }
+  var without = 0;
   // (Made of stones: none of the rest of it is there.)
   if (made) {
     // (But an element's own glass and light, that stone carries as well.)
@@ -1325,6 +1326,7 @@ MonsterModel _build(
           ? null
           : kept.fold(3190 - lit - least, (n, p) => n! - p.mesh.triangleCount),
       seen: cut,
+      without: (n) => without = n,
       geodes: [
         for (final r in wanted)
           if (r.kind == 'geode') r,
@@ -1591,7 +1593,15 @@ MonsterModel _build(
     'clearLegs': s.clearLegs && !made,
     if (made) ...{
       'madeOf': 'stone',
-      if (stoneLeavesOut(s) case final l when l.isNotEmpty) 'leftOut': l,
+      if ({
+            ...stoneLeavesOut(s),
+            if (without > 0)
+              'ornaments':
+                  'some of its small spikes and ridges: with all else on it '
+                  'there are no triangles left for them',
+          }
+          case final l when l.isNotEmpty)
+        'leftOut': l,
     },
     if (hasElement(s.design))
       'element': elementFacts(
