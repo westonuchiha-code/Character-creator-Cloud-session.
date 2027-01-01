@@ -29,6 +29,7 @@ import 'street_objects.dart' show fencePanelType;
 import 'street_merge.dart';
 import 'time_of_day.dart';
 import 'vault.dart';
+import 'world_far.dart' show farTrackMaterial;
 
 const _float = 5126, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
@@ -374,6 +375,7 @@ Uint8List exportRoomModelGlb(
             name == 'backdrop' ||
             name == 'dim' ||
             name == trackClearMaterial ||
+            name == farTrackMaterial ||
             name == haloMaterial ||
             name == wetShineMaterial ||
             name == skyMaterial ||
@@ -506,6 +508,7 @@ Uint8List exportRoomModelGlb(
             p.material != shadowMaterial &&
             p.material != skyMaterial &&
             p.material != skyGlowMaterial &&
+            p.material != farTrackMaterial &&
             p.extras['glow'] != true &&
             !_glowish(p.material) &&
             !ownLit(p.material) &&

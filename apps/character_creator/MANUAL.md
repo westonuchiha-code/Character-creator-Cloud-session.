@@ -2856,7 +2856,8 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
   - In the export a game gets the arena's edge and the line past which a
     car is out, the walls, the gates, the start and respawn places and what
     breaks (EXPORTS.md "Arenas").
-- **Tracks in the sky**: switch on **In the sky** and a whole track leaves
+- **Tracks in the sky** (best as an area of their own, not over a town or
+  an open world): switch on **In the sky** and a whole track leaves
   the ground; or set **Where it runs** on any one piece (as the track, in
   the sky, on the ground), so a track can take off, fly and come down.
   Pieces work as they do on the ground, and a track may pass over and

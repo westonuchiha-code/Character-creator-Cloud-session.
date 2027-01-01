@@ -19,6 +19,8 @@ import 'glb_export.dart' show glbTints;
 import 'skater_art.dart' show roomTexture;
 import 'world_cut.dart';
 
+part 'world_far_sky.dart';
+
 /// A far tile's land has this many squares a side (8 m ones in a 96 m
 /// tile); a far block's are [farBlockStride] of them wide.
 const farCells = 12;
@@ -1073,6 +1075,9 @@ class FarBits {
 
   /// Its roads' colours: carriageway, a raised road's side.
   var road = 0x55565AFFFFFF;
+
+  /// Its tracks' colours ([FarDecks.coloursIn]).
+  var decks = <int, int>{};
   int at(int i, int j) => j * xs.length + i;
 
   /// As JSON, to be read back value for value ([FarBits.fromJson]): the
@@ -1087,6 +1092,10 @@ class FarBits {
     'peak': peak,
     'low': low,
     'road': road,
+    if (decks.isNotEmpty)
+      'decks': [
+        for (final MapEntry(:key, :value) in decks.entries) [key, value],
+      ],
     'masses': [
       for (final m in masses)
         {
@@ -1123,6 +1132,10 @@ class FarBits {
     b.peak.setAll(0, nums(j['peak']));
     b.low.setAll(0, nums(j['low']));
     b.road = j['road']! as int;
+    b.decks = {
+      for (final e in (j['decks'] as List? ?? const []).cast<List>())
+        e[0] as int: e[1] as int,
+    };
     b.masses = [
       for (final m in (j['masses']! as List).cast<Map>())
         FarMass(
@@ -1165,7 +1178,8 @@ typedef FarTile = ({List<RoomPart> parts, FarBits bits});
 /// metres; [roads]: the world's ribbons cut to it ([FarRoads.fine], the
 /// tile's metres); [heightAt]: the land's height at a place of the tile
 /// (its metres), for where the tile has no ground of its own (under a
-/// building's plot, which is the building's).
+/// building's plot, which is the building's); [deck]: the world's tracks
+/// ([decks]) cut to it, lit as [design]'s time of day has them.
 FarTile buildFarTile({
   required List<RoomPart> parts,
   required Map<String, (RoomFinish, Uint32List)> textures,
@@ -1173,6 +1187,9 @@ FarTile buildFarTile({
   required double step,
   required double Function(double x, double z) heightAt,
   Mesh? roads,
+  RoomDesign? design,
+  FarDecks? decks,
+  Mesh? deck,
   int budget = farBudget,
 }) {
   final means = _Means(textures);
@@ -1216,6 +1233,7 @@ FarTile buildFarTile({
     }
   }
   final land = _Sampler(landSoup), streets = _Sampler(streetSoup);
+  final tracks = decks == null ? null : FarDecks.groundIn(parts, means);
   final ground = _Sampler(groundSoup);
   final x0 = box[0], z0 = box[1], x1 = box[2], z1 = box[3];
   List<double> lines(double a, double b) => [
@@ -1417,7 +1435,7 @@ FarTile buildFarTile({
           if (claim(i + di, j + dj).$1 > mine.$1) top = false;
         }
       }
-      final road = streets.hit(x, z);
+      final road = streets.hit(x, z) ?? tracks?.hit(x, z);
       if (top) {
         (y, px, pz) = mine;
       } else if (road != null && (road.y - y).abs() < 0.6) {
@@ -1518,6 +1536,9 @@ FarTile buildFarTile({
     out.addAll(ribbon);
     bits.road = colour;
   }
+  if (decks != null) {
+    bits.decks = decks.coloursIn(design!, parts, means);
+  }
 
   // The water: its own surface, coarser.
   if (waterSoup.count > 0) out.addAll(_coarser(waterSoup, step / 2, box));
@@ -1555,6 +1576,8 @@ FarTile buildFarTile({
         extras: {'far': true, 'land': landTriangles},
       ),
       ...windows,
+      if (decks != null && deck != null)
+        decks.part(deck, bits.decks, far, _lift, 4),
     ],
     bits: bits,
   );
@@ -1957,6 +1980,8 @@ List<RoomPart> buildFarBlock({
   required Map<String, (RoomFinish, Uint32List)> textures,
   required double step,
   Mesh? roads,
+  FarDecks? decks,
+  Mesh? deck,
   int budget = farBlockBudget,
 }) {
   final means = _Means(textures);
@@ -2195,6 +2220,14 @@ List<RoomPart> buildFarBlock({
       extras: {'far': true, 'land': landTriangles},
     ),
     ..._windows(keep, id, things - used),
+    if (decks != null && deck != null)
+      decks.part(
+        deck,
+        FarDecks.meanOf([for (final (bits, _) in tiles) bits.decks]),
+        far,
+        _blockLift,
+        8,
+      ),
   ];
 }
 

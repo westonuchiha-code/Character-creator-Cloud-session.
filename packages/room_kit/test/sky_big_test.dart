@@ -55,6 +55,46 @@ void main() {
       expect(tiles[k]!.$2, closeTo(a, a * 1e-4 + 1e-3), reason: k);
     }
     expect(triangles / l.length, lessThan(50));
+    // The light versions have the deck too, at its height, by day and by
+    // night: along the lap, something of the far tile and of the far
+    // block is where the deck is.
+    final far = <String, List<(double, double, double)>>{};
+    for (final (kind, entries) in [
+      ('tile', world.tiles),
+      ('block', (world.map['farBlocks']! as List).cast<Map>()),
+    ]) {
+      for (final t in entries) {
+        final at = (t['at'] as List).cast<num>();
+        final f = kind == 'tile' ? t['far'] as Map : t;
+        for (final m in readMeshes(world.files[f['file']]!)) {
+          if (m.top != 'far_track') continue;
+          (far[kind] ??= []).addAll([
+            for (var i = 0; i < m.positions.length; i += 3)
+              (
+                m.positions[i] + at[0],
+                m.positions[i + 1] + 0.0,
+                m.positions[i + 2] + at[2],
+              ),
+          ]);
+        }
+      }
+    }
+    for (final (kind, reach) in [('tile', 11.0), ('block', 15.0)]) {
+      for (var s = 5.0; s < l.length; s += 40) {
+        final q = l.sampleAt(s);
+        if (!q.float || q.gap || q.hold > 0) continue;
+        final (x, y, z) = q.at(0);
+        expect(
+          far[kind]!.any(
+            (p) =>
+                (p.$2 - y).abs() < 6 &&
+                math.pow(p.$1 - x, 2) + math.pow(p.$3 - z, 2) < reach * reach,
+          ),
+          isTrue,
+          reason: '$kind at ${s.round()} m',
+        );
+      }
+    }
     // (No tile heavy to load.)
     for (final t in world.tiles) {
       expect(t['bytes'], lessThan(2500000), reason: '${t['id']}');

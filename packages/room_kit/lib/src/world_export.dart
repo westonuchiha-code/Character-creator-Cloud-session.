@@ -370,6 +370,10 @@ Map<String, Object?> exportRoomWorld(
             roads: area.farRoads.coarse == null
                 ? null
                 : cutMesh(area.farRoads.coarse!, blockGrid, only: b)[b],
+            decks: area.farDecks.coarse == null ? null : area.farDecks,
+            deck: area.farDecks.coarse == null
+                ? null
+                : cutMesh(area.farDecks.coarse!, blockGrid, only: b)[b],
           ),
           pictures,
         );
@@ -1324,6 +1328,11 @@ class _World {
       roads: area.farRoads.fine == null
           ? null
           : cutMesh(area.farRoads.fine!, grid, only: i)[i],
+      design: design,
+      decks: area.farDecks.fine == null ? null : area.farDecks,
+      deck: area.farDecks.fine == null
+          ? null
+          : cutMesh(area.farDecks.fine!, grid, only: i)[i],
     );
   }
 
@@ -1607,6 +1616,9 @@ class _Area {
 
   /// The roads as ribbons, for the far versions.
   late final FarRoads farRoads = FarRoads(d, roads);
+
+  /// Its tracks, for the far versions.
+  late final FarDecks farDecks = FarDecks(d);
 
   /// The lists of its .glb's extras that need nothing built (the loose
   /// pieces of `fenceRuns`, `closures` and `arenas` are the built area's).

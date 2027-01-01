@@ -245,7 +245,7 @@ beyond.
   most: its buildings, woods and lit windows always have a third of that, so a
   tile whose land and roads fill it (a wide tile has many edge points) goes up
   to 2,000.
-- Two draws at most: node `far` (material `objects`: no picture, only
+- Two draws at most (three where a race track passes): node `far` (material `objects`: no picture, only
   `COLOR_0`: each corner's baked colour as the tile has it, light clamped
   the same way, times the mean colour of the picture it had) and
   `far_windows` (the buildings' lit windows, the same glow node pair, materials
@@ -279,6 +279,14 @@ beyond.
   over with no jump by day; at night a lamp's pool shows only as far as the
   coarse points catch it and no brighter than the ground's own picture (the
   full tile's `_lit` twins can go past that).
+- Race tracks: node `far_track` (material `trackfar`: no picture, unlit, its
+  light in `COLOR_0`), over the tile's own triangles, a point about every 8 m.
+  On the ground: the road's surface (0.1 m up, never under the far land), its
+  kerbs or edge lines as a strip each side. In the sky: the deck as a plain
+  slab with its two lit edges, its pylons, masts, balloons and clouds as plain
+  bodies. Both: solid barriers as a plain strip each side, the start gantry as
+  boxes. Its colours are the tile's own at each time. Marker posts, chevron
+  boards, boost pads, the start line and grid, and ropes are left out.
 - Times: `far.times`, files like a tile's (`replace` and `set`).
 
 ### A far block: `far/<col>_<row>.glb`
@@ -311,6 +319,8 @@ beyond.
   apart or more, the mean of the light round each corner (a soft glow where
   there are lamps, no round pools). A road is the colour of its carriageway,
   without its pavements. `extras` has no `lightPools`.
+- Race tracks: `far_track` as in a far tile, a point about every 16 m, 0.4 m
+  up; no strips along the road's edges, no balloons or clouds.
 - Show a block until every one of its tiles (far or full) is ready, then
   change them all at once.
 
