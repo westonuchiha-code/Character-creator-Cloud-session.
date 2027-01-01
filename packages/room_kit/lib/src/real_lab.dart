@@ -940,9 +940,20 @@ void _generator(RealKit r) {
 const _trayTin = 0xFF7F8580, _bedding = 0xFFB59A62;
 const _houseWood = 0xFF7D5C3C;
 
+/// The path [at] with each of its longer stretches in [n].
+List<Vector3> _lengths(List<Vector3> at, int n) => [
+  at.first,
+  for (var k = 1; k < at.length; k++)
+    if ((at[k] - at[k - 1]).length < .1)
+      at[k]
+    else
+      for (var i = 1; i <= n; i++) at[k - 1] + (at[k] - at[k - 1]) * (i / n),
+];
+
 /// A cage's wires: up the four sides and over the top, [gap] apart at
 /// most, but for the door's opening in the front ([x0] to [x1], up to
-/// [door]), with its rims.
+/// [door]), with its rims. A long one's back wires and rails are in
+/// shorter lengths ([cut]): long strips crossing many others sort badly.
 void _bars(
   RealKit r,
   double w,
@@ -953,19 +964,21 @@ void _bars(
   required double x0,
   required double x1,
   required double door,
+  bool cut = false,
 }) => r.welded(() {
   final hw = w / 2, hd = d / 2;
   final nx = (w / gap).round(), nz = (d / gap).round();
   for (var i = 0; i <= nx; i++) {
     final x = -hw + w * i / nx;
     // (Up the back, over, down the front: one bent wire.)
-    final cut = x > x0 - .001 && x < x1 + .0055;
+    final short = x > x0 - .001 && x < x1 + .0055;
     r.pipe(
       [
         _v(x, y0, -hd),
+        if (cut) _v(x, (y0 + y1) / 2, -hd),
         _v(x, y1, -hd),
         _v(x, y1, hd),
-        _v(x, cut ? door : y0, hd),
+        _v(x, short ? door : y0, hd),
       ],
       .0019,
       _bright,
@@ -984,7 +997,7 @@ void _bars(
   for (final y in [y0 + .012, (y0 + y1) / 2, y1]) {
     final split = y < door;
     r.pipe(
-      [
+      _lengths([
         // (Broken off at the door, or closed round: from the middle of the
         // front, so its ends meet end to end. In lengths, so it sorts.)
         _v(split ? x0 : 0, y, hd + .0055),
@@ -996,7 +1009,7 @@ void _bars(
         _v(hw + .0055, y, 0),
         _v(hw + .0055, y, hd + .0055),
         _v(split ? x1 : 0, y, hd + .0055),
-      ],
+      ], cut ? 2 : 1),
       .003,
       _bright,
       _steel,
@@ -1065,7 +1078,7 @@ void _cageDoor(
         z + .009,
         _bright,
         _chrome,
-        r: .002,
+        r: 0,
       );
       _knob(r, _v(x1 + .004, (y0 + y1) / 2, z + .009), .006, colour: _bright);
     }),
@@ -1200,7 +1213,7 @@ void _cage(RealKit r) {
 void _ratCage(RealKit r) {
   const w = .88, d = .42, top = .46;
   _tray(r, w + .02, d + .02, .06, 9, deep: .003);
-  _bars(r, w, d, .052, top, .038, x0: -.12, x1: .1, door: .3);
+  _bars(r, w, d, .052, top, .038, x0: -.12, x1: .1, door: .3, cut: true);
   _cageDoor(r, -.12, .1, .075, .292, d / 2 + .011, .032);
   // (The wheel on its stand: two rims, slats between.)
   const wx = .27, wy = .205, wr = .125;
@@ -1270,7 +1283,8 @@ void _ratCage(RealKit r) {
       .03,
       _houseWood,
       _wood,
-      r: .0004,
+      // (Too small for a worn edge to show.)
+      r: 0,
       but: {'y-'},
     );
   }
@@ -1293,8 +1307,8 @@ void _ratCage(RealKit r) {
     but: {'y-', 'z+'},
   );
   final hole = <Vector3>[], edge = <Vector3>[];
-  for (var i = 0; i < 16; i++) {
-    final a = 2 * math.pi * (i + .5) / 16;
+  for (var i = 0; i < 14; i++) {
+    final a = 2 * math.pi * (i + .5) / 14;
     final c = math.cos(a), s = math.sin(a);
     final far = 1 / math.max(c.abs(), s.abs());
     hole.add(_v((bx0 + bx1) / 2 + c * .036, .108 + s * .036, bz1));
@@ -1327,7 +1341,7 @@ void _ratCage(RealKit r) {
     bz1 + .01,
     _houseWood,
     _wood,
-    r: .002,
+    r: 0,
   );
   // (The bottle on the right end, a dish by the door.)
   _bottle(r, _v(w / 2 + .031, .2, .1), -1);

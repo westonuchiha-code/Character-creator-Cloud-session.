@@ -17,6 +17,7 @@
 /// The rules every model follows are in docs/MODEL_RULES.md.
 library;
 
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -25,6 +26,8 @@ import 'engine3d.dart';
 
 /// One frame compared: per pixel what the engine showed and what is
 /// nearest.
+int blameView = 0;
+
 class FlushFrame {
   FlushFrame(
     List<DrawnTriangle> order,
@@ -56,6 +59,7 @@ class FlushFrame {
       if (shownD[i] > trueD[i] + tolerance) {
         wrong[i] = 1;
         wrongPx++;
+        if (Platform.environment['BLOG'] != null) File(Platform.environment['BLOG']!).writeAsStringSync('${blameView} px ${i % width},${i ~/ width} depth ${shownD[i].toStringAsFixed(5)} nearest ${trueD[i].toStringAsFixed(5)} shown ${shownT[i]!.triangle}/${shownT[i]!.node.name} ${shownT[i]!.xy.map((v)=>v.toStringAsFixed(2)).toList()} near ${truth[i]!.triangle}/${truth[i]!.node.name} ${truth[i]!.xy.map((v)=>v.toStringAsFixed(2)).toList()}\n', mode: FileMode.append);
         blame?.call(shownT[i]!, truth[i]!);
       }
     }
@@ -228,9 +232,11 @@ FlushResult flushCheck(
 }) {
   final r = renderer ?? Renderer();
   final res = FlushResult(name);
+  if (Platform.environment['ONLYN'] case final o? when !o.split(',').contains(name)) return res;
   final vs = views ?? flushViews();
   for (var k = 0; k < vs.length; k++) {
     final (yaw, pitch) = vs[k];
+    blameView = k;
     // (Bounds of what shows: a room's cut walls come and go.)
     final probe = flushCamera(
       visibleBounds(subject ?? scene.root) ?? [0, 0, 0, 1, 1, 1],
@@ -255,6 +261,9 @@ FlushResult flushCheck(
       ),
       k,
     );
+  }
+  if (Platform.environment['FLOG'] case final f?) {
+    File(f).writeAsStringSync('${res.name}\t${res.wrongPx}\t${res.covered}\n', mode: FileMode.append);
   }
   return res;
 }

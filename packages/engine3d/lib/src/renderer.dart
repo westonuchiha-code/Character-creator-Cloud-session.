@@ -785,7 +785,9 @@ class Renderer {
   /// the sorted order. Where the pairs go round in a circle (triangles
   /// that cut through each other), the one first in the sorted order goes
   /// first. A pair that overlaps by next to nothing (two thin wires
-  /// crossing) has its say only where no bigger one is against it.
+  /// crossing) has its say only where no bigger one is against it, and
+  /// only between parts built with real gaps ([Node.sortSlack]): in a body
+  /// whose parts pass through each other it says nothing.
   static void _exactOrder(List<_Tri> tris) {
     final groups = <int, List<int>>{};
     for (var i = 0; i < tris.length; i++) {
@@ -833,6 +835,7 @@ class Renderer {
       }
     }
     final from = <int>[], to = <int>[], small = <bool>[];
+    final ties = <(int, int)>[];
     for (var c = 0; c < grid.length; c++) {
       final list = grid[c];
       if (list == null || list.length < 2) continue;
@@ -849,8 +852,13 @@ class Renderer {
             continue;
           }
           final w = _pairOrder(ti, tj);
+          final tiny = w.abs() == 1;
           if (w == 0) continue;
-          small.add(w.abs() == 1);
+          if (w == _tie || (tiny && !(_gapped(ti) && _gapped(tj)))) {
+            ties.add((i, j));
+            continue;
+          }
+          small.add(tiny);
           // (The farther is drawn first: w < 0, i is.)
           if (w < 0) {
             from.add(i);
@@ -862,14 +870,65 @@ class Renderer {
         }
       }
     }
-    // Kahn's order, the earliest in the sorted order first.
+    // The bigger ones first, by themselves.
+    final sure = [
+      for (var e = 0; e < from.length; e++)
+        if (!small[e]) e,
+    ];
+    final order = _inOrder(
+      n,
+      [for (final e in sure) from[e]],
+      [for (final e in sure) to[e]],
+      null,
+    );
+    if (sure.length == from.length) return order;
+    // Then the small ones too, in what that leaves open: every two that
+    // overlap by more keep the order they have now, right or (where they
+    // cut through each other) as good as it gets.
+    final place = Int32List(n);
+    for (var k = 0; k < n; k++) {
+      place[order[k]] = k;
+    }
+    final first = <int>[], then = <int>[], thin = <bool>[];
+    void keep(int a, int b) {
+      first.add(math.min(place[a], place[b]));
+      then.add(math.max(place[a], place[b]));
+      thin.add(false);
+    }
+
+    for (final e in sure) {
+      keep(from[e], to[e]);
+    }
+    for (final (i, j) in ties) {
+      keep(i, j);
+    }
+    for (var e = 0; e < from.length; e++) {
+      if (!small[e]) continue;
+      final a = place[from[e]], b = place[to[e]];
+      first.add(a);
+      then.add(b);
+      // (One that is right already stays so too.)
+      thin.add(a > b);
+    }
+    return [for (final k in _inOrder(n, first, then, thin)) order[k]];
+  }
+
+  /// 0 to [n] - 1 with each of [from] before its [to], else as they are
+  /// (Kahn's order, the earliest first). Where they go round in a circle
+  /// the [small] ones give way, then the earliest goes first.
+  static List<int> _inOrder(
+    int n,
+    List<int> from,
+    List<int> to,
+    List<bool>? small,
+  ) {
     final indeg = Int32List(n), start = Int32List(n + 1);
     // (Those of them that are no small ones.)
     final held = Int32List(n);
     for (var e = 0; e < from.length; e++) {
       start[from[e] + 1]++;
       indeg[to[e]]++;
-      if (!small[e]) held[to[e]]++;
+      if (small == null || !small[e]) held[to[e]]++;
     }
     for (var i = 0; i < n; i++) {
       start[i + 1] += start[i];
@@ -879,7 +938,7 @@ class Renderer {
     for (var e = 0; e < from.length; e++) {
       final k = fill[from[e]]++;
       next[k] = to[e];
-      if (small[e]) weak[k] = 1;
+      if (small != null && small[e]) weak[k] = 1;
     }
     // (Free; and free but for small ones, for when none is.)
     final heap = <int>[], almost = <int>[];
@@ -952,6 +1011,27 @@ class Renderer {
     return out;
   }
 
+  /// Whether one side of the triangle [p] (turned [sgn]) has all of [q]
+  /// outside it: they do not overlap. Most pairs end here.
+  static bool _apart(Float32List p, Float32List q, double sgn) {
+    final x0 = p[0], y0 = p[1], x1 = p[2], y1 = p[3], x2 = p[4], y2 = p[5];
+    final u0 = q[0], v0 = q[1], u1 = q[2], v1 = q[3], u2 = q[4], v2 = q[5];
+    bool out(double px, double py, double qx, double qy) {
+      final ex = (qx - px) * sgn, ey = (qy - py) * sgn;
+      return ex * (v0 - py) - ey * (u0 - px) <= 0 &&
+          ex * (v1 - py) - ey * (u1 - px) <= 0 &&
+          ex * (v2 - py) - ey * (u2 - px) <= 0;
+    }
+
+    return out(x0, y0, x1, y1) || out(x1, y1, x2, y2) || out(x2, y2, x0, y0);
+  }
+
+  /// [_pairOrder]'s answer where neither is clearly nearer: on each other
+  /// with the same bias, or overlapping by too little to tell.
+  static const _tie = 3;
+
+  static bool _gapped(_Tri t) => t.node!.sortSlack != null;
+
   /// The smaller [Node.sortSlack] of [a]'s and [b]'s nodes.
   static double _slackOf(_Tri a, _Tri b) => math.min(
     a.node!.sortSlack ?? exactSortSlack,
@@ -968,6 +1048,10 @@ class Renderer {
     final bArea =
         (bx[2] - bx[0]) * (bx[5] - bx[1]) - (bx[4] - bx[0]) * (bx[3] - bx[1]);
     final sgn = bArea < 0 ? -1.0 : 1.0;
+    if (_apart(bx, ax, sgn)) return 0;
+    final aArea =
+        (ax[2] - ax[0]) * (ax[5] - ax[1]) - (ax[4] - ax[0]) * (ax[3] - ax[1]);
+    if (_apart(ax, bx, aArea < 0 ? -1.0 : 1.0)) return 0;
     var src = _poly, dst = _poly2;
     var count = 3;
     for (var k = 0; k < 6; k++) {
@@ -1013,7 +1097,8 @@ class Renderer {
       mx += (x0 + x1) * c;
       my += (y0 + y1) * c;
     }
-    if (area.abs() < 0.002) return 0; // (Touching along an edge.)
+    if (area.abs() < 1e-7) return 0; // (Touching along an edge.)
+    if (area.abs() < 0.002) return _tie;
     final sure = area.abs() < 0.04 ? 1 : 2;
     mx /= 3 * area;
     my /= 3 * area;
@@ -1021,8 +1106,18 @@ class Renderer {
     final na = a.node!, nb = b.node!;
     final ba = na.depthBias, bb = nb.depthBias;
     final da = _depthAt(a, mx, my) - ba, db = _depthAt(b, mx, my) - bb;
+    if (sure == 1) {
+      // (A part's bias puts it on what it lies on; it must not say more
+      // than the eye does.)
+      if ((da - db) * (da + ba - db - bb) < 0) return _tie;
+      for (var k = 0; k < count; k++) {
+        final x = src[k * 2], y = src[k * 2 + 1];
+        final d = _depthAt(a, x, y) - ba - _depthAt(b, x, y) + bb;
+        if (d * (da - db) < 0) return _tie;
+      }
+    }
     if ((da - db).abs() <= _slackOf(a, b)) {
-      if (ba == bb) return 0;
+      if (ba == bb) return _tie;
       return ba < bb ? -sure : sure;
     }
     return da > db ? -sure : sure;
