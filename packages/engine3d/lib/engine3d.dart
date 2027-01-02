@@ -8,6 +8,7 @@ export 'package:vector_math/vector_math_64.dart'
 export 'src/animation.dart';
 export 'src/camera.dart';
 export 'src/catch_look_player.dart';
+export 'src/moment_player.dart';
 export 'src/dissolve.dart';
 export 'src/gltf.dart';
 export 'src/mesh.dart';

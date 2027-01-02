@@ -8,6 +8,8 @@ export 'src/anchors.dart';
 export 'src/casts.dart';
 export 'src/catch_looks.dart';
 export 'src/catching.dart';
+export 'src/moments.dart';
+export 'src/moments_effects.dart';
 export 'src/batch3.dart';
 export 'src/batch4.dart';
 export 'src/batch5.dart';
