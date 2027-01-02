@@ -370,7 +370,11 @@ class BattleView {
     }
     shots.begin(_body(Side.mine), _body(Side.theirs));
     _look();
-    Side.values.forEach(_appeared);
+    // (Once the picture has come up out of the dark.)
+    if (Side.values.any((s) => b.monster(s).rare)) {
+      _wait(0.4);
+      _wait(0, start: () => Side.values.forEach(_appeared));
+    }
   }
 
   /// How many times a rare one has shown it is one as it appeared.
