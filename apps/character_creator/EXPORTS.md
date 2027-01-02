@@ -4710,6 +4710,11 @@ Read back by `packages/monster_kit/test/stone_scorpion_test.dart`;
 `stone_budget_test.dart` holds every shell plate with every element's part
 under 3,200 triangles.
 
+**A flat jelly slime with a big mouth** keeps its chin and what is in its mouth
+over its foot, and its foot on the ground, in every clip: it is pressed only as
+flat, and opens only as wide, as that leaves it. Read back by the
+`slime_bases`, `slime_battle` and `slime_moves` tests.
+
 **A slime made out of stones** (`elementSkin` `rockMade`, on any of the ten
 shapes): its shape is a heap of chunks, each whole and rigid on a joint of its
 own, `stone1`, `stone2`... (children of `body`; `stone1` is the heart they lie
@@ -4731,10 +4736,25 @@ body has (without tendrils and what lies round its foot).
   room for it, `eyes`, `top`, `tendrils`, `base` or `elementParts`. Nothing
   else picked is missing.
 
+- The battle blows `bodySlam`, `lash`, `splash`, `swellUp` and
+  `callBlobs`, start and end with every joint where the first key of
+  `battleIdle` has it, so a game can cut from that to them and back with no
+  blend. Its stones are heavy and come after what they are told, and the moves
+  allow for that: a blow lands on its `events` time.
+- In every clip, `ko` too, its lowest stone stands on the ground (on the
+  clip's path in a leap), and nothing it is made of or carries goes under it.
+  What lies round its foot stays there when it leaps.
+- At rest a crystal or cube that reaches lower than its stones has all of it
+  stand that much higher (millimetres): `body` is then not at 0 in the rest
+  pose. The clips place it.
+
 Read back by `stone_slime_export_test.dart` (every option shows or is named
-there; every stone, clip and triangle on all ten shapes),
-`stone_breaks_test.dart` (eyes in sight, crystals rooted in their stones) and
-the `stone_slime_parts` tests (nothing goes through anything in any move).
+there; every stone, clip and triangle on all ten shapes; the one with the most
+on it keeps its seven geodes), `stone_breaks_test.dart` (eyes in sight,
+crystals rooted in their stones), the `stone_slime_parts` tests (nothing goes
+through anything in any move), `stone_slime_sweep_1` to `3` (every option mix:
+on the ground, loops closed, blows from the battle idle and back) and
+`stone_tendrils_test.dart` (tendrils keep to their own sides).
 
 A game pack holds the effects its monsters' `effects` name.
 **Fire Cat** and **Burning Panther** share every joint of the cat's body and

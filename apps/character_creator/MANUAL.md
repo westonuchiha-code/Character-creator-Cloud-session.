@@ -4689,7 +4689,9 @@ wash. Nothing is locked: the exported file marks which move and how far
   shape: no jelly at all. Its tendrils, horns, spikes and the ledges over its
   eyes are stones as well, and crystals, geodes and fool's gold sit in stones
   of it that are broken open. The stones shift on each other as it moves and
-  tumble apart when it is knocked out. What bare rock cannot have (most
+  tumble apart when it is knocked out, and lie on the ground then. Its battle
+  moves start from its battle idle and go back to it, its blows land on their
+  moment, and its tendrils keep to their own sides. What bare rock cannot have (most
   surfaces, veins, a clear finish, things inside, a curved smile) is left off,
   and the exported file says which and why.
 - **Colours**: Colourway (23) and Colours (jelly, deep colour, eyes, mouth,
@@ -4716,7 +4718,9 @@ bodies sit in a lid of their own and ride on the skin whole as it folds.
 Eyes and mouth keep clear of each other on every slime, also with the mouth at
 its widest: of many eyes, one that would be in its way sits elsewhere, and a
 pair or a big mouth gives a little. A small, gaping or fanged mouth opens along
-the skin and stays on the body in every move.
+the skin and stays on the body in every move. On a flat slime the big mouth
+stays over its foot: it is pressed only as flat, and opens only as wide, as its
+foot still stands on the ground.
 
 The jelly cubes have flat bowed sides, a soft edge the light gathers in and a
 top that dishes in. They wobble like jelly: the foot holds, the top lags,

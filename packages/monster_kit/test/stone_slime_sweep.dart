@@ -24,12 +24,15 @@ List<MonsterDesign> everyStone() => [
 ];
 
 void stoneSweep(int part, int of) {
-  test('stone slimes, every option mix, part $part of $of: budget, on the '
-      'ground at rest and in every move, loops close, attacks from the battle '
-      'idle and back, no stone through another', () {
-    final all = everyStone();
+  final all = everyStone();
+  test('there are as many stone slimes as there should be', () {
     expect(all.length, greaterThan(80));
-    for (final d in share(all, part, of)) {
+  });
+  // (A test for each: one that fails hides none of the others.)
+  for (final d in share(all, part, of)) {
+    test('stone slimes, part $part of $of, ${d.name}: budget, on the ground '
+        'at rest and in every move, loops close, attacks from the battle idle '
+        'and back, no stone through another', () {
       final m = buildMonsterModel(d, FacetLook.ps1);
       final s = SlimeSpec(d), u = s.u;
       expect(m.triangles, lessThan(3200), reason: d.name);
@@ -118,6 +121,6 @@ void stoneSweep(int part, int of) {
       }
       expect(m.clip('dodge')!.rootOffset, isNotNull);
       expect(stonesIn(d, d.name), isEmpty, reason: d.name);
-    }
-  }, timeout: Timeout.none);
+    }, timeout: Timeout.none);
+  }
 }
