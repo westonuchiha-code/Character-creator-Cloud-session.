@@ -34,6 +34,7 @@ import 'package:vfx_kit/vfx_kit.dart'
         moreEffects,
         shootingTints,
         sidecar;
+import 'package:vfx_kit/vfx_kit.dart' as spotted show spottedMarkFiles;
 
 const look = FacetLook.clean;
 
@@ -278,4 +279,13 @@ void main() {
     });
   }
   files('fonts', () => fontFilesJob('dialog'));
+  if (wanted('spottedMarks')) {
+    // The marks over someone who sees you: one file and its flipbooks.
+    test('spottedMarks', () {
+      final dir = Directory('${out.path}/effects')..createSync();
+      for (final f in spotted.spottedMarkFiles().entries) {
+        File('${dir.path}/${f.key}').writeAsBytesSync(f.value);
+      }
+    });
+  }
 }

@@ -25,6 +25,7 @@ import 'model.dart';
 import 'monster_view.dart';
 import 'walk_camera.dart';
 import 'person_view.dart';
+import 'spotted_mark_view.dart';
 import 'phone_view.dart';
 import 'shadow.dart';
 
@@ -92,6 +93,8 @@ class WorldView {
       },
     );
     v.world.ready = v.ready;
+    v.scene.root.add(v.spottedMarks.root);
+    await v.spottedMarks.load(file);
     return v;
   }
 
@@ -525,6 +528,8 @@ class WorldView {
   PhoneView? _phone;
   final Map<String, MonsterView> _monsters;
   final EffectsView _effects;
+  /// The mark over whoever sees you: which one is its to say (`use`).
+  final spottedMarks = SpottedMarkView();
 
   final scene = Scene(sky: 0xFF07080A, fogNear: 200, fogFar: 400);
   final camera = Camera(fov: 55, near: 0.08);
@@ -576,6 +581,7 @@ class WorldView {
     _clockHands();
     _seen(camera);
     _effects.advance(dt, camera);
+    spottedMarks.advance(dt, camera);
   }
 
   /// The trees that are without their branches now, and for how long nothing
@@ -763,6 +769,8 @@ class WorldView {
     if (identical(p, _startled)) return;
     _startled = p;
     if (p == null) return;
+    final v = _others[p.looks]!;
+    if (spottedMarks.play(v.root, v.height)) return;
     _effects.play(
       'emote_exclaim',
       Vector3(p.x, p.y + _others[p.looks]!.height + 0.3, p.z),
