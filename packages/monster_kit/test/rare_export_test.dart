@@ -66,6 +66,16 @@ void main() {
           .colors['coat'],
       0xFFF6F2EA,
     );
+    // Under another name: the files and what the JSON says of them.
+    final as = monsterRareFilesAs(files, 'fireCat', 'id 7');
+    expect(as.keys, {'id 7.rare.json', 'id 7.rare_testAsh.png'});
+    final said = jsonDecode(utf8.decode(as['id 7.rare.json']!)) as Map;
+    expect(said['glb'], 'id 7.glb');
+    expect(
+      (((said['looks'] as List).single as Map)['textures'] as Map)['monster'],
+      'id 7.rare_testAsh.png',
+    );
+    expect(((said['looks'] as List).single as Map)['label'], 'Test ash');
     // The ordinary file is not touched by any of it.
     expect(exportMonsterGlb(m), glb);
   });

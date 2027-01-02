@@ -1448,9 +1448,38 @@ List<PageRow> _colourway(MonsterCtx ctx) => [
     view: 'full',
     id: 'colourway',
   ),
+  ?_rareColours(ctx),
   ..._legFinish(ctx),
   ?_slot(ctx, 'membrane', 'top'),
 ];
+
+/// The rare colours of this kind's ready-made monsters (monster_kit's
+/// `rareLooks`), each laid over the monster as a colourway is: its
+/// colours and the finishes that are only painted (null: the kind has
+/// none).
+ChoiceRow? _rareColours(MonsterCtx ctx) {
+  final looks = [
+    for (final p in ctx.type.presets)
+      for (final l in rareLooksOf(p)) (p.name, l),
+  ];
+  if (looks.isEmpty) return null;
+  return _row(
+    ctx,
+    'Rare colours',
+    [
+      for (final (name, l) in looks)
+        (
+          '$name: ${l.label}',
+          l.applyTo(ctx.d),
+          monsterWears(ctx.type, ctx.d, l.colorway),
+          null,
+        ),
+    ],
+    view: 'full',
+    id: 'rareColours',
+    tips: [for (final (_, l) in looks) l.about.isEmpty ? null : l.about],
+  );
+}
 
 /// How its legs are finished, and why that waits on one made out of stones.
 List<PageRow> _legFinish(MonsterCtx c) => [

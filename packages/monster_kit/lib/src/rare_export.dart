@@ -164,7 +164,14 @@ Map<String, Uint8List> monsterRareFiles(
       'monster': ordinary.design.name,
       'type': ordinary.design.type,
       'glb': '$stem.glb',
-      'textureSizes': ownExtras['textureSizes'],
+      // (Of the .glb's own pictures; a rare one's are the same sizes.)
+      'textureSizes': {
+        'monster': [ordinary.pageSize, ordinary.pageSize],
+        if (ordinary.glowPage != null)
+          'monster_glow': [ordinary.glowPageSize, ordinary.glowPageSize],
+        if (looks.any((l) => l.$2.glowMap != null) || ordinary.glowMap != null)
+          'monster_glow_map': [ordinary.pageSize, ordinary.pageSize],
+      },
       'use': _use,
       'looks': list,
     }),
@@ -185,4 +192,37 @@ Map<String, Uint8List>? monsterRareFilesOf(
   return monsterRareFiles(stem, ordinary, [
     for (final l in looks) (l, build(l)),
   ], glb: glb);
+}
+
+/// [files] ([monsterRareFiles] of `<from>.glb`) for the same .glb under
+/// another name, `<to>.glb`: the files' names and those the JSON says.
+Map<String, Uint8List> monsterRareFilesAs(
+  Map<String, Uint8List> files,
+  String from,
+  String to,
+) {
+  String named(String f) => '$to${f.substring(from.length)}';
+  return {
+    for (final MapEntry(:key, :value) in files.entries)
+      if (key == monsterRareJsonName(from))
+        named(key): utf8.encode(
+          jsonEncode(
+            (jsonDecode(utf8.decode(value)) as Map<String, Object?>)
+              ..['glb'] = '$to.glb'
+              ..['looks'] = [
+                for (final l
+                    in (jsonDecode(utf8.decode(value)) as Map)['looks'] as List)
+                  {
+                    ...l as Map<String, Object?>,
+                    'textures': {
+                      for (final t in (l['textures']! as Map).entries)
+                        t.key: named(t.value as String),
+                    },
+                  },
+              ],
+          ),
+        )
+      else
+        named(key): value,
+  };
 }

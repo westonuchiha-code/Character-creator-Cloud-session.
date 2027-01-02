@@ -446,14 +446,31 @@ class MonsterHomeState extends State<MonsterHome>
     } catch (e) {
       noPictures = e;
     }
+    // A ready-made monster's rare colours, beside it (EXPORTS.md, Rare
+    // colours). (One changed so that a look no longer fits its shape goes
+    // without.)
+    final stem = Exports.fileName(d.name, 'monster');
+    var rare = const <String, Uint8List>{};
+    if (rareLooksOf(d).isNotEmpty) {
+      try {
+        rare = await runInBackground(monsterRareJob, (
+          d.toJson(),
+          s.look.index,
+          stem,
+        ));
+      } catch (_) {}
+    }
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,
-      '${Exports.fileName(d.name, 'monster')}.glb',
+      '$stem.glb',
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
-      companions: pictures,
+      companions: {
+        ...pictures,
+        for (final e in rare.entries) e.key.substring(stem.length): e.value,
+      },
     );
     final locker = services.locker;
     if (locker.ready) {
@@ -470,6 +487,9 @@ class MonsterHomeState extends State<MonsterHome>
           '${info.type.folder}/${info.id}${e.key}',
           e.value,
         );
+      }
+      for (final e in monsterRareFilesAs(rare, stem, info.id).entries) {
+        await locker.fs.write('${info.type.folder}/${e.key}', e.value);
       }
     }
     if (msg != null) {
