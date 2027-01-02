@@ -4,6 +4,7 @@ library;
 import 'songs/early.dart';
 import 'songs/first.dart';
 import 'songs/jingles.dart';
+import 'songs/later.dart';
 import 'songs/road.dart';
 import 'track.dart';
 
@@ -37,4 +38,14 @@ final Map<String, Track Function()> allTracks = {
   'healed': healed,
   'key_item': keyItem,
   'journal': journal,
+  'town2_day': () => town2(false),
+  'town2_night': () => town2(true),
+  'heal_place': healPlace,
+  'shop': shop,
+  'wood': wood,
+  'cave': cave,
+  'gym': gym,
+  'battle_leader': battleLeader,
+  'badge': badge,
+  'ending': ending,
 };

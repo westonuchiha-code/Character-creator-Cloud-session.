@@ -1130,6 +1130,407 @@
    },
    "warnings": [],
    "notesToCheck": []
+  },
+  {
+   "id": "town2_day",
+   "title": "Greywater Streets",
+   "use": "second town, daytime",
+   "group": "towns",
+   "file": "town2_day.wav",
+   "listen": "town2_day.mp3",
+   "seconds": 84.6,
+   "samples": 3730860,
+   "sampleRate": 44100,
+   "bpm": 100.0,
+   "beatsPerBar": 4.0,
+   "key": "G major",
+   "loops": true,
+   "introEndSample": 211680,
+   "loopStartSample": 343980,
+   "loopEndSample": 3730860,
+   "loopLengthSamples": 3386880,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.1,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.2,
+    "loopSeamDb": -74.9,
+    "powerShares": {
+     "under120": 16.7,
+     "to500": 28.5,
+     "to2k": 32.2,
+     "to6k": 17.4,
+     "over6k": 5.3
+    },
+    "tuneOverRestDb": {
+     "flute": 6.2,
+     "brass": 3.7
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "town2_night",
+   "title": "Greywater After Dark",
+   "use": "second town, night",
+   "group": "towns",
+   "file": "town2_night.wav",
+   "listen": "town2_night.mp3",
+   "seconds": 94.4,
+   "samples": 4164300,
+   "sampleRate": 44100,
+   "bpm": 84.0,
+   "beatsPerBar": 4.0,
+   "key": "G major (dark)",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 4164300,
+   "loopLengthSamples": 4032000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.5,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -71.8,
+    "powerShares": {
+     "under120": 9.0,
+     "to500": 16.7,
+     "to2k": 47.9,
+     "to6k": 21.4,
+     "over6k": 5.0
+    },
+    "tuneOverRestDb": {
+     "vibes": 10.5,
+     "clar": 10.6
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "heal_place",
+   "title": "Rest Here",
+   "use": "the healing place",
+   "group": "towns",
+   "file": "heal_place.wav",
+   "listen": "heal_place.mp3",
+   "seconds": 92.3,
+   "samples": 4069228,
+   "sampleRate": 44100,
+   "bpm": 88.0,
+   "beatsPerBar": 4.0,
+   "key": "C major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 220500,
+   "loopEndSample": 4069228,
+   "loopLengthSamples": 3848728,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -93.5,
+    "powerShares": {
+     "under120": 6.2,
+     "to500": 20.9,
+     "to2k": 38.3,
+     "to6k": 25.5,
+     "over6k": 9.0
+    },
+    "tuneOverRestDb": {
+     "celesta": 4.7,
+     "flute": 10.2
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "shop",
+   "title": "Take Your Time",
+   "use": "the shop",
+   "group": "towns",
+   "file": "shop.wav",
+   "listen": "shop.mp3",
+   "seconds": 66.0,
+   "samples": 2908432,
+   "sampleRate": 44100,
+   "bpm": 122.0,
+   "beatsPerBar": 4.0,
+   "key": "Bb major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 2908432,
+   "loopLengthSamples": 2776132,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -157.8,
+    "powerShares": {
+     "under120": 14.9,
+     "to500": 34.6,
+     "to2k": 25.5,
+     "to6k": 16.4,
+     "over6k": 8.6
+    },
+    "tuneOverRestDb": {
+     "organ": 0.0,
+     "marimba": -0.1
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "wood",
+   "title": "The Paths All Look Alike",
+   "use": "the maze-like wood",
+   "group": "wilds",
+   "file": "wood.wav",
+   "listen": "wood.mp3",
+   "seconds": 71.7,
+   "samples": 3160500,
+   "sampleRate": 44100,
+   "bpm": 108.0,
+   "beatsPerBar": 3.0,
+   "key": "E minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 220500,
+   "loopEndSample": 3160500,
+   "loopLengthSamples": 2940000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -89.0,
+    "powerShares": {
+     "under120": 1.8,
+     "to500": 17.6,
+     "to2k": 47.5,
+     "to6k": 25.4,
+     "over6k": 7.8
+    },
+    "tuneOverRestDb": {
+     "bassoon": -0.6,
+     "flute": 3.4
+    }
+   },
+   "warnings": [],
+   "notesToCheck": [
+    "B2/bassoon beat 9.00: D5 on Em/G",
+    "B/flute beat 9.00: D6 on Em/G",
+    "A2/celesta beat 7.00: B5 on F/E"
+   ]
+  },
+  {
+   "id": "cave",
+   "title": "Dripstone",
+   "use": "the cave",
+   "group": "wilds",
+   "file": "cave.wav",
+   "listen": "cave.mp3",
+   "seconds": 136.4,
+   "samples": 6013636,
+   "sampleRate": 44100,
+   "bpm": 66.0,
+   "beatsPerBar": 4.0,
+   "key": "C# minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 882000,
+   "loopEndSample": 6013636,
+   "loopLengthSamples": 5131636,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -87.4,
+    "powerShares": {
+     "under120": 9.1,
+     "to500": 22.6,
+     "to2k": 45.9,
+     "to6k": 17.7,
+     "over6k": 4.8
+    },
+    "tuneOverRestDb": {
+     "glock": 5.4,
+     "ocarina": 6.3,
+     "vibes": 10.5
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "gym",
+   "title": "The Proving Hall",
+   "use": "inside the gym",
+   "group": "gym",
+   "file": "gym.wav",
+   "listen": "gym.mp3",
+   "seconds": 75.9,
+   "samples": 3345300,
+   "sampleRate": 44100,
+   "bpm": 112.0,
+   "beatsPerBar": 4.0,
+   "key": "D minor",
+   "loops": true,
+   "introEndSample": 189000,
+   "loopStartSample": 321300,
+   "loopEndSample": 3345300,
+   "loopLengthSamples": 3024000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -76.6,
+    "powerShares": {
+     "under120": 11.5,
+     "to500": 22.1,
+     "to2k": 25.3,
+     "to6k": 24.1,
+     "over6k": 17.0
+    },
+    "tuneOverRestDb": {
+     "harpsi": 1.5,
+     "synth": -6.7,
+     "choir": -7.2
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "battle_leader",
+   "title": "Keeper of the Hall",
+   "use": "fight with the gym's leader",
+   "group": "gym",
+   "file": "battle_leader.wav",
+   "listen": "battle_leader.mp3",
+   "seconds": 65.1,
+   "samples": 2871690,
+   "sampleRate": 44100,
+   "bpm": 170.0,
+   "beatsPerBar": 4.0,
+   "key": "D minor",
+   "loops": true,
+   "introEndSample": 249035,
+   "loopStartSample": 381335,
+   "loopEndSample": 2871690,
+   "loopLengthSamples": 2490355,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.3,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -109.2,
+    "powerShares": {
+     "under120": 11.8,
+     "to500": 30.9,
+     "to2k": 24.5,
+     "to6k": 21.0,
+     "over6k": 11.8
+    },
+    "tuneOverRestDb": {
+     "brass": -2.2,
+     "synth": -2.5,
+     "violins": 1.7,
+     "box": 9.7
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "badge",
+   "title": "The First Badge",
+   "use": "badge won",
+   "group": "jingles",
+   "file": "badge.wav",
+   "listen": "badge.mp3",
+   "seconds": 14.9,
+   "samples": 658350,
+   "sampleRate": 44100,
+   "bpm": 126.0,
+   "beatsPerBar": 4.0,
+   "key": "D major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 10.6,
+     "to500": 33.6,
+     "to2k": 29.0,
+     "to6k": 19.8,
+     "over6k": 7.1
+    },
+    "tuneOverRestDb": {
+     "brass": -0.1
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "ending",
+   "title": "The Fog Lifts",
+   "use": "ending of the demo",
+   "group": "story",
+   "file": "ending.wav",
+   "listen": "ending.mp3",
+   "seconds": 123.0,
+   "samples": 5424301,
+   "sampleRate": 44100,
+   "bpm": 88.0,
+   "beatsPerBar": 4.0,
+   "key": "D major",
+   "loops": true,
+   "introEndSample": 481091,
+   "loopStartSample": 613391,
+   "loopEndSample": 5424301,
+   "loopLengthSamples": 4810910,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.6,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.3,
+    "loopSeamDb": -88.7,
+    "powerShares": {
+     "under120": 8.2,
+     "to500": 26.8,
+     "to2k": 40.6,
+     "to6k": 18.1,
+     "over6k": 6.3
+    },
+    "tuneOverRestDb": {
+     "piano": 12.2,
+     "violins": 3.1,
+     "oboe": 13.4,
+     "box": 11.2
+    }
+   },
+   "warnings": [],
+   "notesToCheck": [
+    "C/box beat 22.00: A6 on Bm"
+   ]
   }
  ]
 }
