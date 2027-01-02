@@ -15,7 +15,8 @@ import '../exports/glb.dart' show Json;
 /// [SpottedMarkView.use] (or asked for by name in [SpottedMarkView.play]).
 const spottedMarkNames = [
   'spray', 'eye', 'scratch', 'flash', 'stitched', 'cracked', 'crown', //
-  'record', 'tear', 'lost_blink', 'lost_smear',
+  'record', 'static', 'ink', 'keyhole', 'moth', //
+  'tear', 'lost_blink', 'lost_smear',
 ];
 
 /// The one over a Warden who sees you, and the one for your rival.

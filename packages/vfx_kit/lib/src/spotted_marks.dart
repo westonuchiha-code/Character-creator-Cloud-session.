@@ -422,6 +422,112 @@ final spottedMarks = <SpottedMark>[
     jolt: const [(0, 0), (0.2, 0), (0.22, 1), (0.4, 0)],
   ),
   SpottedMark(
+    name: 'static',
+    what:
+        'A small television comes on over their head: a white line, a '
+        'screen of snow, then a green bar and dot on it; the picture slips.',
+    who: const ['warden', 'rare'],
+    mood: const ['y2k', 'funny'],
+    seconds: 0.9,
+    colour: 0xFF5CFF5A,
+    parts: [
+      const SpottedPart(
+        'spotted_static',
+        size: [
+          (0, 1.25),
+          (0.06, 0.9),
+          (0.12, 1.08),
+          (0.2, 1),
+          (0.82, 1),
+          (0.9, 0.2),
+        ],
+        // (It jumps as the picture slips.)
+        slide: [
+          (0, 0),
+          (0.24, 0),
+          (0.26, 0.05),
+          (0.3, 0),
+          (0.49, 0),
+          (0.51, -0.05),
+          (0.55, 0),
+        ],
+      ),
+    ],
+    hop: _start,
+    lean: _leanBack,
+    jolt: const [(0, 0), (0.2, 0), (0.22, 0.6), (0.34, 0)],
+  ),
+  SpottedMark(
+    name: 'ink',
+    what:
+        'A blot of ink lands in the air, the same on both sides, throwing '
+        'drops; two green slits in it open wide and look at you, and it '
+        'runs.',
+    who: const ['creepy', 'sneaky'],
+    mood: const ['creepy', 'wet'],
+    seconds: 0.9,
+    colour: 0xFF5A2CC8,
+    parts: [
+      SpottedPart('spotted_ink', size: _pop(0.9, big: 1.2, from: 0.6)),
+      const SpottedPart(
+        'spotted_ring_spray',
+        at: 0.02,
+        until: 0.52,
+        tint: 0xFF2A1A4A,
+        above: 0.03,
+      ),
+    ],
+    lean: const [(0, 0), (0.2, -6), (0.9, -6)],
+    freeze: const [(0.1, 0.05)],
+    zoom: const [(0, 1), (0.2, 0.97), (0.8, 0.97), (0.9, 1)],
+  ),
+  SpottedMark(
+    name: 'keyhole',
+    what:
+        'A brass plate with a keyhole; an eye comes up behind the hole, '
+        'looks one way, the other, then at you, and blinks.',
+    who: const ['sneaky', 'warden'],
+    mood: const ['creepy', 'quiet'],
+    seconds: 0.9,
+    colour: 0xFFFFB81C,
+    parts: [
+      const SpottedPart(
+        'spotted_keyhole',
+        size: [(0, 0.5), (0.07, 1.15), (0.14, 1), (0.82, 1), (0.9, 0.2)],
+        tilt: [(0, 14), (0.1, -5), (0.18, 0)],
+      ),
+      const SpottedPart(
+        'spotted_ring_lock',
+        at: 0.15,
+        until: 0.85,
+        tint: 0xFFFFD880,
+        above: 0.03,
+      ),
+    ],
+    // (They lean in to look.)
+    lean: const [(0, 0), (0.25, -8), (0.9, -8)],
+  ),
+  SpottedMark(
+    name: 'moth',
+    what:
+        'A pale moth comes up over their head and spreads its wings; the '
+        'spots on them are eyes, and they look at you. Dust falls from it.',
+    who: const ['creepy', 'rare'],
+    time: const ['night', 'day'],
+    mood: const ['creepy', 'soft'],
+    seconds: 0.9,
+    colour: 0xFFD8CDB0,
+    parts: [
+      const SpottedPart(
+        'spotted_moth',
+        size: [(0, 0.8), (0.1, 1.1), (0.2, 1), (0.82, 1), (0.9, 0.2)],
+        rise: [(0, -0.12), (0.2, 0.04), (0.5, 0), (0.7, 0.04), (0.9, 0)],
+        tilt: [(0, -6), (0.3, 4), (0.6, -3), (0.9, 2)],
+      ),
+    ],
+    lean: const [(0, 0), (0.3, 4), (0.9, 4)],
+  ),
+  SpottedMark(
     name: 'tear',
     kind: 'appears',
     what:

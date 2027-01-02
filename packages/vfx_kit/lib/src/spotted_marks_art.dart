@@ -910,6 +910,275 @@ _Pic _tear(int k) {
 }
 
 // ---------------------------------------------------------------------------
+// static: a small television comes on over them: a line, snow, then a bar
+// and a dot in green on its screen, and the picture slips.
+
+_Pic _static(int k) {
+  final p = _Pic();
+  if (k == 0) {
+    // The line a tube comes on with.
+    p.line(12, 31, 52, 31, 3, _white);
+    p.rim(_cyan, wide: 1);
+    p.rim(_ink, wide: 1);
+    return p;
+  }
+  bool screen(double x, double y) {
+    if (x < 12 || x > 52 || y < 14 || y > 48) return false;
+    // (Its corners are round.)
+    final cx = x < 16 ? 16.0 : (x > 48 ? 48.0 : x);
+    final cy = y < 18 ? 18.0 : (y > 44 ? 44.0 : y);
+    return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= 16;
+  }
+
+  const dark = 0xFF06200E, green = 0xFF5CFF5A, dim = 0xFF1C7A2A;
+  if (k < 4) {
+    // Snow: another every frame, and a pale band rolling down it.
+    p.where(screen, _grey);
+    for (var y = 14; y < 49; y += 2) {
+      for (var x = 12; x < 53; x += 2) {
+        final v = _h(x, y, 200 + k);
+        final band = ((y - 14 - k * 11) % 35) < 6;
+        final c = v < (band ? 0.7 : 0.4) ? _white : (v < 0.75 ? _grey : _ink);
+        for (var j = 0; j < 4; j++) {
+          if (screen(x + j % 2 + 0.5, y + j ~/ 2 + 0.5)) {
+            p.dot(x + j % 2, y + j ~/ 2, c);
+          }
+        }
+      }
+    }
+  } else {
+    p.where(screen, dark);
+    final m = _Pic()
+      ..line(32, 19, 32, 34, 8, green, w1: 5)
+      ..disc(32, 42.5, 3.8, green);
+    // The picture slips sideways now and then, a band of it.
+    final slip = k % 5 == 0 ? 5 : (k % 5 == 1 ? -2 : 0);
+    final top = 18 + (k * 7) % 20;
+    final moved = _Pic();
+    for (var y = 0; y < _n; y++) {
+      final by = y >= top && y < top + 9 ? slip : 0;
+      for (var x = 0; x < _n; x++) {
+        final c = m.at(x - by, y);
+        if (c != 0) moved.dot(x, y, c);
+      }
+    }
+    moved.keep(screen);
+    p.over(moved);
+    // Its lines.
+    p.turn(green, dim, (x, y) => y.floor().isOdd);
+    p.turn(dark, 0xFF0C3A18, (x, y) => y.floor().isOdd);
+    if (k == 4) p.turn(dark, dim, (x, y) => true);
+  }
+  // The set: a bezel, two feet and two feelers.
+  p.rim(_steel, wide: 2);
+  p.line(20, 52, 18, 56, 2.4, _steel);
+  p.line(44, 52, 46, 56, 2.4, _steel);
+  p.line(28, 11, 20, 2, 1.6, _steel);
+  p.line(36, 11, 45, 3, 1.6, _steel);
+  p.disc(20, 2.5, 1.6, _magenta);
+  p.disc(45, 3.5, 1.6, _magenta);
+  p.rim(_ink, wide: 2);
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// ink: a blot of ink lands in the air, the same on both sides, with two
+// pale holes in it that look at you; it runs.
+
+_Pic _inkBlot(int k) {
+  const cx = 32.0;
+  final grow = const [0.35, 0.75, 1.12, 0.96, 1.0][math.min(k, 4)];
+  final p = _Pic();
+  const lobes = [
+    (0.0, 26.0, 11.0), (9.0, 18.0, 8.0), (15.0, 28.0, 7.5), //
+    (8.0, 37.0, 8.0), (19.0, 14.0, 4.5), (22.0, 36.0, 4.0), (0.0, 40.0, 6.0),
+    (3.0, 12.0, 5.0),
+  ];
+  for (final (dx, y, r) in lobes) {
+    for (final side in const [-1, 1]) {
+      p.disc(cx + side * dx * grow, 27 + (y - 27) * grow, r * grow, _ink);
+    }
+  }
+  // What it threw off as it landed.
+  for (var i = 0; i < 9; i++) {
+    final a = _h(i, 210) * math.pi,
+        d = (13 + _h(i, 211) * 15) * math.min(1.0, (k + 1) / 2);
+    for (final side in const [-1, 1]) {
+      p.disc(
+        cx + side * math.cos(a - 1.57) * d,
+        26 - math.sin(a - 1.57).abs() * d * 0.2 + (_h(i, 212) - 0.5) * 34,
+        1.1 + _h(i, 213),
+        _ink,
+      );
+    }
+  }
+  final run = _ease((k - 4) / 10);
+  if (k >= 4) {
+    for (final side in const [-1, 1]) {
+      _drip(p, cx + side * 8.5, 42, 12 * run, _ink, wide: 2.4);
+      _drip(p, cx + side * 21.5, 37, 7 * run, _ink);
+    }
+    _drip(p, cx, 44, 15 * _ease((k - 6) / 9), _ink, wide: 2.6);
+  }
+  // A dull shine, and a pale hairline: it is seen in the dark too.
+  p.turn(
+    _ink,
+    _violet,
+    (x, y) => ((x - cx).abs() - 9).abs() < 1.3 && y > 13 && y < 19 && k >= 2,
+  );
+  p.rim(_violet, wide: 1);
+  p.rim(0xFFA79CC4, wide: 1);
+  // The holes: narrow at first, then wide, and something in them.
+  if (k >= 2) {
+    final wide = k < 4 ? 1.6 : (k % 7 == 6 ? 1.0 : 4.2);
+    for (final side in const [-1, 1]) {
+      final ex = cx + side * 8.0;
+      p.where((x, y) {
+        final u = (x - ex) / 5.2, v = (y - 27) / wide;
+        return u * u + v * v <= 1;
+      }, _lime);
+      if (wide > 3) p.disc(ex + (k >= 8 ? 0 : side * -1.5), 27.5, 1.5, _ink);
+    }
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// keyhole: a brass plate with a keyhole; an eye comes to it and looks out.
+
+_Pic _keyhole(int k) {
+  const cx = 32.0;
+  final p = _Pic();
+  p.where((x, y) {
+    final u = (x - cx) / 17, v = (y - 30) / 26;
+    return u * u + v * v <= 1;
+  }, _gold);
+  p.turn(_gold, 0xFFFFE98A, (x, y) => x < 22 + (y - 30).abs() * 0.1 && x > 18);
+  p.turn(_gold, _goldDark, (x, y) => x > 43);
+  for (final y in const [9.0, 51.0]) {
+    p.disc(cx, y, 2.2, _goldDark);
+    p.line(cx - 1.5, y - 1, cx + 1.5, y + 1, 1, _ink);
+  }
+  // The hole.
+  bool hole(double x, double y) {
+    final dx = x - cx, dy = y - 24;
+    if (dx * dx + dy * dy <= 64) return true;
+    return y > 24 && y < 45 && dx.abs() < 2.5 + (y - 24) * 0.19;
+  }
+
+  p.where(hole, _ink);
+  // The eye behind it: comes up to it, looks one way and the other, at you.
+  if (k >= 3) {
+    const looks = [0.0, 0.0, -3.5, -3.5, 3.5, 3.5, 0.0];
+    final lx = looks[math.min(k - 3, looks.length - 1)];
+    final shut = k == 11;
+    final eye = _Pic();
+    if (shut) {
+      eye.line(cx - 6, 24.5, cx + 6, 24.5, 1.6, 0xFF8A7A5A);
+    } else {
+      final near = k == 3 ? 0.6 : 1.0;
+      eye
+        ..disc(cx, 24, 7.2 * near, _bone)
+        ..disc(cx + lx, 24 + (k >= 9 ? 1.5 : 0), 4.4 * near, 0xFFB7E61E)
+        ..disc(
+          cx + lx,
+          24 + (k >= 9 ? 1.5 : 0),
+          (k >= 9 ? 1.4 : 2.4) * near,
+          _ink,
+        );
+      if (k > 3) eye.disc(cx + lx - 1.8, 22.4, 1, _white);
+    }
+    eye.keep(hole);
+    p.over(eye);
+  }
+  p.rim(_ink, wide: 2);
+  p.rim(0xFFA79CC4, wide: 1);
+  // The plate catches the light as it comes.
+  if (k < 3) _glint(p, 22 + k * 7.0, 14 + k * 4.0, 8, 5, _white);
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// moth: a pale moth comes up, spreads its wings, and the spots on them are
+// eyes.
+
+_Pic _moth(int k) {
+  const cx = 32.0;
+  final span =
+      const [0.15, 0.6, 1.0, 0.72, 1.0, 0.86][math.min(k, 5)] -
+      (k > 5 && k.isOdd ? 0.1 : 0);
+  final dy = const [9.0, 5.0, 1.0, 0.0][math.min(k, 3)] + 28;
+  const dust = 0xFFD8CDB0, dustDark = 0xFF8E8468;
+  final p = _Pic();
+  for (final side in const [-1, 1]) {
+    (double, double) at(double x, double y) => (cx + side * x * span, dy + y);
+    final wings = _Pic()
+      ..poly([at(1, -3), at(23, -21), at(29, -7), at(17, 5), at(1, 4)], dust)
+      ..poly([at(1, 3), at(16, 5), at(19, 17), at(9, 22), at(1, 10)], dustDark);
+    // Their edges are ragged, the veins dark.
+    wings.line(
+      at(1, -1).$1,
+      at(1, -1).$2,
+      at(25, -15).$1,
+      at(25, -15).$2,
+      1,
+      dustDark,
+    );
+    wings.line(
+      at(1, 0).$1,
+      at(1, 0).$2,
+      at(24, -5).$1,
+      at(24, -5).$2,
+      1,
+      dustDark,
+    );
+    // The spot: a ring; then an eye in it.
+    if (span > 0.5) {
+      final (sx, sy) = at(17, -9);
+      wings
+        ..disc(sx, sy, 5.4 * math.min(1.0, span + 0.1), _ink)
+        ..disc(sx, sy, 3.9 * span, k >= 5 ? _bone : _orange);
+      if (k >= 5) {
+        wings
+          ..disc(sx - side * 0.5, sy + 0.8, 2.1, _red)
+          ..disc(sx - side * 0.5, sy + 0.8, k % 6 == 5 ? 1.6 : 0.9, _ink);
+      }
+      final (lx, ly) = at(10, 12);
+      wings.disc(lx, ly, 2.2, _ink);
+      wings.disc(lx, ly, 1.1, _orange);
+    }
+    p.over(wings);
+  }
+  // The body and its feelers.
+  p.line(cx, dy - 7, cx, dy + 12, 5, _plum, w1: 2.4);
+  p.disc(cx, dy - 8, 3, _plum);
+  p.disc(cx - 1.4, dy - 8.6, 0.9, _red);
+  p.disc(cx + 1.4, dy - 8.6, 0.9, _red);
+  for (final side in const [-1, 1]) {
+    p.path(
+      [
+        (cx + side, dy - 10),
+        (cx + side * 5, dy - 17),
+        (cx + side * 9, dy - 18),
+      ],
+      1.1,
+      _plum,
+    );
+  }
+  p.rim(_ink, wide: 2);
+  p.rim(0xFFA79CC4, wide: 1);
+  // Dust comes off its wings and falls.
+  for (var i = 0; i < 12; i++) {
+    final t = k - 2 - (i % 5);
+    if (t < 0 || t > 8) continue;
+    final x = cx + (_h(i, 220) - 0.5) * 50,
+        y = dy + 6 + _h(i, 221) * 10 + t * 2.4;
+    p.dot(x.floor(), y.floor(), i.isEven ? dust : _white);
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------------------
 // lost_smear: a sprayed squiggle that goes nowhere, runs, and wears away.
 
 _Pic _lostSmear(int k) {
@@ -1019,7 +1288,7 @@ class SpottedBook {
     this.frames,
     this._draw, {
     this.fps = 20,
-    this.metres = 1.0,
+    this.metres = 1.3,
     this.ground = false,
   });
 
@@ -1102,10 +1371,14 @@ const spottedBooks = <SpottedBook>[
   SpottedBook('spotted_cracked', 14, _cracked),
   SpottedBook('spotted_crown', 16, _crown),
   SpottedBook('spotted_record', 12, _record),
+  SpottedBook('spotted_static', 14, _static),
+  SpottedBook('spotted_ink', 16, _inkBlot),
+  SpottedBook('spotted_keyhole', 16, _keyhole),
+  SpottedBook('spotted_moth', 16, _moth),
   SpottedBook('spotted_tear', 14, _tear),
   SpottedBook('spotted_lost_blink', 18, _lostBlink),
   SpottedBook('spotted_lost_smear', 15, _lostSmear),
-  SpottedBook('spotted_ring_spray', 10, _ringSpray, metres: 1.8, ground: true),
-  SpottedBook('spotted_ring_crack', 14, _ringCrack, metres: 2.0, ground: true),
-  SpottedBook('spotted_ring_lock', 14, _ringLock, metres: 1.8, ground: true),
+  SpottedBook('spotted_ring_spray', 10, _ringSpray, metres: 2.2, ground: true),
+  SpottedBook('spotted_ring_crack', 14, _ringCrack, metres: 2.4, ground: true),
+  SpottedBook('spotted_ring_lock', 14, _ringLock, metres: 2.2, ground: true),
 ];
