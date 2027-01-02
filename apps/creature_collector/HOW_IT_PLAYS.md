@@ -19,6 +19,11 @@ that is not certain, ask; don't make it up.
 - A thing in the bag has a picture of a real model of ours, and a name of our
   own that goes with it. Disks, tapes, videos and CDs teach moves.
 - No sound for now.
+- NO BALLS. What monsters are caught in will not be a ball (owner, 2027-01-02:
+  "this game isn't going to have balls ... they're going to be changed into
+  something else they're not going to be balls"). What it is instead is the
+  owner's to say. Every "ball" below, in the code, the shop and the bag is a
+  stand-in until then.
 - All the dialogue and descriptions are placeholders, to be rewritten (PLAN.md,
   25). Nothing written so far is approved.
 - You live alone, and Mom phones.

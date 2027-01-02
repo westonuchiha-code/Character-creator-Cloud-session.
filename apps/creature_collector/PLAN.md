@@ -171,6 +171,22 @@ speaks.
    at (`world/things.dart`), items (`battle/team.dart`), moves
    (`battle/moves.dart`), the journal's pages (`battle/monsters.dart`).
 
+26. **Catching looks.** Owner, 2027-01-02, verbatim: "Regardless of what it is
+   though you can do variations of different catching animations just so we have
+   them. We can have them like disintegrate and then like the reverse of that as
+   an effect, we can have them fade away and smoke or the reverse of that, we
+   can have them sort of turn into light and disappear into a small point and
+   the reverse of that, you could do a dark version, maybe one could appear in a
+   flash of flame and the reverse of that, honestly you could probably make a
+   little Elemental versions of each element has like a little different type of
+   monster glowing and turning into a something to go into a ball or whatever
+   ... they turn into like a beam of light or whatever. So you could just do a
+   bunch of variations of how the monsters would look when they're captured or
+   how they would look when they were coming out of whatever they end up inside
+   of." Made by Fable (this job only). **Being made.**
+
+27. **To be settled by the owner: what a monster is caught in.** Not a ball.
+
 Later, not now: the gym; a look for the rare colors (only the rule is there).
 
 ## How it is put together
