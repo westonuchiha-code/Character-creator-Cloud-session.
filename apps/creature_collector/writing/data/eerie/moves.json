@@ -1,0 +1,521 @@
+{
+ "claw": {
+  "name": "Claw",
+  "about": "Rakes with its claws. It does not look at what it hit."
+ },
+ "pinch": {
+  "name": "Pinch",
+  "about": "Snaps a pincer shut on the nearest part."
+ },
+ "thump": {
+  "name": "Thump",
+  "about": "Throws its whole weight. Then picks it back up."
+ },
+ "hiss": {
+  "name": "Hiss",
+  "about": "One long, level hiss. Lowers the other's attack."
+ },
+ "stare": {
+  "name": "Stare",
+  "about": "Will not look away. Lowers the other's defense."
+ },
+ "bristle": {
+  "name": "Bristle",
+  "about": "Every hair on end. Raises its own attack."
+ },
+ "kickSilt": {
+  "name": "Kick Silt",
+  "about": "Silt in the eyes. The other misses more."
+ },
+ "reek": {
+  "name": "Reek",
+  "about": "A smell like a wet cellar. Lowers the other's attack."
+ },
+ "rootDown": {
+  "name": "Root Down",
+  "about": "Takes hold of the ground. Raises its own defense."
+ },
+ "cinder": {
+  "name": "Cinder",
+  "about": "Spits embers that stay lit where they land. May burn."
+ },
+ "shellUp": {
+  "name": "Shell Up",
+  "about": "Tucks itself in and waits. Raises its own defense."
+ },
+ "brineJet": {
+  "name": "Brine Jet",
+  "about": "A hard jet of cold salt water. The sea is nowhere near."
+ },
+ "froth": {
+  "name": "Froth",
+  "about": "Clinging foam. May slow the other down."
+ },
+ "creeper": {
+  "name": "Creeper",
+  "about": "Whips with a thorny creeper it grew for this."
+ },
+ "sapSip": {
+  "name": "Sap Sip",
+  "about": "Drinks from the other. Heals itself by half the hurt."
+ },
+ "badSpores": {
+  "name": "Sick Dust",
+  "about": "A cloud of spores. Poisons. Can miss."
+ },
+ "pounce": {
+  "name": "Pounce",
+  "about": "Comes down with all it has. It was higher up than you thought."
+ },
+ "flareUp": {
+  "name": "Flare Up",
+  "about": "All of its fur at once. May burn."
+ },
+ "vise": {
+  "name": "Vise",
+  "about": "Closes, and is in no hurry to open."
+ },
+ "undertow": {
+  "name": "Undertow",
+  "about": "Drags the other off its feet, on dry ground."
+ },
+ "drowse": {
+  "name": "Drowse",
+  "about": "Heavy, sweet dust. Puts the other to sleep. Can miss."
+ },
+ "thornLash": {
+  "name": "Lash",
+  "about": "A whole hedge of thorns, swung once."
+ },
+ "rush": {
+  "name": "Rush",
+  "about": "It is already there. Always goes first."
+ },
+ "rake": {
+  "name": "Rake",
+  "about": "Two to five quick rakes. It does not count them either."
+ },
+ "headbutt": {
+  "name": "Headbutt",
+  "about": "Head first, eyes open. May startle the other."
+ },
+ "bodyDrop": {
+  "name": "Body Drop",
+  "about": "Lands on the other, and stays. May paralyze."
+ },
+ "recklessRun": {
+  "name": "Wild Run",
+  "about": "Does not brake. Hits very hard, and hurts itself a quarter as much."
+ },
+ "slasher": {
+  "name": "Slasher",
+  "about": "Goes for the soft places. Often a critical hit."
+ },
+ "devotion": {
+  "name": "Devotion",
+  "about": "The fonder it is of you, the harder it hits. It keeps track."
+ },
+ "holdBack": {
+  "name": "Hold Back",
+  "about": "Never takes the last of the other's health. One is always left."
+ },
+ "fangDown": {
+  "name": "Fang Down",
+  "about": "Takes half of whatever health the other has left."
+ },
+ "overload": {
+  "name": "Overload",
+  "about": "All it has, at once. It must rest the turn after."
+ },
+ "swagger": {
+  "name": "Strut",
+  "about": "Makes the other furious. It hits much harder, and is confused."
+ },
+ "shriek": {
+  "name": "Shriek",
+  "about": "Heard two houses down. Lowers the other's defense a lot."
+ },
+ "quicken": {
+  "name": "Quicken",
+  "about": "Sets its own weight down somewhere. Raises its speed a lot."
+ },
+ "sharpClaws": {
+  "name": "Whet",
+  "about": "Sharpens its claws on what is there. Raises its attack a lot."
+ },
+ "blurOut": {
+  "name": "Blur",
+  "about": "Goes hard to make out. It is harder to hit."
+ },
+ "guard": {
+  "name": "Brace",
+  "about": "Nothing gets through this turn. Seldom works twice running."
+ },
+ "lickWounds": {
+  "name": "Lick Clean",
+  "about": "Gets half its health back. It does not hurry."
+ },
+ "howlAway": {
+  "name": "Howl",
+  "about": "Drives the other off. That ends a wild fight. Goes last."
+ },
+ "again": {
+  "name": "Once More",
+  "about": "The other must do its last move again, and again."
+ },
+ "forbid": {
+  "name": "Hush",
+  "about": "The other loses the use of its last move a while. Often misses."
+ },
+ "makeEyes": {
+  "name": "Big Eyes",
+  "about": "Boy to girl, or girl to boy: the other may not have the heart to move."
+ },
+ "standIn": {
+  "name": "Stand-In",
+  "about": "Gives some of its health for a double. The double takes the hits."
+ },
+ "stareDown": {
+  "name": "Long Look",
+  "about": "Looks at the other until it cannot leave."
+ },
+ "takeAim": {
+  "name": "Take Aim",
+  "about": "Looks long and hard. More critical hits after."
+ },
+ "chime": {
+  "name": "Chime",
+  "about": "One clear note. Cures your whole team of what ails it."
+ },
+ "drumBelly": {
+  "name": "Drum",
+  "about": "Spends half its health. Its attack goes as high as it goes."
+ },
+ "wrapUp": {
+  "name": "Wrap Up",
+  "about": "Holds on and squeezes, two to five turns."
+ },
+ "lullaby": {
+  "name": "Lullaby",
+  "about": "A song nobody's mother sang. Puts to sleep. Often misses."
+ },
+ "coalBreath": {
+  "name": "Coal Puff",
+  "about": "One long breath from the back of the stove. May burn."
+ },
+ "firestorm": {
+  "name": "Firestorm",
+  "about": "The whole sky of it. Can miss. May burn."
+ },
+ "firePaw": {
+  "name": "Fire Paw",
+  "about": "One paw, red hot, set down firmly. May burn."
+ },
+ "ringOfFire": {
+  "name": "Fire Ring",
+  "about": "Shuts the other in a ring, two to five turns. Can miss."
+ },
+ "warmFront": {
+  "name": "Hot Day",
+  "about": "Five turns of hard sun. Fire is stronger, water weaker."
+ },
+ "bubbleBeam": {
+  "name": "Bubbles",
+  "about": "More bubbles than there was water. May slow the other."
+ },
+ "breaker": {
+  "name": "Breaker",
+  "about": "A wave, where a moment ago there was no sea."
+ },
+ "deluge": {
+  "name": "Deluge",
+  "about": "All the water there is, aimed. Can miss."
+ },
+ "pincerClamp": {
+  "name": "Big Clamp",
+  "about": "The big claw, shut. Often a critical hit. Can miss."
+ },
+ "maelstrom": {
+  "name": "Maelstrom",
+  "about": "Round and round, two to five turns. Can miss."
+ },
+ "callRain": {
+  "name": "Call Rain",
+  "about": "Five turns of rain. Water is stronger, fire weaker."
+ },
+ "jolt": {
+  "name": "Jolt",
+  "about": "A spark off its fur. May paralyze."
+ },
+ "staticField": {
+  "name": "Static",
+  "about": "The air goes stiff. Paralyzes."
+ },
+ "liveWire": {
+  "name": "Live Wire",
+  "about": "Runs at the other, humming. May paralyze."
+ },
+ "forkedBolt": {
+  "name": "Fork Bolt",
+  "about": "It forks. Both ends arrive. May paralyze."
+ },
+ "skyBolt": {
+  "name": "Sky Bolt",
+  "about": "From a long way up. Often misses. May paralyze."
+ },
+ "leafCut": {
+  "name": "Leaf Cut",
+  "about": "Thin, and sharper than paper. Often a critical hit."
+ },
+ "deepRoots": {
+  "name": "Roots",
+  "about": "Drinks deep from the other. Heals by half the hurt."
+ },
+ "sunLance": {
+  "name": "Sun Lance",
+  "about": "Takes in the light one turn. Lets all of it go the next.",
+  "charges": "took in the light."
+ },
+ "seedIn": {
+  "name": "Seed In",
+  "about": "Plants a seed in the other. It feeds you a little every turn."
+ },
+ "numbDust": {
+  "name": "Numb Dust",
+  "about": "Gets into the joints. Paralyzes. Can miss."
+ },
+ "sunbathe": {
+  "name": "Sunbathe",
+  "about": "Lies flat and gets health back. More in the sun."
+ },
+ "coldSnap": {
+  "name": "Cold Snap",
+  "about": "The whole pond, all at once. May freeze."
+ },
+ "icyWind": {
+  "name": "Draft",
+  "about": "Somebody left a door open. Slows the other down."
+ },
+ "frostBeam": {
+  "name": "Cold Beam",
+  "about": "Blue, and very straight. May freeze."
+ },
+ "whiteout": {
+  "name": "Whiteout",
+  "about": "No up, no down, no other side. Often misses. May freeze."
+ },
+ "doubleKick": {
+  "name": "Two Kicks",
+  "about": "One kick, and then the other. Always two."
+ },
+ "hurl": {
+  "name": "Hurl",
+  "about": "Throws the other. Hurts exactly by its own level."
+ },
+ "crossChop": {
+  "name": "Big Chop",
+  "about": "Both arms at once. Often a critical hit. Can miss."
+ },
+ "highKick": {
+  "name": "High Kick",
+  "about": "Kicks high. If it misses, it is the one that lands badly."
+ },
+ "venomSting": {
+  "name": "Bad Sting",
+  "about": "A small prick, hardly felt. May poison."
+ },
+ "sludge": {
+  "name": "Sludge",
+  "about": "It was in there a long time. May poison."
+ },
+ "sludgeBomb": {
+  "name": "Bile Bomb",
+  "about": "All of it, thrown. May poison."
+ },
+ "slowVenom": {
+  "name": "Slow Bite",
+  "about": "Poisons. This poison gets worse every turn."
+ },
+ "acid": {
+  "name": "Acid",
+  "about": "Eats at the other. May lower its defense."
+ },
+ "mudSlap": {
+  "name": "Mud Slap",
+  "about": "Mud, right in the eyes. A light hit, and the other misses more."
+ },
+ "burrow": {
+  "name": "Burrow",
+  "about": "Under the ground one turn. Up beneath the other the next.",
+  "charges": "dug itself in."
+ },
+ "tremor": {
+  "name": "Tremor",
+  "about": "The whole street feels it. The next street asks."
+ },
+ "peck": {
+  "name": "Peck",
+  "about": "Small, sharp, and gone before it hurts."
+ },
+ "gust": {
+  "name": "Gust",
+  "about": "Beats up a wind out of still air."
+ },
+ "wingHit": {
+  "name": "Wing Hit",
+  "about": "Spreads its wings wide, and turns."
+ },
+ "airCut": {
+  "name": "Air Cut",
+  "about": "You do not see it go by. Never misses."
+ },
+ "swoop": {
+  "name": "Swoop",
+  "about": "Up out of sight one turn. Down on the other the next.",
+  "charges": "flew up out of sight."
+ },
+ "muddle": {
+  "name": "Muddle",
+  "about": "A hum behind the eyes. May confuse."
+ },
+ "mindPress": {
+  "name": "Headache",
+  "about": "Leans on the other's thoughts. May lower special defense."
+ },
+ "strangeBeam": {
+  "name": "Odd Beam",
+  "about": "A color there is no word for. May confuse."
+ },
+ "sleepEye": {
+  "name": "Sleep Eye",
+  "about": "It says: look here. Puts to sleep. Often misses."
+ },
+ "sleepOff": {
+  "name": "Sleep Off",
+  "about": "Sleeps two turns and wakes whole: full health, nothing ailing."
+ },
+ "glassWall": {
+  "name": "Glass",
+  "about": "Five turns behind glass: half the hurt from plain hits."
+ },
+ "lightVeil": {
+  "name": "Light Veil",
+  "about": "Five turns behind light: half the hurt from special moves."
+ },
+ "calmDown": {
+  "name": "Settle",
+  "about": "Goes very quiet inside. Raises its special defense a lot."
+ },
+ "nimble": {
+  "name": "Fast Feet",
+  "about": "Hardly touches the ground. Raises its speed a lot."
+ },
+ "stringOut": {
+  "name": "Thread",
+  "about": "Thread around the legs. Slows the other down."
+ },
+ "leech": {
+  "name": "Leech",
+  "about": "Holds on and drinks. Heals by half the hurt."
+ },
+ "furyCut": {
+  "name": "Fury Cut",
+  "about": "Cuts again and again. Each cut in a row is twice as hard."
+ },
+ "twinSting": {
+  "name": "Twin Sting",
+  "about": "Two stings, one after the other. May poison."
+ },
+ "hugeHorn": {
+  "name": "Huge Horn",
+  "about": "It has lifted a cart with that horn. Can miss."
+ },
+ "webTrap": {
+  "name": "Web Trap",
+  "about": "Thread over every way out. The other cannot leave."
+ },
+ "stoneThrow": {
+  "name": "Rock Toss",
+  "about": "Throws whatever is lying about. Something always is."
+ },
+ "rockFall": {
+  "name": "Rock Fall",
+  "about": "A good part of a wall, let go. May startle."
+ },
+ "rollOn": {
+  "name": "Roll On",
+  "about": "Rolls for five turns, harder every turn."
+ },
+ "elderStone": {
+  "name": "Old Stone",
+  "about": "It remembers being a mountain. May raise its own attack or defense."
+ },
+ "dustStorm": {
+  "name": "Dust Wind",
+  "about": "Five turns of grit. Every turn it hurts all but rock, ground and steel."
+ },
+ "coldLick": {
+  "name": "Cold Lick",
+  "about": "A tongue, and no mouth that you can see. May paralyze."
+ },
+ "nightGrip": {
+  "name": "Cold Grip",
+  "about": "A bad dream with hands. Hurts exactly by its own level."
+ },
+ "shadeBall": {
+  "name": "Dark Orb",
+  "about": "A hole, thrown. May lower special defense."
+ },
+ "oddLight": {
+  "name": "Odd Light",
+  "about": "A light where there should be none. The other follows it. Confuses."
+ },
+ "oldBreath": {
+  "name": "Old Breath",
+  "about": "Breath older than the hills. May paralyze."
+ },
+ "oldRage": {
+  "name": "Old Rage",
+  "about": "Rages two or three turns on end. Then it is confused."
+ },
+ "bite": {
+  "name": "Bite",
+  "about": "Teeth, from closer than it was. May startle."
+ },
+ "crunch": {
+  "name": "Crunch",
+  "about": "Bites right through. May lower special defense."
+ },
+ "blindside": {
+  "name": "Blindside",
+  "about": "Looks sorry, and is not. Never misses."
+ },
+ "ironTail": {
+  "name": "Iron Tail",
+  "about": "A tail like a gate swinging shut. Can miss. May lower defense."
+ },
+ "steelEdge": {
+  "name": "Iron Edge",
+  "about": "The edge of the plate. May raise its own defense."
+ },
+ "ironClaw": {
+  "name": "Iron Claw",
+  "about": "Claws that ring when they land. May raise its own attack."
+ },
+ "sweetKiss": {
+  "name": "Wet Kiss",
+  "about": "So sweet that it confuses. Can miss."
+ },
+ "moonbathe": {
+  "name": "Moon Dip",
+  "about": "Sits out in the open and gets health back. More in clear weather."
+ },
+ "thornField": {
+  "name": "Thorns",
+  "about": "Thorns laid on the other side. Whatever comes out there is hurt."
+ },
+ "shakeOff": {
+  "name": "Clear Air",
+  "about": "Opens a window. Every raised or lowered number goes back."
+ }
+}

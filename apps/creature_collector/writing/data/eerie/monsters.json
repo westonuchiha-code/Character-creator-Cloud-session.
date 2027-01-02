@@ -1,0 +1,174 @@
+{
+ "fireCat": {
+  "name": "Fire Cat",
+  "about": "It is warm to hold. The chair is warm an hour after it leaves. Keep it off the newspapers."
+ },
+ "waterCrab": {
+  "name": "Water Crab",
+  "about": "It has been to the bottom and come back. It brought nothing up. It means to go again when it is bigger."
+ },
+ "poisonMushroom": {
+  "name": "Poison Mushroom",
+  "about": "Something under the cap is breathing. They come up in rings. Stand inside a ring and they lean in."
+ },
+ "burningPanther": {
+  "name": "Burning Panther",
+  "about": "Nothing grows where it has slept. Farmers mark the bare places on a map. The places make a line."
+ },
+ "giantCrab": {
+  "name": "Giant Armored Crab",
+  "about": "Boats have been tied up to it by mistake. It lets them. By morning the boats are a mile out."
+ },
+ "thornyGiant": {
+  "name": "Thorny Giant",
+  "about": "Twelve feet tall, and so still that birds move in. Nobody has seen the birds move out."
+ },
+ "hoodedRat": {
+  "name": "Hooded Rat",
+  "about": "It was somebody's pet once. It still knows how the latch works. Some nights it comes back for the wheel."
+ },
+ "plagueKing": {
+  "name": "Plague King",
+  "about": "Where it goes, the others walk behind it in a line. The line is longer at every corner."
+ },
+ "fiddlerCrab": {
+  "name": "Fiddler Crab",
+  "about": "It waves the big claw to say hello. It is not saying hello. It is taking a measurement."
+ },
+ "kingCrab": {
+  "name": "King Crab",
+  "about": "The pier went down in calm weather. It was seen on the end post the day before, and the day after."
+ },
+ "hermitCrab": {
+  "name": "Hermit Crab",
+  "about": "The shell had an owner. The crab does not bring it up."
+ },
+ "ghostCrab": {
+  "name": "Ghost Crab",
+  "about": "You only ever see the tracks. They come up out of the water, cross the sand, and stop at a door."
+ },
+ "geodeCrab": {
+  "name": "Geode Crab",
+  "about": "Plain gray rock outside. Break one open and it is all crystal. The crystal is eyes."
+ },
+ "desertScorpion": {
+  "name": "Desert Scorpion",
+  "about": "Shake out your shoes. Then shake out the shoebox. It is nearly two feet long, and it fits."
+ },
+ "emperorScorpion": {
+  "name": "Emperor Scorpion",
+  "about": "It does not hide. It has never had to. It walks down the middle of the road at noon."
+ },
+ "stoneScorpion": {
+  "name": "Stone Scorpion",
+  "about": "Left alone for a hundred years, it is a wall. Masons tap each stone and wait a minute."
+ },
+ "stormScorpion": {
+  "name": "Storm Scorpion",
+  "about": "The hair on your arms knows first. Then the radio. Then you."
+ },
+ "crystalStinger": {
+  "name": "Blue Crystal Stinger",
+  "about": "Cold enough to keep what it catches. It keeps them for years. They look surprised the whole time."
+ },
+ "gardenWriter": {
+  "name": "Garden Writer",
+  "about": "Something is written in every web. Nobody has finished reading one. The last word is always still wet."
+ },
+ "cobaltTarantula": {
+  "name": "Cobalt Tarantula",
+  "about": "So blue that you want to pick it up. It weighs 156 pounds. People try. That is what the blue is for."
+ },
+ "pondStrider": {
+  "name": "Pond Strider",
+  "about": "It is not standing on the water. The water is holding it up. Half a ton, and not one ripple."
+ },
+ "bandedGhost": {
+  "name": "Banded Ghost",
+  "about": "Its web is in the corner you just looked at. It was not there when you looked."
+ },
+ "caveCrusher": {
+  "name": "Cave Crusher",
+  "about": "Deep down, it hears you put your foot on the grass. It starts up then. It is slow. It can afford to be."
+ },
+ "tabbyKitten": {
+  "name": "Tabby Kitten",
+  "about": "It follows you home and looks at something behind you. Feed it and it stays. At night it practices being something else."
+ },
+ "alleyBoss": {
+  "name": "Alley Boss",
+  "about": "Every cat in town pays it in fish. It does not eat the fish. It counts them and puts them somewhere."
+ },
+ "blackCat": {
+  "name": "Black Cat",
+  "about": "It crossed the road before there was a road. It only turns up after dark, and only for somebody it likes."
+ },
+ "templeCat": {
+  "name": "Temple Cat",
+  "about": "It has been waiting for you. It will not say how long. It already knows which chair is yours."
+ },
+ "emberProwler": {
+  "name": "Ember Prowler",
+  "about": "It sleeps in chimneys. The smoke goes around it. In the morning the fire is laid, and nobody laid it."
+ },
+ "scruffyTerrier": {
+  "name": "Scruffy Terrier",
+  "about": "It has buried something in every yard in town. What it digs up can change it. So can being loved."
+ },
+ "whiteBulldog": {
+  "name": "White Bulldog",
+  "about": "Once it holds on, you wait for it to change its mind. It was a small dog that somebody was kind to."
+ },
+ "lightningHound": {
+  "name": "Lightning Hound",
+  "about": "Count after you see it. That is how far off it was. It is not that far off now."
+ },
+ "snowFoxDog": {
+  "name": "Snow Fox Dog",
+  "about": "The snow where it slept does not melt. By June the town has a map of its winter."
+ },
+ "woollyDog": {
+  "name": "Woolly Water Dog",
+  "about": "It is always wet, and it has not rained. Wring out the wool and it is sea water."
+ },
+ "meatCube": {
+  "name": "Meat Cube",
+  "about": "Nobody knows what animal. It is still warm. Nearly three feet on every side, and it likes being read to."
+ },
+ "brainCube": {
+  "name": "Brain Cube",
+  "about": "It has been thinking about you. It was read one book, once. It has had time to go back over it."
+ },
+ "mouthCube": {
+  "name": "Mouth Cube",
+  "about": "It learned one thing, and the thing was how to open. It practices."
+ },
+ "toxicPuddle": {
+  "name": "Toxic Puddle",
+  "about": "It was in the cellar before the house was. Eight inches deep. The mop handle came back shorter."
+ },
+ "iceCube": {
+  "name": "Ice Cube",
+  "about": "There is something in the middle. It moves when the cube thaws. So far the cube has not thawed enough."
+ },
+ "butterflyFairy": {
+  "name": "Butterfly Fairy",
+  "about": "She grants one wish, word for word. Do not make it out loud. She has good hearing and no patience."
+ },
+ "rootFairy": {
+  "name": "Root Fairy",
+  "about": "Pull, and she pulls back. Gardeners lose one glove a year to her. Always the left."
+ },
+ "rottenFairy": {
+  "name": "Rotten Fairy",
+  "about": "She was lovely. She tells everyone. She leaves out when."
+ },
+ "coalFairy": {
+  "name": "Coal Fairy",
+  "about": "She lives in the stove, and only comes out when it is cold. Leave the door ajar. She will not knock twice."
+ },
+ "lanternFairy": {
+  "name": "Lantern Fairy",
+  "about": "She carries a light across the marsh. The ones who follow her are found in spring."
+ }
+}

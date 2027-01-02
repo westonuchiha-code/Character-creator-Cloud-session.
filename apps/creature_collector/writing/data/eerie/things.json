@@ -1,0 +1,548 @@
+{
+ "home_bedroom": {
+  "bed": [
+   "Your bed. The dent is on the left side. It always is."
+  ],
+  "bed_lamp": [
+   "The lamp is on. It was on all night. The bulb is not warm."
+  ],
+  "tv": [
+   "The TV is on.",
+   "A man in a gray suit points at a gray map.",
+   "\"Fog again,\" he says. He has said it every morning this month."
+  ],
+  "console": [
+   "Your game console. The save says 61 hours. You can account for about 40."
+  ],
+  "gamepad": [
+   "The controller. One button sticks. You have learned to play around it."
+  ],
+  "computer": [
+   "Your computer. One message is open.",
+   "\"Your first day as a Warden is today. Please be on time.\"",
+   "There is no sender. You have read it nine times."
+  ],
+  "poster": [
+   "A poster of a bridge. You have never been there. Neither has anyone you've asked."
+  ],
+  "bookshelf": [
+   "\"Looking After Your Monster.\" Chapter one is soft from reading. The rest has never been opened."
+  ],
+  "wardrobe": [
+   "Empty hangers. You were dressed by five."
+  ],
+  "dresser": [
+   "Clean shirts, folded small. You folded them twice last night."
+  ],
+  "dresser_radio": [
+   "An old radio. It gets one station. The station rings a bell on the hour, a little early."
+  ]
+ },
+ "home_downstairs": {
+  "phone": [
+   "The telephone. Mom's number is the only one you know by heart.",
+   "It is one digit longer than anyone else's."
+  ],
+  "tv": [
+   "The TV is on.",
+   "A cooking show. She says to leave it in for four hours. She has not said what it is."
+  ],
+  "radio": [
+   "It's off. It hums a little anyway."
+  ],
+  "kitchen": [
+   "Last night's dishes. One plate, one fork, one glass."
+  ],
+  "kettle": [
+   "Still hot. That was your third cup."
+  ],
+  "fridge": [
+   "Milk, eggs, half a pizza.",
+   "On the milk, in Mom's writing: the date, underlined."
+  ],
+  "stove": [
+   "It's off. You checked twice. It is still off."
+  ],
+  "table": [
+   "A table for four. One chair has been sat in."
+  ],
+  "mug": [
+   "Cold coffee. Not today's."
+  ],
+  "cabinet": [
+   "The good plates. They came with the house. There are eleven."
+  ],
+  "notice_board": [
+   "Bills, a bus schedule, and a note in your own writing:",
+   "\"FIRST DAY. DON'T BE LATE.\"",
+   "The schedule lists a 4:10. Nobody has ever seen the 4:10."
+  ],
+  "sofa": [
+   "A soft old sofa. It was here when you moved in, facing the wall."
+  ],
+  "floor_lamp": [
+   "A lamp. The cord would reach any room in the house."
+  ],
+  "bookshelf": [
+   "Cookbooks from Mom. The backs have never been bent.",
+   "A card is tucked in one: soup, for one."
+  ],
+  "plant": [
+   "A house plant. It could use water. It leans toward the phone."
+  ]
+ },
+ "rival_house": {
+  "tv": [
+   "The TV is on.",
+   "A boat race. A list of past winners is taped up beside it, in two handwritings."
+  ],
+  "kitchen": [
+   "The dishes are done. Two racks: one stacked neat, one stacked fast."
+  ],
+  "stove": [
+   "Something was fried here this morning. Early, and on high."
+  ],
+  "kettle": [
+   "It's empty. Still warm on one side."
+  ],
+  "fridge": [
+   "Eggs, soda, and a lot of hot sauce.",
+   "The bottles stand in order, mild to worst. The worst is nearly gone."
+  ],
+  "table": [
+   "A table for four. One chair has tally marks cut in the arm. Past sixty."
+  ],
+  "cabinet": [
+   "Plates and glasses. No two match. Each has initials on the bottom."
+  ],
+  "sofa": [
+   "A sofa. Coins between the cushions, and a note: \"$1.35. Counted. Mine.\""
+  ],
+  "floor_lamp": [
+   "A lamp. The shade has been re-covered in jacket cloth."
+  ],
+  "bookshelf": [
+   "Road maps and old magazines. Every map is folded the right way."
+  ],
+  "plant": [
+   "It didn't make it. There is a date on the pot."
+  ],
+  "sewing_machine": [
+   "A sewing machine. A jacket sleeve is half done.",
+   "It is cut a little long. Measured for next year."
+  ]
+ },
+ "rival_bedroom": {
+  "bed": [
+   "{rival}'s bed. It isn't made. The alarm is set for 5:40, 5:45 and 5:50."
+  ],
+  "bed_lamp": [
+   "A lamp. It points at the desk, not the bed."
+  ],
+  "tv": [
+   "The TV is off. A note is stuck to the glass: \"after.\""
+  ],
+  "console": [
+   "The same console as yours. This save says 58 hours. {rival} is further along."
+  ],
+  "gamepad": [
+   "The controller. This one works. Every button is worn by the same amount."
+  ],
+  "computer": [
+   "{rival}'s computer. It wants a password. The hint says \"first.\""
+  ],
+  "poster": [
+   "A poster of a lightning bolt. Under it, in pen: how far away, in miles."
+  ],
+  "bookshelf": [
+   "Books about monsters. Every one has been read. Each has a finish date inside the cover."
+  ],
+  "wardrobe": [
+   "Black jackets, mostly. Sewn at home. Each one a size up from the last."
+  ],
+  "dresser": [
+   "Socks. None of them match. They are sorted all the same."
+  ],
+  "dresser_radio": [
+   "An old radio. The dial is taped where it is."
+  ],
+  "empty_cage": [
+   "An empty cage. The door is open. The water dish is full, and fresh."
+  ]
+ },
+ "gamer_house": {
+  "tv": [
+   "A game is paused. The pause screen counts: 211 hours."
+  ],
+  "console": [
+   "A game console. It is hot. It has not been off this year."
+  ],
+  "gamepad": [
+   "The controller. The letters are worn off the buttons. Nobody here needs them."
+  ],
+  "beanbag": [
+   "A beanbag chair. The dent is one person, exactly."
+  ],
+  "rat_cage": [
+   "A cage, a wheel, and a water bottle.",
+   "The wheel is turning. Nothing is in it."
+  ],
+  "fridge": [
+   "Soda. Only soda. Forty cans, one kind."
+  ],
+  "noodles_1": [
+   "Instant noodles. They went cold a while ago. The fork stands up in them."
+  ],
+  "noodles_2": [
+   "More instant noodles. These are from before the others."
+  ],
+  "fan": [
+   "A fan. It moves the warm air from the console to the bed and back."
+  ],
+  "bed": [
+   "A bed. There is a game under the pillow. The pillow has no dent."
+  ],
+  "computer": [
+   "Pages and pages of notes about one boss.",
+   "The last line: \"It knows when I blink.\""
+  ],
+  "rubbish": [
+   "Trash bags. It has been a few weeks. They are stacked by week."
+  ],
+  "tapes": [
+   "A box of tapes. None are labeled. One has been rewound until the window went cloudy."
+  ],
+  "lamp": [
+   "It's off. The bulb is still in its wrapper."
+  ]
+ },
+ "neighbour_house": {
+  "table": [
+   "The table is set for four. The fourth place has a saucer and no chair."
+  ],
+  "sink": [
+   "The sink is dry. A towel is folded in the bottom. There is a small dent in the towel."
+  ],
+  "stove": [
+   "A pot of soup was on here. It smells good. The washing-up is in a tub beside it."
+  ],
+  "kettle": [
+   "The kettle is still warm. It gets filled from the garden tap now."
+  ],
+  "fridge": [
+   "Vegetables, and a cake with a slice gone. A very small slice."
+  ],
+  "cabinet": [
+   "Bowls, stacked by size. The smallest one is not here."
+  ],
+  "bookshelf_1": [
+   "Books about gardens. A leaf is pressed in one. Something took a bite of it first."
+  ],
+  "bookshelf_2": [
+   "Books about the weather. Thirty years of almanacs. The margins say \"wrong\" a lot."
+  ],
+  "sofa": [
+   "A soft old sofa. Short hairs on one cushion. Nobody in this house has hair that color."
+  ],
+  "floor_lamp": [
+   "A lamp, left on low. It is turned to face the sink."
+  ],
+  "plant_1": [
+   "A house plant. The leaves have been dusted, one at a time."
+  ],
+  "plant_2": [
+   "A house plant. It gets the good light. A chair used to get it."
+  ]
+ },
+ "couple_house": {
+  "tv": [
+   "Static. The sound is all the way up.",
+   "Both chairs face it."
+  ],
+  "armchair_1": [
+   "An old armchair. The cushion never sprang back. Nobody has asked it to."
+  ],
+  "armchair_2": [
+   "An armchair. This is the comfortable one. It has hardly been sat in."
+  ],
+  "table": [
+   "The table has just been wiped. It gets wiped on the hour."
+  ],
+  "stove": [
+   "An old stove, scrubbed clean. One burner is worn pale. The other three are like new."
+  ],
+  "kettle": [
+   "It's full. Two cups' worth. It is always filled for two."
+  ],
+  "sink": [
+   "The sink is spotless. One cup on the rack."
+  ],
+  "fridge": [
+   "Leftovers, with the day written on each one.",
+   "Every day is there. The handwriting changes in March."
+  ],
+  "cabinet": [
+   "The good plates. Twelve of them. Two are worn."
+  ],
+  "floor_lamp": [
+   "A lamp. A newspaper is folded under it, open to the weather. Last week's weather."
+  ],
+  "plant_1": [
+   "A house plant. Somebody talks to it. It has grown toward the old armchair."
+  ]
+ },
+ "couple_bedroom": {
+  "bed": [
+   "The bed is made. The corners are perfect. Both pillows are on one side."
+  ],
+  "bed_lamp": [
+   "A lamp. Two pairs of reading glasses under it. One pair is dusty."
+  ],
+  "wardrobe": [
+   "Winter coats, and a smell of mothballs. Two sizes. Only one size has mud on the hem."
+  ],
+  "dresser": [
+   "Folded handkerchiefs, ironed. Two sets of initials."
+  ],
+  "radio": [
+   "A radio, set to the news. The volume knob has been taken off."
+  ]
+ },
+ "lab_inside": {
+  "tube_1": [
+   "Something is asleep in the tube. The label says \"3.\""
+  ],
+  "tube_2": [
+   "Something is asleep in the tube. It has turned over since you came in."
+  ],
+  "tube_3": [
+   "The tube is full of bubbles. They come up in fours."
+  ],
+  "tube_4": [
+   "Something is asleep in the tube. This is the only one where the glass is warm."
+  ],
+  "tube_5": [
+   "The tube is empty. The label has been peeled off. Most of it."
+  ],
+  "tube_6": [
+   "Something in the tube is not asleep. It is holding very still."
+  ],
+  "computer": [
+   "A list of monsters. Most of the pages are blank. The blanks are numbered."
+  ],
+  "whiteboard": [
+   "Fire beats grass. Grass beats water. Water beats fire.",
+   "There was a fourth line. It has been wiped off twice."
+  ],
+  "control_panel": [
+   "Rows of switches. A note says DO NOT TOUCH. A newer note under it says AGAIN."
+  ],
+  "scope_desk": [
+   "A microscope. Something in the dish is moving. It stops when you lean in."
+  ],
+  "desk": [
+   "The professor's desk. The notes are hard to read. The numbers are very clear."
+  ],
+  "bench": [
+   "Instruments, all switched on. Every needle points the same way. At the door."
+  ],
+  "cage_1": [
+   "Something small is moving in the straw. The straw moves more than it should for that."
+  ],
+  "cage_2": [
+   "The cage is empty. The latch is on the inside."
+  ],
+  "cage_3": [
+   "The cage is empty. It has been cleaned since this morning."
+  ],
+  "generator": [
+   "A generator. It hums. No cable leaves it."
+  ],
+  "medicine_cabinet": [
+   "Medicine for monsters. The doses go by weight. One label says \"by mood.\""
+  ],
+  "notice_board": [
+   "Photographs of tracks in the mud. In the last one, the tracks turn around."
+  ],
+  "filing_1": [
+   "It is locked. The drawer is labeled \"THE OTHERS.\""
+  ],
+  "filing_2": [
+   "Field notes, going back thirty years. The handwriting gets smaller every year."
+  ],
+  "bookshelf_1": [
+   "Books about monsters. The professor has corrected them in the margins."
+  ],
+  "bookshelf_2": [
+   "Books about monsters, all by the professor. Volumes 1 to 3, and 5."
+  ],
+  "basin": [
+   "A sink. It is spotless. The soap is worn to a sliver."
+  ]
+ },
+ "town": {
+  "avWell1": [
+   "An old stone well. It is a long way down. The rope is new. There is no bucket on it."
+  ],
+  "vgNotice1": [
+   "The town notice board.",
+   "\"The tall grass is off limits without a partner.\"",
+   "\"This notice replaces the last notice.\""
+  ],
+  "vgSignpost1": [
+   "North: the tall grass.",
+   "East: the laboratory."
+  ],
+  "bcRowboat1": [
+   "A rowboat, tied up. A little water in the bottom, and one small wet footprint."
+  ],
+  "sfBench1": [
+   "A bench by the water. The middle board is worn. The ends are not."
+  ]
+ },
+ "road_1": {
+  "vgSignpost1": [
+   "South: the first town.",
+   "North: the second town."
+  ]
+ },
+ "town_2": {
+  "hall_door": [
+   "It is locked. The handle is warm."
+  ],
+  "vgSignpost1": [
+   "East: the shop.",
+   "South: the healing house.",
+   "West: the road out of town."
+  ]
+ },
+ "heal_inside": {
+  "healing_machine": [
+   "The healing machine. It hums one note. The attendant hums the same one."
+  ],
+  "healing_tank_1": [
+   "The tank is full of bubbles. They go up."
+  ],
+  "healing_tank_2": [
+   "The tank is full of bubbles. In this one they go down."
+  ],
+  "terminal": [
+   "The computer is on. The chair in front of it is warm."
+  ],
+  "notice_board": [
+   "\"Monsters are treated for free, day and night.\"",
+   "\"You do not need to tell us what happened.\""
+  ],
+  "medicine_cabinet": [
+   "Medicine for monsters. Every bottle is full to the same line."
+  ],
+  "basin": [
+   "A sink. It is spotless. The drain cover is screwed down."
+  ]
+ },
+ "store_inside": {
+  "cooler_1": [
+   "Cold drinks. Every can faces front."
+  ],
+  "cooler_2": [
+   "Cold drinks. On the bottom shelf, one bottle with no label. A tag on it: \"not stock.\""
+  ],
+  "magazines": [
+   "Magazines. Most of them are about monsters. The one about fishing is last year's."
+  ],
+  "notice_board": [
+   "Lost things, found things, and a bus schedule.",
+   "The lost list is the long one. One line reads \"the 4:10.\""
+  ],
+  "barrel": [
+   "A barrel. It is full. The lid is nailed."
+  ],
+  "bin": [
+   "A trash can. Receipts. All of them for antidotes."
+  ],
+  "fruit_1": [
+   "Fresh fruit. Each apple has a small sticker with today's date."
+  ],
+  "fruit_2": [
+   "Fresh fruit. One pear has a bite out of it. The sign says \"as is.\""
+  ],
+  "shelves_1": [
+   "Antidotes. Three rows deep, floor to ceiling."
+  ],
+  "shelves_2": [
+   "Cans. Soup, mostly. One kind is just called \"Regular.\""
+  ],
+  "shelves_3": [
+   "Jars. Pickles, jam, and a jar of buttons sold by weight."
+  ],
+  "shelves_4": [
+   "Boxes. Cereal on top, batteries under. A gap where the Potions go."
+  ],
+  "shelves_5": [
+   "An empty shelf. The tag says ON ORDER. The tag has gone yellow."
+  ],
+  "shelves_6": [
+   "Floppies, tapes and blank labels. Nothing here to play them on."
+  ]
+ },
+ "ochre_house": {
+  "bookshelf_1": [
+   "Books about names, and where they come from. A list is tucked in one. Most of it is crossed out."
+  ],
+  "bookshelf_2": [
+   "Books about monsters. They get read at the table. There is jam on page 12."
+  ],
+  "radio": [
+   "The radio is on, very low. Low enough not to wake anything."
+  ],
+  "sofa": [
+   "A soft old sofa. Both arms are scratched, at different heights."
+  ],
+  "fridge": [
+   "Leftovers, and a jar of pickles. Each shelf has a name taped to it. Nine names."
+  ],
+  "sink": [
+   "Two cups, upside down to dry. Seven saucers."
+  ],
+  "stove": [
+   "An old stove. The oven door is propped open. The rack has a blanket on it."
+  ],
+  "bed_1": [
+   "The bed is made. There is a second pillow, much smaller."
+  ],
+  "bed_2": [
+   "The bed is made. The blanket is lumpy in one place. The lump is breathing."
+  ]
+ },
+ "plum_house": {
+  "bookshelf": [
+   "Schoolbooks. Every line on every page is underlined."
+  ],
+  "armchair": [
+   "An old armchair. Pins in the left arm. Notes pinned to the right."
+  ],
+  "fridge": [
+   "Juice, and a cake nobody has cut yet. A card on it: \"After the exam.\" No date."
+  ],
+  "stove": [
+   "An old stove. Something was baked in it. The timer is stopped at four minutes."
+  ],
+  "sink": [
+   "The dishes are done. A thimble is drying on the rack."
+  ]
+ },
+ "plum_bedroom": {
+  "bed": [
+   "The bed is made. Index cards are tucked in all along the edge."
+  ],
+  "dresser": [
+   "Folded shirts. The collars are chalked for letting out."
+  ],
+  "radio": [
+   "An old radio. It is tuned between two stations. Somebody studies to that."
+  ],
+  "wardrobe": [
+   "Coats, all of them made at home. One is cut for someone much taller than lives here."
+  ]
+ }
+}

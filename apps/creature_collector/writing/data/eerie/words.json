@@ -1,0 +1,510 @@
+{
+ "intro": [
+  "Professor: There you are. I was told you would be taller.",
+  "Professor: People here call me the Professor. I stopped correcting them.",
+  "Professor: Monsters live in the grass, the water, the walls. They were here first.",
+  "Professor: Some people keep them. Some people fight them. I write down what they do.",
+  "Professor: That covers me. The next line on the form is yours."
+ ],
+ "askYou": "What is your name?",
+ "introRival": [
+  "Professor: {you}. Good. That is how I had it spelled.",
+  "Professor: There is one more. The one who has raced you to every door in town since you were both four."
+ ],
+ "askRival": "What is your rival's name?",
+ "introEnd": [
+  "Professor: {rival}. Yes. That one signs in first everywhere.",
+  "Professor: That is the paperwork, {you}. The rest of it is outdoors.",
+  "Professor: Wake up now. It is later than your clock says."
+ ],
+ "readyNames": [
+  "Wren",
+  "Noel",
+  "Sunny"
+ ],
+ "readyRivals": [
+  "Quinn",
+  "Sable",
+  "Dez"
+ ],
+ "clockStopped": [
+  "The wall clock stopped in the night. It has to be set first."
+ ],
+ "phoneFirst": [
+  "The phone is ringing. It does not sound like it means to stop."
+ ],
+ "momsCall": [
+  "Mom: It's Mom. Nine rings. That's fine, you're up.",
+  "Mom: Today's the day you set out. Everybody does. Eat something first. Lock the back door.",
+  "Mom: The professor called here, from the lab. You're wanted over there.",
+  "Mom: You'll do fine. You always did. And if it ever gets to be too... Well. You have the number."
+ ],
+ "wellRested": [
+  "Your monsters are rested."
+ ],
+ "potionStored": [
+  "One thing is in storage: a Potion. You did not put it there."
+ ],
+ "potionTaken": [
+  "You took the Potion."
+ ],
+ "bagFull": [
+  "Your bag is full."
+ ],
+ "sisterBefore": [
+  "{rival}'s sister: Oh, hi, {you}. {rival}'s over at the lab already. Didn't even stop to eat."
+ ],
+ "sisterAfter": [
+  "{rival}'s sister: Hi, {you}. {rival} ran in, ran right back out. Left the door open, as usual."
+ ],
+ "sisterMap": [
+  "{rival}'s sister: So the professor's got you running errands now? That's how it starts, you know.",
+  "{rival}'s sister: Then you'll want this. I was told not to give you one. I'm no good at being told."
+ ],
+ "gotMap": [
+  "You got the Town Map."
+ ],
+ "sisterDone": [
+  "{rival}'s sister: If you get turned around, just look at the map. Everybody does, honestly."
+ ],
+ "stopThere": [
+  "Professor: Stop. Not that way.",
+  "Professor: That grass has wild monsters in it. Nobody goes in without one of their own. I keep a list of who did.",
+  "Professor: I have a way around this. Follow me."
+ ],
+ "rivalBefore": [
+  "{rival}: {you}. I've been here twenty minutes. You're second.",
+  "{rival}: The professor has a monster for me. One. I asked twice."
+ ],
+ "offer": [
+  "{rival}: Forty-one minutes. On this one tile. Forty-one.",
+  "Professor: {rival}. Yes. I did ask you over. One minute.",
+  "Professor: Look here, {you}. Three monsters.",
+  "Professor: I was a Warden once. I had more than three. These are the last.",
+  "Professor: One of them is for you. Pick. I expect it has picked already.",
+  "{rival}: I was here first. Where's mine?",
+  "Professor: After, {rival}. There is an order. You are in it."
+ ],
+ "notYet": [
+  "Professor: Which one, {you}? They can wait. I would sooner not."
+ ],
+ "notOutYet": [
+  "Professor: No. You came in with none. You do not leave with none. Pick one."
+ ],
+ "rivalWaits": [
+  "{rival}: You first. This once I want second."
+ ],
+ "askTake": "Take the {it}?",
+ "staysHere": [
+  "The {it}. This one stays with the professor."
+ ],
+ "looksBack": [
+  "A {it}. It was already looking at you."
+ ],
+ "taken": [
+  "Professor: That one. Yes. It has been facing the door since Tuesday.",
+  "You got the {it}."
+ ],
+ "askName": "Give the {it} a name?",
+ "whatName": "What is its name?",
+ "rivalPicks": [
+  "{rival}: Then this one's mine. I decided before you did."
+ ],
+ "rivalGot": [
+  "{rival} got the {theirs}."
+ ],
+ "rivalProud": [
+  "{rival}: Mine's better. I checked. You didn't check."
+ ],
+ "letItFight": [
+  "Professor: When a wild one comes at you, yours does the fighting. Not you. That is the arrangement."
+ ],
+ "rivalStops": [
+  "{rival}: {you}. Stop. You don't leave first.",
+  "{rival}: Yours against mine. Now. I want a score on the board."
+ ],
+ "rivalSendsOut": [
+  "{rival} wants to fight.",
+  "{rival} sends out {theirs}."
+ ],
+ "youSendOut": "Go, {out}!",
+ "youWon": [
+  "You beat {rival}."
+ ],
+ "youLost": [
+  "{rival} won the fight."
+ ],
+ "rivalLost": [
+  "{rival}: One to you. Mine was half asleep. Write that down too."
+ ],
+ "rivalWon": [
+  "{rival}: One, nothing. I'm keeping count. So should you."
+ ],
+ "rivalLeaves": [
+  "{rival}: Mine needs more fights. Ten by dark. Then it's us again.",
+  "{rival}: {you}. Professor. I'm leaving first."
+ ],
+ "keepFighting": [
+  "Professor: Yours is young. Each fight adds a little. I have the figures somewhere."
+ ],
+ "wildComes": [
+  "A wild {wild}. It was here before you."
+ ],
+ "allDown": [
+  "{you} has no monster left that can fight."
+ ],
+ "backHome": [
+  "Home. Nobody saw you come in. Your monsters are rested."
+ ],
+ "backAtHealers": [
+  "The healing house. Nobody says how you got here. Your monsters are rested."
+ ],
+ "toStorage": [
+  "Six are with you. {wild} went to storage."
+ ],
+ "sprayed": [
+  "Weaker wild monsters will keep off for a while."
+ ],
+ "sprayOn": [
+  "The last one has not worn off yet."
+ ],
+ "sprayOver": [
+  "The Monster Spray has worn off."
+ ],
+ "hiker": "Hiker",
+ "jumper": "Jumper",
+ "hikerGives": [
+  "Hiker: Sit, if you like. I help out at the shop in the next town. Today I'm helping from here.",
+  "Hiker: It keeps a bit of everything. Go in when you get there.",
+  "Hiker: Here. No charge. Road's longer than it looks."
+ ],
+ "hikerGave": [
+  "You got a Potion."
+ ],
+ "hikerWaits": [
+  "Hiker: Bag's full. I'll hold it. I'm not going anywhere."
+ ],
+ "hikerAfter": [
+  "Hiker: Shop has what you catch them with, too. Ask when it's time."
+ ],
+ "jumperSays": [
+  "Jumper: The banks go one way. Down, you jump. Up, nothing climbs. I have tested up 212 times.",
+  "Jumper: So going home, jump. It removes the whole walk around."
+ ],
+ "roadClosed": [
+  "The road is closed up ahead. No sign says why."
+ ],
+ "townsfolk": {
+  "lab_bench": {
+   "name": "Filer",
+   "says": [
+    "I keep the professor's notes in order. It takes all day.",
+    "Each morning there are more than I left. I have not asked who writes at night."
+   ]
+  },
+  "lab_tubes": {
+   "name": "Assistant",
+   "says": [
+    "I work for the professor. I count things and write the number down.",
+    "When a number changes I write that down as well. Nobody reads that column."
+   ]
+  },
+  "town_fence": {
+   "name": "Neighbor",
+   "says": [
+    "I'm raising one of my own. It's still small. It sleeps in the sink.",
+    "I have stopped using the sink."
+   ]
+  },
+  "town_lower": {
+   "name": "Local",
+   "says": [
+    "They keep monsters in a computer now. You get them back out whenever you want.",
+    "I asked where they go in between. The man said \"in.\""
+   ]
+  },
+  "town2_kin": {
+   "name": "Granddaughter",
+   "says": [
+    "Sorry about Grandpa. He hasn't had his coffee.",
+    "Till he does, he doesn't move. We tried moving him once. Once."
+   ]
+  },
+  "town2_hall": {
+   "name": "Man",
+   "says": [
+    "Locked. I have never once seen it open.",
+    "There's a light on inside, mind. Somebody pays for that light."
+   ]
+  },
+  "town2_pond": {
+   "name": "Pond watcher",
+   "says": [
+    "That one's yours? It walks right at your side. Nobody trained it to?",
+    "I've watched this pond for years. Nothing in it has followed me anywhere. I leave the gate open."
+   ]
+  },
+  "town2_far_side": {
+   "name": "Stranger",
+   "says": [
+    "Hm? I fell asleep in the sun. I don't do that.",
+    "I was having a dream. Something was eating it. From the edges, in."
+   ]
+  },
+  "town2_healer": {
+   "name": "Helper",
+   "says": [
+    "The mushrooms are the ones to watch. They're poisonous.",
+    "The cats aren't. People get that backwards one time."
+   ]
+  },
+  "heal_keeper": {
+   "name": "Attendant",
+   "says": []
+  },
+  "heal_friends": {
+   "name": "Helper",
+   "says": [
+    "This counter is for friends. They trade here, or fight each other.",
+    "It isn't set up yet. The cable came. The other end of it hasn't."
+   ]
+  },
+  "heal_bench": {
+   "name": "Traveler",
+   "says": [
+    "Every town I've walked into has had a healing house.",
+    "Not one has charged me. I keep the money out in my hand anyway."
+   ]
+  },
+  "heal_visitor": {
+   "name": "Visitor",
+   "says": [
+    "That computer there. Anybody can use it.",
+    "The attendant said \"anybody\" and looked right at me. So I did."
+   ]
+  },
+  "shop_clerk": {
+   "name": "Clerk",
+   "says": []
+  },
+  "shop_customer": {
+   "name": "Customer",
+   "says": [
+    "Two hours on the bus for a potion. Sold out.",
+    "Antidotes, they have to the ceiling. I'm not poisoned. I checked on the bus."
+   ]
+  },
+  "ochre_sitter": {
+   "name": "Neighbor",
+   "says": [
+    "Naming them is the fun part. A good name is the hard part.",
+    "I'm on my fourth for mine. It answers to the can opener."
+   ]
+  },
+  "ochre_keeper": {
+   "name": "Housemate",
+   "says": [
+    "Two of us live here, and we both love monsters. We set nine places at supper."
+   ]
+  },
+  "plum_sewer": {
+   "name": "Tailor",
+   "says": [
+    "Read up before you take yours out to fight. Poison. Sleep. Burns. Know what you'd do.",
+    "You measure, then you cut. Never the other way."
+   ]
+  },
+  "plum_sitter": {
+   "name": "Student",
+   "says": [
+    "Quiet, please. I'm getting my notes by heart. Page one is in. It pushed something out."
+   ]
+  }
+ },
+ "askWildOnes": "Helper: Do you want to hear about the wild ones around here?",
+ "noWildOnes": [
+  "Helper: All right. They're out there either way."
+ ],
+ "sleeping": [
+  "An old man, asleep, right across the road. He is breathing very evenly.",
+  "There is no way past him."
+ ],
+ "healWelcome": [
+  "Attendant: Welcome. We put tired monsters right here. There is no charge."
+ ],
+ "askHeal": "Attendant: Shall we take yours for a moment?",
+ "healTakes": [
+  "Attendant: Thank you. Just a moment. You needn't tell us anything."
+ ],
+ "healDone": [
+  "Attendant: All done. They are as they were before. That is all we note down."
+ ],
+ "healBye": [
+  "Attendant: Come back whenever you need to. The door doesn't lock."
+ ],
+ "askStorage": "Your storage.",
+ "takeOut": "Take one out",
+ "putIn": "Put one in",
+ "storageEmpty": [
+  "There are no monsters in storage."
+ ],
+ "sixAlready": [
+  "Six are with you already."
+ ],
+ "needsOne": [
+  "You need one with you that can fight."
+ ],
+ "clerkCalls": [
+  "Clerk: You. Are you in from the town down the road?",
+  "Clerk: Then you know the professor. One package, for the lab. It's been in since Monday.",
+  "Clerk: Our delivery kid is out sick. Out till further notice. Could you take it over?"
+ ],
+ "gotParcel": [
+  "You got the Professor's Parcel."
+ ],
+ "clerkWaits": [
+  "Clerk: Thanks. Tell the professor hello, and that it's off our books."
+ ],
+ "askTrade": "Clerk: We're open. Buying or selling?",
+ "buys": "Buy",
+ "sells": "Sell",
+ "leaves": "Leave",
+ "howMany": "How many?",
+ "askBuy": "Clerk: That comes to {much}. All right?",
+ "askSell": "Clerk: I can do {much} on that. All right?",
+ "bought": [
+  "Clerk: Yours. It's off the shelf."
+ ],
+ "sold": [
+  "Clerk: Done. It's in stock now."
+ ],
+ "soldOut": [
+  "Clerk: Out. On order. No date."
+ ],
+ "tooDear": [
+  "Clerk: You're short. It stays on the shelf."
+ ],
+ "noRoom": [
+  "Clerk: You can't carry any more of those. You're at capacity."
+ ],
+ "nothingToSell": [
+  "Clerk: Nothing on you I can take in."
+ ],
+ "clerkBye": [
+  "Clerk: Thanks. We restock Thursdays."
+ ],
+ "parcelAsks": [
+  "Professor: {you}. How are you two getting along?",
+  "Professor: It walks at your side. They do not do that until they have decided. That was quick.",
+  "Professor: Is that for me?"
+ ],
+ "parcelGiven": [
+  "You handed over the Professor's Parcel."
+ ],
+ "parcelThanks": [
+  "Professor: It came. My order. Six weeks and two days, I waited. Thank you."
+ ],
+ "rivalComes": [
+  "{rival}: Professor."
+ ],
+ "rivalAsks": [
+  "{rival}: You called. I was here in four minutes. What is it?"
+ ],
+ "journalGives": [
+  "Professor: Good. Both of you. I need something done.",
+  "Professor: This is the Journal. I built it myself. It took eleven years.",
+  "Professor: Every monster you see or catch, it writes down. By itself. Do not watch it do it.",
+  "Professor: Seeing one gets you a line or two. You have to catch it for the rest.",
+  "Professor: Here. One each."
+ ],
+ "gotJournal": [
+  "You got the Journal."
+ ],
+ "journalWhy": [
+  "Professor: I always wanted a full one. Every monster. No blank pages.",
+  "Professor: I am too old to go after them now. So I am asking you two.",
+  "Professor: Nobody has ever finished one. I will not say how many began. Go on."
+ ],
+ "rivalBoasts": [
+  "{rival}: Done. Leave it with me, Professor. All of it.",
+  "{rival}: Stay home, {you}. This only needs one of us.",
+  "{rival}: My sister has maps. I'm getting one. I'm telling her not to give you one."
+ ],
+ "outThere": [
+  "Professor: They are all out there, {you}. Every page of it."
+ ],
+ "notToOpen": [
+  "It is addressed to the professor. It is not yours to open."
+ ],
+ "notToToss": [
+  "You had better hold on to that."
+ ],
+ "mapSays": [
+  "Town Map: the first town, the first road, the second town. The paper goes on past that."
+ ],
+ "mapHere": "You are {where}.",
+ "inFirst": "in the first town",
+ "onRoad": "on the first road",
+ "inSecond": "in the second town",
+ "gameSaved": [
+  "{you} saved the game."
+ ],
+ "notSaved": [
+  "The game could not be saved. Your last save is as it was."
+ ],
+ "saveBroken": [
+  "Your save could not be read. This will be a new game."
+ ],
+ "wardenWords": {
+  "road_warden_1": {
+   "name": "Stone Turner Ollie",
+   "before": [
+    "Don't step there. There's one under that rock. There's one under all of them."
+   ],
+   "beaten": "It was asleep when I found it. I think it still is.",
+   "after": [
+    "If you hold real still, they come out by themselves. I held still till lunch once."
+   ]
+  },
+  "road_warden_2": {
+   "name": "Runner Bea",
+   "before": [
+    "You have one too, quick, fight me, I have to be back before the light on our street comes on."
+   ],
+   "beaten": "Okay. Okay. I have to go. I'm not going yet.",
+   "after": [
+    "You can run in the grass, they come out the same as walking, I tried it all week."
+   ]
+  },
+  "road_warden_3": {
+   "name": "Reader Tobias",
+   "before": [
+    "Page 40: the Warden who speaks first has the advantage. Hello."
+   ],
+   "beaten": "That is not on page 40. I will look at 41.",
+   "after": [
+    "Some of them only come out at night. The book gives that one sentence. One."
+   ]
+  },
+  "road_warden_4": {
+   "name": "Old Hand Marge",
+   "before": [
+    "Forty years at this post. The road has moved twice. I have not."
+   ],
+   "beaten": "Good. Somebody write that down.",
+   "after": [
+    "Give yours something to hold. It helps. It stops them looking at their hands."
+   ]
+  },
+  "road_warden_5": {
+   "name": "Show-off Lex",
+   "before": [
+    "Watch this. No, stand over there, you can't see it from there. Good. Now watch this."
+   ],
+   "beaten": "You were standing wrong. You missed the good part.",
+   "after": [
+    "Next town's right up ahead. They've heard of me there. Ask anybody."
+   ]
+  }
+ }
+}
