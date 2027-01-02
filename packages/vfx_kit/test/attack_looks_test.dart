@@ -6,9 +6,14 @@ import 'package:test/test.dart';
 import 'package:vfx_kit/vfx_kit.dart';
 
 void main() {
+  // Every look there is: the looks themselves and their alternates.
+  final all = [
+    for (final l in attackLooks) ...[l, ...l.alternates],
+  ];
+
   test('every look has a name of its own and looks like no other', () {
     final names = <String>{}, shown = <String, String>{};
-    for (final l in attackLooks) {
+    for (final l in all) {
       expect(names.add(l.name), isTrue, reason: l.name);
       expect(l.about, isNotEmpty, reason: l.name);
       final s = jsonEncode(l.shown);
@@ -24,7 +29,7 @@ void main() {
   });
 
   test('every effect is there to be exported, and used as it is made', () {
-    for (final l in attackLooks) {
+    for (final l in all) {
       for (final s in l.steps) {
         final fx = attackEffect(s.effect);
         expect(fx.name, s.effect);
@@ -47,7 +52,7 @@ void main() {
 
   test('weak ones are quick, the strongest take about two and a half '
       'seconds; the hit is inside the look', () {
-    for (final l in attackLooks) {
+    for (final l in all) {
       expect(l.seconds, inInclusiveRange(0.8, 2.6), reason: l.name);
       expect(l.clips, isNotEmpty, reason: l.name);
       expect(l.hitAt, inInclusiveRange(l.actAt, l.seconds), reason: l.name);
@@ -72,7 +77,13 @@ void main() {
     final looks = j['looks']! as Map<String, Object?>;
     expect(looks.keys, attackLooks.map((l) => l.name));
     final used = <String>{};
-    for (final l in looks.values.cast<Map<String, Object?>>()) {
+    for (final l in [
+      for (final l in looks.values.cast<Map<String, Object?>>()) ...[
+        l,
+        ...((l['alternates'] as List?) ?? const [])
+            .cast<Map<String, Object?>>(),
+      ],
+    ]) {
       expect(l.keys, containsAll(['seconds', 'clips', 'actAt', 'strikeAt']));
       for (final s in (l['steps']! as List).cast<Map<String, Object?>>()) {
         used.add(s['effect']! as String);
@@ -82,6 +93,20 @@ void main() {
     }
     expect(j['effects'], used.toList()..sort());
     expect(attackLookEffects(attackLooks), j['effects']);
+  });
+
+  test('the twenty strongest and most used have two other ways of being '
+      'shown, each a whole look of its own', () {
+    final with2 = attackLooks.where((l) => l.alternates.isNotEmpty).toList();
+    expect(with2, hasLength(20));
+    for (final l in with2) {
+      expect(l.alternates, hasLength(2), reason: l.name);
+      for (final a in l.alternates) {
+        expect(a.alternates, isEmpty);
+        expect(a.hitGap, l.hitGap, reason: a.name);
+        expect(a.staysGone, l.staysGone, reason: a.name);
+      }
+    }
   });
 
   test('the new effects are in the library, in a group of their own', () {

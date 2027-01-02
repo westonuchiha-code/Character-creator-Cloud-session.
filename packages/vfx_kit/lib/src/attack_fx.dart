@@ -13,6 +13,8 @@ const _endings = {
   'beam_straight': 4, 'rock_fall': 3, 'hands_grab': 2, 'aim_mark': 4, //
   'loop_arrows': 4, 'roots_up': 4, 'eye_open': 4, 'crack_ground': 4, //
   'moon_crescent': 5, 'veil_curtain': 2, 'gather_in': 5, 'water_fall': 4,
+  'spores_drift': 2, 'dust_wall': 2, 'bubble_pops': 4, 'spike_row': 4, //
+  'bolt_across': 4,
 };
 
 VfxEffect _attack(
@@ -1617,9 +1619,356 @@ final frostGround = _attack('frost_ground', 1336, 2.2, 20, 10, 'feet', [
     colour: _aWhite,
   ),
 ], flat: true);
+// ---- More of them ----
+
+const _thin = [Key(0, 0xC8FFFFFF), Key(0.6, 0xA0FFFFFF), Key(1, 0x00FFFFFF)];
+
+/// Sound: arc after arc out of the mouth, widening as they go, thin enough
+/// to see through.
+final soundWaves = _attack(
+  'sound_waves',
+  1340,
+  3.2,
+  16,
+  18,
+  'mouth',
+  pivotX: 0.08,
+  [
+    for (final at in const [0.0, 0.13, 0.26, 0.39])
+      for (var i = -7; i <= 7; i++)
+        _put(
+          SpriteShape.dot,
+          0,
+          0,
+          at,
+          0.5,
+          const [Key(0, 0.02), Key(1, 0.05)],
+          _thin,
+          dir: i * 6.5,
+          speed: 5.4,
+        ),
+  ],
+  aim: 0,
+);
+
+/// Spores: soft specks let go overhead that sway down and settle.
+final sporesDrift = _attack('spores_drift', 1341, 2.4, 20, 12, 'head', [
+  for (final (sprite, n, size) in const [
+    (SpriteShape.puff, 26, 0.09),
+    (SpriteShape.dot, 40, 0.03),
+  ])
+    Emitter(
+      shape: EmitterShape.box,
+      width: 1.5,
+      height: 0.5,
+      offsetY: 0.6,
+      burst: 6,
+      rate: n.toDouble(),
+      emitFor: 0.9,
+      lifeMin: 0.7,
+      lifeMax: 1.1,
+      speedMin: 0.5,
+      speedMax: 1.0,
+      direction: 270,
+      spread: 50,
+      drag: 0.6,
+      sprite: sprite,
+      size: [Key(0, size * 0.6), Key(0.3, size), Key(1, size * 0.7)],
+      sizeJitter: 0.4,
+      colour: const [
+        Key(0, 0x90FFFFFF),
+        Key(0.2, 0xD0FFFFFF),
+        Key(0.7, 0xB0FFFFFF),
+        Key(1, 0x00FFFFFF),
+      ],
+    ),
+]);
+
+/// A wall of dust rolling along the ground, low and thick.
+final dustWall = _attack(
+  'dust_wall',
+  1342,
+  3.6,
+  18,
+  14,
+  'feet',
+  pivotX: 0.5,
+  pivotY: 0.78,
+  [
+    for (final (y, size, grey, rate) in const [
+      (0.1, 0.3, 0xA8A8A8, 30.0),
+      (0.3, 0.24, 0xD8D8D8, 24.0),
+      (0.5, 0.16, 0xFFFFFF, 18.0),
+    ])
+      Emitter(
+        shape: EmitterShape.box,
+        width: 0.3,
+        height: 0.2,
+        offsetX: -1.4,
+        offsetY: y,
+        burst: 2,
+        rate: rate,
+        emitFor: 0.75,
+        lifeMin: 0.5,
+        lifeMax: 0.7,
+        speedMin: 3.0,
+        speedMax: 3.9,
+        direction: 3,
+        spread: 10,
+        drag: 0.7,
+        sprite: SpriteShape.billow,
+        size: [Key(0, size * 0.5), Key(0.5, size), Key(1, size * 0.8)],
+        sizeJitter: 0.3,
+        spinMin: -120,
+        spinMax: -240,
+        colour: _solid(grey, hold: 0.65),
+      ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.3,
+      height: 0.4,
+      offsetX: -1.3,
+      offsetY: 0.2,
+      rate: 30,
+      emitFor: 0.75,
+      lifeMin: 0.3,
+      lifeMax: 0.5,
+      speedMin: 3.6,
+      speedMax: 4.6,
+      direction: 8,
+      spread: 14,
+      sprite: SpriteShape.rock,
+      size: [Key(0, 0.04)],
+      sizeJitter: 0.5,
+      spinMin: 300,
+      spinMax: 600,
+      colour: _solid(0x909090, hold: 0.8),
+    ),
+  ],
+  aim: 0,
+);
+
+/// Single bubbles that swell where they are and burst, one after another.
+final bubblePops = _attack('bubble_pops', 1343, 2.0, 17, 16, 'body', [
+  for (final (i, x, y, r) in const [
+    (0, -0.45, 0.2, 0.16),
+    (1, 0.35, 0.4, 0.12),
+    (2, 0.05, -0.25, 0.19),
+    (3, -0.3, -0.4, 0.1),
+    (4, 0.5, -0.1, 0.14),
+    (5, -0.05, 0.45, 0.11),
+    (6, 0.25, 0.05, 0.17),
+  ]) ...[
+    _put(SpriteShape.ring, x, y, i * 0.1, 0.24, [
+      Key(0, r * 0.5),
+      Key(0.8, r),
+      Key(1, r * 1.15),
+    ], _solid(0xFFFFFF, hold: 0.85)),
+    _put(SpriteShape.dot, x - r * 0.35, y + r * 0.35, i * 0.1, 0.22, [
+      Key(0, r * 0.16),
+    ], _solid(0xFFFFFF, hold: 0.9)),
+    // It bursts: a few drops thrown out.
+    Emitter(
+      offsetX: x,
+      offsetY: y,
+      burst: 7,
+      burstAt: i * 0.1 + 0.23,
+      lifeMin: 0.14,
+      lifeMax: 0.22,
+      speedMin: 1.2,
+      speedMax: 2.2,
+      spread: 360,
+      sprite: SpriteShape.drop,
+      size: [Key(0, 0.05), Key(1, 0.025)],
+      colour: _solid(0xFFFFFF, hold: 0.8),
+    ),
+  ],
+]);
+
+/// A pillar of light down from the sky onto the spot: thin, then wide,
+/// with a flare where it lands.
+final lightPillar = _attack(
+  'light_pillar',
+  1344,
+  4.2,
+  15,
+  16,
+  'feet',
+  pivotY: 0.8,
+  [
+    _oval(0, 1.55, 90, 3.0, 0.08, 0, 0.12, _aWhite),
+    _blade(0, 1.55, 90, 3.0, 0.9, 0.1, 0.7, 0xC4C4CC, hold: 0.5),
+    _blade(0, 1.55, 90, 3.0, 0.5, 0.1, 0.62, 0xFFFFFF, hold: 0.55),
+    _put(SpriteShape.ring, 0, 0.05, 0.1, 0.5, const [
+      Key(0, 0.2),
+      Key(1, 0.6),
+    ], _solid(0xFFFFFF, hold: 0.5)),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.8,
+      height: 2.6,
+      offsetY: 1.5,
+      rate: 50,
+      emitFor: 0.6,
+      lifeMin: 0.25,
+      lifeMax: 0.4,
+      speedMin: 1.5,
+      speedMax: 3,
+      direction: 90,
+      spread: 10,
+      sprite: SpriteShape.star,
+      size: [Key(0, 0.09), Key(1, 0.02)],
+      colour: _aWhite,
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.6,
+      offsetY: 0.05,
+      burst: 16,
+      burstAt: 0.1,
+      lifeMin: 0.3,
+      lifeMax: 0.5,
+      speedMin: 1.5,
+      speedMax: 3.2,
+      direction: 90,
+      spread: 120,
+      sprite: SpriteShape.streak,
+      size: [Key(0, 0.2), Key(1, 0.06)],
+      colour: _solid(0xFFFFFF, hold: 0.6),
+    ),
+  ],
+);
+
+/// Lightning from left to right: a jagged line that flickers three times,
+/// with forks off it.
+final boltAcross = _attack(
+  'bolt_across',
+  1345,
+  3.3,
+  7,
+  20,
+  'mouth',
+  pivotX: 0.06,
+  [
+    for (final (at, flip) in const [(0.0, 1.0), (0.12, -1.0), (0.24, 1.0)])
+      for (var k = 0; k < 7; k++)
+        () {
+          double y(int n) =>
+              n == 0 || n == 7 ? 0.0 : flip * (n.isEven ? 0.2 : -0.17);
+          final x0 = 0.4 * k, x1 = 0.4 * (k + 1);
+          final dy = y(k + 1) - y(k);
+          return _oval(
+            (x0 + x1) / 2,
+            (y(k) + y(k + 1)) / 2,
+            math.atan2(dy, 0.4) * 180 / math.pi,
+            math.sqrt(0.4 * 0.4 + dy * dy) * 1.12,
+            at == 0.12 ? 0.05 : 0.085,
+            at,
+            0.1,
+            _aWhite,
+          );
+        }(),
+    for (final (x, dir) in const [(0.9, 50.0), (1.7, -55.0), (2.3, 40.0)])
+      _put(
+        SpriteShape.zap,
+        x,
+        0,
+        0.0,
+        0.12,
+        const [Key(0, 0.3)],
+        _aPale,
+        dir: dir,
+        speed: 0.3,
+      ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 2.0,
+      offsetX: 1.3,
+      burst: 10,
+      rate: 40,
+      emitFor: 0.2,
+      lifeMin: 0.1,
+      lifeMax: 0.18,
+      speedMin: 0.5,
+      speedMax: 2,
+      spread: 360,
+      sprite: SpriteShape.star,
+      size: [Key(0, 0.07), Key(1, 0.02)],
+      colour: _aWhite,
+    ),
+  ],
+  aim: 0,
+);
+
+/// Spikes of stone breaking up out of the ground one after another,
+/// running from left to right.
+final spikeRow = _attack(
+  'spike_row',
+  1346,
+  3.6,
+  15,
+  16,
+  'feet',
+  pivotX: 0.2,
+  pivotY: 0.82,
+  [
+    for (var i = 0; i < 5; i++) ...[
+      // (A spike: a wide dark blade and a lit one on its side.)
+      _blade(
+        0.1 + 0.5 * i,
+        0.25 + 0.05 * i,
+        90 - 12 + 5.0 * (i % 3),
+        0.6 + 0.14 * i,
+        0.2 + 0.02 * i,
+        0.09 * i,
+        0.75 - 0.05 * i,
+        0x989898,
+        hold: 0.8,
+      ),
+      _blade(
+        0.06 + 0.5 * i,
+        0.25 + 0.05 * i,
+        90 - 12 + 5.0 * (i % 3),
+        0.5 + 0.12 * i,
+        0.08,
+        0.09 * i,
+        0.75 - 0.05 * i,
+        0xFFFFFF,
+        hold: 0.8,
+      ),
+      Emitter(
+        offsetX: 0.1 + 0.5 * i,
+        offsetY: 0.05,
+        burst: 6,
+        burstAt: 0.09 * i,
+        lifeMin: 0.25,
+        lifeMax: 0.45,
+        speedMin: 1.2,
+        speedMax: 2.6,
+        direction: 90,
+        spread: 100,
+        gravity: -8,
+        sprite: SpriteShape.rock,
+        size: [Key(0, 0.05)],
+        sizeJitter: 0.4,
+        spinMin: 200,
+        spinMax: 500,
+        colour: _solid(0xB0B0B0, hold: 0.85),
+      ),
+    ],
+  ],
+  aim: 0,
+);
 
 /// The 'Attacks' group, in the order it is shown.
 final attackEffects = [
+  soundWaves,
+  sporesDrift,
+  dustWall,
+  bubblePops,
+  lightPillar,
+  boltAcross,
+  spikeRow,
   flyEmber,
   flyOrb,
   flyRock,

@@ -207,6 +207,7 @@ class AttackLook {
     this.lift = const [],
     this.gone,
     this.staysGone = false,
+    this.alternates = const [],
   });
 
   final String name;
@@ -251,6 +252,30 @@ class AttackLook {
 
   final List<AttackStep> steps;
 
+  /// Other ways the same attack may be shown, for a change: the best
+  /// first (this look itself is better than all of them). A game takes
+  /// turns or chooses; each is a whole look.
+  final List<AttackLook> alternates;
+
+  /// This look with [others] as its alternates.
+  AttackLook or(List<AttackLook> others) => AttackLook(
+    name,
+    about,
+    seconds: seconds,
+    clips: clips,
+    steps: steps,
+    actAt: actAt,
+    strikeAt: strikeAt,
+    hitGap: hitGap,
+    targetClips: targetClips,
+    view: view,
+    move: move,
+    lift: lift,
+    gone: gone,
+    staysGone: staysGone,
+    alternates: others,
+  );
+
   double get hitAt => strikeAt ?? actAt;
 
   /// All that tells two looks apart.
@@ -276,6 +301,8 @@ class AttackLook {
     if (gone != null) 'gone': [gone!.$1, gone!.$2],
     if (staysGone) 'staysGone': true,
     'steps': [for (final s in steps) s.toJson()],
+    if (alternates.isNotEmpty)
+      'alternates': [for (final a in alternates) a.toJson()],
   };
 }
 
@@ -297,7 +324,8 @@ const attackLooksFile = 'attack_looks.json';
 /// The effects [looks] use, by name.
 List<String> attackLookEffects(Iterable<AttackLook> looks) => {
   for (final l in looks)
-    for (final s in l.steps) s.effect,
+    for (final v in [l, ...l.alternates])
+      for (final s in v.steps) s.effect,
 }.toList()..sort();
 
 /// Everything a game needs to play [looks] ([attackLooksFile]).
@@ -350,6 +378,13 @@ Map<String, Object?> attackLooksJson(Iterable<AttackLook> looks) => {
         'on the ground, its right towards the target.',
     '`tint` (#AARRGGBB) is multiplied into its pixels. `shake`: shake the '
         'camera as the step starts, 0 to 1.',
+    'A creature\'s measure is the mean of its height and its greater '
+        'width, with soft limits so that the smallest are not covered and '
+        'the biggest not drowned: under 0.9 m it counts as 0.45 + half of '
+        'it, over 2.4 m as 2.4 + half of what is over.',
+    'Some looks have `alternates`: other whole looks for the same attack '
+        '(each with its own name), the best first. Show the look itself '
+        'most, or take turns; an alternate is played exactly like a look.',
   ],
   'effects': attackLookEffects(looks),
   'looks': {for (final l in looks) l.name: l.toJson()..remove('name')},

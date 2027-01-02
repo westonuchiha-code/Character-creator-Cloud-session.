@@ -147,11 +147,15 @@ class AttackLookPlayer {
 
   double get _gap => (_there - _home).length;
 
-  /// How big a monster counts as, for what is shown on it.
-  static double measure(MonsterView m) => math.max(
-    0.9,
-    0.5 * m.size[1] + 0.5 * math.max(m.size[0].toDouble(), m.size[2]),
-  );
+  /// How big a monster counts as, for what is shown on it: the mean of
+  /// its height and its greater width, with soft limits (the smallest are
+  /// not covered, the biggest not drowned).
+  static double measure(MonsterView m) {
+    final v = 0.5 * m.size[1] + 0.5 * math.max(m.size[0].toDouble(), m.size[2]);
+    if (v < 0.9) return 0.45 + 0.5 * v;
+    if (v > 2.4) return 2.4 + 0.5 * (v - 2.4);
+    return v;
+  }
 
   void _play(String what, {double fade = 0.08}) {
     if (_doing == what) return;
@@ -249,6 +253,15 @@ class AttackLookPlayer {
     return _lift.last.$2.toDouble();
   }
 
+  /// The place [id], brought out of the body it is in towards the
+  /// camera: what is aimed at it ends in front of it, not inside.
+  Vector3 _front(String id) {
+    final (m, at) = _place(id);
+    if (m == null || id.endsWith('feet')) return at;
+    final to = camera.position - at, out = m.size[2] * 0.45;
+    return to.length > out * 1.5 ? at + to.normalized() * out : at;
+  }
+
   (MonsterView?, Vector3) _place(String id) {
     final m = id.startsWith('attacker')
         ? attacker
@@ -313,7 +326,7 @@ class AttackLookPlayer {
       final to = j['to'] as String?;
       final line = to == null
           ? target.middle - attacker.middle
-          : _place(to).$2 - _place(j['from']! as String).$2;
+          : _front(to) - _place(j['from']! as String).$2;
       if (line.length > 0.01) way = line.normalized();
     } else if (m != null && (j['from']! as String).endsWith('feet') == false) {
       // A card on a body: towards the camera, out of the body, and as big

@@ -226,6 +226,19 @@ class BattleView {
   Json _lookOf(Move m) =>
       (_attackLooks[moveLooks[m.name]] ?? _attackLooks[flailLook])! as Json;
 
+  /// How often each move has been shown: one with other ways of being
+  /// shown (its look's `alternates`) takes turns, its own look first.
+  final lookTurn = <String, int>{};
+
+  /// The look [m] is shown by this time.
+  Json _nextLookOf(Move m) {
+    final look = _lookOf(m);
+    final others = ((look['alternates'] as List?) ?? const []).cast<Json>();
+    if (others.isEmpty) return look;
+    final n = lookTurn.update(m.name, (n) => n + 1, ifAbsent: () => 0);
+    return [look, ...others][n % (others.length + 1)];
+  }
+
   /// The effects of every attack those who are out can make are read.
   Future<void> effectsReady = Future.value();
   void _wantEffects() {
@@ -234,6 +247,7 @@ class BattleView {
       for (final s in ((look?['steps'] as List?) ?? const []).cast<Json>()) {
         names.add(s['effect']! as String);
       }
+      ((look?['alternates'] as List?) ?? const []).cast<Json>().forEach(of);
     }
 
     of(_attackLooks[flailLook] as Json?);
@@ -862,7 +876,7 @@ class BattleView {
     tell(told(battle, u).single, 0.7);
     _act(
       s,
-      _lookOf(u.move),
+      _nextLookOf(u.move),
       hurts: hurts,
       lands: !failed,
       missed: failed && own.first is Missed,

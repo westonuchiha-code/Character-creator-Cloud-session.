@@ -277,7 +277,9 @@ void main() {
       }
 
       for (final (n, one) in list.split(',').indexed) {
-        final [who, id, target] = one.split(':');
+        // (A fourth part: which of the look's alternates, 1 the first.)
+        final [who, id, target, ...more] = one.split(':');
+        final alt = more.isEmpty ? 0 : int.parse(more.single);
         w
           ..goTo('road_1', 'start_0')
           ..box = null;
@@ -298,6 +300,7 @@ void main() {
         await arena.fetch({(Side.mine, who), (Side.theirs, target)});
         await arena.effectsReady;
         final move = moves[id]!;
+        arena.lookTurn[move.name] = alt - 1;
         final their = arena.battle.monster(Side.theirs);
         final hits = move.hits?.$2 ?? 1;
         final turn = <Happening>[
@@ -313,7 +316,8 @@ void main() {
               ),
         ];
         final dir = Directory(
-          '$out/${n.toString().padLeft(2, '0')}_${move.name.replaceAll(' ', '-')}',
+          '$out/${n.toString().padLeft(2, '0')}_${move.name.replaceAll(' ', '-')}'
+          '${alt == 0 ? '' : '-($alt)'}',
         )..createSync(recursive: true);
         final seen = <ui.Image>[];
         arena.show(turn);
