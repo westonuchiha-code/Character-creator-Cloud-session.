@@ -5,6 +5,7 @@ library;
 
 import '../design.dart';
 import '../dog/moves.dart';
+import '../dog/parts.dart' show dogFinishSlot;
 import '../elements.dart';
 import '../registry.dart';
 
@@ -87,6 +88,7 @@ final catType = MonsterType(
       MonsterOption('catThick', 'Long and thick'),
     ], area: 'tail'),
     ...elementSlots,
+    dogFinishSlot,
   ],
   sliders: const [
     MonsterSlider(

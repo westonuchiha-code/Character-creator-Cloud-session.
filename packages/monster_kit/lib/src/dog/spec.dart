@@ -125,6 +125,10 @@ class DogSpec {
       pattern,
       points,
       collar;
+
+  /// What it is made of instead of fur and skin ([dogFinishSlot]; 'none':
+  /// itself): only painted.
+  late final String finish;
   late final Map<String, int> colors;
 
   /// Whether this is a cat: the same skeleton, a cat's own proportions,
@@ -241,6 +245,7 @@ class DogSpec {
     pattern = p('pattern');
     points = p('points');
     collar = p('collar');
+    finish = t.slot('finish')?.valueIn(d) ?? 'none';
     colors = {for (final c in t.channels) c.id: c.valueIn(d)};
     u = z('size');
     bulk = z('bulk');

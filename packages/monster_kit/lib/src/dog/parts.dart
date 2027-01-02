@@ -10,6 +10,31 @@ import '../elements.dart';
 import '../registry.dart';
 import 'moves.dart';
 
+/// What a dog or a cat is made of instead of fur and skin: only painted
+/// (dog/paint.dart), so the shape stays; left out of a design that has
+/// none.
+const dogFinishSlot = MonsterSlot(
+  'finish',
+  'Finish',
+  [
+    MonsterOption('none', 'None (fur)'),
+    MonsterOption('porcelain', 'Cracked porcelain'),
+    MonsterOption('ragdoll', 'Rag doll, stitched'),
+    MonsterOption('xray', 'Bones showing through'),
+    MonsterOption('goldLeaf', 'Gold leaf, flaking'),
+    MonsterOption('verdigris', 'Green bronze'),
+    MonsterOption('obsidian', 'Black glass'),
+    MonsterOption('oilSlick', 'Oil slick'),
+    MonsterOption('stainedGlass', 'Stained glass'),
+    MonsterOption('tin', 'Tin toy, rusting'),
+    MonsterOption('frost', 'Frosted glass'),
+    MonsterOption('marble', 'Marble, mended with gold'),
+    MonsterOption('neon', 'Neon veins'),
+  ],
+  area: 'colours',
+  extra: true,
+);
+
 final dogType = MonsterType(
   id: 'dog',
   label: 'Dog',
@@ -93,6 +118,7 @@ final dogType = MonsterType(
       MonsterOption('screw', 'Corkscrew'),
     ], area: 'tail'),
     ...dogElementSlots,
+    dogFinishSlot,
   ],
   sliders: const [
     MonsterSlider(

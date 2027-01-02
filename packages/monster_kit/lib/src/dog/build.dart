@@ -855,9 +855,13 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
   ];
 
   final scale = look.textureScale;
-  final page = paintDogPage(s, scale);
   final size = (dogPageTexels * scale).round();
-  final glowMap = paintElementSkin(
+  // (What of a finish lights itself: neon, bones, glass lit from within.)
+  final finishGlow = dogFinishGlows(s.finish)
+      ? (Uint32List(size * size)..fillRange(0, size * size, 0xFF000000))
+      : null;
+  final page = paintDogPage(s, scale, glow: finishGlow);
+  var glowMap = paintElementSkin(
     s.design,
     page,
     size,
@@ -866,6 +870,16 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     struck: _strikes(s, body),
     grain: 'paper',
   );
+  if (finishGlow != null) {
+    final skin = glowMap;
+    if (skin != null) {
+      // (Where the element's skin glows, it is on top.)
+      for (var i = 0; i < skin.length; i++) {
+        if (skin[i] & 0xFFFFFF != 0) finishGlow[i] = skin[i];
+      }
+    }
+    glowMap = finishGlow;
+  }
   final model = MonsterModel(
     design: s.design,
     look: look,
