@@ -8,6 +8,12 @@ Where something is not covered here, it works as it did in the old games
 that is not certain, ask; don't make it up.
 
 ## What the owner has decided (this wins over everything below)
+- The battle system works like the second-generation games, Crystal above all
+  (owner, 2027-01-02), not like Blue. The story and the places stay Blue's.
+  What is built now follows Blue's rules and is to be changed over.
+- Wardens stand on the road: one sees you, an exclamation mark, it walks up to
+  you, and you fight. Important to the owner.
+- No sound for now.
 - You live alone, and Mom phones.
 - The rival fights you in the lab; win or lose, you play on after it.
 - Changing form has a screen of its own, not out in the field.
