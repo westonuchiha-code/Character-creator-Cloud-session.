@@ -82,7 +82,10 @@ Story storyOf(Object? v) {
 Json keepMonster(Monster m) => {
   'kind': m.kindId,
   'level': m.level,
-  'spark': m.spark,
+  'born': m.born,
+  'held': m.held,
+  'fond': m.fond,
+  'sleeps': m.sleeps,
   'called': m.called,
   'moves': [...m.moveIds],
   'left': [...m.left],
@@ -96,7 +99,8 @@ Json keepMonster(Monster m) => {
   'attack': m.attack,
   'defence': m.defence,
   'speed': m.speed,
-  'special': m.special,
+  'specialAttack': m.specialAttack,
+  'specialDefence': m.specialDefence,
   'hp': m.hp,
   'status': m.status?.name,
 };
@@ -116,11 +120,14 @@ Monster monsterOf(Object? v) {
     m['kind']! as String,
     m['level']! as int,
     knows: known,
-    spark: m['spark']! as int,
+    // (Before there were four of them, one number stood for all.)
+    born: m['born'] as int? ?? (m['spark']! as int) * 0x1111,
+    held: items.containsKey(m['held']) ? m['held'] as String : null,
   );
   final trained = m['trained']! as Map;
   for (final s in [...it.trained.keys]) {
-    it.trained[s] = trained[s?.name ?? 'hp']! as int;
+    it.trained[s] =
+        (trained[s?.name ?? 'hp'] ?? trained['special'] ?? 0) as int;
   }
   for (final (i, n) in left.indexed) {
     it.left[i] = n;
@@ -133,7 +140,10 @@ Monster monsterOf(Object? v) {
     ..attack = m['attack']! as int
     ..defence = m['defence']! as int
     ..speed = m['speed']! as int
-    ..special = m['special']! as int
+    ..specialAttack = (m['specialAttack'] ?? it.specialAttack) as int
+    ..specialDefence = (m['specialDefence'] ?? it.specialDefence) as int
+    ..fond = (m['fond'] ?? it.fond) as int
+    ..sleeps = (m['sleeps'] ?? 0) as int
     ..hp = m['hp']! as int
     ..status = status == null ? null : Status.values.byName(status);
 }

@@ -21,8 +21,8 @@ int hardest(Battle b) => b.usable(Side.mine).reduce((x, y) {
 });
 
 void main() {
-  test('fifteen types, and the well-known strengths', () {
-    expect(Element.values, hasLength(15));
+  test('seventeen types, and the well-known strengths', () {
+    expect(Element.values, hasLength(17));
     expect(strength(.fire, [.grass]), 2);
     expect(strength(.water, [.fire]), 2);
     expect(strength(.grass, [.water]), 2);
@@ -41,7 +41,7 @@ void main() {
         if (k == 0) none++;
       }
     }
-    expect((strong, weak, none), (39, 38, 5));
+    expect((strong, weak, none), (46, 57, 7));
   });
 
   test('every row holds together', () {
@@ -53,7 +53,7 @@ void main() {
     }
     for (final m in moves.values) {
       expect(
-        m.power > 0 || m.shift != null || m.leaves != null,
+        m.strikes || m.shift != null || m.leaves != null || m.odd != null,
         true,
         reason: m.name,
       );
@@ -89,7 +89,7 @@ void main() {
     expect(by('cinder', cat, shroom), 14); // half as much again, twice over
     expect(by('creeper', shroom, cat), 3);
     expect(by('cinder', cat, shroom, roll: 217), 11);
-    expect(by('claw', cat, shroom, c: true), 6);
+    expect(by('claw', cat, shroom, c: true), 8);
   });
 
   test('the faster goes first; slowed or paralysed it does not', () {
@@ -189,7 +189,12 @@ void main() {
       var won = 0, turns = 0;
       const n = 2000;
       for (var seed = 0; seed < n; seed++) {
-        final b = Battle(Monster(p, 5), Monster(beats(p), 5), seed: seed);
+        final b = Battle(
+          Monster(p, 5),
+          Monster(beats(p), 5),
+          seed: seed,
+          keen: false,
+        );
         while (!b.over) {
           final out = b.turn(hardest(b));
           expect(b.turns, lessThan(300));

@@ -218,7 +218,7 @@ void main() {
       ..status = Status.poisoned;
     for (var i = 0; i < 8; i++) {
       w.team.add(
-        Monster(kinds.keys.elementAt(i % kinds.length), 3 + i, spark: i)
+        Monster(kinds.keys.elementAt(i % kinds.length), 3 + i, born: i * 4099)
           ..called = i.isEven ? 'Soot' : null
           ..hp = i,
       );

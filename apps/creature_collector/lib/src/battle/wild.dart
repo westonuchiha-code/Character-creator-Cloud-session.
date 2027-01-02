@@ -43,7 +43,7 @@ class Area {
     var n = r.nextInt(256);
     for (final (i, (kind, level)) in lives.indexed) {
       if ((n -= WildNumbers.share[i]) < 0) {
-        return Monster(kind, level, spark: r.nextInt(16));
+        return Monster(kind, level, born: r.nextInt(65536));
       }
     }
     throw StateError('ten live in an area');

@@ -6,9 +6,69 @@ import 'dart:math' as math;
 import 'monsters.dart';
 import 'wild.dart';
 import 'moves.dart';
+import 'types.dart';
 
 /// What a medicine did.
 typedef Cure = ({int by, Status? rid, String said});
+
+/// What a thing does for the monster that has it with it.
+enum Hold {
+  /// A little health after every turn.
+  mends,
+
+  /// Goes first now and then, whatever the speed ([Holds.by] of 256).
+  hurries,
+
+  /// Hangs on with one left now and then.
+  clings,
+
+  /// Its moves of one type hurt a tenth more.
+  boosts,
+
+  /// Critical hits more often.
+  sharpens,
+
+  /// Harder to hit.
+  blurs,
+
+  /// Eaten when it is down to half: gives [Holds.by] health.
+  feeds,
+
+  /// Eaten when something ails it.
+  cures,
+
+  /// Its hits startle now and then.
+  startles,
+
+  /// Learns half of what there is without fighting.
+  shares,
+
+  /// Learns half as much again; wins twice the money.
+  teaches,
+  pays,
+
+  /// Always gets away.
+  escapes,
+
+  /// Grows fonder of you sooner.
+  soothes,
+
+  /// Never changes.
+  stays,
+
+  /// Fewer wild ones come near.
+  keepsOff,
+}
+
+class Holds {
+  const Holds(this.what, {this.element, this.by = 0, this.confusion = false});
+  final Hold what;
+  final Element? element;
+  final int by;
+
+  /// It clears the head as well.
+  final bool confusion;
+}
 
 /// A thing in the bag, one row each.
 class Item {
@@ -24,6 +84,11 @@ class Item {
     this.ball,
     this.key = false,
     this.keepsOff = 0,
+    this.holds,
+    this.teaches,
+    this.lasts = false,
+    this.turns = false,
+    this.raises,
   });
   final String name, about;
 
@@ -97,7 +162,10 @@ class Item {
     final by = math.min(m.maxHp, to) - m.hp;
     final rid = revives || cures.contains(m.status) ? m.status : null;
     m.hp += by;
-    if (rid != null) m.status = null;
+    if (rid != null) {
+      m.status = null;
+      m.sleeps = 0;
+    }
     return (
       by: by,
       rid: rid,
@@ -112,16 +180,29 @@ class Item {
 
   /// What it catches with (null: nothing).
   final Ball? ball;
+
+  /// What it does for the one that has it with it (null: nothing).
+  final Holds? holds;
+
+  /// The move it teaches; [lasts]: again and again.
+  final String? teaches;
+  final bool lasts;
+
+  /// It makes some of them change.
+  final bool turns;
+
+  /// The number it raises for one fight.
+  final Stat? raises;
 }
 
-/// The better the ball, the fewer of its numbers are too high.
+/// How many times better than the plain one, in halves.
 enum Ball {
-  basic(255, 12),
-  better(200, 8),
-  best(150, 12);
+  basic(2),
+  better(3),
+  best(4);
 
-  const Ball(this.most, this.hold);
-  final int most, hold;
+  const Ball(this.halves);
+  final int halves;
 }
 
 const items = <String, Item>{

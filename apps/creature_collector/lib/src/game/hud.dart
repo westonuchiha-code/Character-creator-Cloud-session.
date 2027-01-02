@@ -14,7 +14,7 @@ import '../battle/battle.dart';
 import '../battle/journal.dart';
 import '../battle/monsters.dart' show Monster, kinds;
 import '../battle/moves.dart';
-import '../battle/team.dart' show commas;
+import '../battle/team.dart' show commas, items;
 import '../scene/battle_camera.dart' show Part;
 import '../world/bag.dart' show moveRows;
 import '../world/boxes.dart';
@@ -220,18 +220,26 @@ class Hud {
             [for (final e in moveRows(m)) (e.what, e.much)],
           );
         }
+        final sex = switch (m.girl) {
+          null => '',
+          true => 'girl, ',
+          false => 'boy, ',
+        };
         final state = m.up ? m.status?.label ?? 'well' : 'fainted';
         return (
           [
-            first,
+            (m.name, '${sex}L${m.level}'),
             (m.called == null ? 'Type' : k.name, types),
             ('Health ${m.hp}/${m.maxHp}', state),
           ],
           [
-            ('Attack', '${m.attack}'),
-            ('Defense', '${m.defence}'),
+            ('Attack, defense', '${m.attack}, ${m.defence}'),
+            (
+              'Sp. attack, defense',
+              '${m.specialAttack}, ${m.specialDefence}', //
+            ),
             ('Speed', '${m.speed}'),
-            ('Special', '${m.special}'),
+            ('Holds', items[m.held]?.name ?? 'nothing'),
           ],
         );
     }

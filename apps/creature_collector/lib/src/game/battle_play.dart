@@ -62,6 +62,7 @@ class BattlePlay with Asks {
       _then == null &&
       battle.wants.isEmpty &&
       !battle.over &&
+      (battle.mustSend || !battle.goesOn(Side.mine)) &&
       (!battle.nextComes || battle.mustSend || _swaps);
 
   /// Between two of theirs: you were asked whether to change yours; you do.
@@ -160,7 +161,13 @@ class BattlePlay with Asks {
       return;
     }
     if (battle.nextComes) return _nextOne();
-    if (!battle.over) return;
+    if (!battle.over) {
+      // (It goes on by itself: nothing to pick.)
+      if (!battle.mustSend && !_swaps && battle.goesOn(Side.mine)) {
+        _show(battle.turn(null));
+      }
+      return;
+    }
     if (battle.caught && !_named) {
       _named = true;
       return _askName(battle.monster(Side.theirs));
@@ -293,7 +300,11 @@ class BattlePlay with Asks {
         final can = battle.usable(Side.mine);
         if (can.isEmpty) return _show(battle.turn(null));
         if (!can.contains(chosen)) {
-          return view.tell('It has nothing left of that!');
+          return view.tell(
+            mine.left[chosen] > 0
+                ? "It can't use that now!"
+                : 'It has nothing left of that!',
+          );
         }
         _show(battle.turn(chosen));
       case Picking.monster:
@@ -301,6 +312,9 @@ class BattlePlay with Asks {
         if (!m.up) return view.tell('${m.name} cannot fight now!');
         if (identical(m, mine)) return view.tell('${m.name} is out already!');
         if (_swaps) return _nextOut(m);
+        if (!battle.mustSend && !battle.canLeave(Side.mine)) {
+          return view.tell("${mine.name} can't leave now!");
+        }
         _show(battle.send(m));
       case Picking.item:
         final id = bag[chosen], item = items[id]!;
@@ -310,6 +324,10 @@ class BattlePlay with Asks {
           }
           team!.take(id);
           return _show(battle.throwBall(item));
+        }
+        if (item.raises != null) {
+          team!.take(id);
+          return _show(battle.give(item, mine));
         }
         _medicine = id;
         picking = Picking.patient;

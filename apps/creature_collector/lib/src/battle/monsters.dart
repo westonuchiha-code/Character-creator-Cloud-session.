@@ -7,6 +7,19 @@ import 'dart:math' as math;
 import 'moves.dart';
 import 'types.dart';
 
+/// How quickly a kind learns.
+enum Growth { quick, even, steady, slow }
+
+/// Another way to change than by its level: [with_] a thing used on it, or by
+/// being fond enough of you, by day or by night if it matters.
+class Turns {
+  const Turns(this.into, {this.with_, this.fond = false, this.night});
+  final String into;
+  final String? with_;
+  final bool fond;
+  final bool? night;
+}
+
 class Kind {
   const Kind(
     this.name,
@@ -17,12 +30,18 @@ class Kind {
     required this.attack,
     required this.defence,
     required this.speed,
-    required this.special,
+    required this.specialAttack,
+    required this.specialDefence,
     required this.learns,
     this.about = '',
     this.catchable = 45,
     this.worth = 65,
     this.becomes,
+    this.turns = const [],
+    this.growth = Growth.steady,
+    this.girls = 4,
+    this.teachable = const {},
+    this.fondAtFirst = 70,
   });
 
   /// Working names: the owner names them later.
@@ -34,7 +53,11 @@ class Kind {
   String get tall => '${height ~/ 12}\'${height % 12}"';
 
   /// What its numbers grow from.
-  final int hp, attack, defence, speed, special;
+  final int hp, attack, defence, speed, specialAttack, specialDefence;
+
+  /// All of them together.
+  int get total =>
+      hp + attack + defence + speed + specialAttack + specialDefence;
 
   /// At which level it learns which move, in order. (As in the old game,
   /// the strong moves of its own type come after the rival's first fight:
@@ -50,6 +73,23 @@ class Kind {
 
   /// From which level it changes, and into what (null: it never does).
   final (int, String)? becomes;
+  final List<Turns> turns;
+  final Growth growth;
+
+  /// How many of eight are girls (null: neither).
+  final int? girls;
+
+  /// The moves a teaching thing can teach it, beside those of its own types.
+  final Set<String> teachable;
+
+  /// How fond it is of you when you get it, of 255.
+  final int fondAtFirst;
+
+  /// Whether [move] can be taught to it.
+  bool canLearn(String move) =>
+      teachable.contains(move) ||
+      elements.contains(moves[move]!.element) ||
+      moves[move]!.element == Element.normal;
 
   /// The four it knows at [level]: the newest.
   List<String> knows(int level) {
@@ -72,7 +112,8 @@ const kinds = <String, Kind>{
     attack: 53,
     defence: 43,
     speed: 64,
-    special: 52,
+    specialAttack: 60,
+    specialDefence: 50,
     learns: [
       (1, 'claw'),
       (1, 'hiss'),
@@ -94,7 +135,8 @@ const kinds = <String, Kind>{
     attack: 49,
     defence: 63,
     speed: 44,
-    special: 51,
+    specialAttack: 50,
+    specialDefence: 64,
     learns: [
       (1, 'pinch'),
       (1, 'shellUp'),
@@ -118,7 +160,8 @@ const kinds = <String, Kind>{
     attack: 62,
     defence: 54,
     speed: 36,
-    special: 60,
+    specialAttack: 65,
+    specialDefence: 65,
     learns: [
       (1, 'thump'),
       (1, 'reek'),
@@ -143,7 +186,8 @@ const kinds = <String, Kind>{
     attack: 72,
     defence: 58,
     speed: 82,
-    special: 68,
+    specialAttack: 84,
+    specialDefence: 66,
     learns: [
       (1, 'claw'),
       (1, 'hiss'),
@@ -165,7 +209,8 @@ const kinds = <String, Kind>{
     attack: 66,
     defence: 82,
     speed: 56,
-    special: 66,
+    specialAttack: 66,
+    specialDefence: 82,
     learns: [
       (1, 'pinch'),
       (1, 'shellUp'),
@@ -188,7 +233,8 @@ const kinds = <String, Kind>{
     attack: 80,
     defence: 70,
     speed: 46,
-    special: 80,
+    specialAttack: 84,
+    specialDefence: 80,
     learns: [
       (1, 'thump'),
       (1, 'reek'),
@@ -213,10 +259,20 @@ String beats(String partner) =>
 
 /// One monster: its level, its numbers and how it is now.
 class Monster {
-  Monster(this._kindId, this._level, {List<String>? knows, this.spark = 8})
-    : moveIds = [...(knows ?? kinds[_kindId]!.knows(_level))] {
+  /// [spark]: what it was born with, the same for every number; [born]: each
+  /// its own (four times 0 to 15: attack, defense, speed, special).
+  Monster(
+    this._kindId,
+    this._level, {
+    List<String>? knows,
+    int spark = 8,
+    int? born,
+    this.held,
+  }) : born = born ?? spark * 0x1111,
+       moveIds = [...(knows ?? kinds[_kindId]!.knows(_level))] {
     left = [for (final m in moveIds) moves[m]!.uses];
-    learnt = learntAt(_level);
+    learnt = learntAt(_level, kind.growth);
+    fond = kind.fondAtFirst;
     _count();
     hp = maxHp;
   }
@@ -226,11 +282,42 @@ class Monster {
   int _level;
   int get level => _level;
 
-  /// What it was born with, 0 to 15 (added to all it grows from).
-  final int spark;
+  /// What it was born with.
+  final int born;
+  int _spark(Stat? of) => switch (of) {
+    Stat.attack => born >> 12 & 15,
+    Stat.defence => born >> 8 & 15,
+    Stat.speed => born >> 4 & 15,
+    null =>
+      (born >> 12 & 1) << 3 |
+          (born >> 8 & 1) << 2 |
+          (born >> 4 & 1) << 1 |
+          (born & 1),
+    _ => born & 15,
+  };
+
+  /// A girl, a boy, or neither.
+  bool? get girl => switch (kind.girls) {
+    null => null,
+    0 => false,
+    8 => true,
+    final n => _spark(Stat.attack) < n * 2,
+  };
+
+  /// One in 8,192 is born in another color.
+  bool get rare => born & 0xFFF == 0xAAA && (born >> 12 & 2) != 0;
 
   /// What you call it (null: by its kind).
   String? called;
+
+  /// What it has with it, by its name in the bag.
+  String? held;
+
+  /// How fond it is of you, 0 to 255; from [fondEnough] on some change.
+  late int _fond;
+  int get fond => _fond;
+  set fond(int n) => _fond = n.clamp(0, 255);
+  static const fondEnough = 220;
 
   /// What it knows, four at most.
   static const movesMost = 4;
@@ -241,15 +328,19 @@ class Monster {
   late int hp;
   Status? status;
 
+  /// How many more goes it sleeps through.
+  int sleeps = 0;
+
   Kind get kind => kinds[kindId]!;
   String get name => called ?? kind.name;
   bool get up => hp > 0;
 
   /// All it has learnt from its fights, and what those it beat were like.
+  /// (One for both special numbers, as in the old games.)
   late int learnt;
   final trained = {
     for (final s in const [
-      Stat.attack, Stat.defence, Stat.speed, Stat.special, null, //
+      Stat.attack, Stat.defence, Stat.speed, Stat.specialAttack, null, //
     ])
       s: 0,
   };
@@ -257,16 +348,24 @@ class Monster {
   static const levelMost = 100;
 
   /// How much it has to have learnt to be at level [n].
-  static int learntAt(int n) => math.max(
-    0,
-    6 * n * n * n ~/ 5 - 15 * n * n + 100 * n - 140, //
-  );
+  static int learntAt(int n, [Growth how = Growth.steady]) => switch (how) {
+    Growth.quick => 4 * n * n * n ~/ 5,
+    Growth.even => n * n * n,
+    Growth.steady => math.max(
+      0,
+      6 * n * n * n ~/ 5 - 15 * n * n + 100 * n - 140,
+    ),
+    Growth.slow => 5 * n * n * n ~/ 4,
+  };
 
   /// Its numbers, worked out as it comes to its level.
-  late int maxHp, attack, defence, speed, special;
+  late int maxHp, attack, defence, speed, specialAttack, specialDefence;
+  List<int> get numbers => [
+    maxHp, attack, defence, speed, specialAttack, specialDefence, //
+  ];
 
   int _grown(int from, Stat? of) =>
-      ((from + spark) * 2 +
+      ((from + _spark(of)) * 2 +
           math.min(255, math.sqrt(trained[of]!).ceil()) ~/ 4) *
       level ~/
       100;
@@ -276,7 +375,8 @@ class Monster {
     attack = _grown(kind.attack, Stat.attack) + 5;
     defence = _grown(kind.defence, Stat.defence) + 5;
     speed = _grown(kind.speed, Stat.speed) + 5;
-    special = _grown(kind.special, Stat.special) + 5;
+    specialAttack = _grown(kind.specialAttack, Stat.specialAttack) + 5;
+    specialDefence = _grown(kind.specialDefence, Stat.specialAttack) + 5;
   }
 
   /// What a change of its numbers does to the health it has.
@@ -288,13 +388,13 @@ class Monster {
 
   /// Its share of beating a [k]: [by] learnt, and its numbers grow with it.
   void learn(int by, Kind k, {int among = 1}) {
-    learnt = math.min(learntAt(levelMost), learnt + by);
+    learnt = math.min(learntAt(levelMost, kind.growth), learnt + by);
     for (final (s, n) in [
       (null, k.hp),
       (Stat.attack, k.attack),
       (Stat.defence, k.defence),
       (Stat.speed, k.speed),
-      (Stat.special, k.special),
+      (Stat.specialAttack, k.specialAttack),
     ]) {
       trained[s] = math.min(65535, trained[s]! + n ~/ among);
     }
@@ -302,8 +402,11 @@ class Monster {
 
   /// One level up, if it has learnt enough. False: not yet.
   bool rise() {
-    if (level == levelMost || learnt < learntAt(level + 1)) return false;
+    if (level == levelMost || learnt < learntAt(level + 1, kind.growth)) {
+      return false;
+    }
     _level++;
+    fond += fond < 100 ? 5 : (fond < 200 ? 3 : 2);
     _recount();
     return true;
   }
@@ -326,20 +429,34 @@ class Monster {
     }
   }
 
-  /// What it is about to become (null: nothing).
-  String? get next => switch (kind.becomes) {
-    (final at, final to) when level >= at => to,
-    _ => null,
-  };
+  /// What it is about to become (null: nothing). [night]: whether it is, where
+  /// that matters.
+  String? get next => nextAt();
+  String? nextAt({bool? night}) {
+    if (kind.becomes case (final at, final to) when level >= at) return to;
+    for (final t in kind.turns) {
+      if (t.fond &&
+          fond >= fondEnough &&
+          (t.night == null || t.night == night)) {
+        return t.into;
+      }
+    }
+    return null;
+  }
 
-  void change() {
-    _kindId = next!;
+  /// What [item], used on it, makes of it (null: nothing).
+  String? turnedBy(String item) =>
+      kind.turns.where((t) => t.with_ == item).firstOrNull?.into;
+
+  void change([String? to]) {
+    _kindId = to ?? next!;
     _recount();
   }
 
   void rest() {
     hp = maxHp;
     status = null;
+    sleeps = 0;
     for (final (i, m) in moveIds.indexed) {
       left[i] = moves[m]!.uses;
     }

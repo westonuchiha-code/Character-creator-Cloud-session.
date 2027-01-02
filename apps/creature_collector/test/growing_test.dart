@@ -56,7 +56,7 @@ void main() {
     expect(
       [for (final (_, _, by) in rose.last.numbers) by >= 0],
       [
-        for (var i = 0; i < 5; i++) true, //
+        for (var i = 0; i < 6; i++) true, //
       ],
     );
     expect(rose.last.numbers.first.$2, m.maxHp);
@@ -115,14 +115,28 @@ void main() {
       final (at, to) = kinds[p]!.becomes!;
       expect(Monster(p, at - 1).next, isNull);
       final m = Monster(p, at)..called = null;
-      final was = [m.maxHp, m.attack, m.defence, m.speed, m.special];
+      final was = [
+        m.maxHp,
+        m.attack,
+        m.defence,
+        m.speed,
+        m.specialAttack,
+        m.specialDefence,
+      ];
       final knew = [...m.moveIds];
       m.hp -= 5;
       expect(m.next, to);
       m.change();
       expect((m.kindId, m.name, m.next), (to, kinds[to]!.name, null));
-      final now = [m.maxHp, m.attack, m.defence, m.speed, m.special];
-      for (var i = 0; i < 5; i++) {
+      final now = [
+        m.maxHp,
+        m.attack,
+        m.defence,
+        m.speed,
+        m.specialAttack,
+        m.specialDefence,
+      ];
+      for (var i = 0; i < 6; i++) {
         expect(now[i], greaterThan(was[i]));
       }
       expect(m.maxHp - m.hp, 5);

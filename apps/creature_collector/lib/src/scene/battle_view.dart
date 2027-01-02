@@ -328,7 +328,7 @@ class BattleView {
         case Used():
           // What it did straight away belongs to the same stretch.
           final next = i + 1 < turn.length ? turn[i + 1] : null;
-          final own = next is Hurt && next.from == null && !next.recoil
+          final own = next is Hurt && next.hit
               ? next
               : next is Missed
               ? next
@@ -376,6 +376,7 @@ class BattleView {
             ko.lasts,
             start: () {
               shots.take(Shot.falls, about: h.side);
+              _status[h.side] = null;
               m.play('ko');
             },
           );
@@ -426,7 +427,13 @@ class BattleView {
             },
           );
           _wait(0, start: () => grown = null);
-        case Missed() || NoUse() || Held() || Given() || Learnt() || Knows():
+        case Missed() ||
+            NoUse() ||
+            Held() ||
+            Given() ||
+            Learnt() ||
+            Knows() ||
+            Notes():
           told(battle, h).forEach(tell);
       }
     }
@@ -742,7 +749,7 @@ class BattleView {
         0.55,
         start: () {
           from = hp[h.side]!;
-          if (h is Hurt && h.from != null) {
+          if (h is Hurt && !h.hit) {
             _of[h.side]!.play('hit');
             if (h.from == Status.poisoned) _on(h.side, 'poison_hit', 0.6);
           }

@@ -1,4 +1,4 @@
-/// The fifteen types and what each does to each. Pure data.
+/// The seventeen types and what each does to each. Pure data.
 library;
 
 enum Element {
@@ -16,41 +16,62 @@ enum Element {
   bug('Bug'),
   rock('Rock'),
   ghost('Ghost'),
-  dragon('Dragon', special: true);
+  dragon('Dragon', special: true),
+  dark('Dark', special: true),
+  steel('Steel');
 
   const Element(this.label, {this.special = false});
   final String label;
 
-  /// Its moves go by the special number, not by attack and defence.
+  /// Its moves go by the two special numbers, not by attack and defence.
   final bool special;
 }
 
 /// For each type of move: what it is strong on, weak on, and what it does
-/// nothing to. Everything not named takes it as it comes.
+/// nothing to. Everything not named takes it as it comes. (The second
+/// generation's chart.)
 const _chart = <Element, (Set<Element>, Set<Element>, Set<Element>)>{
-  .normal: ({}, {.rock}, {.ghost}),
-  .fire: ({.grass, .ice, .bug}, {.fire, .water, .rock, .dragon}, {}),
+  .normal: ({}, {.rock, .steel}, {.ghost}),
+  .fire: (
+    {.grass, .ice, .bug, .steel},
+    {.fire, .water, .rock, .dragon},
+    {}, //
+  ),
   .water: ({.fire, .ground, .rock}, {.water, .grass, .dragon}, {}),
   .electric: ({.water, .flying}, {.electric, .grass, .dragon}, {.ground}),
   .grass: (
     {.water, .ground, .rock},
-    {.fire, .grass, .poison, .flying, .bug, .dragon},
+    {.fire, .grass, .poison, .flying, .bug, .dragon, .steel},
     {},
   ),
-  .ice: ({.grass, .ground, .flying, .dragon}, {.water, .ice}, {}),
+  .ice: (
+    {.grass, .ground, .flying, .dragon},
+    {.fire, .water, .ice, .steel},
+    {}, //
+  ),
   .fighting: (
-    {.normal, .ice, .rock},
+    {.normal, .ice, .rock, .dark, .steel},
     {.poison, .flying, .psychic, .bug},
     {.ghost},
   ),
-  .poison: ({.grass, .bug}, {.poison, .ground, .rock, .ghost}, {}),
-  .ground: ({.fire, .electric, .poison, .rock}, {.grass, .bug}, {.flying}),
-  .flying: ({.grass, .fighting, .bug}, {.electric, .rock}, {}),
-  .psychic: ({.fighting, .poison}, {.psychic}, {}),
-  .bug: ({.grass, .poison, .psychic}, {.fire, .fighting, .flying, .ghost}, {}),
-  .rock: ({.fire, .ice, .flying, .bug}, {.fighting, .ground}, {}),
-  .ghost: ({.psychic, .ghost}, {}, {.normal}),
-  .dragon: ({.dragon}, {}, {}),
+  .poison: ({.grass}, {.poison, .ground, .rock, .ghost}, {.steel}),
+  .ground: (
+    {.fire, .electric, .poison, .rock, .steel},
+    {.grass, .bug},
+    {.flying}, //
+  ),
+  .flying: ({.grass, .fighting, .bug}, {.electric, .rock, .steel}, {}),
+  .psychic: ({.fighting, .poison}, {.psychic, .steel}, {.dark}),
+  .bug: (
+    {.grass, .psychic, .dark},
+    {.fire, .fighting, .poison, .flying, .ghost, .steel},
+    {},
+  ),
+  .rock: ({.fire, .ice, .flying, .bug}, {.fighting, .ground, .steel}, {}),
+  .ghost: ({.psychic, .ghost}, {.dark, .steel}, {.normal}),
+  .dragon: ({.dragon}, {.steel}, {}),
+  .dark: ({.psychic, .ghost}, {.fighting, .dark, .steel}, {}),
+  .steel: ({.ice, .rock}, {.fire, .water, .electric, .steel}, {}),
 };
 
 /// How many times over a [move] of that type hurts something [of] these

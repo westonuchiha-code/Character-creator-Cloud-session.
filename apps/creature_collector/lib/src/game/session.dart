@@ -90,6 +90,7 @@ class Session {
         f.mine,
         f.theirs,
         wild: f.wild,
+        keen: f.warden != null,
         team: world.team.mine,
         against: f.warden?.name ?? '',
         others: f.others,
