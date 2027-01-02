@@ -125,6 +125,7 @@ void main() {
     expect((c - head).length, greaterThan(1.2));
     run([Read(), Rest(4)]);
     expect((w.phoning, w.story.momCalled), (null, true));
-    expect(s.view.you.hands.shown, {'L': 'open', 'R': 'open'});
+    // (Hung up, and your hands as you stand: relaxed, since the relaxed stand.)
+    expect(s.view.you.hands.shown, {'L': 'relaxed', 'R': 'relaxed'});
   }, skip: haveExports ? false : noExports);
 }
