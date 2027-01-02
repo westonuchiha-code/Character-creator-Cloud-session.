@@ -29,7 +29,12 @@ class _Book {
   final double fps, wide, shape, px, py;
   final bool loops, adds;
 
-  late final surface = Surface(
+  late final surface = of(0xFFFFFFFF);
+  final _of = <int, Surface>{};
+
+  /// It in another colour.
+  Surface of(int tint) => _of[tint] ??= Surface(
+    color: tint,
     texture: picture,
     lit: false,
     doubleSided: true,
@@ -81,6 +86,9 @@ class Effect {
   void stop() => _over = true;
 }
 
+/// How monsters are caught and come out again, as their file tells it.
+const catchLooksPath = 'effects/catch_looks.json';
+
 class EffectsView {
   EffectsView._(this._books);
 
@@ -96,6 +104,9 @@ class EffectsView {
   });
 
   final Map<String, _Book> _books;
+
+  /// Those a catching look has now, drawn anew each frame.
+  final _cues = Node(name: 'cues');
   final Node root = Node(name: 'effects');
   final _playing = <Effect>[];
   int _made = 0;
@@ -128,6 +139,26 @@ class EffectsView {
     return e;
   }
 
+  /// What a catching look shows at this moment, and nothing of it from before.
+  void show(List<CatchCueNow> cues, Camera c) {
+    _cues.children.clear();
+    if (!root.children.contains(_cues)) root.add(_cues);
+    for (final (i, q) in cues.indexed) {
+      final b = _books[q.effect]!;
+      final n = Node(
+        name: q.effect,
+        material: b.of(q.tint),
+        depthBias: 0.05 + 0.04 * i,
+      );
+      _cues.add(n);
+      _put(
+        Effect._(b, n, q.position, q.size, q.direction, null),
+        q.frame(b.frames, b.fps),
+        c,
+      );
+    }
+  }
+
   void advance(double dt, Camera c) {
     for (final e in _playing) {
       final b = e._book;
@@ -143,56 +174,62 @@ class EffectsView {
         root.children.remove(e._node);
         continue;
       }
-      var mirrored = false;
-      var turn =
-          Quaternion.axisAngle(Vector3(0, 1, 0), c.yaw) *
-          Quaternion.axisAngle(Vector3(1, 0, 0), c.pitch);
-      if (e._way case final Vector3 way) {
-        // An aimed one lies along its way, turned about it to the camera.
-        final to = c.position - e.at;
-        final out = (to - way * to.dot(way)).normalized();
-        var x = way, y = out.cross(way);
-        if (y.y < 0) {
-          // (Going left on the screen: the picture turned over.)
-          mirrored = true;
-          x = -x;
-          y = -y;
-        }
-        turn = Quaternion.fromRotation(
-          Matrix4(
-            x.x,
-            x.y,
-            x.z,
-            0,
-            y.x,
-            y.y,
-            y.z,
-            0,
-            out.x,
-            out.y,
-            out.z,
-            0,
-            0,
-            0,
-            0,
-            1,
-          ).getRotation(),
-        );
-      }
-      if (e._flat case (final x, final z)) {
-        turn =
-            Quaternion.axisAngle(
-              Vector3(0, 1, 0),
-              math.atan2(-z.toDouble(), x.toDouble()),
-            ) *
-            Quaternion.axisAngle(Vector3(1, 0, 0), -math.pi / 2);
-      }
-      e._node
-        ..mesh = b.card(k, mirrored)
-        ..position = e.at
-        ..scale = Vector3.all(e.size)
-        ..rotation = turn;
+      _put(e, k, c);
     }
     _playing.removeWhere((e) => e._over);
+  }
+
+  /// Frame [k] of [e] in its place, turned to the camera.
+  void _put(Effect e, int k, Camera c) {
+    final b = e._book;
+    var mirrored = false;
+    var turn =
+        Quaternion.axisAngle(Vector3(0, 1, 0), c.yaw) *
+        Quaternion.axisAngle(Vector3(1, 0, 0), c.pitch);
+    if (e._way case final Vector3 way) {
+      // An aimed one lies along its way, turned about it to the camera.
+      final to = c.position - e.at;
+      final out = (to - way * to.dot(way)).normalized();
+      var x = way, y = out.cross(way);
+      if (y.y < 0) {
+        // (Going left on the screen: the picture turned over.)
+        mirrored = true;
+        x = -x;
+        y = -y;
+      }
+      turn = Quaternion.fromRotation(
+        Matrix4(
+          x.x,
+          x.y,
+          x.z,
+          0,
+          y.x,
+          y.y,
+          y.z,
+          0,
+          out.x,
+          out.y,
+          out.z,
+          0,
+          0,
+          0,
+          0,
+          1,
+        ).getRotation(),
+      );
+    }
+    if (e._flat case (final x, final z)) {
+      turn =
+          Quaternion.axisAngle(
+            Vector3(0, 1, 0),
+            math.atan2(-z.toDouble(), x.toDouble()),
+          ) *
+          Quaternion.axisAngle(Vector3(1, 0, 0), -math.pi / 2);
+    }
+    e._node
+      ..mesh = b.card(k, mirrored)
+      ..position = e.at
+      ..scale = Vector3.all(e.size)
+      ..rotation = turn;
   }
 }

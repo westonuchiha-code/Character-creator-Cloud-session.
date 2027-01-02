@@ -26,7 +26,14 @@ import 'package:item_kit/item_kit.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart' show exportRoomGlb;
 import 'package:vfx_kit/vfx_kit.dart'
-    show encodePng, exportSheet, moreEffects, shootingTints, sidecar;
+    show
+        catchLookEffects,
+        catchLooksFile,
+        encodePng,
+        exportSheet,
+        moreEffects,
+        shootingTints,
+        sidecar;
 
 const look = FacetLook.clean;
 
@@ -243,8 +250,12 @@ void main() {
   if (wanted('effects')) {
     test('effects', () {
       final dir = Directory('${out.path}/effects')..createSync();
-      for (final e in effects) {
+      for (final e in [...effects, ...catchLookEffects()]) {
         final made = packEffectJob(e);
+        // (How a monster is caught and comes out again: one file.)
+        if (made.rigs[catchLooksFile] case final looks?) {
+          File('${dir.path}/$catchLooksFile').writeAsBytesSync(looks.bytes);
+        }
         File('${dir.path}/$e.png').writeAsBytesSync(made.png);
         File('${dir.path}/$e.vfx.json').writeAsBytesSync(made.json);
       }

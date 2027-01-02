@@ -2,6 +2,7 @@
 /// happened played out one after the other, the camera on them.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -92,8 +93,13 @@ MoveLook _plain(Move m) {
 /// A stretch of the show.
 class _Beat {
   _Beat(this.lasts, {this.start, this.during});
-  final double lasts;
-  final void Function()? start;
+
+  /// One that only knows how long it is once it [begins].
+  _Beat.long(double Function() begins, {this.during}) : lasts = 0 {
+    start = () => lasts = begins();
+  }
+  double lasts;
+  void Function()? start;
 
   /// How much of it has gone, 0 to 1.
   final void Function(double k)? during;
@@ -125,7 +131,13 @@ class Ground {
 }
 
 class BattleView {
-  BattleView._(this._file, this._blots, this._effects, this._own) {
+  BattleView._(
+    this._file,
+    this._blots,
+    this._catchLooks,
+    this._effects,
+    this._own,
+  ) {
     _field.root.add(_effects.root);
     at(_own);
   }
@@ -179,11 +191,16 @@ class BattleView {
     (double, double) spot = (0, 1.6),
   }) async {
     final blots = await imageFromBytes(await file(shadowFile));
+    final looks = jsonDecode(utf8.decode(await file(catchLooksPath))) as Json;
     final room = await readModel(await file('$place.glb'), _groundOf(place));
     final v = BattleView._(
       file,
       blots,
-      await EffectsView.load(_effectNames, file),
+      looks,
+      await EffectsView.load([
+        ..._effectNames,
+        ...(looks['effects']! as List).cast<String>(),
+      ], file),
       Ground(room.node, room.also, spot),
     );
     // (What they become: only yours change.)
@@ -260,6 +277,7 @@ class BattleView {
       (glb, _) => Place.of(place, glb).solids;
 
   final _monsters = <(Side, String), MonsterView>{};
+  final Json _catchLooks;
   final EffectsView _effects;
 
   /// How many effects are to be seen (what clings to the two among them).
@@ -295,8 +313,12 @@ class BattleView {
   /// The level and the whole health as they are shown (they are known
   /// before they are told).
   final level = <Side, int>{}, whole = <Side, int>{};
+
+  /// Who stands there, as it is seen: a change is made before it is shown.
+  final there = <Side, Monster>{};
+
   void _numbers(Side s) {
-    final m = battle.monster(s);
+    final m = there[s] = battle.monster(s);
     hp[s] = m.hp.toDouble();
     whole[s] = m.maxHp;
     level[s] = m.level;
@@ -319,6 +341,7 @@ class BattleView {
   static const _pace = 0.5;
 
   void begin(Battle b) {
+    _whole();
     for (final m in _of.values) {
       m.letGo();
       _field.root.children.remove(m.root);
@@ -345,8 +368,62 @@ class BattleView {
     _look();
   }
 
+  /// Who is on the way into what it is kept in, or out of it.
+  (Side, CatchLookPlayer, double)? _passing;
+
+  void _whole() {
+    _passing?.$2.restore();
+    _passing = null;
+    _effects.show(const [], camera);
+  }
+
+  /// [s]'s monster goes in, or comes [out] again, the way its type does.
+  void _pass(Side s, {required bool out}) {
+    _beats.add(
+      _Beat.long(
+        () {
+          _whole();
+          final m = _of[s]!..letGo();
+          if (!out) m.play('battleIdle');
+          m.advance(0);
+          final (x, z) = _spots[s]!;
+          final (ox, oz) = _spots[s.other]!;
+          shots.take(Shot.happens, about: s);
+          // (Its own side of the place: yours by where you would stand, a wild
+          // one's a step before it.)
+          final k = s == Side.mine ? -0.45 : 0.45;
+          final p = CatchLookPlayer(
+            _catchLooks,
+            (_catchLooks['elements']! as Json)[monster
+                    .kinds[there[s]!.kindId]!
+                    .elements
+                    .first
+                    .name]!
+                as String,
+            m.root,
+            point: Vector3(x + (ox - x) * k, m.y + 0.12, z + (oz - z) * k),
+            out: out,
+            groundY: m.y,
+            shadows: m.shadows,
+          );
+          _passing = (s, p, 0);
+          return p.seconds;
+        },
+        during: (t) {
+          final (s, p, _) = _passing!;
+          _passing = (s, p, t * p.seconds);
+          if (out && t >= 1) {
+            _whole();
+            _of[s]!.cling(_effects);
+          }
+        },
+      ),
+    );
+  }
+
   /// Whoever is in the fight now for [s] comes in place of the last.
   void _send(Side s) {
+    _whole();
     final was = _of[s]!..letGo();
     _field.root.children.remove(was.root);
     final m = _of[s] = _monsters[(s, battle.monster(s).kindId)]!;
@@ -475,14 +552,18 @@ class BattleView {
           }
           told(battle, h).forEach(tell);
         case Thrown():
-          // (How the throw looks is still to be settled.)
+          // (What it goes into is still to be settled: a spot on the ground.)
+          _wait(0, start: () => _say('...'));
+          _pass(h.side, out: false);
           _wait(0.4 + 0.45 * h.shakes, start: () => _say('...'));
+          if (!h.kept) _pass(h.side, out: true);
           if (h.kept) {
             _wait(
               0,
               start: () {
                 final m = _of[h.side]!..letGo();
                 _field.root.children.remove(m.root);
+                _whole();
               },
             );
           }
@@ -490,8 +571,12 @@ class BattleView {
         case Sent():
           final lines = told(battle, h);
           if (lines.length > 1) tell(lines.first);
+          // (One that is down is not called back: it is gone already.)
+          if (h.back.up) _pass(h.side, out: false);
           _wait(0, start: () => _send(h.side));
-          tell(lines.last);
+          _wait(0, start: () => _say(lines.last));
+          _pass(h.side, out: true);
+          _wait(0.4);
         case Rose():
           // (Those that are not out are only told of.)
           final out = identical(h.monster, battle.monster(h.side));
@@ -888,6 +973,10 @@ class BattleView {
     _effects.advance(dt, camera);
     shots.advance(dt, waiting: !busy);
     _look();
+    if (_passing case (_, final p, final t)) {
+      p.apply(t);
+      _effects.show(p.cues(t), camera);
+    }
   }
 
   final _over = <Side, double>{};

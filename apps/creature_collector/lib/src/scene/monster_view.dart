@@ -65,6 +65,16 @@ class MonsterView {
   }
 
   final Node root;
+
+  /// What of it is only its shadow on the ground.
+  List<Node> get shadows {
+    final all = <Node>[];
+    root.visit(Matrix4.identity(), (n, _) {
+      if (n.name.endsWith('shadow')) all.add(n);
+    });
+    return all;
+  }
+
   final Animator _moves;
   final Map<String, Clip> clips;
 

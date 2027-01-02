@@ -525,7 +525,7 @@ class Hud {
   static const _dull = Color(0xFF8890B8);
 
   void _plate(Canvas c, Rect r, double dot, BattlePlay play, Side side) {
-    final v = play.view, m = v.battle.monster(side);
+    final v = play.view, m = v.there[side]!;
     _pieces['window']!.drawOver(c, r, dot);
     final at = r.topLeft + Offset(8 * dot, 5 * dot);
     _write(c, at, dot, [(m.name, _ink)]);

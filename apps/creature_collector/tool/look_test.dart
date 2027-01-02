@@ -159,6 +159,53 @@ void main() {
       }
       return sheet('bag', shots, 3);
     }
+    if (what == 'catch') {
+      // In, and out again, in a fight: a few moments of each.
+      final w = view.world
+        ..story.momCalled = true
+        ..story.won = true;
+      for (final (n, kind) in const [
+        'fireCat', 'waterCrab', 'poisonMushroom', 'butterflyFairy', //
+      ].indexed) {
+        w
+          ..goTo('road_1', 'start_0')
+          ..box = null;
+        final mine = Monster('hoodedRat', 20), next = Monster(kind, 20);
+        w.team.mine
+          ..clear()
+          ..addAll([mine, next]);
+        w.fight = (
+          mine: mine,
+          theirs: Monster(kind, 20),
+          wild: true,
+          warden: null,
+          others: const [],
+        );
+        while (s.battle == null || s.battle!.view.busy || s.black > 0) {
+          await go(1);
+        }
+        await arena.fetch({
+          for (final k in [kind, 'hoodedRat'])
+            for (final side in Side.values) (side, k),
+        });
+        final b = s.battle!.battle;
+        final shots = <ui.Image>[];
+        // A throw it breaks out of, then yours changed for the next.
+        arena.show([Thrown(Side.theirs, items['ball']!, 1, kept: false)]);
+        for (var i = 0; arena.busy; i++) {
+          await go(1);
+          if (i % 22 == 10 && shots.length < 12) shots.add(await shot());
+        }
+        arena.show(b.send(next).whereType<Sent>().toList());
+        for (var i = 0; arena.busy && shots.length < 20; i++) {
+          await go(1);
+          if (i % 30 == 15) shots.add(await shot());
+        }
+        await sheet('catch_$n', shots, 4);
+        s.battle = null;
+      }
+      return;
+    }
     if (what == 'hits') {
       // An attack of each type, as it lands.
       final w = view.world
