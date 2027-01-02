@@ -1,5 +1,6 @@
 /// Pictures as the game draws them: every monster's page (WHAT=monsters), and
-/// each Warden of the road as they spot you, speak and fight (WHAT=wardens).
+/// each Warden of the road as they spot you, speak and fight (WHAT=wardens);
+/// a rare monster met in a fight (WHAT=rare, KINDS=fireCat,hoodedRat).
 /// flutter test --enable-impeller --enable-flutter-gpu tool/look_test.dart
 library;
 
@@ -38,6 +39,52 @@ void main() {
   test('look', () async {
     await GpuRenderer.prepare();
     final renderer = GpuRenderer();
+    if (what == 'rare') {
+      // A rare one of each of KINDS met in the wild by an ordinary one of
+      // its own kind, as the fight draws them (no world, no boxes: it needs
+      // only the fight's room, the effects and those monsters' files).
+      const names = String.fromEnvironment('KINDS', defaultValue: 'fireCat');
+      final arena = await BattleView.load(exported, const []);
+      Directory(out).createSync(recursive: true);
+      for (final kind in names.split(',')) {
+        final mine = Monster(kind, 12, born: 1);
+        final theirs = Monster(kind, 12, born: 0xAAAA);
+        expect(theirs.rare, isTrue);
+        await arena.fetch({
+          (Side.mine, mine.looks),
+          (Side.theirs, theirs.looks),
+        });
+        arena
+          ..at(null)
+          ..frame(w / h, const [])
+          ..begin(Battle(mine, theirs, wild: true, seed: 1));
+        final rec = ui.PictureRecorder();
+        final c = ui.Canvas(rec);
+        var n = 0;
+        for (var i = 0; i <= 150; i++) {
+          arena.advance(1 / 60);
+          if (i % 10 == 0) await Future<void>.delayed(Duration.zero);
+          if (!const [20, 40, 60, 150].contains(i)) continue;
+          final img = await renderer.renderImage(
+            arena.scene,
+            arena.camera,
+            worldOptions.copyWith(drawDistance: 200, fog: false),
+            width: w,
+            height: h,
+          );
+          c.drawImage(
+            img,
+            ui.Offset((n % 2) * w * 1.0, (n ~/ 2) * h * 1.0),
+            ui.Paint(),
+          );
+          n++;
+        }
+        final img = await rec.endRecording().toImage(w * 2, h * 2);
+        final d = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('$out/rare_$kind.png').writeAsBytesSync(d!.buffer.asUint8List());
+      }
+      return;
+    }
     final hud = await Hud.load(exported);
     final arena = await BattleView.load(exported, const ['waterCrab']);
     final view = what == 'monsters'

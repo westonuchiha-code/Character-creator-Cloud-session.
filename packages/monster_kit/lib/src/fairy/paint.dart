@@ -338,6 +338,16 @@ class FairyPaint {
         var glow = 0.0;
         if (on) {
           (c, glow) = _hide(c, p, nn, head: head || cap, limb: arm || leg);
+          if (spec.finish != 'none') {
+            (c, glow) = _finished(
+              c,
+              glow,
+              p,
+              nn,
+              head: head || cap,
+              limb: arm || leg,
+            );
+          }
           if (spec.legs == 'stockings' && (leg || foot)) {
             c = _stocking(c, p);
           }
@@ -454,6 +464,70 @@ class FairyPaint {
         // (A little blush of the wings' colour on her knees and elbows.)
         return (c, 0);
     }
+  }
+
+  /// Her skin [c] at [p] (glowing [glow]) as what she is painted as
+  /// ([FairySpec.finish]): the light and dark of her own skin kept, so
+  /// its rot, cracks and strands still read under it.
+  (int, double) _finished(
+    int c,
+    double glow,
+    Vector3 p,
+    Vector3 n, {
+    required bool head,
+    required bool limb,
+  }) {
+    final face = head && n.z > 0.3 ? 0.45 : 1.0;
+    final l =
+        (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) /
+        255;
+    final sx = p.x.abs() + p.z * 0.8;
+    switch (spec.finish) {
+      case 'porcelain':
+        // A white glaze, crazed all over, and broken: black in the breaks,
+        // a chip gone here and there to the dull clay under it.
+        final glaze = mixColor(0xFFFCF8F2, _c('skin'), 0.14);
+        var out = mixColor(
+          _lift(glaze, -0.6),
+          glaze,
+          (0.25 + 1.05 * l).clamp(0.0, 1.0),
+        );
+        out = mixColor(out, _white, 0.5 * _soft(0.35, 0.8, n.y) * face);
+        final fine = _crack(sx * 46, p.y * 38, 7);
+        out = _lift(out, -0.22 * _soft(0.07, 0.0, fine) * face);
+        final big = _crack(sx * 9, p.y * 7, 8);
+        final chip = _soft(0.74, 0.8, _noise3(p, 10, 41)) * (face < 1 ? 0 : 1);
+        out = mixColor(out, 0xFF8A6A58, 0.9 * chip);
+        out = mixColor(out, 0xFF140E12, 0.9 * _soft(0.07, 0.025, big) * face);
+        return (out, 0);
+      case 'birch':
+        // White paper bark, black marks across it, its sap (the colour of
+        // her trim) running down and lit.
+        final a = math.atan2(p.x.abs() - (limb ? 0.09 : 0), p.z);
+        final along = limb && p.x.abs() > 0.2 ? p.x.abs() * 1.3 : p.y;
+        final bark = mixColor(0xFFF6F2E8, _c('skin'), 0.14);
+        final g = _grain('bone', a * 90, along * 420);
+        var out = mixColor(
+          _lift(bark, -0.55),
+          bark,
+          (0.35 + 0.9 * l + 0.12 * g).clamp(0.0, 1.0),
+        );
+        final row = along * 62, at = row.floorToDouble();
+        final dash =
+            _soft(0.5, 0.18, (row - at - 0.5).abs() * 2) *
+            _soft(0.6, 0.72, _noise(a * 3.2 + at * 7.3, at * 0.37, 12));
+        out = mixColor(out, 0xFF1C181A, 0.9 * dash * face);
+        // (Peeling: a curl of darker, pinker under-bark.)
+        final peel = _soft(0.7, 0.78, _noise3(p, 7, 43));
+        out = mixColor(out, 0xFFC89880, 0.6 * peel * face);
+        final sap =
+            _soft(0.7, 0.78, _noise(a * 9 + 3, along * 2.6, 15)) *
+            _soft(0.3, 0.55, _noise(a * 9 + 3, along * 16, 16)) *
+            (face < 1 ? 0 : 1);
+        out = mixColor(out, _c('trim'), 0.92 * sap);
+        return (out, math.max(glow, 0.55 * sap));
+    }
+    return (c, glow);
   }
 
   // Thick thread round each wrist and one thigh.
@@ -1244,7 +1318,9 @@ class FairyPaint {
     final (made, glow) = keepLast(
       _wings,
       '$hind $w ${spec.wings} ${spec.torn} ${spec.sheer} ${_c('wing')} '
-      '${_c('wingGlow')} ${_c('wingEdge')}',
+      '${_c('wingGlow')} ${_c('wingEdge')}'
+      '${spec.finish == 'glass' ? ' glass ${_c('trim')} ${_c('cloth')} '
+                '${_c('eyes')}' : ''}',
       () {
         final had = _glows;
         _glows = false;
@@ -1271,8 +1347,9 @@ class FairyPaint {
       ink
         ..solid = 0
         ..glow = 0;
-      final c = fairyWingTexel(spec, x, y, hind: hind, ink: ink);
+      var c = fairyWingTexel(spec, x, y, hind: hind, ink: ink);
       if (c == 0) return 0;
+      if (spec.finish == 'glass') c = _glass(c, x, y, hind, ink);
       if (ink.glow > 0) _shine(at, c, ink.glow);
       if (!spec.sheer) return c;
       // See-through: the skin is thin, its veins and edges are not.
@@ -1280,6 +1357,58 @@ class FairyPaint {
       return c & 0xFFFFFF | a << 24;
     });
     if (spec.torn) _joined(r, -x0 / side, 1 + y0 / side);
+  }
+
+  /// A wing's own colour [c] at ([x], [y]) as stained glass: panes of her
+  /// colours (wings, clothes, trim, eyes) lit from behind, leaded between.
+  int _glass(int c, double x, double y, bool hind, FairyWingInk ink) {
+    // (Her own veins and edges are leading already.)
+    if (ink.solid > 0.95) return mixColor(c, 0xFF121016, 0.6);
+    final seed = hind ? 57 : 51;
+    final wx = x * 8.5 + 0.6 * _noise(x * 5, y * 5, seed);
+    final wy = y * 8.5 + 0.6 * _noise(x * 5 + 7, y * 5, seed + 1);
+    final lead = _crack(wx, wy, seed + 2);
+    if (lead < 0.075) {
+      ink.solid = 1;
+      ink.glow = 0;
+      return _lift(0xFF121016, 0.1 * _soft(0.075, 0.02, lead));
+    }
+    // (Its pane: the cell whose middle is nearest.)
+    final i = wx.floor(), j = wy.floor();
+    var near = 9.0, id = 0.0;
+    for (var dj = -1; dj <= 1; dj++) {
+      for (var di = -1; di <= 1; di++) {
+        final cx = i + di + 0.15 + 0.7 * _hash(i + di, j + dj, seed + 2);
+        final cy = j + dj + 0.15 + 0.7 * _hash(i + di, j + dj, seed + 11);
+        final d = (wx - cx) * (wx - cx) + (wy - cy) * (wy - cy);
+        if (d < near) {
+          near = d;
+          id = _hash(i + di, j + dj, seed + 5);
+        }
+      }
+    }
+    final panes = [
+      _c('wing'),
+      _c('wingGlow'),
+      _c('trim'),
+      _c('wing'),
+      _c('cloth'),
+      _c('eyes'),
+    ];
+    final pane = panes[(id * panes.length).floor().clamp(0, panes.length - 1)];
+    final l =
+        (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) /
+        255;
+    // (Brighter in its middle, bubbled and streaked like old glass.)
+    final out = _lift(
+      mixColor(pane, c, 0.18),
+      0.3 * _soft(0.075, 0.5, lead) +
+          0.14 * _grain('glass', x * 140, y * 140) +
+          0.2 * (l - 0.5),
+    );
+    ink.solid = math.max(ink.solid, 0.55);
+    ink.glow = math.max(ink.glow, 0.5 + 0.3 * _soft(0.1, 0.5, lead));
+    return out;
   }
 
   /// Keeps of a torn wing in [r] only what still hangs together with its

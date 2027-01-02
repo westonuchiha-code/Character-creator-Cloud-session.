@@ -33,6 +33,7 @@ class FairySpec {
     neck = part('neck');
     belt = part('belt');
     skin = part('skin');
+    finish = part('finish');
     clothes = part('clothes');
     final own = part('skirt');
     skirt = own == 'match' ? fairySkirtOf[clothes]! : own;
@@ -71,6 +72,9 @@ class FairySpec {
   final int bodyTriangles;
   late final String face, eyes, ears, hair, crown, wings;
   late final String skin, clothes, hands, legs, tail;
+
+  /// What she is painted as over her own look ('none': her own).
+  late final String finish;
 
   /// Her skirt: the one chosen, or the one her top brings.
   late final String skirt;

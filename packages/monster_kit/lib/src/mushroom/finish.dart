@@ -75,7 +75,7 @@ int mushroomFinish(
   final dark = _luma(col);
   // Glazed china: what was painted shows as underglaze colour on white,
   // what was dark (a mouth, a pit) stays dark.
-  var c = dark < 0.16 ? col : mixColor(col, 0xFFF6F6F2, 0.42);
+  var c = dark < 0.16 ? col : mixColor(col, 0xFFF6F6F2, 0.18);
   // A window's light in the glaze.
   final gx = u - 0.36, gy = v - 0.3;
   final glint = math.exp(-(gx * gx * 30 + gy * gy * 60));
@@ -83,14 +83,14 @@ int mushroomFinish(
   if (dark >= 0.16) {
     // Bruises under the glaze: plum, yellowing at their edges.
     final b = 0.6 * _noise(x / 9, y / 9, 91) + 0.4 * _noise(x / 4, y / 4, 92);
-    if (b > 0.66) {
+    if (b > 0.7) {
       c = mixColor(c, 0xFF5A2E86, 0.6);
-    } else if (b > 0.6) {
+    } else if (b > 0.66) {
       c = mixColor(c, mended ? 0xFF8A5AA8 : 0xFFB8B040, 0.4);
     }
   }
   // Crazing: hairlines all over.
-  if (_crack(x, y, 6, 93) < 0.05) c = mixColor(c, 0xFF5A4A4A, 0.55);
+  if (_crack(x, y, 10, 93) < 0.03) c = mixColor(c, 0xFF6A5A5A, 0.45);
   if (mended) {
     // Broken in big pieces and joined again with gold.
     final d = _crack(x, y, on == MushSurface.cap ? 17 : 13, 94);

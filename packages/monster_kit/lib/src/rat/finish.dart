@@ -127,9 +127,9 @@ int ratFinish(
       }
       if (old && on != RatSurface.hard) {
         // Damp, mould, and holes the stuffing comes out of.
-        c = mixColor(c, 0xFF4A4A38, 0.22);
+        c = mixColor(c, 0xFF4A4A38, 0.12);
         final mould = _fbm(x / 6 + 9, y / 6, 73);
-        if (mould > 0.56 && _hash(xi, yi, 74) > 0.35) {
+        if (mould > 0.64 && _hash(xi, yi, 74) > 0.35) {
           c = mixColor(
             c,
             _hash(xi, yi, 75) > 0.6 ? 0xFFC8E8A0 : 0xFF5A8A58,
@@ -138,9 +138,9 @@ int ratFinish(
         }
         if (on == RatSurface.coat || on == RatSurface.skin) {
           final hole = _fbm(x / 8, y / 8, 76);
-          if (hole > 0.7) {
+          if (hole > 0.74) {
             c = mixColor(0xFF140C10, 0xFF3A2028, _hash(xi, yi, 77));
-          } else if (hole > 0.62) {
+          } else if (hole > 0.68) {
             final puff = _noise(x / 1.6, y / 1.6, 78);
             c = mixColor(0xFFF6F2E4, 0xFFB8B0A0, puff);
           }
@@ -163,16 +163,16 @@ int ratFinish(
       if (_hash(xi, yi, 83) > 0.96) c = mixColor(c, _white, 0.5);
       if (finish == 'tarnish') {
         final t = _fbm(x / 8 + 3, y / 8, 84) + 0.12 * side;
-        if (t > 0.6) {
+        if (t > 0.66) {
           c = mixColor(c, 0xFF10140F, 0.88);
-        } else if (t > 0.54) {
+        } else if (t > 0.61) {
           c = mixColor(c, 0xFF3F9C7C, 0.7);
         }
         if (on == RatSurface.coat || on == RatSurface.skin) {
           // Boils: black domes, a sore red ring round each.
-          const cell = 7.0;
+          const cell = 9.0;
           final bx = (x / cell).floor(), by = (y / cell).floor();
-          if (_hash(bx, by, 85) > 0.62) {
+          if (_hash(bx, by, 85) > 0.66) {
             final ox = 0.5 + 0.3 * (_hash(bx, by, 86) - 0.5);
             final oy = 0.5 + 0.3 * (_hash(bx, by, 87) - 0.5);
             final dx = x / cell - bx - ox, dy = y / cell - by - oy;

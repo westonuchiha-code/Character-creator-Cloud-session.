@@ -166,6 +166,14 @@ final fairyType = MonsterType(
       MonsterOption('newt', 'Newt'),
       MonsterOption('plume', 'Plumes'),
     ], area: 'body'),
+    // What she is painted as, over her own look (a rare colour's
+    // material): paint only, the shape stays.
+    MonsterSlot('finish', 'Finish', [
+      MonsterOption('none', 'Her own'),
+      MonsterOption('porcelain', 'Cracked porcelain skin'),
+      MonsterOption('birch', 'Birch bark skin, running sap'),
+      MonsterOption('glass', 'Stained glass wings'),
+    ], area: 'body', extra: true),
   ],
   sliders: const [
     MonsterSlider(

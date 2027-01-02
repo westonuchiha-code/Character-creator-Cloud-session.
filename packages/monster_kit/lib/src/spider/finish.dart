@@ -98,7 +98,7 @@ int spiderFinish(
       final streak = math.exp(-(side - 0.3) * (side - 0.3) * 70);
       final window = on == SpiderSurface.leg
           ? streak * 0.75
-          : streak * (0.35 + 0.65 * math.sin(along * math.pi)) * 0.8;
+          : streak * (0.35 + 0.65 * math.sin(along * math.pi)) * 0.6;
       c = mixColor(c, _white, window);
       if (on != SpiderSurface.leg) {
         final bx = (x / 5).floor(), by = (y / 5).floor();
@@ -136,12 +136,17 @@ int spiderFinish(
       final film = _hue(phase);
       final base = mixColor(shadeColor(col, 0.3), 0xFF08060E, 0.55);
       final band = 0.5 + 0.5 * math.sin(phase * math.pi * 6);
-      // (Thin legs would vanish black: the film is all there is of them.)
-      final thin = on == SpiderSurface.leg ? 0.35 : 0.0;
+      if (on == SpiderSurface.leg) {
+        // (Thin legs would vanish black: they are all film, bright, and
+        // white-hot at each joint.)
+        final joint = math.min(along, 1 - along);
+        if (joint < 0.1) return mixColor(film, _white, 0.85);
+        return mixColor(film, _white, 0.2 + 0.25 * band);
+      }
       var c = mixColor(
         base,
-        mixColor(film, _white, 0.5 * thin),
-        ((0.3 + thin) + 0.45 * band) * (1 - (0.55 - thin) * side),
+        mixColor(film, _white, 0.15),
+        (0.5 + 0.4 * band) * (1 - 0.4 * side),
       );
       // What was painted pale (markings) stays as a brighter film.
       final pale = _luma(col);

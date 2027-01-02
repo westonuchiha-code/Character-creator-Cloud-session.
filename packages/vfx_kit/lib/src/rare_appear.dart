@@ -220,10 +220,10 @@ final rareAppear = VfxEffect(
     _flash,
     _cracks(9, 0.03, 0.5, 0.72),
     _cracks(5, 0.12, 0.4, 0.3, from: 0.45),
-    _glass(0.42, n: 10),
-    _eye(0.14, 0.78),
-    ..._moths(0.86, pale: 6, dark: 3, life: 0.62),
-    ..._glint(0.88, size: 0.75),
+    _glass(0.38, n: 10),
+    _eye(0.14, 0.7),
+    ..._moths(0.8, pale: 6, dark: 3, life: 0.56),
+    ..._glint(0.82, size: 0.75),
   ],
 );
 
