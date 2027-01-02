@@ -114,6 +114,7 @@ class SpottedMarkView {
   Vector3? _put;
   Vector3 _feet = Vector3.zero();
   double? _fov;
+  Camera? _camera;
   double _yaw = 0, _pitch = 0;
 
   bool get playing => _player != null;
@@ -133,6 +134,7 @@ class SpottedMarkView {
 
   /// Takes it away at once; all is as it was.
   void stop() {
+    if (_fov case final fov?) _camera?.fov = fov;
     root.children.clear();
     _player = null;
     _person = null;
@@ -156,7 +158,6 @@ class SpottedMarkView {
     _time += dt;
     root.children.clear();
     if (now.over) {
-      if (_fov case final fov?) c.fov = fov;
       stop();
       return;
     }
@@ -192,6 +193,7 @@ class SpottedMarkView {
     }
     // The camera is nudged, from where it was put this frame.
     _fov ??= c.fov;
+    _camera = c;
     if (c.yaw == _yaw && c.pitch == _pitch) {
       // (Nobody has placed it since: not nudged twice.)
     } else {
