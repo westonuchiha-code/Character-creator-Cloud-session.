@@ -133,6 +133,48 @@ void main() {
       }
       return;
     }
+    if (what == 'spots') {
+      final w = view.world
+        ..story.momCalled = true
+        ..story.parcel = true
+        ..story.won = true;
+      // As you come in at each door.
+      final shots = <ui.Image>[];
+      for (final id in const [
+        'store_inside',
+        'heal_inside',
+        'home_downstairs',
+      ]) {
+        w.goTo(
+          id,
+          w.places[id]!.spots
+              .firstWhere((s) => s.name.startsWith('start'))
+              .name,
+        );
+        for (final n in const [1, 15, 30]) {
+          await go(n);
+          shots.add(await shot());
+        }
+      }
+      // North out of the town, and up the road.
+      for (final (id, x, z) in const [
+        ('town', -1.0, -45.0), ('town', -1.0, -60.0), ('road_1', 0.0, 95.0), //
+        ('road_1', 0.0, -80.0),
+        ('road_1', 0.0, -90.0),
+        ('town_2', 0.0, 50.0), //
+      ]) {
+        final place = w.places[id]!;
+        w.goTo(id, place.spots.first.name);
+        w.you
+          ..x = x
+          ..z = z
+          ..y = place.solids.floorBelow(x, z, 60)?.y ?? 0
+          ..facing = math.pi;
+        await go(90);
+        shots.add(await shot());
+      }
+      return sheet('spots', shots, 3);
+    }
     final world = view.world
       ..story.you = 'Nico'
       ..story.momCalled = true

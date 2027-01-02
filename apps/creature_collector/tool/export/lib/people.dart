@@ -24,29 +24,7 @@ final people = <String, (Map<String, Object?>, Set<String>)>{
     {..._walks, 'phonePickUp', 'phoneListen', 'phoneHangUp', 'jumpBigForward'},
   ),
   // The old professor, in his good jacket.
-  'professor': (
-    {
-      'kind': 'character',
-      'model': 'realistic',
-      'name': 'The professor',
-      'body': 'male',
-      'outfit': 'hoodie',
-      'hair': 'low_hair_plain_medium',
-      'top': 'low_jacket_suit',
-      'bottom': 'low_trousers_pleated',
-      'shoes': 'low_shoe_moccasin',
-      'colors': {
-        'hair': 0xFFB9B8B2, 'hairLight': 0xFFD6D5CF, //
-        // The jacket as a short white coat: no stripes, no pocket square.
-        'top': 0xFFE6E4DC, 'accent': 0xFFF3F4F2, 'trim': 0xFF8A8478, //
-        'outer': 0xFFF3F4F2, 'under': 0xFF2A4650, //
-        'bottom': 0xFF5A4C40, 'bottomMetal': 0xFF3A3028, //
-        'shoe': 0xFF6A4830, 'shoePanel': 0xFF4C3220, 'sole': 0xFF3A2C22, //
-      },
-      'face': {'head': 34, 'age': 0.95, 'glasses': true},
-    },
-    {..._walks, 'elderIdle', 'elderWalk'},
-  ),
+  'professor': (professor().toJson(), {..._walks, 'elderIdle', 'elderWalk'}),
   // Your rival.
   'rival': (
     {
@@ -70,6 +48,31 @@ final people = <String, (Map<String, Object?>, Set<String>)>{
   'road_walker': (roadWalker().toJson(), {...peopleMoves['road_walker']!}),
   'road_jumper': (roadJumper().toJson(), {...peopleMoves['road_jumper']!}),
 };
+
+/// The professor, in round glasses.
+RealisticDesign professor() {
+  final d = RealisticDesign.fromJson(const {
+    'kind': 'character',
+    'model': 'realistic',
+    'name': 'The professor',
+    'body': 'male',
+    'outfit': 'hoodie',
+    'hair': 'low_hair_plain_medium',
+    'top': 'low_jacket_suit',
+    'bottom': 'low_trousers_pleated',
+    'shoes': 'low_shoe_moccasin',
+    'colors': {
+      'hair': 0xFFB9B8B2, 'hairLight': 0xFFD6D5CF, //
+      // The jacket as a short white coat: no stripes, no pocket square.
+      'top': 0xFFE6E4DC, 'accent': 0xFFF3F4F2, 'trim': 0xFF8A8478, //
+      'outer': 0xFFF3F4F2, 'under': 0xFF2A4650, //
+      'bottom': 0xFF5A4C40, 'bottomMetal': 0xFF3A3028, //
+      'shoe': 0xFF6A4830, 'shoePanel': 0xFF4C3220, 'sole': 0xFF3A2C22, //
+    },
+    'face': {'head': 34, 'age': 0.95},
+  });
+  return d.copyWith(clothes: {...d.clothes, 'face': 'low_glasses_round_bridge'});
+}
 
 /// The rival's sister: grown up, at home, up too late, as tall as her chair
 /// and table are made for. She sits at the
