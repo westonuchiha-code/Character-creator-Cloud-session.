@@ -78,6 +78,16 @@ Map<String, Uint8List> monsterRareJob((Map<String, Object?>, int, String) job) {
       const {};
 }
 
+/// Whether [d] is a ready-made monster that has rare colours.
+bool monsterHasRare(MonsterDesign d) => rareLooksOf(d).isNotEmpty;
+
+/// [monsterRareJob]'s files for the same .glb saved as `<to>.glb`.
+Map<String, Uint8List> monsterRareAs(
+  Map<String, Uint8List> files,
+  String from,
+  String to,
+) => monsterRareFilesAs(files, from, to);
+
 /// A camera shot of a monster: what it looks at, how much it shows
 /// across, and from where.
 class MonsterShot {

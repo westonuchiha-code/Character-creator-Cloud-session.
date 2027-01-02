@@ -5259,6 +5259,63 @@ and its clips' own extras, so it always agrees with them
 
 It has no health, strength or odds: those are the game's.
 
+### Rare colours: `<name>.rare.json` + `<name>.rare_<look>.png`
+
+A ready-made monster can have rare colours: whole other looks of it
+(other colours, and finishes that are only painted: bone, glass, cracked
+porcelain), the same shape corner for corner. They are not in the `.glb`,
+which stays byte for byte as it is: they are small files beside it, so a
+game keeps one model and swaps its pictures. The Monster Creator's Export
+writes them for a ready-made monster that has rare looks (monster_kit's
+`rareLooks`, `monsterRareFiles`; a look that would change the shape is
+refused, `monsterRareFits`).
+
+- `<name>.rare_<look>.png`: the look's texture page, the same size and
+  UVs as the `.glb`'s `monster` texture. `<name>.rare_<look>_glow.png`
+  (its flames' picture, texture `monster_glow`) and
+  `<name>.rare_<look>_glow_map.png` (what of its page glows, texture
+  `monster_glow_map`) are there only where they differ from the `.glb`'s
+  own, or the `.glb` has none.
+- `<name>.rare.json` (`kind: "monsterRare"`, `version: 1`): `monster`,
+  `type`, `glb` (the file it goes with), `textureSizes`, `use` (these
+  steps in a line) and `looks`, the best first (a game with one rare
+  colour uses the first; the others are alternates).
+
+Each look:
+
+| Key | What |
+|-----|------|
+| `id`, `label`, `about` | `obsidian`, `Obsidian`, and a line on what it is |
+| `colors`, `parts` | what the look lays over the monster's design: colour channels (ARGB numbers) and paint-only options |
+| `textures` | PNG file by the name of the `.glb` texture it replaces: `monster`, `monster_glow`, `monster_glow_map` |
+| `adds` | (only if any) textures named in `textures` that the `.glb` does not have: a glow map on a monster whose own page has no glow. The look's `materials` say where it goes (`emissiveTexture`). A game that draws monsters unlit, as the file is, can leave it out: the page shows the glow already |
+| `removes` | (only if any) textures of the `.glb` the look does without |
+| `materials` | (only if any differ) the `.glb`'s materials by name (`monster`, `monster_clear`, `monster_glow`) as they are in this look, whole: a see-through part's tint and cover (`extras.clear`, `baseColorFactor`), a cut-out page (`alphaMode`). A texture in them is `{"texture": "<name>"}`, a name and not a number |
+| `effects` | (only if they differ) what replaces file extras `effects`: the effects that stay on it, in the look's colours (`tinted`: the game pack's version of the effect nearest that colour) |
+| `game` | (only what differs) keys to lay over file extras `game` (`element.glow`...) |
+| `design` | the look's whole design: loads in the Monster Creator |
+
+Mesh, skeleton, clips, attach points, pictures sizes and the book are the
+`.glb`'s: a rare one moves and fights the same.
+
+How a game shows a rare one:
+
+- three.js: load the PNG with `TextureLoader` (`flipY = false`,
+  `colorSpace = SRGBColorSpace`, the `.glb` sampler's filter), and set it
+  as `map` on a clone of each material whose map is the texture of that
+  name (`parser.json.textures[i].name`); apply `materials` where given.
+- Godot: load the PNG as a texture and set it as `albedo_texture` on a
+  duplicate of each surface material that had the page (materials keep
+  the glTF names `monster`, `monster_clear`, `monster_glow`).
+- Unity: `Instantiate` the material and set `mainTexture` (and
+  `_EmissionMap` for a glow map) to the PNG, imported with no
+  compression and point or bilinear filtering as the file says.
+
+Read back by `packages/monster_kit/test/rare_export_test.dart` (the files,
+what the JSON names, a shape-changing look refused, the `.glb` unchanged)
+and, in the monster demo, `apps/creature_collector/test/monster_view_test.dart`
+(a rare monster is drawn with the picture its file names).
+
 ## Items: potions: `<name>.glb` + `<name>.item.json`
 
 The Item Creator (Start menu) makes game items, one family at a time

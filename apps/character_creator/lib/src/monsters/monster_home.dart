@@ -451,7 +451,7 @@ class MonsterHomeState extends State<MonsterHome>
     // without.)
     final stem = Exports.fileName(d.name, 'monster');
     var rare = const <String, Uint8List>{};
-    if (rareLooksOf(d).isNotEmpty) {
+    if (monsterHasRare(d)) {
       try {
         rare = await runInBackground(monsterRareJob, (
           d.toJson(),
@@ -488,7 +488,7 @@ class MonsterHomeState extends State<MonsterHome>
           e.value,
         );
       }
-      for (final e in monsterRareFilesAs(rare, stem, info.id).entries) {
+      for (final e in monsterRareAs(rare, stem, info.id).entries) {
         await locker.fs.write('${info.type.folder}/${e.key}', e.value);
       }
     }

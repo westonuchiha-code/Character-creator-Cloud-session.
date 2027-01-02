@@ -5204,6 +5204,28 @@ for eyes. Nothing is under the parts: when it dies, all of it comes apart.
 Camera shots: Whole monster, Face, Side, Tail and haunches, From above,
 Moving room (the Moves page).
 
+### Rare colours
+
+A ready-made monster can have rare colours: a whole other look of the same
+monster (other colours, and painted finishes such as bone, glass or cracked
+porcelain) for a game's one-in-thousands find. Its shape and moves stay
+exactly the same.
+
+- **Where to pick them:** the Colourway page of any kind has a **Rare
+  colours** row under Colourway. It lists every rare look of that kind's
+  ready-made monsters ("Fire Cat: Ghost Fire"), with a picture of your
+  monster in each. Picking one lays its colours and finishes over the
+  monster you have, as a colourway does, so a rare look can go on any
+  monster of the kind, not only the one it was made for. Undo takes it off.
+- **What is exported:** when you export a ready-made monster that has rare
+  looks, small files are saved beside its `.glb` (and in the Locker): a
+  picture for each rare look and one `.rare.json` that tells a game which
+  picture replaces which, best look first. The `.glb` itself is not
+  changed. A game loads the one model and swaps the picture for a rare
+  one (EXPORTS.md, "Rare colours").
+- A monster you exported with a rare look picked is simply that look: its
+  own `.glb`, as with any colours.
+
 ### Saving and export (all kinds)
 
 Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
