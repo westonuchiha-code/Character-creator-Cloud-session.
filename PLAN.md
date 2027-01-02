@@ -1297,3 +1297,8 @@ The list (from films of 313fffa6; put to the owner, order not yet agreed):
     6. Ask the owner, then upload to `main`; phone builds and links.
     7. Looks still waiting for the owner, one at a time, with pictures.
     Never merge: `kept-*`, `old-merge-*`, `moves-scratch`, `lab-coat`, `street-extras`, `paving-and-edge`, `cloth-kneel`, `glass-windows-kept`, `scrap-heaps-wip`, `scrap-heaps-cutting`, `barrier-lines`. To look at before the join, not assumed: `brush-pass-3`, `wand-pass-4`, `equip-fit-root`, `bomb-demo`.
+
+181. **DEADLINE AND USAGE (owner, 2027-01-02 ~00:45 UTC, verbatim):** "I will be off work in 4 hours and if this isn't done in four f****** hours I'm going to freak out dude my usage is almost up, which means when my usage is up you're going to be idle for days without being able to do anything"; "if there's anything you don't finish it will probably end up getting lost or costing us more usage next week"; "This demo needs to be done by the end of next week so we only have one week plus about 10% of a week's worth of usage we have 110% worth of usage until we no longer have a subscription here"; "I'm not being kept in the loop".
+    So: save usage in everything, keep all work on GitHub as it is made, demo first.
+    **Joined 2027-01-02:** branch `all-together` holds main, the monster game and both towns, the moves, clothes, people, hair, monsters, far towns, race roads, murals, sky track, wet shadows, Bomb Yard, and every handoff (`handoffs/`). Not in it: the stone slimes (`slime-finish`), and `brush-pass-3`, `wand-pass-4`, `equip-fit-root` (unfinished older work).
+    **Left:** the tests on it (half here, half Xavier), fix what is new, make it `main`, phone builds, then `slime-finish`.
