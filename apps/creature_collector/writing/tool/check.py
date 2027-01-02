@@ -241,8 +241,44 @@ def main(draft):
                 fault('anywhere', f'{why}: {t}')
 
 
+def life(draft):
+    """The extra life (life.json, if the draft has one): every page fits."""
+    path = os.path.join(draft, 'life.json')
+    if not os.path.exists(path):
+        return
+    try:
+        data = json.load(open(path))
+    except json.JSONDecodeError as e:
+        return fault('life', f'not valid JSON: {e}')
+    longest = {'{you}': NAME, '{rival}': NAME}
+
+    def walk(v, where, says=''):
+        if isinstance(v, str):
+            page(says + v, where, TALK, longest, {'{you}', '{rival}'})
+            for bad in ('\u2014', '\u2019', 'trainer', 'Trainer', 'colour', 'grey'):
+                if bad in v:
+                    fault(where, f'not allowed: {bad}')
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                walk(x, f'{where}[{i}]', says)
+        else:
+            for k, x in v.items():
+                walk(x, f'{where}.{k}', says)
+
+    for who, p in data.get('people', {}).items():
+        for k, x in p.items():
+            if k != 'name':
+                walk(x, f'life.people.{who}.{k}', p['name'] + ': ')
+    for k, x in data.items():
+        if k != 'people':
+            walk(x, f'life.{k}')
+
+
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else CURRENT)
+    draft = sys.argv[1] if len(sys.argv) > 1 else CURRENT
+    life(draft)
+    if not (len(sys.argv) > 2 and sys.argv[2] == 'life'):
+        main(draft)
     for f in faults:
         print(f)
     print(f'{len(faults)} faults')

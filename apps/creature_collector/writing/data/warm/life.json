@@ -1,0 +1,616 @@
+{
+ "people": {
+  "professor": {
+   "name": "Professor",
+   "partner": [
+    "Walk it up the road a ways. It likes to see where it lives.",
+    "And let it go first through doors. It's only manners."
+   ],
+   "parcel": [
+    "You're holding something. Is it lunch? No. Don't tell me, I'll get it."
+   ],
+   "journal": [
+    "How many pages so far? No, don't say. I'll enjoy wondering."
+   ],
+   "night": [
+    "I'd give you supper, but I've forgotten which cupboard is food.",
+    "One of them is the other kind of cupboard."
+   ],
+   "again": [
+    "Still here? Good. I was about to say something. Wait for it with me."
+   ]
+  },
+  "mom": {
+   "name": "Mom",
+   "partner": [
+    "You have one? Put it on. No, I know. Hold the phone near it.",
+    "Hello, you. Mind my kid. They forget to eat."
+   ],
+   "parcel": [
+    "You're running errands for the professor? Good. Get a receipt.",
+    "That one never wrote anything down that wasn't about a monster."
+   ],
+   "journal": [
+    "A book of your own? Write your name in the front.",
+    "Things with a name in them find their way home."
+   ],
+   "night": [
+    "It's late. No, I wasn't asleep. Mothers just lie there.",
+    "Is your porch light on? Leave it on. Humor me."
+   ],
+   "again": [
+    "Twice in one day. I'll have to sit down."
+   ]
+  },
+  "sister": {
+   "name": "{rival}'s sister",
+   "night": [
+    "{rival} still sleeps with the hall light on.",
+    "You didn't hear that here. You heard it nowhere."
+   ],
+   "again": [
+    "Fold the map on its old creases. It sulks otherwise."
+   ]
+  },
+  "lab_bench": {
+   "name": "Helper",
+   "start": [
+    "The professor's notes go by date, then by smell. I'm getting the hang of it.",
+    "You'll be who the chair is for."
+   ],
+   "partner": [
+    "Oh, that one went with you. It used to sit on the warm end of my bench.",
+    "I'll let the bench know."
+   ],
+   "parcel": [
+    "Is that the parcel? Don't shake it.",
+    "I shook the last one. We don't go in that closet now."
+   ],
+   "journal": [
+    "A Journal of your own! Mine is all filing.",
+    "Write small. It fills up, and then it starts on the covers."
+   ],
+   "night": [
+    "I don't go home much. The notes get into a different order if nobody's here."
+   ],
+   "again": [
+    "By date, then by smell. Tuesday's are the strong ones."
+   ]
+  },
+  "lab_tubes": {
+   "name": "Assistant",
+   "start": [
+    "I count things and write the numbers down.",
+    "There's one more of you today than yesterday. That's down already."
+   ],
+   "partner": [
+    "Three on the table this morning. One now.",
+    "I wrote it down twice, and then once more for company."
+   ],
+   "journal": [
+    "Forty-three kinds, the professor says.",
+    "I counted forty-four, one time. I was tired. It was looking at me."
+   ],
+   "night": [
+    "The tubes are quieter at night. Not quiet. Quieter."
+   ],
+   "again": [
+    "Still one of you. Good. I like a number that stays put."
+   ]
+  },
+  "town_fence": {
+   "name": "Neighbor",
+   "start": [
+    "Mine's only little yet.",
+    "I carry it everywhere, so it knows how it's done when it's my turn."
+   ],
+   "partner": [
+    "Look at the two of you.",
+    "Mine saw yours out the window and stood up straighter."
+   ],
+   "journal": [
+    "Put mine in your book, would you? Spell it nice.",
+    "It can't read. It would know, though."
+   ],
+   "night": [
+    "It won't sleep unless the porch light's on. Now I can't either.",
+    "We've come to an arrangement."
+   ],
+   "again": [
+    "It's getting heavy. I've started on the other arm."
+   ]
+  },
+  "town_lower": {
+   "name": "Local",
+   "start": [
+    "My nephew keeps his monsters in a computer, and takes them out when he likes.",
+    "I knocked on the screen once. Something knocked back, polite as you please."
+   ],
+   "partner": [
+    "If you ever have too many, the computer holds the rest.",
+    "Say hello when you put one in. It costs nothing."
+   ],
+   "journal": [
+    "The lake's low this year. You can see the roof of the old bus shelter.",
+    "Somebody's still waiting in it, my wife says. She waves."
+   ],
+   "night": [
+    "My clock says noon. It's said noon since the wedding."
+   ],
+   "again": [
+    "Go on, I'm only standing here. Somebody ought to."
+   ]
+  },
+  "town2_kin": {
+   "name": "Granddaughter",
+   "partner": [
+    "I'm so sorry about Grandpa. He hasn't had his coffee.",
+    "Until he does, he's more of a fallen tree than a grandpa."
+   ],
+   "journal": [
+    "He's had his coffee. He says sorry about the road.",
+    "He doesn't remember lying down. He never does."
+   ],
+   "night": [
+    "He walks a little at night, and ends up across the road every time.",
+    "We've quit carrying him home. He's only back there by morning."
+   ],
+   "again": [
+    "I'd make the coffee myself, but he can tell."
+   ]
+  },
+  "town2_hall": {
+   "name": "Man",
+   "partner": [
+    "Locked. I come by every day and try it.",
+    "Nice handle, though. Somebody keeps it polished."
+   ],
+   "journal": [
+    "I heard a chair move in there last week. One chair.",
+    "I wrote the date on my hand. It's worn off now, but I did."
+   ],
+   "night": [
+    "There's a light on upstairs. No. There was."
+   ],
+   "again": [
+    "Try it yourself. Go on. See? Every day."
+   ]
+  },
+  "town2_pond": {
+   "name": "Pond watcher",
+   "partner": [
+    "Is that one yours? It walks right along with you!",
+    "Mine stayed with the pond. I come and stand where it can see me."
+   ],
+   "journal": [
+    "The mist sits about knee high.",
+    "Anything shorter than a knee, you want to keep hold of its hand."
+   ],
+   "night": [
+    "After dark somebody on the far side hums.",
+    "I hum the next part. We've never met."
+   ],
+   "again": [
+    "It knows when it's Tuesday. Don't ask me how I know it knows."
+   ]
+  },
+  "town2_far_side": {
+   "name": "Stranger",
+   "partner": [
+    "Oh! I dozed off. I was dreaming about my old kitchen.",
+    "Something was eating the dream from the edges in. Very tidy about it."
+   ],
+   "journal": [
+    "It left me the part with the stove. I think that was meant kindly."
+   ],
+   "night": [
+    "I don't sleep nights anymore.",
+    "I'd sooner it had the afternoon ones. Those were never much."
+   ],
+   "again": [
+    "Same kitchen. It's down to the one cupboard."
+   ]
+  },
+  "town2_healer": {
+   "name": "Helper",
+   "partner": [
+    "The mushrooms on the road are poisonous. Carry an antidote.",
+    "The cats aren't poisonous. The cats just remember you."
+   ],
+   "journal": [
+    "Now that you can catch them, go slow. Wear one down first.",
+    "A sleepy one goes easiest. Don't put it all the way out, or it's gone."
+   ],
+   "night": [
+    "Different ones come out after dark.",
+    "Same grass. Whole other shift."
+   ],
+   "again": [
+    "Mushrooms, yes. Cats, no. That's the whole lesson. I give it daily."
+   ]
+  },
+  "heal_friends": {
+   "name": "Helper",
+   "partner": [
+    "This counter is for trading with friends, or fighting them, the nice way.",
+    "It isn't hooked up yet. I stand here so it gets used to somebody."
+   ],
+   "journal": [
+    "Still not hooked up. I've been practicing my hello."
+   ],
+   "night": [
+    "Nobody trades at night. I stay anyway. It frets."
+   ],
+   "again": [
+    "Hello! No. Hello. I'm still deciding."
+   ]
+  },
+  "heal_bench": {
+   "name": "Traveler",
+   "partner": [
+    "Every town I've walked into has a healing house.",
+    "Not one has asked me for a cent. I keep waiting for the bill. I'm eighty-one."
+   ],
+   "night": [
+    "I sleep on this bench. They bring a blanket and don't make a thing of it."
+   ],
+   "again": [
+    "If the bill comes, I've decided to be out."
+   ]
+  },
+  "heal_visitor": {
+   "name": "Visitor",
+   "partner": [
+    "That computer is for anybody. The attendant said so.",
+    "I've been in four times to make sure they meant me."
+   ],
+   "again": [
+    "They meant me."
+   ]
+  },
+  "shop_customer": {
+   "name": "Customer",
+   "partner": [
+    "I walked four miles for a potion, and they're sold out.",
+    "Plenty of antidotes. I bought two, so the walk has a reason."
+   ],
+   "journal": [
+    "Potions are back, I hear. I still have the antidotes.",
+    "I take them out and look at them sometimes."
+   ],
+   "again": [
+    "Four miles. I counted on the way. I'll check it going home."
+   ]
+  },
+  "ochre_sitter": {
+   "name": "Neighbor",
+   "partner": [
+    "I like thinking up names for monsters. A good one is hard.",
+    "You say it out the window and see what turns around."
+   ],
+   "journal": [
+    "If yours doesn't answer to its name, try it quieter.",
+    "Some of them only want to be asked."
+   ],
+   "night": [
+    "We don't say the cat's name after dark. It comes."
+   ],
+   "again": [
+    "Pearl. No. Pearl's taken. Somebody under the house has Pearl."
+   ]
+  },
+  "ochre_keeper": {
+   "name": "Housemate",
+   "partner": [
+    "We both love monsters in this house.",
+    "There's a third chair for whichever one is visiting."
+   ],
+   "night": [
+    "The third chair's been pulled out. I didn't do it. I'll put the kettle on."
+   ],
+   "again": [
+    "Sit anywhere but the third chair. It's spoken for, more or less."
+   ]
+  },
+  "plum_sewer": {
+   "name": "Tailor",
+   "partner": [
+    "Read up before you take yours out to fight.",
+    "Poison, sleep, burns: each has its cure, and the shop keeps most of them.",
+    "I learned on sleeves. A sleeve can't be poisoned. It spoils you."
+   ],
+   "journal": [
+    "I'll make yours a coat if you bring its measurements.",
+    "Bring them more than once. They change."
+   ],
+   "again": [
+    "Hold still a second. No, you're fine. Force of habit."
+   ]
+  },
+  "plum_sitter": {
+   "name": "Housemate",
+   "partner": [
+    "Shh! Poison, antidote. Burn, burn cure. Sleep... don't tell me."
+   ],
+   "journal": [
+    "Sleep cure. I knew that. I'd have known that."
+   ],
+   "again": [
+    "Shh!"
+   ]
+  }
+ },
+ "healing house": {
+  "first time": [
+   "Attendant: Come in, come in. Healing is free here.",
+   "Attendant: It was free before I came, and nobody's told me different."
+  ],
+  "welcome": [
+   ["Attendant: Back again? Good. They like a counter they know."],
+   ["Attendant: There you are. I kept the machine warm."],
+   ["Attendant: Come in. Wipe their feet, not yours."]
+  ],
+  "welcome at night": [
+   ["Attendant: We're open all night. The machine doesn't care to be turned off. It's said so."]
+  ],
+  "ask": [
+   "Attendant: Shall I have a look at yours?"
+  ],
+  "takes": [
+   ["Attendant: Here we go. Everybody hold still. It tickles."],
+   ["Attendant: Up you come. That's it. Mind the lights."]
+  ],
+  "done": [
+   ["Attendant: All better. That one asked after you the whole time."],
+   ["Attendant: There. Warm right through."],
+   ["Attendant: Good as new. One of them's a little newer. I couldn't tell you how."]
+  ],
+  "goodbye": [
+   ["Attendant: Mind the step. There's no step. Mind it anyway."],
+   ["Attendant: Come back before you need to."]
+  ]
+ },
+ "shop": {
+  "still carrying the parcel": [
+   "Clerk: You've still got it on you, hon. I can see the corner."
+  ],
+  "before the journal": [
+   "Clerk: Nothing for sale till the lab's had its package, hon. Boss's rule. The boss is a list on the wall."
+  ],
+  "ask": [
+   ["Clerk: What'll it be, hon?"],
+   ["Clerk: Back so soon? Shelves haven't moved. I checked."],
+   ["Clerk: Morning, hon. Or whatever it's gotten to."]
+  ],
+  "ask at night": [
+   ["Clerk: We're open late. Nobody ever told the door otherwise."]
+  ],
+  "bought": [
+   ["Clerk: There you go, hon. Keep it upright."],
+   ["Clerk: Good pick. That one's been looking at the door all week."]
+  ],
+  "sold": [
+   ["Clerk: I'll take it. Somebody always wants one of those eventually."]
+  ],
+  "goodbye": [
+   ["Clerk: Thanks, hon. Watch the bell on your way out. It's in a mood."],
+   ["Clerk: Bye now. Tell the road I said hello."]
+  ]
+ },
+ "signs": {
+  "town": {
+   "vgNotice1": [
+    ["The town notice board.", "\"The tall grass is off limits without a partner.\"", "Below it: \"Last year's sign said the same. It was eaten.\""],
+    ["The town notice board.", "\"LOST: one gray mitten.\"", "\"FOUND: one gray mitten. Not that one.\""],
+    ["The town notice board.", "\"Potluck is moved to Thursday. The lake knows why.\""]
+   ],
+   "avWell1": [
+    ["An old stone well. Somebody has left it a saucer of milk.", "The saucer is empty. It is always empty, and somebody always fills it."]
+   ],
+   "bcRowboat1": [
+    ["A rowboat, tied up.", "The rope is newer than the boat. It's knotted from the water side."]
+   ],
+   "sfBench1": [
+    ["A bench by the water. One end is worn smooth. Nobody sits on the other."]
+   ]
+  },
+  "road_1": {
+   "vgSignpost1": [
+    ["South: the first town.", "North: the second town.", "In pencil underneath: \"Further than it looks. Worth it.\""]
+   ]
+  },
+  "town_2": {
+   "vgSignpost1": [
+    ["East: the shop.", "South: the healing house.", "West: the road out of town.", "North has been painted over, twice."]
+   ],
+   "hall_door": [
+    ["It is locked. The keyhole is warm."]
+   ]
+  },
+  "heal_inside": {
+   "notice_board": [
+    ["\"Monsters are treated for free, day and night.\"", "Added in pen: \"People, ask.\""]
+   ]
+  },
+  "store_inside": {
+   "notice_board": [
+    ["Lost things, found things, and a bus schedule.", "None of the buses has a number you know."]
+   ]
+  }
+ },
+ "books": {
+  "home_bedroom": {
+   "bookshelf": [
+    ["\"Your First Monster.\" Chapter one.", "\"It will choose where it sleeps. Do not move it. Move.\""],
+    ["\"Your First Monster.\" Chapter two.", "\"It will watch you eat. This is how it learns what you are.\""]
+   ]
+  },
+  "home_downstairs": {
+   "bookshelf": [
+    ["One of Mom's cookbooks. A card falls out.", "\"Eat something green. The mold does not count. Love, Mom.\""]
+   ]
+  },
+  "rival_house": {
+   "bookshelf": [
+    ["A road map, folded wrong. Your town is under a coffee ring."]
+   ]
+  },
+  "rival_bedroom": {
+   "bookshelf": [
+    ["\"Winning,\" volume two. Volume one's spine is cracked white.", "Your name is in the margin, with a tally under it."]
+   ]
+  },
+  "neighbour_house": {
+   "bookshelf_1": [
+    ["\"The Patient Garden.\"", "\"Plant nothing you would not care to meet full grown.\""]
+   ],
+   "bookshelf_2": [
+    ["\"Weather for the Home.\" Page forty.", "\"Fog is not weather. Fog is a visitor. Set a place.\""]
+   ]
+  },
+  "lab_inside": {
+   "bookshelf_1": [
+    ["\"Monsters of the Near Road.\"", "Somebody has corrected every picture in pencil. Mostly the teeth."]
+   ],
+   "bookshelf_2": [
+    ["\"On Feeding,\" by the professor.", "The chapter on fingers is one page long, and firm."],
+    ["\"On Sleeping,\" by the professor.", "\"They dream. I have checked. I will not say how.\""]
+   ],
+   "filing_2": [
+    ["Field notes, thirty years of them.", "The first page: \"Saw one today. It saw me. Going back tomorrow.\""]
+   ]
+  },
+  "ochre_house": {
+   "bookshelf_1": [
+    ["\"Ten Thousand Names.\"", "Some are crossed out, with \"taken\" written beside them."]
+   ],
+   "bookshelf_2": [
+    ["A monster book, open face down to keep the place. The place is \"Biting, reasons for.\""]
+   ]
+  },
+  "plum_house": {
+   "bookshelf": [
+    ["A spelling book. Every sentence is about a dog called Pim.", "The last page has been cut out with good scissors."]
+   ]
+  },
+  "store_inside": {
+   "magazines": [
+    ["\"Warden Weekly.\" Is your monster bored? Twelve signs.", "Somebody has circled the fifth."],
+    ["\"Home and Burrow.\" This month: curtains it won't climb.", "The answer is on page nine. Page nine is gone."]
+   ]
+  }
+ },
+ "tv": {
+  "home_bedroom": {
+   "morning": [
+    ["The TV is on. The weather.", "Fog in the low places, clearing by ten, the man says. He crosses his fingers where the camera can see."]
+   ],
+   "day": [
+    ["The TV is on. A quiz show.", "The answer is \"the lake.\" The answer has been \"the lake\" all week."]
+   ],
+   "evening": [
+    ["The TV is on. The news.", "A cow has been found on a roof again. Nobody brings up the first time."]
+   ],
+   "night": [
+    ["The TV is on. A test picture.", "Very quietly, somebody is reading out numbers. They sound pleased with them."]
+   ]
+  },
+  "home_downstairs": {
+   "morning": [
+    ["The TV is on. A cooking show.", "She says to leave it in four hours, and not to open the door whatever you hear."]
+   ],
+   "day": [
+    ["The TV is on. A man is selling a ladder.", "He's gone up it. The ladder is still being sold."]
+   ],
+   "evening": [
+    ["The TV is on. A show about two sisters and a lighthouse.", "Mom never misses it. She says the lighthouse is the good one."]
+   ],
+   "night": [
+    ["The TV is on. The station has gone home.", "It left a picture of a chair."]
+   ]
+  },
+  "rival_house": {
+   "morning": [
+    ["The TV is on. Two people are racing a boat. It is one boat."]
+   ],
+   "evening": [
+    ["The TV is on. The same boat race, further along. It's gotten dark for them too."]
+   ]
+  },
+  "gamer_house": {
+   "any time": [
+    ["A game is paused. The little figure on the screen has sat down to wait."]
+   ]
+  },
+  "couple_house": {
+   "any time": [
+    ["Static, with the sound all the way up.", "Two cups are set out facing it."]
+   ]
+  }
+ },
+ "notes": {
+  "home_downstairs": {
+   "fridge": [
+    "A note under a magnet, in Mom's writing:",
+    "\"The pilot light sticks. Talk nice to it.\""
+   ],
+   "notice_board": [
+    "Bills, a bus schedule, and a note in your own writing:",
+    "\"FIRST DAY. DON'T BE LATE.\"",
+    "Under that, smaller: \"Eat.\" You don't remember writing that one."
+   ]
+  },
+  "home_bedroom": {
+   "computer": [
+    "Your computer. One message is open.",
+    "\"Your first day as a Warden is today. The lab has a chair out for you.\"",
+    "It was sent at four in the morning."
+   ]
+  },
+  "rival_bedroom": {
+   "computer": [
+    "{rival}'s computer. It wants a password.",
+    "A note on the screen: \"NOT your name. I changed it.\""
+   ]
+  },
+  "gamer_house": {
+   "computer": [
+    "Pages of notes about one boss.",
+    "The last line: \"It isn't hard. It just doesn't want to be over.\""
+   ]
+  },
+  "couple_house": {
+   "fridge": [
+    "A grocery list in two hands.",
+    "One writes the groceries. The other writes \"thank you\" next to each."
+   ]
+  },
+  "lab_inside": {
+   "desk": [
+    "The professor's desk. One note can be read:",
+    "\"Feed tube 3. Do NOT feed tube 5.\"",
+    "Tube 5 is empty."
+   ],
+   "control_panel": [
+    "Rows of switches. A note says DO NOT TOUCH.",
+    "A second note: \"That goes for you too, Professor.\""
+   ],
+   "whiteboard": [
+    "Fire beats grass. Grass beats water. Water beats fire.",
+    "In the corner, small: \"Nothing beats lunch. Ask about lunch.\""
+   ]
+  },
+  "heal_inside": {
+   "terminal": [
+    "The computer is on. A note is taped to it:",
+    "\"If it asks you something back, fetch the attendant.\""
+   ]
+  },
+  "store_inside": {
+   "barrel": [
+    "A barrel. A card on the lid:",
+    "\"Full. Please do not check.\""
+   ]
+  }
+ }
+}
