@@ -152,16 +152,16 @@ double _seg(double x, double y, double ax, double ay, double bx, double by) {
           : none;
 
     case SpriteShape.drip:
-      // A thin run from where it starts, swelling into one fat drop.
-      final len = 1.4 * r, bead = math.max(1.3, 0.24 * r);
+      // A run that widens all the way down into one fat drop.
+      final len = 1.3 * r, bead = math.max(1.4, 0.3 * r);
       if (dy < -0.5 || dy > len) return none;
       final by = dy - (len - bead);
       if (dx * dx + by * by < bead * bead) {
         return (1, dx < -bead * 0.2 && by < 0 ? 1.0 : 0.8);
       }
       if (dy > len - bead) return none;
-      final k = ((dy - (len - 3.2 * bead)) / (2.2 * bead)).clamp(0.0, 1.0);
-      final w = math.max(0.6, 0.035 * r) + (bead * 0.8 - 0.6) * k * k;
+      final k = (dy / (len - bead)).clamp(0.0, 1.0);
+      final w = 0.5 + (bead * 0.9 - 0.5) * k * k * k;
       return dx.abs() < w ? (1, 0.8) : none;
 
     case SpriteShape.crack:

@@ -200,8 +200,8 @@ final catchMoreLooks = <CatchLook>[
         'in runs and drops to a puddle; the puddle draws in, and the '
         'flame hops to the point and goes out in a curl of smoke.',
     noise: 0.2,
-    colour: 0xFFFFE6A8,
-    body: CatchBody.tinted,
+    colour: 0xFFC8B080,
+    body: CatchBody.shaded,
     rim: 0xFFFFFCEA,
     hold: 0,
     into: CatchPass(
@@ -656,8 +656,8 @@ final catchMoreLooks = <CatchLook>[
         'smoke ring that rolls off to the point, one behind another; the '
         'last ring closes there.',
     noise: 0.35,
-    colour: 0xFFB4B8CC,
-    body: CatchBody.tinted,
+    colour: 0xFF8A8EA4,
+    body: CatchBody.shaded,
     into: CatchPass(
       seconds: 1.7,
       lit: const [(0, 0), (0.25, 1)],
@@ -802,8 +802,8 @@ final catchMoreLooks = <CatchLook>[
         'a flurry whirls up, takes the drift with it and blows across to '
         'the point.',
     noise: 0.3,
-    colour: 0xFFC4DCFF,
-    body: CatchBody.tinted,
+    colour: 0xFF9CB4D8,
+    body: CatchBody.shaded,
     rim: 0xFFFFFFFF,
     hold: 0,
     into: CatchPass(
@@ -1012,8 +1012,8 @@ final catchMoreLooks = <CatchLook>[
         'tick, a sixth of a turn and a size smaller each time, to one '
         'cog that rolls to the point throwing sparks.',
     noise: 0,
-    colour: 0xFFA4B4CC,
-    body: CatchBody.tinted,
+    colour: 0xFF7888A0,
+    body: CatchBody.shaded,
     rim: 0xFFFFFFFF,
     into: CatchPass(
       seconds: 1.7,
@@ -1060,8 +1060,8 @@ final catchMoreLooks = <CatchLook>[
         'last; a smoke ring closes on it.',
     from: RevealFrom.top,
     noise: 0.4,
-    colour: 0xFFAAB4D4,
-    body: CatchBody.tinted,
+    colour: 0xFF8A96B4,
+    body: CatchBody.shaded,
     hold: 0,
     into: CatchPass(
       seconds: 1.7,
@@ -1234,6 +1234,205 @@ final catchMoreLooks = <CatchLook>[
       ],
     ),
   ),
+  CatchLook(
+    name: 'balloon',
+    what:
+        'It swells up round like a balloon, lifts off the ground and '
+        'drifts across, bobbing and getting smaller, to the point, where '
+        'it pops.',
+    noise: 0,
+    hold: 0.5,
+    into: CatchPass(
+      seconds: 1.7,
+      wide: const [(0, 1), (0.12, 0.92), (0.5, 1.35)],
+      tall: const [(0, 1), (0.12, 1.06), (0.5, 1.2)],
+      shake: const [(0.15, 0), (0.2, 0.012), (0.45, 0.012), (0.5, 0)],
+      rise: const [(0.45, 0), (0.75, 0.5), (0.9, 0.4), (1.05, 0.5), (1.2, 0)],
+      spin: const [(0.5, 0), (0.75, 0.05), (1.0, -0.05), (1.2, 0)],
+      travel: const [(0.6, 0), (1.2, 1)],
+      size: const [(0.6, 1), (1.2, 0.18)],
+      shown: const [(1.2, 1), (1.21, 0)],
+      effects: [
+        _here('catch_puff', 0.3, scale: 0.5, ground: true),
+        _there('catch_in_pop', 1.18),
+      ],
+    ),
+  ),
+  CatchLook(
+    name: 'flat shadow',
+    what:
+        'It goes dark and falls flat on the ground like its own shadow; '
+        'the shadow slides over the ground, drawing in, to under the '
+        'point and is sucked up into it.',
+    noise: 0,
+    colour: 0xFF0C0814,
+    rim: 0xFF5A3C8C,
+    hold: 0,
+    into: CatchPass(
+      seconds: 1.5,
+      lit: const [(0, 0), (0.3, 1)],
+      drop: const [(0.3, 0), (0.55, 1)],
+      tall: const [
+        (0.3, 1),
+        (0.42, 1.1),
+        (0.58, 0.04),
+        (1.15, 0.04),
+        (1.3, 0.5),
+      ],
+      wide: const [(0.3, 1), (0.58, 1.35), (1.15, 0.5), (1.3, 0.1)],
+      travel: const [(0.65, 0), (1.2, 1)],
+      size: const [(0.65, 1), (1.15, 0.5), (1.3, 0.1)],
+      shown: const [(1.3, 1), (1.31, 0)],
+      effects: [
+        const CatchEffect(
+          'catch_pool',
+          at: 0.45,
+          until: 1.3,
+          tint: 0xFF0C0814,
+          scale: 0.7,
+          ground: true,
+        ),
+        _there('catch_in_gulp', 0.8, tint: 0xFF2A1840),
+      ],
+    ),
+  ),
+  CatchLook(
+    name: 'fold',
+    what:
+        'It goes flat white like paper and is folded: in half, in half '
+        'again, then over from the top twice, down to one small square '
+        'that is flicked to the point.',
+    noise: 0,
+    colour: 0xFFF2EEE2,
+    body: CatchBody.flat,
+    rim: 0xFF8A8474,
+    hold: 0.5,
+    into: CatchPass(
+      seconds: 1.7,
+      lit: const [(0, 0), (0.2, 1)],
+      wide: _steps(0.3, 0.6, 1, 0.25, 2),
+      tall: _steps(0.65, 0.95, 1, 0.25, 2),
+      shake: const [
+        (0.3, 0),
+        (0.31, 0.012),
+        (0.36, 0),
+        (0.64, 0),
+        (0.65, 0.012),
+        (0.7, 0),
+      ],
+      travel: const [(1.05, 0), (1.35, 1)],
+      arc: 0.3,
+      spin: const [(1.05, 0), (1.35, 2)],
+      size: const [(1.05, 1), (1.35, 0.5)],
+      shown: const [(1.35, 1), (1.36, 0)],
+      effects: [
+        _here('catch_scrap', 0.3, tint: 0xFFF2EEE2, scale: 0.5),
+        _here('catch_scrap', 0.65, tint: 0xFFF2EEE2, scale: 0.5),
+        _there('catch_in_cards', 1.0, tint: 0xFFF2EEE2),
+      ],
+    ),
+  ),
+  CatchLook(
+    name: 'switch off',
+    what:
+        'Like an old television turned off: it is squeezed down to one '
+        'bright line across, the line draws in to a dot, and the dot '
+        'shoots to the point and winks out.',
+    from: RevealFrom.centre,
+    noise: 0,
+    colour: 0xFFEAFBFF,
+    body: CatchBody.glow,
+    hold: 0.5,
+    into: CatchPass(
+      seconds: 1.5,
+      lit: const [(0, 0), (0.12, 0.5), (0.3, 1)],
+      tall: const [(0.1, 1), (0.16, 1.06), (0.32, 0.03)],
+      wide: const [(0.1, 1), (0.32, 1.4), (0.45, 1.4), (0.65, 0.05)],
+      travel: const [(0.7, 0), (0.95, 1)],
+      shown: const [(0.95, 1), (0.96, 0)],
+      effects: [
+        _here('catch_in_line', 0.28, tint: 0xFFEAFBFF, scale: 1.6, up: 0.5),
+        _there('catch_in_blink', 0.8, tint: 0xFFEAFBFF),
+      ],
+    ),
+  ),
+  CatchLook(
+    name: 'drain',
+    what:
+        'The ground under it turns like water going down a plughole; it '
+        'spins faster and faster, gets thin and goes down the middle, '
+        'and one drop jumps from the hole to the point.',
+    from: RevealFrom.top,
+    noise: 0.2,
+    colour: 0xFF6FB6FF,
+    body: CatchBody.tinted,
+    hold: 0,
+    into: CatchPass(
+      seconds: 1.7,
+      lit: const [(0.1, 0), (0.5, 0.6)],
+      spin: const [(0.2, 0), (0.6, 0.5), (0.9, 1.5), (1.15, 3)],
+      wide: const [(0.5, 1), (1.15, 0.15)],
+      tall: const [(0.5, 1), (0.8, 1.15), (1.15, 0.6)],
+      rise: const [(0.7, 0), (1.15, -1)],
+      shown: const [(1.1, 1), (1.15, 0)],
+      effects: [
+        const CatchEffect(
+          'catch_spiral',
+          until: 1.25,
+          tint: 0xFF8CCBFF,
+          scale: 0.8,
+          ground: true,
+        ),
+        const CatchEffect(
+          'catch_splash',
+          at: 0.7,
+          tint: 0xFF8CCBFF,
+          scale: 0.5,
+        ),
+        _carry(
+          'catch_glob',
+          1.15,
+          1.5,
+          tint: 0xFF8CCBFF,
+          arc: 0.5,
+          ground: true,
+        ),
+        _there('catch_in_sip', 1.1, tint: 0xFF8CCBFF),
+      ],
+    ),
+  ),
+  CatchLook(
+    name: 'rewind',
+    what:
+        'Like a tape run backwards: bars of static cross it, it judders '
+        'and goes to the point in jerks, a size smaller each jerk, and '
+        'the picture shuts to a line.',
+    noise: 0,
+    colour: 0xFFDDE6F0,
+    hold: 0.5,
+    into: CatchPass(
+      seconds: 1.7,
+      shake: const [(0, 0), (0.05, 0.03), (0.3, 0.02), (1.1, 0.02), (1.15, 0)],
+      wide: const [
+        (0.1, 1),
+        (0.11, 1.2),
+        (0.2, 1.2),
+        (0.21, 1),
+        (1.1, 1),
+        (1.2, 1.6),
+      ],
+      tall: const [(1.1, 1), (1.2, 0.04)],
+      travel: _steps(0.3, 1.1, 0, 1, 5),
+      size: _steps(0.3, 1.1, 1, 0.25, 5),
+      lit: const [(0, 0), (0.1, 0.4), (0.2, 0), (1.0, 0), (1.15, 1)],
+      shown: const [(1.2, 1), (1.22, 0)],
+      effects: [
+        const CatchEffect('catch_static', until: 1.0, scale: 0.8, follow: true),
+        _carry('catch_static_run', 0.3, 1.1, scale: 0.7),
+        _there('catch_in_line', 1.15),
+      ],
+    ),
+  ),
 ];
 
 /// Which looks go with what: the kinds of look and the elements, each
@@ -1242,12 +1441,12 @@ final catchMoreLooks = <CatchLook>[
 const catchLookFamilies = <String, List<String>>{
   'disintegrate': ['disintegrate', 'pixels', 'unravel', 'sand'],
   'smoke': ['smoke', 'smoke rings', 'genie'],
-  'light': ['light', 'prism', 'fireflies'],
-  'dark': ['dark', 'shadow hands', 'eyes'],
+  'light': ['light', 'prism', 'fireflies', 'switch off'],
+  'dark': ['dark', 'shadow hands', 'eyes', 'flat shadow'],
   'flame': ['flame', 'burning paper', 'wax', 'cinder'],
-  'normal': ['normal', 'confetti'],
-  'water': ['water', 'bubble'],
-  'electric': ['electric', 'static', 'glitch'],
+  'normal': ['normal', 'confetti', 'balloon'],
+  'water': ['water', 'bubble', 'drain'],
+  'electric': ['electric', 'static', 'glitch', 'rewind'],
   'grass': ['grass', 'seeds'],
   'ice': ['ice', 'snow'],
   'fighting': ['fighting', 'slam'],
