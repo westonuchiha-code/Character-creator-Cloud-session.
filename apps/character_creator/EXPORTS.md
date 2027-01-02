@@ -9590,6 +9590,56 @@ In Godot:
         for n in obj.find_children("*_look_*", "", true, false):
             n.visible = n.get_meta("extras", {}).get("look", -1) == look
 
+### Catching things (what a creature is caught in)
+
+Small hand-held things that open, take a creature in, shake, hold shut or
+break open, and open again to let it out: ideas for a game to pick from,
+none a ball. Each idea has four grades, each a Room Creator object of its
+own in group **Catching** (`<id>1` plainest to `<id>4` finest: the
+catalogue's rooms.md lists them), told apart by shape as well as colour,
+with colourways like any object, at least one of them clear (it shows the
+modelled inside). In a room's file they are objects like the rest.
+
+**One on its own: `catchThingGlb(typeId, colourway:)`** (room_kit,
+`catch_things.dart`) writes a .glb of the thing alone, lying or standing on
+y = 0, its front +z, true size:
+
+| In the file | What it is |
+|---|---|
+| node `obj_x` | the whole thing; a game places and moves this node |
+| nodes `x_<part>` | its moving parts (a lid, a drawer, a reel, a crank), each on its pivot, under `obj_x` |
+| nodes `x_<part>_clear`, `x_body_clear` | what is clear plastic or glass (material `clear`), in a clear colourway or a glass thing |
+| `animations` | one a move, by name (below), 30 samples a second, turning and moving `obj_x` and every `x_<part>` |
+| `obj_x.extras.catch` | the same moves as data, and where things are (below) |
+
+**The moves** (the animations' names): `held` (in the hand, loops);
+`thrown` or `setDown` (whichever the thing has: `catch.delivered` says);
+`open`; `takeIn`; `shake1`, `shake2`, `shake3` (three different nervous
+shakes); `hold` (caught: it settles shut); `breakOpen` (it got out);
+`letOut` (opened to send it out: a move of its own, not `takeIn`
+backwards). A catch plays held, thrown, open, takeIn, then shake1 to
+shake3 as far as the game's odds let it, then hold or breakOpen.
+The `thrown` move only spins and lands the thing: the game moves `obj_x`
+along its own path until the move's `land` mark. Every other move leaves
+it where the game put it (its keys are offsets from there).
+
+**`extras.catch`:**
+
+| Key | What it is |
+|---|---|
+| `thing`, `label`, `grade` (1 to 4), `gradeName` | which idea and grade |
+| `delivered` | `thrown` or `setDown` |
+| `mouth`, `mouthWay` | where the creature goes in and comes out (object space, metres, the thing shut) and the way out of it (a unit vector): aim the catching look's beam, smoke or light here |
+| `grip` | where the fingers hold it (put it on the character's `grip_R`) |
+| `middle` | what it tumbles about |
+| `clips[]` | every move: `name`, `seconds`, `loop`, `marks`, `tracks` |
+| `clips[].marks` | moments to act on, seconds in: `in` (the creature is inside: hide it), `out` (it is out: show it), `snap` (it shuts), `burst` (it breaks open), `land` (it touches down), `tick1`... (a rattle: a sound each) |
+| `clips[].tracks` | by part name (`body`: the whole thing): keys `{t, open, at, turn, ease}`. `open`: how far along the part's travel (0 shut, 1 open; it may pass either end); `at`: moved, metres; `turn`: turned, degrees about x, y, z in that order; a value left out is the key before's; `ease`: slow out and in. The animations are these keys sampled, so a game needs only one of the two |
+
+How it goes in and out (beam, smoke, light...) is the catching looks'
+part (`catch_looks.json`, below): play the creature's look at the `in`
+and `out` marks, from or to `mouth`.
+
 ### Dungeon workings
 
 The things a player uses or avoids in a dungeon: 24 objects, ids `dw...`,
