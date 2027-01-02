@@ -230,25 +230,6 @@ class CatchPass {
     effects: [for (final e in effects.reversed) e._mirrored(seconds)],
   );
 
-  /// This pass with [more] effects.
-  CatchPass also(List<CatchEffect> more) => more.isEmpty
-      ? this
-      : CatchPass(
-          seconds: seconds,
-          shown: shown,
-          lit: lit,
-          size: size,
-          wide: wide,
-          tall: tall,
-          spin: spin,
-          shake: shake,
-          rise: rise,
-          drop: drop,
-          travel: travel,
-          arc: arc,
-          effects: [...effects, ...more],
-        );
-
   Map<String, Object?> toJson() => {
     'seconds': seconds,
     'arc': arc,
@@ -290,7 +271,7 @@ class CatchLook {
     this.rimWidth = 0.06,
     required this.into,
     this.out,
-    this.outAlso = const [],
+    this.whatOut = '',
   });
 
   final String name;
@@ -326,11 +307,11 @@ class CatchLook {
   /// The way out, where it is not [into] played backwards.
   final CatchPass? out;
 
-  /// More on the way out than the way in played backwards has: what
-  /// makes it an entrance.
-  final List<CatchEffect> outAlso;
+  /// The way out in words: an entrance of its own, nothing of it the way
+  /// in played backwards.
+  final String whatOut;
 
-  CatchPass get outPass => out ?? into.mirrored.also(outAlso);
+  CatchPass get outPass => out ?? into.mirrored;
 
   /// The body's pieces' keys, as a [Reveal] (its own timing is one plain
   /// sweep over the way out, for a game that has nothing finer).
@@ -345,6 +326,7 @@ class CatchLook {
   Map<String, Object?> toJson() => {
     'name': name,
     'what': what,
+    if (whatOut.isNotEmpty) 'whatOut': whatOut,
     'elements': elements,
     'reveal': reveal.toJson(),
     'hold': hold,
@@ -410,6 +392,30 @@ CatchEffect _fx(
   up: up,
 );
 
+/// Something shot from the point to where the creature will stand, from
+/// [t0] to [t1]: the start of a way out.
+CatchEffect _shot(
+  double t0,
+  double t1,
+  int tint, {
+  double arc = 0,
+  double up = 0.5,
+  double scale = 1,
+  bool ground = false,
+  String effect = 'catch_mote',
+}) => CatchEffect(
+  effect,
+  at: t0,
+  until: t1,
+  tint: tint,
+  scale: scale,
+  scaleEnd: scale * 0.5,
+  along: [(t0, 1), (t1, 0)],
+  arc: arc,
+  up: up,
+  ground: ground,
+);
+
 /// It goes in at the point.
 CatchEffect _arrive(double t, int tint, {double scale = 0.8}) => CatchEffect(
   'catch_twinkle',
@@ -447,9 +453,7 @@ final catchLooks = <CatchLook>[
     what:
         'It braces, then comes apart from the top down behind a bright '
         'line into chips that stream away to the point, where the last '
-        'bits are drawn in. Out: bits burst from the point, the chips '
-        'stream back and it is built from the feet up, landing with a '
-        'ring of light on the ground.',
+        'bits are drawn in.',
     noise: 0.6,
     colour: 0xFFFFE6B0,
     body: CatchBody.tinted,
@@ -469,26 +473,40 @@ final catchLooks = <CatchLook>[
         _fx('catch_gather', 1.0, 0xFFFFE6B0, backward: true),
       ],
     ),
-    outAlso: [
-      _fx('catch_glow', 0.6, 0xFFFFE6B0, body: true, ground: true),
-      _fx(
-        'catch_impact',
-        1.05,
-        0xFFFFF0D0,
-        body: true,
-        ground: true,
-        scale: 0.8,
-      ),
-    ],
+    whatOut:
+        'Chips shoot in from the point in three streams and circle in '
+        'on the spot; it is built from the feet up behind a bright '
+        'line, and the last piece lands with a jolt and a shock over '
+        'the ground.',
+    out: CatchPass(
+      seconds: 1.6,
+      shown: const [(0.3, 0), (1.0, 1)],
+      lit: const [(0, 0.22), (1.0, 0.22), (1.2, 0)],
+      tall: const [(1.0, 1), (1.08, 1.1), (1.18, 0.94), (1.3, 1)],
+      wide: const [(1.0, 1), (1.08, 0.93), (1.18, 1.04), (1.3, 1)],
+      shake: const [(0, 0), (0.98, 0), (1.0, 0.03), (1.15, 0)],
+      effects: [
+        _shot(0, 0.25, 0xFFD8CCB8, arc: 0.2, effect: 'catch_wisp'),
+        _shot(0.08, 0.33, 0xFFE8DCC8, arc: -0.15, effect: 'catch_wisp'),
+        _shot(
+          0.16,
+          0.41,
+          0xFFD8CCB8,
+          arc: 0.1,
+          scale: 0.7,
+          effect: 'catch_wisp',
+        ),
+        _fx('catch_converge', 0.2, 0xFFE8D8B8, body: true),
+        _fx('catch_shock', 1.0, 0xFFFFE6B0, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'smoke',
     what:
         'It goes grey and thins away speck by speck, stretching upwards '
         'inside a swelling cloud of smoke; two knots of the smoke curl to '
-        'the point, where a smoke ring closes on them. Out: a smoke ring '
-        'opens at the point, the smoke gathers and it thickens out of it, '
-        'a last puff rolling off as it settles.',
+        'the point, where a smoke ring closes on them.',
     noise: 1,
     colour: 0xFFE4E4EE,
     body: CatchBody.shaded,
@@ -505,16 +523,29 @@ final catchLooks = <CatchLook>[
         _fx('catch_smoke_ring', 1.0, 0xFFE8E8F0),
       ],
     ),
-    outAlso: [_fx('catch_dust', 0.66, 0xFFE0E0EA, body: true, ground: true)],
+    whatOut:
+        'A knot of smoke curls in from the point and swells into a '
+        'cloud; the creature is standing in it when it thins, swells '
+        'a little itself, and shakes off the last of the smoke as it '
+        'is blown away.',
+    out: CatchPass(
+      seconds: 1.7,
+      shown: const [(0.7, 0), (0.72, 1)],
+      size: const [(0.7, 0.85), (0.95, 1.06), (1.1, 1)],
+      shake: const [(0, 0), (1.1, 0), (1.15, 0.03), (1.4, 0.03), (1.5, 0)],
+      effects: [
+        _shot(0, 0.3, 0xFFF0F0F6, arc: 0.3, effect: 'catch_wisp'),
+        _fx('catch_puff', 0.25, 0xFFFFFFFF, body: true),
+        _fx('catch_blow', 0.68, 0xFFE8E8F0, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'light',
     what:
         'It glows white from the feet up, light spreading on the ground, '
         'and is squeezed into a thin upright beam that shuts to a spark; '
-        'the spark and two smaller ones shoot to the point, which flares. '
-        'Out: the point flares, the sparks fly in, a beam opens into the '
-        'glowing creature and a second flare leaves it standing.',
+        'the spark and two smaller ones shoot to the point, which flares. ',
     elements: const ['normal'],
     from: RevealFrom.top,
     noise: 0.15,
@@ -544,7 +575,23 @@ final catchLooks = <CatchLook>[
         _fx('catch_flare', 0.84, 0xFFFFFFFF),
       ],
     ),
-    outAlso: [_fx('catch_flare', 0.78, 0xFFFFF4C0, body: true, scale: 1.3)],
+    whatOut:
+        'A spark shoots from the point; a beam of light comes down on '
+        'the spot and the creature forms in it from the head down, '
+        'glowing, the light spreading on the ground; the glow runs '
+        'off it and a flare leaves it standing.',
+    out: CatchPass(
+      seconds: 1.6,
+      shown: const [(0.35, 0), (0.9, 1)],
+      lit: const [(0, 0.35), (0.9, 0.35), (1.2, 0)],
+      size: const [(0.9, 1), (1.0, 1.08), (1.15, 1)],
+      effects: [
+        _shot(0, 0.2, 0xFFFFFFFF, arc: 0.4),
+        _fx('catch_beam', 0.15, 0xFFFFFFF0, body: true, ground: true),
+        _fx('catch_glow', 0.2, 0xFFFFF4C0, body: true, ground: true),
+        _fx('catch_flare', 0.95, 0xFFFFF4C0, body: true, scale: 1.2),
+      ],
+    ),
   ),
   CatchLook(
     name: 'dark',
@@ -552,8 +599,7 @@ final catchLooks = <CatchLook>[
         'A dark spiral opens at the point; it goes black from the feet '
         'up behind a violet line, shreds of it stream ahead, and it is '
         'drawn out long and pulled in, spinning and shrinking, the last '
-        'bits after it. Out: the spiral opens, it is flung out spinning '
-        'and lands in a ring of dust as the black drains off it.',
+        'bits after it.',
     elements: const ['dark'],
     from: RevealFrom.top,
     noise: 0.6,
@@ -610,27 +656,38 @@ final catchLooks = <CatchLook>[
         _fx('catch_gather', 1.1, 0xFF8050D0, backward: true, scale: 0.8),
       ],
     ),
-    outAlso: [
-      _fx('catch_dust', 0.76, 0xFF6A50A0, body: true, ground: true),
-      _fx(
-        'catch_impact',
-        1.1,
-        0xFFC080FF,
-        body: true,
-        ground: true,
-        scale: 0.8,
-      ),
-    ],
+    whatOut:
+        'A shred of dark drops from the point to the ground, where a '
+        'hole opens; bits fly up out of it and the creature climbs '
+        'out, black, head first, rises a little too far and settles '
+        'as the hole shuts and the black drains down off it.',
+    out: CatchPass(
+      seconds: 1.8,
+      rise: const [(0.5, -1), (1.05, 0.12), (1.2, 0)],
+      shown: const [(0.5, 0), (1.05, 1)],
+      lit: const [(0, 1), (1.1, 1), (1.5, 0)],
+      tall: const [(1.05, 1), (1.12, 1.08), (1.22, 0.93), (1.35, 1)],
+      wide: const [(1.05, 1), (1.12, 0.95), (1.22, 1.05), (1.35, 1)],
+      effects: [
+        _shot(0, 0.3, 0xFF4A2C80, arc: 0.3, ground: true, effect: 'catch_wisp'),
+        _fx(
+          'catch_hole',
+          0.2,
+          0xFF5A3890,
+          body: true,
+          ground: true,
+          scale: 0.8,
+        ),
+        _fx('catch_gather', 0.5, 0xFF8050D0, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'flame',
     what:
         'It braces and glows; flames climb it and burn it away from the '
         'ground up, firelight on the ground, and a ball of fire with '
-        'embers after it shoots to the point and bursts. Out: fire '
-        'bursts at the point, the ball flies in and bursts in a flash of '
-        'flame, and the creature swells up out of the fire, glowing, and '
-        'settles as it dies down.',
+        'embers after it shoots to the point and bursts.',
     elements: const ['fire'],
     from: RevealFrom.top,
     noise: 0.35,
@@ -654,27 +711,29 @@ final catchLooks = <CatchLook>[
         _fx('catch_fire_pop', 1.04, 0xFFFFFFFF),
       ],
     ),
+    whatOut:
+        'A ball of fire shoots from the point and a pillar of fire '
+        'bursts from the ground where it lands, firelight round it; '
+        'the creature swells up inside the fire, red hot, and cools '
+        'from the head down as the pillar dies and the last embers '
+        'pop off it.',
     out: CatchPass(
-      seconds: 1.6,
-      shown: const [(0, 0), (0.42, 0), (1.0, 1)],
-      lit: const [(0, 0.5), (1.0, 0.45), (1.3, 0)],
-      size: const [(0.42, 0.6), (0.7, 1.14), (0.95, 0.97), (1.15, 1)],
+      seconds: 1.7,
+      shown: const [(0.45, 0), (0.5, 1)],
+      lit: const [(0, 1), (0.7, 1), (1.2, 0)],
+      size: const [(0.45, 0.7), (0.75, 1.12), (0.95, 0.97), (1.1, 1)],
       effects: [
-        _fx('catch_fire_pop', 0, 0xFFFFFFFF, scale: 0.8),
-        const CatchEffect(
-          'catch_mote',
-          at: 0.12,
-          until: 0.42,
-          tint: 0xFFFFA020,
-          scale: 0.6,
-          scaleEnd: 1,
-          along: [(0.12, 1), (0.42, 0)],
-          up: 0.3,
+        _shot(0, 0.25, 0xFFFFA020, up: 0.3),
+        _fx('catch_fire_pillar', 0.22, 0xFFFFFFFF, body: true, ground: true),
+        _fx('catch_glow', 0.22, 0xFFFF9020, body: true, ground: true),
+        _fx(
+          'catch_fire_pop',
+          0.95,
+          0xFFFFFFFF,
+          body: true,
+          up: 0.6,
+          scale: 1.2,
         ),
-        _fx('catch_flash', 0.38, 0xFFFFB030, body: true, up: 0.4),
-        _fx('catch_fire_pop', 0.4, 0xFFFFFFFF, body: true, up: 0.4, scale: 1.8),
-        _fx('catch_glow', 0.4, 0xFFFF9020, body: true, ground: true),
-        const CatchEffect('catch_flames', at: 0.42, ground: true),
       ],
     ),
   ),
@@ -720,7 +779,30 @@ final catchLooks = <CatchLook>[
         _fx('catch_drops', 0.94, 0xFFBCE4FF),
       ],
     ),
-    outAlso: [_fx('catch_glow', 0.4, 0xFF9CD8FF, body: true, ground: true)],
+    whatOut:
+        'A wave rolls in over the ground from the point and breaks on '
+        'the spot in a great splash; the creature stands up out of '
+        'the falling water, all water itself, overshoots and settles '
+        'as the water runs off it and the last drops fall.',
+    out: CatchPass(
+      seconds: 1.7,
+      shown: const [(0.45, 0), (0.5, 1)],
+      tall: const [(0.45, 0.25), (0.8, 1.12), (0.95, 0.96), (1.1, 1)],
+      wide: const [(0.45, 1.4), (0.8, 0.92), (0.95, 1.03), (1.1, 1)],
+      lit: const [(0, 1), (0.8, 1), (1.35, 0)],
+      effects: [
+        const CatchEffect(
+          'catch_wave',
+          until: 0.47,
+          tint: 0xFF7CC8FF,
+          along: [(0, 1), (0.45, 0)],
+          ground: true,
+        ),
+        _fx('catch_splash', 0.42, 0xFF7CC8FF, body: true, ground: true),
+        _fx('catch_glow', 0.45, 0xFF9CD8FF, body: true, ground: true),
+        _fx('catch_drops', 1.1, 0xFFBCE4FF, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'electric',
@@ -762,10 +844,40 @@ final catchLooks = <CatchLook>[
         ),
       ],
     ),
-    outAlso: [
-      _fx('catch_glow', 0.15, 0xFFFFF060, body: true, ground: true),
-      _fx('catch_flare', 0.5, 0xFFFFF8A0, body: true, scale: 1.2),
-    ],
+    whatOut:
+        'A spark jumps from the point and a bolt of lightning strikes '
+        'the spot; the creature is there in the flash, stretched '
+        'tall, flickering between light and itself and shaking as the '
+        'last arcs crackle off it.',
+    out: CatchPass(
+      seconds: 1.3,
+      shown: const [(0.2, 0), (0.22, 1)],
+      lit: const [
+        (0.2, 1),
+        (0.3, 1),
+        (0.36, 0),
+        (0.42, 1),
+        (0.5, 0),
+        (0.56, 1),
+        (0.66, 0.2),
+        (0.72, 1),
+        (0.8, 0),
+      ],
+      shake: const [(0, 0), (0.2, 0), (0.22, 0.04), (0.7, 0.04), (0.8, 0)],
+      tall: const [(0.2, 1.3), (0.35, 0.92), (0.5, 1)],
+      wide: const [(0.2, 0.6), (0.35, 1.06), (0.5, 1)],
+      effects: [
+        _shot(0, 0.15, 0xFFFFF060, arc: 0.5),
+        _fx('catch_strike', 0.15, 0xFFFFF8A0, body: true, ground: true),
+        _fx('catch_glow', 0.15, 0xFFFFF060, body: true, ground: true),
+        const CatchEffect(
+          'catch_bolts',
+          at: 0.25,
+          until: 1.06,
+          tint: 0xFFFFF060,
+        ),
+      ],
+    ),
   ),
   CatchLook(
     name: 'grass',
@@ -793,7 +905,22 @@ final catchLooks = <CatchLook>[
         _fx('catch_gather', 1.04, 0xFF86E04C, backward: true, scale: 0.8),
       ],
     ),
-    outAlso: [_fx('catch_glow', 0.5, 0xFF9CF060, body: true, ground: true)],
+    whatOut:
+        'A seed arcs from the point into the ground; a bud shoots up, '
+        'swells and bursts open, and the creature is inside, small '
+        'and green, growing to its size as the petals fall and the '
+        'green fades from it.',
+    out: CatchPass(
+      seconds: 1.7,
+      shown: const [(0.8, 0), (0.86, 1)],
+      size: const [(0.8, 0.6), (1.05, 1.1), (1.2, 1)],
+      lit: const [(0, 1), (0.9, 1), (1.3, 0)],
+      effects: [
+        _shot(0, 0.25, 0xFF86E04C, arc: 0.5, up: 0, scale: 0.6),
+        _fx('catch_bud', 0.2, 0xFF7CD844, body: true, ground: true),
+        _fx('catch_glow', 0.65, 0xFF9CF060, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'ice',
@@ -820,7 +947,25 @@ final catchLooks = <CatchLook>[
         _fx('catch_shards', 0.55, 0xFFE8F8FF, scale: 0.35, backward: true),
       ],
     ),
-    outAlso: [_fx('catch_flare', 0.85, 0xFFE8F8FF, body: true)],
+    whatOut:
+        'A shard shoots from the point and a block of ice grows up '
+        'from the ground in spikes; the creature can be seen frozen '
+        'inside it; the block shakes, cracks and bursts into flying '
+        'shards, and the creature pops free.',
+    out: CatchPass(
+      seconds: 1.9,
+      shown: const [(0.4, 0), (0.45, 1)],
+      lit: const [(0, 1), (0.92, 1), (0.96, 0)],
+      shake: const [(0, 0), (0.7, 0), (0.72, 0.025), (0.92, 0.035), (0.95, 0)],
+      tall: const [(0.92, 1), (1.0, 1.1), (1.12, 0.96), (1.25, 1)],
+      wide: const [(0.92, 1), (1.0, 0.94), (1.12, 1.03), (1.25, 1)],
+      effects: [
+        _shot(0, 0.2, 0xFFCDF0FF),
+        _fx('catch_ice_block', 0.18, 0xFFBFEAFF, body: true, ground: true),
+        _fx('catch_shards', 0.9, 0xFFCDF0FF, body: true),
+        _fx('catch_flare', 0.92, 0xFFE8F8FF, body: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'fighting',
@@ -844,16 +989,37 @@ final catchLooks = <CatchLook>[
         CatchEffect('catch_impact', at: 0.78, along: [(0, 1)]),
       ],
     ),
-    outAlso: [
-      _fx(
-        'catch_impact',
-        0.62,
-        0xFFFFFFFF,
-        body: true,
-        ground: true,
-        scale: 1.3,
-      ),
-    ],
+    whatOut:
+        'A ball shoots up from the point and the creature drops out '
+        'of the sky onto the spot, stretched long; it lands hard, '
+        'flattens, a shock and dust running out over the ground, and '
+        'springs back up to stand.',
+    out: CatchPass(
+      seconds: 1.5,
+      shown: const [(0.15, 0), (0.16, 1)],
+      rise: const [(0.15, 3.2), (0.42, 0)],
+      tall: const [
+        (0.15, 1.25),
+        (0.42, 1.25),
+        (0.5, 0.68),
+        (0.62, 1.15),
+        (0.75, 1),
+      ],
+      wide: const [
+        (0.15, 0.85),
+        (0.42, 0.85),
+        (0.5, 1.25),
+        (0.62, 0.92),
+        (0.75, 1),
+      ],
+      shake: const [(0, 0), (0.42, 0), (0.44, 0.05), (0.6, 0)],
+      effects: [
+        _shot(0, 0.18, 0xFFFFFFFF, arc: 1.2, up: 1.5),
+        _fx('catch_shock', 0.42, 0xFFFFFFFF, body: true, ground: true),
+        _fx('catch_dust', 0.42, 0xFFE8DCC8, body: true, ground: true),
+        _fx('catch_impact', 0.42, 0xFFFFFFFF, body: true, up: 0.2),
+      ],
+    ),
   ),
   CatchLook(
     name: 'poison',
@@ -883,7 +1049,24 @@ final catchLooks = <CatchLook>[
         _fx('catch_bubbles', 0.18, 0xFFC878F0, scale: 0.3),
       ],
     ),
-    outAlso: [_fx('catch_glow', 0.55, 0xFFB45AE6, body: true, ground: true)],
+    whatOut:
+        'A blob arcs from the point and a puddle of ooze wells up on '
+        'the ground, bubbling; a purple lump swells out of it, too '
+        'big, sinks back and firms into the creature as the purple '
+        'runs down off it and the puddle draws in.',
+    out: CatchPass(
+      seconds: 1.8,
+      shown: const [(0.6, 0), (0.64, 1)],
+      size: const [(0.6, 0.2), (0.9, 1.3), (1.05, 0.9), (1.2, 1)],
+      wide: const [(0.6, 1.3), (0.9, 1.1), (1.05, 1.08), (1.2, 1)],
+      lit: const [(0, 1), (1.15, 1), (1.6, 0)],
+      effects: [
+        _shot(0, 0.3, 0xFFB45AE6, arc: 0.5, up: 0),
+        _fx('catch_ooze', 0.25, 0xFFA040E0, body: true, ground: true),
+        _fx('catch_bubbles', 0.3, 0xFFC878F0, body: true, ground: true),
+        _fx('catch_drops', 1.2, 0xFFC878F0, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'ground',
@@ -929,16 +1112,25 @@ final catchLooks = <CatchLook>[
         _fx('catch_gather', 1.04, 0xFFD8BC8C, backward: true, scale: 0.7),
       ],
     ),
-    outAlso: [
-      _fx(
-        'catch_impact',
-        1.0,
-        0xFFF0DCB0,
-        body: true,
-        ground: true,
-        scale: 1.2,
-      ),
-    ],
+    whatOut:
+        'Dust runs along the ground from the point; the ground shakes '
+        'and bursts, clods flying, and the creature is thrown up out '
+        'of it, a little into the air, and drops back onto its feet '
+        'with a shock.',
+    out: CatchPass(
+      seconds: 1.5,
+      rise: const [(0.3, -1), (0.5, 0.25), (0.68, 0)],
+      shown: const [(0.3, 0), (0.5, 1)],
+      lit: const [(0, 0.1), (0.5, 0.1), (0.6, 0)],
+      shake: const [(0, 0), (0.25, 0), (0.3, 0.04), (0.55, 0.03), (0.75, 0)],
+      tall: const [(0.68, 1), (0.76, 0.85), (0.88, 1.06), (1.0, 1)],
+      wide: const [(0.68, 1), (0.76, 1.12), (0.88, 0.96), (1.0, 1)],
+      effects: [
+        _shot(0, 0.28, 0xFFD8BC8C, ground: true, effect: 'catch_wisp'),
+        _fx('catch_erupt', 0.3, 0xFFC9A468, body: true, ground: true),
+        _fx('catch_shock', 0.68, 0xFFF0DCB0, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'flying',
@@ -968,7 +1160,25 @@ final catchLooks = <CatchLook>[
         _fx('catch_feathers', 0.05, 0xFFFFFFFF, scale: 0.3),
       ],
     ),
-    outAlso: [_fx('catch_dust', 0.6, 0xFFF4F4FF, body: true, ground: true)],
+    whatOut:
+        'The creature itself swoops in from the point, small and '
+        'growing, feathers whirling round it, glides down onto the '
+        'spot on a gust that blows dust out over the ground, and '
+        'settles.',
+    out: CatchPass(
+      seconds: 1.6,
+      arc: 0.6,
+      shown: const [(0, 0), (0.05, 1)],
+      size: const [(0, 0.1), (0.55, 1)],
+      travel: const [(0, 1), (0.6, 0)],
+      rise: const [(0, 0), (0.6, 0.35), (0.9, 0)],
+      tall: const [(0.9, 1), (0.98, 0.9), (1.1, 1.05), (1.22, 1)],
+      wide: const [(0.9, 1), (0.98, 1.08), (1.1, 0.97), (1.22, 1)],
+      effects: [
+        const CatchEffect('catch_feathers', at: 0.05, follow: true),
+        _fx('catch_dust', 0.55, 0xFFF4F4FF, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'psychic',
@@ -998,10 +1208,30 @@ final catchLooks = <CatchLook>[
         _fx('catch_rings', 0.3, 0xFFFFB0F0, scale: 0.3),
       ],
     ),
-    outAlso: [
-      _fx('catch_flare', 0.5, 0xFFFFB0F0, body: true, scale: 1.2),
-      _fx('catch_glow', 0.3, 0xFFFF8AE6, body: true, ground: true),
-    ],
+    whatOut:
+        'A sign opens on the ground and rings close on the spot; the '
+        'creature unfolds out of a thin line, turning to face front, '
+        'glowing, and a flare leaves it standing as the sign shuts.',
+    out: CatchPass(
+      seconds: 1.6,
+      shown: const [(0.55, 0), (0.57, 1)],
+      wide: const [(0.55, 0.02), (0.9, 1.1), (1.05, 1)],
+      spin: const [(0.55, 0.5), (0.95, 0)],
+      lit: const [(0, 1), (0.9, 1), (1.25, 0)],
+      effects: [
+        _shot(0, 0.2, 0xFFFF8AE6, scale: 0.6),
+        _fx(
+          'catch_sigil',
+          0.05,
+          0xFFFF8AE6,
+          body: true,
+          ground: true,
+          scale: 0.85,
+        ),
+        _fx('catch_rings', 0.1, 0xFFFFB0F0, body: true),
+        _fx('catch_flare', 0.95, 0xFFFFB0F0, body: true, scale: 1.2),
+      ],
+    ),
   ),
   CatchLook(
     name: 'bug',
@@ -1033,7 +1263,30 @@ final catchLooks = <CatchLook>[
         _fx('catch_gather', 1.04, 0xFFB4D84A, backward: true, scale: 0.6),
       ],
     ),
-    outAlso: [_fx('catch_glow', 0.55, 0xFFB4D84A, body: true, ground: true)],
+    whatOut:
+        'A swarm flies in from the point and an egg swells on the '
+        'spot, quivering; it breaks, the shell flying off, and the '
+        'creature is inside, small, growing to its size as the green '
+        'fades from it.',
+    out: CatchPass(
+      seconds: 1.8,
+      shown: const [(1.02, 0), (1.06, 1)],
+      size: const [(1.02, 0.7), (1.2, 1.1), (1.35, 1)],
+      lit: const [(0, 1), (1.1, 1), (1.5, 0)],
+      effects: [
+        const CatchEffect(
+          'catch_swarm',
+          until: 0.5,
+          tint: 0xFF3A4A10,
+          scale: 0.5,
+          scaleEnd: 0.35,
+          along: [(0, 1), (0.4, 0)],
+          arc: 0.2,
+        ),
+        _fx('catch_cocoon', 0.35, 0xFFE0E8B0, body: true, ground: true),
+        _fx('catch_gather', 1.05, 0xFFB4D84A, body: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'rock',
@@ -1067,17 +1320,25 @@ final catchLooks = <CatchLook>[
         _fx('catch_impact', 1.04, 0xFFD8C8B0, scale: 0.6),
       ],
     ),
-    outAlso: [
-      _fx(
-        'catch_impact',
-        0.5,
-        0xFFE8DCC8,
-        body: true,
-        ground: true,
-        scale: 1.3,
-      ),
-      _fx('catch_dust', 0.5, 0xFFB8A890, body: true, ground: true),
-    ],
+    whatOut:
+        'A stone is lobbed high from the point and a boulder comes '
+        'down on the spot; it splits in two, the halves falling '
+        'apart, and the creature stands between them, stone grey, '
+        'shaking, a shock and dust running out as the grey leaves it.',
+    out: CatchPass(
+      seconds: 1.6,
+      shown: const [(0.45, 0), (0.47, 1)],
+      lit: const [(0, 1), (0.55, 1), (1.0, 0)],
+      shake: const [(0, 0), (0.43, 0), (0.45, 0.05), (0.65, 0)],
+      tall: const [(0.45, 0.8), (0.6, 1.08), (0.75, 1)],
+      wide: const [(0.45, 1.15), (0.6, 0.95), (0.75, 1)],
+      effects: [
+        _shot(0, 0.25, 0xFF94806C, arc: 1.0, up: 1.2, scale: 0.7),
+        _fx('catch_boulder', 0.2, 0xFF9A8A78, body: true, ground: true),
+        _fx('catch_shock', 0.45, 0xFFE8DCC8, body: true, ground: true),
+        _fx('catch_dust', 0.45, 0xFFB8A890, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'ghost',
@@ -1124,7 +1385,30 @@ final catchLooks = <CatchLook>[
         _fx('catch_smoke_ring', 1.14, 0xFFC8B8FF, backward: true, scale: 0.8),
       ],
     ),
-    outAlso: [_fx('catch_glow', 0.6, 0xFFBBA6FF, body: true, ground: true)],
+    whatOut:
+        'A wisp drifts in from the point; pale flames gather round '
+        'the spot and the creature swells out of a speck above it, '
+        'see-through, turning, floats down and goes solid as the '
+        'flames go out one by one.',
+    out: CatchPass(
+      seconds: 1.8,
+      shown: const [(0.5, 0), (0.52, 1)],
+      lit: const [(0, 1), (1.0, 1), (1.5, 0)],
+      size: const [(0.5, 0.1), (0.85, 1.2), (1.05, 0.95), (1.2, 1)],
+      rise: const [(0.5, 0.5), (1.3, 0)],
+      spin: const [(0.5, 1), (1.1, 0)],
+      effects: [
+        _shot(0, 0.5, 0xFFC8B8FF, arc: 0.4, up: 0.8, effect: 'catch_wisp'),
+        const CatchEffect(
+          'catch_haunt',
+          at: 0.4,
+          until: 1.6,
+          tint: 0xFFC8B8FF,
+          follow: true,
+        ),
+        _fx('catch_glow', 0.6, 0xFFBBA6FF, body: true, ground: true),
+      ],
+    ),
   ),
   CatchLook(
     name: 'dragon',
@@ -1158,17 +1442,26 @@ final catchLooks = <CatchLook>[
         _fx('catch_flare', 0.94, 0xFFC0B4FF, scale: 1.1),
       ],
     ),
-    outAlso: [
-      _fx('catch_glow', 0.3, 0xFFA090FF, body: true, ground: true),
-      _fx(
-        'catch_impact',
-        0.9,
-        0xFFC0B4FF,
-        body: true,
-        ground: true,
-        scale: 1.3,
-      ),
-    ],
+    whatOut:
+        'A light shoots from the point and a pillar of light roars up '
+        'from the ground; the creature winds up out of it, thin and '
+        'spinning, swells to its size with a flare and a shock over '
+        'the ground, and the glow runs down off it.',
+    out: CatchPass(
+      seconds: 1.6,
+      shown: const [(0.4, 0), (0.42, 1)],
+      tall: const [(0.4, 0.15), (0.8, 1.3), (0.95, 0.95), (1.1, 1)],
+      wide: const [(0.4, 0.3), (0.8, 0.85), (0.95, 1.05), (1.1, 1)],
+      spin: const [(0.4, 2), (0.95, 0)],
+      lit: const [(0, 1), (0.85, 1), (1.3, 0)],
+      effects: [
+        _shot(0, 0.18, 0xFFA090FF, scale: 1.2),
+        _fx('catch_pillar', 0.15, 0xFFA090FF, body: true, ground: true),
+        _fx('catch_glow', 0.15, 0xFFA090FF, body: true, ground: true),
+        _fx('catch_shock', 0.85, 0xFFC0B4FF, body: true, ground: true),
+        _fx('catch_flare', 0.85, 0xFFC0B4FF, body: true, scale: 1.4),
+      ],
+    ),
   ),
   CatchLook(
     name: 'steel',
@@ -1207,16 +1500,53 @@ final catchLooks = <CatchLook>[
         _arrive(1.0, 0xFFFFFFFF, scale: 0.6),
       ],
     ),
-    outAlso: [
-      _fx(
-        'catch_impact',
-        0.55,
-        0xFFE8F0FF,
-        body: true,
-        ground: true,
-        scale: 1.2,
-      ),
-    ],
+    whatOut:
+        'A glint shoots from the point and the creature is there as a '
+        'small silver block; three hammer blows, sparks flying at '
+        'each, knock it out to its width, its height and its full '
+        'size; the last rings, and a bright line runs over it, '
+        'leaving it as it is.',
+    out: CatchPass(
+      seconds: 1.7,
+      shown: const [(0.2, 0), (0.22, 1)],
+      lit: const [(0, 1), (1.0, 1), (1.45, 0)],
+      wide: const [
+        (0.2, 0.3),
+        (0.5, 0.3),
+        (0.54, 0.65),
+        (0.8, 0.65),
+        (0.84, 1),
+      ],
+      tall: const [
+        (0.2, 0.3),
+        (0.35, 0.3),
+        (0.39, 0.65),
+        (0.65, 0.65),
+        (0.69, 1),
+      ],
+      shake: const [
+        (0, 0),
+        (0.35, 0),
+        (0.37, 0.03),
+        (0.43, 0),
+        (0.5, 0),
+        (0.52, 0.03),
+        (0.58, 0),
+        (0.8, 0),
+        (0.82, 0.03),
+        (0.9, 0),
+      ],
+      effects: [
+        _shot(0, 0.15, 0xFFCBD6E2),
+        _fx('catch_forge', 0.2, 0xFFFFFFFF, body: true, up: 0.3),
+        _fx('catch_forge', 0.36, 0xFFFFFFFF, body: true, up: 0.6),
+        _fx('catch_forge', 0.51, 0xFFFFFFFF, body: true, up: 0.4),
+        _fx('catch_forge', 0.66, 0xFFFFFFFF, body: true, up: 0.8),
+        _fx('catch_forge', 0.81, 0xFFFFFFFF, body: true, up: 0.6),
+        _fx('catch_impact', 0.82, 0xFFFFFFFF, body: true, scale: 0.9),
+        _fx('catch_twinkle', 1.1, 0xFFFFFFFF, body: true, up: 0.8),
+      ],
+    ),
   ),
 ];
 

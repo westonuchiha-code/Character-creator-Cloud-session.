@@ -15,7 +15,7 @@ void main() {
         expect(catchElements[e], l.name);
       }
       for (final p in [l.into, l.outPass]) {
-        expect(p.seconds, inInclusiveRange(0.8, 1.7), reason: l.name);
+        expect(p.seconds, inInclusiveRange(0.8, 2.0), reason: l.name);
         for (final t in p.tracks.values) {
           for (final (at, _) in t) {
             expect(at, inInclusiveRange(0, p.seconds), reason: l.name);
@@ -97,7 +97,19 @@ void main() {
       closeTo(light.into.seconds - light.into.effects.first.end, 1e-3),
     );
     // The way out has all of that and its own entrance besides.
-    expect(light.outPass.effects.length, greaterThan(back.effects.length));
+    // Every way out is an entrance of its own: nothing in it played
+    // backwards, and not the way in mirrored.
+    for (final l in catchLooks) {
+      expect(l.out, isNotNull, reason: l.name);
+      expect(l.whatOut, isNotEmpty, reason: l.name);
+      expect(l.out!.effects.where((e) => e.backward), isEmpty, reason: l.name);
+      expect(
+        jsonEncode(l.out!.toJson()),
+        isNot(jsonEncode(l.into.mirrored.toJson())),
+        reason: l.name,
+      );
+      expect(l.out!.seconds, inInclusiveRange(0.8, 2.0), reason: l.name);
+    }
   });
 
   test('the effects: on their sheets', () {

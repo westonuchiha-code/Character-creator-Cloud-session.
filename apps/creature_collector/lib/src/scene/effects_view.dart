@@ -22,12 +22,15 @@ class _Book {
       shape = (j['frameHeight']! as num) / (j['frameWidth']! as num),
       px = ((j['pivot']! as List)[0] as num).toDouble(),
       py = ((j['pivot']! as List)[1] as num).toDouble(),
-      adds = j['blend'] == 'additive';
+      adds = j['blend'] == 'additive',
+      lies = j['flat'] != null;
 
   final ui.Image picture;
   final int columns, rows, frames;
   final double fps, wide, shape, px, py;
-  final bool loops, adds;
+
+  /// [lies]: made to lie on the ground.
+  final bool loops, adds, lies;
 
   late final surface = of(0xFFFFFFFF);
   final _of = <int, Surface>{};
@@ -152,7 +155,14 @@ class EffectsView {
       );
       _cues.add(n);
       _put(
-        Effect._(b, n, q.position, q.size, q.direction, null),
+        Effect._(
+          b,
+          n,
+          q.position,
+          q.size,
+          b.lies ? null : q.direction,
+          b.lies ? (1, 0) : null,
+        ),
         q.frame(b.frames, b.fps),
         c,
       );
