@@ -36,9 +36,17 @@ class MonsterSlot {
     this.options, {
     required this.area,
     this.fits,
+    this.extra = false,
   });
   final String id, label;
   final List<MonsterOption> options;
+
+  /// A finish only some looks use (a rare colour's material): a design
+  /// that leaves it at its start does not carry it ([MonsterKit.repair]),
+  /// and a shuffle never touches it, so every other design, mix and file
+  /// stays as it was before the slot existed. It must not change the
+  /// shape (only what is painted).
+  final bool extra;
 
   /// The category ([MonsterArea.id]) the creator shows it under.
   final String area;
@@ -273,7 +281,10 @@ abstract final class MonsterKit {
     var out = MonsterDesign(
       type: d.type,
       name: d.name,
-      parts: {for (final s in t.slots) s.id: s.valueIn(d)},
+      parts: {
+        for (final s in t.slots)
+          if (!s.extra || s.valueIn(d) != s.start) s.id: s.valueIn(d),
+      },
       sizes: {for (final s in t.sliders) s.id: s.valueIn(d)},
       colors: {for (final c in t.channels) c.id: c.valueIn(d)},
     );
@@ -299,6 +310,7 @@ abstract final class MonsterKit {
     final r = math.Random(seed);
     var out = repair(d);
     for (final s in t.slots) {
+      if (s.extra) continue;
       if (area != null && s.area != area) continue;
       // (An element is chosen: a shuffle of everything leaves it.)
       if (area == null && s.area == 'element') continue;

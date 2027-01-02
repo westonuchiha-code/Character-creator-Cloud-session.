@@ -82,6 +82,8 @@ export 'src/rat/moves.dart'
 export 'src/rat/parts.dart';
 export 'src/rat/rig.dart';
 export 'src/rat/spec.dart';
+export 'src/rare.dart';
+export 'src/rare_fit.dart';
 export 'src/registry.dart';
 export 'src/shadow.dart';
 export 'src/scorpion_crab/build.dart' show buildScorpionCrabModel;
