@@ -180,7 +180,11 @@ class BattleView {
     'poison_breath',
     'dive_dust',
     'buff_up', 'debuff_down', 'poison_hit', 'level_up', 'level_up_column',
+    rareEffect,
   ];
+
+  /// What plays once on a rare one as it appears.
+  static const rareEffect = 'rare_appear';
 
   /// ([kinds]: those that are there from the start, and stay. All else is
   /// read by [fetch].)
@@ -366,6 +370,19 @@ class BattleView {
     }
     shots.begin(_body(Side.mine), _body(Side.theirs));
     _look();
+    Side.values.forEach(_appeared);
+  }
+
+  /// How many times a rare one has shown it is one as it appeared.
+  int rareShown = 0;
+
+  /// [s]'s monster has just appeared: a rare one shows it is one.
+  void _appeared(Side s) {
+    if (!battle.monster(s).rare) return;
+    rareShown++;
+    final size = _of[s]!.size;
+    // (Drawn for a body 2 m big in a frame of 3.2.)
+    _on(s, rareEffect, 1.6 * math.max(size[0], size[1]).toDouble());
   }
 
   /// Who is on the way into what it is kept in, or out of it.
@@ -576,6 +593,7 @@ class BattleView {
           _wait(0, start: () => _send(h.side));
           _wait(0, start: () => _say(lines.last));
           _pass(h.side, out: true);
+          _wait(0, start: () => _appeared(h.side));
           _wait(0.4);
         case Rose():
           // (Those that are not out are only told of.)
