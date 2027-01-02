@@ -53,7 +53,7 @@
    ]
   },
   "lab_bench": {
-   "name": "Helper",
+   "name": "Note keeper",
    "start": [
     "The professor's notes go by date, then by smell. I'm getting the hang of it.",
     "You'll be who the chair is for."
@@ -230,7 +230,7 @@
    ]
   },
   "heal_friends": {
-   "name": "Helper",
+   "name": "Greeter",
    "partner": [
     "This counter is for trading with friends, or fighting them, the nice way.",
     "It isn't hooked up yet. I stand here so it gets used to somebody."
@@ -328,7 +328,7 @@
    ]
   },
   "plum_sitter": {
-   "name": "Housemate",
+   "name": "Student",
    "partner": [
     "Shh! Poison, antidote. Burn, burn cure. Sleep... don't tell me."
    ],
@@ -346,28 +346,50 @@
    "Attendant: It was free before I came, and nobody's told me different."
   ],
   "welcome": [
-   ["Attendant: Back again? Good. They like a counter they know."],
-   ["Attendant: There you are. I kept the machine warm."],
-   ["Attendant: Come in. Wipe their feet, not yours."]
+   [
+    "Attendant: Back again? Good. They like a counter they know."
+   ],
+   [
+    "Attendant: There you are. I kept the machine warm."
+   ],
+   [
+    "Attendant: Come in. Wipe their feet, not yours."
+   ]
   ],
   "welcome at night": [
-   ["Attendant: We're open all night. The machine doesn't care to be turned off. It's said so."]
+   [
+    "Attendant: We're open all night. The machine doesn't care to be turned off. It's said so."
+   ]
   ],
   "ask": [
    "Attendant: Shall I have a look at yours?"
   ],
   "takes": [
-   ["Attendant: Here we go. Everybody hold still. It tickles."],
-   ["Attendant: Up you come. That's it. Mind the lights."]
+   [
+    "Attendant: Here we go. Everybody hold still. It tickles."
+   ],
+   [
+    "Attendant: Up you come. That's it. Mind the lights."
+   ]
   ],
   "done": [
-   ["Attendant: All better. That one asked after you the whole time."],
-   ["Attendant: There. Warm right through."],
-   ["Attendant: Good as new. One of them's a little newer. I couldn't tell you how."]
+   [
+    "Attendant: All better. That one asked after you the whole time."
+   ],
+   [
+    "Attendant: There. Warm right through."
+   ],
+   [
+    "Attendant: Good as new. One of them's a little newer. I couldn't tell you how."
+   ]
   ],
   "goodbye": [
-   ["Attendant: Mind the step. There's no step. Mind it anyway."],
-   ["Attendant: Come back before you need to."]
+   [
+    "Attendant: Mind the step. There's no step. Mind it anyway."
+   ],
+   [
+    "Attendant: Come back before you need to."
+   ]
   ]
  },
  "shop": {
@@ -378,173 +400,306 @@
    "Clerk: Nothing for sale till the lab's had its package, hon. Boss's rule. The boss is a list on the wall."
   ],
   "ask": [
-   ["Clerk: What'll it be, hon?"],
-   ["Clerk: Back so soon? Shelves haven't moved. I checked."],
-   ["Clerk: Morning, hon. Or whatever it's gotten to."]
+   [
+    "Clerk: What'll it be, hon?"
+   ],
+   [
+    "Clerk: Back so soon? Shelves haven't moved. I checked."
+   ],
+   [
+    "Clerk: Morning, hon. Or whatever it's gotten to."
+   ]
   ],
   "ask at night": [
-   ["Clerk: We're open late. Nobody ever told the door otherwise."]
+   [
+    "Clerk: We're open late. Nobody ever told the door otherwise."
+   ]
   ],
   "bought": [
-   ["Clerk: There you go, hon. Keep it upright."],
-   ["Clerk: Good pick. That one's been looking at the door all week."]
+   [
+    "Clerk: There you go, hon. Keep it upright."
+   ],
+   [
+    "Clerk: Good pick. That one's been looking at the door all week."
+   ]
   ],
   "sold": [
-   ["Clerk: I'll take it. Somebody always wants one of those eventually."]
+   [
+    "Clerk: I'll take it. Somebody always wants one of those eventually."
+   ]
   ],
   "goodbye": [
-   ["Clerk: Thanks, hon. Watch the bell on your way out. It's in a mood."],
-   ["Clerk: Bye now. Tell the road I said hello."]
+   [
+    "Clerk: Thanks, hon. Watch the bell on your way out. It's in a mood."
+   ],
+   [
+    "Clerk: Bye now. Tell the road I said hello."
+   ]
   ]
  },
  "signs": {
   "town": {
    "vgNotice1": [
-    ["The town notice board.", "\"The tall grass is off limits without a partner.\"", "Below it: \"Last year's sign said the same. It was eaten.\""],
-    ["The town notice board.", "\"LOST: one gray mitten.\"", "\"FOUND: one gray mitten. Not that one.\""],
-    ["The town notice board.", "\"Potluck is moved to Thursday. The lake knows why.\""]
+    [
+     "The town notice board.",
+     "\"The tall grass is off limits without a partner.\"",
+     "Below it: \"Last year's sign said the same. It was eaten.\""
+    ],
+    [
+     "The town notice board.",
+     "\"LOST: one gray mitten.\"",
+     "\"FOUND: one gray mitten. Not that one.\""
+    ],
+    [
+     "The town notice board.",
+     "\"Potluck is moved to Thursday. The lake knows why.\""
+    ]
    ],
    "avWell1": [
-    ["An old stone well. Somebody has left it a saucer of milk.", "The saucer is empty. It is always empty, and somebody always fills it."]
+    [
+     "An old stone well. Somebody has left it a saucer of milk.",
+     "The saucer is empty. It is always empty, and somebody always fills it."
+    ]
    ],
    "bcRowboat1": [
-    ["A rowboat, tied up.", "The rope is newer than the boat. It's knotted from the water side."]
+    [
+     "A rowboat, tied up.",
+     "The rope is newer than the boat. It's knotted from the water side."
+    ]
    ],
    "sfBench1": [
-    ["A bench by the water. One end is worn smooth. Nobody sits on the other."]
+    [
+     "A bench by the water. One end is worn smooth. Nobody sits on the other."
+    ]
    ]
   },
   "road_1": {
    "vgSignpost1": [
-    ["South: the first town.", "North: the second town.", "In pencil underneath: \"Further than it looks. Worth it.\""]
+    [
+     "South: the first town.",
+     "North: the second town.",
+     "In pencil underneath: \"Further than it looks. Worth it.\""
+    ]
    ]
   },
   "town_2": {
    "vgSignpost1": [
-    ["East: the shop.", "South: the healing house.", "West: the road out of town.", "North has been painted over, twice."]
+    [
+     "East: the shop.",
+     "South: the healing house.",
+     "West: the road out of town.",
+     "North has been painted over, twice."
+    ]
    ],
    "hall_door": [
-    ["It is locked. The keyhole is warm."]
+    [
+     "It is locked. The keyhole is warm."
+    ]
    ]
   },
   "heal_inside": {
    "notice_board": [
-    ["\"Monsters are treated for free, day and night.\"", "Added in pen: \"People, ask.\""]
+    [
+     "\"Monsters are treated for free, day and night.\"",
+     "Added in pen: \"People, ask.\""
+    ]
    ]
   },
   "store_inside": {
    "notice_board": [
-    ["Lost things, found things, and a bus schedule.", "None of the buses has a number you know."]
+    [
+     "Lost things, found things, and a bus schedule.",
+     "None of the buses has a number you know."
+    ]
    ]
   }
  },
  "books": {
   "home_bedroom": {
    "bookshelf": [
-    ["\"Your First Monster.\" Chapter one.", "\"It will choose where it sleeps. Do not move it. Move.\""],
-    ["\"Your First Monster.\" Chapter two.", "\"It will watch you eat. This is how it learns what you are.\""]
+    [
+     "\"Your First Monster.\" Chapter one.",
+     "\"It will choose where it sleeps. Do not move it. Move.\""
+    ],
+    [
+     "\"Your First Monster.\" Chapter two.",
+     "\"It will watch you eat. This is how it learns what you are.\""
+    ]
    ]
   },
   "home_downstairs": {
    "bookshelf": [
-    ["One of Mom's cookbooks. A card falls out.", "\"Eat something green. The mold does not count. Love, Mom.\""]
+    [
+     "One of Mom's cookbooks. A card falls out.",
+     "\"Eat something green. The mold does not count. Love, Mom.\""
+    ]
    ]
   },
   "rival_house": {
    "bookshelf": [
-    ["A road map, folded wrong. Your town is under a coffee ring."]
+    [
+     "A road map, folded wrong. Your town is under a coffee ring."
+    ]
    ]
   },
   "rival_bedroom": {
    "bookshelf": [
-    ["\"Winning,\" volume two. Volume one's spine is cracked white.", "Your name is in the margin, with a tally under it."]
+    [
+     "\"Winning,\" volume two. Volume one's spine is cracked white.",
+     "Your name is in the margin, with a tally under it."
+    ]
    ]
   },
   "neighbour_house": {
    "bookshelf_1": [
-    ["\"The Patient Garden.\"", "\"Plant nothing you would not care to meet full grown.\""]
+    [
+     "\"The Patient Garden.\"",
+     "\"Plant nothing you would not care to meet full grown.\""
+    ]
    ],
    "bookshelf_2": [
-    ["\"Weather for the Home.\" Page forty.", "\"Fog is not weather. Fog is a visitor. Set a place.\""]
+    [
+     "\"Weather for the Home.\" Page forty.",
+     "\"Fog is not weather. Fog is a visitor. Set a place.\""
+    ]
    ]
   },
   "lab_inside": {
    "bookshelf_1": [
-    ["\"Monsters of the Near Road.\"", "Somebody has corrected every picture in pencil. Mostly the teeth."]
+    [
+     "\"Monsters of the Near Road.\"",
+     "Somebody has corrected every picture in pencil. Mostly the teeth."
+    ]
    ],
    "bookshelf_2": [
-    ["\"On Feeding,\" by the professor.", "The chapter on fingers is one page long, and firm."],
-    ["\"On Sleeping,\" by the professor.", "\"They dream. I have checked. I will not say how.\""]
+    [
+     "\"On Feeding,\" by the professor.",
+     "The chapter on fingers is one page long, and firm."
+    ],
+    [
+     "\"On Sleeping,\" by the professor.",
+     "\"They dream. I have checked. I will not say how.\""
+    ]
    ],
    "filing_2": [
-    ["Field notes, thirty years of them.", "The first page: \"Saw one today. It saw me. Going back tomorrow.\""]
+    [
+     "Field notes, thirty years of them.",
+     "The first page: \"Saw one today. It saw me. Going back tomorrow.\""
+    ]
    ]
   },
   "ochre_house": {
    "bookshelf_1": [
-    ["\"Ten Thousand Names.\"", "Some are crossed out, with \"taken\" written beside them."]
+    [
+     "\"Ten Thousand Names.\"",
+     "Some are crossed out, with \"taken\" written beside them."
+    ]
    ],
    "bookshelf_2": [
-    ["A monster book, open face down to keep the place. The place is \"Biting, reasons for.\""]
+    [
+     "A monster book, open face down to keep the place. The place is \"Biting, reasons for.\""
+    ]
    ]
   },
   "plum_house": {
    "bookshelf": [
-    ["A spelling book. Every sentence is about a dog called Pim.", "The last page has been cut out with good scissors."]
+    [
+     "A spelling book. Every sentence is about a dog called Pim.",
+     "The last page has been cut out with good scissors."
+    ]
    ]
   },
   "store_inside": {
    "magazines": [
-    ["\"Warden Weekly.\" Is your monster bored? Twelve signs.", "Somebody has circled the fifth."],
-    ["\"Home and Burrow.\" This month: curtains it won't climb.", "The answer is on page nine. Page nine is gone."]
+    [
+     "\"Warden Weekly.\" Is your monster bored? Twelve signs.",
+     "Somebody has circled the fifth."
+    ],
+    [
+     "\"Home and Burrow.\" This month: curtains it won't climb.",
+     "The answer is on page nine. Page nine is gone."
+    ]
    ]
   }
  },
  "tv": {
   "home_bedroom": {
    "morning": [
-    ["The TV is on. The weather.", "Fog in the low places, clearing by ten, the man says. He crosses his fingers where the camera can see."]
+    [
+     "The TV is on. The weather.",
+     "Fog in the low places, clearing by ten, the man says. He crosses his fingers where the camera can see."
+    ]
    ],
    "day": [
-    ["The TV is on. A quiz show.", "The answer is \"the lake.\" The answer has been \"the lake\" all week."]
+    [
+     "The TV is on. A quiz show.",
+     "The answer is \"the lake.\" The answer has been \"the lake\" all week."
+    ]
    ],
    "evening": [
-    ["The TV is on. The news.", "A cow has been found on a roof again. Nobody brings up the first time."]
+    [
+     "The TV is on. The news.",
+     "A cow has been found on a roof again. Nobody brings up the first time."
+    ]
    ],
    "night": [
-    ["The TV is on. A test picture.", "Very quietly, somebody is reading out numbers. They sound pleased with them."]
+    [
+     "The TV is on. A test picture.",
+     "Very quietly, somebody is reading out numbers. They sound pleased with them."
+    ]
    ]
   },
   "home_downstairs": {
    "morning": [
-    ["The TV is on. A cooking show.", "She says to leave it in four hours, and not to open the door whatever you hear."]
+    [
+     "The TV is on. A cooking show.",
+     "She says to leave it in four hours, and not to open the door whatever you hear."
+    ]
    ],
    "day": [
-    ["The TV is on. A man is selling a ladder.", "He's gone up it. The ladder is still being sold."]
+    [
+     "The TV is on. A man is selling a ladder.",
+     "He's gone up it. The ladder is still being sold."
+    ]
    ],
    "evening": [
-    ["The TV is on. A show about two sisters and a lighthouse.", "Mom never misses it. She says the lighthouse is the good one."]
+    [
+     "The TV is on. A show about two sisters and a lighthouse.",
+     "Mom never misses it. She says the lighthouse is the good one."
+    ]
    ],
    "night": [
-    ["The TV is on. The station has gone home.", "It left a picture of a chair."]
+    [
+     "The TV is on. The station has gone home.",
+     "It left a picture of a chair."
+    ]
    ]
   },
   "rival_house": {
    "morning": [
-    ["The TV is on. Two people are racing a boat. It is one boat."]
+    [
+     "The TV is on. Two people are racing a boat. It is one boat."
+    ]
    ],
    "evening": [
-    ["The TV is on. The same boat race, further along. It's gotten dark for them too."]
+    [
+     "The TV is on. The same boat race, further along. It's gotten dark for them too."
+    ]
    ]
   },
   "gamer_house": {
    "any time": [
-    ["A game is paused. The little figure on the screen has sat down to wait."]
+    [
+     "A game is paused. The little figure on the screen has sat down to wait."
+    ]
    ]
   },
   "couple_house": {
    "any time": [
-    ["Static, with the sound all the way up.", "Two cups are set out facing it."]
+    [
+     "Static, with the sound all the way up.",
+     "Two cups are set out facing it."
+    ]
    ]
   }
  },

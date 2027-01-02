@@ -1,0 +1,362 @@
+{
+ "ball": {
+  "name": "Catcher",
+  "about": "Catches a wild monster. Wear it down first."
+ },
+ "betterBall": {
+  "name": "Better Catcher",
+  "about": "Catches better than a Catcher."
+ },
+ "bestBall": {
+  "name": "Best Catcher",
+  "about": "Catches better still. The best there is."
+ },
+ "potion": {
+  "name": "Potion",
+  "about": "Gives a monster 20 health. Tastes like the pink medicine."
+ },
+ "betterPotion": {
+  "name": "Better Potion",
+  "about": "Gives a monster 50 health. They make a face and drink it."
+ },
+ "bestPotion": {
+  "name": "Best Potion",
+  "about": "Gives a monster 200 health. Smells like a clean kitchen."
+ },
+ "fullPotion": {
+  "name": "Full Potion",
+  "about": "Gives a monster all its health. Keep it on a high shelf."
+ },
+ "reviver": {
+  "name": "Reviver",
+  "about": "Brings back one that has fainted, at half its health."
+ },
+ "antidote": {
+  "name": "Antidote",
+  "about": "Cures poison. Every house keeps a bottle by the stove."
+ },
+ "paralysisCure": {
+  "name": "Paralysis Cure",
+  "about": "Cures paralysis. Rub it in like liniment."
+ },
+ "sleepCure": {
+  "name": "Sleep Cure",
+  "about": "Wakes a monster up. Smells like burnt coffee."
+ },
+ "burnCure": {
+  "name": "Burn Cure",
+  "about": "Cures a burn. Cool as the other side of the pillow."
+ },
+ "freezeCure": {
+  "name": "Freeze Cure",
+  "about": "Thaws a monster out. Warm as a car seat in July."
+ },
+ "fullCure": {
+  "name": "Full Cure",
+  "about": "Cures whatever ails a monster. Grandmothers swear by it."
+ },
+ "moveDrops": {
+  "name": "Move Drops",
+  "about": "Gives one move 10 uses back. Two drops on the tongue."
+ },
+ "strongMoveDrops": {
+  "name": "Strong Move Drops",
+  "about": "Gives one move all its uses back. One drop does it."
+ },
+ "moveDrink": {
+  "name": "Move Drink",
+  "about": "Gives every move 10 uses back. Shake it first."
+ },
+ "strongMoveDrink": {
+  "name": "Strong Move Drink",
+  "about": "Gives every move all its uses back. Do not shake it."
+ },
+ "spray": {
+  "name": "Monster Spray",
+  "about": "Keeps weaker wild monsters off for 100 steps. Smells like a stranger."
+ },
+ "parcel": {
+  "name": "Professor's Parcel",
+  "about": "For the professor, from the shop. Not heavy. It shifts a little."
+ },
+ "townMap": {
+  "name": "Town Map",
+  "about": "Shows where you are. Folded the right way, by someone who minds."
+ },
+ "floppy_headbutt": {
+  "name": "Floppy: Headbutt",
+  "about": "Teaches Headbutt to one that can learn it. Plays once."
+ },
+ "floppy_doubleKick": {
+  "name": "Floppy: Two Kicks",
+  "about": "Teaches Two Kicks to one that can learn it. Plays once."
+ },
+ "floppy_mudSlap": {
+  "name": "Floppy: Mud Slap",
+  "about": "Teaches Mud Slap to one that can learn it. Plays once."
+ },
+ "floppy_slasher": {
+  "name": "Floppy: Slasher",
+  "about": "Teaches Slasher to one that can learn it. Plays once."
+ },
+ "floppy_swoop": {
+  "name": "Floppy: Swoop",
+  "about": "Teaches Swoop to one that can learn it. Plays once."
+ },
+ "tape_lullaby": {
+  "name": "Tape: Lullaby",
+  "about": "Teaches Lullaby to one that can learn it. Plays once, then hiss."
+ },
+ "tape_shriek": {
+  "name": "Tape: Shriek",
+  "about": "Teaches Shriek to one that can learn it. Plays once, then hiss."
+ },
+ "tape_warmFront": {
+  "name": "Tape: Hot Day",
+  "about": "Teaches Hot Day to one that can learn it. Plays once, then hiss."
+ },
+ "tape_callRain": {
+  "name": "Tape: Call Rain",
+  "about": "Teaches Call Rain to one that can learn it. Plays once, then hiss."
+ },
+ "tape_chime": {
+  "name": "Tape: Chime",
+  "about": "Teaches Chime to one that can learn it. Plays once, then hiss."
+ },
+ "video_nightGrip": {
+  "name": "Video: Cold Grip",
+  "about": "Teaches Cold Grip to one that can learn it. Plays once, then snow."
+ },
+ "video_shadeBall": {
+  "name": "Video: Dark Ball",
+  "about": "Teaches Dark Ball to one that can learn it. Plays once, then snow."
+ },
+ "video_dustStorm": {
+  "name": "Video: Dust Wind",
+  "about": "Teaches Dust Wind to one that can learn it. Plays once, then snow."
+ },
+ "video_sleepOff": {
+  "name": "Video: Sleep Off",
+  "about": "Teaches Sleep Off to one that can learn it. Plays once, then snow."
+ },
+ "video_bite": {
+  "name": "Video: Bite",
+  "about": "Teaches Bite to one that can learn it. Plays once, then snow."
+ },
+ "disc_coalBreath": {
+  "name": "CD: Coal Puff",
+  "about": "Teaches Coal Puff to one that can learn it. Plays once, then skips."
+ },
+ "disc_frostBeam": {
+  "name": "CD: Cold Beam",
+  "about": "Teaches Cold Beam to one that can learn it. Plays once, then skips."
+ },
+ "disc_forkedBolt": {
+  "name": "CD: Forked",
+  "about": "Teaches Forked to one that can learn it. Plays once, then skips."
+ },
+ "disc_breaker": {
+  "name": "CD: Breaker",
+  "about": "Teaches Breaker to one that can learn it. Plays once, then skips."
+ },
+ "disc_sludgeBomb": {
+  "name": "CD: Bile Bomb",
+  "about": "Teaches Bile Bomb to one that can learn it. Plays once, then skips."
+ },
+ "oldToast": {
+  "name": "Old Toast",
+  "about": "Held: a little health back after every turn. It stays warm somehow."
+ },
+ "fastWatch": {
+  "name": "Fast Watch",
+  "about": "Held: it runs ahead. Now and then its holder goes first."
+ },
+ "wristband": {
+  "name": "Stubborn Wristband",
+  "about": "Held: now and then it hangs on with one health. It won't come off."
+ },
+ "luckyDice": {
+  "name": "Lucky Dice",
+  "about": "Held: more critical hits. Don't ask whose luck it was."
+ },
+ "darkShades": {
+  "name": "Dark Shades",
+  "about": "Held: it is harder to hit. Nobody can tell where it's looking."
+ },
+ "sourBox": {
+  "name": "Sour Music Box",
+  "about": "Held: what it hits may be startled. The tune is nearly right."
+ },
+ "pager": {
+  "name": "Pager",
+  "about": "Held: it gets word of every fight and learns from it, even sitting out."
+ },
+ "notebook": {
+  "name": "Full Notebook",
+  "about": "Held: it learns half as much again. Every page is used, both sides."
+ },
+ "coinPouch": {
+  "name": "Coin Pouch",
+  "about": "Held: twice the money from a Warden. It's heavier than what's in it."
+ },
+ "sneaker": {
+  "name": "Left Sneaker",
+  "about": "Held: you always get away from wild ones. The right one already did."
+ },
+ "photo": {
+  "name": "Photo of You",
+  "about": "Held: it grows fond of you sooner. You're squinting in it."
+ },
+ "statuette": {
+  "name": "Little Statue",
+  "about": "Held: it never changes form. Neither has the statue."
+ },
+ "amulet": {
+  "name": "Old Amulet",
+  "about": "Held by the first in line: fewer wild ones come."
+ },
+ "cookie": {
+  "name": "Cookie",
+  "about": "Held: eaten when half its health is gone. Gives 10 back."
+ },
+ "candyBar": {
+  "name": "Candy Bar",
+  "about": "Held: eaten when half its health is gone. Gives 30 back."
+ },
+ "blueCap": {
+  "name": "Blue Cap",
+  "about": "Held: eaten at once against poison. Tastes blue."
+ },
+ "glowCap": {
+  "name": "Glow Cap",
+  "about": "Held: eaten at once against sleep. You could read by it."
+ },
+ "stripeCap": {
+  "name": "Stripe Cap",
+  "about": "Held: eaten at once against paralysis. Chewy."
+ },
+ "frostCap": {
+  "name": "Frost Cap",
+  "about": "Held: eaten at once against a burn. Cold all the way down."
+ },
+ "emberCup": {
+  "name": "Ember Cup",
+  "about": "Held: eaten at once against freezing. Blow on it first."
+ },
+ "inkCap": {
+  "name": "Ink Cap",
+  "about": "Held: eaten at once when it is confused. Stains the teeth."
+ },
+ "goldenJelly": {
+  "name": "Golden Jelly",
+  "about": "Held: eaten at once against anything that ails it."
+ },
+ "leatherRoll": {
+  "name": "Leather Roll",
+  "about": "Held: its Normal moves hurt more. Smells like a good glove."
+ },
+ "litLighter": {
+  "name": "Lit Lighter",
+  "about": "Held: its Fire moves hurt more. Nobody has ever filled it."
+ },
+ "seaPearl": {
+  "name": "Sea Pearl",
+  "about": "Held: its Water moves hurt more. Always a little damp."
+ },
+ "powerChip": {
+  "name": "Power Chip",
+  "about": "Held: its Electric moves hurt more. Out of somebody's TV."
+ },
+ "leafMorel": {
+  "name": "Forest Morel",
+  "about": "Held: its Grass moves hurt more. Smells like after rain."
+ },
+ "iceDrop": {
+  "name": "Ice Drop",
+  "about": "Held: its Ice moves hurt more. It has been dripping for years."
+ },
+ "wrench": {
+  "name": "Heavy Wrench",
+  "about": "Held: its Fighting moves hurt more. Somebody's dad wants it back."
+ },
+ "venomSac": {
+  "name": "Venom Sac",
+  "about": "Held: its Poison moves hurt more. Don't squeeze it."
+ },
+ "oreLump": {
+  "name": "Ore Lump",
+  "about": "Held: its Ground moves hurt more. Heavier than it looks."
+ },
+ "feather": {
+  "name": "Gray Feather",
+  "about": "Held: its Flying moves hurt more. Found on a sill, indoors."
+ },
+ "crystalBall": {
+  "name": "Crystal Ball",
+  "about": "Held: its Psychic moves hurt more. It shows a room. Not this one."
+ },
+ "silkSpool": {
+  "name": "Spider Silk",
+  "about": "Held: its Bug moves hurt more. Wound up neat, by the spider."
+ },
+ "worryStone": {
+  "name": "Worry Stone",
+  "about": "Held: its Rock moves hurt more. A thumb has worn a dip in it."
+ },
+ "statueEye": {
+  "name": "Statue Eye",
+  "about": "Held: its Ghost moves hurt more. Carry it facing down."
+ },
+ "oldScale": {
+  "name": "Old Scale",
+  "about": "Held: its Dragon moves hurt more. Big as a dinner plate."
+ },
+ "blackFang": {
+  "name": "Black Fang",
+  "about": "Held: its Dark moves hurt more. Still sharp. Still a little warm."
+ },
+ "ingot": {
+  "name": "Ingot",
+  "about": "Held: its Steel moves hurt more. Cold as a doorknob in January."
+ },
+ "drinkAttack": {
+  "name": "Sports Squash",
+  "about": "In a fight: raises attack until it is over. Orange, more or less."
+ },
+ "drinkDefence": {
+  "name": "Juice Box",
+  "about": "In a fight: raises defense until it is over. Mind the straw."
+ },
+ "drinkSpeed": {
+  "name": "Cola",
+  "about": "In a fight: raises speed until it is over. Not before bed."
+ },
+ "drinkSpAttack": {
+  "name": "Pouch Punch",
+  "about": "In a fight: raises special attack until it is over. Red flavor."
+ },
+ "drinkSpDefence": {
+  "name": "Milk",
+  "about": "In a fight: raises special defense until it is over. Whole milk."
+ },
+ "drinkAccuracy": {
+  "name": "Fish Soy",
+  "about": "In a fight: raises accuracy until it is over. Clears the eyes."
+ },
+ "battery": {
+  "name": "Live Battery",
+  "about": "It hums. Some monsters change when they touch it."
+ },
+ "frozenPint": {
+  "name": "Frozen Pint",
+  "about": "It never melts. Some monsters change when they lick it."
+ },
+ "seaShell": {
+  "name": "Wet Shell",
+  "about": "Something is in it, talking. Some monsters change when they listen."
+ },
+ "oldBook": {
+  "name": "Old Book",
+  "about": "Some monsters change when it is read to them. Do the voices."
+ }
+}
