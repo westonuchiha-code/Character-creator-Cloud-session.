@@ -1,0 +1,19 @@
+00:00 +0: loading SCRATCH/wt_light/apps/character_creator/test/cloth_moves_test.dart
+00:00 +0: Mini frame, small, baggy jeans: cloth in every move, stage and file
+01:01 +0 -1: Mini frame, small, baggy jeans: cloth in every move, stage and file [E]
+    Actual: ['an edge stretched x7.19: body kneel at 0.73 s']
+  an edge stretched x7.19: body kneel at 0.73 s
+01:01 +0 -1: Mini frame, baggy jeans: cloth in every move, stage and file
+01:56 +0 -2: Mini frame, baggy jeans: cloth in every move, stage and file [E]
+    Actual: ['an edge stretched x8.01: body kneel at 0.73 s']
+  an edge stretched x8.01: body kneel at 0.73 s
+01:56 +0 -2: Mini frame, big, baggy jeans: cloth in every move, stage and file
+02:52 +0 -3: Mini frame, big, baggy jeans: cloth in every move, stage and file [E]
+    Actual: ['an edge stretched x9.09: body fallBuckle at 1.77 s']
+  an edge stretched x9.09: body fallBuckle at 1.77 s
+02:52 +0 -3: Extreme sliders, tall, baggy jeans: cloth in every move, stage and file
+03:32 +1 -3: Extreme sliders, short, baggy jeans: cloth in every move, stage and file
+04:40 +1 -4: Extreme sliders, short, baggy jeans: cloth in every move, stage and file [E]
+    Actual: ['an edge stretched x12.15: body fallKneesHands at 1.20 s']
+  an edge stretched x12.15: body fallKneesHands at 1.20 s
+04:40 +1 -4: Some tests failed.

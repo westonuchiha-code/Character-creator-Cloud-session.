@@ -1,0 +1,34 @@
+PASS 0 1602 apps_character_creator_test_every_option_car_2
+PASS 0 14 apps_character_creator_test_every_option_fonts
+PASS 0 44 apps_character_creator_test_every_option_game_ui
+PASS 0 93 apps_character_creator_test_every_option_item
+PASS 0 32 apps_character_creator_test_every_option_ride
+PASS 0 101 apps_character_creator_test_every_option_room_lists
+PASS 0 26 apps_character_creator_test_every_option_room_platforms
+PASS 0 93 apps_character_creator_test_export_standard
+PASS 0 64 apps_character_creator_test_held_props
+PASS 0 16 apps_character_creator_test_realistic_arms
+PASS 0 30 apps_character_creator_test_realistic_hand_edges
+PASS 0 34 apps_character_creator_test_realistic_head_hands
+PASS 0 50 apps_character_creator_test_realistic_marks
+PASS 0 95 packages_character_kit_test_export_size
+PASS 0 16 packages_character_kit_test_glb_baked_light_load
+PASS 0 2466 packages_character_kit_test_realistic_body
+PASS 0 16 packages_character_kit_test_realistic_carry
+PASS 0 329 packages_character_kit_test_realistic_chest
+PASS 0 229 packages_character_kit_test_realistic_glasses
+PASS 0 8 packages_character_kit_test_realistic_head
+PASS 0 115 packages_character_kit_test_realistic_ps2
+FAIL 1 1342 prep_wizard
+
+FAILURES
+=== prep_wizard
+20:00 +0 -1: exports [E]
+  TimeoutException after 0:20:00.000000: Test timed out after 20 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+20:00 +0 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_all/apps/wizard_school/tool/export/test/export_test.dart: exports
+

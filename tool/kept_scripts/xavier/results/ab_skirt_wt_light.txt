@@ -1,0 +1,8 @@
+00:00 +0: loading SCRATCH/wt_light/apps/character_creator/test/cloth_moves_test.dart
+00:00 +0: Small frame, small, long skirt: cloth in every move, stage and file
+09:10 +1: Small frame, long skirt: cloth in every move, stage and file
+16:59 +2: Small frame, big, long skirt: cloth in every move, stage and file
+24:36 +3: Large frame, small, long skirt: cloth in every move, stage and file
+32:36 +4: Large frame, long skirt: cloth in every move, stage and file
+40:16 +5: Large frame, big, long skirt: cloth in every move, stage and file
+50:44 +6: All tests passed!

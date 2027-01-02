@@ -1,0 +1,1546 @@
+PASS 0 127 apps_battle_test_test
+PASS 0 12 apps_character_creator_test_arcade_car_bake
+PASS 0 50 apps_character_creator_test_arm_wrist
+PASS 0 14 apps_character_creator_test_backdrop
+PASS 0 194 apps_character_creator_test_battle_clips
+PASS 0 330 apps_character_creator_test_body_blood
+PASS 0 121 apps_character_creator_test_body_use
+PASS 0 14 apps_character_creator_test_book_reader
+PASS 0 46 apps_character_creator_test_brush_every_row
+PASS 0 140 apps_character_creator_test_brush_moves
+PASS 0 60 apps_character_creator_test_car
+PASS 0 48 apps_character_creator_test_car_act
+PASS 0 34 apps_character_creator_test_car_colours_show
+PASS 0 245 apps_character_creator_test_car_every_row_1
+PASS 0 231 apps_character_creator_test_car_every_row_2
+PASS 0 267 apps_character_creator_test_car_every_row_3
+PASS 0 31 apps_character_creator_test_car_wishes
+PASS 0 10 apps_character_creator_test_card_names
+PASS 0 20 apps_character_creator_test_cartwheel
+PASS 0 135 apps_character_creator_test_catalogue
+PASS 0 12 apps_character_creator_test_category_strip
+PASS 0 18 apps_character_creator_test_char_fix
+PASS 0 97 apps_character_creator_test_character_every_row_1
+PASS 0 104 apps_character_creator_test_character_every_row_2
+PASS 0 87 apps_character_creator_test_character_every_row_3
+PASS 0 588 apps_character_creator_test_climb_moves
+PASS 0 678 apps_character_creator_test_clip_smooth
+PASS 0 594 apps_character_creator_test_cloth_kneel
+PASS 0 2750 apps_character_creator_test_cloth_markers
+FAIL 1 6509 apps_character_creator_test_cloth_moves
+PASS 0 24 apps_character_creator_test_cloth_smooth
+PASS 0 123 apps_character_creator_test_colour_scope
+PASS 0 58 apps_character_creator_test_cursor
+FAIL 1 77 apps_character_creator_test_dance_room
+PASS 0 172 apps_character_creator_test_effects_fit
+PASS 0 80 apps_character_creator_test_effects_page
+PASS 0 16 apps_character_creator_test_effects_tint
+PASS 0 153 apps_character_creator_test_elder_moves
+PASS 0 121 apps_character_creator_test_emotion_moves
+PASS 0 166 apps_character_creator_test_energy_clear
+PASS 0 76 apps_character_creator_test_energy_moves
+PASS 0 644 apps_character_creator_test_equip_cloth
+PASS 0 2057 apps_character_creator_test_equip_fit
+PASS 0 107 apps_character_creator_test_equip_set_face_sets
+PASS 0 176 apps_character_creator_test_equip_set_page
+PASS 0 12 apps_character_creator_test_euler_turns
+PASS 0 1011 apps_character_creator_test_every_option_car
+PASS 0 1700 apps_character_creator_test_every_option_car_2
+FAIL 1 1923 apps_character_creator_test_every_option_character
+PASS 0 229 apps_character_creator_test_every_option_effects
+PASS 0 14 apps_character_creator_test_every_option_fonts
+PASS 0 56 apps_character_creator_test_every_option_game_ui
+PASS 0 105 apps_character_creator_test_every_option_item
+PASS 0 651 apps_character_creator_test_every_option_monster
+PASS 0 38 apps_character_creator_test_every_option_ride
+FAIL 1 464 apps_character_creator_test_every_option_room
+FAIL 1 337 apps_character_creator_test_every_option_room_2
+PASS 0 62 apps_character_creator_test_every_option_room_lists
+PASS 0 40 apps_character_creator_test_every_option_room_platforms
+PASS 0 794 apps_character_creator_test_every_option_room_things
+PASS 0 157 apps_character_creator_test_every_option_vehicle
+PASS 0 1535 apps_character_creator_test_every_option_weapon
+PASS 0 369 apps_character_creator_test_everyday_moves
+PASS 0 1499 apps_character_creator_test_export_clips_match
+PASS 0 123 apps_character_creator_test_export_standard
+PASS 0 16 apps_character_creator_test_exports
+PASS 0 70 apps_character_creator_test_face_tabs
+PASS 0 59 apps_character_creator_test_feet_floor
+PASS 0 174 apps_character_creator_test_first_person
+PASS 0 72 apps_character_creator_test_floor_rest
+PASS 0 35 apps_character_creator_test_font_export
+PASS 0 16 apps_character_creator_test_frame_cap
+PASS 0 931 apps_character_creator_test_game_pack
+PASS 0 143 apps_character_creator_test_game_ui_page
+PASS 0 279 apps_character_creator_test_garage_lift
+PASS 0 277 apps_character_creator_test_gear_envelope
+PASS 0 187 apps_character_creator_test_gear_flag
+PASS 0 143 apps_character_creator_test_glb_colour
+PASS 0 977 apps_character_creator_test_glb_export_job
+PASS 0 385 apps_character_creator_test_glb_hands_loadouts
+PASS 0 325 apps_character_creator_test_glb_load
+PASS 0 159 apps_character_creator_test_glb_moves
+PASS 0 130 apps_character_creator_test_goofy_walks
+PASS 0 90 apps_character_creator_test_graphics_safety
+PASS 0 123 apps_character_creator_test_grid_note
+PASS 0 641 apps_character_creator_test_ground_shadow
+PASS 0 194 apps_character_creator_test_gun_effects
+PASS 0 131 apps_character_creator_test_gun_moves
+PASS 0 42 apps_character_creator_test_height
+PASS 0 39 apps_character_creator_test_held_props
+PASS 0 38 apps_character_creator_test_hem_shade_view
+PASS 0 22 apps_character_creator_test_hit_sizes
+PASS 0 31 apps_character_creator_test_inventory_icon
+PASS 0 96 apps_character_creator_test_item
+PASS 0 132 apps_character_creator_test_item_every_row
+PASS 0 155 apps_character_creator_test_kept_parts
+PASS 0 231 apps_character_creator_test_kneel_floor
+PASS 0 202 apps_character_creator_test_left_hand_export
+PASS 0 330 apps_character_creator_test_legwear_shoe_fit
+PASS 0 215 apps_character_creator_test_lighting_look
+PASS 0 322 apps_character_creator_test_limb_shape
+PASS 0 92 apps_character_creator_test_load_tabs
+PASS 0 36 apps_character_creator_test_locker_load
+PASS 0 171 apps_character_creator_test_logic
+PASS 0 108 apps_character_creator_test_look_default
+FAIL 1 240 apps_character_creator_test_manners_moves
+PASS 0 570 apps_character_creator_test_menu_pad
+PASS 0 55 apps_character_creator_test_monster
+PASS 0 209 apps_character_creator_test_monster_colourways
+PASS 0 23 apps_character_creator_test_monster_element
+PASS 0 389 apps_character_creator_test_monster_every_row_1
+PASS 0 494 apps_character_creator_test_monster_every_row_2
+PASS 0 289 apps_character_creator_test_monster_every_row_3
+PASS 0 205 apps_character_creator_test_monster_every_row_4
+PASS 0 148 apps_character_creator_test_monster_every_row_5
+PASS 0 588 apps_character_creator_test_monster_every_row_6
+PASS 0 905 apps_character_creator_test_monster_every_row_7
+PASS 0 234 apps_character_creator_test_monster_every_row_8
+PASS 0 136 apps_character_creator_test_monster_every_row_9
+PASS 0 116 apps_character_creator_test_monster_export
+PASS 0 396 apps_character_creator_test_monster_pictures
+PASS 0 149 apps_character_creator_test_monster_rows
+PASS 0 22 apps_character_creator_test_mood_tab
+PASS 0 96 apps_character_creator_test_more_effects
+PASS 0 243 apps_character_creator_test_mouth_hold
+PASS 0 30 apps_character_creator_test_mouth_point
+PASS 0 187 apps_character_creator_test_move_fit_export
+PASS 0 116 apps_character_creator_test_moves_picker
+PASS 0 148 apps_character_creator_test_new_dungeon
+PASS 0 1041 apps_character_creator_test_non_anime_keys
+PASS 0 114 apps_character_creator_test_outfit_rows
+FAIL 1 1455 apps_character_creator_test_pack_faces
+PASS 0 155 apps_character_creator_test_pack_icons
+FAIL 1 546 apps_character_creator_test_pack_non_anime
+PASS 0 178 apps_character_creator_test_pack_room_files
+PASS 0 24 apps_character_creator_test_pack_ui
+PASS 0 14 apps_character_creator_test_pad_echo
+PASS 0 16 apps_character_creator_test_paint
+PASS 0 92 apps_character_creator_test_phone_moves
+PASS 0 271 apps_character_creator_test_photo_poses
+PASS 0 861 apps_character_creator_test_picker
+PASS 0 131 apps_character_creator_test_place_export
+PASS 0 78 apps_character_creator_test_placed_hands
+PASS 0 140 apps_character_creator_test_plain_hair
+PASS 0 287 apps_character_creator_test_planted_moves
+PASS 0 249 apps_character_creator_test_platform_moves
+PASS 0 79 apps_character_creator_test_portraits
+PASS 0 10 apps_character_creator_test_portraits_tool
+PASS 0 22 apps_character_creator_test_pose_export
+PASS 0 137 apps_character_creator_test_poster
+PASS 0 150 apps_character_creator_test_potion_drink
+PASS 0 90 apps_character_creator_test_prop_size
+PASS 0 433 apps_character_creator_test_random_export
+PASS 0 128 apps_character_creator_test_realistic_arms
+FAIL 1 303 apps_character_creator_test_realistic_bodies_moves
+PASS 0 150 apps_character_creator_test_realistic_face_hands
+PASS 0 212 apps_character_creator_test_realistic_floor
+FAIL 1 145 apps_character_creator_test_realistic_fold
+PASS 0 106 apps_character_creator_test_realistic_hand_edges
+PASS 0 221 apps_character_creator_test_realistic_hand_shapes
+PASS 0 134 apps_character_creator_test_realistic_head_hands
+PASS 0 159 apps_character_creator_test_realistic_legs
+PASS 0 74 apps_character_creator_test_realistic_marks
+FAIL 1 311 apps_character_creator_test_realistic_page
+PASS 0 188 apps_character_creator_test_realistic_preview
+PASS 0 175 apps_character_creator_test_ride
+PASS 0 164 apps_character_creator_test_ride_bindings_fit
+PASS 0 168 apps_character_creator_test_ride_every_row
+PASS 0 556 apps_character_creator_test_ride_export
+PASS 0 167 apps_character_creator_test_ride_moves
+PASS 0 177 apps_character_creator_test_room
+PASS 0 157 apps_character_creator_test_room_battle
+PASS 0 122 apps_character_creator_test_room_big_things
+PASS 0 96 apps_character_creator_test_room_bigspace
+PASS 0 120 apps_character_creator_test_room_builder
+PASS 0 14 apps_character_creator_test_room_buildings
+FAIL 1 303 apps_character_creator_test_room_every_row_1
+PASS 0 152 apps_character_creator_test_room_every_row_2
+PASS 0 331 apps_character_creator_test_room_every_row_3
+PASS 0 267 apps_character_creator_test_room_every_row_4
+PASS 0 158 apps_character_creator_test_room_every_row_5
+PASS 0 130 apps_character_creator_test_room_every_row_6
+PASS 0 91 apps_character_creator_test_room_every_row_7
+PASS 0 163 apps_character_creator_test_room_every_row_8
+PASS 0 156 apps_character_creator_test_room_every_row_arena
+PASS 0 175 apps_character_creator_test_room_fixes
+PASS 0 124 apps_character_creator_test_room_history
+PASS 0 121 apps_character_creator_test_room_items
+PASS 0 98 apps_character_creator_test_room_logic
+PASS 0 140 apps_character_creator_test_room_marks
+PASS 0 218 apps_character_creator_test_room_names
+PASS 0 300 apps_character_creator_test_room_pits
+PASS 0 142 apps_character_creator_test_room_place_touch
+PASS 0 160 apps_character_creator_test_room_roads
+PASS 0 319 apps_character_creator_test_room_save_slot
+PASS 0 315 apps_character_creator_test_room_surround
+PASS 0 151 apps_character_creator_test_room_terrain
+PASS 0 136 apps_character_creator_test_room_track
+PASS 0 154 apps_character_creator_test_room_walk
+PASS 0 290 apps_character_creator_test_room_walk_platforms
+PASS 0 118 apps_character_creator_test_room_water
+FAIL 1 9 apps_character_creator_test_room_windows
+PASS 0 184 apps_character_creator_test_room_wrecks
+PASS 0 265 apps_character_creator_test_save_delete
+PASS 0 269 apps_character_creator_test_save_ids
+PASS 0 119 apps_character_creator_test_save_keep
+PASS 0 309 apps_character_creator_test_save_trouble
+PASS 0 266 apps_character_creator_test_save_undo
+PASS 0 148 apps_character_creator_test_saves
+PASS 0 174 apps_character_creator_test_saves_flip
+PASS 0 12 apps_character_creator_test_settle
+PASS 0 82 apps_character_creator_test_shield_every_row
+PASS 0 536 apps_character_creator_test_shoe_bodies
+PASS 0 84 apps_character_creator_test_shooters
+FAIL 1 89 apps_character_creator_test_shooting_effects
+PASS 0 321 apps_character_creator_test_skirt_legs
+PASS 0 181 apps_character_creator_test_soak
+FAIL 1 7085 apps_character_creator_test_sock_shoe_fit
+PASS 0 88 apps_character_creator_test_sock_shows
+PASS 0 177 apps_character_creator_test_sounds_page
+PASS 0 37 apps_character_creator_test_stack_moves
+PASS 0 28 apps_character_creator_test_stage_undo
+PASS 0 66 apps_character_creator_test_stick_moves
+PASS 0 105 apps_character_creator_test_suite_tools_menu
+PASS 0 34 apps_character_creator_test_sword_every_row
+PASS 0 18 apps_character_creator_test_text_entry
+PASS 0 38 apps_character_creator_test_top_colours_under_jacket
+PASS 0 957 apps_character_creator_test_touch
+PASS 0 48 apps_character_creator_test_triangles
+PASS 0 347 apps_character_creator_test_turns_short
+PASS 0 32 apps_character_creator_test_undo_noop
+PASS 0 36 apps_character_creator_test_vape_lips
+PASS 0 57 apps_character_creator_test_vape_moves
+PASS 0 16 apps_character_creator_test_vehicle
+PASS 0 42 apps_character_creator_test_vehicle_every_row
+PASS 0 1056 apps_character_creator_test_wand_clear
+PASS 0 54 apps_character_creator_test_wand_every_row
+PASS 0 27 apps_character_creator_test_wasteland_effects
+PASS 0 66 apps_character_creator_test_weapon
+PASS 0 16 apps_character_creator_test_weapon_seen
+PASS 0 112 apps_character_creator_test_wear
+PASS 0 105 apps_character_creator_test_widget
+PASS 0 327 apps_character_creator_test_worn_icons_export
+PASS 0 236 apps_clip_studio_test_car_scene
+FAIL 1 217 apps_clip_studio_test_export_cast
+PASS 0 614 apps_clip_studio_test_export_figure
+PASS 0 16 apps_clip_studio_test_fx_light
+PASS 0 32 apps_clip_studio_test_library_kinds
+PASS 0 20 apps_clip_studio_test_recipe
+PASS 0 78 apps_clip_studio_test_ride_glb
+PASS 0 16 apps_clip_studio_test_room_scene
+PASS 0 20 apps_clip_studio_test_room_states_scene
+PASS 0 32 apps_clip_studio_test_seat_glb
+PASS 0 25 apps_creature_collector_test_widget
+PASS 0 42 apps_lab3d_test
+FAIL 1 371 apps_puppet_stage_test
+PASS 0 50 apps_test_track_first_test
+FAIL 1 221 apps_test_track_test_car_lamps
+PASS 0 121 apps_test_track_test_drift
+PASS 0 40 apps_test_track_test_game
+PASS 0 10 apps_test_track_test_input
+PASS 0 6 apps_test_track_test_lap_timer
+PASS 0 24 apps_test_track_test_off_road
+PASS 0 8 apps_test_track_test_package_source
+PASS 0 36 apps_test_track_test_perf
+PASS 0 10 apps_test_track_test_race_tracks
+PASS 0 34 apps_test_track_test_rails
+PASS 0 10 apps_test_track_test_rock_faces
+PASS 0 12 apps_test_track_test_sim
+PASS 0 10 apps_test_track_test_street_drift
+PASS 0 10 apps_test_track_test_stuck_on_tracks
+PASS 0 60 apps_test_track_test_ui
+PASS 0 12 apps_test_track_test_wall_corner
+FAIL 1 334 apps_test_track_test_widget
+PASS 0 20 apps_test_track_test_world_drive
+PASS 0 193 apps_test_track_test_world_files
+PASS 0 12 apps_test_track_test_world_plunge
+PASS 0 31 apps_test_track_test_world_read
+FAIL 1 86 apps_test_track_test_world_real
+PASS 0 313 apps_test_track_test_world_stream
+PASS 0 22 apps_test_track_test_world_tiles_drive
+PASS 0 30 apps_vista_test
+PASS 0 20 apps_wizard_school_test_camera
+FAIL 79 9 apps_wizard_school_test_clip
+FAIL 79 5 apps_wizard_school_test_drawn
+PASS 0 6 apps_wizard_school_test_feel
+PASS 0 4 apps_wizard_school_test_hero
+PASS 0 4 apps_wizard_school_test_moving
+PASS 0 5 apps_wizard_school_test_platform
+PASS 0 4 apps_wizard_school_test_pull_up
+PASS 0 9 apps_wizard_school_test_run
+FAIL 1 5 apps_wizard_school_test_see_past
+PASS 0 4 apps_wizard_school_test_spell
+PASS 0 4 apps_wizard_school_test_spell_ring
+PASS 0 17 apps_wizard_school_test_street
+PASS 0 16 apps_wizard_school_test_talk
+FAIL 79 6 apps_wizard_school_test_touch
+PASS 0 6 apps_wizard_school_test_widget
+PASS 0 5 apps_wizard_school_test_workings
+PASS 0 5 apps_wizard_school_test_yard
+PASS 0 130 packages_car_kit_test_acts_export
+PASS 0 68 packages_car_kit_test_aero
+PASS 0 1890 packages_car_kit_test_armour
+PASS 0 440 packages_car_kit_test_back_fit
+PASS 0 257 packages_car_kit_test_back_fit_flush
+PASS 0 316 packages_car_kit_test_bed_parts
+PASS 0 108 packages_car_kit_test_bed_parts_flush
+PASS 0 391 packages_car_kit_test_blood
+PASS 0 4069 packages_car_kit_test_body_parts_flush
+PASS 0 324 packages_car_kit_test_brake_light_export
+PASS 0 381 packages_car_kit_test_cabin_extras
+PASS 0 205 packages_car_kit_test_car_glb_data
+PASS 0 14 packages_car_kit_test_car_kit
+PASS 0 2132 packages_car_kit_test_damage
+PASS 0 731 packages_car_kit_test_damage_every_piece
+PASS 0 10 packages_car_kit_test_damaged
+PASS 0 169 packages_car_kit_test_derby
+FAIL 1 84 packages_car_kit_test_driver_moves_export
+PASS 0 118 packages_car_kit_test_engine
+PASS 0 151 packages_car_kit_test_engine_flush
+PASS 0 26 packages_car_kit_test_engine_picture
+PASS 0 1070 packages_car_kit_test_face_extras
+PASS 0 902 packages_car_kit_test_faces
+PASS 0 742 packages_car_kit_test_faces_flush
+PASS 0 938 packages_car_kit_test_finish_b
+PASS 0 181 packages_car_kit_test_fire_seats
+PASS 0 26 packages_car_kit_test_fit
+PASS 0 187 packages_car_kit_test_fit_markers_export
+PASS 0 50 packages_car_kit_test_flush
+PASS 0 141 packages_car_kit_test_front_seats_export
+PASS 0 160 packages_car_kit_test_glb_export
+PASS 0 176 packages_car_kit_test_ground_shadow
+PASS 0 24 packages_car_kit_test_hair_fit
+PASS 0 231 packages_car_kit_test_inside_layers
+PASS 0 81 packages_car_kit_test_interior
+PASS 0 267 packages_car_kit_test_interior_flush
+PASS 0 602 packages_car_kit_test_interior_wear
+PASS 0 111 packages_car_kit_test_japan
+PASS 0 766 packages_car_kit_test_japan_flush
+PASS 0 118 packages_car_kit_test_kei_size_export
+PASS 0 58 packages_car_kit_test_kit
+PASS 0 879 packages_car_kit_test_kit_flush
+PASS 0 3181 packages_car_kit_test_lamp_beam
+PASS 0 155 packages_car_kit_test_lamp_halo
+PASS 0 156 packages_car_kit_test_lamp_parts
+PASS 0 591 packages_car_kit_test_layers
+PASS 0 717 packages_car_kit_test_lids
+PASS 0 36 packages_car_kit_test_lift_kit
+PASS 0 71 packages_car_kit_test_lighting_look
+PASS 0 50 packages_car_kit_test_lights
+PASS 0 26 packages_car_kit_test_livery
+PASS 0 20 packages_car_kit_test_livery_flush
+PASS 0 207 packages_car_kit_test_node_names
+PASS 0 245 packages_car_kit_test_nose_mods
+PASS 0 12 packages_car_kit_test_paint
+PASS 0 1988 packages_car_kit_test_paint_jobs
+PASS 0 2713 packages_car_kit_test_paint_mods
+PASS 0 1183 packages_car_kit_test_pipes
+PASS 0 194 packages_car_kit_test_pipes_damage
+PASS 0 64 packages_car_kit_test_pop_up_lids
+PASS 0 323 packages_car_kit_test_racing_seats
+PASS 0 161 packages_car_kit_test_roof_parts
+PASS 0 139 packages_car_kit_test_room_car
+PASS 0 10 packages_car_kit_test_room_texture_isolate
+PASS 0 13 packages_car_kit_test_seated_cloth
+PASS 0 104 packages_car_kit_test_seated_export
+PASS 0 88 packages_car_kit_test_seated_fit_export
+PASS 0 393 packages_car_kit_test_service
+PASS 0 235 packages_car_kit_test_service_flush
+PASS 0 464 packages_car_kit_test_shell_cuts
+PASS 0 593 packages_car_kit_test_shell_cuts_flush
+PASS 0 134 packages_car_kit_test_show_truck
+PASS 0 966 packages_car_kit_test_show_truck_flush
+PASS 0 122 packages_car_kit_test_show_wings
+PASS 0 76 packages_car_kit_test_side_parts
+PASS 0 22 packages_car_kit_test_spin_wheelstand
+PASS 0 295 packages_car_kit_test_tread
+PASS 0 576 packages_car_kit_test_tyres
+PASS 0 424 packages_car_kit_test_weapons
+PASS 0 960 packages_car_kit_test_wheel_flush
+PASS 0 150 packages_car_kit_test_wheel_mods
+PASS 0 58 packages_car_kit_test_wheel_room_export
+PASS 0 125 packages_car_kit_test_wheels
+PASS 0 626 packages_car_kit_test_window_tint
+PASS 0 73 packages_car_kit_test_windows
+PASS 0 68 packages_car_kit_test_wipers
+PASS 0 174 packages_car_kit_test_work_truck
+PASS 0 38 packages_character_kit_gpu
+PASS 0 105 packages_character_kit_test_accessory_library
+PASS 0 12 packages_character_kit_test_ankle
+PASS 0 20 packages_character_kit_test_attach_points
+PASS 0 76 packages_character_kit_test_bare_body
+PASS 0 25 packages_character_kit_test_bottoms
+PASS 0 570 packages_character_kit_test_brush
+PASS 0 14 packages_character_kit_test_build_sliders
+PASS 0 34 packages_character_kit_test_cast
+PASS 0 17 packages_character_kit_test_character_kit
+PASS 0 8 packages_character_kit_test_clear
+PASS 0 16 packages_character_kit_test_clear_export
+PASS 0 27 packages_character_kit_test_clear_jacket
+PASS 0 18 packages_character_kit_test_cloth_rig
+PASS 0 291 packages_character_kit_test_colour_variants
+PASS 0 6 packages_character_kit_test_crop_under_jacket
+PASS 0 12 packages_character_kit_test_depth_bias_export
+PASS 0 123 packages_character_kit_test_design_clear
+PASS 0 42 packages_character_kit_test_elder_hair
+PASS 0 6 packages_character_kit_test_equip_check
+PASS 0 68 packages_character_kit_test_equip_movers
+PASS 0 785 packages_character_kit_test_equip_pieces
+PASS 0 255 packages_character_kit_test_equip_pieces_seat
+PASS 0 482 packages_character_kit_test_equip_set_export
+PASS 0 18 packages_character_kit_test_equip_set_faces
+PASS 0 30 packages_character_kit_test_equipment_export
+PASS 0 239 packages_character_kit_test_export_contract
+PASS 0 103 packages_character_kit_test_export_size
+PASS 0 6 packages_character_kit_test_expressions
+PASS 0 12 packages_character_kit_test_eye_layout
+PASS 0 30 packages_character_kit_test_face_age
+PASS 0 195 packages_character_kit_test_face_export
+PASS 0 12 packages_character_kit_test_face_layers
+PASS 0 46 packages_character_kit_test_face_parts
+PASS 0 8 packages_character_kit_test_face_placement
+PASS 0 339 packages_character_kit_test_face_pngs_parallel
+PASS 0 72 packages_character_kit_test_face_sets
+PASS 0 10 packages_character_kit_test_face_slider
+PASS 0 30 packages_character_kit_test_facet
+PASS 0 18 packages_character_kit_test_glb_baked_light_load
+PASS 0 245 packages_character_kit_test_gltf_export
+PASS 0 94 packages_character_kit_test_gun_export
+PASS 0 43 packages_character_kit_test_hair_fit
+PASS 0 16 packages_character_kit_test_hair_gap
+PASS 0 201 packages_character_kit_test_hair_sort
+PASS 0 209 packages_character_kit_test_hair_styles
+PASS 0 82 packages_character_kit_test_hand_export
+PASS 0 16 packages_character_kit_test_hand_set
+PASS 0 119 packages_character_kit_test_hat_gap
+PASS 0 8 packages_character_kit_test_joint_rings
+PASS 0 14 packages_character_kit_test_lighting_look
+PASS 0 16 packages_character_kit_test_midriff_layer
+PASS 0 95 packages_character_kit_test_mover_export
+PASS 0 62 packages_character_kit_test_neck_ankle_fit
+PASS 0 78 packages_character_kit_test_neck_layer
+PASS 0 231 packages_character_kit_test_outer_finish
+PASS 0 64 packages_character_kit_test_painted_look
+PASS 0 8 packages_character_kit_test_palm
+PASS 0 6 packages_character_kit_test_photo_tiles
+PASS 0 6 packages_character_kit_test_png_write
+PASS 0 10 packages_character_kit_test_race_flag
+PASS 0 5 packages_character_kit_test_random_body
+PASS 0 195 packages_character_kit_test_realistic_accessories
+PASS 0 1701 packages_character_kit_test_realistic_body
+PASS 0 16 packages_character_kit_test_realistic_carry
+PASS 0 91 packages_character_kit_test_realistic_chest
+PASS 0 337 packages_character_kit_test_realistic_creature_face
+PASS 0 177 packages_character_kit_test_realistic_ear_defenders
+PASS 0 176 packages_character_kit_test_realistic_face
+FAIL 1 353 packages_character_kit_test_realistic_fine_denim
+PASS 0 42 packages_character_kit_test_realistic_glasses
+PASS 0 418 packages_character_kit_test_realistic_hair
+PASS 0 10 packages_character_kit_test_realistic_head
+FAIL 1 217 packages_character_kit_test_realistic_jewellery
+PASS 0 811 packages_character_kit_test_realistic_panels
+PASS 0 104 packages_character_kit_test_realistic_ps2
+PASS 0 382 packages_character_kit_test_realistic_trousers
+PASS 0 1170 packages_character_kit_test_realistic_wear
+PASS 0 12 packages_character_kit_test_shield_glass
+PASS 0 122 packages_character_kit_test_skin_marks
+PASS 0 18 packages_character_kit_test_sway_bones
+PASS 0 8 packages_character_kit_test_waist
+PASS 0 432 packages_character_kit_test_waist_gap
+PASS 0 785 packages_character_kit_test_wardrobe
+PASS 0 1252 packages_character_kit_test_weapon_fit
+PASS 0 18 packages_character_kit_test_weapon_flush
+PASS 0 74 packages_character_kit_test_weapon_parts
+PASS 0 245 packages_character_kit_test_weapon_zones
+PASS 0 41 packages_character_kit_test_weapons
+PASS 0 16 packages_character_kit_test_wrist_export
+PASS 0 24 packages_engine3d_gpu
+PASS 0 4 packages_engine3d_test_dissolve
+PASS 0 4 packages_engine3d_test_engine3d
+PASS 0 5 packages_engine3d_test_far_layers
+PASS 0 20 packages_engine3d_test_flush_check
+PASS 0 5 packages_engine3d_test_lights
+PASS 0 4 packages_engine3d_test_lowres
+PASS 0 4 packages_engine3d_test_release
+PASS 0 3 packages_engine3d_test_render_look
+PASS 0 3 packages_engine3d_test_texture_cache
+PASS 0 100 packages_game_ui_kit_test
+PASS 0 586 packages_item_kit_test
+PASS 0 22 packages_lighting_kit_test
+PASS 0 293 packages_monster_kit_test_bat
+PASS 0 139 packages_monster_kit_test_book
+PASS 0 67 packages_monster_kit_test_build
+PASS 0 18 packages_monster_kit_test_cat
+PASS 0 247 packages_monster_kit_test_cat_bigcat
+PASS 0 161 packages_monster_kit_test_cat_cobby
+PASS 0 90 packages_monster_kit_test_cat_export
+PASS 0 177 packages_monster_kit_test_cat_kitten
+PASS 0 151 packages_monster_kit_test_cat_large
+PASS 0 137 packages_monster_kit_test_cat_slender
+PASS 0 156 packages_monster_kit_test_cat_standard
+PASS 0 106 packages_monster_kit_test_colour_variants
+PASS 0 14 packages_monster_kit_test_dog
+PASS 0 64 packages_monster_kit_test_dog_export
+PASS 0 129 packages_monster_kit_test_dog_heavy
+PASS 0 147 packages_monster_kit_test_dog_longlow
+PASS 0 121 packages_monster_kit_test_dog_slender
+PASS 0 118 packages_monster_kit_test_dog_small
+PASS 0 130 packages_monster_kit_test_dog_standard
+FAIL 1 89 packages_monster_kit_test_element
+PASS 0 24 packages_monster_kit_test_glb_export
+PASS 0 36 packages_monster_kit_test_junk_ape
+PASS 0 75 packages_monster_kit_test_junk_ape_doors
+PASS 0 26 packages_monster_kit_test_junk_bird
+PASS 0 20 packages_monster_kit_test_junk_cat
+PASS 0 20 packages_monster_kit_test_junk_cat_clash
+PASS 0 19 packages_monster_kit_test_junk_dog
+PASS 0 18 packages_monster_kit_test_junk_snake
+PASS 0 52 packages_monster_kit_test_junk_snake_clash
+PASS 0 315 packages_monster_kit_test_ko_rest
+PASS 0 395 packages_monster_kit_test_mushroom
+FAIL 1 103 packages_monster_kit_test_mushroom_attacks
+PASS 0 205 packages_monster_kit_test_rat
+PASS 0 8 packages_monster_kit_test_registry
+PASS 0 250 packages_monster_kit_test_scorpion_crab
+PASS 0 192 packages_monster_kit_test_scorpion_crab_attacks
+PASS 0 24 packages_monster_kit_test_shadow
+PASS 0 1090 packages_monster_kit_test_slime
+PASS 0 44 packages_monster_kit_test_spider_attacks
+PASS 0 10 packages_monster_kit_test_summon_walk
+PASS 0 66 packages_ride_kit_test
+PASS 0 21 packages_room_kit_gpu
+PASS 0 9 packages_room_kit_test_apartments
+PASS 0 20 packages_room_kit_test_arcade_more
+PASS 0 82 packages_room_kit_test_area_export_clean
+PASS 0 62 packages_room_kit_test_arena
+PASS 0 7 packages_room_kit_test_art_files
+PASS 0 8 packages_room_kit_test_auto_shop
+PASS 0 37 packages_room_kit_test_back_doors
+PASS 0 114 packages_room_kit_test_backdrop
+PASS 0 15 packages_room_kit_test_backdrop_order
+PASS 0 100 packages_room_kit_test_backdrop_samples_1
+PASS 0 56 packages_room_kit_test_backdrop_samples_2
+PASS 0 133 packages_room_kit_test_backdrop_samples_3
+PASS 0 106 packages_room_kit_test_backdrop_samples_4
+PASS 0 9 packages_room_kit_test_bakery
+PASS 0 129 packages_room_kit_test_barrier_lines
+PASS 0 9 packages_room_kit_test_battle
+PASS 0 44 packages_room_kit_test_battle_places
+FAIL 1 42 packages_room_kit_test_battle_space
+PASS 0 25 packages_room_kit_test_beach_objects
+PASS 0 23 packages_room_kit_test_beach_snow_samples
+PASS 0 17 packages_room_kit_test_bigspace
+PASS 0 17 packages_room_kit_test_break_pieces
+PASS 0 15 packages_room_kit_test_building_seams
+PASS 0 21 packages_room_kit_test_building_walls
+PASS 0 15 packages_room_kit_test_buildings
+PASS 0 42 packages_room_kit_test_buildings_range
+PASS 0 9 packages_room_kit_test_candy
+PASS 0 22 packages_room_kit_test_carried
+PASS 0 10 packages_room_kit_test_cheese
+PASS 0 13 packages_room_kit_test_clock_hands
+PASS 0 131 packages_room_kit_test_colourways
+PASS 0 10 packages_room_kit_test_cookie
+PASS 0 16 packages_room_kit_test_damaged
+PASS 0 87 packages_room_kit_test_dark_woods
+PASS 0 37 packages_room_kit_test_deck_corner
+PASS 0 34 packages_room_kit_test_deck_openings
+PASS 0 12 packages_room_kit_test_deck_styles
+PASS 0 61 packages_room_kit_test_door_floor
+PASS 0 9 packages_room_kit_test_door_swing
+PASS 0 24 packages_room_kit_test_door_width
+PASS 0 10 packages_room_kit_test_doorway
+PASS 0 155 packages_room_kit_test_dungeon_fresh
+PASS 0 132 packages_room_kit_test_dungeon_objects
+PASS 0 125 packages_room_kit_test_dungeon_workings
+PASS 0 16 packages_room_kit_test_dungeons
+PASS 0 145 packages_room_kit_test_export_size
+PASS 0 9 packages_room_kit_test_fence_fit
+PASS 0 62 packages_room_kit_test_fences
+PASS 0 811 packages_room_kit_test_flush
+PASS 0 26 packages_room_kit_test_food
+PASS 0 138 packages_room_kit_test_forest_industrial
+PASS 0 98 packages_room_kit_test_garage_tools
+PASS 0 224 packages_room_kit_test_glow_off_export
+PASS 0 12 packages_room_kit_test_grade
+PASS 0 11 packages_room_kit_test_ground
+PASS 0 126 packages_room_kit_test_ground_blend
+PASS 0 92 packages_room_kit_test_ground_edges
+PASS 0 16 packages_room_kit_test_ground_pictures
+PASS 0 42 packages_room_kit_test_jrpg_rooms
+PASS 0 36 packages_room_kit_test_junkyard_sample
+PASS 0 19 packages_room_kit_test_kerb_faces
+PASS 0 10 packages_room_kit_test_kg
+PASS 0 275 packages_room_kit_test_lamp_ground
+PASS 0 11 packages_room_kit_test_landforms
+PASS 0 7 packages_room_kit_test_lighting_look
+PASS 0 8 packages_room_kit_test_logic
+PASS 0 11 packages_room_kit_test_lot_paving
+PASS 0 9 packages_room_kit_test_low_detail
+PASS 0 7 packages_room_kit_test_marks
+PASS 0 8 packages_room_kit_test_monitor_size
+PASS 0 7 packages_room_kit_test_more_spots
+PASS 0 9 packages_room_kit_test_nature
+PASS 0 11 packages_room_kit_test_nature_photo
+PASS 0 49 packages_room_kit_test_night_lighting
+PASS 0 9 packages_room_kit_test_ob_boombox
+PASS 0 29 packages_room_kit_test_open_state
+FAIL 1 36 packages_room_kit_test_opening_sides
+FAIL 1 32 packages_room_kit_test_openings_rows
+PASS 0 18 packages_room_kit_test_outdoor_sample
+PASS 0 13 packages_room_kit_test_past_edge
+PASS 0 12 packages_room_kit_test_path_picture
+PASS 0 15 packages_room_kit_test_phone_handset
+PASS 0 43 packages_room_kit_test_pits
+PASS 0 8 packages_room_kit_test_platform_hall
+PASS 0 7 packages_room_kit_test_platform_motion
+PASS 0 33 packages_room_kit_test_platforms
+PASS 0 128 packages_room_kit_test_rails
+PASS 0 12 packages_room_kit_test_range_props
+PASS 0 9 packages_room_kit_test_real_carve
+PASS 0 25 packages_room_kit_test_realistic_look
+PASS 0 100 packages_room_kit_test_realistic_objects
+PASS 0 144 packages_room_kit_test_realistic_things_1
+PASS 0 106 packages_room_kit_test_realistic_things_2
+PASS 0 83 packages_room_kit_test_realistic_things_3
+PASS 0 29 packages_room_kit_test_ride
+PASS 0 23 packages_room_kit_test_road_bank
+PASS 0 31 packages_room_kit_test_road_bridges
+PASS 0 73 packages_room_kit_test_road_hill
+PASS 0 21 packages_room_kit_test_road_signs
+PASS 0 20 packages_room_kit_test_road_slip
+PASS 0 17 packages_room_kit_test_road_stunts
+PASS 0 40 packages_room_kit_test_road_town
+PASS 0 22 packages_room_kit_test_road_tunnel
+PASS 0 31 packages_room_kit_test_road_viaduct
+PASS 0 71 packages_room_kit_test_road_walls
+PASS 0 15 packages_room_kit_test_road_walls_joined
+PASS 0 16 packages_room_kit_test_roads
+PASS 0 95 packages_room_kit_test_room_items
+PASS 0 140 packages_room_kit_test_room_kit
+PASS 0 10 packages_room_kit_test_room_lamps
+PASS 0 7 packages_room_kit_test_room_sky
+PASS 0 95 packages_room_kit_test_room_states
+PASS 0 29 packages_room_kit_test_school
+PASS 0 11 packages_room_kit_test_school_building
+PASS 0 44 packages_room_kit_test_school_rooms
+PASS 0 15 packages_room_kit_test_scrap
+PASS 0 4561 packages_room_kit_test_sea
+PASS 0 219 packages_room_kit_test_shadow
+PASS 0 4548 packages_room_kit_test_shared_land
+PASS 0 59 packages_room_kit_test_shared_lists
+PASS 0 4545 packages_room_kit_test_shop_signs
+PASS 0 44 packages_room_kit_test_shoreline
+PASS 0 6 packages_room_kit_test_skater
+PASS 0 139 packages_room_kit_test_skid_marks
+PASS 0 125 packages_room_kit_test_sky
+PASS 0 102 packages_room_kit_test_sky_big
+PASS 0 17 packages_room_kit_test_sky_tracks
+PASS 0 33 packages_room_kit_test_snow
+PASS 0 160 packages_room_kit_test_solid_ways
+PASS 0 86 packages_room_kit_test_solids
+PASS 0 294 packages_room_kit_test_street_merge
+PASS 0 14 packages_room_kit_test_street_objects
+PASS 0 9 packages_room_kit_test_streets
+PASS 0 7 packages_room_kit_test_stunts
+PASS 0 10 packages_room_kit_test_surfaces
+PASS 0 16 packages_room_kit_test_tall_windows
+PASS 0 7 packages_room_kit_test_terrain
+PASS 0 169 packages_room_kit_test_thing_light
+PASS 0 17 packages_room_kit_test_time_of_day
+PASS 0 6 packages_room_kit_test_toaster
+PASS 0 13 packages_room_kit_test_town_edge_sample
+PASS 0 66 packages_room_kit_test_town_objects
+PASS 0 8 packages_room_kit_test_track_joints
+PASS 0 26 packages_room_kit_test_tracks
+PASS 0 27 packages_room_kit_test_turned_light
+PASS 0 7 packages_room_kit_test_vape_pack
+PASS 0 23 packages_room_kit_test_walk
+PASS 0 5 packages_room_kit_test_walk_height
+PASS 0 16 packages_room_kit_test_wall_details
+PASS 0 11 packages_room_kit_test_wasteland
+PASS 0 6 packages_room_kit_test_water
+PASS 0 45 packages_room_kit_test_weather_wet
+PASS 0 80 packages_room_kit_test_wet_shine
+PASS 0 16 packages_room_kit_test_window_looks
+PASS 0 9 packages_room_kit_test_winter_objects
+PASS 0 108 packages_room_kit_test_world_big
+PASS 0 5 packages_room_kit_test_world_cut
+PASS 0 113 packages_room_kit_test_world_export
+PASS 0 140 packages_room_kit_test_world_far
+PASS 0 17 packages_room_kit_test_world_land
+PASS 0 113 packages_room_kit_test_world_lists
+PASS 0 62 packages_room_kit_test_world_merge
+PASS 0 342 packages_room_kit_test_world_parts
+PASS 0 217 packages_room_kit_test_world_region
+PASS 0 19 packages_room_kit_test_world_size
+PASS 0 10 packages_room_kit_test_world_steep
+PASS 0 57 packages_room_kit_test_world_weather
+PASS 0 251 packages_sfx_kit_test
+PASS 0 48 packages_skid_kit_test
+PASS 0 70 packages_vehicle_kit_test
+PASS 0 34 packages_vfx_kit_test_blood_fx
+PASS 0 44 packages_vfx_kit_test_endings
+PASS 0 4 packages_vfx_kit_test_energy
+PASS 0 6 packages_vfx_kit_test_field
+PASS 0 6 packages_vfx_kit_test_fire
+PASS 0 12 packages_vfx_kit_test_hit_sizes
+PASS 0 6 packages_vfx_kit_test_junkyard
+PASS 0 6 packages_vfx_kit_test_light
+PASS 0 44 packages_vfx_kit_test_looks
+PASS 0 55 packages_vfx_kit_test_more
+PASS 0 12 packages_vfx_kit_test_paint
+PASS 0 12 packages_vfx_kit_test_racing
+PASS 0 4 packages_vfx_kit_test_road
+PASS 0 69 packages_vfx_kit_test_room
+PASS 0 6 packages_vfx_kit_test_row_blast
+PASS 0 12 packages_vfx_kit_test_sheet_width
+PASS 0 6 packages_vfx_kit_test_shooting
+PASS 0 10 packages_vfx_kit_test_spatter
+PASS 0 28 packages_vfx_kit_test_vfx_kit
+PASS 0 23 packages_vfx_kit_test_voxel
+PASS 0 4 packages_vfx_kit_test_wasteland
+PASS 0 70 apps_character_creator_test_every_option_room_lists (again)
+PASS 0 10 apps_character_creator_test_room_windows (again)
+PASS 0 8 apps_wizard_school_test_camera (again)
+PASS 0 10 apps_wizard_school_test_clip (again)
+PASS 0 6 apps_wizard_school_test_drawn (again)
+PASS 0 6 apps_wizard_school_test_feel (again)
+PASS 0 6 apps_wizard_school_test_hero (again)
+PASS 0 6 apps_wizard_school_test_moving (again)
+PASS 0 6 apps_wizard_school_test_platform (again)
+PASS 0 6 apps_wizard_school_test_pull_up (again)
+PASS 0 14 apps_wizard_school_test_run (again)
+PASS 0 12 apps_wizard_school_test_see_past (again)
+PASS 0 4 apps_wizard_school_test_spell (again)
+PASS 0 6 apps_wizard_school_test_spell_ring (again)
+PASS 0 197 apps_wizard_school_test_street (again)
+PASS 0 10 apps_wizard_school_test_talk (again)
+PASS 0 10 apps_wizard_school_test_touch (again)
+PASS 0 8 apps_wizard_school_test_widget (again)
+PASS 0 6 apps_wizard_school_test_workings (again)
+PASS 0 12 apps_wizard_school_test_yard (again)
+FAIL 1 86 packages_monster_kit_test_mushroom_attacks (again)
+PASS 0 44 packages_room_kit_test_back_doors (again)
+PASS 0 24 packages_room_kit_test_building_walls (again)
+PASS 0 16 packages_room_kit_test_deck_openings (again)
+PASS 0 18 packages_room_kit_test_opening_sides (again)
+PASS 0 12 packages_room_kit_test_openings_rows (again)
+PASS 0 225 packages_room_kit_test_shadow (again)
+PASS 0 20 packages_room_kit_test_wall_details (again)
+FAIL 1 3513 apps_character_creator_test_every_option_character (again2)
+PASS 0 323 apps_character_creator_test_every_option_room_2 (again2)
+PASS 0 240 apps_character_creator_test_realistic_bodies_moves (again3)
+PASS 0 46 apps_character_creator_test_room_every_row_1 (again3)
+
+FAILURES
+=== apps_character_creator_test_cloth_moves
+13:31 +1 -1: Small frame, small, tassets: cloth in every move, stage and file [E]
+  TimeoutException after 0:06:00.000000: Test timed out after 6 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+13:31 +1 -1: Small frame, small, baggy jeans: cloth in every move, stage and file
+16:17 +1 -2: Small frame, small, baggy jeans: cloth in every move, stage and file [E]
+  Expected: empty
+    Actual: ['an edge stretched x4.25: body kneel at 0.73 s']
+  an edge stretched x4.25: body kneel at 0.73 s
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/cloth_moves_test.dart 320:9                    main.<fn>
+  
+16:17 +1 -2: Small frame, long skirt: cloth in every move, stage and file
+22:36 +2 -2: Small frame, tassets: cloth in every move, stage and file
+29:24 +2 -3: Small frame, tassets: cloth in every move, stage and file [E]
+  TimeoutException after 0:06:00.000000: Test timed out after 6 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+29:24 +2 -3: Small frame, baggy jeans: cloth in every move, stage and file
+29:54 +2 -4: Small frame, baggy jeans: cloth in every move, stage and file [E]
+  Expected: empty
+    Actual: ['an edge stretched x4.68: body kneel at 0.73 s']
+  an edge stretched x4.68: body kneel at 0.73 s
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/cloth_moves_test.dart 320:9                    main.<fn>
+  
+29:54 +2 -4: Small frame, big, long skirt: cloth in every move, stage and file
+38:26 +3 -4: Small frame, big, tassets: cloth in every move, stage and file
+44:59 +3 -5: Small frame, big, tassets: cloth in every move, stage and file [E]
+  TimeoutException after 0:06:00.000000: Test timed out after 6 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+44:59 +3 -5: Small frame, big, baggy jeans: cloth in every move, stage and file
+47:25 +3 -6: Small frame, big, baggy jeans: cloth in every move, stage and file [E]
+  Expected: empty
+    Actual: ['an edge stretched x5.23: body kneel at 0.73 s']
+  an edge stretched x5.23: body kneel at 0.73 s
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/cloth_moves_test.dart 320:9                    main.<fn>
+  
+47:25 +3 -6: Large frame, small, long skirt: cloth in every move, stage and file
+53:58 +4 -6: Large frame, small, tassets: cloth in every move, stage and file
+62:10 +4 -7: Large frame, small, tassets: cloth in every move, stage and file [E]
+  TimeoutException after 0:06:00.000000: Test timed out after 6 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+62:10 +4 -7: Large frame, small, baggy jeans: cloth in every move, stage and file
+65:51 +4 -8: Large frame, small, baggy jeans: cloth in every move, stage and file [E]
+  Expected: empty
+    Actual: ['an edge stretched x4.06: body kneel at 0.73 s']
+  an edge stretched x4.06: body kneel at 0.73 s
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/cloth_moves_test.dart 320:9                    main.<fn>
+  
+65:51 +4 -8: Large frame, long skirt: cloth in every move, stage and file
+72:28 +5 -8: Large frame, tassets: cloth in every move, stage and file
+80:11 +5 -9: Large frame, tassets: cloth in every move, stage and file [E]
+  TimeoutException after 0:06:00.000000: Test timed out after 6 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+80:11 +5 -9: Large frame, baggy jeans: cloth in every move, stage and file
+84:17 +5 -10: Large frame, baggy jeans: cloth in every move, stage and file [E]
+  Expected: empty
+    Actual: ['an edge stretched x4.48: body kneel at 0.73 s']
+  an edge stretched x4.48: body kneel at 0.73 s
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/cloth_moves_test.dart 320:9                    main.<fn>
+  
+84:17 +5 -10: Large frame, big, long skirt: cloth in every move, stage and file
+92:40 +5 -11: Large frame, big, long skirt: cloth in every move, stage and file [E]
+  TimeoutException after 0:06:00.000000: Test timed out after 6 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+92:40 +5 -11: Large frame, big, tassets: cloth in every move, stage and file
+101:59 +5 -12: Large frame, big, tassets: cloth in every move, stage and file [E]
+  TimeoutException after 0:06:00.000000: Test timed out after 6 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+101:59 +5 -12: Large frame, big, baggy jeans: cloth in every move, stage and file
+104:55 +5 -13: Large frame, big, baggy jeans: cloth in every move, stage and file [E]
+  Expected: empty
+    Actual: ['an edge stretched x5.00: body kneel at 0.73 s']
+  an edge stretched x5.00: body kneel at 0.73 s
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/cloth_moves_test.dart 320:9                    main.<fn>
+  
+104:55 +5 -13: Mini frame, small, long skirt: cloth in every move, stage and file
+108:08 +5 -13: Mini frame, small, long skirt: cloth in every move, stage and file - did not complete [E]
+108:08 +5 -13: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/apps/character_creator/test/cloth_moves_test.dart: Large frame, baggy jeans: cloth in every move, stage and file
+  SCRATCH/wt_join/apps/character_creator/test/cloth_moves_test.dart: Large frame, big, baggy jeans: cloth in every move, stage and file
+  SCRATCH/wt_join/apps/character_creator/test/cloth_moves_test.dart: Large frame, big, long skirt: cloth in every move, stage and file
+  SCRATCH/wt_join/apps/character_creator/test/cloth_moves_test.dart: Large frame, big, tassets: cloth in every move, stage and file
+  ... and 10 more
+
+
+=== apps_character_creator_test_dance_room
+00:12 +1 -1: Kei: arms and legs clear of the body in every dance [E]
+  Expected: empty
+    Actual: [
+              'Dance 2 (rogerRabbit): shinL in shinR 3.4 cm at 0.35 s',
+              'Dance 13 (cabbagePatch): shinR in shinL 2.6 cm at 1.80 s',
+              'Dance 18 (prep): shinR in shinL 3.0 cm at 0.65 s',
+              'Dance 31 (riverSpell): shinL in shinR 3.0 cm at 1.35 s',
+              'Dance 35 (butterflyB): shinL in shinR 2.6 cm at 2.15 s',
+              'Dance 38 (pepperSeedB): shinL in shinR 3.0 cm at 1.50 s',
+              'Dance 39 (brooklyn): shinR in shinL 2.8 cm at 1.45 s',
+              'Dance 44 (nodPoint): shinL in shinR 2.5 cm at 2.15 s',
+              'Dance 57 (maskFeet): shinL in shinR 2.8 cm at 0.10 s',
+              'Dance 58 (maskFeetB): shinL in shinR 3.4 cm at 0.85 s'
+00:21 +1 -2: Bo: arms and legs clear of the body in every dance [E]
+  Expected: empty
+    Actual: ['Dance 31 (riverSpell): shinR in thighL 3.0 cm at 1.25 s']
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/dance_room_test.dart 50:7                      main.<fn>
+  test/npc_bodies.dart 15:35                          bodyCheck
+  test/npc_bodies.dart 30:31                          bodyTest.<fn>
+  
+00:21 +1 -2: Extreme sliders, tall: arms and legs clear of the body in every dance
+NOTE (background body, not a failure) Extreme sliders, tall:
+Expected: empty
+
+=== apps_character_creator_test_every_option_character
+19:15 +39 -1: gear/Weapons [E]
+  Bad state: The export failed: UI actions are only available on root isolate.
+  #0      _NativePictureRecorder.__constructor$Method$FfiNative (dart:ui/painting.dart)
+  #1      _NativePictureRecorder._constructor (dart:ui/painting.dart:8641:17)
+  #2      new _NativePictureRecorder (dart:ui/painting.dart:8637:5)
+  #3      roomTextureImage (package:room_kit/src/skater_art.dart:483:18)
+  #4      phoneHandset (package:character_creator/src/moves/handset_prop.dart:41:43)
+  #5      exportPropGlbInfo (package:character_creator/src/held_props.dart:416:15)
+  #6      exportPropGlb (package:character_creator/src/held_props.dart:240:7)
+  #7      propFiles (package:character_creator/src/held_props.dart:537:7)
+  #8      facetPropsJob (package:character_creator/src/render.dart:440:10)
+  #9      characterCompanions (package:character_creator/src/game_pack/pack_extras.dart:49:35)
+  #10     _printWithGear (file://SCRATCH/wt_join/apps/character_creator/test/every_option_character_test.dart:92:21)
+23:26 +39 -2: the real export [E]
+  Bad state: The export failed: UI actions are only available on root isolate.
+  #0      _NativePictureRecorder.__constructor$Method$FfiNative (dart:ui/painting.dart)
+  #1      _NativePictureRecorder._constructor (dart:ui/painting.dart:8641:17)
+  #2      new _NativePictureRecorder (dart:ui/painting.dart:8637:5)
+  #3      roomTextureImage (package:room_kit/src/skater_art.dart:483:18)
+  #4      phoneHandset (package:character_creator/src/moves/handset_prop.dart:41:43)
+  #5      exportPropGlbInfo (package:character_creator/src/held_props.dart:416:15)
+  #6      exportPropGlb (package:character_creator/src/held_props.dart:240:7)
+  #7      propFiles (package:character_creator/src/held_props.dart:537:7)
+  #8      facetPropsJob (package:character_creator/src/render.dart:440:10)
+  #9      characterCompanions (package:character_creator/src/game_pack/pack_extras.dart:49:35)
+  #10     _characterFiles (package:character_creator/src/game_pack/game_pack.dart:133:15)
+
+=== apps_character_creator_test_every_option_room
+07:28 +0 -1: Room [E]
+  Expected: empty
+    Actual: [
+              'viaductUnderLamps:street1 = switched: only in the extras (like {(as it was)}); if a game reads it there, list it in `dataOnly`',
+              'roadBankEase:street1:1 = high: only in the extras (like {(as it was)}); if a game reads it there, list it in `dataOnly`',
+              'hillHigh:street1:0 = low: only in the extras (like {high, (as it was)}); if a game reads it there, list it in `dataOnly`',
+              'hillHigh:street1:0 = high: only in the extras (like {low, (as it was)}); if a game reads it there, list it in `dataOnly`',
+              'hillSide:street1:0 = No: as the land lies: only in the extras (like {Left}); if a game reads it there, list it in `dataOnly`',
+              'hillSide:street1:0 = Left: only in the extras (like {No: as the land lies}); if a game reads it there, list it in `dataOnly`',
+              'hillSlope:street1:0 = low: only in the extras (like {high, (as it was)}); if a game reads it there, list it in `dataOnly`',
+              'hillSlope:street1:0 = high: only in the extras (like {low, (as it was)}); if a game reads it there, list it in `dataOnly`',
+              'hillUp:street1:0 = Cut rock: only in the extras (like {Retaining wall, Steep earth}); if a game reads it there, list it in `dataOnly`',
+              'hillUp:street1:0 = Retaining wall: only in the extras (like {Cut rock, Steep earth}); if a game reads it there, list it in `dataOnly`',
+
+=== apps_character_creator_test_every_option_room_2
+03:58 +2 -1: Buildings [E]
+  Expected: empty
+    Actual: [
+              'wing0:cloth = another colour: only in the extras (like {(as it was)}); if a game reads it there, list it in `dataOnly`',
+              'building:cloth = another colour: only in the extras (like {(as it was)}); if a game reads it there, list it in `dataOnly`',
+              'building:share = low: only in the extras (like {high, (as it was)}); if a game reads it there, list it in `dataOnly`',
+              'building:share = high: only in the extras (like {low, (as it was)}); if a game reads it there, list it in `dataOnly`',
+              'wing0:share = low: only in the extras (like {high, (as it was)}); if a game reads it there, list it in `dataOnly`',
+              'wing0:share = high: only in the extras (like {low, (as it was)}); if a game reads it there, list it in `dataOnly`',
+              'wing0:windowLit = As the building: only in the extras (like {Always dark}); if a game reads it there, list it in `dataOnly`',
+              'wing0:windowLit = Always dark: only in the extras (like {As the building}); if a game reads it there, list it in `dataOnly`',
+              'wing0:windowLook = As the building: only in the extras (like {Dark glass}); if a game reads it there, list it in `dataOnly`',
+              'wing0:windowLook = Dark glass: only in the extras (like {As the building}); if a game reads it there, list it in `dataOnly`'
+
+=== apps_character_creator_test_manners_moves
+00:39 +23 -1: Small frame, long skirt: the manners moves keep to the floor [E]
+  Expected: empty
+    Actual: ['seizaBow cloth stands off']
+  Small frame, long skirt
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/manners_moves_test.dart 461:7                  main.<fn>
+  
+00:39 +23 -1: Small frame, tassets: the manners moves keep to the floor
+Small frame, tassets
+eshaku: lowest -0.0 cm, feet 0.3, cloth off 0.0
+  bows 13.1 degrees
+
+=== apps_character_creator_test_pack_faces
+15:00 +0 -1: as set at first: every file the same as one at a time [E]
+  TimeoutException after 0:15:00.000000: Test timed out after 15 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+15:00 +0 -1: Small: the file the Save menu writes with it
+22:22 +1 -1: an equip set's body carries the same faces
+22:24 +2 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/apps/character_creator/test/pack_faces_test.dart: as set at first: every file the same as one at a time
+
+
+=== apps_character_creator_test_pack_non_anime
+04:58 +1 -1: what it carries is packed beside it, as its Save page writes it [E]
+  Expected: [
+              (String, String, String):( - carried rightHand.glb, weapon, rightHand),
+              (String, String, String):( - carried leftArm.glb, weapon, leftArm)
+            ]
+    Actual: [
+              (String, String, Null):( - prop - potion.glb, prop, null),
+              (String, String, Null):( - prop - potionLeft.glb, prop, null),
+              (String, String, Null):( - prop - phoneHandset.glb, prop, null),
+              (String, String, Null):( - prop - phoneHandsetLeft.glb, prop, null),
+              (String, String, Null):( - prop - monitor.glb, prop, null),
+              (String, String, String):( - carried rightHand.glb, weapon, rightHand),
+              (String, String, String):( - carried leftArm.glb, weapon, leftArm)
+
+=== apps_character_creator_test_realistic_bodies_moves
+
+
+=== apps_character_creator_test_realistic_fold
+00:22 +3 -1: Woman, striped tee: folded arms lie on each other, the wrists straight [E]
+  Expected: a value less than <0.25>
+    Actual: <0.34263878517337837>
+     Which: is not a value less than <0.25>
+  Woman, striped tee, poseArmsFolded, R arm: on the other arm
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/realistic_fold_test.dart 80:15                 main.<fn>
+  
+00:22 +3 -1: Some tests failed.
+
+Failing tests:
+
+=== apps_character_creator_test_realistic_page
+03:10 +0 -1: Character Creator (non-anime): from the Start menu, sliders, saved, loaded and exported [E]
+  Test failed. See exception logs above.
+  The test description was: Character Creator (non-anime): from the Start menu, sliders, saved, loaded and exported
+  
+03:10 +0 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/apps/character_creator/test/realistic_page_test.dart: Character Creator (non-anime): from the Start menu, sliders, saved, loaded and exported
+
+
+=== apps_character_creator_test_room_every_row_1
+
+
+=== apps_character_creator_test_room_windows
+00:00 +7 -1: a window takes the five looks (tallLeaded) [E]
+  Bad state: No element
+  dart:collection                    ListBase.firstWhere
+  test/room_windows_test.dart 46:18  main.<fn>.row
+  test/room_windows_test.dart 59:14  main.<fn>
+  
+00:00 +7 -1: a window takes the five looks (tallPointed)
+00:00 +7 -2: a window takes the five looks (tallPointed) [E]
+  Bad state: No element
+  dart:collection                    ListBase.firstWhere
+  test/room_windows_test.dart 46:18  main.<fn>.row
+  test/room_windows_test.dart 59:14  main.<fn>
+  
+00:00 +7 -2: a window takes the five looks (tallRound)
+00:00 +7 -3: a window takes the five looks (tallRound) [E]
+  Bad state: No element
+  dart:collection                    ListBase.firstWhere
+  test/room_windows_test.dart 46:18  main.<fn>.row
+  test/room_windows_test.dart 59:14  main.<fn>
+  
+00:00 +7 -3: a window takes the five looks (tallColoured)
+00:00 +7 -4: a window takes the five looks (tallColoured) [E]
+  Bad state: No element
+  dart:collection                    ListBase.firstWhere
+  test/room_windows_test.dart 46:18  main.<fn>.row
+  test/room_windows_test.dart 59:14  main.<fn>
+  
+00:00 +7 -4: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/apps/character_creator/test/room_windows_test.dart: a window takes the five looks (tallColoured)
+  SCRATCH/wt_join/apps/character_creator/test/room_windows_test.dart: a window takes the five looks (tallLeaded)
+  SCRATCH/wt_join/apps/character_creator/test/room_windows_test.dart: a window takes the five looks (tallPointed)
+  SCRATCH/wt_join/apps/character_creator/test/room_windows_test.dart: a window takes the five looks (tallRound)
+
+=== apps_character_creator_test_shooting_effects
+00:05 +1 -1: Shooting: reached with the pad, tinted, exported, read back [E]
+  Test failed. See exception logs above.
+  The test description was: Shooting: reached with the pad, tinted, exported, read back
+  
+00:05 +1 -1: the game pack carries every shooting effect in every colour, and they read back
+00:07 +2 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/apps/character_creator/test/shooting_effects_test.dart: Shooting: reached with the pad, tinted, exported, read back
+
+
+=== apps_character_creator_test_sock_shoe_fit
+16:20 +2 -1: socks bend with every shoe on every base, in the .glb [E]
+  Expected: empty
+    Actual: [
+              'Mini frame, big · highTop · armour_greaves, kneel 0.5: 0.0 mm (leg 0.0), sunk 7.4: through',
+              'Mini frame, big · shoe_heel_wheel · socks_crew_white, kneel 0.98: 1.2 mm (leg 0.0), sunk 0.0: over the leg',
+              'Mini frame, big · shoe_platform_hi_quilted · armour_greaves, kneel 0.98: 0.0 mm (leg 0.0), sunk 6.5: through'
+            ]
+  Mini frame, big · highTop · armour_greaves, kneel 0.5: 0.0 mm (leg 0.0), sunk 7.4: through
+  Mini frame, big · shoe_heel_wheel · socks_crew_white, kneel 0.98: 1.2 mm (leg 0.0), sunk 0.0: over the leg
+  Mini frame, big · shoe_platform_hi_quilted · armour_greaves, kneel 0.98: 0.0 mm (leg 0.0), sunk 6.5: through
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+66:20 +2 -2: in every move of the .glb socks are no further out than the leg [E]
+  Expected: empty
+    Actual: [
+              'Mini frame · skate · socks_crew_white, partyCrawl 0.67 s: 0.2 mm, 0.18 more than the leg',
+              'Mini frame · skate · socks_crew_white, rideOllie 0.37 s: 0.2 mm, 0.22 more than the leg',
+              'Mini frame · skate · socks_crew_white, rideOllie 0.40 s: 0.1 mm, 0.15 more than the leg',
+              'Mini frame · skate · socks_crew_white, rideOllie_s30 0.37 s: 0.2 mm, 0.18 more than the leg',
+              'Mini frame · skate · socks_crew_white, rideOllie_s30 0.40 s: 0.1 mm, 0.15 more than the leg',
+              'Mini frame · skate · socks_crew_white, rideOllie_s34 0.37 s: 0.4 mm, 0.42 more than the leg',
+              'Mini frame · skate · socks_crew_white, rideOllie_s80 0.33 s: 0.4 mm, 0.39 more than the leg',
+              'Mini frame · skate · socks_crew_white, rideOllie_s80 0.37 s: 0.2 mm, 0.18 more than the leg'
+            ]
+  Mini frame · skate · socks_crew_white, partyCrawl 0.67 s: 0.2 mm, 0.18 more than the leg
+
+=== apps_clip_studio_test_export_cast
+02:11 +0 -1: own clips and Creator moves pass the move check [E]
+  TimeoutException after 0:00:30.000000: Test timed out after 30 seconds. See https://pub.dev/packages/test#timeouts
+  dart:isolate  _RawReceivePort._handleMessage
+  
+02:11 +0 -1: a clip the file lacks is a recipe error
+02:14 +1 -1: (tearDownAll)
+02:15 +1 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/apps/clip_studio/test/export_cast_test.dart: own clips and Creator moves pass the move check
+
+
+=== apps_puppet_stage_test
+00:16 +13 -1: SCRATCH/wt_join/apps/puppet_stage/test/loop_seam_test.dart: looping moves flow through their seam [E]
+  Expected: empty
+    Actual: [
+              'wave: handR jumps 90.0 deg; handR speed changes 5505 deg/s at the seam (132 at most elsewhere)'
+            ]
+  wave: handR jumps 90.0 deg; handR speed changes 5505 deg/s at the seam (132 at most elsewhere)
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/loop_seam_test.dart 141:5                      main.<fn>
+  
+00:16 +13 -1: loading SCRATCH/wt_join/apps/puppet_stage/test/dance_spacing_test.dart
+00:17 +13 -1: SCRATCH/wt_join/apps/puppet_stage/test/dance_spacing_test.dart: arms and legs keep clear of the body on every figure
+03:51 +110 -2: SCRATCH/wt_join/apps/puppet_stage/test/basic_floor_test.dart: Kei stays out of the floor [E]
+  Expected: empty
+    Actual: ['kneel -6.3 cm at 1.00 s (skin:body)']
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/basic_floor_test.dart 69:7                     main.<fn>
+  
+03:51 +110 -2: SCRATCH/wt_join/apps/puppet_stage/test/basic_floor_test.dart: Bo stays out of the floor
+03:52 +110 -3: SCRATCH/wt_join/apps/puppet_stage/test/basic_floor_test.dart: Bo stays out of the floor [E]
+  Expected: empty
+    Actual: ['kneel -5.6 cm at 0.88 s (skin:body)']
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/basic_floor_test.dart 69:7                     main.<fn>
+  
+03:52 +110 -3: loading SCRATCH/wt_join/apps/puppet_stage/test/character_export_test.dart
+03:53 +110 -3: SCRATCH/wt_join/apps/puppet_stage/test/character_export_test.dart: Juno: every move survives the trip through a .glb
+04:01 +111 -3: SCRATCH/wt_join/apps/puppet_stage/test/character_export_test.dart: Bo: every move survives the trip through a .glb
+04:07 +112 -3: loading SCRATCH/wt_join/apps/puppet_stage/test/mv_test.dart
+04:08 +112 -3: SCRATCH/wt_join/apps/puppet_stage/test/mv_test.dart: song maps: from audio, and saved
+
+=== apps_test_track_test_car_lamps
+02:23 +2 -1: the world's clock switches them, and no mesh is made for it [E]
+  TimeoutException after 0:00:30.000000: Test timed out after 30 seconds. See https://pub.dev/packages/test#timeouts
+  dart:isolate  _RawReceivePort._handleMessage
+  
+02:23 +2 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/apps/test_track/test/car_lamps_test.dart: the world's clock switches them, and no mesh is made for it
+
+
+=== apps_test_track_test_widget
+04:44 +3 -1: a car saved in the Asset Locker drives; another model is turned down [E]
+  Test failed. See exception logs above.
+  The test description was: a car saved in the Asset Locker drives; another model is turned down
+  
+04:50 +3 -1: a controller alone: picks a car, drives, pauses, goes back on the road and changes car
+05:09 +4 -1: Esc pauses and goes on; touch buttons make room for a controller and come back on a touch
+05:21 +5 -1: every screen fits a handheld, a phone upright and a window
+05:22 +6 -1: touch, as a controller the stick: still in its middle, full before its rim, held by a thumb beside it or off it, and let go
+05:22 +7 -1: touch, as a controller the face buttons: each does its own, a thumb slides between them, and drifts with the gas down
+05:22 +8 -1: touch, as a controller the triggers, out to the corners, and everything at once
+05:22 +9 -1: (tearDownAll)
+05:22 +9 -1: Some tests failed.
+
+
+=== apps_test_track_test_world_real
+01:10 +1 -1: it loads, the real car drives its streets over the tile edges, and the clock takes it through the night and back [E]
+  FormatException: PathNotFoundException: Cannot open file, path = '/tmp/test_track_real_worldICKVFS/tiles/pictures/29987c1b3edfbbba0965.png' (OS Error: No such file or directory, errno = 2)
+  package:test_track/src/game/world_place.dart 81:47  WorldPlace.open
+  
+01:10 +1 -1: guardrails: each section in one tile, whole over the edges; broken ones stay broken when their tile comes back, and a new start is whole
+01:10 +1 -2: guardrails: each section in one tile, whole over the edges; broken ones stay broken when their tile comes back, and a new start is whole [E]
+  FormatException: PathNotFoundException: Cannot open file, path = '/tmp/test_track_real_worldICKVFS/tiles/pictures/29987c1b3edfbbba0965.png' (OS Error: No such file or directory, errno = 2)
+  package:test_track/src/game/world_place.dart 81:47  WorldPlace.open
+  
+01:10 +1 -2: meshes joined over things (`merged_<n>`): all of a tile is drawn, and what they were is hit where it stands
+01:16 +2 -2: what stands on a seam: a tile near the car always has the tiles round it that reach over it, for the ground and on screen
+01:16 +2 -3: what stands on a seam: a tile near the car always has the tiles round it that reach over it, for the ground and on screen [E]
+  Expected: null
+    Actual: 'PathNotFoundException: Cannot open file, path = \'/tmp/test_track_real_worldICKVFS/tiles/pictures/29987c1b3edfbbba0965.png\' (OS Error: No such file or directory, errno = 2)'
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/world_real_test.dart 500:9                     main.<fn>
+  
+01:16 +2 -3: (tearDownAll)
+01:16 +2 -3: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/apps/test_track/test/world_real_test.dart: guardrails: each section in one tile, whole over the edges; broken ones stay broken when their tile comes back, and a new start is whole
+
+=== apps_wizard_school_test_clip
+
+
+=== apps_wizard_school_test_drawn
+
+
+=== apps_wizard_school_test_see_past
+00:00 +0 -1: (setUpAll) [E]
+  PathNotFoundException: Cannot open file, path = 'assets/exports/street.glb' (OS Error: No such file or directory, errno = 2)
+  dart:io                        _File.readAsBytes
+  test/see_past_test.dart 26:57  main.<fn>
+  
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/apps/wizard_school/test/see_past_test.dart: (setUpAll)
+
+
+=== apps_wizard_school_test_touch
+
+
+=== packages_car_kit_test_driver_moves_export
+01:16 +0 -1: driver moves fit in every body, from the files [E]
+  Expected: empty
+    Actual: ['Kei x1.15 roadster throw t0.53: arm roof 40 mm (seated -272 mm)']
+  Kei x1.15 roadster throw t0.53: arm roof 40 mm (seated -272 mm)
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/driver_moves_export_test.dart 359:5            main.<fn>
+  
+01:16 +0 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/packages/car_kit/test/driver_moves_export_test.dart: driver moves fit in every body, from the files
+
+=== packages_character_kit_test_realistic_fine_denim
+00:00 +0 -1: every pair of jeans has a finer denim, and nothing else [E]
+  Expected: an object with length of <29>
+    Actual: [
+              'low_jeans_relaxed',
+              'low_jeans_flared',
+              'low_jeans_baggy_cuffed',
+              'low_dungarees',
+              'low_jeans_worn',
+              'low_jeans_black',
+              'low_jeans_balloon',
+              'low_jeans_panelled',
+              'low_jeans_deep_cuff',
+              'low_jeans_foldover',
+
+=== packages_character_kit_test_realistic_jewellery
+00:48 +3 -1: Man: loose sleeves cover what is on the wrists [E]
+  Expected: <true>
+    Actual: <null>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/realistic_jewellery_test.dart 134:11           main.<fn>
+  
+00:48 +3 -1: Man: long tops cover belts, not long chains
+00:50 +4 -1: Man: a tied shirt and a bum bag go over anything
+01:06 +5 -1: Man: hip chains lie on every pair of trousers
+01:10 +6 -1: Man: every colour of them can be changed
+01:18 +7 -1: Man: chains lie on every top, never through it
+02:30 +10 -2: Woman: loose sleeves cover what is on the wrists [E]
+  Expected: <true>
+    Actual: <null>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/realistic_jewellery_test.dart 134:11           main.<fn>
+  
+02:30 +10 -2: Woman: long tops cover belts, not long chains
+02:31 +11 -2: Woman: a tied shirt and a bum bag go over anything
+02:43 +12 -2: Woman: hip chains lie on every pair of trousers
+02:48 +13 -2: Woman: every colour of them can be changed
+02:58 +14 -2: Woman: chains lie on every top, never through it
+
+=== packages_monster_kit_test_element
+00:04 +0 -1: with no element nothing of one is on it, or in its file [E]
+  Expected: an object with length of <1>
+    Actual: [
+              {'name': 'monster', 'mimeType': 'image/png', 'bufferView': 1118},
+              {'name': 'tex:sh_shadow', 'mimeType': 'image/png', 'bufferView': 1122}
+            ]
+     Which: has length of <2>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/element_test.dart 59:5                         main.<fn>
+  
+00:04 +0 -1: its three parts are picked apart, and each does its own
+00:29 +4 -2: Fire Cat: the file holds its skin, flames and embers [E]
+  Expected: <2390>
+    Actual: <2684>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/element_test.dart 243:7                        main.<fn>
+  
+00:29 +4 -2: Burning Panther: its flames stand on it, upright in every move
+00:31 +5 -2: Burning Panther: the file holds its skin, flames and embers
+00:38 +5 -3: Burning Panther: the file holds its skin, flames and embers [E]
+  Expected: <2706>
+    Actual: <3010>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/element_test.dart 243:7                        main.<fn>
+  
+00:38 +5 -3: Water Crab: what it blows goes up, what hangs hangs, in every move
+00:38 +6 -3: Water Crab: the file holds its skin, parts and effects
+00:39 +6 -4: Water Crab: the file holds its skin, parts and effects [E]
+  Expected: <2124>
+    Actual: <2284>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/element_test.dart 377:7                        main.<fn>
+  
+00:39 +6 -4: Giant Armoured Crab: what it blows goes up, what hangs hangs, in every move
+00:40 +7 -4: Giant Armoured Crab: the file holds its skin, parts and effects
+00:41 +7 -5: Giant Armoured Crab: the file holds its skin, parts and effects [E]
+  Expected: <2062>
+    Actual: <2306>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/element_test.dart 377:7                        main.<fn>
+  
+00:41 +7 -5: Poison Mushroom: what it blows goes up, what hangs hangs, in every move
+00:41 +8 -5: Poison Mushroom: the file holds its skin, parts and effects
+00:42 +8 -6: Poison Mushroom: the file holds its skin, parts and effects [E]
+  Expected: <1538>
+    Actual: <1694>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/element_test.dart 377:7                        main.<fn>
+  
+00:42 +8 -6: Thorny Giant: what it blows goes up, what hangs hangs, in every move
+00:42 +9 -6: Thorny Giant: the file holds its skin, parts and effects
+00:43 +9 -7: Thorny Giant: the file holds its skin, parts and effects [E]
+  Expected: <1579>
+    Actual: <1727>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/element_test.dart 377:7                        main.<fn>
+  
+00:43 +9 -7: the giant crab is the water crab grown up
+00:43 +10 -7: the thorny giant is the poison mushroom grown up
+00:44 +11 -7: a mushroom that glows keeps that glow beside its element
+00:44 +12 -7: the big cat is a shape of its own, not a cat scaled up
+00:44 +13 -7: the effects turn to the camera and go round
+
+=== packages_monster_kit_test_mushroom_attacks
+01:25 +1 -1: the .glb has every attack, with its cues, range and advance [E]
+  TimeoutException after 0:00:30.000000: Test timed out after 30 seconds. See https://pub.dev/packages/test#timeouts
+  dart:isolate  _RawReceivePort._handleMessage
+  
+01:25 +1 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/packages/monster_kit/test/mushroom_attacks_test.dart: the .glb has every attack, with its cues, range and advance
+
+
+=== packages_room_kit_test_battle_space
+00:20 +37 -1: a battle has clear ground: Palace hall [E]
+  Expected: empty
+    Actual: ['Palace hall: the huge enemy on a spot']
+  [BattleSide.party, BattleSide.enemies, BattleSide.huge, BattleSide.vehicles]
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/battle_space_test.dart 137:9                   main.<fn>
+  
+00:20 +37 -1: a battle has clear ground: Vehicle workshop
+00:21 +38 -1: a battle has clear ground: Clinic
+00:21 +39 -1: a battle has clear ground: Underground lab
+00:21 +40 -1: a battle has clear ground: Town square
+00:21 +40 -2: a battle has clear ground: Town square [E]
+  Expected: empty
+    Actual: [
+              'Town square: vehicle 1 on another',
+              'Town square: vehicle 2 in a hlFruitCrate',
+              'Town square: vehicle 3 off the ground',
+              'Town square: vehicle 3 off the ground',
+              'Town square: vehicle 3 in a vgStall',
+              'Town square: vehicle 3 in a vgStall',
+              'Town square: vehicle 3 in a vgStall',
+              'Town square: vehicle 3 in a vgStall',
+              'Town square: vehicle 3 in a vgStall',
+              'Town square: vehicle 3 in a vgStall',
+00:22 +41 -3: a battle has clear ground: Market village [E]
+  Expected: empty
+    Actual: [
+              'Market village: vehicle 0 in a shWindmill',
+              'Market village: vehicle 0 in a shWindmill',
+              'Market village: vehicle 0 in a shWindmill',
+              'Market village: vehicle 0 in a shWindmill',
+              'Market village: vehicle 0 in a shWindmill',
+              'Market village: vehicle 0 in a vgStall',
+              'Market village: vehicle 0 on someone',
+              'Market village: vehicle 0 in a vgStall',
+              'Market village: vehicle 0 in a vgStall',
+              'Market village: vehicle 0 in a vgStall',
+00:23 +42 -4: a battle has clear ground: Roadside camp [E]
+  Expected: empty
+    Actual: [
+              'Roadside camp: the huge enemy in a tkCrate',
+              'Roadside camp: vehicle 0 in a vgBarrel',
+              'Roadside camp: vehicle 1 in a avScaffold',
+              'Roadside camp: vehicle 1 in a wcSandbags',
+              'Roadside camp: vehicle 1 in a avBanner',
+              'Roadside camp: vehicle 1 in a wcSandbags',
+              'Roadside camp: vehicle 1 in a wcSandbags',
+              'Roadside camp: vehicle 1 in a wcSandbags',
+              'Roadside camp: vehicle 1 in a avBrazier',
+              'Roadside camp: vehicle 2 in a ntGrassTall',
+00:23 +42 -5: a battle has clear ground: Desert ruins [E]
+  Expected: empty
+    Actual: [
+              'Desert ruins: the huge enemy off the ground',
+              'Desert ruins: vehicle 2 in a wlShrub',
+              'Desert ruins: vehicle 2 in a wlStones',
+              'Desert ruins: vehicle 2 in a wlStones',
+              'Desert ruins: vehicle 2 in a wlStones',
+              'Desert ruins: vehicle 3 in a avBrazier',
+              'Desert ruins: vehicle 3 in a wlStones',
+              'Desert ruins: vehicle 3 in a wlStones',
+              'Desert ruins: vehicle 3 in a wlStones'
+            ]
+00:23 +42 -6: a battle has clear ground: Windmill farm [E]
+  Expected: empty
+    Actual: [
+              'Windmill farm: the huge enemy off the ground',
+              'Windmill farm: vehicle 0 in a ntFlowerMound',
+              'Windmill farm: vehicle 0 in a shWindmill',
+              'Windmill farm: vehicle 0 in a wcSacks',
+              'Windmill farm: vehicle 0 in a shWindmill',
+              'Windmill farm: vehicle 1 in a shWindmill',
+              'Windmill farm: vehicle 1 in a shWindmill',
+              'Windmill farm: vehicle 1 in a shWindmill',
+              'Windmill farm: vehicle 1 in a shWindmill',
+              'Windmill farm: vehicle 1 in a shWindmill',
+00:24 +44 -7: a battle has clear ground: Loading yard [E]
+  Expected: empty
+    Actual: ['Loading yard: vehicle 1 on someone']
+  [BattleSide.vehicles, BattleSide.huge, BattleSide.enemies, BattleSide.party]
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/battle_space_test.dart 137:9                   main.<fn>
+  
+00:24 +44 -7: a battle has clear ground: Dockside
+00:24 +45 -7: a battle has clear ground: Sunken hall
+00:24 +46 -7: a battle has clear ground: Castle yard
+00:24 +47 -7: a battle has clear ground: Platform hall
+
+=== packages_room_kit_test_opening_sides
+00:01 +0 -1: plain: closed beside a hole as high as the hole, no more [E]
+  Expected: an object with length of <1>
+    Actual: []
+     Which: has length of <0>
+  tallLeaded OpeningKind.window back room at 2.05: []
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/opening_sides_test.dart 108:15                 main.<fn>
+  
+00:01 +0 -1: realistic: closed beside a hole as high as the hole, no more
+00:07 +0 -2: realistic: closed beside a hole as high as the hole, no more [E]
+  Expected: an object with length of <1>
+    Actual: []
+     Which: has length of <0>
+  tallLeaded OpeningKind.window back room at 2.05: []
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/opening_sides_test.dart 108:15                 main.<fn>
+  
+00:07 +0 -2: yard: closed beside a hole as high as the hole, no more
+00:08 +0 -3: yard: closed beside a hole as high as the hole, no more [E]
+  Expected: an object with length of <1>
+    Actual: []
+     Which: has length of <0>
+  tallLeaded OpeningKind.window back room at 2.05: []
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/opening_sides_test.dart 108:15                 main.<fn>
+  
+00:08 +0 -3: Some tests failed.
+
+Failing tests:
+
+=== packages_room_kit_test_openings_rows
+00:03 +0 -1: every corner of a wall is at one of its heights or an edge [E]
+  Expected: empty
+    Actual: WhereIterable<double>:[0.5, 2.5]
+  tallLeaded: (0.5, 0.8, 1.0, 1.5, 2.0, 2.45, 2.5)
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/openings_rows_test.dart 45:7                   main.<fn>
+  
+00:03 +0 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/packages/room_kit/test/openings_rows_test.dart: every corner of a wall is at one of its heights or an edge
+
+=== packages_monster_kit_test_mushroom_attacks (again)
+01:18 +1 -1: the .glb has every attack, with its cues, range and advance [E]
+  TimeoutException after 0:00:30.000000: Test timed out after 30 seconds. See https://pub.dev/packages/test#timeouts
+  dart:isolate  _RawReceivePort._handleMessage
+  
+01:18 +1 -1: Some tests failed.
+
+Failing tests:
+  SCRATCH/wt_join/packages/monster_kit/test/mushroom_attacks_test.dart: the .glb has every attack, with its cues, range and advance
+
+
+=== apps_character_creator_test_every_option_character (again2)
+38:32 +40 -1: the real export [E]
+  TimeoutException after 0:20:00.000000: Test timed out after 20 minutes.
+  dart:isolate  _RawReceivePort._handleMessage
+  
+38:32 +40 -1: face/Mood
+face/Mood: 510 options
+42:09 +41 -1: moves/Moves and moves/Pose
+57:20 +41 -1: the real export
+the real export: 40 pages, 39 files
+58:23 +41 -1: moves/Moves and moves/Pose
+moves/Moves, bare hands: 620 options; moves/Pose: 62 options
+moves/Moves, sword: 620 options; moves/Pose: 62 options
+moves/Moves, two swords: 620 options; moves/Pose: 62 options
