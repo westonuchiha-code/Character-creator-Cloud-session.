@@ -253,11 +253,13 @@ EyeSeat seatedEye(
   // Its lid: up out of the ball, over, and down into the skin.
   final shows = z0 + bulge * cap(eyeShows);
   // Where it meets the skin: in closer where the body ends before that.
+  var loose = false;
   (Vector3, Map<String, double>) foot(int j) {
     for (var f = lid; f > eyeShows + 0.08; f -= 0.04) {
       final it = bed.on(f * r, turn(j));
       if (it != null) return (on(f, it.$1 - 0.05 * r, j), it.$2);
     }
+    loose = true;
     return (on(eyeShows + 0.08, z0 - 0.8 * r, j), goes);
   }
 
@@ -320,6 +322,13 @@ EyeSeat seatedEye(
         ? lidTop - 0.03 * r
         : z0 + bulge * cap(f) - 0.03 * r,
     lidTop,
+    [
+      for (final f in [0.0, ...rings]) (f * r, z0 + bulge * cap(f)),
+      (eyeShows * r, shows - 0.1 * r),
+      (eyeShows * r + 0.03 * r, lidTop),
+      if (!plain) ((eyeShows + 0.16) * r, lidTop),
+      if (loose) ((eyeShows + 0.08) * r, z0 - 0.8 * r),
+    ],
   );
 }
 
@@ -366,6 +375,7 @@ class EyeSeat {
     this._spots,
     this._floor,
     this._top,
+    this._round,
   ) {
     _rest = _frame([for (final p in _spots) p.rest]);
     for (final p in _spots) {
@@ -390,6 +400,10 @@ class EyeSeat {
   /// radius).
   final double Function(double far) _floor;
   final double _top;
+
+  /// The circles that go whole with it: how far from its middle line, and how
+  /// far out along it.
+  final List<(double, double)> _round;
   late final (Vector3, Matrix4) _rest;
 
   /// The middle of the skin round it, and which way that lies (up, side, out).
@@ -433,10 +447,12 @@ class EyeSeat {
     // (And a little clear of it, its faces being straight between.)
     push += math.min(push, 0.08 * radius);
     to.add(n * push);
-    final low =
-        to.y +
-        n.y * (_top - 0.2 * radius) -
-        1.08 * radius * math.sqrt(math.max(0, 1 - n.y * n.y));
+    final tip = math.sqrt(math.max(0, 1 - n.y * n.y));
+    var low = to.y + n.y * (_top - 0.2 * radius) - 1.08 * radius * tip;
+    // (Its own lowest circle: an eye tipped over the edge reaches lower.)
+    for (final (far, out) in _round) {
+      low = math.min(low, to.y + n.y * out - far * tip);
+    }
     if (low < ground) to.y += ground - low;
     return (to, Quaternion.fromRotation(turn.getRotation()));
   }
