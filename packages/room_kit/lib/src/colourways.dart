@@ -18,6 +18,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'arcade_objects.dart' show arcadeColourways, arcadeSlots;
 import 'beanbag_objects.dart' show beanbagColourways, beanbagSlots;
+import 'catch_things.dart' show catchColourways, catchSlots;
 import 'handheld_objects.dart' show handheldColourways, handheldSlots;
 import 'audio_objects.dart' show audioColourways, audioSlots;
 import 'money_objects.dart' show moneyColourways, moneySlots;
@@ -441,6 +442,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   // (The beanbag family names its own.)
   if (beanbagSlots[t.id] case final own?) return own;
   if (handheldSlots[t.id] case final own?) return own;
+  if (catchSlots[t.id] case final own?) return own;
   if (audioSlots[t.id] case final own?) return own;
   if (moneySlots[t.id] case final own?) return own;
   if (cookieSlots[t.id] case final own?) return own;
@@ -535,6 +537,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (handheldColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (catchColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (audioColourways[t.id] case final own?) {

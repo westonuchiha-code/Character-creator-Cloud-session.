@@ -14,6 +14,7 @@ export 'src/apartments.dart';
 export 'src/arcade_objects.dart';
 export 'src/beanbag_objects.dart';
 export 'src/handheld_objects.dart';
+export 'src/catch_things.dart';
 export 'src/audio_objects.dart';
 export 'src/money_objects.dart';
 export 'src/cookie_objects.dart';

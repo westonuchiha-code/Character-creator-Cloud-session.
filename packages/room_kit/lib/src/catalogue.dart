@@ -15,6 +15,7 @@ import 'cookie_objects.dart';
 import 'cheese_objects.dart';
 import 'food_objects.dart';
 import 'candy_objects.dart';
+import 'catch_things.dart' show catchObjects;
 import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
 import 'adventure_props.dart';
@@ -1541,6 +1542,7 @@ final roomObjects = <RoomObjectType>[
   ...garageObjects,
   ...obObjects,
   ...handheldObjects,
+  ...catchObjects,
   ...audioObjects,
   ...moneyObjects,
   ...cookieObjects,

@@ -305,6 +305,7 @@ void main() {
             garageObjects.length -
             obObjects.length -
             handheldObjects.length -
+            catchObjects.length -
             audioObjects.length -
             moneyObjects.length -
             cookieObjects.length -

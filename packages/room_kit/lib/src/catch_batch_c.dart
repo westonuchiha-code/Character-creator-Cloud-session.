@@ -1,0 +1,6 @@
+/// Catching things, batch C ([catchThingsC]: catch_things.dart).
+library;
+
+import 'catch_things.dart';
+
+final catchThingsC = <CatchThing>[];
