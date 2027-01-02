@@ -2814,7 +2814,7 @@ const catchCogs = VfxEffect(
       lifeMin: 0.6,
       lifeMax: 0.8,
       sprite: SpriteShape.cog,
-      size: [Key(0, 0.14), Key(0.2, 0.32), Key(0.8, 0.32), Key(1, 0.08)],
+      size: [Key(0, 0.26), Key(0.2, 0.32), Key(0.8, 0.32), Key(1, 0.08)],
       sizeJitter: 0.4,
       spinMin: 140,
       spinMax: 300,
