@@ -248,3 +248,152 @@ Track phone() {
   t.form(intro: ['J']);
   return t;
 }
+
+/// The second road (out of the second town, toward the wood).
+Track road2(bool night) {
+  final t = night
+      ? Track('road2_night', 'Past the Last Lamp', 'the second road, night',
+          bpm: 96, key: 'E minor', group: 'roads', hall: Hall(seconds: 2.5))
+      : Track('road2_day', 'Beyond Greywater', 'the second road, daytime',
+          bpm: 118, key: 'E minor', group: 'roads', hall: Hall(seconds: 1.7));
+  const chA = 'Em | D | C | D | Em | G | Am | B7';
+  const chB = 'C | G/B | Am | Em | C | G/B | Am | B7sus4 B7';
+  const tuneA = 'b4q. e5e d5q e5q | f#5h d5q a4q | g5q. e5e c5q e5q | f#5h. d5q | b4q. e5e d5q e5q | g5q. a5e b5h | c6q. b5e a5q e5q | f#5h d#5h |';
+  const tuneB = 'e5q g5q c6h | d6q b5q g5h | c6q. b5e a5q e5q | g5h. e5q | e5q g5q c6h | d6q. e6e d6q b5q | c6q a5q e5q a5q | b5h d#6h |';
+  if (night) {
+    t.part('clar', 'clarinet', Role.lead, pan: 0.05, rev: 0.4);
+    t.part('celesta', 'celesta', Role.lead, pan: 0.2, rev: 0.45, echo: 0.15);
+    t.part('harp', 'harp', Role.rhythm, pan: -0.3, rev: 0.35, gain: 2);
+    t.part('pad', 'stringsSlow', Role.pad, rev: 0.45);
+    t.part('ooh', 'choirOoh', Role.pad, rev: 0.5, gain: -2);
+    t.part('bass', 'upright', Role.bass, rev: 0.08, gain: -1);
+    t.part('drums', 'kit:soft', Role.drums, rev: 0.25, gain: -8, human: 3);
+    final beat = drums({'k': 'x.........x.....', 'm': '........x.......', 'h': 'x.o.x.o.x.o.x.o.'});
+    t.section('A', bars: 8, chords: chA, {
+      'clar': n(tuneA),
+      'harp': arp('01213121', center: 55, vel: 0.65),
+      'pad': chords(center: 62, voices: 3, vel: 0.5),
+      'bass': bass('1-----5-'),
+      'drums': beat,
+    });
+    t.section('B', bars: 8, chords: chB, {
+      'celesta': n(tuneB),
+      'harp': arp('0.1.2.1.', center: 55, vel: 0.6),
+      'ooh': chords(center: 62, voices: 3, vel: 0.6),
+      'bass': bass('1-------'),
+    });
+    t.section('A2', from: 'A', {
+      'celesta': n('rw | rh. a5q | rw | rh a5q f#5q | rw | rh. d6q | rw | rh b5q f#5q |', vel: 0.55),
+    });
+    t.form(loop: ['A', 'B', 'A2', 'B']);
+    return t;
+  }
+  t.part('violin', 'violin', Role.lead, pan: 0.05, rev: 0.35);
+  t.part('oboe', 'oboe', Role.lead, pan: -0.1, rev: 0.3, gain: -1);
+  t.part('violins', 'strings', Role.counter, rev: 0.35);
+  t.part('gtr', 'steel', Role.rhythm, pan: -0.35, rev: 0.2, gain: 1);
+  t.part('harp', 'harp', Role.rhythm, pan: 0.35, rev: 0.3);
+  t.part('horns', 'horn', Role.pad, rev: 0.35, gain: 1);
+  t.part('bass', 'bass', Role.bass, rev: 0.05);
+  t.part('drums', 'kit:rock', Role.drums, rev: 0.2, gain: -5, human: 3);
+  final beat = drums({
+    'k': 'x.....x.x.......',
+    's': '....x.......x...',
+    'h': 'x.xxx.xxx.xxx.xx',
+  }, last: {
+    'k': 'x.....x.x.......',
+    's': '....x.......x.xx',
+    'h': 'x.xxx.xxx.xx....',
+  });
+  t.section('intro', bars: 2, chords: 'Em | B7', {
+    'gtr': chords(center: 57, voices: 4, rhythm: 'x.xxx.xx', vel: 0.65, gate: 0.8),
+    'bass': bass('1...5...'),
+  });
+  t.section('A', bars: 8, chords: chA, {
+    'violin': n(tuneA).oct(1),
+    'gtr': chords(center: 57, voices: 4, rhythm: 'x.xxx.xx', vel: 0.65, gate: 0.8),
+    'bass': bass('1..15.1.'),
+    'drums': beat,
+  });
+  t.section('B', bars: 8, chords: chB, {
+    'oboe': n(tuneB),
+    'violins': n('g4w | g4w | e4w | g4h. rq | g4w | g4h b4h | a4w | b4h a4h |', vel: 0.65).oct(1),
+    'harp': arp('01213121', center: 57, vel: 0.65),
+    'gtr': chords(center: 57, voices: 4, rhythm: 'x...x.x.', vel: 0.6, gate: 0.8),
+    'bass': bass('1...5.1.'),
+    'drums': drums({'k': 'x.......x.......', 's': '....o.......o...', 'h': 'x.x.x.x.x.x.x.x.'}),
+  });
+  t.section('A2', from: 'A', {
+    'violins': n(tuneA, vel: 0.65).oct(1),
+    'horns': chords(center: 57, voices: 3, vel: 0.6),
+  });
+  t.form(intro: ['intro'], loop: ['A', 'B', 'A2', 'B']);
+  return t;
+}
+
+/// The third town, where the gym stands.
+Track town3(bool night) {
+  final t = night
+      ? Track('town3_night', 'Stonewick Sleeps', 'third town (the gym town), night',
+          bpm: 76, key: 'D minor', group: 'towns', hall: Hall(seconds: 2.8))
+      : Track('town3_day', 'Stonewick', 'third town (the gym town), daytime',
+          bpm: 92, key: 'D minor', group: 'towns', hall: Hall(seconds: 1.8));
+  const chA = 'Dm | C | Bb | C | Dm | F | Gm | A7';
+  const chB = 'F | C | Dm | Am | Bb | F | Gm | A7sus4 A7';
+  const tuneA = 'd5q f5q a5q. g5e | e5h c5h | d5q f5q bb5q. a5e | g5h. e5q | d5q f5q a5q. c6e | a5h f5h | bb5q. a5e g5q d5q | e5h c#5h |';
+  const tuneB = 'c6q. a5e f5h | e5q g5q c6h | a5q. f5e d5h | e5q a5q c6h | d6q. bb5e f5q d6q | c6h a5h | bb5q a5q g5q d5q | e5h c#5h |';
+  if (night) {
+    t.part('ocarina', 'ocarina', Role.lead, pan: 0.05, rev: 0.45);
+    t.part('vibes', 'vibes', Role.lead, pan: -0.1, rev: 0.4, echo: 0.12);
+    t.part('harp', 'harp', Role.rhythm, pan: 0.3, rev: 0.4, gain: 2);
+    t.part('pad', 'glass', Role.pad, rev: 0.5);
+    t.part('bass', 'upright', Role.bass, rev: 0.08, gain: -2);
+    t.part('bell', 'bell', Role.perc, pan: -0.3, rev: 0.6, gain: 2);
+    t.part('shake', 'kit:soft', Role.perc, rev: 0.3, gain: -6, human: 3);
+    final shake = drums({'a': 'x.o.x.o.x.o.x.o.', 'r': 'o.......o.......'});
+    t.section('A', bars: 8, chords: chA, {
+      'shake': shake,
+      'ocarina': n(tuneA),
+      'harp': arp('0.1.2.1.', center: 55, vel: 0.65),
+      'pad': chords(center: 62, voices: 3, vel: 0.5),
+      'bass': bass('1-------'),
+      'bell': n('d3w | rw | rw | rw | rw | rw | rw | rw |', vel: 0.6),
+    });
+    t.section('B', bars: 8, chords: chB, {
+      'shake': shake,
+      'vibes': n(tuneB).oct(-1),
+      'harp': arp('01213121', center: 55, vel: 0.6),
+      'pad': chords(center: 62, voices: 3, vel: 0.5),
+      'bass': bass('1-----5-'),
+    });
+    t.form(loop: ['A', 'B']);
+    return t;
+  }
+  t.part('violin', 'violin', Role.lead, pan: 0.05, rev: 0.35);
+  t.part('flute', 'flute', Role.lead, pan: -0.1, rev: 0.3);
+  t.part('squeeze', 'organ', Role.pad, pan: 0.25, rev: 0.3, gain: -1);
+  t.part('gtr', 'steel', Role.rhythm, pan: -0.35, rev: 0.2, gain: 2);
+  t.part('zither', 'zither', Role.rhythm, pan: 0.35, rev: 0.3);
+  t.part('bass', 'upright', Role.bass, rev: 0.05);
+  t.part('drums', 'kit:soft', Role.drums, rev: 0.2, gain: -4, human: 3);
+  final beat = drums({'k': 'x.......x.x.....', 'm': '....x.......x...', 'b': '..x...x...x...x.', 'W': '......x.......x.'});
+  t.section('A', bars: 8, chords: chA, {
+    'violin': n(tuneA),
+    'gtr': arp('01213121', center: 55, vel: 0.7),
+    'bass': bass('1...5...'),
+    'drums': beat,
+  });
+  t.section('A2', from: 'A', {
+    'squeeze': chords(center: 62, voices: 3, vel: 0.5),
+    'zither': arp('..0...1...2...1.', center: 67, vel: 0.6),
+  });
+  t.section('B', bars: 8, chords: chB, {
+    'flute': n(tuneB),
+    'squeeze': chords(center: 62, voices: 3, vel: 0.5),
+    'gtr': chords(center: 57, voices: 4, rhythm: 'x..x..x.', vel: 0.6, gate: 0.9),
+    'bass': bass('1..15.8.'),
+    'drums': beat,
+  });
+  t.form(loop: ['A', 'A2', 'B', 'A2']);
+  return t;
+}

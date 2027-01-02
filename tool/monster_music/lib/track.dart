@@ -488,7 +488,9 @@ Rendered render(Track t, {void Function(String)? log}) {
   }
   if (shares[0] > 0.45) warnings.add('bass heavy');
   if (shares[3] + shares[4] < 0.012) warnings.add('dull: little treble');
-  if (shares[3] + shares[4] > 0.3) warnings.add('harsh: a lot of treble');
+  if (shares[4] > 0.12 || shares[3] + shares[4] > 0.5) {
+    warnings.add('harsh: a lot of treble');
+  }
   for (final e in leadOver.entries) {
     if (e.value < -9) {
       warnings.add(

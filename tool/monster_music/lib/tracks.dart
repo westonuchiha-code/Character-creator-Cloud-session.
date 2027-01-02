@@ -62,4 +62,8 @@ final Map<String, Track Function()> allTracks = {
   'spotted_young': () => spottedMore('young'),
   'rest_at_home': restAtHome,
   'phone': phone,
+  'road2_day': () => road2(false),
+  'road2_night': () => road2(true),
+  'town3_day': () => town3(false),
+  'town3_night': () => town3(true),
 };

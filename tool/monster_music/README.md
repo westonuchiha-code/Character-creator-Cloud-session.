@@ -123,3 +123,11 @@ the eerie places; the rival has a blues climb of their own.
 | `spotted_young` | Hey! You! (the young ones) | a Warden spots you: children |
 | `rest_at_home` | Back in Your Own Bed | resting on your bed (healed at home) |
 | `phone` | Mom Is Calling | the phone rings (Mom) |
+| `road2_day` | Beyond Greywater | the second road, daytime |
+| `road2_night` | Past the Last Lamp | the second road, night |
+| `town3_day` | Stonewick | third town (the gym town), daytime |
+| `town3_night` | Stonewick Sleeps | third town (the gym town), night |
+
+`dart run bin/check.dart` checks the rendered files as a game would use them
+(each WAV there and as long as `tracks.json` says, loop points in range and
+exact, nothing at full scale, all equally loud) and fails when one is not.

@@ -158,13 +158,13 @@ Track road1(bool night) {
   if (night) {
     t.part('ocarina', 'ocarina', Role.lead, pan: 0.05, rev: 0.4);
     t.part('vibes', 'vibes', Role.lead, pan: -0.1, rev: 0.4, echo: 0.12);
-    t.part('harp', 'harp', Role.rhythm, pan: 0.3, rev: 0.35, gain: 1);
+    t.part('harp', 'harp', Role.rhythm, pan: 0.3, rev: 0.35, gain: 4);
     t.part('keys', 'epiano', Role.pad, pan: -0.3, rev: 0.25, gain: 2);
     t.part('pad', 'stringsSlow', Role.pad, rev: 0.45, gain: -1);
     t.part('ooh', 'choirOoh', Role.pad, rev: 0.5, gain: -3);
     t.part('bass', 'upright', Role.bass, rev: 0.08, gain: -1);
-    t.part('drums', 'kit:soft', Role.drums, rev: 0.25, gain: -8, human: 3);
-    final beat = drums({'k': 'x.........x.....', 'm': '........x.......', 'h': 'o.o.o.o.o.o.o.o.'});
+    t.part('drums', 'kit:soft', Role.drums, rev: 0.25, gain: -5, human: 3);
+    final beat = drums({'k': 'x.........x.....', 'm': '........x.......', 'h': 'x.o.x.o.x.o.x.o.', 'r': '....o.......o...'});
     t.section('intro', bars: 2, chords: 'F#m7 | E7sus4', {
       'harp': arp('01213121', center: 57, vel: 0.6),
       'keys': chords(center: 61, voices: 4, vel: 0.5),

@@ -744,7 +744,7 @@ final Map<String, Inst> band = {
           cutRange: 2000,
           vibCents: 9,
           vibDelay: 0.3,
-          breath: 0.035,
+          breath: 0.08,
           level: 0.27)),
   'oboe': Inst(
       'oboe',
@@ -911,13 +911,13 @@ final Map<String, Inst> band = {
   'harp': Inst(
       'harp',
       _pluck(
-          pos: 0.3,
+          pos: 0.22,
           t0: 4.2,
-          beta: 0.35,
-          partials: 22,
+          beta: 0.3,
+          partials: 24,
           rel: 1.2,
-          noise: 0.09,
-          bright: 1.6,
+          noise: 0.12,
+          bright: 2.4,
           level: 0.36),
       strum: 0.03),
   'zither': Inst(
