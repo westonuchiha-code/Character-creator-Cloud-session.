@@ -300,8 +300,11 @@ class Play {
 
   /// In at the door, up the stairs or over the edge at [spot].
   Future<void> into(String spot, String place) async {
+    final from = w.place.id;
     for (var i = 0; w.place.id != place; i++) {
-      expect(i, lessThan(5), reason: 'into $place: $here');
+      expect(i, lessThan(12), reason: 'into $place: $here');
+      if (w.place.id != from) await _backTo(from);
+      if (w.place.id == place) return;
       final s = w.place.spot(spot)!;
       final near = [
         0.3, 0.7, 1.0, 1.3, //
@@ -317,6 +320,27 @@ class Play {
     }
   }
 
+  /// From where you woke up after a fight that was lost, on foot to [place].
+  Future<void> _backTo(String place) async {
+    await act([Read()]);
+    log('beaten on the way: from ${w.place.id} back to $place');
+    const on = {
+      'home_downstairs': ('exit_0', 'town'),
+      'heal_inside': ('exit_0', 'town_2'),
+      'town': ('exit_0', 'road_1'),
+      'road_1': ('exit_1', 'town_2'),
+    };
+    while (w.place.id != place) {
+      // (From the second town it is the other way.)
+      final (spot, next) = w.place.id == 'town_2'
+          ? ('exit_0', 'road_1')
+          : w.place.id == 'road_1' && place == 'town'
+          ? ('exit_0', 'town')
+          : on[w.place.id]!;
+      await into(spot, next);
+    }
+  }
+
   /// A word with everybody here.
   Future<void> greet() async {
     final place = w.place.id;
@@ -325,7 +349,9 @@ class Play {
         log('${p.id}: out of reach');
         continue;
       }
-      await walk(p.x, p.z, near: p.reach * 0.9);
+      while (!await walk(p.x, p.z, near: p.reach * 0.9)) {
+        if (w.place.id != place) await _backTo(place);
+      }
       await act([TalkTo(p.id)]);
       await rest(1);
       await still('${w.place.id} ${p.id}');
@@ -559,6 +585,66 @@ void main() {
 
     await save('the rival');
 
+    Future<void> toGrass() => p.act([
+      if (p.w.place.id == 'home_downstairs') ...[
+        Go(-0.5, 2), Go(-0.5, 3.6), Rest(1.2), Go(-23, 18.9), //
+        Go(-23, 14.5), Go(-12, 13), //
+      ] else ...[
+        Go(28, 0), Go(27, 2.2), Go(22.3, 8.2), Go(18.3, 13.2), //
+        Go(13, 13.4), //
+      ],
+      Go(-1, 13), Go(-1.5, 6), Go(-1, -5), Go(-1, -16), //
+    ]);
+    Future<void> toBed() async {
+      await p.act([
+        Go(-1, -16), Go(-1, -5), Go(-1.5, 6), Go(-1, 13), Go(-12, 13), //
+        Go(-23, 14.5), Go(-23, 18.9), Go(-23, 20.5), Rest(1.2), //
+      ]);
+      expect(p.w.place.id, 'home_downstairs');
+      await p.act([
+        Go(-0.5, 2), Go(-0.8, -1.6), Go(0.2, -3), Go(-5, -3), Rest(1.2), //
+      ]);
+      expect(p.w.place.id, 'home_bedroom');
+      await p.act([
+        Go(-1.5, 1.2), Go(-1.1, -1.4), LookAt('bed'), Read(), //
+        Pick('Yes'), Rest(0.3), Read(), Rest(2), Read(), //
+      ]);
+      final m = p.w.team.mine.first;
+      expect((m.hp, m.status), (m.maxHp, null));
+      expect(m.left, [for (final id in m.moveIds) moves[id]!.uses]);
+      await p.act([
+        Go(-1.5, 1), Go(-1.6, 2.4), Go(-0.7, 2.5), Rest(1.2), //
+        Go(0.2, -3), Go(-0.8, -1.6), Go(-0.5, 2), //
+      ]);
+    }
+
+    var grass = 0;
+    Future<void> walkGrass() =>
+        p.act([if (grass++ % 2 == 0) Go(-6, -24) else Go(-10, -30)]);
+
+    /// Fights in the grass by the town until the first is at [level], to bed
+    /// in between when it has had enough.
+    Future<void> toField() async {
+      if (p.w.place.id != 'town') await p.into('exit_0', 'town');
+      await p.walk(-1, -14, near: 1);
+    }
+
+    Future<void> train(int level) async {
+      while (p.w.team.mine.first.level < level) {
+        if (p.w.place.id != 'town' || p.w.you.z > 0) await toField();
+        final m = p.w.team.mine.first;
+        if (m.hp < m.maxHp * 0.4 || Play.hits(m) < 8) {
+          await toBed();
+          continue;
+        }
+        await walkGrass();
+        if (p.w.box != null) await p.act([Read()]);
+      }
+      if (p.w.team.mine.first.hp < p.w.team.mine.first.maxHp) await toBed();
+      await toField();
+      p.log('ready: L$level after ${p.fights} fights, ${p.lost} lost');
+    }
+
     if (errand) {
       // ---- Everybody in town, and every house.
       if (from.isEmpty) {
@@ -577,6 +663,7 @@ void main() {
           await p.into('exit_0', 'town');
         }
         // ---- Up the road.
+        await train(7);
         await p.into('exit_0', 'road_1');
         await p.greet();
         await p.into('exit_1', 'town_2');
@@ -625,42 +712,6 @@ void main() {
     }
 
     // ---- The grass, until all are down and until it changes.
-    Future<void> toGrass() => p.act([
-      if (p.w.place.id == 'home_downstairs') ...[
-        Go(-0.5, 2), Go(-0.5, 3.6), Rest(1.2), Go(-23, 18.9), //
-        Go(-23, 14.5), Go(-12, 13), //
-      ] else ...[
-        Go(28, 0), Go(27, 2.2), Go(22.3, 8.2), Go(18.3, 13.2), //
-        Go(13, 13.4), //
-      ],
-      Go(-1, 13), Go(-1.5, 6), Go(-1, -5), Go(-1, -16), //
-    ]);
-    Future<void> toBed() async {
-      await p.act([
-        Go(-1, -16), Go(-1, -5), Go(-1.5, 6), Go(-1, 13), Go(-12, 13), //
-        Go(-23, 14.5), Go(-23, 18.9), Go(-23, 20.5), Rest(1.2), //
-      ]);
-      expect(p.w.place.id, 'home_downstairs');
-      await p.act([
-        Go(-0.5, 2), Go(-0.8, -1.6), Go(0.2, -3), Go(-5, -3), Rest(1.2), //
-      ]);
-      expect(p.w.place.id, 'home_bedroom');
-      await p.act([
-        Go(-1.5, 1.2), Go(-1.1, -1.4), LookAt('bed'), Read(), //
-        Pick('Yes'), Rest(0.3), Read(), Rest(2), Read(), //
-      ]);
-      final m = p.w.team.mine.first;
-      expect((m.hp, m.status), (m.maxHp, null));
-      expect(m.left, [for (final id in m.moveIds) moves[id]!.uses]);
-      await p.act([
-        Go(-1.5, 1), Go(-1.6, 2.4), Go(-0.7, 2.5), Rest(1.2), //
-        Go(0.2, -3), Go(-0.8, -1.6), Go(-0.5, 2), //
-      ]);
-    }
-
-    var grass = 0;
-    Future<void> walkGrass() =>
-        p.act([if (grass++ % 2 == 0) Go(-6, -24) else Go(-10, -30)]);
     await toGrass();
     expect(p.w.place.id, 'town');
     await p.still('grass');

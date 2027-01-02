@@ -147,7 +147,23 @@ speaks.
    `battle/wild.dart` (an area is a row), `World._grass`; a spray
    (`Team.spray`) and quiet steps after a fight (`World.quiet`).
 
-Later, not now: other Wardens, the gym.
+21. Battles by the second generation's rules. **Done** (`battle/battle.dart`,
+   `moves.dart`, `types.dart`; `test/rules_test.dart`). Both sides choose with
+   sense (`Battle.sensible`), but for the rival's first fight.
+
+22. 37 more monsters. **Done** (`battle/monsters.dart`): numbers settled by
+   `dart run tool/balance.dart 20`. One is read only when it is needed
+   (`BattleView.fetch`, `WorldView._tendMonsters`).
+
+23. Five Wardens on the first road. **Done** (`world/road_wardens.dart`, their
+   words in `words.dart`: placeholders). `tool/look_test.dart` takes pictures of
+   them (`WHAT=wardens`) and of every monster's page.
+
+24. Things to hold, to teach with, to change with, to drink in a fight.
+   **Done** (`battle/team.dart`; `test/things_test.dart`, `giving_test.dart`).
+   Which model each is a picture of: `tool/export/lib/item_pictures.dart`.
+
+Later, not now: the gym; a look for the rare colors (only the rule is there).
 
 ## How it is put together
 - `lib/src/battle`: the rules, no pictures. A new type matchup, move or
@@ -172,15 +188,12 @@ Later, not now: other Wardens, the gym.
 - A big follower keeps to its side and goes round the outside of the well and
   the lamp posts (`Follower._out`), so it never crosses between you and the
   camera; whatever its size it looks the way you walk while it steps aside.
-- Other Wardens: the rules are in (`world/warden.dart`, `World._spotted`), and
-  none is in the game. One sees you straight ahead, up to so many meters, with
+- Other Wardens (`world/warden.dart`, `World._spotted`): one sees you straight ahead, up to so many meters, with
   nothing between; a mark, they walk up, a line, the fight. Several monsters,
   one after the other, and you may change yours in between. No running, no
   catching. Beaten, they pay and only talk from then on. If you lose you wake
-  at home with half your money, all well, and they wait where they stood. Who
-  they are, where, their names, words, teams, levels, pay and looks are the
-  owner's to settle: `test/support/stand_in.dart` is a stand-in for the tests
-  and the film (`SCENE=warden`).
+  at home with half your money, all well, and they wait where they stood. `test/support/stand_in.dart`
+  is a stand-in for the tests and the film (`SCENE=warden`).
 - Wherever you are put down, what follows you stands at your side at once
   (`Follower.settle`), never between you and the camera; where it has no room
   it waits unseen until there is (`test/set_down_test.dart`).
@@ -205,16 +218,10 @@ Later, not now: other Wardens, the gym.
   town's triangles.
 - Out of doors only what the camera sees is drawn (`WorldView._seen`); in a
   fight what stands between it and the two is left out as well.
-- The track north ends at a bare edge at z = -70, with nothing beyond (film
-  `wildRoad`); now that the camera looks along it, it wants an end: the woods
-  closing over the track, or a gate. Between the near trees of the woods there
-  are flat dark panels.
 - The professor's coat is a suit jacket in white, for good (the owner's word).
 - `ko` of the Fire Cat and the Burning Panther ends lying in the air (its
   middle 18 and 85 cm up): to be mended where they are made.
 - The rival's fight is fought in the lab, in the clear floor by the door.
-- Camera, small: walking close by a house a low roof edge passes over your head for
-  a moment; it is very close for an instant as you come in at the shop's door.
 - Something to catch with: it flies, opens, takes the monster in, shakes, holds
   or breaks open. Nothing in the creators opens round a monster.
 

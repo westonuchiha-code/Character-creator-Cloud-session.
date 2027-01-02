@@ -390,3 +390,44 @@ const inFirst = 'in the first town',
 const gameSaved = ['{you} saved the game.'];
 const notSaved = ['The game could not be saved. Your last save is as it was.'];
 const saveBroken = ['Your save could not be read. This will be a new game.'];
+
+// --- The Wardens beside the first road --------------------------------------
+
+/// What each is called, and says when they have seen you, when they are
+/// beaten, and from then on.
+const wardenWords =
+    <
+      String,
+      ({String name, List<String> before, String beaten, List<String> after})
+    >{
+      'road_warden_1': (
+        name: 'Stone Turner Ollie',
+        before: ['Wait! Look what I found under that rock!'],
+        beaten: 'Well, it was asleep a minute ago.',
+        after: ['If you hold still, they come out by themselves.'],
+      ),
+      'road_warden_2': (
+        name: 'Runner Bea',
+        before: ['You have one too! Quick, before it gets dark!'],
+        beaten: 'Ugh! Again!',
+        after: ['Mine only listens when I run.'],
+      ),
+      'road_warden_3': (
+        name: 'Reader Tobias',
+        before: ['I have read everything there is about this. Allow me.'],
+        beaten: 'That was not in the book.',
+        after: ['Some of them only come out at night. That part is true.'],
+      ),
+      'road_warden_4': (
+        name: 'Old Hand Marge',
+        before: ["Forty years I've stood here. Nobody walks by for free."],
+        beaten: 'Good. Good! Off you go, then.',
+        after: ['Give yours something to hold. It makes all the difference.'],
+      ),
+      'road_warden_5': (
+        name: 'Show-off Lex',
+        before: ["You won't get to the next town. Not past me."],
+        beaten: 'I was not even trying.',
+        after: ['The next town is right up there. Enjoy it, I guess.'],
+      ),
+    };

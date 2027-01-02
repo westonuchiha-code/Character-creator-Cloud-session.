@@ -10,9 +10,14 @@ that is not certain, ask; don't make it up.
 ## What the owner has decided (this wins over everything below)
 - The battle system works like the second-generation games, Crystal above all
   (owner, 2027-01-02), not like Blue. The story and the places stay Blue's.
-  What is built now follows Blue's rules and is to be changed over.
+  Built so: split specials, Dark and Steel, weather, things to hold, critical
+  hits, girls and boys, rare colors, changes by friendship or by a thing.
 - Wardens stand on the road: one sees you, an exclamation mark, it walks up to
-  you, and you fight. Important to the owner.
+  you, and you fight. Important to the owner. Five stand on the first road.
+- 43 kinds of monsters, all from ready-made ones of the creators; balanced so
+  that none is useless or unbeatable (`tool/balance.dart`).
+- A thing in the bag has a picture of a real model of ours, and a name of our
+  own that goes with it. Disks, tapes, videos and CDs teach moves.
 - No sound for now.
 - You live alone, and Mom phones.
 - The rival fights you in the lab; win or lose, you play on after it.
@@ -59,8 +64,8 @@ that is not certain, ask; don't make it up.
   own list, common and rare. They come out at random as you walk through it, by
   the meter (a step), walking or running alike; none is ever seen standing
   about. In the grass of the first road that is 25 steps in 256.
-- The first road has two kinds, about as common as each other, levels 2 to 5.
-  (For now two of the three partners stand in for them.)
+- Each area has ten rows by day and ten by night, common ones first. The first
+  road is levels 3 to 5, the grass by the town 2 to 4.
 - After a fight the next few steps are quiet. (Every number of the wild ones is
   in one place: `WildNumbers`, lib/src/battle/wild.dart.)
 - You can only catch wild ones, never another Warden's. Weaken it first
@@ -68,7 +73,7 @@ that is not certain, ask; don't make it up.
   better on strong ones.
 
 ## The team
-- Six with you; extras go to storage by computer. Twenty items in the bag.
+- Six with you; extras go to storage by computer. Sixty kinds of things in the bag.
   Experience is split among all who took part, and you can swap in mid-fight.
 - One status problem at a time. Moves have limited uses. Changing form can
   be canceled. Strong monsters don't obey a Warden without enough badges.
@@ -93,7 +98,7 @@ that is not certain, ask; don't make it up.
   hit the next; hit hard, then rest a turn; hurt yourself a quarter of the
   damage; fixed damage; heal half your health; end a wild fight.
 - Starters begin with a plain attack and a stat-lowering move. The first
-  move of their own type comes around level 7 to 9, then something new every
+  move of their own type comes around level 6, then something new every
   5 to 8 levels.
 
 ## Growing
