@@ -150,6 +150,40 @@ final scorpionCrabType = MonsterType(
       MonsterOption('whips', 'Long whips'),
     ], area: 'head'),
     ...scorpionCrabElementSlots,
+    // What it is made of instead of shell: only painted, over everything.
+    MonsterSlot(
+      'finish',
+      'Finish',
+      [
+        MonsterOption('none', 'None'),
+        MonsterOption(
+          'china',
+          'Painted china',
+          note: 'inked in the pattern colour',
+        ),
+        MonsterOption(
+          'chinaMended',
+          'China mended with gold',
+          note: 'inked in the pattern colour',
+        ),
+        MonsterOption('kintsugi', 'Cracked, mended with gold'),
+        MonsterOption('rust', 'Rusted tin'),
+        MonsterOption('rustDeep', 'Rusted through'),
+        MonsterOption('goldLeaf', 'Flaking gold leaf'),
+        MonsterOption('oilSlick', 'Oil on water'),
+        MonsterOption(
+          'molten',
+          'Black glass, hot seams',
+          note: 'seams in the pattern colour',
+        ),
+        MonsterOption('moss', 'Moss and mould'),
+        MonsterOption('bone', 'Bone'),
+        MonsterOption('xray', 'X-ray'),
+        MonsterOption('negative', 'Negative'),
+      ],
+      area: 'colours',
+      extra: true,
+    ),
   ],
   sliders: const [
     MonsterSlider(

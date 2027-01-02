@@ -27,6 +27,7 @@ import '../rock_body.dart'
         seatOnStone,
         Stone;
 import '../spider/spec.dart' show Lofted;
+import 'finish.dart';
 import 'moves.dart';
 import 'paint.dart';
 import 'rig.dart';
@@ -1598,6 +1599,20 @@ MonsterModel _build(
     page = widenForRock(s.design, page, size, scale, own: s.colors['shell']!);
     glowMap = widenGlow(glowMap, size);
     size *= 2;
+  }
+  // A finish (china, rust, hot seams...): paint over all of it.
+  final finish = s.design.parts['finish'] ?? 'none';
+  if (finish != 'none') {
+    glowMap = paintScorpionCrabFinish(
+      finish,
+      page,
+      glowMap,
+      size,
+      scale,
+      accent: s.colors['pattern']!,
+      segments: s.backKind == 'segments',
+      ownOnly: rocks.isNotEmpty && !made,
+    );
   }
   final model = MonsterModel(
     design: s.design,
