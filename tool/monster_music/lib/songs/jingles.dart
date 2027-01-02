@@ -257,3 +257,91 @@ Track journal() {
   t.form(intro: ['J']);
   return t;
 }
+
+Track surprise() {
+  final t = _once('surprise', 'What Was That?', 'a sudden surprise', 140, 'B diminished', hall: 1.8);
+  t.part('stacc', 'stringsStacc', Role.lead, rev: 0.35);
+  t.part('brass', 'brass', Role.counter, rev: 0.3, gain: 2);
+  t.part('timp', 'timpani', Role.perc, rev: 0.35, gain: 6);
+  t.part('drums', 'kit:rock', Role.drums, rev: 0.3, gain: -4);
+  t.section('J', bars: 1, chords: 'Bdim7', {
+    'stacc': n("[b3 d4 f4 ab4]e' re [b4 d5 f5 ab5]q! rh |"),
+    'brass': n('re re [d4 f4 ab4 b4]q! rh |'),
+    'timp': n('b2e re b2q rh |'),
+    'drums': drums({'C': '....x...........', 'k': 'x...x...........'}),
+  });
+  t.form(intro: ['J']);
+  return t;
+}
+
+Track nightfall() {
+  final t = _once('nightfall', 'Night Comes On', 'day turns to night', 72, 'D major to B minor', hall: 2.6);
+  t.part('celesta', 'celesta', Role.lead, pan: 0.1, rev: 0.45);
+  t.part('pad', 'stringsSlow', Role.pad, rev: 0.45, gain: 2);
+  t.part('harp', 'harp', Role.rhythm, pan: -0.2, rev: 0.4, gain: 1);
+  t.section('J', bars: 3, chords: 'D | A | Bm', {
+    'celesta': n('f#6e d6e a5e f#5e d5h | e6e c#6e a5e e5e c#5h | b4w |'),
+    'pad': chords(center: 59, voices: 3, vel: 0.55),
+    'harp': n('rw | rw | [b2 f#3 d4 b4]w |'),
+  });
+  t.form(intro: ['J']);
+  return t;
+}
+
+Track daybreak() {
+  final t = _once('daybreak', 'First Light', 'night turns to day', 84, 'D major', hall: 2.2);
+  t.part('flute', 'flute', Role.lead, pan: -0.1, rev: 0.4);
+  t.part('glock', 'glock', Role.counter, pan: 0.25, rev: 0.4, gain: -2);
+  t.part('pad', 'stringsSlow', Role.pad, rev: 0.45, gain: 2);
+  t.part('harp', 'harp', Role.rhythm, pan: 0.2, rev: 0.4, gain: 1);
+  t.section('J', bars: 3, chords: 'D | A | D', {
+    'flute': n('d5e f#5e a5e d6e f#6h | e5e a5e c#6e e6e a6h | d6w |').swell(0.8, 1.1),
+    'glock': n('rh f#6h | rh a6h | [d6 a6 d7]w |', vel: 0.6),
+    'pad': chords(center: 62, voices: 3, vel: 0.55).swell(0.7, 1.1),
+    'harp': n('rw | rw | d3s a3s d4s f#4s a4s d5s f#5s a5s d6h |'),
+  });
+  t.form(intro: ['J']);
+  return t;
+}
+
+Track gift() {
+  final t = _once('gift', 'For You', 'someone gives you something', 126, 'Eb major');
+  t.part('celesta', 'celesta', Role.lead, pan: 0.1, rev: 0.35);
+  t.part('pizz', 'pizz', Role.rhythm, rev: 0.3, gain: 3);
+  t.part('bass', 'bass', Role.bass, rev: 0.05);
+  t.section('J', bars: 2, chords: 'Eb | Eb', {
+    'celesta': n('bb5e eb6e g6e bb6e g6q eb6q | bb6h. rq |'),
+    'pizz': n("[eb3 g3 bb3]q' rq [ab3 c4 eb4]q' [bb3 d4 f4]q' | [eb3 bb3 g4]h. rq |"),
+    'bass': n('eb2q rq ab1q bb1q | eb2h. rq |'),
+  });
+  t.form(intro: ['J']);
+  return t;
+}
+
+Track saved() {
+  final t = _once('saved', 'Written Down', 'the game is saved', 120, 'C major', hall: 1.4);
+  t.part('celesta', 'celesta', Role.lead, rev: 0.35);
+  t.part('keys', 'epiano', Role.rhythm, rev: 0.25, gain: 3);
+  t.section('J', bars: 1, chords: 'C', {
+    'celesta': n('g5e c6e e6q rh |'),
+    'keys': n('[c3 g3 e4]h rh |', vel: 0.6),
+  });
+  t.form(intro: ['J']);
+  return t;
+}
+
+Track solved() {
+  final t = _once('solved', 'That Did It', 'a puzzle solved, a way opens', 132, 'A major');
+  t.part('marimba', 'marimba', Role.lead, pan: -0.1, rev: 0.3);
+  t.part('glock', 'glock', Role.lead, pan: 0.2, rev: 0.35, gain: -2);
+  t.part('pizz', 'pizz', Role.rhythm, rev: 0.3, gain: 3);
+  t.part('bass', 'bass', Role.bass, rev: 0.05);
+  t.section('J', bars: 2, chords: 'A | A', {
+    'marimba': n('a4s b4s c#5s e5s a5q rq e5e a5e | c#6h. rq |'),
+    'glock': n('a5s b5s c#6s e6s a6q rq e6e a6e | c#7h. rq |'),
+    'pizz': n("[a3 c#4 e4]q' rq [d4 f#4 a4]q' [e4 g#4 b4]q' | [a3 e4 c#5]h. rq |"),
+    'bass': n('a1q rq d2q e2q | a1h. rq |'),
+  });
+  t.form(intro: ['J']);
+  return t;
+}

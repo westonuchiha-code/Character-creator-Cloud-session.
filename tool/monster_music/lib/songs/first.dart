@@ -111,9 +111,13 @@ const fightD = '''
 g5q. f#5e e5q b5q | c6h b5q g5q | d6q. c6e b5q g5q | a5h. f#5q |
 g5q. f#5e e5q b5q | c6h e6h | e6q d6q c6q a5q | b5h. rq |''';
 
-Track battleWarden() {
-  final t = Track('battle_warden', 'Warden on the Road', 'fight with a Warden (trainer)',
-      bpm: 164, key: 'E minor', group: 'fights', hall: Hall(seconds: 1.6));
+/// [ace]: the toughest Warden of a road: faster, higher, with a choir.
+Track battleWarden([bool ace = false]) {
+  final t = ace
+      ? Track('battle_warden_ace', 'Last One Standing', 'fight with the toughest Warden of a road',
+          bpm: 174, key: 'F# minor', group: 'fights', transpose: 2, hall: Hall(seconds: 1.8))
+      : Track('battle_warden', 'Warden on the Road', 'fight with a Warden (trainer)',
+          bpm: 164, key: 'E minor', group: 'fights', hall: Hall(seconds: 1.6));
   t.part('trumpet', 'brass', Role.lead, pan: 0.1, rev: 0.25, gain: 2.5);
   t.part('synth', 'sawLead', Role.lead, pan: -0.1, rev: 0.2, echo: 0.12, gain: -2);
   t.part('violins', 'strings', Role.lead, rev: 0.3, gain: 3);
@@ -170,6 +174,7 @@ Track battleWarden() {
     'synth': n(fightA2),
     'stabs': chords(center: 62, voices: 3, rhythm: 'X..x..x.........|......x...x.x...', vel: 0.8, gate: 0.6),
     'gtr2': riff,
+    if (ace) 'choir': chords(center: 60, voices: 3, vel: 0.7),
   });
   t.section('B', bars: 8, chords: chB, {
     'violins': n(fightB).dbl(12, 0.6),

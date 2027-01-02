@@ -127,6 +127,13 @@ the eerie places; the rival has a blues climb of their own.
 | `road2_night` | Past the Last Lamp | the second road, night |
 | `town3_day` | Stonewick | third town (the gym town), daytime |
 | `town3_night` | Stonewick Sleeps | third town (the gym town), night |
+| `battle_warden_ace` | Last One Standing | fight with the toughest Warden of a road |
+| `surprise` | What Was That? | a sudden surprise |
+| `nightfall` | Night Comes On | day turns to night |
+| `daybreak` | First Light | night turns to day |
+| `gift` | For You | someone gives you something |
+| `saved` | Written Down | the game is saved |
+| `solved` | That Did It | a puzzle solved, a way opens |
 
 `dart run bin/check.dart` checks the rendered files as a game would use them
 (each WAV there and as long as `tracks.json` says, loop points in range and

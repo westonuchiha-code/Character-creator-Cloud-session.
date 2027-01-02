@@ -28,15 +28,15 @@
     "loopSeamDb": -83.7,
     "powerShares": {
      "under120": 14.2,
-     "to500": 33.3,
-     "to2k": 48.5,
+     "to500": 32.4,
+     "to2k": 49.3,
      "to6k": 3.3,
      "over6k": 0.7
     },
     "tuneOverRestDb": {
-     "box": 6.6,
+     "box": 6.4,
      "horn": -3.2,
-     "violins": -0.7
+     "violins": -1.0
     }
    },
    "masterEq": {
@@ -289,22 +289,22 @@
     "peakDb": -3.6,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -65.5,
+    "loopSeamDb": -65.6,
     "powerShares": {
      "under120": 7.3,
-     "to500": 33.6,
-     "to2k": 54.7,
-     "to6k": 4.3,
+     "to500": 31.4,
+     "to2k": 56.7,
+     "to6k": 4.4,
      "over6k": 0.1
     },
     "tuneOverRestDb": {
-     "celesta": -0.9,
-     "flute": 6.4
+     "celesta": -1.2,
+     "flute": 5.6
     }
    },
    "masterEq": {
     "lowShelfDb": 0.0,
-    "highShelfDb": 1.1,
+    "highShelfDb": 1.0,
     "airDb": 3.0
    },
    "warnings": [],
@@ -420,14 +420,14 @@
    "loopLengthSamples": 2688000,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -3.5,
+    "peakDb": -3.6,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -119.9,
+    "loopSeamDb": -120.0,
     "powerShares": {
      "under120": 27.0,
-     "to500": 16.8,
-     "to2k": 43.6,
+     "to500": 16.4,
+     "to2k": 44.0,
      "to6k": 10.8,
      "over6k": 1.8
     },
@@ -912,10 +912,10 @@
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 34.8,
-     "to500": 14.8,
-     "to2k": 22.4,
-     "to6k": 22.7,
+     "under120": 35.1,
+     "to500": 14.0,
+     "to2k": 22.6,
+     "to6k": 23.0,
      "over6k": 5.4
     },
     "tuneOverRestDb": {
@@ -924,7 +924,7 @@
    },
    "masterEq": {
     "lowShelfDb": -1.0,
-    "highShelfDb": -1.2,
+    "highShelfDb": -1.3,
     "airDb": 3.0
    },
    "warnings": [],
@@ -1038,19 +1038,19 @@
    "loopLengthSamples": 604800,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -3.3,
+    "peakDb": -3.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -116.5,
     "powerShares": {
      "under120": 26.2,
-     "to500": 29.2,
-     "to2k": 40.1,
-     "to6k": 2.4,
+     "to500": 27.6,
+     "to2k": 41.7,
+     "to6k": 2.5,
      "over6k": 2.1
     },
     "tuneOverRestDb": {
-     "celesta": 5.6
+     "celesta": 4.9
     }
    },
    "masterEq": {
@@ -1167,24 +1167,24 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.8,
+    "peakDb": -2.9,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 0.8,
-     "to500": 28.4,
-     "to2k": 66.0,
-     "to6k": 4.6,
+     "under120": 0.6,
+     "to500": 26.5,
+     "to2k": 67.9,
+     "to6k": 4.7,
      "over6k": 0.2
     },
     "tuneOverRestDb": {
-     "celesta": 12.4
+     "celesta": 11.4
     }
    },
    "masterEq": {
     "lowShelfDb": 0.0,
-    "highShelfDb": 0.8,
+    "highShelfDb": 0.7,
     "airDb": 3.0
    },
    "warnings": [],
@@ -1253,19 +1253,19 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -4.9,
+    "peakDb": -5.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 22.7,
-     "to500": 25.2,
-     "to2k": 44.6,
+     "under120": 22.6,
+     "to500": 23.9,
+     "to2k": 45.9,
      "to6k": 7.1,
      "over6k": 0.4
     },
     "tuneOverRestDb": {
-     "trumpet": 4.8
+     "trumpet": 4.5
     }
    },
    "masterEq": {
@@ -1390,14 +1390,14 @@
     "loopSeamDb": -93.0,
     "powerShares": {
      "under120": 18.6,
-     "to500": 26.1,
-     "to2k": 45.5,
-     "to6k": 4.5,
+     "to500": 24.9,
+     "to2k": 46.7,
+     "to6k": 4.6,
      "over6k": 5.3
     },
     "tuneOverRestDb": {
-     "celesta": 4.6,
-     "flute": 9.4
+     "celesta": 4.2,
+     "flute": 8.8
     }
    },
    "masterEq": {
@@ -1656,19 +1656,19 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -5.0,
+    "peakDb": -4.9,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
      "under120": 32.1,
-     "to500": 21.4,
+     "to500": 21.2,
      "to2k": 39.3,
      "to6k": 6.2,
      "over6k": 1.1
     },
     "tuneOverRestDb": {
-     "brass": -0.1
+     "brass": -0.2
     }
    },
    "masterEq": {
@@ -1699,21 +1699,21 @@
    "loopLengthSamples": 4810910,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -1.8,
+    "peakDb": -1.7,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.4,
     "loopSeamDb": -87.8,
     "powerShares": {
      "under120": 27.1,
-     "to500": 32.1,
-     "to2k": 34.2,
+     "to500": 31.2,
+     "to2k": 35.0,
      "to6k": 5.6,
      "over6k": 1.0
     },
     "tuneOverRestDb": {
      "piano": 11.3,
-     "violins": 2.9,
-     "oboe": 11.7,
+     "violins": 2.5,
+     "oboe": 10.6,
      "box": 10.4
     }
    },
@@ -2314,17 +2314,17 @@
     "peakDb": -3.7,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -123.0,
+    "loopSeamDb": -123.5,
     "powerShares": {
      "under120": 31.9,
-     "to500": 14.1,
-     "to2k": 40.7,
+     "to500": 13.7,
+     "to2k": 41.1,
      "to6k": 12.2,
      "over6k": 1.1
     },
     "tuneOverRestDb": {
      "violin": 5.0,
-     "oboe": 5.1
+     "oboe": 5.0
     }
    },
    "masterEq": {
@@ -2355,25 +2355,25 @@
    "loopLengthSamples": 3528000,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.3,
+    "peakDb": -2.1,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -86.9,
     "powerShares": {
-     "under120": 18.0,
-     "to500": 25.8,
-     "to2k": 53.1,
-     "to6k": 3.0,
+     "under120": 17.9,
+     "to500": 24.3,
+     "to2k": 54.6,
+     "to6k": 3.1,
      "over6k": 0.1
     },
     "tuneOverRestDb": {
-     "clar": 8.1,
-     "celesta": 13.6
+     "clar": 6.5,
+     "celesta": 11.7
     }
    },
    "masterEq": {
     "lowShelfDb": 0.0,
-    "highShelfDb": 2.6,
+    "highShelfDb": 2.5,
     "airDb": 3.0
    },
    "warnings": [],
@@ -2443,20 +2443,325 @@
    "loopLengthSamples": 2228210,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -1.0,
+    "peakDb": -1.3,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -89.3,
+    "loopSeamDb": -89.2,
     "powerShares": {
-     "under120": 10.5,
-     "to500": 44.3,
-     "to2k": 36.0,
-     "to6k": 1.8,
-     "over6k": 7.4
+     "under120": 11.2,
+     "to500": 47.2,
+     "to2k": 37.7,
+     "to6k": 1.0,
+     "over6k": 2.9
     },
     "tuneOverRestDb": {
-     "ocarina": 7.3,
-     "vibes": -0.8
+     "ocarina": 9.7,
+     "vibes": 1.3
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 2.6,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "battle_warden_ace",
+   "title": "Last One Standing",
+   "use": "fight with the toughest Warden of a road",
+   "group": "fights",
+   "file": "battle_warden_ace.wav",
+   "listen": "battle_warden_ace.mp3",
+   "seconds": 63.7,
+   "samples": 2808715,
+   "sampleRate": 44100,
+   "bpm": 174.0,
+   "beatsPerBar": 4.0,
+   "key": "F# minor",
+   "loops": true,
+   "introEndSample": 243310,
+   "loopStartSample": 375610,
+   "loopEndSample": 2808715,
+   "loopLengthSamples": 2433105,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.1,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -103.7,
+    "powerShares": {
+     "under120": 31.8,
+     "to500": 22.5,
+     "to2k": 33.3,
+     "to6k": 9.5,
+     "over6k": 3.0
+    },
+    "tuneOverRestDb": {
+     "trumpet": -2.4,
+     "synth": -4.9,
+     "violins": -5.3,
+     "box": 9.4
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": -0.6,
+    "highShelfDb": 0.0,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "surprise",
+   "title": "What Was That?",
+   "use": "a sudden surprise",
+   "group": "jingles",
+   "file": "surprise.wav",
+   "listen": "surprise.mp3",
+   "seconds": 4.7,
+   "samples": 207900,
+   "sampleRate": 44100,
+   "bpm": 140.0,
+   "beatsPerBar": 4.0,
+   "key": "B diminished",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.2,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 34.2,
+     "to500": 39.6,
+     "to2k": 20.9,
+     "to6k": 4.9,
+     "over6k": 0.4
+    },
+    "tuneOverRestDb": {
+     "stacc": 3.2
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": -1.1,
+    "highShelfDb": 0.9,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "nightfall",
+   "title": "Night Comes On",
+   "use": "day turns to night",
+   "group": "jingles",
+   "file": "nightfall.wav",
+   "listen": "nightfall.mp3",
+   "seconds": 13.0,
+   "samples": 573300,
+   "sampleRate": 44100,
+   "bpm": 72.0,
+   "beatsPerBar": 4.0,
+   "key": "D major to B minor",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.8,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 0.4,
+     "to500": 26.7,
+     "to2k": 69.1,
+     "to6k": 3.6,
+     "over6k": 0.2
+    },
+    "tuneOverRestDb": {
+     "celesta": 7.1
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 1.7,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "daybreak",
+   "title": "First Light",
+   "use": "night turns to day",
+   "group": "jingles",
+   "file": "daybreak.wav",
+   "listen": "daybreak.mp3",
+   "seconds": 11.6,
+   "samples": 510300,
+   "sampleRate": 44100,
+   "bpm": 84.0,
+   "beatsPerBar": 4.0,
+   "key": "D major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -6.3,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 0.1,
+     "to500": 11.7,
+     "to2k": 72.3,
+     "to6k": 15.2,
+     "over6k": 0.6
+    },
+    "tuneOverRestDb": {
+     "flute": 7.8
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 0.0,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "gift",
+   "title": "For You",
+   "use": "someone gives you something",
+   "group": "jingles",
+   "file": "gift.wav",
+   "listen": "gift.mp3",
+   "seconds": 6.8,
+   "samples": 300300,
+   "sampleRate": 44100,
+   "bpm": 126.0,
+   "beatsPerBar": 4.0,
+   "key": "Eb major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.6,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.6,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 33.1,
+     "to500": 15.9,
+     "to2k": 42.9,
+     "to6k": 7.7,
+     "over6k": 0.4
+    },
+    "tuneOverRestDb": {
+     "celesta": 12.6
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": -1.0,
+    "highShelfDb": 0.0,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "saved",
+   "title": "Written Down",
+   "use": "the game is saved",
+   "group": "jingles",
+   "file": "saved.wav",
+   "listen": "saved.mp3",
+   "seconds": 5.0,
+   "samples": 220500,
+   "sampleRate": 44100,
+   "bpm": 120.0,
+   "beatsPerBar": 4.0,
+   "key": "C major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -5.7,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.5,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 2.4,
+     "to500": 26.8,
+     "to2k": 67.1,
+     "to6k": 3.6,
+     "over6k": 0.2
+    },
+    "tuneOverRestDb": {
+     "celesta": 15.8
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 1.7,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "solved",
+   "title": "That Did It",
+   "use": "a puzzle solved, a way opens",
+   "group": "jingles",
+   "file": "solved.wav",
+   "listen": "solved.mp3",
+   "seconds": 6.6,
+   "samples": 292664,
+   "sampleRate": 44100,
+   "bpm": 132.0,
+   "beatsPerBar": 4.0,
+   "key": "A major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.4,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 32.3,
+     "to500": 17.0,
+     "to2k": 41.8,
+     "to6k": 7.5,
+     "over6k": 1.5
+    },
+    "tuneOverRestDb": {
+     "marimba": -3.6,
+     "glock": 2.1
     }
    },
    "masterEq": {
