@@ -586,6 +586,25 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
       for (var n = 0; n < 6; n++) {
         grid.line(at(n), at(n + 1), th, th);
       }
+    case SpriteShape.moth:
+      // Two wings either side of a body, closing as it turns.
+      final u = dir2(1, 0).unit;
+      final w = u * (r * (0.28 + 0.72 * math.cos(p.angle).abs()));
+      grid.line(pos - up * (0.6 * r), pos + up * (0.6 * r), th, th);
+      grid.line(pos, pos + w + up * (0.3 * r), th, r * 0.4);
+      grid.line(pos, pos - w + up * (0.3 * r), th, r * 0.4);
+    case SpriteShape.eye:
+      // A ball between its lids' corners.
+      final u = dir2(1, 0).unit;
+      final open = (1.7 * math.sin(p.angle)).clamp(0.0, 1.0);
+      grid.line(pos - u * r, pos + u * r, th, th);
+      if (open > 0.1) grid.ball(pos, r * 0.5 * open);
+    case SpriteShape.keyhole:
+      grid.ball(pos + up * (0.38 * r), r * 0.46);
+      grid.line(pos + up * (0.1 * r), pos - up * r, r * 0.2, r * 0.5);
+    case SpriteShape.crack:
+      final (u, v) = _across(moving);
+      grid.jag(pos, moving, u, v, 2 * r, 0.5 * r, p.lump, th);
     case SpriteShape.letterZ:
       final u = dir2(1, 0).unit, v = up;
       final a = pos + u * -r + v * r, b = pos + u * r + v * r;

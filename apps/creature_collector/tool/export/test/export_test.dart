@@ -268,7 +268,12 @@ void main() {
   if (wanted('effects')) {
     test('effects', () {
       final dir = Directory('${out.path}/effects')..createSync();
-      for (final e in [...effects, ...catchLookEffects()]) {
+      // (And what plays on a rare one as it appears.)
+      for (final e in [
+        ...effects,
+        ...catchLookEffects(),
+        ...rareAppearNames(),
+      ]) {
         final made = packEffectJob(e);
         // (How a monster is caught and comes out again: one file.)
         if (made.rigs[catchLooksFile] case final looks?) {

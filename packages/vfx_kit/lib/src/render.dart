@@ -359,6 +359,8 @@ FxImage _render(
         ang = math.atan2(-vy, vx);
       } else if (em.sprite == SpriteShape.letterZ) {
         ang = 0.25 * math.sin(at * 3 + s.phase);
+      } else if (em.sprite == SpriteShape.eye) {
+        ang = s.spin.abs() * at * math.pi / 180;
       } else if (em.sprite == SpriteShape.bolt) {
         ang = (-90 + (s.angle - 180) / 14) * math.pi / 180;
       } else {
@@ -461,10 +463,18 @@ FxImage _render(
             var r = tintR, g = tintG, b = tintB;
             if (facet) {
               // Core/lit parts go whiter; shaded facets darker.
-              final wht = _glow.contains(em.sprite)
+              // (Drawn sprites: 0 black, 1 their colour, 2 white.)
+              final drawn = _drawn.contains(em.sprite);
+              final wht = drawn
+                  ? (lit - 1).clamp(0.0, 1.0)
+                  : _glow.contains(em.sprite)
                   ? lit * lit * 0.8
                   : ((lit - 0.85) / 0.15).clamp(0.0, 1.0) * 0.5;
-              final sh = _glow.contains(em.sprite) ? 1.0 : 0.5 + 0.5 * lit;
+              final sh = drawn
+                  ? lit.clamp(0.0, 1.0)
+                  : _glow.contains(em.sprite)
+                  ? 1.0
+                  : 0.5 + 0.5 * lit;
               r = (r + (1 - r) * wht) * sh;
               g = (g + (1 - g) * wht) * sh;
               b = (b + (1 - b) * wht) * sh;
@@ -593,6 +603,9 @@ const _outlined = {
   SpriteShape.shard,
   SpriteShape.bolt,
   SpriteShape.rock,
+  SpriteShape.moth,
+  SpriteShape.eye,
+  SpriteShape.keyhole,
 };
 
 /// The outline's colour round a part coloured (r, g, b).
@@ -717,6 +730,10 @@ double _coverage(
     case SpriteShape.letterZ:
     case SpriteShape.drop:
     case SpriteShape.zap:
+    case SpriteShape.moth:
+    case SpriteShape.eye:
+    case SpriteShape.keyhole:
+    case SpriteShape.crack:
       final th = math.max(1.0, 0.3 * r);
       if (u.abs() > r || v.abs() > r + th * 0.5) return 0;
       final bar = (v + r).abs() <= th * 0.5 || (v - r).abs() <= th * 0.5;
@@ -752,6 +769,16 @@ const _aimed = {
   SpriteShape.crest,
   SpriteShape.zap,
   SpriteShape.drop,
+  SpriteShape.crack,
+};
+
+/// The sprites drawn in their own darks and lights: their light runs 0
+/// (black) .. 1 (the particle's colour) .. 2 (white).
+const _drawn = {
+  SpriteShape.moth,
+  SpriteShape.eye,
+  SpriteShape.keyhole,
+  SpriteShape.crack,
 };
 const _glow = {
   SpriteShape.flame,
@@ -772,6 +799,10 @@ const _facets = {
   SpriteShape.bigArrow,
   SpriteShape.zap,
   SpriteShape.drop,
+  SpriteShape.moth,
+  SpriteShape.eye,
+  SpriteShape.keyhole,
+  SpriteShape.crack,
 };
 
 /// Coverage and lighting (0 dark .. 1 lit) of the shaped sprites. (dx, dy)
@@ -913,6 +944,81 @@ const _facets = {
           n <= 0 || n >= 5 ? 0 : (_hash(lump * 5.3 + n * 17.7) - 0.5) * 0.8 * r;
       final d = (v - (h(i) * (1 - f) + h(i + 1) * f)).abs();
       return d < 0.7 ? (1, d < 0.35 ? 1.0 : 0.55) : (0, 0);
+    case SpriteShape.moth:
+      // Askew by its own amount; the wings close and open as it turns.
+      final tilt = (lump - math.pi) * 0.3;
+      final ct = math.cos(tilt), st = math.sin(tilt);
+      final x = (dx * ct + dy * st).abs(), y = -dx * st + dy * ct;
+      if (x < math.max(0.6, 0.09 * r) && y.abs() < 0.62 * r) return (1, 0.12);
+      final xf = x / (0.28 + 0.72 * math.cos(ang).abs());
+      // Fore wing, then hind wing: (how far out of its ellipse, 0..1).
+      double wing(double cx, double cy, double rx, double ry) {
+        final a = (xf - cx * r) / (rx * r), b = (y - cy * r) / (ry * r);
+        return math.sqrt(a * a + b * b);
+      }
+      final fore = wing(0.5, -0.3, 0.52, 0.46);
+      if (fore < 1) {
+        final spot = wing(0.58, -0.32, 0.15, 0.15);
+        if (spot < 1) return (1, spot < 0.45 ? 1.9 : 0.1);
+        return (1, fore > 0.78 ? 0.5 : 1.15);
+      }
+      final hind = wing(0.36, 0.32, 0.36, 0.34);
+      if (hind < 1) return (1, hind > 0.72 ? 0.45 : 0.85);
+      return (0, 0);
+    case SpriteShape.eye:
+      // Lids meet at the corners (+-r); open is how far apart they are.
+      if (dx.abs() >= r) return (0, 0);
+      final open = (1.7 * math.sin(ang)).clamp(0.0, 1.0);
+      final k = dx / r;
+      final lid = open * 0.6 * r * (1 - k * k);
+      final rim = math.max(1.0, 0.09 * r);
+      final ay = dy.abs();
+      if (ay > lid + rim) return (0, 0);
+      if (ay > lid) return (1, 0.0);
+      final d = math.sqrt(dx * dx + dy * dy), iris = 0.46 * r;
+      if (d > iris) return (1, dy < -lid + 1.5 * rim ? 1.35 : 1.8);
+      final slit = 0.13 * r * (1 - (dy / iris) * (dy / iris));
+      if (dx.abs() < math.max(0.5, slit)) return (1, 0.0);
+      if (d > iris - math.max(1.0, 0.07 * r)) return (1, 0.4);
+      final gx = dx + 0.22 * r, gy = dy + 0.18 * r;
+      if (gx * gx + gy * gy < 0.012 * r * r) return (1, 2.0);
+      return (1, 1.0 + 0.25 * (1 - d / iris));
+    case SpriteShape.keyhole:
+      // Round top (middle 0.38r up, 0.46r round), foot flaring to +r.
+      final hy = dy + 0.38 * r;
+      final top = math.sqrt(dx * dx + hy * hy) - 0.46 * r;
+      final wide = 0.2 * r + 0.32 * r * ((dy + 0.1 * r) / (1.1 * r));
+      final foot = dy > -0.1 * r && dy < r
+          ? math.max(dx.abs() - wide, dy - r)
+          : 1e9;
+      final out = math.min(top, foot);
+      if (out >= 0) return (0, 0);
+      return (1, out > -math.max(1.0, 0.1 * r) ? 1.0 : 2.0);
+    case SpriteShape.crack:
+      // u runs 0 (at the particle) .. 2r; jags across, thinning out.
+      final len = 2 * r;
+      if (u < 0 || u > len) return (0, 0);
+      final k = u / len;
+      double off(double x) {
+        final seg = x * 7;
+        final i = seg.floor();
+        final f = seg - i;
+        double h(int n) =>
+            n <= 0 ? 0 : (_hash(lump * 9.7 + n * 31.3) - 0.5) * 0.5 * r;
+        return h(i) * (1 - f) + h(i + 1) * f;
+      }
+      final w = k < 0.75 ? 0.75 : 0.5;
+      var d = v - off(k);
+      if (d.abs() < w) return (1, 2.0);
+      if (d > 0 && d < w + 1.0) return (1, 0.0);
+      // One fork, from part of the way along.
+      final fk = 0.3 + 0.3 * _hash(lump * 3.1);
+      if (k > fk && k < fk + 0.3) {
+        d = v - off(fk) - (k - fk) * 1.4 * r * (lump > math.pi ? 1 : -1);
+        if (d.abs() < 0.5) return (1, 2.0);
+        if (d > 0 && d < 1.4) return (1, 0.0);
+      }
+      return (0, 0);
     case SpriteShape.hex:
       final q = math.max(u.abs() * 0.866 + v.abs() * 0.5, v.abs());
       if (q > r) return (0, 0);
@@ -1074,6 +1180,8 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
           ang = math.atan2(-vy, vx);
         } else if (em.sprite == SpriteShape.letterZ) {
           ang = 0.25 * math.sin(at * 3 + s.phase);
+        } else if (em.sprite == SpriteShape.eye) {
+          ang = s.spin.abs() * at * math.pi / 180;
         } else if (em.sprite == SpriteShape.bolt) {
           ang = (-90 + (s.angle - 180) / 14) * math.pi / 180;
         } else {

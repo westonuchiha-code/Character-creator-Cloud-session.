@@ -17,6 +17,7 @@ final moreEffectGroups = <String, List<VfxEffect>>{
   'Row blast': rowBlasts,
   'On a creature': wornEffects,
   'Catching': catchEffects,
+  'A rare one appears': rareAppearEffects,
 };
 
 /// The group of the [moreEffectGroups] effect called [name], or null.

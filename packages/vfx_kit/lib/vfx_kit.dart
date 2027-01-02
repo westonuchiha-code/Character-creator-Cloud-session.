@@ -29,6 +29,7 @@ export 'src/magic.dart';
 export 'src/png.dart';
 export 'src/racing.dart';
 export 'src/racing_rig.dart';
+export 'src/rare_appear.dart';
 export 'src/reach.dart';
 export 'src/render.dart';
 export 'src/reveal.dart';

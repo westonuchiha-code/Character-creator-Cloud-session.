@@ -95,6 +95,24 @@ enum SpriteShape {
   /// Drop of water: round, its tail pointing back along its motion, with a
   /// pale rim and a glint.
   drop,
+
+  /// Moth: two pairs of wings with an eyespot each and a dark body, a
+  /// little askew; spin = how fast the wings beat.
+  moth,
+
+  /// Eye: an almond with dark lids, a pale white, an iris of the
+  /// particle's colour and a slit pupil. It opens and shuts as it turns:
+  /// shut at 0 and 180 degrees of spin, wide open at 90 (a spin of
+  /// 180 / life blinks open once and shuts).
+  eye,
+
+  /// Keyhole: a round top on a flared foot, full of light, upright.
+  keyhole,
+
+  /// Crack: a thin jagged split running on from the particle along its
+  /// motion (length = 2 x size) with one fork: a pale line with a black
+  /// one beside it, so it shows on anything.
+  crack,
 }
 
 /// How a frame is meant to be composited in the game.

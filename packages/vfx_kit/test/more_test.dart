@@ -64,6 +64,7 @@ void main() {
       'Row blast',
       'On a creature',
       'Catching',
+      'A rare one appears',
     ]);
     expect(gunEffects.map((e) => e.name), [
       'gun_flash_ball',
