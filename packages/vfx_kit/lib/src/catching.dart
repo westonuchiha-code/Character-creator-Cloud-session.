@@ -815,7 +815,7 @@ const catchBolts = VfxEffect(
   ],
 );
 
-/// Feathers (or leaves) whirling up round a body.
+/// Leaves whirling up round a body.
 const catchLeaves = VfxEffect(
   name: 'catch_leaves',
   frames: 19,
@@ -830,8 +830,8 @@ const catchLeaves = VfxEffect(
   emitters: [
     Emitter(
       offsetY: -0.7,
-      burst: 12,
-      rate: 30,
+      burst: 16,
+      rate: 38,
       emitFor: 0.6,
       lifeMin: 0.6,
       lifeMax: 0.85,
@@ -842,8 +842,60 @@ const catchLeaves = VfxEffect(
       swirlEnd: 0.35,
       swirlHz: 0.8,
       swirlTilt: 0.3,
+      sprite: SpriteShape.flame,
+      size: [Key(0, 0.2), Key(1, 0.13)],
+      sizeJitter: 0.3,
+      colour: _solid,
+      spinMin: 90,
+      spinMax: 240,
+    ),
+    // (The last of it.)
+    Emitter(
+      shape: EmitterShape.circle,
+      radius: 0.8,
+      burst: 2,
+      burstAt: 1.15,
+      lifeMin: 0.40,
+      lifeMax: 0.40,
+      gravity: -1,
+      sprite: SpriteShape.flame,
+      size: [Key(0, 0.14), Key(1, 0.05)],
+      spinMin: 90,
+      spinMax: 240,
+      colour: _solid,
+    ),
+  ],
+);
+
+/// Feathers whirling up round a body and drifting down.
+const catchFeathers = VfxEffect(
+  name: 'catch_feathers',
+  frames: 19,
+  fps: 12,
+  blend: BlendMode.alpha,
+  pixelScale: 1,
+  line: 2,
+  billboardMetres: _body,
+  anchor: 'chest',
+  edge: 0.7,
+  seed: 1225,
+  emitters: [
+    Emitter(
+      offsetY: -0.7,
+      burst: 12,
+      rate: 30,
+      emitFor: 0.6,
+      lifeMin: 0.6,
+      lifeMax: 0.85,
+      speedMin: 0.8,
+      speedMax: 1.4,
+      direction: 90,
+      swirl: 1.15,
+      swirlEnd: 0.35,
+      swirlHz: 1.1,
+      swirlTilt: 0.3,
       sprite: SpriteShape.feather,
-      size: [Key(0, 0.3), Key(1, 0.2)],
+      size: [Key(0, 0.36), Key(1, 0.24)],
       sizeJitter: 0.3,
       colour: _solid,
       spinMin: 90,
@@ -1451,6 +1503,57 @@ const catchFirePop = VfxEffect(
   ],
 );
 
+/// A small splash at a point: a crown of drops thrown up and falling, a
+/// ripple opening under them.
+const catchDrops = VfxEffect(
+  name: 'catch_drops',
+  frames: 9,
+  fps: 16,
+  blend: BlendMode.alpha,
+  pixelScale: 1,
+  line: 2,
+  billboardMetres: 2.4,
+  anchor: 'hand',
+  edge: 0.6,
+  seed: 1226,
+  emitters: [
+    Emitter(
+      burst: 12,
+      lifeMin: 0.33,
+      lifeMax: 0.47,
+      speedMin: 1.1,
+      speedMax: 1.9,
+      direction: 90,
+      spread: 75,
+      gravity: 4,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.09), Key(1, 0.04)],
+      sizeJitter: 0.3,
+      colour: _solid,
+    ),
+    Emitter(
+      burst: 1,
+      lifeMin: 0.45,
+      lifeMax: 0.45,
+      sprite: SpriteShape.torus,
+      size: [Key(0, 0.1), Key(1, 0.4)],
+      colour: [Key(0, 0xFFFFFFFF), Key(0.6, 0xFFFFFFFF), Key(1, 0x00FFFFFF)],
+    ),
+    // (The last of it.)
+    Emitter(
+      shape: EmitterShape.circle,
+      radius: 0.3,
+      burst: 1,
+      burstAt: 0.38,
+      lifeMin: 0.16,
+      lifeMax: 0.16,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.03), Key(1, 0.01)],
+      colour: _solid,
+    ),
+  ],
+);
+
 /// The catching family.
 const catchEffects = [
   catchMote,
@@ -1477,4 +1580,6 @@ const catchEffects = [
   catchFlare,
   catchGlow,
   catchFirePop,
+  catchFeathers,
+  catchDrops,
 ];

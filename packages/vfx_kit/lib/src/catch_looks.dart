@@ -315,9 +315,9 @@ class CatchLook {
   /// How the lit pieces are drawn.
   final CatchBody body;
 
-  /// The colour of the leading line of the lit pieces, the [rimWidth] of
-  /// them next to `shown` (flat, unlit: a bright edge running over the
-  /// body); null: none.
+  /// The colour of the lit pieces' two ends, the [rimWidth] of them next
+  /// to `shown` and next to the plain ones (flat, unlit: bright lines
+  /// running over the body); null: none.
   final int? rim;
   final double rimWidth;
 
@@ -692,9 +692,21 @@ final catchLooks = <CatchLook>[
     into: CatchPass(
       seconds: 1.5,
       lit: const [(0, 0), (0.3, 1)],
-      wide: const [(0.3, 1), (0.65, 1.7), (0.9, 0.1)],
-      tall: const [(0.3, 1), (0.65, 0.07)],
-      shown: const [(0.9, 1), (0.92, 0)],
+      wide: const [
+        (0.3, 1),
+        (0.4, 1.12),
+        (0.5, 0.94),
+        (0.6, 1.1),
+        (0.95, 1.35),
+      ],
+      tall: const [
+        (0.3, 1),
+        (0.4, 0.92),
+        (0.5, 1.06),
+        (0.6, 0.92),
+        (0.95, 0.3),
+      ],
+      shown: const [(0.5, 1), (0.95, 0)],
       effects: [
         const CatchEffect(
           'catch_splash',
@@ -702,10 +714,13 @@ final catchLooks = <CatchLook>[
           tint: 0xFF7CC8FF,
           ground: true,
         ),
-        _mote(0.85, 1.15, 0xFF7CC8FF, arc: 0.45, up: 0),
-        _arrive(1.0, 0xFF7CC8FF),
+        _mote(0.7, 1.0, 0xFF7CC8FF, arc: 0.55, up: 0, scale: 0.6),
+        _mote(0.8, 1.1, 0xFFBCE4FF, arc: 0.4, up: 0, scale: 0.8),
+        _mote(0.9, 1.2, 0xFF7CC8FF, arc: 0.5, up: 0, scale: 0.5),
+        _fx('catch_drops', 0.94, 0xFFBCE4FF),
       ],
     ),
+    outAlso: [_fx('catch_glow', 0.4, 0xFF9CD8FF, body: true, ground: true)],
   ),
   CatchLook(
     name: 'electric',
@@ -715,6 +730,8 @@ final catchLooks = <CatchLook>[
     elements: const ['electric'],
     noise: 1,
     colour: 0xFFFFF25A,
+    body: CatchBody.glow,
+    rim: 0xFFFFFFFF,
     into: CatchPass(
       seconds: 1.2,
       lit: const [
@@ -734,9 +751,21 @@ final catchLooks = <CatchLook>[
       effects: [
         const CatchEffect('catch_bolts', tint: 0xFFFFF060),
         _mote(0.62, 0.82, 0xFFFFF060),
-        _arrive(0.7, 0xFFFFF060),
+        _mote(0.68, 0.9, 0xFFFFFFFF, arc: 0.2, scale: 0.5),
+        const CatchEffect(
+          'catch_bolts',
+          at: 0.74,
+          until: 1.19,
+          tint: 0xFFFFF8A0,
+          scale: 0.4,
+          along: [(0, 1)],
+        ),
       ],
     ),
+    outAlso: [
+      _fx('catch_glow', 0.15, 0xFFFFF060, body: true, ground: true),
+      _fx('catch_flare', 0.5, 0xFFFFF8A0, body: true, scale: 1.2),
+    ],
   ),
   CatchLook(
     name: 'grass',
@@ -747,8 +776,10 @@ final catchLooks = <CatchLook>[
     elements: const ['grass'],
     from: RevealFrom.top,
     noise: 0.25,
-    colour: 0xFF86E04C,
+    colour: 0xFF9CF060,
     hold: 0,
+    body: CatchBody.tinted,
+    rim: 0xFFF0FFB0,
     into: CatchPass(
       seconds: 1.6,
       lit: const [(0.15, 0), (0.55, 1)],
@@ -758,9 +789,11 @@ final catchLooks = <CatchLook>[
       effects: [
         const CatchEffect('catch_leaves', tint: 0xFF6CCB3A),
         _mote(1.0, 1.25, 0xFF86E04C, arc: 0.5, up: 0),
-        _arrive(1.1, 0xFF86E04C),
+        _mote(1.06, 1.33, 0xFFC8F080, arc: 0.35, up: 0, scale: 0.5),
+        _fx('catch_gather', 1.04, 0xFF86E04C, backward: true, scale: 0.8),
       ],
     ),
+    outAlso: [_fx('catch_glow', 0.5, 0xFF9CF060, body: true, ground: true)],
   ),
   CatchLook(
     name: 'ice',
@@ -769,17 +802,25 @@ final catchLooks = <CatchLook>[
         'once into shards, and a glint of ice flies to the point.',
     elements: const ['ice'],
     noise: 0.08,
-    colour: 0xFFD4F4FF,
+    colour: 0xFFA8E4FF,
+    body: CatchBody.glass,
+    rim: 0xFFFFFFFF,
+    rimWidth: 0.08,
     into: CatchPass(
       seconds: 1.5,
-      lit: const [(0, 0), (0.35, 1)],
+      tall: _braceTall,
+      wide: _braceWide,
+      lit: const [(0.05, 0), (0.45, 1)],
       shown: const [(0.6, 1), (0.66, 0)],
       effects: [
         const CatchEffect('catch_shards', at: 0.6, tint: 0xFFCDF0FF),
         _mote(0.8, 1.05, 0xFFCDF0FF),
-        _arrive(1.0, 0xFFCDF0FF),
+        _mote(0.86, 1.13, 0xFFFFFFFF, arc: 0.2, scale: 0.5),
+        _mote(0.92, 1.2, 0xFFCDF0FF, arc: -0.2, scale: 0.4),
+        _fx('catch_shards', 0.55, 0xFFE8F8FF, scale: 0.35, backward: true),
       ],
     ),
+    outAlso: [_fx('catch_flare', 0.85, 0xFFE8F8FF, body: true)],
   ),
   CatchLook(
     name: 'fighting',
@@ -803,6 +844,16 @@ final catchLooks = <CatchLook>[
         CatchEffect('catch_impact', at: 0.78, along: [(0, 1)]),
       ],
     ),
+    outAlso: [
+      _fx(
+        'catch_impact',
+        0.62,
+        0xFFFFFFFF,
+        body: true,
+        ground: true,
+        scale: 1.3,
+      ),
+    ],
   ),
   CatchLook(
     name: 'poison',
@@ -814,6 +865,8 @@ final catchLooks = <CatchLook>[
     noise: 0.7,
     colour: 0xFFB45AE6,
     hold: 0,
+    body: CatchBody.tinted,
+    rim: 0xFFF0B0FF,
     into: CatchPass(
       seconds: 1.6,
       lit: const [(0, 0), (0.4, 1)],
@@ -824,10 +877,13 @@ final catchLooks = <CatchLook>[
       effects: [
         const CatchEffect('catch_bubbles', tint: 0xFFC878F0, ground: true),
         const CatchEffect('catch_splash', at: 0.6, tint: 0xFFA040E0, up: 0.3),
-        _mote(0.85, 1.2, 0xFFB45AE6, arc: 0.4),
-        _arrive(1.1, 0xFFB45AE6),
+        _mote(0.8, 1.15, 0xFFB45AE6, arc: 0.4),
+        _mote(0.88, 1.24, 0xFFD890FF, arc: 0.6, scale: 0.55),
+        _mote(0.95, 1.3, 0xFF9040D0, arc: 0.25, scale: 0.45),
+        _fx('catch_bubbles', 0.18, 0xFFC878F0, scale: 0.3),
       ],
     ),
+    outAlso: [_fx('catch_glow', 0.55, 0xFFB45AE6, body: true, ground: true)],
   ),
   CatchLook(
     name: 'ground',
@@ -840,6 +896,7 @@ final catchLooks = <CatchLook>[
     noise: 0,
     colour: 0xFFC9A468,
     hold: 0,
+    body: CatchBody.tinted,
     into: CatchPass(
       seconds: 1.6,
       drop: const [(0, 0), (0.18, 1)],
@@ -869,9 +926,19 @@ final catchLooks = <CatchLook>[
           ground: true,
           effect: 'catch_wisp',
         ),
-        _arrive(1.1, 0xFFD8BC8C),
+        _fx('catch_gather', 1.04, 0xFFD8BC8C, backward: true, scale: 0.7),
       ],
     ),
+    outAlso: [
+      _fx(
+        'catch_impact',
+        1.0,
+        0xFFF0DCB0,
+        body: true,
+        ground: true,
+        scale: 1.2,
+      ),
+    ],
   ),
   CatchLook(
     name: 'flying',
@@ -888,10 +955,20 @@ final catchLooks = <CatchLook>[
       travel: const [(0.95, 0), (1.35, 1)],
       shown: const [(1.35, 1), (1.36, 0)],
       effects: [
-        const CatchEffect('catch_leaves', follow: true),
-        _arrive(1.1, 0xFFFFFFFF),
+        const CatchEffect('catch_feathers', follow: true),
+        _mote(
+          0.7,
+          1.15,
+          0xFFFFFFFF,
+          arc: 0.5,
+          up: 1.2,
+          scale: 0.6,
+          effect: 'catch_wisp',
+        ),
+        _fx('catch_feathers', 0.05, 0xFFFFFFFF, scale: 0.3),
       ],
     ),
+    outAlso: [_fx('catch_dust', 0.6, 0xFFF4F4FF, body: true, ground: true)],
   ),
   CatchLook(
     name: 'psychic',
@@ -902,6 +979,8 @@ final catchLooks = <CatchLook>[
     elements: const ['psychic'],
     noise: 1,
     colour: 0xFFFF7ADF,
+    body: CatchBody.glow,
+    rim: 0xFFFFFFFF,
     into: CatchPass(
       seconds: 1.4,
       lit: const [(0.1, 0), (0.45, 1)],
@@ -916,9 +995,13 @@ final catchLooks = <CatchLook>[
           tint: 0xFFFF8AE6,
           scale: 0.6,
         ),
-        _arrive(0.9, 0xFFFF8AE6),
+        _fx('catch_rings', 0.3, 0xFFFFB0F0, scale: 0.3),
       ],
     ),
+    outAlso: [
+      _fx('catch_flare', 0.5, 0xFFFFB0F0, body: true, scale: 1.2),
+      _fx('catch_glow', 0.3, 0xFFFF8AE6, body: true, ground: true),
+    ],
   ),
   CatchLook(
     name: 'bug',
@@ -928,9 +1011,14 @@ final catchLooks = <CatchLook>[
     elements: const ['bug'],
     noise: 1,
     colour: 0xFFB4D84A,
+    body: CatchBody.tinted,
+    rim: 0xFFF0FF90,
+    rimWidth: 0.04,
     into: CatchPass(
       seconds: 1.6,
-      lit: const [(0, 0), (0.12, 0.18)],
+      tall: _braceTall,
+      wide: _braceWide,
+      lit: const [(0, 0), (0.12, 0.25)],
       shown: const [(0.1, 1), (0.8, 0)],
       effects: [
         const CatchEffect(
@@ -942,9 +1030,10 @@ final catchLooks = <CatchLook>[
           along: [(0.8, 0), (1.05, 0.35), (1.3, 1)],
           arc: 0.2,
         ),
-        _arrive(1.1, 0xFFB4D84A),
+        _fx('catch_gather', 1.04, 0xFFB4D84A, backward: true, scale: 0.6),
       ],
     ),
+    outAlso: [_fx('catch_glow', 0.55, 0xFFB4D84A, body: true, ground: true)],
   ),
   CatchLook(
     name: 'rock',
@@ -953,10 +1042,15 @@ final catchLooks = <CatchLook>[
         'from the top in falling lumps; a pebble hops to the point.',
     elements: const ['rock'],
     noise: 0.3,
-    colour: 0xFF7A6A5A,
+    colour: 0xFF9A8A78,
     hold: 0,
+    body: CatchBody.shaded,
+    rim: 0xFFE8DCC8,
+    rimWidth: 0.05,
     into: CatchPass(
       seconds: 1.6,
+      tall: _braceTall,
+      wide: _braceWide,
       lit: const [(0, 0), (0.4, 1)],
       shake: const [(0.4, 0), (0.42, 0.02), (0.6, 0.02), (0.62, 0)],
       shown: const [(0.6, 1), (1.05, 0)],
@@ -967,10 +1061,23 @@ final catchLooks = <CatchLook>[
           tint: 0xFF94806C,
           ground: true,
         ),
+        _mote(0.9, 1.15, 0xFFB09880, arc: 0.6, up: 0, scale: 0.6),
         _mote(1.0, 1.25, 0xFF94806C, arc: 0.5, up: 0),
-        _arrive(1.1, 0xFF94806C),
+        _mote(1.06, 1.33, 0xFF7A6A5A, arc: 0.4, up: 0, scale: 0.5),
+        _fx('catch_impact', 1.04, 0xFFD8C8B0, scale: 0.6),
       ],
     ),
+    outAlso: [
+      _fx(
+        'catch_impact',
+        0.5,
+        0xFFE8DCC8,
+        body: true,
+        ground: true,
+        scale: 1.3,
+      ),
+      _fx('catch_dust', 0.5, 0xFFB8A890, body: true, ground: true),
+    ],
   ),
   CatchLook(
     name: 'ghost',
@@ -980,6 +1087,9 @@ final catchLooks = <CatchLook>[
     elements: const ['ghost'],
     noise: 1,
     colour: 0xFFBBA6FF,
+    body: CatchBody.glass,
+    rim: 0xFFF0ECFF,
+    rimWidth: 0.05,
     into: CatchPass(
       seconds: 1.7,
       lit: const [(0, 0), (0.2, 0.25)],
@@ -1001,10 +1111,20 @@ final catchLooks = <CatchLook>[
           scale: 0.6,
           follow: true,
         ),
+        _mote(
+          0.8,
+          1.3,
+          0xFFE0D8FF,
+          arc: -0.3,
+          up: 0.8,
+          scale: 0.7,
+          effect: 'catch_wisp',
+        ),
         _mote(1.0, 1.5, 0xFFC8B8FF, arc: 0.3, up: 0.8, effect: 'catch_wisp'),
-        _arrive(1.2, 0xFFC8B8FF),
+        _fx('catch_smoke_ring', 1.14, 0xFFC8B8FF, backward: true, scale: 0.8),
       ],
     ),
+    outAlso: [_fx('catch_glow', 0.6, 0xFFBBA6FF, body: true, ground: true)],
   ),
   CatchLook(
     name: 'dragon',
@@ -1017,6 +1137,8 @@ final catchLooks = <CatchLook>[
     noise: 0.12,
     colour: 0xFF8C7BFF,
     hold: 0,
+    body: CatchBody.glow,
+    rim: 0xFFFFFFFF,
     into: CatchPass(
       seconds: 1.5,
       lit: const [(0, 0), (0.35, 1)],
@@ -1032,15 +1154,21 @@ final catchLooks = <CatchLook>[
           ground: true,
         ),
         _mote(0.85, 1.1, 0xFFA090FF, up: 4, scale: 1.3),
-        const CatchEffect(
-          'catch_flash',
-          at: 1.0,
-          tint: 0xFFA090FF,
-          scale: 0.5,
-          along: [(0, 1)],
-        ),
+        _mote(0.92, 1.17, 0xFFD0C8FF, up: 4, arc: 0.2, scale: 0.6),
+        _fx('catch_flare', 0.94, 0xFFC0B4FF, scale: 1.1),
       ],
     ),
+    outAlso: [
+      _fx('catch_glow', 0.3, 0xFFA090FF, body: true, ground: true),
+      _fx(
+        'catch_impact',
+        0.9,
+        0xFFC0B4FF,
+        body: true,
+        ground: true,
+        scale: 1.3,
+      ),
+    ],
   ),
   CatchLook(
     name: 'steel',
@@ -1050,10 +1178,13 @@ final catchLooks = <CatchLook>[
         'that shoots to the point.',
     elements: const ['steel'],
     noise: 0,
-    colour: 0xFFCBD6E2,
+    colour: 0xFFDCE6F2,
+    body: CatchBody.shaded,
+    rim: 0xFFFFFFFF,
+    rimWidth: 0.1,
     into: CatchPass(
       seconds: 1.5,
-      lit: const [(0, 0), (0.3, 1)],
+      lit: const [(0, 0), (0.36, 1)],
       wide: const [(0.4, 1), (0.45, 0.5), (0.72, 0.5), (0.77, 0.12)],
       tall: const [(0.56, 1), (0.61, 0.5), (0.88, 0.5), (0.93, 0.12)],
       shown: const [(0.95, 1), (0.96, 0)],
@@ -1071,9 +1202,21 @@ final catchLooks = <CatchLook>[
           scale: 0.5,
         ),
         _mote(0.93, 1.08, 0xFFCBD6E2),
-        _arrive(1.0, 0xFFCBD6E2),
+        _mote(0.98, 1.16, 0xFFFFFFFF, arc: 0.15, scale: 0.5),
+        _fx('catch_impact', 0.94, 0xFFFFFFFF, scale: 0.5),
+        _arrive(1.0, 0xFFFFFFFF, scale: 0.6),
       ],
     ),
+    outAlso: [
+      _fx(
+        'catch_impact',
+        0.55,
+        0xFFE8F0FF,
+        body: true,
+        ground: true,
+        scale: 1.2,
+      ),
+    ],
   ),
 ];
 
@@ -1111,8 +1254,10 @@ Map<String, Object?> catchLooksJson() => {
         '(see-through, the colour filtering what is behind, bright rims '
         'and glints) or `glow` (the colour added to what is behind, '
         'brighter at the rims). With body.rim, the lit pieces less than '
-        'body.rimWidth below `shown` are drawn in that colour instead, '
-        'flat and unlit: a bright line leading the change.',
+        'body.rimWidth below `shown`, and those less than it above '
+        '`shown` - `lit` (where the lit ones meet the plain ones), are '
+        'drawn in that colour instead, flat and unlit: bright lines '
+        'running over the body with the change.',
     'The body as a whole: the point `hold` of the way up it (0 its lowest '
         'point, 1 its top) is what the rest is about. Scale x and z by '
         '`size` x `wide` and y by `size` x `tall` about it; turn `spin` '

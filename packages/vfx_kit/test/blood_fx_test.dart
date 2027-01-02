@@ -538,7 +538,7 @@ void main() {
       'catch_flames': 184448389,
       'catch_splash': 751962886,
       'catch_bolts': 1728586501,
-      'catch_leaves': 200649148,
+      'catch_leaves': 1262847654,
       'catch_whirl': 693940123,
       'catch_dust': 2000149520,
       'catch_bubbles': 782693529,
@@ -549,6 +549,8 @@ void main() {
       'catch_flare': 1857685904,
       'catch_glow': 709245579,
       'catch_fire_pop': 745629290,
+      'catch_feathers': 388459087,
+      'catch_drops': 2047989008,
       'catch_impact': 948474279,
     };
     final seen = <String, int>{};

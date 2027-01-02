@@ -127,8 +127,9 @@ class Dissolve {
   /// there up to [front] in [edge] (unlit, its colour) and leaves the rest
   /// out. [edgeOf] gives the band's material for a mesh from the mesh's
   /// own (so a band can keep the model's texture under a colour) in place
-  /// of [edge]. The part of the band within [rim] of the front, the
-  /// leading line of it, is drawn in [rimEdge] instead.
+  /// of [edge]. The parts of the band within [rim] of its two ends (the
+  /// front, and where it meets what is still shown) are drawn in [rimEdge]
+  /// instead: the bright lines of it.
   void apply({
     required double front,
     required double band,
@@ -154,7 +155,7 @@ class Dissolve {
           if (k >= front) continue;
           final into = k < front - band
               ? shown
-              : k >= front - rim
+              : k >= front - rim || (band < 1 && k < front - band + rim)
               ? lead
               : glow;
           into.addAll(p.mesh.indices.sublist(t * 3, t * 3 + 3));
