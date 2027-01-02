@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../exports/glb.dart' show Json;
 import '../battle/battle.dart';
 import '../battle/journal.dart';
+import '../scene/moments_view.dart';
 import '../battle/monsters.dart' show Monster, kinds;
 import '../battle/moves.dart';
 import '../battle/team.dart' show commas, items;
@@ -739,6 +740,7 @@ class HudPainter extends CustomPainter {
       canvas.restore();
     }
 
+    MomentsView.paint(canvas, size);
     if (fight != null) {
       put(() => hud.paintBattle(canvas, at.size, ratio, fight, time()));
     }

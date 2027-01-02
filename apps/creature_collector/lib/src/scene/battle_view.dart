@@ -20,6 +20,7 @@ import '../world/solids.dart';
 import 'battle_camera.dart';
 import 'effects_view.dart';
 import 'model.dart';
+import 'moments_view.dart';
 import 'monster_view.dart';
 import 'shadow.dart';
 import 'world_view.dart' show ReadFile;
@@ -142,6 +143,11 @@ class BattleView {
     at(_own);
   }
 
+  /// How a fight ends and the small rewards (null: their file is not there).
+  MomentsView? moments;
+  String _element(Side s) =>
+      monster.kinds[there[s]!.kindId]!.elements.first.name;
+
   /// Where the fight is: its own room, unless told otherwise.
   final Ground _own;
   Ground? _ground;
@@ -212,6 +218,13 @@ class BattleView {
       ],
     ]);
     await v.fetch(const {});
+    try {
+      final m = await MomentsView.load(file);
+      v._field.root.add(m.root);
+      v.moments = m;
+    } on Object {
+      v.moments = null;
+    }
     return v;
   }
 
@@ -374,6 +387,7 @@ class BattleView {
   void _whole() {
     _passing?.$2.restore();
     _passing = null;
+    moments?.clear();
     _effects.show(const [], camera);
   }
 
@@ -543,6 +557,12 @@ class BattleView {
               shots.take(Shot.falls, about: h.side);
               _status[h.side] = null;
               m.play('ko');
+              moments?.play(
+                'falling',
+                on: m,
+                element: _element(h.side),
+                after: ko.lasts * 0.75,
+              );
             },
           );
           told(battle, h).forEach(tell);
@@ -591,6 +611,7 @@ class BattleView {
               hp[h.side] = hp[h.side]! + h.numbers.first.$3;
               final m = _of[h.side]!..play('victory');
               shots.take(Shot.happens, about: h.side);
+              moments?.play('levelUp', on: m, element: _element(h.side));
               _on(
                 h.side,
                 'level_up',
@@ -600,13 +621,19 @@ class BattleView {
             },
           );
           _wait(0, start: () => grown = null);
-        case Missed() ||
-            NoUse() ||
-            Held() ||
-            Given() ||
-            Learnt() ||
-            Knows() ||
-            Notes():
+        case Knows():
+          if (identical(h.monster, battle.monster(h.side))) {
+            _wait(
+              0,
+              start: () => moments?.play(
+                'moveLearned',
+                on: _of[h.side],
+                element: _element(h.side),
+              ),
+            );
+          }
+          told(battle, h).forEach(tell);
+        case Missed() || NoUse() || Held() || Given() || Learnt() || Notes():
           told(battle, h).forEach(tell);
       }
     }
@@ -904,6 +931,9 @@ class BattleView {
         if (own is Hurt) {
           other.play('hit', fade: 0.04);
           _shake = 0.2 + 0.25 * math.min(1, own.by / 8);
+          if (own.hpNow <= 0) {
+            moments?.play('lastHit', on: other, element: _element(s.other));
+          }
         }
       },
     );
@@ -942,6 +972,7 @@ class BattleView {
   double _shake = 0, _time = 0;
 
   void advance(double dt) {
+    dt = moments?.tick(dt) ?? dt;
     _time += dt;
     _saidFor += dt;
     _roundFor += dt;
@@ -990,6 +1021,7 @@ class BattleView {
       ..yaw = p.yaw
       ..pitch = p.pitch
       ..fov = p.fov;
+    moments?.look(camera, _aspect);
     _ground?.look?.call(camera);
   }
 }
