@@ -13,6 +13,8 @@ import 'drums.dart';
 import 'dsp.dart';
 import 'inst.dart';
 import 'score.dart';
+import 'synth_part.dart';
+import 'package:synth_engine/synth_engine.dart' as se;
 
 /// What a part is for; it sets how loud it sits.
 enum Role { lead, counter, pad, rhythm, bass, drums, perc, fx }
@@ -37,15 +39,29 @@ class Part {
       this.rev = 0.2,
       this.echo = 0,
       this.human = 5,
-      this.fx = const []});
+      this.fx = const [],
+      this.set = const {},
+      this.ring = 10});
   final String name, inst;
+
+  /// For a `synth:` part: controls of its sound changed for this track
+  /// (`{'filter.cutoff': 900}`), and how long it may ring on, in seconds.
+  final Map<String, Object> set;
+  final double ring;
+  bool get isSynth => inst.startsWith('synth:');
   final Role role;
   final double gain, pan, rev, echo, human;
   final List<Fx> fx;
 }
 
 class Section {
-  Section(this.name, this.bars, this.chords, this.parts, {this.bpm, this.meter});
+  Section(this.name, this.bars, this.chords, this.parts,
+      {this.bpm, this.meter, this.moves = const {}});
+
+  /// For `synth:` parts: what the hands do beside the notes, by part, with
+  /// times in beats from the section's start: `'lead': 'bend@6:7=1 bend@8=0
+  /// wheel@2:4=1'` (the wheel, the bender, `C4@1=0.8` a finger on a key).
+  final Map<String, String> moves;
   final String name;
   final int bars;
   final String chords;
@@ -66,9 +82,24 @@ class Track {
       this.group = '',
       this.transpose = 0,
       this.air = 3,
-      this.tail = 3.5})
-      : hall = hall ?? Hall();
+      this.tail = 3.5,
+      this.style = 'classic',
+      String? place,
+      this.plain})
+      : hall = hall ?? Hall(),
+        place = place ?? id;
   final String id, title, use, key, group;
+
+  /// Which soundtrack it belongs to: classic, metal, dnb, funk, psych,
+  /// hiphop or boombap.
+  final String style;
+
+  /// The place or moment it is for, the same word in every soundtrack
+  /// (the id of the classic track: `town1_day`).
+  final String place;
+
+  /// Its plain name on the listening files ("First Town Day").
+  final String? plain;
   final double bpm, meter, swing, swingUnit, echoBeats, echoFeedback, tail;
   final Hall hall;
 
@@ -90,22 +121,36 @@ class Track {
       double rev = 0.2,
       double echo = 0,
       double human = 5,
-      List<Fx> fx = const []}) {
+      List<Fx> fx = const [],
+      Map<String, Object> set = const {},
+      double ring = 10}) {
     parts.add(Part(name, inst, role,
-        gain: gain, pan: pan, rev: rev, echo: echo, human: human, fx: fx));
+        gain: gain,
+        pan: pan,
+        rev: rev,
+        echo: echo,
+        human: human,
+        fx: fx,
+        set: set,
+        ring: ring));
   }
 
   /// A section. With [from], a copy of that one with [parts] laid over it.
   void section(String name, Map<String, G> parts,
-      {int? bars, String? chords, String? from, double? bpm, double? meter}) {
+      {int? bars,
+      String? chords,
+      String? from,
+      double? bpm,
+      double? meter,
+      Map<String, String> moves = const {}}) {
     if (from != null) {
       final f = sections[from]!;
       sections[name] = Section(name, bars ?? f.bars, chords ?? f.chords,
           {...f.parts, ...parts},
-          bpm: bpm ?? f.bpm, meter: meter ?? f.meter);
+          bpm: bpm ?? f.bpm, meter: meter ?? f.meter, moves: {...f.moves, ...moves});
     } else {
       sections[name] = Section(name, bars!, chords ?? 'C', parts,
-          bpm: bpm, meter: meter);
+          bpm: bpm, meter: meter, moves: moves);
     }
   }
 
@@ -203,7 +248,145 @@ class Rendered {
 
 const double targetLufs = -16.0;
 
+double _warp(Track t, double beat) {
+  if (t.swing == 0) return beat;
+  final u = t.swingUnit * 2;
+  final k = (beat / u).floorToDouble();
+  var x = beat / u - k;
+  final s = t.swing;
+  x = x < 0.5 ? x * (0.5 + s) / 0.5 : 0.5 + s + (x - 0.5) * (0.5 - s) / 0.5;
+  return (k + x) * u;
+}
+
+/// A part the Modern Synth plays: the intro is one performance and one
+/// round of the loop another, laid down again for every round, so each
+/// round is the very same sound and the loop has no seam.
+bool _playSynth(Track t, Part p, List<_Placed> placed, Stereo stem,
+    int introEnd, int loopLen, int passes) {
+  final name = p.inst.substring(6);
+  final isKit = name.contains('kit');
+  final groups = <int, (List<se.PlayedNote>, List<se.Gesture>)>{
+    0: ([], []),
+    1: ([], []),
+  };
+  for (var i = 0; i < placed.length; i++) {
+    final inIntro = i < t.intro.length;
+    if (!inIntro && i >= t.intro.length + t.loop.length) break;
+    final pc = placed[i];
+    final g = pc.section.parts[p.name];
+    if (g == null) continue;
+    final base = inIntro ? 0 : introEnd;
+    final (notes, moves) = groups[inIntro ? 0 : 1]!;
+    final meter = pc.section.meter ?? t.meter;
+    final ctx = Ctx(pc.section.bars, meter,
+        parseChords(pc.section.chords, pc.section.bars, meter),
+        '${t.id}/${pc.section.name}/${p.name}');
+    final evs = g.f(ctx)..sort((a, b) => a.beat.compareTo(b.beat));
+    final jr = Rng(hashStr('${p.name}/${pc.section.name}/$i'));
+    final off = (pc.start - base) / srd;
+    for (final e in evs) {
+      final jit = jr.bi() * p.human / 1000;
+      final vj = 1 + jr.bi() * 0.08;
+      if (e.midi < 0 && e.drum == null) continue;
+      final b0 = _warp(t, e.beat), b1 = _warp(t, e.beat + e.dur);
+      var at = off + b0 * pc.spb + jit + e.strum * 0.012;
+      if (at < 0) at = 0;
+      final vel = (e.vel * vj).clamp(0.03, 1.0);
+      if (e.drum != null) {
+        final key = drumKeys[e.drum];
+        if (key == null) throw StateError('no drum "${e.drum}" on a synth kit');
+        notes.add(se.PlayedNote(key, at, 0.12, vel));
+      } else {
+        final len = math.max(0.03, (b1 - b0) * pc.spb);
+        notes.add(se.PlayedNote(e.midi + t.transpose, at, len, vel));
+      }
+    }
+    final m = pc.section.moves[p.name];
+    if (m != null) moves.addAll(movesInBeats(m, pc.spb, off));
+  }
+  var any = false;
+  for (final e in groups.entries) {
+    final (notes, moves) = e.value;
+    if (notes.isEmpty) continue;
+    any = true;
+    final a = synthPlay(name, notes,
+        set: p.set,
+        moves: moves,
+        bpm: t.bpm,
+        tail: p.ring,
+        seed: 1 + hashStr('${t.id}/${p.name}/${e.key}') % 9973);
+    final pl = math.cos((p.pan + 1) * math.pi / 4) * math.sqrt2,
+        pr = math.sin((p.pan + 1) * math.pi / 4) * math.sqrt2;
+    final starts = e.key == 0
+        ? [0]
+        : [for (var k = 0; k < math.max(1, passes); k++) introEnd + k * loopLen];
+    for (final s in starts) {
+      for (var i = 0; i < a.length && s + i < stem.length; i++) {
+        stem.l[s + i] += a.l[i] * pl;
+        stem.r[s + i] += a.r[i] * pr;
+      }
+    }
+  }
+  // isKit is kept for kits that want no panning of their own.
+  if (isKit) {}
+  return any;
+}
+
+const styleNames = {
+  'classic': 'Classic',
+  'metal': 'Heavy Metal',
+  'dnb': 'Drum and Bass',
+  'funk': 'Funk',
+  'psych': 'Psychedelic Rock',
+  'hiphop': 'Hip Hop',
+  'boombap': 'Boom Bap',
+};
+
+/// Plain names of the places, the same in every soundtrack.
+const plainNames = {
+  'town1_day': 'First Town Day',
+  'town1_night': 'First Town Night',
+  'road1_day': 'First Road Day',
+  'road1_night': 'First Road Night',
+  'battle_warden': 'Trainer Fight',
+  'battle_wild_day': 'Wild Fight Day',
+  'battle_wild_night': 'Wild Fight Night',
+  'battle_rival': 'Rival Fight',
+  'battle_leader': 'Gym Leader Fight',
+  'title': 'Title',
+  'town2_day': 'Second Town Day',
+  'town2_night': 'Second Town Night',
+  'win_wild': 'Won a Wild Fight',
+  'win_warden': 'Won a Trainer Fight',
+};
+
+/// What made a track's sound, and where its files go.
+class Label {
+  Label(Track t) {
+    final old = [for (final p in t.parts) if (!p.isSynth) p];
+    synth = old.length < t.parts.length;
+    madeWith = synth ? 'Modern Synth' : 'old sound';
+    details = !synth
+        ? 'Every instrument is the soundtrack tool\'s own first code (tool/monster_music/lib/inst.dart and drums.dart), not the Modern Synth.'
+        : old.isEmpty
+            ? 'Every instrument is a Modern Synth sound file.'
+            : 'Modern Synth sound files, except these parts from the older code: ${old.map((p) => '${p.name} (${p.inst})').join(', ')}.';
+    folder = t.style == 'classic' && !synth ? 'classic_old_sound' : t.style;
+    final sn = styleNames[t.style] ?? t.style;
+    var plain = t.plain ?? plainNames[t.place];
+    if (plain == null) {
+      final u = t.use.replaceAll(RegExp(r'[/\\:*?"<>|]'), ' ');
+      plain = u.isEmpty ? t.title : u[0].toUpperCase() + u.substring(1);
+    }
+    name = t.style == 'classic' ? '$plain ($madeWith)' : '$plain, $sn ($madeWith)';
+    listen = 'listen/$sn ($madeWith)/$name.mp3';
+  }
+  late final bool synth;
+  late final String madeWith, details, folder, name, listen;
+}
+
 Rendered render(Track t, {void Function(String)? log}) {
+  usedSounds.clear();
   final cache = <String, Float32List>{};
   // The order of play: the intro, then the loop three times (the file
   // uses the first pass and a little of the second; the listening copy two).
@@ -235,6 +418,19 @@ Rendered render(Track t, {void Function(String)? log}) {
   final lint = <String>[];
   for (final p in t.parts) {
     final stem = Stereo(total);
+    if (p.isSynth) {
+      if (!_playSynth(t, p, placed, stem, introEnd, loopLen, passes)) {
+        warnings.add('part ${p.name} never plays');
+        continue;
+      }
+      for (final f in p.fx) {
+        f(stem);
+      }
+      final rms = activeRms(stem);
+      if (rms > 0) stem.gain(dbToLin(_roleDb[p.role]! + p.gain) / rms);
+      stems[p.name] = stem;
+      continue;
+    }
     final isKit = p.inst.startsWith('kit:');
     final pieces = isKit ? kit(p.inst.substring(4)) : null;
     final inst = isKit ? null : band[p.inst];
@@ -498,13 +694,20 @@ Rendered render(Track t, {void Function(String)? log}) {
     }
   }
   double r1(double v) => (v * 10).round() / 10;
+  final label = Label(t);
   final info = <String, Object?>{
     'id': t.id,
     'title': t.title,
     'use': t.use,
     'group': t.group,
-    'file': '${t.id}.wav',
-    'listen': '${t.id}.mp3',
+    'style': t.style,
+    'place': t.place,
+    'madeWith': label.madeWith,
+    'madeWithDetails': label.details,
+    'sounds': [for (final s in usedSounds.toList()..sort()) 'sounds/$s.synth.json'],
+    'file': '${label.folder}/${t.id}.wav',
+    'listen': label.listen,
+    'listenName': label.name,
     'seconds': r1(fileEnd / srd),
     'samples': fileEnd,
     'sampleRate': sr,
@@ -543,7 +746,9 @@ Rendered render(Track t, {void Function(String)? log}) {
 Map<String, Object?> renderToFiles(Track t, String dir, {bool mp3 = true}) {
   final r = render(t);
   final fileEnd = r.info['samples'] as int;
-  File('$dir/${t.id}.wav').writeAsBytesSync(wavBytes(r.mix, 0, fileEnd));
+  final wav = File('$dir/${r.info['file']}');
+  wav.parent.createSync(recursive: true);
+  wav.writeAsBytesSync(wavBytes(r.mix, 0, fileEnd));
   if (mp3) {
     // To listen to: the intro and the loop twice, then a fade.
     Stereo m;
@@ -566,10 +771,15 @@ Map<String, Object?> renderToFiles(Track t, String dir, {bool mp3 = true}) {
     }
     final bytes = encodeMp3(toPcm(m, 0, n),
         kbps: 192,
-        tags: Mp3Tags(title: t.title, artist: 'Monster demo soundtrack'));
-    File('$dir/${t.id}.mp3').writeAsBytesSync(bytes);
+        tags: Mp3Tags(
+            title: '${r.info['listenName']}',
+            artist: 'Monster demo soundtrack',
+            album: '${(r.info['listen'] as String).split('/')[1]}'));
+    final f = File('$dir/${r.info['listen']}');
+    f.parent.createSync(recursive: true);
+    f.writeAsBytesSync(bytes);
   }
-  File('$dir/${t.id}.json')
+  File('$dir/${(r.info['file'] as String).replaceAll('.wav', '.json')}')
       .writeAsStringSync(const JsonEncoder.withIndent(' ').convert(r.info));
   return r.info;
 }

@@ -62,14 +62,23 @@ Future<void> main(List<String> args) async {
   await Future.wait([for (var i = 0; i < jobs; i++) worker()]);
   // The index of everything rendered so far, in the soundtrack's order.
   final index = <Object?>[];
+  final found = <String, File>{
+    for (final d in Directory('out').listSync().whereType<Directory>())
+      if (!d.path.endsWith('listen') && !d.path.endsWith('.cache'))
+        for (final f in d.listSync().whereType<File>())
+          if (f.path.endsWith('.json'))
+            f.uri.pathSegments.last.replaceAll('.json', ''): f,
+  };
   for (final id in allTracks.keys) {
-    final f = File('out/$id.json');
-    if (f.existsSync()) index.add(jsonDecode(f.readAsStringSync()));
+    final f = found[id];
+    if (f != null) index.add(jsonDecode(f.readAsStringSync()));
   }
   File('tracks.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert({
     'format': 'monster-music/1',
     'howToLoop':
         'Play a file from its start. When play reaches loopEndSample, jump to loopStartSample (both counted in sample frames at sampleRate). Files with loops=false play once.',
+    'howToPick':
+        'Every track has a place (the same word in every soundtrack: town1_day, battle_warden...) and a style (classic, metal, dnb, funk, psych, hiphop, boombap). To play one soundtrack, take the track with that style and the place needed; if the style has none for a place, fall back to classic. madeWith says which instruments made it: "old sound" is the first version, "Modern Synth" the synthesizer\'s sound files (listed in sounds).',
     'tracks': index,
   }));
   if (failed) exit(1);

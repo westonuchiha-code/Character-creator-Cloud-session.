@@ -6,3 +6,5 @@ environment:
 dependencies:
   mp3_kit:
     path: ../../packages/mp3_kit
+  synth_engine:
+    path: ../../packages/synth_engine
