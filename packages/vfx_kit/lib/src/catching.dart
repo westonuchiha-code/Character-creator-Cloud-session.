@@ -15,6 +15,30 @@ import 'effect.dart';
 /// The size of body the catching effects are drawn for, in metres.
 const catchBodyMetres = 2.0;
 
+/// How big a look's effects are drawn on a creature that is not the size
+/// the looks were drawn on ([catchBodyMetres]). `body` is for an effect
+/// on the body, `point` for one at the point; one on the way between is
+/// between the two. With r the creature's size / `bodyMetres`, an effect
+/// is drawn r big while r is from `even[0]` to `even[1]`; past either
+/// end it grows only as the `power` of what is over, and never past
+/// `least` or `most`. So a tiny creature's effects stay big enough to
+/// read and a huge one's do not fill the screen, and what happens at the
+/// point changes much less with the creature than what happens on it.
+const catchEffectSizing = <String, Map<String, Object>>{
+  'body': {
+    'even': [0.5, 2.0],
+    'power': 0.6,
+    'least': 0.3,
+    'most': 3.5,
+  },
+  'point': {
+    'even': [1.0, 1.0],
+    'power': 0.35,
+    'least': 0.6,
+    'most': 1.8,
+  },
+};
+
 /// The frame of the ones that cover a body, and its ground line.
 const _body = 4.4, _ground = 0.72;
 

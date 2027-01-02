@@ -77,8 +77,62 @@ CatchTrack _steps(double t0, double t1, double a, double b, int n) => [
   ],
 ];
 
+/// [p] with every effect stopped by the end of it at the latest.
+CatchPass _fitPass(CatchPass p) => CatchPass(
+  seconds: p.seconds,
+  shown: p.shown,
+  lit: p.lit,
+  size: p.size,
+  wide: p.wide,
+  tall: p.tall,
+  spin: p.spin,
+  shake: p.shake,
+  rise: p.rise,
+  drop: p.drop,
+  travel: p.travel,
+  arc: p.arc,
+  from: p.from,
+  noise: p.noise,
+  effects: [
+    for (final e in p.effects)
+      e.end <= p.seconds
+          ? e
+          : CatchEffect(
+              e.effect,
+              at: e.at,
+              until: p.seconds,
+              backward: e.backward,
+              tint: e.tint,
+              scale: e.scale,
+              scaleEnd: e.scaleEnd,
+              along: e.along,
+              arc: e.arc,
+              up: e.up,
+              ground: e.ground,
+              follow: e.follow,
+            ),
+  ],
+);
+
+CatchLook _fit(CatchLook l) => CatchLook(
+  name: l.name,
+  what: l.what,
+  elements: l.elements,
+  from: l.from,
+  noise: l.noise,
+  colour: l.colour,
+  hold: l.hold,
+  body: l.body,
+  rim: l.rim,
+  rimWidth: l.rimWidth,
+  into: _fitPass(l.into),
+  out: _fitPass(l.outPass),
+);
+
 /// The further looks.
-final catchMoreLooks = <CatchLook>[
+final catchMoreLooks = _draft.map(_fit).toList();
+
+final _draft = <CatchLook>[
   CatchLook(
     name: 'pixels',
     what:
@@ -1377,10 +1431,10 @@ final catchMoreLooks = <CatchLook>[
       shown: const [(1.1, 1), (1.15, 0)],
       effects: [
         const CatchEffect(
-          'catch_spiral',
+          'catch_whirlpool',
           until: 1.25,
           tint: 0xFF8CCBFF,
-          scale: 0.8,
+          scale: 0.9,
           ground: true,
         ),
         const CatchEffect(

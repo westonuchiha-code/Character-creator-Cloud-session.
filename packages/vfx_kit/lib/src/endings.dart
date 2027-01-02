@@ -25,6 +25,10 @@ const vfxStays = {
   'blood_pool_green',
   'blood_pool_blue',
   'blood_pool_yellow',
+  // (They flicker for as long as a catching look keeps them.)
+  'catch_static',
+  'catch_glitch',
+  'catch_fireflies',
 };
 
 /// Pieces thrown far, which would fly out of the frame if they lived on in

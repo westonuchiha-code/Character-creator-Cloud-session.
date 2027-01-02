@@ -165,9 +165,16 @@ class CatchPass {
     this.travel = const [(0, 0)],
     this.arc = 0,
     this.effects = const [],
+    this.from,
+    this.noise,
   });
 
   final double seconds;
+
+  /// This pass's own order for the body's pieces, where it is not the
+  /// look's (a way out that is not the way in backwards).
+  final RevealFrom? from;
+  final double? noise;
 
   /// How much of the body is there: pieces with a key at or past it are
   /// not drawn (1: all of it, 0: none).
@@ -229,6 +236,8 @@ class CatchPass {
     travel: _back(travel, seconds),
     arc: arc,
     effects: [for (final e in effects.reversed) e._mirrored(seconds)],
+    from: from,
+    noise: noise,
   );
 
   /// This pass with [more] effects.
@@ -248,11 +257,15 @@ class CatchPass {
           travel: travel,
           arc: arc,
           effects: [...effects, ...more],
+          from: from,
+          noise: noise,
         );
 
   Map<String, Object?> toJson() => {
     'seconds': seconds,
     'arc': arc,
+    if (from != null || noise != null)
+      'reveal': {'from': ?from?.name, 'noise': ?noise},
     'tracks': {for (final e in tracks.entries) e.key: _keys(e.value)},
     'effects': [for (final e in effects) e.toJson()],
   };
@@ -1093,6 +1106,7 @@ List<String> catchLookEffects() => {
 Map<String, Object?> catchLooksJson() => {
   'format': 'catch-looks/1',
   'bodyMetres': catchBodyMetres,
+  'effectSizing': catchEffectSizing,
   'how': const [
     'A look has a way `in` (the creature is taken in) and a way `out` '
         '(it comes out). Both end at, or start from, a plain point in '
@@ -1106,7 +1120,9 @@ Map<String, Object?> catchLooksJson() => {
         'effect\'s own `reveal`). Pieces with a key at or past track '
         '`shown` are not drawn; those less than `lit` below it are drawn '
         'in reveal.edgeColour, unlit; the rest as they are. `shown` 1 is '
-        'the whole body, 0 none of it; `lit` 1 all of what is there.',
+        'the whole body, 0 none of it; `lit` 1 all of what is there. A '
+        'way in or out with a `reveal` of its own uses its `from` and '
+        '`noise` for its keys in place of the look\'s.',
     'How the lit pieces are drawn is body.style: `flat` (the colour, '
         'unlit), `shaded` (the colour, lit as the model is), `tinted` (the '
         'model\'s own picture and light multiplied by the colour), `glass` '
@@ -1127,8 +1143,15 @@ Map<String, Object?> catchLooksJson() => {
         '.vfx.json), drawn from `at` to `until` (`backward`: from its last '
         'frame to its first; `loop`: round and round), multiplied by '
         '`tint`. It is drawn for a body `bodyMetres` big: its side is its '
-        'own billboardMetres x the creature\'s size / bodyMetres x scale '
-        '(scale[0] at the body to scale[1] at the point, by `along`). Its '
+        'own billboardMetres x unit x scale (scale[0] at the body to '
+        'scale[1] at the point, by `along`). The unit, with r = the '
+        'creature\'s size / bodyMetres and `effectSizing`: for each of '
+        '`body` and `point`, r itself while it is from even[0] to even[1]; '
+        'below, even[0] x (r / even[0]) ^ power; above, even[1] x (r / '
+        'even[1]) ^ power; kept from `least` to `most`; then body\'s x (1 '
+        '- along) + point\'s x along. So an effect on a small creature is '
+        'small with it but never too small to read, and what is at the '
+        'point changes much less with the creature than what is on it. Its '
         'pivot is `along` of the way (0..1, lifted by its own arc as the '
         'body\'s way is) from a start to the point. The start: the point '
         '`up` of the way up the body where it stood (`ground`: on the '

@@ -123,7 +123,8 @@ class CatchLookPlayer {
     };
     _effects = [for (final e in pass['effects'] as List) e as Map];
     _hold = _n(l['hold']);
-    final reveal = l['reveal'] as Map;
+    // (A pass with an order of its own for the pieces uses it.)
+    final reveal = {...l['reveal'] as Map, ...?(pass['reveal'] as Map?)};
     final from = reveal['from'] as String, noise = _n(reveal['noise']);
     final colour = _argb(reveal['edgeColour']);
     final body = (l['body'] as Map?) ?? const {};
@@ -245,7 +246,10 @@ class CatchLookPlayer {
     final foot = _stood.y - _hold * height;
     _gap = math.max(0, foot - (groundY ?? _position.y));
     _ground = foot - _gap;
-    _unit = size / _n(file['bodyMetres'] ?? 2);
+    final r = size / _n(file['bodyMetres'] ?? 2);
+    final sizing = file['effectSizing'] as Map?;
+    _unit = _sized(r, sizing?['body'] as Map?);
+    _unitThere = _sized(r, sizing?['point'] as Map?);
   }
 
   final Node node;
@@ -262,7 +266,7 @@ class CatchLookPlayer {
   /// of its width or length), as it stands.
   late final double height, size;
 
-  late final double _arc, _hold, _gap, _ground, _unit;
+  late final double _arc, _hold, _gap, _ground, _unit, _unitThere;
   late final Map<String, List<(double, double)>> _tracks;
   late final List<Map> _effects;
   late final Surface _edge;
@@ -277,6 +281,21 @@ class CatchLookPlayer {
   double _tallNow = 1;
 
   static double _n(Object? v) => (v! as num).toDouble();
+
+  /// The file's `effectSizing`: how big effects are drawn on a creature
+  /// [r] times the size the looks were drawn on (as it is, without one).
+  static double _sized(double r, Map? m) {
+    if (m == null) return r;
+    final even = (m['even'] as List).cast<num>();
+    final power = _n(m['power']);
+    final lo = even[0].toDouble(), hi = even[1].toDouble();
+    final v = r < lo
+        ? lo * math.pow(r / lo, power)
+        : r > hi
+        ? hi * math.pow(r / hi, power)
+        : r;
+    return v.clamp(_n(m['least']), _n(m['most'])).toDouble();
+  }
 
   static int _argb(Object? v) =>
       int.parse((v! as String).replaceFirst('#', ''), radix: 16);
@@ -403,7 +422,9 @@ class CatchLookPlayer {
           seconds: e['backward'] == true ? until - t : t - at,
           loop: e['loop'] == true,
           position: here,
-          size: (scale[0] + (scale[1] - scale[0]) * f) * _unit,
+          size:
+              (scale[0] + (scale[1] - scale[0]) * f) *
+              (_unit + (_unitThere - _unit) * f.clamp(0.0, 1.0)),
           tint: int.parse(
             (e['tint'] as String).replaceFirst('#', ''),
             radix: 16,
