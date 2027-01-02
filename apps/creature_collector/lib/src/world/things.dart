@@ -1,5 +1,9 @@
 /// What things say when they are looked at, by place and by the name the
 /// room gives them (`obj_<name>`). A row here is all a thing needs.
+///
+/// PLACEHOLDER WORDS (owner, 2027-01-02: "all the descriptions and dialogue
+/// and stuff is pretty bad so we're going to have to rewrite all that"):
+/// every text here is to be rewritten. Nothing depends on how it is worded.
 library;
 
 const things = <String, Map<String, List<String>>>{

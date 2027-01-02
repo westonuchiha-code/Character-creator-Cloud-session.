@@ -19,6 +19,8 @@ that is not certain, ask; don't make it up.
 - A thing in the bag has a picture of a real model of ours, and a name of our
   own that goes with it. Disks, tapes, videos and CDs teach moves.
 - No sound for now.
+- All the dialogue and descriptions are placeholders, to be rewritten (PLAN.md,
+  25). Nothing written so far is approved.
 - You live alone, and Mom phones.
 - The rival fights you in the lab; win or lose, you play on after it.
 - Changing form has a screen of its own, not out in the field.

@@ -1,4 +1,8 @@
 /// Every move there is: one row each. Pure data.
+///
+/// PLACEHOLDER WORDS (owner, 2027-01-02: "all the descriptions and dialogue
+/// and stuff is pretty bad so we're going to have to rewrite all that"):
+/// every move's `about` is to be rewritten.
 library;
 
 import 'types.dart';

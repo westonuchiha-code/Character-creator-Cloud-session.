@@ -1,5 +1,9 @@
 /// Every kind of monster: one row each, and one of them as it stands.
 /// Pure Dart.
+///
+/// PLACEHOLDER WORDS (owner, 2027-01-02: "all the descriptions and dialogue
+/// and stuff is pretty bad so we're going to have to rewrite all that"):
+/// every monster's page in the journal is to be rewritten.
 library;
 
 import 'dart:math' as math;

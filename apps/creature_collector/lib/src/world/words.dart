@@ -2,7 +2,8 @@
 /// change a line, change it between its quotes. Nothing else depends on how
 /// it is worded.
 ///
-/// ALL OF IT IS A PLACEHOLDER until the owner has been through it.
+/// ALL OF IT IS A PLACEHOLDER, to be rewritten (owner, 2027-01-02: "all the
+/// descriptions and dialogue and stuff is pretty bad").
 ///
 /// Before the colon stands who speaks; with nobody there it is the game's own
 /// plain description. You never speak. `{you}` and `{rival}` are the names

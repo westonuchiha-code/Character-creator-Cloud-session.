@@ -163,6 +163,14 @@ speaks.
    **Done** (`battle/team.dart`; `test/things_test.dart`, `giving_test.dart`).
    Which model each is a picture of: `tool/export/lib/item_pictures.dart`.
 
+25. **TO DO, with the owner: rewrite all the writing.** Owner, 2027-01-02: "all
+   the descriptions and dialogue and stuff is pretty bad so we're going to have
+   to rewrite all that stuff so it should be marked somehow as like placeholder
+   stuff." Everything one reads is a placeholder, and marked so at the top of
+   its file: what people say (`world/words.dart`), what things say when looked
+   at (`world/things.dart`), items (`battle/team.dart`), moves
+   (`battle/moves.dart`), the journal's pages (`battle/monsters.dart`).
+
 Later, not now: the gym; a look for the rare colors (only the rule is there).
 
 ## How it is put together

@@ -1,4 +1,8 @@
 /// What you have with you: your monsters, and the bag. Pure Dart.
+///
+/// PLACEHOLDER WORDS (owner, 2027-01-02: "all the descriptions and dialogue
+/// and stuff is pretty bad so we're going to have to rewrite all that"):
+/// every item's `about`, and the names, are to be rewritten.
 library;
 
 import 'dart:math' as math;
