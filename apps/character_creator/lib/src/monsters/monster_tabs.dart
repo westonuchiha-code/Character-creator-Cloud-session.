@@ -625,7 +625,7 @@ final List<MonsterCategory> scorpionCrabCategories = [
         'side',
         (c) => [
           ?_slot(c, 'legMarks', 'side'),
-          ?_slot(c, 'legFinish', 'side'),
+          ..._legFinish(c),
           ?_slider(c, 'legLength'),
           ?_slider(c, 'legThickness'),
         ],
@@ -730,7 +730,7 @@ final List<MonsterCategory> monsterCategories = [
         'side',
         (c) => [
           ?_slot(c, 'legMarks', 'side'),
-          ..._legFinish(c),
+          ?_slot(c, 'legFinish', 'side'),
           ?_slider(c, 'legLength'),
           ?_slider(c, 'legThickness'),
         ],
