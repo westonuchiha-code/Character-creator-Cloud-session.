@@ -141,3 +141,40 @@ they keep smiling and go right on.
 Voice 1, warm and strange, is the best fit: it has the oddness and the heart
 together, and the creepy parts land harder because everyone is so nice about
 them. Voice 2, dry and eerie, is second. I am writing the whole demo in both.
+
+---
+
+## Name ideas
+
+Eight each. All our own. Pick, mix, or tell me what is wrong with them.
+
+**The first town** (small, by the lake, the lab at its edge)
+
+Porchlight. Low Water. Stillwell. Saucer Lake. Early. Noon. Mitten. Kettle Cove.
+
+**The second town** (the pines never left, lamps lit all day, mist on the pond)
+
+Lampwick. Tallow. Needlefall. Dimmer. Long Evening. Hush Pines. Wick's Pond. Lit-by-Day.
+
+**The first road** (tall grass, banks you jump down)
+
+The Short Way. Bank Road. Jumpdown Road. Mushroom Mile. Further Road. Log Road. Old Milk Road. The Up-and-Back.
+
+**The rival** (seven letters at most, fits a boy or a girl)
+
+Wren. Sloane. Marlo. Quill. Penn. Tamsin. Dell. Rook.
+
+**The professor** (no tree names: every other monster game has done trees)
+
+Professor Mapes. Professor Pardoe. Professor Quist. Professor Halloway. Professor Nib. Professor Tuesday. Professor Lantry. Professor Bellweather.
+
+**The Wardens on the first road**
+
+1. The kid who turns stones over: Stone Turner Ollie. Creek Kid Wes. Pebble Kid Fitch. Log Roller Benno. Puddle Kid Moss. Mud Kid Teddy. Under-Rock Odie. Wet Socks Nub.
+2. The kid who runs: Runner Bea. Sprinter Dot. Lap Kid Pia. Fast Shoes Nell. Shortcut Joss. Red Laces Mina. Out-of-Breath Kit. Supper Bell Bo.
+3. The one who has read about it: Reader Tobias. Footnote Hollis. Library Card Ansel. Bookmark Cyril. Chapter Two Edith. Index Winnie. Page-Turner Imre. Margin Notes Abe.
+4. The one who has stood there forty years: Old Hand Marge. Fence Post Gert. Lawn Chair Irma. Same Spot Harriet. Thermos Enid. Forty-Year Dolores. Toll Keeper Agnes. Old Post Wilma.
+5. The show-off: Show-off Lex. Big Entrance Dane. New Jacket Vaughn. Hair Gel Cass. Loud Shoes Dmitri. Second Place Corey. Mirror Practice Lyle. Champion-Elect Rex.
+
+A Warden's name sits on a small plate in a fight, so the long ones here
+(Mirror Practice Lyle, Out-of-Breath Kit) would need the plate a little wider.
