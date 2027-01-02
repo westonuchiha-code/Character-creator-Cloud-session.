@@ -18,5 +18,6 @@ export 'src/render_look.dart';
 export 'src/renderer.dart';
 export 'src/scene.dart';
 export 'src/sky.dart';
+export 'src/spotted_mark_player.dart';
 export 'src/textures.dart';
 export 'src/viewport.dart';

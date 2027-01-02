@@ -41,6 +41,8 @@ export 'src/smoke.dart';
 export 'src/blood_fx.dart';
 export 'src/spatter.dart';
 export 'src/spells.dart';
+export 'src/spotted_marks.dart';
+export 'src/spotted_marks_art.dart';
 export 'src/status.dart';
 export 'src/summon.dart';
 export 'src/voxel.dart';
