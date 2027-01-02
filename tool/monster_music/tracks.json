@@ -3,6 +3,84 @@
  "howToLoop": "Play a file from its start. When play reaches loopEndSample, jump to loopStartSample (both counted in sample frames at sampleRate). Files with loops=false play once.",
  "tracks": [
   {
+   "id": "title",
+   "title": "Fog Over Ashgrove",
+   "use": "title screen",
+   "group": "story",
+   "file": "title.wav",
+   "listen": "title.mp3",
+   "seconds": 83.0,
+   "samples": 3660300,
+   "sampleRate": 44100,
+   "bpm": 84.0,
+   "beatsPerBar": 4.0,
+   "key": "D minor",
+   "loops": true,
+   "introEndSample": 504000,
+   "loopStartSample": 636300,
+   "loopEndSample": 3660300,
+   "loopLengthSamples": 3024000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -83.6,
+    "powerShares": {
+     "under120": 4.3,
+     "to500": 21.4,
+     "to2k": 53.3,
+     "to6k": 16.7,
+     "over6k": 4.3
+    },
+    "tuneOverRestDb": {
+     "box": 7.0,
+     "horn": -2.7,
+     "violins": -0.5
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "opening_bedroom",
+   "title": "A Room of Your Own",
+   "use": "the opening, your bedroom",
+   "group": "story",
+   "file": "opening_bedroom.wav",
+   "listen": "opening_bedroom.mp3",
+   "seconds": 71.6,
+   "samples": 3156300,
+   "sampleRate": 44100,
+   "bpm": 84.0,
+   "beatsPerBar": 3.0,
+   "key": "G major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 3156300,
+   "loopLengthSamples": 3024000,
+   "measured": {
+    "loudnessLufs": -16.1,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -82.2,
+    "powerShares": {
+     "under120": 4.6,
+     "to500": 14.2,
+     "to2k": 52.6,
+     "to6k": 22.2,
+     "over6k": 6.4
+    },
+    "tuneOverRestDb": {
+     "box": 4.5
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
    "id": "town1_day",
    "title": "Ashgrove by Day",
    "use": "first town, daytime",
@@ -36,6 +114,436 @@
     "tuneOverRestDb": {
      "flute": 4.0,
      "oboe": 7.6
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "town1_night",
+   "title": "Ashgrove by Night",
+   "use": "first town, night",
+   "group": "towns",
+   "file": "town1_night.wav",
+   "listen": "town1_night.mp3",
+   "seconds": 105.0,
+   "samples": 4630500,
+   "sampleRate": 44100,
+   "bpm": 80.0,
+   "beatsPerBar": 4.0,
+   "key": "D major (dark)",
+   "loops": true,
+   "introEndSample": 264600,
+   "loopStartSample": 396900,
+   "loopEndSample": 4630500,
+   "loopLengthSamples": 4233600,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.3,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -72.4,
+    "powerShares": {
+     "under120": 4.3,
+     "to500": 20.9,
+     "to2k": 59.1,
+     "to6k": 12.9,
+     "over6k": 2.8
+    },
+    "tuneOverRestDb": {
+     "vibes": 5.1,
+     "ocarina": 2.5
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "house",
+   "title": "Kettle On",
+   "use": "inside houses",
+   "group": "towns",
+   "file": "house.wav",
+   "listen": "house.mp3",
+   "seconds": 74.1,
+   "samples": 3268300,
+   "sampleRate": 44100,
+   "bpm": 108.0,
+   "beatsPerBar": 4.0,
+   "key": "F major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 3268300,
+   "loopLengthSamples": 3136000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.6,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -158.7,
+    "powerShares": {
+     "under120": 8.0,
+     "to500": 23.1,
+     "to2k": 41.8,
+     "to6k": 20.7,
+     "over6k": 6.4
+    },
+    "tuneOverRestDb": {
+     "clar": 0.1,
+     "flute": -1.5
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "lab",
+   "title": "Specimen Shelf",
+   "use": "the professor's lab",
+   "group": "towns",
+   "file": "lab.wav",
+   "listen": "lab.mp3",
+   "seconds": 69.2,
+   "samples": 3052024,
+   "sampleRate": 44100,
+   "bpm": 116.0,
+   "beatsPerBar": 4.0,
+   "key": "A dorian",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 3052024,
+   "loopLengthSamples": 2919724,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.3,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -87.6,
+    "powerShares": {
+     "under120": 14.9,
+     "to500": 27.9,
+     "to2k": 35.7,
+     "to6k": 16.6,
+     "over6k": 4.9
+    },
+    "tuneOverRestDb": {
+     "lead": 6.2,
+     "clar": 8.8
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "choose_partner",
+   "title": "Three on the Table",
+   "use": "choosing your partner",
+   "group": "story",
+   "file": "choose_partner.wav",
+   "listen": "choose_partner.mp3",
+   "seconds": 55.5,
+   "samples": 2448710,
+   "sampleRate": 44100,
+   "bpm": 76.0,
+   "beatsPerBar": 4.0,
+   "key": "Bb major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 220500,
+   "loopEndSample": 2448710,
+   "loopLengthSamples": 2228210,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.8,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -65.3,
+    "powerShares": {
+     "under120": 2.8,
+     "to500": 21.8,
+     "to2k": 44.9,
+     "to6k": 24.0,
+     "over6k": 6.5
+    },
+    "tuneOverRestDb": {
+     "celesta": 0.2,
+     "flute": 8.3
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "rival_theme",
+   "title": "Two Doors Down",
+   "use": "the rival's theme",
+   "group": "story",
+   "file": "rival_theme.wav",
+   "listen": "rival_theme.mp3",
+   "seconds": 86.5,
+   "samples": 3813692,
+   "sampleRate": 44100,
+   "bpm": 92.0,
+   "beatsPerBar": 4.0,
+   "key": "C minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 3813692,
+   "loopLengthSamples": 3681392,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.8,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -78.8,
+    "powerShares": {
+     "under120": 18.0,
+     "to500": 32.0,
+     "to2k": 34.3,
+     "to6k": 11.4,
+     "over6k": 4.3
+    },
+    "tuneOverRestDb": {
+     "lead": 2.9,
+     "brass": 2.5
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "battle_rival",
+   "title": "Settle It in the Lab",
+   "use": "fight with the rival",
+   "group": "fights",
+   "file": "battle_rival.wav",
+   "listen": "battle_rival.mp3",
+   "seconds": 61.6,
+   "samples": 2716765,
+   "sampleRate": 44100,
+   "bpm": 172.0,
+   "beatsPerBar": 4.0,
+   "key": "C minor",
+   "loops": true,
+   "introEndSample": 123070,
+   "loopStartSample": 255370,
+   "loopEndSample": 2716765,
+   "loopLengthSamples": 2461395,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.3,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -128.9,
+    "powerShares": {
+     "under120": 13.2,
+     "to500": 31.2,
+     "to2k": 26.1,
+     "to6k": 19.2,
+     "over6k": 10.2
+    },
+    "tuneOverRestDb": {
+     "organ": -4.0,
+     "synth": -0.3,
+     "trumpet": 3.6,
+     "violins": 4.2
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "road1_day",
+   "title": "The Long Mile",
+   "use": "the first road, daytime",
+   "group": "roads",
+   "file": "road1_day.wav",
+   "listen": "road1_day.mp3",
+   "seconds": 67.8,
+   "samples": 2988300,
+   "sampleRate": 44100,
+   "bpm": 126.0,
+   "beatsPerBar": 4.0,
+   "key": "A major",
+   "loops": true,
+   "introEndSample": 168000,
+   "loopStartSample": 300300,
+   "loopEndSample": 2988300,
+   "loopLengthSamples": 2688000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -119.9,
+    "powerShares": {
+     "under120": 8.3,
+     "to500": 21.3,
+     "to2k": 28.6,
+     "to6k": 29.1,
+     "over6k": 12.8
+    },
+    "tuneOverRestDb": {
+     "trumpet": -0.1,
+     "flute": -0.3
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "road1_night",
+   "title": "Lamplight Mile",
+   "use": "the first road, night",
+   "group": "roads",
+   "file": "road1_night.wav",
+   "listen": "road1_night.mp3",
+   "seconds": 84.6,
+   "samples": 3730860,
+   "sampleRate": 44100,
+   "bpm": 100.0,
+   "beatsPerBar": 4.0,
+   "key": "A major (dark)",
+   "loops": true,
+   "introEndSample": 211680,
+   "loopStartSample": 343980,
+   "loopEndSample": 3730860,
+   "loopLengthSamples": 3386880,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.6,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -87.5,
+    "powerShares": {
+     "under120": 6.2,
+     "to500": 22.8,
+     "to2k": 49.2,
+     "to6k": 18.0,
+     "over6k": 3.9
+    },
+    "tuneOverRestDb": {
+     "ocarina": 11.8,
+     "vibes": 4.5
+    }
+   },
+   "warnings": [],
+   "notesToCheck": [
+    "A/ocarina beat 30.00: Ab5 on E7sus4"
+   ]
+  },
+  {
+   "id": "spotted_tough",
+   "title": "Halt! (the tough ones)",
+   "use": "a Warden spots you: bruisers, bikers, guards",
+   "group": "stings",
+   "file": "spotted_tough.wav",
+   "listen": "spotted_tough.mp3",
+   "seconds": 11.0,
+   "samples": 485100,
+   "sampleRate": 44100,
+   "bpm": 150.0,
+   "beatsPerBar": 4.0,
+   "key": "E minor",
+   "loops": true,
+   "introEndSample": 70560,
+   "loopStartSample": 202860,
+   "loopEndSample": 485100,
+   "loopLengthSamples": 282240,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -157.6,
+    "powerShares": {
+     "under120": 15.4,
+     "to500": 32.4,
+     "to2k": 26.1,
+     "to6k": 17.1,
+     "over6k": 9.0
+    },
+    "tuneOverRestDb": {
+     "trumpet": 3.3
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "spotted_sly",
+   "title": "Well, Well (the sly ones)",
+   "use": "a Warden spots you: kids, collectors, tricksters",
+   "group": "stings",
+   "file": "spotted_sly.wav",
+   "listen": "spotted_sly.mp3",
+   "seconds": 13.0,
+   "samples": 573300,
+   "sampleRate": 44100,
+   "bpm": 120.0,
+   "beatsPerBar": 4.0,
+   "key": "G minor",
+   "loops": true,
+   "introEndSample": 88200,
+   "loopStartSample": 220500,
+   "loopEndSample": 573300,
+   "loopLengthSamples": 352800,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.5,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -160.5,
+    "powerShares": {
+     "under120": 13.5,
+     "to500": 28.4,
+     "to2k": 23.9,
+     "to6k": 27.0,
+     "over6k": 7.2
+    },
+    "tuneOverRestDb": {
+     "clar": 11.0
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "spotted_creepy",
+   "title": "Someone Is Watching (the strange ones)",
+   "use": "a Warden spots you: the odd and the eerie",
+   "group": "stings",
+   "file": "spotted_creepy.wav",
+   "listen": "spotted_creepy.mp3",
+   "seconds": 17.5,
+   "samples": 771750,
+   "sampleRate": 44100,
+   "bpm": 96.0,
+   "beatsPerBar": 4.0,
+   "key": "E phrygian",
+   "loops": true,
+   "introEndSample": 110250,
+   "loopStartSample": 330750,
+   "loopEndSample": 771750,
+   "loopLengthSamples": 441000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -75.4,
+    "powerShares": {
+     "under120": 3.3,
+     "to500": 19.1,
+     "to2k": 41.7,
+     "to6k": 28.7,
+     "over6k": 7.1
+    },
+    "tuneOverRestDb": {
+     "box": 6.3
     }
    },
    "warnings": [],
@@ -80,6 +588,92 @@
     }
    },
    "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "battle_wild_day",
+   "title": "Eyes in the Grass",
+   "use": "wild fight, daytime",
+   "group": "fights",
+   "file": "battle_wild_day.wav",
+   "listen": "battle_wild_day.mp3",
+   "seconds": 55.3,
+   "samples": 2439068,
+   "sampleRate": 44100,
+   "bpm": 156.0,
+   "beatsPerBar": 4.0,
+   "key": "A minor",
+   "loops": true,
+   "introEndSample": 135692,
+   "loopStartSample": 267992,
+   "loopEndSample": 2439068,
+   "loopLengthSamples": 2171076,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -112.0,
+    "powerShares": {
+     "under120": 12.6,
+     "to500": 29.3,
+     "to2k": 28.5,
+     "to6k": 20.1,
+     "over6k": 9.5
+    },
+    "tuneOverRestDb": {
+     "lead": -1.6,
+     "lead2": -0.9,
+     "violins": 5.5,
+     "mallet": 9.1
+    }
+   },
+   "warnings": [
+    "part bell never plays"
+   ],
+   "notesToCheck": []
+  },
+  {
+   "id": "battle_wild_night",
+   "title": "Eyes in the Grass (Night)",
+   "use": "wild fight, night",
+   "group": "fights",
+   "file": "battle_wild_night.wav",
+   "listen": "battle_wild_night.mp3",
+   "seconds": 58.1,
+   "samples": 2563759,
+   "sampleRate": 44100,
+   "bpm": 148.0,
+   "beatsPerBar": 4.0,
+   "key": "F# minor",
+   "loops": true,
+   "introEndSample": 143027,
+   "loopStartSample": 275327,
+   "loopEndSample": 2563759,
+   "loopLengthSamples": 2288432,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.6,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -64.1,
+    "powerShares": {
+     "under120": 14.7,
+     "to500": 22.6,
+     "to2k": 31.1,
+     "to6k": 22.5,
+     "over6k": 9.1
+    },
+    "tuneOverRestDb": {
+     "lead": 4.2,
+     "lead2": -10.0,
+     "violins": 3.4,
+     "mallet": 0.4
+    }
+   },
+   "warnings": [
+    "the tune (lead2) sits 10.0 dB under the rest"
+   ],
    "notesToCheck": []
   }
  ]

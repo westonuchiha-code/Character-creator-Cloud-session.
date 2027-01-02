@@ -64,11 +64,15 @@ class Track {
       this.echoBeats = 0.75,
       this.echoFeedback = 0.35,
       this.group = '',
+      this.transpose = 0,
       this.tail = 3.5})
       : hall = hall ?? Hall();
   final String id, title, use, key, group;
   final double bpm, meter, swing, swingUnit, echoBeats, echoFeedback, tail;
   final Hall hall;
+
+  /// Every pitched note moved by so many semitones.
+  final int transpose;
   final List<Part> parts = [];
   final Map<String, Section> sections = {};
   List<String> intro = [], loop = [];
@@ -297,12 +301,13 @@ Rendered render(Track t, {void Function(String)? log}) {
         if (inst!.strum > 0) start += (e.strum * inst.strum * srd).round();
         final durS = (b1 - b0) * pc.spb;
         final dq = (durS * srd / 128).round() * 128 / srd;
-        final key = '${e.midi}|$dq|$vq';
+        final midi = e.midi + t.transpose;
+        final key = '$midi|$dq|$vq';
         final bl = cache['$key|L|${p.inst}'] ??=
-            inst.fn(e.midi.toDouble(), dq, vq, hashStr('$key|L|${p.inst}'));
+            inst.fn(midi.toDouble(), dq, vq, hashStr('$key|L|${p.inst}'));
         final br = inst.wide
             ? (cache['$key|R|${p.inst}'] ??= inst.fn(
-                e.midi.toDouble(), dq, vq, hashStr('$key|R|${p.inst}')))
+                midi.toDouble(), dq, vq, hashStr('$key|R|${p.inst}')))
             : bl;
         final n = math.min(bl.length, br.length);
         for (var i = 0; i < n && start + i < total; i++) {
@@ -377,7 +382,30 @@ Rendered render(Track t, {void Function(String)? log}) {
   }
 
   // Measure.
-  final extra = t.once ? 0 : math.min(loopLen, (3.0 * srd).round());
+  // The file runs a little into the second pass, far enough that what
+  // still rings from before the loop has died away: then the jump back
+  // lands on the very same sound.
+  double seamAt(int extra) {
+    final a = introEnd + extra, b = introEnd + loopLen + extra;
+    final w = math.min(22050, loopLen);
+    var diff = 0.0, sig = 0.0;
+    for (var i = 0; i < w; i++) {
+      final dl = mix.l[a + i] - mix.l[b + i], dr = mix.r[a + i] - mix.r[b + i];
+      diff += dl * dl + dr * dr;
+      sig += mix.l[b + i] * mix.l[b + i] + mix.r[b + i] * mix.r[b + i];
+    }
+    return 10 * math.log((diff + 1e-20) / (sig + 1e-20)) / math.ln10;
+  }
+
+  var extra = 0;
+  double? seamDb;
+  if (!t.once) {
+    for (final seconds in [3.0, 5.0, 8.0, 12.0, 20.0]) {
+      extra = math.min(loopLen, (seconds * srd).round());
+      seamDb = seamAt(extra);
+      if (seamDb <= -60 || extra == loopLen) break;
+    }
+  }
   final fileEnd = t.once ? total : introEnd + loopLen + extra;
   final lufs = loudness(mix, 0, measureTo);
   var peak = 0.0;
@@ -401,19 +429,6 @@ Rendered render(Track t, {void Function(String)? log}) {
     } else {
       quiet = 0;
     }
-  }
-  // The seam: what follows the loop's end against what the jump lands on.
-  double? seamDb;
-  if (!t.once) {
-    final a = introEnd + extra, b = introEnd + loopLen + extra;
-    final w = math.min(22050, loopLen);
-    var diff = 0.0, sig = 0.0;
-    for (var i = 0; i < w; i++) {
-      final dl = mix.l[a + i] - mix.l[b + i], dr = mix.r[a + i] - mix.r[b + i];
-      diff += dl * dl + dr * dr;
-      sig += mix.l[b + i] * mix.l[b + i] + mix.r[b + i] * mix.r[b + i];
-    }
-    seamDb = 10 * math.log((diff + 1e-20) / (sig + 1e-20)) / math.ln10;
   }
   final shares = bandShares(mix, 0, measureTo);
   // How well the tune stands out of the rest, 700 Hz to 5 kHz.
