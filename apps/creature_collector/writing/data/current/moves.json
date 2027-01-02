@@ -1,0 +1,650 @@
+{
+ "claw": {
+  "name": "Claw",
+  "about": "Rakes with its claws.",
+  "is": ".normal, 35, power: 40"
+ },
+ "pinch": {
+  "name": "Pinch",
+  "about": "Snaps a pincer shut.",
+  "is": ".normal, 35, power: 40"
+ },
+ "thump": {
+  "name": "Thump",
+  "about": "Throws its whole weight.",
+  "is": ".normal, 35, power: 40"
+ },
+ "hiss": {
+  "name": "Hiss",
+  "about": "Frightens the other: lowers its attack.",
+  "is": ".normal, 40, shift: Shift(.attack, -1)"
+ },
+ "stare": {
+  "name": "Stare",
+  "about": "Will not look away: lowers its defense.",
+  "is": ".normal, 30, shift: Shift(.defence, -1)"
+ },
+ "bristle": {
+  "name": "Bristle",
+  "about": "Every hair on end: raises its own attack.",
+  "is": ".normal, 30, accuracy: null, shift: Shift(.attack, 1, own: true)"
+ },
+ "kickSilt": {
+  "name": "Kick Silt",
+  "about": "Silt in the eyes: the other misses more.",
+  "is": ".normal, 15, shift: Shift(.accuracy, -1)"
+ },
+ "reek": {
+  "name": "Reek",
+  "about": "A smell like a wet cellar: lowers its attack.",
+  "is": ".normal, 40, shift: Shift(.attack, -1)"
+ },
+ "rootDown": {
+  "name": "Root Down",
+  "about": "Holds on to the ground: raises its own defense.",
+  "is": ".grass, 30, accuracy: null, shift: Shift(.defence, 1, own: true)"
+ },
+ "cinder": {
+  "name": "Cinder",
+  "about": "Spits embers. May burn.",
+  "is": ".fire, 25, power: 40, leaves: Leaves(.burned, 10)"
+ },
+ "shellUp": {
+  "name": "Shell Up",
+  "about": "Tucks itself in: raises its own defense.",
+  "is": ".water, 40, accuracy: null, shift: Shift(.defence, 1, own: true)"
+ },
+ "brineJet": {
+  "name": "Brine Jet",
+  "about": "A hard jet of cold salt water.",
+  "is": ".water, 25, power: 40"
+ },
+ "froth": {
+  "name": "Froth",
+  "about": "Clinging foam. May slow it down.",
+  "is": ".water, 30, power: 20, shift: Shift(.speed, -1, chance: 33)"
+ },
+ "creeper": {
+  "name": "Creeper",
+  "about": "Whips with a thorny creeper.",
+  "is": ".grass, 25, power: 40"
+ },
+ "sapSip": {
+  "name": "Sap Sip",
+  "about": "Drinks from the other: heals by half the hurt.",
+  "is": ".grass, 20, power: 20, drains: 0.5"
+ },
+ "badSpores": {
+  "name": "Sick Dust",
+  "about": "A cloud of spores. Poisons.",
+  "is": ".poison, 35, accuracy: 75, leaves: Leaves(.poisoned)"
+ },
+ "pounce": {
+  "name": "Pounce",
+  "about": "Comes down with everything it has.",
+  "is": ".normal, 20, power: 60"
+ },
+ "flareUp": {
+  "name": "Flare Up",
+  "about": "All of its fur at once. May burn.",
+  "is": ".fire, 15, power: 70, leaves: Leaves(.burned, 10)"
+ },
+ "vise": {
+  "name": "Vise",
+  "about": "Closes, and does not open again soon.",
+  "is": ".normal, 20, power: 60"
+ },
+ "undertow": {
+  "name": "Undertow",
+  "about": "Drags the other off its feet.",
+  "is": ".water, 15, power: 70"
+ },
+ "drowse": {
+  "name": "Drowse",
+  "about": "Heavy, sweet dust. Puts the other to sleep.",
+  "is": ".grass, 15, accuracy: 75, leaves: Leaves(.asleep)"
+ },
+ "thornLash": {
+  "name": "Lash",
+  "about": "A whole hedge of thorns, swung.",
+  "is": ".grass, 15, power: 70"
+ },
+ "rush": {
+  "name": "Rush",
+  "about": "Is there before you look: goes first.",
+  "is": ".normal, 30, power: 40, first: true"
+ },
+ "rake": {
+  "name": "Rake",
+  "about": "Two to five quick rakes.",
+  "is": ".normal, 15, power: 18, accuracy: 85, hits: (2, 5)"
+ },
+ "headbutt": {
+  "name": "Headbutt",
+  "about": "Head first. May startle.",
+  "is": ".normal, 15, power: 70, startles: 30"
+ },
+ "bodyDrop": {
+  "name": "Body Drop",
+  "about": "Lands on the other, and lies there. May paralyze.",
+  "is": ".normal, 15, power: 85, leaves: Leaves(.paralysed, 30)"
+ },
+ "recklessRun": {
+  "name": "Wild Run",
+  "about": "Does not brake. Hurts itself too.",
+  "is": ".normal, 15, power: 120, recoil: 0.25"
+ },
+ "slasher": {
+  "name": "Slasher",
+  "about": "Goes for the soft places: often a critical hit.",
+  "is": ".normal, 20, power: 70, sharp: true"
+ },
+ "devotion": {
+  "name": "Devotion",
+  "about": "The fonder it is of you, the harder it hits.",
+  "is": ".normal, 20, byFriendship: true"
+ },
+ "holdBack": {
+  "name": "Hold Back",
+  "about": "Never takes the last of its health.",
+  "is": ".normal, 40, power: 40, spares: true"
+ },
+ "fangDown": {
+  "name": "Fang Down",
+  "about": "Takes half of whatever is left.",
+  "is": ".normal, 10, halves: true, accuracy: 90"
+ },
+ "overload": {
+  "name": "Overload",
+  "about": "All it has at once. Has to rest after.",
+  "is": ".normal, 5, power: 150, accuracy: 90, rests: true"
+ },
+ "swagger": {
+  "name": "Strut",
+  "about": "Makes the other furious: it hits harder, and wilder.",
+  "is": ".normal, 15, accuracy: 90, shift: Shift(.attack, 2), odd: .confuses"
+ },
+ "shriek": {
+  "name": "Shriek",
+  "about": "Goes right through you: lowers defense a lot.",
+  "is": ".normal, 40, accuracy: 85, shift: Shift(.defence, -2)"
+ },
+ "quicken": {
+  "name": "Quicken",
+  "about": "Shakes off all its weight: much faster.",
+  "is": ".normal, 30, accuracy: null, shift: Shift(.speed, 2, own: true)"
+ },
+ "sharpClaws": {
+  "name": "Whet",
+  "about": "Works on its claws: much stronger.",
+  "is": ".normal, 30, accuracy: null, shift: Shift(.attack, 2, own: true)"
+ },
+ "blurOut": {
+  "name": "Blur",
+  "about": "Hard to make out: harder to hit.",
+  "is": ".normal, 15, accuracy: null, shift: Shift(.dodging, 1, own: true)"
+ },
+ "guard": {
+  "name": "Brace",
+  "about": "Nothing gets through this turn. Seldom works twice running.",
+  "is": ".normal, 10, accuracy: null, odd: .guards, first: true"
+ },
+ "lickWounds": {
+  "name": "Self Lick",
+  "about": "Gets half its health back.",
+  "is": ".normal, 10, accuracy: null, odd: .heals"
+ },
+ "howlAway": {
+  "name": "Howl",
+  "about": "Drives the other off.",
+  "is": ".normal, 20, last: true, odd: .sendsOff"
+ },
+ "again": {
+  "name": "Once More",
+  "about": "The other has to do that again, and again.",
+  "is": ".normal, 5, odd: .again"
+ },
+ "forbid": {
+  "name": "Hush",
+  "about": "The other forgets how its last move went.",
+  "is": ".normal, 20, accuracy: 55, odd: .forbids"
+ },
+ "makeEyes": {
+  "name": "Big Eyes",
+  "about": "If it is a girl to your boy, or the other way round, it may not have the heart.",
+  "is": ".normal, 15, odd: .charms"
+ },
+ "standIn": {
+  "name": "Stand-In",
+  "about": "Gives some of its health for a double that takes the hits.",
+  "is": ".normal, 10, accuracy: null, odd: .double"
+ },
+ "stareDown": {
+  "name": "Long Look",
+  "about": "The other cannot leave.",
+  "is": ".normal, 5, odd: .pins"
+ },
+ "takeAim": {
+  "name": "Take Aim",
+  "about": "Looks long and hard: more critical hits.",
+  "is": ".normal, 30, accuracy: null, odd: .aims"
+ },
+ "chime": {
+  "name": "Chime",
+  "about": "A clear sound. Cures your whole team.",
+  "is": ".normal, 5, accuracy: null, odd: .cures"
+ },
+ "drumBelly": {
+  "name": "Drum",
+  "about": "Half its health, for all the strength there is.",
+  "is": ".normal, 10, accuracy: null, odd: .allIn"
+ },
+ "wrapUp": {
+  "name": "Wrap Up",
+  "about": "Holds on and squeezes, two to five turns.",
+  "is": ".normal, 20, power: 15, accuracy: 85, binds: true"
+ },
+ "lullaby": {
+  "name": "Lullaby",
+  "about": "Something your mother never sang. Puts to sleep.",
+  "is": ".normal, 15, accuracy: 55, leaves: Leaves(.asleep)"
+ },
+ "coalBreath": {
+  "name": "Coal Puff",
+  "about": "A long breath out of the stove. May burn.",
+  "is": ".fire, 15, power: 95, leaves: Leaves(.burned, 10)"
+ },
+ "firestorm": {
+  "name": "Firestorm",
+  "about": "The whole sky of it. May burn.",
+  "is": ".fire, 5, power: 120, accuracy: 85, leaves: Leaves(.burned, 10)"
+ },
+ "firePaw": {
+  "name": "Fire Paw",
+  "about": "One paw, red hot. May burn.",
+  "is": ".fire, 15, power: 75, leaves: Leaves(.burned, 10)"
+ },
+ "ringOfFire": {
+  "name": "Fire Ring",
+  "about": "Shuts the other in, two to five turns.",
+  "is": ".fire, 15, power: 15, accuracy: 70, binds: true"
+ },
+ "warmFront": {
+  "name": "Hot Day",
+  "about": "Five turns of hard sun: fire is stronger, water weaker.",
+  "is": ".fire, 5, accuracy: null, odd: .sun"
+ },
+ "bubbleBeam": {
+  "name": "Bubbles",
+  "about": "More bubbles than you can count. May slow it down.",
+  "is": ".water, 20, power: 65, shift: Shift(.speed, -1, chance: 10)"
+ },
+ "breaker": {
+  "name": "Breaker",
+  "about": "A wave where there was no sea.",
+  "is": ".water, 15, power: 95"
+ },
+ "deluge": {
+  "name": "Deluge",
+  "about": "All of it, straight at you.",
+  "is": ".water, 5, power: 120, accuracy: 80"
+ },
+ "pincerClamp": {
+  "name": "Big Clamp",
+  "about": "The big claw, shut. Often a critical hit.",
+  "is": ".water, 10, power: 90, accuracy: 85, sharp: true"
+ },
+ "maelstrom": {
+  "name": "Maelstrom",
+  "about": "Round and round, two to five turns.",
+  "is": ".water, 15, power: 15, accuracy: 70, binds: true"
+ },
+ "callRain": {
+  "name": "Call Rain",
+  "about": "Five turns of rain: water is stronger, fire weaker.",
+  "is": ".water, 5, accuracy: null, odd: .rain"
+ },
+ "jolt": {
+  "name": "Jolt",
+  "about": "A spark off its fur. May paralyze.",
+  "is": ".electric, 30, power: 40, leaves: Leaves(.paralysed, 10)"
+ },
+ "staticField": {
+  "name": "Static",
+  "about": "The air goes stiff. Paralyzes.",
+  "is": ".electric, 20, leaves: Leaves(.paralysed)"
+ },
+ "liveWire": {
+  "name": "Live Wire",
+  "about": "Runs at you, humming. May paralyze.",
+  "is": ".electric, 20, power: 65, leaves: Leaves(.paralysed, 30)"
+ },
+ "forkedBolt": {
+  "name": "Forked",
+  "about": "Two ways to be hit by it. May paralyze.",
+  "is": ".electric, 15, power: 95, leaves: Leaves(.paralysed, 10)"
+ },
+ "skyBolt": {
+  "name": "Sky Bolt",
+  "about": "From a long way up. May paralyze.",
+  "is": ".electric, 10, power: 120, accuracy: 70, leaves: Leaves(.paralysed, 30)"
+ },
+ "leafCut": {
+  "name": "Leaf Cut",
+  "about": "Thin, and sharper than paper. Often a critical hit.",
+  "is": ".grass, 25, power: 55, accuracy: 95, sharp: true"
+ },
+ "deepRoots": {
+  "name": "Roots",
+  "about": "Drinks deep: heals by half the hurt.",
+  "is": ".grass, 10, power: 60, drains: 0.5"
+ },
+ "sunLance": {
+  "name": "Sun Lance",
+  "about": "Takes in the light, and then lets go.",
+  "charges": "took in the light!",
+  "is": ".grass, 10, power: 120"
+ },
+ "seedIn": {
+  "name": "Seed In",
+  "about": "Something takes root in the other, and feeds you.",
+  "is": ".grass, 10, accuracy: 90, odd: .seeds"
+ },
+ "numbDust": {
+  "name": "Numb Dust",
+  "about": "Gets into the joints. Paralyzes.",
+  "is": ".grass, 30, accuracy: 75, leaves: Leaves(.paralysed)"
+ },
+ "sunbathe": {
+  "name": "Sunbathe",
+  "about": "Gets health back, more in the sun.",
+  "is": ".grass, 5, accuracy: null, odd: .healsBySun"
+ },
+ "coldSnap": {
+  "name": "Cold Snap",
+  "about": "The pond, all at once. May freeze.",
+  "is": ".ice, 25, power: 40, leaves: Leaves(.frozen, 10)"
+ },
+ "icyWind": {
+  "name": "Draft",
+  "about": "Somebody left a door open. Slows it down.",
+  "is": ".ice, 15, power: 55, accuracy: 95, shift: Shift(.speed, -1)"
+ },
+ "frostBeam": {
+  "name": "Cold Beam",
+  "about": "Blue, and very straight. May freeze.",
+  "is": ".ice, 10, power: 95, leaves: Leaves(.frozen, 10)"
+ },
+ "whiteout": {
+  "name": "Whiteout",
+  "about": "No up, no down. May freeze.",
+  "is": ".ice, 5, power: 120, accuracy: 70, leaves: Leaves(.frozen, 10)"
+ },
+ "doubleKick": {
+  "name": "Two Kicks",
+  "about": "One, and then the other.",
+  "is": ".fighting, 30, power: 30, hits: (2, 2)"
+ },
+ "hurl": {
+  "name": "Hurl",
+  "about": "Hurts by its level.",
+  "is": ".fighting, 20, byLevel: true"
+ },
+ "crossChop": {
+  "name": "Big Chop",
+  "about": "Both at once. Often a critical hit.",
+  "is": ".fighting, 5, power: 100, accuracy: 80, sharp: true"
+ },
+ "highKick": {
+  "name": "High Kick",
+  "about": "A long way down if it misses.",
+  "is": ".fighting, 20, power: 85, accuracy: 90, crashes: true"
+ },
+ "venomSting": {
+  "name": "Bad Sting",
+  "about": "A small prick. May poison.",
+  "is": ".poison, 35, power: 15, leaves: Leaves(.poisoned, 30)"
+ },
+ "sludge": {
+  "name": "Sludge",
+  "about": "It was in there a long time. May poison.",
+  "is": ".poison, 20, power: 65, leaves: Leaves(.poisoned, 30)"
+ },
+ "sludgeBomb": {
+  "name": "Bile Bomb",
+  "about": "All of it, thrown. May poison.",
+  "is": ".poison, 10, power: 90, leaves: Leaves(.poisoned, 30)"
+ },
+ "slowVenom": {
+  "name": "Slow Bite",
+  "about": "Poison that gets worse every turn.",
+  "is": ".poison, 10, accuracy: 85, leaves: Leaves(.poisoned), badly: true"
+ },
+ "acid": {
+  "name": "Acid",
+  "about": "Eats at it. May lower defense.",
+  "is": ".poison, 30, power: 40, shift: Shift(.defence, -1, chance: 10)"
+ },
+ "mudSlap": {
+  "name": "Mud Slap",
+  "about": "Mud, right in the eyes: it misses more.",
+  "is": ".ground, 10, power: 20, shift: Shift(.accuracy, -1)"
+ },
+ "burrow": {
+  "name": "Burrow",
+  "about": "Down one turn, up under you the next.",
+  "charges": "dug itself in!",
+  "is": ".ground, 10, power: 60, hides: true"
+ },
+ "tremor": {
+  "name": "Tremor",
+  "about": "The whole street feels it.",
+  "is": ".ground, 10, power: 100"
+ },
+ "peck": {
+  "name": "Peck",
+  "about": "Two sharp teeth and a flutter.",
+  "is": ".flying, 35, power: 35"
+ },
+ "gust": {
+  "name": "Gust",
+  "about": "Beats up a wind.",
+  "is": ".flying, 35, power: 40"
+ },
+ "wingHit": {
+  "name": "Wing Hit",
+  "about": "Spreads them wide, and turns.",
+  "is": ".flying, 35, power: 60"
+ },
+ "airCut": {
+  "name": "Air Cut",
+  "about": "You do not see it go by. Never misses.",
+  "is": ".flying, 20, power: 60, accuracy: null"
+ },
+ "swoop": {
+  "name": "Swoop",
+  "about": "Up one turn, down on you the next.",
+  "charges": "flew up out of sight!",
+  "is": ".flying, 15, power: 70, accuracy: 95, hides: true"
+ },
+ "muddle": {
+  "name": "Muddle",
+  "about": "A hum behind your eyes. May confuse.",
+  "is": ".psychic, 25, power: 50, confuses: 10"
+ },
+ "mindPress": {
+  "name": "Headache",
+  "about": "Leans on your thoughts. May lower special defense.",
+  "is": ".psychic, 10, power: 90, shift: Shift(.specialDefence, -1, chance: 10)"
+ },
+ "strangeBeam": {
+  "name": "Odd Beam",
+  "about": "A color there is no word for. May confuse.",
+  "is": ".psychic, 20, power: 65, confuses: 10"
+ },
+ "sleepEye": {
+  "name": "Sleep Eye",
+  "about": "Look here. Puts to sleep.",
+  "is": ".psychic, 20, accuracy: 60, leaves: Leaves(.asleep)"
+ },
+ "sleepOff": {
+  "name": "Sleep Off",
+  "about": "Sleeps two turns, and is whole again.",
+  "is": ".psychic, 10, accuracy: null, odd: .sleepsItOff"
+ },
+ "glassWall": {
+  "name": "Glass",
+  "about": "Five turns of half the hurt from plain hits.",
+  "is": ".psychic, 20, accuracy: null, odd: .wall"
+ },
+ "lightVeil": {
+  "name": "Light Veil",
+  "about": "Five turns of half the hurt from special moves.",
+  "is": ".psychic, 30, accuracy: null, odd: .veil"
+ },
+ "calmDown": {
+  "name": "Settle",
+  "about": "Goes very quiet inside: much higher special defense.",
+  "is": ".psychic, 20, accuracy: null, shift: Shift(.specialDefence, 2, own: true)"
+ },
+ "nimble": {
+  "name": "Fast Feet",
+  "about": "Hardly touches the ground: much faster.",
+  "is": ".psychic, 30, accuracy: null, shift: Shift(.speed, 2, own: true)"
+ },
+ "stringOut": {
+  "name": "Thread",
+  "about": "Thread round the legs: slows it down.",
+  "is": ".bug, 40, accuracy: 95, shift: Shift(.speed, -1)"
+ },
+ "leech": {
+  "name": "Leech",
+  "about": "Holds on and drinks: heals by half the hurt.",
+  "is": ".bug, 15, power: 20, drains: 0.5"
+ },
+ "furyCut": {
+  "name": "Fury Cut",
+  "about": "Cuts again and again, twice as hard each time.",
+  "is": ".bug, 20, power: 20, accuracy: 95, grows: true"
+ },
+ "twinSting": {
+  "name": "Twin Sting",
+  "about": "Two stings. May poison.",
+  "is": ".bug, 20, power: 30, hits: (2, 2), leaves: Leaves(.poisoned, 20)"
+ },
+ "hugeHorn": {
+  "name": "Huge Horn",
+  "about": "Lifts a cart with it.",
+  "is": ".bug, 10, power: 100, accuracy: 85"
+ },
+ "webTrap": {
+  "name": "Web Trap",
+  "about": "Thread on every way out: the other cannot leave.",
+  "is": ".bug, 10, accuracy: null, odd: .pins"
+ },
+ "stoneThrow": {
+  "name": "Rock Toss",
+  "about": "Whatever lies about.",
+  "is": ".rock, 15, power: 50, accuracy: 90"
+ },
+ "rockFall": {
+  "name": "Rock Fall",
+  "about": "A good part of a wall. May startle.",
+  "is": ".rock, 10, power: 75, accuracy: 90, startles: 30"
+ },
+ "rollOn": {
+  "name": "Roll On",
+  "about": "Five turns of rolling, harder each time.",
+  "is": ".rock, 20, power: 30, accuracy: 90, grows: true"
+ },
+ "elderStone": {
+  "name": "Old Stone",
+  "about": "It remembers being a mountain. May raise its numbers.",
+  "is": ".rock, 5, power: 60, shift: Shift(.attack, 1, own: true, chance: 10), also: Shift(.defence, 1, own: true, chance: 10)"
+ },
+ "dustStorm": {
+  "name": "Dust Wind",
+  "about": "Five turns of flying grit that hurts all but rock, ground and steel.",
+  "is": ".rock, 10, accuracy: null, odd: .sand"
+ },
+ "coldLick": {
+  "name": "Cold Lick",
+  "about": "A tongue from nowhere. May paralyze.",
+  "is": ".ghost, 30, power: 20, leaves: Leaves(.paralysed, 30)"
+ },
+ "nightGrip": {
+  "name": "Cold Grip",
+  "about": "A bad dream with hands. Hurts by its level.",
+  "is": ".ghost, 15, byLevel: true"
+ },
+ "shadeBall": {
+  "name": "Dark Ball",
+  "about": "A hole, thrown. May lower special defense.",
+  "is": ".ghost, 15, power: 80, shift: Shift(.specialDefence, -1, chance: 20)"
+ },
+ "oddLight": {
+  "name": "Odd Light",
+  "about": "Follow it. Confuses.",
+  "is": ".ghost, 10, odd: .confuses"
+ },
+ "oldBreath": {
+  "name": "Old Breath",
+  "about": "Older than the hills. May paralyze.",
+  "is": ".dragon, 20, power: 60, leaves: Leaves(.paralysed, 30)"
+ },
+ "oldRage": {
+  "name": "Old Rage",
+  "about": "Two or three turns on end, and then it is confused.",
+  "is": ".dragon, 15, power: 90, rages: true"
+ },
+ "bite": {
+  "name": "Bite",
+  "about": "Teeth, out of nowhere. May startle.",
+  "is": ".dark, 25, power: 60, startles: 30"
+ },
+ "crunch": {
+  "name": "Crunch",
+  "about": "Right through. May lower special defense.",
+  "is": ".dark, 15, power: 80, shift: Shift(.specialDefence, -1, chance: 20)"
+ },
+ "blindside": {
+  "name": "Blindside",
+  "about": "Looks sorry, and is not. Never misses.",
+  "is": ".dark, 20, power: 60, accuracy: null"
+ },
+ "ironTail": {
+  "name": "Iron Tail",
+  "about": "A tail like a gate. May lower defense.",
+  "is": ".steel, 15, power: 100, accuracy: 75, shift: Shift(.defence, -1, chance: 30)"
+ },
+ "steelEdge": {
+  "name": "Iron Edge",
+  "about": "The plate's edge. May raise its own defense.",
+  "is": ".steel, 25, power: 70, accuracy: 90, shift: Shift(.defence, 1, own: true, chance: 10)"
+ },
+ "ironClaw": {
+  "name": "Iron Claw",
+  "about": "Claws that ring. May raise its own attack.",
+  "is": ".steel, 35, power: 50, accuracy: 95, shift: Shift(.attack, 1, own: true, chance: 10)"
+ },
+ "sweetKiss": {
+  "name": "Wet Kiss",
+  "about": "So sweet that it confuses.",
+  "is": ".normal, 10, accuracy: 75, odd: .confuses"
+ },
+ "moonbathe": {
+  "name": "Moon Dip",
+  "about": "Gets health back, more in clear weather.",
+  "is": ".normal, 5, accuracy: null, odd: .healsBySun"
+ },
+ "thornField": {
+  "name": "Thorns",
+  "about": "Thorns on their side: whoever comes out is hurt.",
+  "is": ".ground, 20, accuracy: null, odd: .thorns"
+ },
+ "shakeOff": {
+  "name": "Clear Air",
+  "about": "Every number back to where it was.",
+  "is": ".ice, 30, accuracy: null, odd: .clears"
+ }
+}

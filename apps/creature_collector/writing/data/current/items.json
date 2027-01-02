@@ -1,0 +1,452 @@
+{
+ "ball": {
+  "name": "Ball",
+  "about": "Catches wild monsters.",
+  "is": "price: 200, ball: Ball.basic"
+ },
+ "betterBall": {
+  "name": "Better Ball",
+  "about": "Catches better than a Ball.",
+  "is": "price: 600, ball: Ball.better"
+ },
+ "bestBall": {
+  "name": "Best Ball",
+  "about": "Catches better still.",
+  "is": "price: 1200, ball: Ball.best"
+ },
+ "potion": {
+  "name": "Potion",
+  "about": "Gives a monster 20 health.",
+  "is": "price: 300, heals: 20"
+ },
+ "betterPotion": {
+  "name": "Better Potion",
+  "about": "Gives a monster 50 health.",
+  "is": "price: 700, heals: 50"
+ },
+ "bestPotion": {
+  "name": "Best Potion",
+  "about": "Gives a monster 200 health.",
+  "is": "price: 1200, heals: 200"
+ },
+ "fullPotion": {
+  "name": "Full Potion",
+  "about": "Gives a monster all its health.",
+  "is": "price: 2500, heals: Item.all"
+ },
+ "reviver": {
+  "name": "Reviver",
+  "about": "Brings back one that has fainted.",
+  "is": "price: 1500, revives: true"
+ },
+ "antidote": {
+  "name": "Antidote",
+  "about": "Cures poison.",
+  "is": "price: 100, cures: {Status.poisoned}"
+ },
+ "paralysisCure": {
+  "name": "Paralysis Cure",
+  "about": "Cures paralysis.",
+  "is": "price: 200, cures: {Status.paralysed}"
+ },
+ "sleepCure": {
+  "name": "Sleep Cure",
+  "about": "Wakes a monster up.",
+  "is": "price: 250, cures: {Status.asleep}"
+ },
+ "burnCure": {
+  "name": "Burn Cure",
+  "about": "Cures a burn.",
+  "is": "price: 250, cures: {Status.burned}"
+ },
+ "freezeCure": {
+  "name": "Freeze Cure",
+  "about": "Thaws a monster out.",
+  "is": "price: 250, cures: {Status.frozen}"
+ },
+ "fullCure": {
+  "name": "Full Cure",
+  "about": "Cures whatever ails a monster.",
+  "is": "price: 600, cures: { Status.poisoned, Status.paralysed, Status.asleep, Status.burned, Status.frozen, }"
+ },
+ "moveDrops": {
+  "name": "Move Drops",
+  "about": "Gives one move 10 uses back.",
+  "is": "restores: 10"
+ },
+ "strongMoveDrops": {
+  "name": "Strong Move Drops",
+  "about": "Gives one move all its uses back.",
+  "is": "restores: Item.all"
+ },
+ "moveDrink": {
+  "name": "Move Drink",
+  "about": "Gives every move 10 uses back.",
+  "is": "restores: 10, toEach: true"
+ },
+ "strongMoveDrink": {
+  "name": "Strong Move Drink",
+  "about": "Gives every move all its uses back.",
+  "is": "restores: Item.all, toEach: true"
+ },
+ "spray": {
+  "name": "Monster Spray",
+  "about": "Keeps weaker wild monsters off for 100 steps.",
+  "is": "price: 350, keepsOff: WildNumbers.spray"
+ },
+ "parcel": {
+  "name": "Professor's Parcel",
+  "about": "For the professor, from the shop.",
+  "is": "key: true"
+ },
+ "townMap": {
+  "name": "Town Map",
+  "about": "Shows where you are.",
+  "is": "key: true"
+ },
+ "floppy_headbutt": {
+  "name": "Floppy: Headbutt",
+  "about": "Teaches Headbutt to one that can learn it. Plays once.",
+  "is": "price: 1000, teaches: 'headbutt'"
+ },
+ "floppy_doubleKick": {
+  "name": "Floppy: Two Kicks",
+  "about": "Teaches Two Kicks to one that can learn it. Plays once.",
+  "is": "price: 1000, teaches: 'doubleKick'"
+ },
+ "floppy_mudSlap": {
+  "name": "Floppy: Mud Slap",
+  "about": "Teaches Mud Slap to one that can learn it. Plays once.",
+  "is": "price: 1000, teaches: 'mudSlap'"
+ },
+ "floppy_slasher": {
+  "name": "Floppy: Slasher",
+  "about": "Teaches Slasher to one that can learn it. Plays once.",
+  "is": "price: 1000, teaches: 'slasher'"
+ },
+ "floppy_swoop": {
+  "name": "Floppy: Swoop",
+  "about": "Teaches Swoop to one that can learn it. Plays once.",
+  "is": "price: 1000, teaches: 'swoop'"
+ },
+ "tape_lullaby": {
+  "name": "Tape: Lullaby",
+  "about": "Teaches Lullaby to one that can learn it. Plays once.",
+  "is": "price: 1500, teaches: 'lullaby'"
+ },
+ "tape_shriek": {
+  "name": "Tape: Shriek",
+  "about": "Teaches Shriek to one that can learn it. Plays once.",
+  "is": "price: 1500, teaches: 'shriek'"
+ },
+ "tape_warmFront": {
+  "name": "Tape: Hot Day",
+  "about": "Teaches Hot Day to one that can learn it. Plays once.",
+  "is": "price: 1500, teaches: 'warmFront'"
+ },
+ "tape_callRain": {
+  "name": "Tape: Call Rain",
+  "about": "Teaches Call Rain to one that can learn it. Plays once.",
+  "is": "price: 1500, teaches: 'callRain'"
+ },
+ "tape_chime": {
+  "name": "Tape: Chime",
+  "about": "Teaches Chime to one that can learn it. Plays once.",
+  "is": "price: 1500, teaches: 'chime'"
+ },
+ "video_nightGrip": {
+  "name": "Video: Cold Grip",
+  "about": "Teaches Cold Grip to one that can learn it. Plays once.",
+  "is": "price: 2000, teaches: 'nightGrip'"
+ },
+ "video_shadeBall": {
+  "name": "Video: Dark Ball",
+  "about": "Teaches Dark Ball to one that can learn it. Plays once.",
+  "is": "price: 2000, teaches: 'shadeBall'"
+ },
+ "video_dustStorm": {
+  "name": "Video: Dust Wind",
+  "about": "Teaches Dust Wind to one that can learn it. Plays once.",
+  "is": "price: 2000, teaches: 'dustStorm'"
+ },
+ "video_sleepOff": {
+  "name": "Video: Sleep Off",
+  "about": "Teaches Sleep Off to one that can learn it. Plays once.",
+  "is": "price: 2000, teaches: 'sleepOff'"
+ },
+ "video_bite": {
+  "name": "Video: Bite",
+  "about": "Teaches Bite to one that can learn it. Plays once.",
+  "is": "price: 2000, teaches: 'bite'"
+ },
+ "disc_coalBreath": {
+  "name": "CD: Coal Puff",
+  "about": "Teaches Coal Puff to one that can learn it. Plays once.",
+  "is": "price: 3000, teaches: 'coalBreath'"
+ },
+ "disc_frostBeam": {
+  "name": "CD: Cold Beam",
+  "about": "Teaches Cold Beam to one that can learn it. Plays once.",
+  "is": "price: 3000, teaches: 'frostBeam'"
+ },
+ "disc_forkedBolt": {
+  "name": "CD: Forked",
+  "about": "Teaches Forked to one that can learn it. Plays once.",
+  "is": "price: 3000, teaches: 'forkedBolt'"
+ },
+ "disc_breaker": {
+  "name": "CD: Breaker",
+  "about": "Teaches Breaker to one that can learn it. Plays once.",
+  "is": "price: 3000, teaches: 'breaker'"
+ },
+ "disc_sludgeBomb": {
+  "name": "CD: Bile Bomb",
+  "about": "Teaches Bile Bomb to one that can learn it. Plays once.",
+  "is": "price: 3000, teaches: 'sludgeBomb'"
+ },
+ "oldToast": {
+  "name": "Old Toast",
+  "about": "Held: a little health back after every turn.",
+  "is": "price: 3000, holds: Holds(.mends)"
+ },
+ "fastWatch": {
+  "name": "Fast Watch",
+  "about": "Held: it runs ahead. Now and then you go first.",
+  "is": "price: 3000, holds: Holds(.hurries, by: 60)"
+ },
+ "wristband": {
+  "name": "Stubborn Wristband",
+  "about": "Held: now and then it hangs on with one health.",
+  "is": "price: 3000, holds: Holds(.clings, by: 30)"
+ },
+ "luckyDice": {
+  "name": "Lucky Dice",
+  "about": "Held: more critical hits.",
+  "is": "price: 3000, holds: Holds(.sharpens)"
+ },
+ "darkShades": {
+  "name": "Dark Shades",
+  "about": "Held: it is harder to hit.",
+  "is": "price: 3000, holds: Holds(.blurs, by: 20)"
+ },
+ "sourBox": {
+  "name": "Sour Music Box",
+  "about": "Held: what it hits may be startled.",
+  "is": "price: 3000, holds: Holds(.startles, by: 30)"
+ },
+ "pager": {
+  "name": "Pager",
+  "about": "Held: it hears about every fight, and learns from it.",
+  "is": "price: 3000, holds: Holds(.shares)"
+ },
+ "notebook": {
+  "name": "Full Notebook",
+  "about": "Held: it learns half as much again.",
+  "is": "price: 5000, holds: Holds(.teaches)"
+ },
+ "coinPouch": {
+  "name": "Coin Pouch",
+  "about": "Held: twice the money from a Warden.",
+  "is": "price: 3000, holds: Holds(.pays)"
+ },
+ "sneaker": {
+  "name": "Left Sneaker",
+  "about": "Held: you always get away from wild ones.",
+  "is": "price: 1000, holds: Holds(.escapes)"
+ },
+ "photo": {
+  "name": "Photo of You",
+  "about": "Held: it grows fond of you sooner.",
+  "is": "price: 2000, holds: Holds(.soothes)"
+ },
+ "statuette": {
+  "name": "Little Statue",
+  "about": "Held: it never changes.",
+  "is": "price: 200, holds: Holds(.stays)"
+ },
+ "amulet": {
+  "name": "Old Amulet",
+  "about": "Held by the first: fewer wild ones come.",
+  "is": "price: 1000, holds: Holds(.keepsOff)"
+ },
+ "cookie": {
+  "name": "Cookie",
+  "about": "Held: eaten when half its health is gone. Gives 10 back.",
+  "is": "price: 100, heals: 10, holds: Holds(.feeds, by: 10)"
+ },
+ "candyBar": {
+  "name": "Candy Bar",
+  "about": "Held: eaten when half its health is gone. Gives 30 back.",
+  "is": "price: 300, heals: 30, holds: Holds(.feeds, by: 30)"
+ },
+ "blueCap": {
+  "name": "Blue Cap",
+  "about": "Held: eaten at once against poison.",
+  "is": "price: 100, cures: {.poisoned}, holds: Holds(.cures)"
+ },
+ "glowCap": {
+  "name": "Glow Cap",
+  "about": "Held: eaten at once against sleep.",
+  "is": "price: 100, cures: {.asleep}, holds: Holds(.cures)"
+ },
+ "stripeCap": {
+  "name": "Stripe Cap",
+  "about": "Held: eaten at once against paralysis.",
+  "is": "price: 100, cures: {.paralysed}, holds: Holds(.cures)"
+ },
+ "frostCap": {
+  "name": "Frost Cap",
+  "about": "Held: eaten at once against burns.",
+  "is": "price: 100, cures: {.burned}, holds: Holds(.cures)"
+ },
+ "emberCup": {
+  "name": "Ember Cup",
+  "about": "Held: eaten at once against ice.",
+  "is": "price: 100, cures: {.frozen}, holds: Holds(.cures)"
+ },
+ "inkCap": {
+  "name": "Ink Cap",
+  "about": "Held: eaten at once when it is confused.",
+  "is": "price: 100, holds: Holds(.cures, confusion: true)"
+ },
+ "goldenJelly": {
+  "name": "Golden Jelly",
+  "about": "Held: eaten at once against anything that ails it.",
+  "is": "price: 500, cures: {.poisoned, .asleep, .paralysed, .burned, .frozen}, holds: Holds(.cures, confusion: true)"
+ },
+ "leatherRoll": {
+  "name": "Leather Roll",
+  "about": "Held: its Normal moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .normal)"
+ },
+ "litLighter": {
+  "name": "Lit Lighter",
+  "about": "Held: its Fire moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .fire)"
+ },
+ "seaPearl": {
+  "name": "Sea Pearl",
+  "about": "Held: its Water moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .water)"
+ },
+ "powerChip": {
+  "name": "Power Chip",
+  "about": "Held: its Electric moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .electric)"
+ },
+ "leafMorel": {
+  "name": "Forest Morel",
+  "about": "Held: its Grass moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .grass)"
+ },
+ "iceDrop": {
+  "name": "Ice Drop",
+  "about": "Held: its Ice moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .ice)"
+ },
+ "wrench": {
+  "name": "Heavy Wrench",
+  "about": "Held: its Fighting moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .fighting)"
+ },
+ "venomSac": {
+  "name": "Venom Sac",
+  "about": "Held: its Poison moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .poison)"
+ },
+ "oreLump": {
+  "name": "Ore Lump",
+  "about": "Held: its Ground moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .ground)"
+ },
+ "feather": {
+  "name": "Gray Feather",
+  "about": "Held: its Flying moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .flying)"
+ },
+ "crystalBall": {
+  "name": "Crystal Ball",
+  "about": "Held: its Psychic moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .psychic)"
+ },
+ "silkSpool": {
+  "name": "Spider Silk",
+  "about": "Held: its Bug moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .bug)"
+ },
+ "worryStone": {
+  "name": "Worry Stone",
+  "about": "Held: its Rock moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .rock)"
+ },
+ "statueEye": {
+  "name": "Statue Eye",
+  "about": "Held: its Ghost moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .ghost)"
+ },
+ "oldScale": {
+  "name": "Old Scale",
+  "about": "Held: its Dragon moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .dragon)"
+ },
+ "blackFang": {
+  "name": "Black Fang",
+  "about": "Held: its Dark moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .dark)"
+ },
+ "ingot": {
+  "name": "Ingot",
+  "about": "Held: its Steel moves hurt more.",
+  "is": "price: 1000, holds: Holds(.boosts, element: .steel)"
+ },
+ "drinkAttack": {
+  "name": "Sports Squash",
+  "about": "In a fight: raises attack until it is over.",
+  "is": "price: 400, raises: .attack"
+ },
+ "drinkDefence": {
+  "name": "Juice Box",
+  "about": "In a fight: raises defense until it is over.",
+  "is": "price: 400, raises: .defence"
+ },
+ "drinkSpeed": {
+  "name": "Cola",
+  "about": "In a fight: raises speed until it is over.",
+  "is": "price: 400, raises: .speed"
+ },
+ "drinkSpAttack": {
+  "name": "Pouch Punch",
+  "about": "In a fight: raises special attack until it is over.",
+  "is": "price: 400, raises: .specialAttack"
+ },
+ "drinkSpDefence": {
+  "name": "Milk",
+  "about": "In a fight: raises special defense until it is over.",
+  "is": "price: 400, raises: .specialDefence"
+ },
+ "drinkAccuracy": {
+  "name": "Fish Soy",
+  "about": "In a fight: raises accuracy until it is over.",
+  "is": "price: 400, raises: .accuracy"
+ },
+ "battery": {
+  "name": "Live Battery",
+  "about": "It hums. Some of them change when they touch it.",
+  "is": "price: 2100, turns: true"
+ },
+ "frozenPint": {
+  "name": "Frozen Pint",
+  "about": "It never melts. Some of them change when they lick it.",
+  "is": "price: 2100, turns: true"
+ },
+ "seaShell": {
+  "name": "Wet Shell",
+  "about": "You can hear it. Some of them change when they do.",
+  "is": "price: 2100, turns: true"
+ },
+ "oldBook": {
+  "name": "Old Book",
+  "about": "Some of them change when it is read to them.",
+  "is": "price: 2100, turns: true"
+ }
+}

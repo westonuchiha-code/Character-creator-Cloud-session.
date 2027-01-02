@@ -1,0 +1,217 @@
+{
+ "fireCat": {
+  "name": "Fire Cat",
+  "about": "Its fur never quite goes out.",
+  "is": "[.fire], height: 14, weight: 6, becomes: (16, 'burningPanther')"
+ },
+ "waterCrab": {
+  "name": "Water Crab",
+  "about": "It has been to the bottom, and came back.",
+  "is": "[.water], height: 7, weight: 5, becomes: (16, 'giantCrab')"
+ },
+ "poisonMushroom": {
+  "name": "Poison Mushroom",
+  "about": "Something under the cap is breathing.",
+  "is": "[.grass, .poison], height: 23, weight: 22, becomes: (16, 'thornyGiant')"
+ },
+ "burningPanther": {
+  "name": "Burning Panther",
+  "about": "Nothing grows where it has slept.",
+  "is": "[.fire], height: 63, weight: 700"
+ },
+ "giantCrab": {
+  "name": "Giant Armored Crab",
+  "about": "Boats have been tied up to it by mistake.",
+  "is": "[.water], height: 103, weight: 3900"
+ },
+ "thornyGiant": {
+  "name": "Thorny Giant",
+  "about": "It stands so still that birds move in.",
+  "is": "[.grass, .poison], height: 147, weight: 5200"
+ },
+ "hoodedRat": {
+  "name": "Hooded Rat",
+  "about": "It was somebody's pet, once.",
+  "is": "[.normal], height: 4, weight: 1, becomes: (20, 'plagueKing')"
+ },
+ "plagueKing": {
+  "name": "Plague King",
+  "about": "Where it goes, the others walk behind it in a line.",
+  "is": "[.normal, .poison], height: 20, weight: 117"
+ },
+ "fiddlerCrab": {
+  "name": "Fiddler Crab",
+  "about": "It waves the big claw to say hello. It is not saying hello.",
+  "is": "[.water], height: 9, weight: 6, becomes: (24, 'kingCrab')"
+ },
+ "kingCrab": {
+  "name": "King Crab",
+  "about": "The pier went down. It was there.",
+  "is": "[.water], height: 19, weight: 58"
+ },
+ "hermitCrab": {
+  "name": "Hermit Crab",
+  "about": "Nobody has seen what was in there before it.",
+  "is": "[.water, .rock], height: 15, weight: 12"
+ },
+ "ghostCrab": {
+  "name": "Ghost Crab",
+  "about": "You only ever see the tracks.",
+  "is": "[.water, .ghost], height: 14, weight: 10"
+ },
+ "geodeCrab": {
+  "name": "Geode Crab",
+  "about": "Break it open and it only has more eyes.",
+  "is": "[.rock, .steel], height: 12, weight: 10"
+ },
+ "desertScorpion": {
+  "name": "Desert Scorpion",
+  "about": "Shake out your shoes.",
+  "is": "[.ground], height: 21, weight: 28, becomes: (26, 'emperorScorpion')"
+ },
+ "emperorScorpion": {
+  "name": "Emperor Scorpion",
+  "about": "It does not hide. It has never had to.",
+  "is": "[.ground, .dark], height: 23, weight: 47"
+ },
+ "stoneScorpion": {
+  "name": "Stone Scorpion",
+  "about": "Left alone for a hundred years, it is a wall.",
+  "is": "[.rock, .poison], height: 33, weight: 150"
+ },
+ "stormScorpion": {
+  "name": "Storm Scorpion",
+  "about": "The hair on your arms knows first.",
+  "is": "[.electric, .bug], height: 40, weight: 83"
+ },
+ "crystalStinger": {
+  "name": "Blue Crystal Stinger",
+  "about": "Cold enough to keep what it catches.",
+  "is": "[.ice], height: 25, weight: 53"
+ },
+ "gardenWriter": {
+  "name": "Garden Writer",
+  "about": "Something is written in every web. Nobody has finished reading one.",
+  "is": "[.bug, .grass], height: 34, weight: 224"
+ },
+ "cobaltTarantula": {
+  "name": "Cobalt Tarantula",
+  "about": "So blue that you want to pick it up.",
+  "is": "[.bug, .poison], height: 30, weight: 156"
+ },
+ "pondStrider": {
+  "name": "Pond Strider",
+  "about": "It is not standing on the water. The water is holding it.",
+  "is": "[.bug, .water], height: 77, weight: 1015"
+ },
+ "bandedGhost": {
+  "name": "Banded Ghost",
+  "about": "Its web is in the corner you just looked at.",
+  "is": "[.bug, .ghost], height: 22, weight: 98"
+ },
+ "caveCrusher": {
+  "name": "Cave Crusher",
+  "about": "Deep down it hears you put your foot on the grass.",
+  "is": "[.bug, .rock], height: 21, weight: 89"
+ },
+ "tabbyKitten": {
+  "name": "Tabby Kitten",
+  "about": "It follows you home and looks at something behind you.",
+  "is": "[.normal], height: 7, weight: 2, becomes: (22, 'alleyBoss'), turns: [Turns('blackCat', fond: true, night: true)]"
+ },
+ "alleyBoss": {
+  "name": "Alley Boss",
+  "about": "Every cat in the town pays it in fish.",
+  "is": "[.normal, .dark], height: 18, weight: 12"
+ },
+ "blackCat": {
+  "name": "Black Cat",
+  "about": "It crossed the road before there was a road.",
+  "is": "[.dark], height: 14, weight: 7"
+ },
+ "templeCat": {
+  "name": "Temple Cat",
+  "about": "It has been waiting for you. It will not say how long.",
+  "is": "[.psychic], height: 14, weight: 6"
+ },
+ "emberProwler": {
+  "name": "Ember Prowler",
+  "about": "It sleeps in chimneys. The smoke goes around it.",
+  "is": "[.fire, .dark], height: 42, weight: 175"
+ },
+ "scruffyTerrier": {
+  "name": "Scruffy Terrier",
+  "about": "It has buried something in every yard in town.",
+  "is": "[.normal], height: 14, weight: 4, turns: [ Turns('lightningHound', with_: 'battery'), Turns('snowFoxDog', with_: 'frozenPint'), Turns('woollyDog', with_: 'seaShell'), Turns('whiteBulldog', fond: true), ]"
+ },
+ "whiteBulldog": {
+  "name": "White Bulldog",
+  "about": "Once it holds on, you wait for it to change its mind.",
+  "is": "[.fighting], height: 24, weight: 42"
+ },
+ "lightningHound": {
+  "name": "Lightning Hound",
+  "about": "Count after you see it. That is how far away it was.",
+  "is": "[.electric], height: 39, weight: 63"
+ },
+ "snowFoxDog": {
+  "name": "Snow Fox Dog",
+  "about": "The snow where it slept does not melt.",
+  "is": "[.ice], height: 25, weight: 22"
+ },
+ "woollyDog": {
+  "name": "Woolly Water Dog",
+  "about": "It is always wet, and it never rained.",
+  "is": "[.water], height: 28, weight: 35"
+ },
+ "meatCube": {
+  "name": "Meat Cube",
+  "about": "Nobody knows what animal. It is still warm.",
+  "is": "[.normal], height: 34, weight: 240, becomes: (24, 'mouthCube'), turns: [Turns('brainCube', with_: 'oldBook')]"
+ },
+ "brainCube": {
+  "name": "Brain Cube",
+  "about": "It has been thinking about you.",
+  "is": "[.psychic], height: 26, weight: 72"
+ },
+ "mouthCube": {
+  "name": "Mouth Cube",
+  "about": "It learned one thing, and it was how to open.",
+  "is": "[.normal, .dark], height: 41, weight: 267"
+ },
+ "toxicPuddle": {
+  "name": "Toxic Puddle",
+  "about": "It was in the cellar before the house was.",
+  "is": "[.poison], height: 8, weight: 83"
+ },
+ "iceCube": {
+  "name": "Ice Cube",
+  "about": "There is something in the middle. It moves when it thaws.",
+  "is": "[.ice], height: 14, weight: 8"
+ },
+ "butterflyFairy": {
+  "name": "Butterfly Fairy",
+  "about": "She will grant a wish. Do not make it out loud.",
+  "is": "[.bug, .flying], height: 12, weight: 1"
+ },
+ "rootFairy": {
+  "name": "Root Fairy",
+  "about": "Pull, and she pulls back.",
+  "is": "[.grass], height: 13, weight: 3"
+ },
+ "rottenFairy": {
+  "name": "Rotten Fairy",
+  "about": "She was lovely. She tells everyone.",
+  "is": "[.poison, .ghost], height: 12, weight: 2"
+ },
+ "coalFairy": {
+  "name": "Coal Fairy",
+  "about": "She lives in the stove, and only comes out when it is cold.",
+  "is": "[.fire], height: 17, weight: 7"
+ },
+ "lanternFairy": {
+  "name": "Lantern Fairy",
+  "about": "Every year somebody follows her into the marsh.",
+  "is": "[.electric, .psychic], height: 11, weight: 1"
+ }
+}
