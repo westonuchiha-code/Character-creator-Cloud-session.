@@ -95,6 +95,60 @@ enum SpriteShape {
   /// Drop of water: round, its tail pointing back along its motion, with a
   /// pale rim and a glint.
   drop,
+
+  /// Hard square, upright whatever its spin (a pixel, a tile).
+  square,
+
+  /// Pen scribble: a zigzag of thin strokes, each particle its own.
+  scrawl,
+
+  /// Grasping hand: a palm and four long fingers reaching along its
+  /// motion, a thumb to one side.
+  hand,
+
+  /// Moth: two wings either side of a thin body, upright; its spin is
+  /// its wing beat.
+  moth,
+
+  /// Card: an upright oblong with a rim that tumbles about its own
+  /// upright axis (spin = flip), leaning a little.
+  card,
+
+  /// Thread: a thin wavy line trailing back along its motion, waving
+  /// wider towards its loose end.
+  thread,
+
+  /// Drip: a run hanging straight down from the particle (1.4 x its
+  /// size long) with a bead at its end.
+  drip,
+
+  /// Crack: thin jagged lines branching out from the particle to its
+  /// size, each particle its own.
+  crack,
+
+  /// Eye: a level almond with an iris and a pupil; its spin is its
+  /// blinking.
+  eye,
+
+  /// Cog: a toothed wheel with a hole; spins.
+  cog,
+
+  /// Cobweb: spokes and sagging rings of thin line.
+  web,
+
+  /// Spiral: a thin line winding out from the middle; spins.
+  spiral,
+
+  /// Level bar, upright whatever its spin: as long as its size, thin (a
+  /// line of static, a strip of tape).
+  bar,
+
+  /// Blot: a splat with uneven lobes and loose drops round it.
+  blot,
+
+  /// Made-up sign: a few strokes of a square grid, upright, each particle
+  /// its own.
+  sign,
 }
 
 /// How a frame is meant to be composited in the game.

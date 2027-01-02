@@ -23,6 +23,7 @@
 //                       carry it to the point (`travel`, over an arc)
 //   effects             catching.dart flipbooks, each at a place between
 //                       the body and the point, at a time, in a colour
+import 'catch_looks_more.dart';
 import 'catching.dart';
 import 'effect.dart';
 import 'reveal.dart';
@@ -913,6 +914,7 @@ final catchLooks = <CatchLook>[
       ],
     ),
   ),
+  ...catchMoreLooks,
 ];
 
 /// The file the looks are written to, beside the effects they use.
@@ -972,9 +974,12 @@ Map<String, Object?> catchLooksJson() => {
         '`aimed`: it points right as drawn; turn it about its pivot to '
         'the way it is going (one that stays put: to the point). One '
         'whose .vfx.json has `flat` lies on the ground.',
+    '`families`: for each kind of look and each element, every look a '
+        'game can pick for it.',
     'After the way out the creature is exactly as it was before.',
   ],
   'elements': catchElements,
+  'families': catchLookFamilies,
   'effects': catchLookEffects(),
   'looks': [for (final l in catchLooks) l.toJson()],
 };

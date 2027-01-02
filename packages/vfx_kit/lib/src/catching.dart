@@ -9,6 +9,7 @@
 // line round it so it reads on a bright scene as on a dark one. Where one
 // is aimed (`aimDegrees` 0) it points right as drawn and is turned to
 // where it is going.
+import 'catching_more.dart';
 import 'effect.dart';
 
 /// The size of body the catching effects are drawn for, in metres.
@@ -1206,4 +1207,5 @@ const catchEffects = [
   catchSwarm,
   catchPillar,
   catchImpact,
+  ...catchMoreEffects,
 ];

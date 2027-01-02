@@ -593,6 +593,43 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
       grid.line(a, b, th, th);
       grid.line(b, c, th, th);
       grid.line(c, d, th, th);
+    // (The later shapes, by their bulk.)
+    case SpriteShape.square:
+    case SpriteShape.blot:
+    case SpriteShape.cog:
+    case SpriteShape.eye:
+    case SpriteShape.moth:
+    case SpriteShape.card:
+      grid.ball(pos, r * 0.7);
+    case SpriteShape.scrawl:
+    case SpriteShape.sign:
+    case SpriteShape.crack:
+    case SpriteShape.web:
+    case SpriteShape.spiral:
+      for (final a in [
+        const _V(1, 0, 0),
+        const _V(0, 1, 0),
+        const _V(0, 0, 1),
+      ]) {
+        grid.line(pos - a * (r * 0.8), pos + a * (r * 0.8), th, th);
+      }
+    case SpriteShape.bar:
+      final u = dir2(1, 0).unit;
+      grid.line(pos - u * r, pos + u * r, th, th);
+    case SpriteShape.drip:
+      grid.line(pos, pos - up * (1.4 * r), th, th);
+      grid.ball(pos - up * (1.2 * r), r * 0.2);
+    case SpriteShape.hand:
+      grid.ball(pos - moving * (0.3 * r), r * 0.36);
+      grid.line(pos, pos + moving * r, r * 0.2, th);
+      grid.line(
+        pos - moving * (0.5 * r),
+        pos - moving * (1.45 * r),
+        r * 0.17,
+        th,
+      );
+    case SpriteShape.thread:
+      grid.line(pos + moving * (0.45 * r), pos - moving * (1.45 * r), th, th);
   }
 }
 

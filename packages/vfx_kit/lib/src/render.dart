@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'effect.dart';
 import 'endings.dart';
 import 'light.dart';
+import 'shapes_more.dart';
 
 /// A straight-alpha RGBA8 image.
 class FxImage {
@@ -593,6 +594,7 @@ const _outlined = {
   SpriteShape.shard,
   SpriteShape.bolt,
   SpriteShape.rock,
+  ..._moreShapes,
 };
 
 /// The outline's colour round a part coloured (r, g, b).
@@ -717,6 +719,21 @@ double _coverage(
     case SpriteShape.letterZ:
     case SpriteShape.drop:
     case SpriteShape.zap:
+    case SpriteShape.square:
+    case SpriteShape.scrawl:
+    case SpriteShape.hand:
+    case SpriteShape.moth:
+    case SpriteShape.card:
+    case SpriteShape.thread:
+    case SpriteShape.drip:
+    case SpriteShape.crack:
+    case SpriteShape.eye:
+    case SpriteShape.cog:
+    case SpriteShape.web:
+    case SpriteShape.spiral:
+    case SpriteShape.bar:
+    case SpriteShape.blot:
+    case SpriteShape.sign:
       final th = math.max(1.0, 0.3 * r);
       if (u.abs() > r || v.abs() > r + th * 0.5) return 0;
       final bar = (v + r).abs() <= th * 0.5 || (v - r).abs() <= th * 0.5;
@@ -752,6 +769,8 @@ const _aimed = {
   SpriteShape.crest,
   SpriteShape.zap,
   SpriteShape.drop,
+  SpriteShape.hand,
+  SpriteShape.thread,
 };
 const _glow = {
   SpriteShape.flame,
@@ -759,6 +778,7 @@ const _glow = {
   SpriteShape.crest,
   SpriteShape.zap,
 };
+const _moreShapes = moreShapes;
 const _facets = {
   SpriteShape.flame,
   SpriteShape.shard,
@@ -772,6 +792,7 @@ const _facets = {
   SpriteShape.bigArrow,
   SpriteShape.zap,
   SpriteShape.drop,
+  ..._moreShapes,
 };
 
 /// Coverage and lighting (0 dark .. 1 lit) of the shaped sprites. (dx, dy)
@@ -918,7 +939,9 @@ const _facets = {
       if (q > r) return (0, 0);
       return q > r - math.max(1.0, r * 0.14) ? (1, 1.0) : (0.2, 0.7);
     default:
-      return (0, 0);
+      return _moreShapes.contains(s)
+          ? moreFacet(s, dx, dy, u, v, r, lump, ang)
+          : (0, 0);
   }
 }
 
