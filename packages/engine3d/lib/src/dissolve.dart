@@ -22,7 +22,10 @@ class Dissolve {
   /// lowest middle to 1 at the highest, `out` 0 at the middle of the
   /// model's ground plan to 1 at the farthest, `random` 0..1, fixed for
   /// the triangle, and `depth` 0 at the back (the lowest z) to 1 at the
-  /// front (the highest: the way a model faces).
+  /// front (the highest: the way a model faces). Meshes of nodes [skip]
+  /// picks are left whole and out of the measuring (a blob shadow under
+  /// the model). With [parts], meshes with several materials are worked
+  /// on too, each triangle staying in its own material.
   Dissolve(
     this.root, {
     required double Function(
@@ -32,6 +35,8 @@ class Dissolve {
       double depth,
     )
     key,
+    bool Function(Node node)? skip,
+    bool parts = false,
   }) {
     final worlds = <Node, Matrix4>{};
     // Middles first (root space), to find the model's extent.
@@ -41,7 +46,10 @@ class Dissolve {
       final world = n == root ? Matrix4.identity() : parent * n.local;
       worlds[n] = world;
       final mesh = n.mesh;
-      if (mesh != null && n.parts == null && mesh.triangleCount > 0) {
+      if (mesh != null &&
+          (parts || n.parts == null) &&
+          mesh.triangleCount > 0 &&
+          !(skip?.call(n) ?? false)) {
         final p = n.skin?.bindPositions ?? mesh.positions;
         final idx = mesh.indices;
         final m = Float32List(mesh.triangleCount * 3);
@@ -110,6 +118,7 @@ class Dissolve {
 
   final Node root;
   final _pieces = <_Piece>[];
+  static final _none = Surface();
 
   /// How many meshes it works on.
   int get meshCount => _pieces.length;
@@ -126,25 +135,41 @@ class Dissolve {
       final shown = <int>[], glow = <int>[];
       final so = p.mesh.sortOffsets;
       final shownSort = <double>[], glowSort = <double>[];
-      for (var t = 0; t < p.keys.length; t++) {
-        final k = p.keys[t];
-        if (k >= front) continue;
-        final into = k >= front - band ? glow : shown;
-        into.addAll(p.mesh.indices.sublist(t * 3, t * 3 + 3));
-        if (so != null) {
-          (into == glow ? glowSort : shownSort).addAll(
-            so.sublist(t * 3, t * 3 + 3),
-          );
+      // (By material: what is shown of each stays in it.)
+      final left = <(int, int, Surface)>[];
+      for (final (start, count, material)
+          in p.parts ?? [(0, p.keys.length, p.node.material ?? _none)]) {
+        final before = shown.length ~/ 3;
+        for (var t = start; t < start + count && t < p.keys.length; t++) {
+          final k = p.keys[t];
+          if (k >= front) continue;
+          final into = k >= front - band ? glow : shown;
+          into.addAll(p.mesh.indices.sublist(t * 3, t * 3 + 3));
+          if (so != null) {
+            (into == glow ? glowSort : shownSort).addAll(
+              so.sublist(t * 3, t * 3 + 3),
+            );
+          }
         }
+        final n = shown.length ~/ 3 - before;
+        if (n > 0) left.add((before, n, material));
       }
       if (glow.isEmpty && shown.length == p.mesh.indices.length) {
         p.node.mesh = p.mesh;
+        if (p.parts != null) p.node.parts = p.parts;
       } else {
         p.node.mesh = _withIndices(
           p.mesh,
           shown,
           so == null ? null : shownSort,
         );
+        if (p.parts != null) {
+          // (One part or none: drawn in its own material, as a mesh
+          // with one.)
+          p.node
+            ..parts = left.length > 1 ? left : null
+            ..material = left.isEmpty ? p.material : left.first.$3;
+        }
       }
       final g = p.edgeNode;
       if (glow.isEmpty) {
@@ -167,6 +192,11 @@ class Dissolve {
   void restore() {
     for (final p in _pieces) {
       p.node.mesh = p.mesh;
+      if (p.parts != null) {
+        p.node
+          ..parts = p.parts
+          ..material = p.material;
+      }
       p.node.children.remove(p.edgeNode);
     }
   }
@@ -192,10 +222,16 @@ class Dissolve {
 }
 
 class _Piece {
-  _Piece(this.node, this.mesh, this.keys);
+  _Piece(this.node, this.mesh, this.keys)
+    : parts = node.parts,
+      material = node.material;
   final Node node;
   final Mesh mesh;
   final Float32List keys;
+
+  /// Its materials by triangle range (null: one), and its own.
+  final List<(int, int, Surface)>? parts;
+  final Surface? material;
 
   /// The glowing band: a child of [node] (its space), sharing its corners.
   final edgeNode = Node(name: 'dissolveEdge');

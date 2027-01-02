@@ -83,8 +83,9 @@ List<PackCompanion> _carried(
 
 /// An effect's files: its flipbook sheet and its description (the same
 /// as the Effects page writes, as authored: EXPORTS.md, "Effects"), and
-/// the rigs that use it ([rigs]: file name, `<rig>.racingrig.json` or
-/// `<rig>.firerig.json`, to its bytes and the effects it draws).
+/// the rigs that use it ([rigs]: file name, `<rig>.racingrig.json`,
+/// `<rig>.firerig.json` or the catching looks' `catch_looks.json`, to
+/// its bytes and the effects it draws).
 /// [editable]: an emote's Pixel Forge sprite and palette, by what the
 /// pack's list calls them.
 typedef PackEffect = ({
@@ -139,6 +140,12 @@ PackEffect packEffectJob(String name) {
         '${r.name}.firerig.json': (
           bytes: utf8.encode(enc.convert(r.toJson())),
           effects: {for (final c in r.cards) c.effect}.toList(),
+        ),
+      // (The catching looks that use it: one file for them all.)
+      if (catchLookEffects().contains(fx.name))
+        catchLooksFile: (
+          bytes: utf8.encode(enc.convert(catchLooksJson())),
+          effects: catchLookEffects(),
         ),
     });
   }

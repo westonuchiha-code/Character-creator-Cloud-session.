@@ -13,6 +13,7 @@
 // [shootingTints].
 import 'dart:math' as math;
 
+import 'catching.dart';
 import 'effect.dart';
 import 'elements.dart';
 import 'magic.dart' show magicTints;
