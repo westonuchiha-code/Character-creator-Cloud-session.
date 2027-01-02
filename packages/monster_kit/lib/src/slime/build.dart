@@ -487,6 +487,7 @@ MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
   final lit = lights?.pieces.fold(0, (n, p) => n + p.mesh.triangleCount) ?? 0;
   final own = pieces.length;
   var stones = const <RockSeat>[];
+  var up = 0.0;
   if (heap.wanted.isNotEmpty) {
     final used = pieces.fold(lit, (n, p) => n + p.mesh.triangleCount);
     final made = rockPieces(
@@ -496,14 +497,13 @@ MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
     );
     // (Their pictures stand in the quarter of its page that is free.)
     moveUvs(made.pieces, 0, 0.5);
-    // (Worn flat on the ground, like the stones they stand in.)
+    // (What reaches under the ground at rest brings all of it up by as much:
+    // nothing it is made of is moved or cut for that.)
     for (final p in made.pieces) {
-      final at = p.mesh.positions;
-      final floor = -heap.chunks.firstWhere((c) => c.joint == p.joint).at.y;
-      for (var i = 1; i < at.length; i += 3) {
-        if (at[i] < floor) at[i] = floor;
-      }
+      final at = heap.chunks.firstWhere((c) => c.joint == p.joint).at;
+      up = math.max(up, -at.y - _lowest(p.mesh));
     }
+    if (up < 1e-6 * u) up = 0;
     pieces.addAll(made.pieces);
     stones = made.seats;
   }
@@ -536,7 +536,12 @@ MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
   final model = MonsterModel(
     design: s.design,
     look: look,
-    joints: joints,
+    joints: up == 0
+        ? joints
+        : [
+            for (final j in joints)
+              MonsterJoint(j.name, j.parent, j.bind + Vector3(0, up, 0)),
+          ],
     pieces: pieces,
     page: paintStoneBody(
       page,

@@ -110,6 +110,39 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 15)));
   }
 
+  test(
+    'the biggest dome and crest with gold have it where it was approved',
+    () {
+      // (Every corner and every texel of them, as tool/finger_test.dart adds
+      // them up: the two whose cubes lie on the ground to a billionth, and were
+      // moved by that once. From tool/fingerprints/ten_shapes_3106b59d.txt.)
+      for (final (shape, approved) in const [
+        ('dome', 5578769055991950857),
+        ('crest', 4206669983681231541),
+      ]) {
+        final m = buildMonsterModel(
+          stoneSlime(shape, 1, {'elementParts': 'rockGold'}),
+          FacetLook.ps1,
+        );
+        var h = 7;
+        void add(Iterable<num> of) {
+          for (final v in of) {
+            h = (h ^ v.hashCode) * 0x100000001b3;
+          }
+        }
+
+        for (final p in m.pieces) {
+          add(p.mesh.positions);
+          add(p.mesh.uvs);
+          add(p.mesh.indices);
+        }
+        add(m.page);
+        expect(h, approved, reason: shape);
+        expect(m.bounds.$1.y, greaterThanOrEqualTo(-1e-6), reason: shape);
+      }
+    },
+  );
+
   test('the one with the most on it keeps its geodes and its triangles', () {
     final d = everyStone().firstWhere((d) => d.name == 'block/many/none');
     final m = buildMonsterModel(d, FacetLook.ps1);
