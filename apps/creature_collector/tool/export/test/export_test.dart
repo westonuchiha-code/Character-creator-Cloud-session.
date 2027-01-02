@@ -95,7 +95,11 @@ const uiPieces = [
 const effects = [
   'coat_embers', 'coat_drips', 'mouth_froth', 'coat_spores', 'mouth_drool', //
   'claw_light',
+  'bite_light',
   'blunt_heavy',
+  // What each type of attack does to the one it hits.
+  'vape_fire', 'vape_water', 'vape_lightning', 'vape_ice', 'vape_earth', //
+  'vape_wind', 'vape_dark', 'vape_holy',
   'spore_cloud',
   'poison_breath',
   'dive_dust',

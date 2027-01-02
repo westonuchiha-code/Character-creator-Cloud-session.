@@ -22,6 +22,11 @@ void main() {
     }
   });
 
+  test('every look is some move\'s', () {
+    final names = {for (final m in moves.values) m.name};
+    expect(moveLooks.keys.where((n) => !names.contains(n)), isEmpty);
+  });
+
   test('what happens is told in whole lines', () {
     final b = Battle(Monster(partners[0], 5), Monster(partners[1], 5), seed: 1);
     expect(told(b, Fainted(Side.theirs)), [

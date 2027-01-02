@@ -54,8 +54,13 @@ const moveLooks = <String, MoveLook>{
   'Shell Up': MoveLook(['guard']),
   'Kick Silt': MoveLook(['whirl', 'attack'], 'dive_dust', 0.9, true),
   'Reek': MoveLook.blown(['castMagic'], 'poison_breath'),
+  'Bite': MoveLook(['bite', 'attack'], 'bite_light', 1),
+  'Crunch': MoveLook(['bite', 'attack'], 'bite_light', 1.2),
+  'Rake': MoveLook(['attack'], 'claw_light', 1),
+  'Slasher': MoveLook(['attack'], 'claw_light', 1.2),
+  'Iron Claw': MoveLook(['clawSwipe', 'attack'], 'claw_light', 1.1),
   'Root Down': MoveLook(['quake', 'guard']),
-  'Bad Spores': MoveLook(
+  'Sick Dust': MoveLook(
     ['sleepSpores', 'castMagic'],
     'spore_cloud_green',
     1.1,
@@ -63,10 +68,26 @@ const moveLooks = <String, MoveLook>{
   ),
 };
 
-MoveLook _plain(Move m) =>
-    m.power > 0 && !m.element.special && m.element != Element.ghost
-    ? const MoveLook(['attack'], 'blunt_heavy', 0.7)
-    : const MoveLook(['castMagic']);
+MoveLook _plain(Move m) {
+  if (m.power == 0) return const MoveLook(['castMagic']);
+  final own = m.element.special || m.element == Element.ghost;
+  // (By its type, on the one it is done to.)
+  final (effect, wide, low) = switch (m.element) {
+    Element.fire || Element.dragon => ('vape_fire', 1.3, false),
+    Element.water => ('vape_water', 1.3, false),
+    Element.electric => ('vape_lightning', 1.3, false),
+    Element.ice => ('vape_ice', 1.3, false),
+    Element.grass => ('spore_cloud_green', 1.1, true),
+    Element.ground || Element.rock => ('vape_earth', 1.2, false),
+    Element.flying => ('vape_wind', 1.2, false),
+    Element.psychic => ('vape_holy', 1.2, false),
+    Element.ghost || Element.dark => ('vape_dark', 1.2, false),
+    Element.bug => ('bite_light', 0.9, false),
+    Element.poison => ('poison_hit', 1.0, false),
+    _ => ('blunt_heavy', 0.7, false),
+  };
+  return MoveLook([if (own) 'castMagic' else 'attack'], effect, wide, low);
+}
 
 /// A stretch of the show.
 class _Beat {
@@ -139,7 +160,10 @@ class BattleView {
   static const _effectNames = [
     'coat_embers', 'coat_drips', 'mouth_froth', 'mouth_drool', 'coat_spores', //
     'claw_light',
+    'bite_light',
     'blunt_heavy',
+    'vape_fire', 'vape_water', 'vape_lightning', 'vape_ice', 'vape_earth', //
+    'vape_wind', 'vape_dark', 'vape_holy',
     'spore_cloud_green',
     'poison_breath',
     'dive_dust',
@@ -237,6 +261,9 @@ class BattleView {
 
   final _monsters = <(Side, String), MonsterView>{};
   final EffectsView _effects;
+
+  /// How many effects are to be seen (what clings to the two among them).
+  int get effects => _effects.playing;
   final _field = Scene(sky: _dark, fogNear: 200, fogFar: 400);
   Scene get scene => alone ? _bareScene : _field;
   final camera = Camera(near: 0.05);
@@ -785,7 +812,9 @@ class BattleView {
             way: way.normalized(),
           );
         } else if (look.effect case final e?) {
-          _on(s.other, e, look.wide, low: look.low);
+          // (As big as what it lands on.)
+          final on = math.min(other.size[0], other.size[1]) * 1.15;
+          _on(s.other, e, math.max(look.wide, on), low: look.low);
         }
         if (own is Hurt) {
           other.play('hit', fade: 0.04);

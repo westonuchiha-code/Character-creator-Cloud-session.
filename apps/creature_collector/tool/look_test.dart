@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:creature_collector/src/battle/battle.dart';
 import 'package:creature_collector/src/battle/journal.dart';
 import 'package:creature_collector/src/battle/monsters.dart';
+import 'package:creature_collector/src/battle/moves.dart';
 import 'package:creature_collector/src/battle/team.dart';
 import 'package:creature_collector/src/game/hud.dart';
 import 'package:creature_collector/src/game/play_page.dart';
@@ -157,6 +158,52 @@ void main() {
         shots.add(await shot());
       }
       return sheet('bag', shots, 3);
+    }
+    if (what == 'hits') {
+      // An attack of each type, as it lands.
+      final w = view.world
+        ..story.momCalled = true
+        ..story.won = true;
+      final shots = <ui.Image>[];
+      for (final (who, id) in const [
+        ('fireCat', 'cinder'), ('waterCrab', 'brineJet'), //
+        ('tabbyKitten', 'jolt'), ('waterCrab', 'frostBeam'),
+        ('poisonMushroom', 'creeper'), ('stoneScorpion', 'stoneThrow'),
+        ('butterflyFairy', 'gust'), ('butterflyFairy', 'mindPress'),
+        ('blackCat', 'shadeBall'), ('blackCat', 'bite'),
+        ('poisonMushroom', 'sludge'), ('hoodedRat', 'headbutt'),
+      ]) {
+        w
+          ..goTo('road_1', 'start_0')
+          ..box = null;
+        final mine = Monster(who, 60, knows: [id]);
+        w.team.mine
+          ..clear()
+          ..add(mine);
+        w.fight = (
+          mine: mine,
+          theirs: Monster('meatCube', 50, knows: const ['stare']),
+          wild: true,
+          warden: null,
+          others: const [],
+        );
+        final f = Fighter([0]);
+        // (Seen where most is going on, after your move was named.)
+        ui.Image? best;
+        var most = -1, since = -1;
+        for (var i = 0; i < 2400 && since < 30; i++) {
+          await go(1, f: f);
+          final b = s.battle;
+          if (b == null || mine.left[0] == moves[id]!.uses) continue;
+          if (most >= 0 && b.view.effects > most && since < 0) since = 0;
+          if (most < 0) most = b.view.effects;
+          if (since >= 0 && ++since == 16) best = await shot();
+        }
+        shots.add(best ?? await shot());
+        s.battle = null;
+        if (best == null) print('$id: nothing seen');
+      }
+      return sheet('hits', shots, 4);
     }
     if (what == 'spots') {
       final w = view.world
