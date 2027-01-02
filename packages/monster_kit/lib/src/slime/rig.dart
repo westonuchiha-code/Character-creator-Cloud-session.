@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import 'spec.dart';
+import 'eye.dart';
 import 'veins.dart';
 
 /// One moment of a move.
@@ -146,6 +147,7 @@ class SlimePose {
     double tilt = 0,
     double squash = 0,
     double twist = 0,
+    double jaw = 0,
   }) => SlimePose(
     offset: offset.clone(),
     yaw: yaw,
@@ -158,7 +160,7 @@ class SlimePose {
     wobble: wobble,
     wobblePhase: wobblePhase,
     reach: reach,
-    jaw: jaw,
+    jaw: this.jaw + jaw,
     lookYaw: lookYaw,
     lookPitch: lookPitch,
     tendrilLift: tendrilLift,
@@ -199,6 +201,9 @@ class SlimeRig {
 
   /// Where each joint is at rest (world).
   final bind = <String, Vector3>{};
+
+  /// How those ride (told as they are built).
+  final eyeSeats = <EyeSeat>[];
 
   static const eyeJoints = ['eyeL', 'eyeR'];
   static List<String> tendrilJoints(int i) => [
@@ -250,6 +255,12 @@ class SlimeRig {
       final names = tendrilJoints(i);
       for (var k = 0; k < 3; k++) {
         _add(names[k], k == 0 ? t.parent : names[k - 1], t.points[k]);
+      }
+    }
+    // (Flesh's eyes ride on its skin, each on its own.)
+    if (s.isFlesh) {
+      for (final (i, j) in ballJoints(s.eyes.length).indexed) {
+        _add(j, 'body', s.eyes[i].at);
       }
     }
     // (Where its veins swell.)
@@ -309,12 +320,17 @@ class SlimeRig {
     // (The jaw rides the front side joint, which sinks as far as the
     // core; the mouth lower on the body sinks less.)
     out['jaw'] =
-        Vector3(0, -j * s.jawDrop, j * s.jawDrop * 0.15) * squat +
-        Vector3(0, (SlimeSpec.coreT - s.mouthT) * h * sq, 0);
+        (s.mawLies
+            // (One that lies open stays in over its foot.)
+            ? Vector3(0, 0, j * s.jawDrop * 0.6)
+            : Vector3(0, -j * s.jawDrop, j * s.jawDrop * 0.15) * squat) +
+        Vector3(0, (SlimeSpec.coreT - s.jawT) * h * sq, 0);
+    // (Its upper lip opens it, rising with its top like a lid.)
+    if (s.mawLies) out['crown']!.y += j * 2 * s.jawDrop * squat;
     if (room > 0) {
       // (A flat body's mouth is up on its top, so the skin round it goes
       // partly with the crown: the jaw goes with the skin.)
-      final k = s.weightsAt(s.mouthT, 0)['crown'] ?? 0.0;
+      final k = s.weightsAt(s.jawT, 0)['crown'] ?? 0.0;
       final up =
           (SlimeSpec.crownT - SlimeSpec.coreT) * h * p.swell +
           room * (p.heap * 0.65 + p.lump * 0.45);
@@ -326,10 +342,17 @@ class SlimeRig {
     }
     if (rise != 0 || aside != 0) {
       // (The jaw goes with the skin round it, partly the crown's.)
-      final k = s.weightsAt(s.mouthT, 0)['crown'] ?? 0.0;
+      final k = s.weightsAt(s.jawT, 0)['crown'] ?? 0.0;
       out['jaw']!
         ..x += k * aside
         ..y += k * rise;
+    }
+    if (s.mawLies) {
+      // (Its gums are all but on the ground there: they never go into it.)
+      final gum = s.point(s.jawT, 0).y - 0.14 * s.mawSize;
+      final at = bind['jaw']!.y + out['core']!.y + out['jaw']!.y;
+      final low = at + (gum - bind['jaw']!.y) * sizes(p)['jaw']!.y;
+      out['jaw']!.y += math.max(0, 0.03 * h - low);
     }
     for (var i = 0; i < 4; i++) {
       final a = SlimeSpec.sideAngles[i];
@@ -344,6 +367,16 @@ class SlimeRig {
       out[SlimeSpec.sideNames[i]] =
           dir * (sideR.length * (wide + jig + push + p.swell - p.neck * 0.3));
       if (i == 0) out['sideF']!.y += room * p.lump;
+    }
+    if (s.mawLies) {
+      // (However far its front is thrown, its two lips stay together, and its
+      // lower one comes in to the upper as it is pressed flat: a bite.)
+      final up = s.mawAt(0, s.mawHalf.$2).$1;
+      final k = s.weightsAt(up, 0)['crown'] ?? 0.0;
+      final apart = s.point(s.jawT, 0).z - s.point(up, 0).z;
+      final shut = (sq / 0.35).clamp(0.0, 1.0) * (1 - j).clamp(0.0, 1.0);
+      out['jaw']!.z +=
+          k * (out['crown']!.z - out['sideF']!.z) - 0.5 * apart * shut;
     }
     return out;
   }
@@ -375,6 +408,31 @@ class SlimeRig {
     return (0, curl * (w > 0 ? w : 0.6 * w));
   }
 
+  /// How each joint of tendril [i] turns in [p].
+  List<Quaternion> tendrilTurns(SlimePose p, int i) {
+    final t = spec.tendrilList[i];
+    final o = t.out;
+    // (Its lift turns it about the way across it; its sway about up.)
+    final across = _y.cross(o).normalized();
+    final front = o.z > 0.2 ? 1.0 : 0.0;
+    final side = o.x >= 0 ? 1.0 : -1.0;
+    final out = <Quaternion>[];
+    for (var k = 0; k < 3; k++) {
+      final wave = p.tendrilWave * math.sin(p.tendrilPhase - k * 1.1 - i);
+      final lift = k == 0
+          ? -p.tendrilLift - p.tendrilReach * front * 0.6
+          : -p.tendrilCurl * 0.5 - wave;
+      final sway = k == 0
+          ? -p.tendrilSway * side - p.tendrilReach * front * side * 0.5
+          : 0.0;
+      final (turn, dip) = i == 0 && p.whip != 0
+          ? _whip(t, k, p.whip)
+          : (0.0, 0.0);
+      out.add(_axis(_y, sway + turn) * _axis(across, lift + dip));
+    }
+    return out;
+  }
+
   /// Every joint's turn against its parent, and every place a joint
   /// moved to (against its parent; the root's in the world), for [p]:
   /// what a scene's nodes (or a clip's keys) take.
@@ -387,30 +445,13 @@ class SlimeRig {
     out['crown'] =
         _axis(_x, (p.nod + p.pitch * 0.4) * tip) *
         _axis(_z, -(p.tilt + p.roll * 0.4 + p.wave * 0.8) * tip);
-    out['jaw'] = _axis(_x, -p.jaw.clamp(0.0, 1.2) * 0.2);
+    out['jaw'] = _axis(_x, spec.mawLies ? 0 : -p.jaw.clamp(0.0, 1.2) * 0.2);
     for (final e in eyeJoints) {
       out[e] = _axis(_y, p.lookYaw) * _axis(_x, -p.lookPitch);
     }
     for (var i = 0; i < 6; i++) {
-      final t = spec.tendrilList[i];
-      final o = t.out;
-      // (Its lift turns it about the way across it; its sway about up.)
-      final across = _y.cross(o).normalized();
-      final front = o.z > 0.2 ? 1.0 : 0.0;
-      final names = tendrilJoints(i);
-      final side = o.x >= 0 ? 1.0 : -1.0;
-      for (var k = 0; k < 3; k++) {
-        final wave = p.tendrilWave * math.sin(p.tendrilPhase - k * 1.1 - i);
-        final lift = k == 0
-            ? -p.tendrilLift - p.tendrilReach * front * 0.6
-            : -p.tendrilCurl * 0.5 - wave;
-        final sway = k == 0
-            ? -p.tendrilSway * side - p.tendrilReach * front * side * 0.5
-            : 0.0;
-        final (turn, dip) = i == 0 && p.whip != 0
-            ? _whip(t, k, p.whip)
-            : (0.0, 0.0);
-        out[names[k]] = _axis(_y, sway + turn) * _axis(across, lift + dip);
+      for (final (k, q) in tendrilTurns(p, i).indexed) {
+        out[tendrilJoints(i)[k]] = q;
       }
     }
     final places = <String, Vector3>{};
@@ -419,7 +460,57 @@ class SlimeRig {
       places[e.key] = bind[e.key]! - bind[up]! + e.value;
     }
     places['body'] = bind['body']! + p.offset;
+    if (spec.jawed) _hangJaw(p, places, out);
     return (places, out);
+  }
+
+  /// A painted mouth's jaw: where the skin is that it is on, however that
+  /// leans, twists and is thrown, and dropped from there as far as it opens;
+  /// but its lower lip stays on the body, over its foot.
+  void _hangJaw(
+    SlimePose p,
+    Map<String, Vector3> places,
+    Map<String, Quaternion> turns,
+  ) {
+    final s = spec;
+    Matrix4 at(String j) => Matrix4.compose(
+      places[j] ?? bind[j]! - bind[parent[j]!]!,
+      turns[j] ?? Quaternion.identity(),
+      Vector3.all(1),
+    );
+    final core = at('core');
+    Vector3 goes(double t, double a, Vector3 rest) {
+      final sum = Vector3.zero();
+      s.weightsAt(t, a).forEach((j, w) {
+        final m = parent[j] == 'body' ? at(j) : core * at(j) as Matrix4;
+        sum.add(m.transformed3(rest - bind[j]!) * w);
+      });
+      return sum;
+    }
+
+    final skin = goes(s.jawT, 0, s.mouthAt);
+    // Which way the skin lies there, at rest and now: it drops along that, and
+    // lies as it does.
+    final half = s.mouthWidth * s.mouthHalfShare / s.height;
+    final a = math.min(1.0, s.jawT + half), b = math.max(0.0, s.jawT - half);
+    final side = s.mouthWidth / 2 / math.max(s.radiusAt(s.jawT, 0), 1e-6);
+    final pa = s.point(a, 0), pb = s.point(b, 0);
+    final pl = s.point(s.jawT, side), pr = s.point(s.jawT, -side);
+    final down = goes(b, 0, pb) - goes(a, 0, pa);
+    final turn =
+        skinFrame(down, goes(s.jawT, side, pl) - goes(s.jawT, -side, pr)) *
+                (skinFrame(pb - pa, pl - pr)..transpose())
+            as Matrix4;
+    final j = p.jaw.clamp(0.0, 1.2);
+    final squat = 1 - p.squash.clamp(-0.45, 0.7);
+    skin.add(down.normalized() * (j * s.jawDrop * squat));
+    final lip = s.mouthWidth * (s.mouthHalfShare + 0.05);
+    skin.y = math.max(skin.y, 0.05 * s.height * squat + lip);
+    final up = Matrix4.inverted(core * at('sideF') as Matrix4);
+    places['jaw'] = up.transformed3(skin);
+    turns['jaw'] = Quaternion.fromRotation(
+      (up * turn as Matrix4).getRotation(),
+    );
   }
 
   /// Where the jelly at [p] (body space, at rest) is with its joints at

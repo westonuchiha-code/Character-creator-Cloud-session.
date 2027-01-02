@@ -1,5 +1,5 @@
-/// Elements: what turns a plain monster into a fire, water, poison or
-/// electric one.
+/// Elements: what turns a plain monster into a fire, water, poison,
+/// electric or rock one.
 /// Three choices that mix freely, each its own slot:
 ///
 /// - a skin ([elementSkinSlot]): painted over the monster's own page,
@@ -29,6 +29,7 @@ import 'design.dart';
 import 'mesher.dart';
 import 'model.dart';
 import 'registry.dart';
+import 'rock.dart';
 
 const elementArea = MonsterArea('element', 'Element', 'full');
 
@@ -86,17 +87,6 @@ const waterEffectSlot = MonsterSlot('elementEffect', 'Element effect', [
 ], area: 'element');
 
 const waterSlots = [waterSkinSlot, waterPartsSlot, waterEffectSlot];
-
-const waterSliders = [
-  MonsterSlider(
-    'elementSize',
-    'Weed and jet size',
-    min: 0.5,
-    max: 1.8,
-    start: 1.0,
-    area: 'element',
-  ),
-];
 
 /// Poison: what grows on something that has been rotting in the dark.
 const poisonSkinSlot = MonsterSlot('elementSkin', 'Element skin', [
@@ -164,7 +154,7 @@ const dogElementSlots = [
   ], area: 'element'),
 ];
 
-/// (A scorpion's or a crab's: water, and electric.)
+/// (A scorpion's or a crab's: water, electric, and rock.)
 const scorpionCrabElementSlots = [
   MonsterSlot('elementSkin', 'Element skin', [
     MonsterOption('none', 'None'),
@@ -172,6 +162,8 @@ const scorpionCrabElementSlots = [
     MonsterOption('waterRipple', 'Water: light rippling through it'),
     MonsterOption('electricBands', 'Electric: lightning colours'),
     MonsterOption('electricSeams', 'Electric: current alight in its joints'),
+    MonsterOption('rockMade', 'Rock: made out of stones'),
+    ...rockSkins,
   ], area: 'element'),
   MonsterSlot('elementParts', 'Element parts', [
     MonsterOption('none', 'None'),
@@ -184,6 +176,12 @@ const scorpionCrabElementSlots = [
     MonsterOption('electricStingAll', 'Electric: pincers and glowing sting'),
     MonsterOption('electricGlobeAll', 'Electric: pincers and plasma ball'),
     MonsterOption('electricArcs', 'Electric: claw to claw to sting, casting'),
+    MonsterOption('rockCrystals', 'Rock: crystals growing out of it'),
+    MonsterOption('rockSting', 'Rock: a crystal for a sting'),
+    MonsterOption('rockCrystalAll', 'Rock: crystals, and a crystal sting'),
+    MonsterOption('rockGeodes', 'Rock: geodes broken open on it'),
+    MonsterOption('rockGold', "Rock: fool's gold in cubes"),
+    MonsterOption('rockSlabs', 'Rock: slabs down its back'),
   ], area: 'element'),
   MonsterSlot('elementEffect', 'Element effect', [
     MonsterOption('none', 'None'),
@@ -194,14 +192,30 @@ const scorpionCrabElementSlots = [
   ], area: 'element'),
 ];
 
+const elementPartSliders = [
+  MonsterSlider(
+    'elementSize',
+    'Element part size',
+    min: 0.5,
+    max: 1.8,
+    start: 1.0,
+    area: 'element',
+  ),
+];
+
 const slimeElementSlots = [
   MonsterSlot('elementSkin', 'Element skin', [
     MonsterOption('none', 'None'),
     MonsterOption('electricNerves', 'Electric: glowing nerves in the jelly'),
+    MonsterOption('rockMade', 'Rock: made out of stones'),
+    ...rockSkins,
   ], area: 'element'),
   MonsterSlot('elementParts', 'Element parts', [
     MonsterOption('none', 'None'),
     MonsterOption('electricLights', 'Electric: rows of living lights'),
+    MonsterOption('rockCrystals', 'Rock: crystals growing out of it'),
+    MonsterOption('rockGeodes', 'Rock: geodes broken open on it'),
+    MonsterOption('rockGold', "Rock: fool's gold in cubes"),
   ], area: 'element'),
   MonsterSlot('elementEffect', 'Element effect', [
     MonsterOption('none', 'None'),
@@ -281,7 +295,7 @@ int _hotOf(MonsterDesign d) =>
     0xFF000000 | (d.colors['elementHot'] ?? d.colors['glowHot'] ?? elementHot);
 
 /// Which element [option] (of any of the three slots) belongs to: 'fire'
-/// 'water', 'poison' or 'electric', or null for none.
+/// 'water', 'poison', 'electric' or 'rock', or null for none.
 String? elementOf(String? option) => option == null
     ? null
     : const [
@@ -289,6 +303,7 @@ String? elementOf(String? option) => option == null
         'water',
         'poison',
         'electric',
+        'rock',
       ].where(option.startsWith).firstOrNull;
 
 String _pick(MonsterDesign d, MonsterSlot s) => d.parts[s.id] ?? 'none';
@@ -296,6 +311,24 @@ String _pick(MonsterDesign d, MonsterSlot s) => d.parts[s.id] ?? 'none';
 /// Whether [d] has any element at all.
 bool hasElement(MonsterDesign d) =>
     elementSlots.any((s) => elementOf(_pick(d, s)) != null);
+
+/// Whether the element colour [id] ('glow', 'glowHot', 'ore') is worn
+/// anywhere on [d]: plain stone has none of them.
+bool elementColourWorn(MonsterDesign d, String id) {
+  final groups = elementSeatGroups(d);
+  final lined = groups.contains('geode');
+  if (id == 'ore') {
+    return lined ||
+        groups.contains('gold') ||
+        _pick(d, elementSkinSlot) == 'rockGold';
+  }
+  return lined ||
+      groups.contains('crystal') ||
+      groups.contains('point') ||
+      elementSlots.any(
+        (s) => !const {null, 'rock'}.contains(elementOf(_pick(d, s))),
+      );
+}
 
 double _smooth(double a, double b, double x) {
   final t = ((x - a) / (b - a)).clamp(0.0, 1.0);
@@ -362,8 +395,8 @@ class ElementPatch {
 
 /// Paints [d]'s element skin over [px] (a page [size] square, [scale]
 /// texels a texel) on [patches], and gives back a picture of only what
-/// glows, black elsewhere (null: it has no element skin, and [px] is
-/// untouched). [grain]: the photo tile its hide is grained with, which shows
+/// glows, black elsewhere (null: nothing does: it has no element skin, and
+/// [px] is untouched, or its skin is stone). [grain]: the photo tile its hide is grained with, which shows
 /// through the electric ones.
 Uint32List? paintElementSkin(
   MonsterDesign d,
@@ -390,6 +423,25 @@ Uint32List? paintElementSkin(
     final w = (r.w * scale).round(), h = (r.h * scale).round();
     // (Round what is one texel wide: a crack is never lost between two.)
     final texel = p.across / r.w;
+    // Where a photo tile's texels lie on it: laid flat on whichever way the
+    // surface faces most, so a stone has one grain on every part and never
+    // runs to a point.
+    (double, double) grains(double u, double v) {
+      const dense = 20.0, e = 0.004;
+      final place = p.place;
+      if (place == null) return (u * p.across * 12, v * p.down * 12);
+      final q = place(u, v);
+      final n = (place(u < 0.5 ? u + e : u - e, v) - q).cross(
+        place(u, v < 0.5 ? v + e : v - e) - q,
+      );
+      final (x, y, z) = (n.x.abs(), n.y.abs(), n.z.abs());
+      return y >= x && y >= z
+          ? (q.x * dense, q.z * dense)
+          : x >= z
+          ? (q.z * dense, q.y * dense)
+          : (q.x * dense, q.y * dense);
+    }
+
     for (var j = 0; j < h; j++) {
       for (var i = 0; i < w; i++) {
         final u = (i + 0.5) / w, v = (j + 0.5) / h;
@@ -510,6 +562,28 @@ Uint32List? paintElementSkin(
             out[at] = _to15(shadeColor(lit, over));
           }
           px[at] = _to15(col);
+          continue;
+        }
+        if (elementOf(kind) == 'rock') {
+          final q = p.place?.call(u, v);
+          final (x, y, z) = q == null
+              ? (gx, gy, seed * 0.5)
+              : (q.x.abs(), q.y, q.z);
+          final (tx, ty) = grains(u, v);
+          final stone = rockSkin(
+            d,
+            kind,
+            px[at],
+            tx,
+            ty,
+            Vector3(x, y, z),
+            (f, n) => _noise3(x * f, y * f, z * f, n),
+            (f, n) => _crack3(x * f, y * f, z * f, n),
+            (f, n) => _stone3(x * f, y * f, z * f, n),
+          );
+          // (Stone through and through: only the thinnest parts keep more of
+          // their own colour.)
+          px[at] = _to15(mixColor(px[at], stone, (k * 1.5).clamp(0.0, 1.0)));
           continue;
         }
         if (elementOf(kind) == 'electric') {
@@ -707,7 +781,7 @@ Uint32List? paintElementSkin(
       }
     }
   }
-  return out;
+  return elementOf(kind) == 'rock' ? null : out;
 }
 
 /// Where lightning went in: [z], [y] on the monster's side (in the cells
@@ -978,9 +1052,32 @@ class ElementSeat {
   final Map<String, double>? follow;
   final double phase;
 
+  /// This one [up] metres higher.
+  ElementSeat raised(double up) => ElementSeat(
+    group,
+    joint,
+    at + Vector3(0, up, 0),
+    out,
+    tall,
+    wide: wide,
+    kind: kind,
+    toJoint: toJoint,
+    to: to,
+    gap: gap,
+    turn: turn,
+    spare: spare,
+    most: most,
+    follow: follow,
+    phase: phase,
+    mesh: mesh,
+  );
+
   /// Lights itself (a flame, a jet).
   bool get lit => kind != 'weed' && kind != 'vine' && kind != 'bristle';
 }
+
+/// How big a 'light' is at the top of its pulse (1: as it is at rest).
+const elementLightMost = 1.25;
 
 /// The joint an arc into the ground goes to: none of the monster's.
 const elementGround = 'ground';
@@ -1017,6 +1114,12 @@ Set<String> elementSeatGroups(MonsterDesign d) =>
       'electricGlobeAll' => const {'pincer', 'globe', 'zap'},
       'electricArcs' => const {'pincer', 'arc'},
       'electricLights' => const {'light'},
+      'rockCrystals' => const {'crystal'},
+      'rockSting' => const {'point'},
+      'rockCrystalAll' => const {'crystal', 'point'},
+      'rockGeodes' => const {'geode'},
+      'rockGold' => const {'gold'},
+      'rockSlabs' => const {'slab'},
       _ => const {},
     };
 
@@ -2183,7 +2286,7 @@ void _shine(
     final t = (c.times[i] / c.duration * runs - s.phase) % 1.0;
     // (Quick up, slow down.)
     final pulse = t < 0.12 ? t / 0.12 : math.pow(1 - (t - 0.12) / 0.88, 3);
-    var big = 0.5 + 0.75 * pulse;
+    var big = 0.5 + (elementLightMost - 0.5) * pulse;
     if (c.id == 'ko') {
       final gone = 0.4 + 0.45 * _hash(k, 1, 239);
       big *= 1 - 0.99 * _smooth(gone, gone + 0.08, c.times[i] / c.duration);
@@ -2301,11 +2404,13 @@ String elementEffectTinted(String effect, int colour) {
 /// What a game reads of [d]'s element (its file's `game.element`).
 /// [clips] and [sparks]: when current leaps in each move, from where to
 /// where ('ground': it strikes the ground), for a game's sound and light.
+/// [rocks]: the stones that grow on it.
 Map<String, Object?> elementFacts(
   MonsterDesign d,
   List<ElementSeat> seats, {
   List<MonsterClip> clips = const [],
   List<ElementSpark> Function(MonsterClip c)? sparks,
+  List<RockSeat> rocks = const [],
 }) {
   String hex(int c) => '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
   final picks = {for (final s in elementSlots) s.id: _pick(d, s)};
@@ -2319,6 +2424,16 @@ Map<String, Object?> elementFacts(
     'effect': picks['elementEffect'],
     'glow': hex(_glowOf(d)),
     'glowHot': hex(_hotOf(d)),
+    if (elementColourWorn(d, 'ore')) 'ore': hex(d.colors['ore'] ?? rockOre),
+    if (rocks.isNotEmpty)
+      'stones': [
+        for (final s in rocks)
+          {
+            'kind': s.kind,
+            'on': s.joint,
+            'metres': (s.size * 2000).round() / 1000,
+          },
+      ],
     // (A list for each kind it can have.)
     for (final kind in [
       if (picks.values.any((o) => elementOf(o) == 'water')) ...[
@@ -2333,7 +2448,7 @@ Map<String, Object?> elementFacts(
         'filament',
         'flash',
         'bristle',
-      ] else
+      ] else if (!picks.values.any((o) => elementOf(o) == 'rock'))
         'flame',
     ])
       switch (kind) {

@@ -16,11 +16,22 @@ import '../design.dart';
 import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
+import '../rock.dart';
+import '../rock_body.dart'
+    show
+        eyeLane,
+        eyeRoom,
+        inBreaks,
+        openedStones,
+        paintStoneBody,
+        seatOnStone,
+        Stone;
 import '../spider/spec.dart' show Lofted;
 import 'moves.dart';
 import 'paint.dart';
 import 'rig.dart';
 import 'spec.dart';
+import 'stone.dart';
 
 /// [d] as plain data (pure: run it with `runInBackground`). Without
 /// [moves] its clips are left out (quick fitting checks).
@@ -30,15 +41,46 @@ MonsterModel buildScorpionCrabModel(
   bool moves = true,
 }) {
   // (Current on a body that has hardly a triangle left is made plainer.)
-  var m = _build(d, look, moves, 0);
+  final StonesCut cut = {};
+  var m = _build(d, look, moves, 0, cut: cut);
   for (var spare = 1; spare <= 2 && m.triangles >= 3200; spare++) {
     if (!m.pieces.any((p) => p.name.startsWith('arc'))) break;
-    m = _build(d, look, moves, spare);
+    m = _build(d, look, moves, spare, cut: cut);
+  }
+  // (One made of stones is cut plainer by what its effects take.)
+  for (var over = 0; over < 2 && m.triangles >= 3200; over++) {
+    if (d.parts['elementSkin'] != 'rockMade') break;
+    m = _build(
+      d,
+      look,
+      moves,
+      0,
+      stoneMost: 3190 - (m.triangles - _stoneTriangles(m)) - over * 150,
+      cut: cut,
+    );
   }
   return m;
 }
 
-MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
+/// How much of [m] is its stones.
+int _stoneTriangles(MonsterModel m) => m.pieces
+    .where(
+      (p) =>
+          !p.glow &&
+          p.name != 'tailGlobe' &&
+          !RegExp('^(rock|crystal|growth)_').hasMatch(p.name) &&
+          !RegExp(r'^(weed|vine|bristle)\d+$').hasMatch(p.name),
+    )
+    .fold<int>(0, (n, p) => n + p.mesh.triangleCount);
+
+MonsterModel _build(
+  MonsterDesign d,
+  FacetLook look,
+  bool moves,
+  int spare, {
+  int? stoneMost,
+  StonesCut? cut,
+}) {
   final s = ScorpionCrabSpec(d);
   final rig = ScorpionCrabRig(s);
   final u = s.u;
@@ -142,6 +184,14 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
     }
   }
 
+  final made = s.design.parts['elementSkin'] == 'rockMade';
+  final rocks = made ? const <RockSeat>[] : _rockSeats(s, rig, body);
+
+  /// Whether a stone stands at [p] (the shell's own growths leave it room).
+  bool taken(Vector3 p) => rocks.any(
+    (r) => (r.on(0, 0, 0) - p).length < r.size * math.max(1.1, r.long),
+  );
+
   /// A heavy plate over [l] between [front] and [back] along it, standing
   /// off it toward its back edge, spikes along that edge.
   void plateOver(Mesher m, Lofted l, Vector3 at, double front, double back) {
@@ -196,6 +246,7 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
       );
     }
     for (final c in const [1, 4, 7]) {
+      if (taken(q(back + 0.04, c, lift * 0.8))) continue;
       growth(
         m,
         q(back + 0.04, c, lift * 0.8),
@@ -227,6 +278,7 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
   ) {
     for (final (sv, a) in where) {
       final p = l.point(sv, a) + at;
+      if (taken(p)) continue;
       final n = l.normal(sv, a);
       switch (s.plates) {
         case 'spines':
@@ -399,7 +451,7 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
       ],
       _ => const <(double, double, double)>[],
     }.indexed) {
-      if (sv < first) continue;
+      if (sv < first || taken(sh.point(sv, a) + body)) continue;
       final n = sh.normal(sv, a);
       final lean = s.plates == 'thorns'
           ? Vector3(0, a.abs() > 1 ? 1 : 0.2, a.abs() > 1 ? -0.35 : -1)
@@ -505,6 +557,7 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
         // (A growth or two on each, not the same on every one.)
         final i = s.backPlates.indexOf(b);
         for (final a in i.isEven ? const [0.5, -0.8] : const [-0.35, 0.9]) {
+          if (taken(b.point(0.1, a) + body)) continue;
           growth(
             bm,
             b.point(0.1, a) + body,
@@ -591,6 +644,7 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
           final out = (p - centre)..x = 0;
           out.normalize();
           final at = p + out * (s.spiralRadii[i] * 0.9);
+          if (taken(at)) continue;
           if (grown) {
             growth(bm, at, out, path[i + 1] - path[i], 0.034 * u, i);
           } else if (s.plates == 'knobs') {
@@ -701,6 +755,7 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
     final pts = [for (final p in tail.points) p + body];
     switch (tail.kind) {
       case 'curled' || 'straight':
+        final tailRock = rocks.any((r) => r.joint == names[2]);
         for (var i = 0; i < 5; i++) {
           final tm = Mesher(pts[i]);
           final r = tail.radii[i];
@@ -717,7 +772,7 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
           );
           // (On top: a curled one's first two would point at the ground.)
           final straight = tail.kind == 'straight';
-          if (grown && (straight || i > 1)) {
+          if (grown && (straight || i > 1) && !tailRock) {
             final th = tail.thetas[i];
             final dorsal =
                 Vector3(0, math.cos(th), -math.sin(th)) *
@@ -781,6 +836,10 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
           _tip(tp, s.tipKind, at, dir, curl, side, r, len, bulb: lit);
           piece('tailTip', 'tailTip', tp);
           shine('tailBulb', 'tailTip', lit);
+        } else if (parts.contains('point')) {
+          // (What is left of its own round the foot of the crystal.)
+          _tip(tp, s.tipKind, at, dir, curl, side, r, len * 0.6, bulb: tp);
+          piece('tailTip', 'tailTip', tp);
         } else {
           _tip(tp, s.tipKind, at, dir, curl, side, r, len, bulb: tp);
           piece('tailTip', 'tailTip', tp);
@@ -941,7 +1000,7 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
       teeth(hm, fixed, p.open);
       spikes(hm, w[2], w[3], p.open, 3, pr * 0.92, pr * 0.42);
     }
-    if (grown) {
+    if (grown && !rocks.any((r) => r.joint == 'hand$sx')) {
       // The shell's growths on the outside of its hand.
       // (On top of one that opens sideways.)
       final flat = p.hinge.y.abs() > 0.7;
@@ -1214,6 +1273,206 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
   }
 
   // ------------------------------------------------------ moves, attach
+  var stones = const <RockSeat>[];
+  // (Its stones first: on its back, it lies on them.)
+  if (rocks.isNotEmpty) {
+    shrinkUvs(pieces);
+    final used = pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+    final made = rockPieces(rocks, (j) => rig.bind[j]!, 3190 - used);
+    pieces.addAll(made.pieces);
+    stones = made.seats;
+  }
+  var without = 0;
+  // (Made of stones: none of the rest of it is there.)
+  if (made) {
+    // (But an element's own glass and light, that stone carries as well.)
+    final kept = [
+      for (final p in pieces)
+        if (p.name == 'tailGlobe' || (p.glow && p.name != 'tailBulb')) p,
+    ];
+    shrinkUvs(kept);
+    final more = [
+      'elementParts',
+      'elementEffect',
+    ].any((k) => (s.design.parts[k] ?? 'none') != 'none');
+    final grows = const {'crystals', 'barnacles', 'coral'}.contains(s.plates);
+    final wanted = _rockSeats(s, rig, body);
+    final studded = wanted.any((r) => r.kind != 'slab');
+    // (What its own stones are broken open on; and a sting of crystal.)
+    final inside = wanted.where((r) => inBreaks.contains(r.kind)).firstOrNull;
+    final geodes = inside != null;
+    final point = wanted.any((r) => r.kind == 'point') ? 90 : 0;
+    // (What its element's weed and lights take, and one growth a plate.)
+    final lit = seats.isEmpty
+        ? 0
+        : elementFlames(
+            s.design,
+            seats,
+            weed: ScTex.weed,
+            weedTexels: scorpionCrabPageTexels,
+          ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+    final least = grows ? 50 * (1 + (s.backPlates.length + 1) ~/ 2) : 0;
+    final looks = <StoneEye>[];
+    final (stone, each) = stoneParts(
+      s,
+      rig,
+      most:
+          stoneMost ??
+          kept.fold(
+            math.min(
+              geodes
+                  ? (grows ? 2780 : 3190)
+                  : studded
+                  ? 2250
+                  : more
+                  ? 2600
+                  : grows
+                  ? 2900
+                  : 3190,
+              3190 - lit - least - point,
+            ),
+            (n, p) => n - p.mesh.triangleCount,
+          ),
+      limit: stoneMost != null || studded && !geodes
+          ? null
+          : kept.fold(
+              3190 - lit - least - point,
+              (n, p) => n! - p.mesh.triangleCount,
+            ),
+      seen: cut,
+      without: (n) => without = n,
+      eyes: looks,
+      geodes: [
+        for (final r in wanted)
+          if (inBreaks.contains(r.kind)) r,
+      ],
+    );
+    // (As far out as is clear of its other stones in every move, and of what
+    // its eyes are seen by as it stands idle.)
+    final stance = inside == null || inside.kind == 'geode'
+        ? const <String, Matrix4>{}
+        : stoneStance(rig);
+    final sight = [
+      if (stance.isNotEmpty)
+        for (final (j, at, n, r) in looks)
+          for (final p in [...eyeRoom(at, n, r), ...eyeLane(at, n, r)])
+            stance[j]!.transformed3(p),
+    ];
+    final opened = inside == null
+        ? const <RockSeat>[]
+        : openedStones(
+            each,
+            inside.kind,
+            fit: (seat) {
+              if (seat.kind == 'geode') return seat;
+              final to = stance[seat.joint]!, near = 0.45 * seat.size;
+              final free = freeInMoves(
+                rig,
+                each,
+                seat.seed,
+                looks,
+                seat.on(0, 0, 0),
+                8 * seat.size,
+              );
+              return seat.standing(1, 1, (at) {
+                final p = to.transformed3(at);
+                return sight.every((q) => (q - p).length > near) && free(at);
+              });
+            },
+          );
+    // (And what is in those takes at the least.)
+    final hollow = grows && geodes
+        ? rockPieces(
+            opened,
+            (j) => rig.bind[j]!,
+            0,
+          ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount)
+        : 0;
+    // (What grows on them has the room they leave, and so has what is set
+    // in them.)
+    var room = [...stone, ...kept].fold(
+      math.min(studded ? 3040 : 3190, 3190 - lit - hollow),
+      (n, p) => n - p.mesh.triangleCount,
+    );
+    List<Stone> of(String joint) => [
+      for (final (j, q) in each)
+        if (j == joint) q,
+    ];
+    // What lives or grows on rocks does on these, as it is.
+    final grown = <MonsterPiece>[];
+    if (grows) {
+      void on(String joint, Lofted l, List<(double, double, double)> where) {
+        final m = Mesher(rig.bind[joint]!);
+        for (final (i, (sv, a, r)) in where.indexed) {
+          final n = l.normal(sv, a), at = l.point(sv, a) + body;
+          final high = of(joint)
+              .map((q) => q.leaves(at, n))
+              .whereType<double>()
+              .fold<double?>(null, (a, b) => a == null ? b : math.max(a, b));
+          if (high == null || high.abs() > 0.3 * u) continue;
+          // (One of each, however full it is.)
+          if (i > 0 && room - m.triangles < 50) break;
+          growth(m, at + n * high, n, Vector3(0, 0, -1), r, i);
+        }
+        room -= m.triangles;
+        if (m.triangles > 0) {
+          grown.add(MonsterPiece('growth_$joint', joint, m.build()));
+        }
+      }
+
+      final k = math.sqrt(sh.width / (0.5 * u)) * u;
+      on('body', sh, [
+        for (final (sv, a, r) in const [
+          (-0.1, 0.35, 0.05),
+          (-0.15, -0.5, 0.044),
+          (-0.55, 0.0, 0.05),
+          (0.2, 1.0, 0.03),
+          (0.1, -1.1, 0.034),
+        ])
+          if (s.backKind != 'spiral' || sv > -0.2) (sv, a, r * k),
+      ]);
+      for (final (i, b) in s.backPlates.indexed) {
+        if (i.isOdd || room < 50) continue;
+        on('back', b, [(0.0, 0.4, 0.03 * u)]);
+      }
+    }
+    shrinkUvs(grown);
+    pieces
+      ..clear()
+      ..addAll(stone)
+      ..addAll(grown)
+      ..addAll(kept);
+    if (wanted.isNotEmpty) {
+      final used = pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+      final made = rockPieces(
+        [
+          for (final r in wanted)
+            if (r.kind == 'point' && r.joint.startsWith('tail'))
+              r
+            else if (r.kind != 'slab' && !inBreaks.contains(r.kind))
+              seatOnStone(r, of(r.joint)),
+          ...opened,
+        ],
+        (j) => rig.bind[j]!,
+        3190 - used,
+      );
+      // (Their pictures stand in the quarter of its page that is free.)
+      moveUvs(made.pieces, 0, 0.5);
+      // (Worn flat on the ground, like the stones they stand on.)
+      for (final p in made.pieces) {
+        final at = p.mesh.positions, floor = -rig.bind[p.joint]!.y;
+        for (var i = 1; i < at.length; i += 3) {
+          if (at[i] < floor) at[i] = floor;
+        }
+      }
+      pieces.addAll(made.pieces);
+      stones = [
+        ...made.seats,
+        // (A slab is one of its own stones.)
+        ...wanted.where((r) => r.kind == 'slab'),
+      ];
+    }
+  }
   final low = _lowPoints(pieces);
   var clips = <MonsterClip>[
     if (moves)
@@ -1265,6 +1524,10 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
         last,
         (elementSeatGroups(s.design).contains('globe')
                 ? _sting(s, rig, body)!.$2
+                : elementSeatGroups(s.design).contains('point')
+                ? _crystalSting(s, rig, body)!.$3
+                : made && tail.points.length > 6
+                ? stoneSting(s) + body
                 : tail.points.last + body) -
             rig.bind[last]!,
       ),
@@ -1308,9 +1571,9 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
   }
 
   final scale = look.textureScale;
-  final page = paintScorpionCrabPage(s, scale);
-  final size = (scorpionCrabPageTexels * scale).round();
-  final glowMap = paintElementSkin(
+  var page = paintScorpionCrabPage(s, scale);
+  var size = (scorpionCrabPageTexels * scale).round();
+  var glowMap = paintElementSkin(
     s.design,
     page,
     size,
@@ -1318,6 +1581,24 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
     _elementPatches(s),
   );
   final lit = pieces.any((p) => p.glow);
+  if (made) {
+    page = paintStoneBody(
+      page,
+      size,
+      scale,
+      s.colors['shell']!,
+      rock: stones.any((r) => r.kind != 'slab')
+          ? widenForRock(s.design, page, size, scale, own: s.colors['shell']!)
+          : null,
+    );
+    glowMap = widenGlow(glowMap, size);
+    size *= 2;
+  }
+  if (rocks.isNotEmpty) {
+    page = widenForRock(s.design, page, size, scale, own: s.colors['shell']!);
+    glowMap = widenGlow(glowMap, size);
+    size *= 2;
+  }
   final model = MonsterModel(
     design: s.design,
     look: look,
@@ -1357,13 +1638,26 @@ MonsterModel _build(MonsterDesign d, FacetLook look, bool moves, int spare) {
         : span < 4.5
         ? 'large'
         : 'huge',
-    'clearLegs': s.clearLegs,
+    'clearLegs': s.clearLegs && !made,
+    if (made) ...{
+      'madeOf': 'stone',
+      if ({
+            ...stoneLeavesOut(s),
+            if (without > 0)
+              'ornaments':
+                  'some of its small spikes and ridges: with all else on it '
+                  'there are no triangles left for them',
+          }
+          case final l when l.isNotEmpty)
+        'leftOut': l,
+    },
     if (hasElement(s.design))
       'element': elementFacts(
         s.design,
         seats,
         clips: clips,
         sparks: seats.any((e) => e.kind == 'arc') ? sparks : null,
+        rocks: stones,
       ),
   });
   return model;
@@ -1677,6 +1971,300 @@ List<ElementSeat> _elementSeats(
     }
   }
   return out;
+}
+
+/// Where stones grow on [s] (none: it has none), the ones that matter most
+/// first: a body with no triangles to spare loses the last.
+List<RockSeat> _rockSeats(
+  ScorpionCrabSpec s,
+  ScorpionCrabRig rig,
+  Vector3 body,
+) {
+  final groups = elementSeatGroups(s.design);
+  final kinds = const [
+    'geode',
+    'crystal',
+    'gold',
+    'slab',
+  ].where(groups.contains);
+  final out = <RockSeat>[];
+  final k = s.design.sizes['elementSize'] ?? 1.0;
+  final sh = s.shell;
+  // (Not small on a scorpion's narrow front.)
+  final big = math.max(0.5 * s.u, math.sqrt(sh.width * sh.length)) * k;
+  final hermit = s.backKind == 'spiral';
+
+  /// Over the curve of [l] round its ([sv], [a]).
+  Vector3 Function(double, double, double) over(Lofted l, double sv, double a) {
+    final round = (l.point(sv, a + 0.05) - l.point(sv, a - 0.05)).length / 0.1;
+    // (On its armour, where it has any, and down through it.)
+    final plate = s.plates == 'armour'
+        ? 0.055 * s.u * math.sqrt(l.width / (0.4 * s.u))
+        : 0.0;
+    return (x, y, out) {
+      final lift = out < 0
+          ? out
+          : out + plate * (groups.contains('slab') ? 1.7 : 1);
+      final q = (sv + y * 2 / l.length).clamp(-0.94, 0.94);
+      final b = a - x / round;
+      return l.point(q, b) + l.normal(q, b) * lift + body;
+    };
+  }
+
+  /// Round a limb: at [c] on its middle line along [axis], out along [way],
+  /// [r] thick.
+  Vector3 Function(double, double, double) round(
+    Vector3 c,
+    Vector3 axis,
+    Vector3 way,
+    double r,
+  ) {
+    final d = axis.normalized();
+    final o = (way - d * d.dot(way)).normalized(), side = o.cross(d);
+    return (x, y, lift) {
+      final t = (x / r).clamp(-1.9, 1.9);
+      return c + d * y + (o * math.cos(t) - side * math.sin(t)) * (r + lift);
+    };
+  }
+
+  // (How big a stone is for its place: its own share of the kind's.)
+  double of(String kind) => switch (kind) {
+    'geode' => 0.215,
+    'crystal' => 0.15,
+    'gold' => 0.21,
+    _ => 0.25,
+  };
+  for (final kind in kinds) {
+    final r = of(kind) * big;
+    void shell(double from, double a, double f, {double long = 1}) {
+      if (hermit && from < -0.1) return;
+      // (Never over an eye: further back, or left out.)
+      final wide = math.min(r * f, 0.4 * sh.width);
+      bool blind(double sv) => s.eyes.any(
+        (e) => (e.at - sh.point(sv, a)).length < e.radius + 0.9 * wide,
+      );
+      var sv = from;
+      while (blind(sv) && sv > from - 0.35 && !hermit) {
+        sv -= 0.05;
+      }
+      if (blind(sv) && (f < 1 || hermit)) return;
+      out.add(
+        RockSeat(
+          kind,
+          'body',
+          wide,
+          over(sh, sv, a),
+          seed: out.length + 1,
+          long: long,
+          small: f < 0.6,
+        ),
+      );
+    }
+
+    switch (kind) {
+      case 'geode':
+        shell(-0.14, 0.42, 1, long: 1.25);
+        shell(-0.42, -0.72, 0.68);
+        shell(0.3, -0.5, 0.42);
+      case 'crystal':
+        shell(-0.2, 0.14, 1);
+        shell(-0.42, -0.72, 0.76);
+        shell(0.06, 0.95, 0.6);
+        shell(0.22, -0.62, 0.5);
+      case 'gold':
+        shell(-0.16, 0.24, 1);
+        shell(-0.46, -0.66, 0.72);
+        shell(0.2, -0.62, 0.55);
+        shell(-0.02, 1.15, 0.5);
+      default:
+        // (Front to back, each over the one before it.)
+        shell(-0.56, 0, 0.92);
+        shell(-0.16, 0, 1);
+        shell(0.24, 0, 0.8);
+    }
+    if (hermit) {
+      // On its shell, round the outside of the coil.
+      final path = [for (final p in s.spiralPath) p + body];
+      final centre = (path[1] + path[9]) / 2;
+      for (final (i, side, f) in const [
+        (4, 0.55, 1.0),
+        (6, -0.5, 0.75),
+        (3, -0.75, 0.55),
+        (8, 0.3, 0.55),
+      ]) {
+        final rad = s.spiralRadii[i];
+        final way = (path[i] - centre)
+          ..x = 0
+          ..normalize();
+        final c = Vector3(math.cos(side * 1.2), math.sin(side * 1.2), 0);
+        out.add(
+          RockSeat(
+            kind,
+            'back',
+            math.min(r * f, rad * 0.95),
+            round(
+              path[i],
+              path[i + 1] - path[i - 1],
+              way * c.x + Vector3(c.y, 0, 0),
+              rad * 0.94,
+            ),
+            seed: out.length + 1,
+            small: f < 0.6,
+          ),
+        );
+      }
+    }
+    for (final (i, b) in s.backPlates.indexed) {
+      final many = s.backPlates.length > 1;
+      if (kind != 'slab' && kind != 'gold' && many && i.isOdd) continue;
+      final a = kind == 'slab' ? 0.0 : (i.isEven ? -0.42 : 0.5);
+      out.add(
+        RockSeat(
+          kind,
+          'back',
+          math.min(
+            r * (many ? (kind == 'gold' ? 0.6 : 0.75) : 1),
+            b.width * (kind == 'slab' ? 0.46 : 0.36),
+          ),
+          over(b, 0, a),
+          seed: out.length + 1,
+          small: many,
+        ),
+      );
+    }
+    for (final c in s.claws) {
+      final p = c.points(c.rest);
+      final flat = p.hinge.y.abs() > 0.7;
+      final way =
+          p.hinge * ((flat ? p.hinge.y : p.hinge.x * c.side) < 0 ? -1.0 : 1.0);
+      way.y = math.max(way.y, 0.35);
+      out.add(
+        RockSeat(
+          kind,
+          'hand${c.suffix}',
+          math.min(r, c.palmRadius * (kind == 'geode' ? 0.66 : 0.8)),
+          round(
+            p.wrist + (p.knuckle - p.wrist) * 0.55 + body,
+            p.knuckle - p.wrist,
+            way,
+            c.palmRadius * 0.74,
+          ),
+          seed: out.length + 1,
+          small: true,
+        ),
+      );
+    }
+    if (s.tail case final t? when t.points.length > 6 && kind != 'geode') {
+      // (On top: a curled one's first two would point at the ground.)
+      final straight = t.kind == 'straight';
+      for (var i = straight ? 0 : 2; i < 5; i++) {
+        final th = t.thetas[i];
+        out.add(
+          RockSeat(
+            kind,
+            rig.tailJoints[i],
+            t.radii[i] * (kind == 'crystal' ? 0.85 : 1.1) * math.min(k, 1.3),
+            round(
+              (t.points[i] + t.points[i + 1]) / 2 + body,
+              t.points[i + 1] - t.points[i],
+              Vector3(0, math.cos(th), -math.sin(th)) * (straight ? -1.0 : 1.0),
+              t.radii[i] * 0.95,
+            ),
+            seed: out.length + 1,
+            small: true,
+          ),
+        );
+      }
+    }
+  }
+  if (groups.contains('point')) {
+    void point(String joint, Vector3 at, Vector3 dir, double r, double long) {
+      var x = Vector3(1, 0, 0) - dir * dir.x;
+      if (x.length < 0.2) x = Vector3(0, 0, 1) - dir * dir.z;
+      x.normalize();
+      final y = dir.cross(x);
+      out.add(
+        RockSeat(
+          'point',
+          joint,
+          r,
+          (a, b, lift) => at + x * a + y * b + dir * lift,
+          seed: out.length + 1,
+          long: long / r,
+        ),
+      );
+    }
+
+    if (_crystalSting(s, rig, body) case (final j, final at, final to)?) {
+      final t = s.tail!, dir = to - at;
+      final r = t.points.length > 6 ? t.radii[5] * 1.15 : 0.03 * s.u;
+      point(j, at, dir.normalized(), r * math.sqrt(k), dir.length);
+    } else if (s.claws.isNotEmpty) {
+      // (No tail: a spike of it on each claw.)
+      for (final c in s.claws) {
+        final p = c.points(c.rest);
+        final way = Vector3(c.side * 0.8, 0.9, 0) - p.along * 0.5;
+        way.normalize();
+        point(
+          'hand${c.suffix}',
+          p.wrist +
+              (p.knuckle - p.wrist) * 0.4 +
+              body +
+              way * (c.palmRadius * 0.6),
+          way,
+          c.palmRadius * 0.4,
+          c.palmRadius * 2.1 * k,
+        );
+      }
+    } else {
+      final n = sh.normal(-0.3, 0);
+      point('body', sh.point(-0.3, 0) + body, n, 0.06 * big, 0.45 * big);
+    }
+  }
+  // (None that would reach the ground as it stands: a tail curled low.)
+  return [
+    for (final q in out)
+      if (q.kind == 'point' ||
+          !rockPieces([q], (_) => Vector3.zero(), 3000).pieces.any((p) {
+            final at = p.mesh.positions;
+            for (var i = 1; i < at.length; i += 3) {
+              if (at[i] < 0) return true;
+            }
+            return false;
+          }))
+        q,
+  ];
+}
+
+/// The crystal it has for a sting: its joint, its foot and its point (null:
+/// no tail).
+(String, Vector3, Vector3)? _crystalSting(
+  ScorpionCrabSpec s,
+  ScorpionCrabRig rig,
+  Vector3 body,
+) {
+  final t = s.tail;
+  if (t == null) return null;
+  final k = s.design.sizes['elementSize'] ?? 1.0;
+  final p = t.points;
+  if (p.length > 6) {
+    final d = p[6] - p[5];
+    return (
+      rig.tailJoints.last,
+      p[5] + d.normalized() * (t.radii[5] * 0.5) + body,
+      p[5] + d * (1.35 * k) + body,
+    );
+  }
+  final d = (p.last - p[p.length - 2]).normalized();
+  final long = 0.2 * s.u * k;
+  final at = p.last + body - d * (0.02 * s.u);
+  // (Up off the ground, where its tail trails along it.)
+  final least = math.max(0.0, (0.06 * s.u - at.y) / long);
+  if (d.y < least) {
+    d.y = least;
+    d.normalize();
+  }
+  return (rig.tailJoints.last, at, at + d * long);
 }
 
 /// Where an element's skin goes on the page: the shell, the back, the

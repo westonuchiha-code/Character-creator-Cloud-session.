@@ -4821,10 +4821,10 @@ those are play and an itch: they carry no `hit`.)
 | Clips | friendly set (`group` `field`): `idle`, `walk`, `trot` (tail up), `run` (bounding), `creep` (a stalk, low), `sniff`, `sit` (upright, tail swept round), `loaf` (paws tucked under), `lie`, `rest`, `sleep` (eyes shut), `stretch` (front down, rump up, then a yawn), `groom` (washing a paw), `meow` (two `meow` cues at `mouth`), `happy` (tail up, treading), `scratch`, `pounce` (a wiggle and a leap; `rootOffset`, `land` at `mouth`), `nervous`, `scared`, `irritated` (tail lashing), `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat` (a hiss side-on, back arched), `attack` (a swipe and a bite: `hit` at `mouth`), `castMagic` (a yowl: `cast` at `mouth`), `hit`, `guard`, `dodge` (`rootOffset`), `ko`, `victory`. It has no `bark` or `beg`; every id the rat has is here but the rat's own `filthShake` and `callPack` (the rat's `pounce` and `scratch` are attacks with a `hit`; the cat's are play and an itch). Steps are checked as the dog's are |
 | `game` | `rig` (`cat`) and the dog's keys; `sizeClass` `small`, `medium`, `large` for a cat |
 
-**An element** (fire on a cat, water on a scorpion / crab, poison on a walking mushroom, electricity on a dog, a slime or a scorpion / crab; `packages/monster_kit/lib/src/elements.dart`).
+**An element** (fire on a cat, water on a scorpion / crab, poison on a walking mushroom, electricity on a dog, a slime or a scorpion / crab, rock on a scorpion / crab or a slime; `packages/monster_kit/lib/src/elements.dart`, `rock.dart`).
 Three choices that mix freely, each in the file on its own; a monster with
 none of them has none of this. Read back by
-`packages/monster_kit/test/element_test.dart`.
+`packages/monster_kit/test/element_test.dart` and `rock_test.dart`.
 
 | What | Value |
 |------|-------|
@@ -4838,11 +4838,85 @@ none of them has none of this. Read back by
 | A scorpion's lit tail (electric) | a glowing sting is part of the mesh on `monster_glow`; a plasma ball is a dark glass ball on `monster` with its light and its threads (joints `filament1`...) on `monster_glow`, wandering in every clip. The attach point `tail_tip` is at the point of the sting in both |
 | Scruff (electric, dog) | clumps of hair on joints `bristle1`..., on `monster`: flat, half up in `battleIdle`, on end as it attacks or snarls |
 | Lights (electric, slime) | lit spots on joints `light1`..., on `monster_glow`, pulsing in every clip |
+| Stones (rock) | slabs, geodes and fool's gold are in the mesh on `monster`, fixed to the joint they grow from (on a slime, skinned as its jelly is there), so they need nothing from a game. Crystals are the same on `monster_clear`: `alphaMode: BLEND` at alpha 0.66, with the exact look in the material's `extras.clear` as for any see-through part. `monster`'s page is then twice as wide and high (its own picture in one corner, the stones' in the rest): 256 px on PS1. Nothing of rock glows: no `monster_glow`, no glow map. With a crystal for a sting, `tail_tip` is at its point |
 | Staying effects | extras `effects`, a list: `effect` (a vfx_kit effect: `coat_embers`, `coat_drips`, `mouth_froth`, `coat_spores`, `mouth_drool`, `coat_sparks`, `coat_motes`), `tinted` (the version of it in the game pack nearest to the monster's colour), `colour` (the exact one, `#rrggbb`), `at` (an attach point or joint of this file), `metres` (how wide to draw it), `start` (seconds into the loop to begin at, so two are never in step), `loop` (true). Play them for as long as it lives, whatever clip is on: a picture facing the camera, upright, its pivot at `at` |
-| `game.element` | `elements` (`["fire"]`, `["water"]`, `["poison"]` or `["electric"]`), `skin`, `parts`, `effect` (the options picked), `glow` and `glowHot` (`#rrggbb`), `flames`: `joint`, `on` (the joint it stands on), `group` (`back`, `tail`, `paw`), `metres` high; for water `jets` and `weed` instead, the same keys (`metres` long for weed); for poison `plumes` and `vines` (`metres` long for vines); for electric `arcs`, `lights`, `filaments`, `flashes` and `bristles` |
+| `game.element` | `elements` (`["fire"]`, `["water"]`, `["poison"]`, `["electric"]` or `["rock"]`), `skin`, `parts`, `effect` (the options picked), `glow` and `glowHot` (`#rrggbb`), `flames`: `joint`, `on` (the joint it stands on), `group` (`back`, `tail`, `paw`), `metres` high; for water `jets` and `weed` instead, the same keys (`metres` long for weed); for poison `plumes` and `vines` (`metres` long for vines); for electric `arcs`, `lights`, `filaments`, `flashes` and `bristles`; for rock `stones`, a list of `kind` (`crystal`, `point` (the sting), `geode`, `gold`, `slab`), `on` (the joint it grows from) and `metres` (how big), and `ore` (`#rrggbb`, the fool's gold): where to knock a crystal off, drop a gem or ring a blow on stone |
 | `game.element.sparks` (electric) | by clip id, a list of the moments current leaps in it: `at` (seconds into the clip), `seconds` (how long), `group` (`pincerL`, `pincerR`, `jaws`, `arc`, `zap`; a dog's `teeth`, `back0`-`back4`), `from` and `to` (joints of this file; `to` is `ground` for a bolt into the ground). For a crackle, a flash of light or a hit on the ground: the picture is in the clip already. A clip that is not listed has none |
 | Size | `game.height` is the body's, without its flames; `bounds` holds them too |
 | Colour variants | each colour set has its own `v<n>_monster_glow` and `v<n>_monster_glow_map` beside `v<n>_monster` |
+
+**Made out of stones** (`elementSkin` `rockMade`, on a scorpion / crab): the
+whole body is stones, each rigid on one joint (every corner hangs on that
+joint alone), so a game can let any of them fall, or knock one off by
+scaling its joint to 0. `game.madeOf` is `stone`. Its page is twice as wide
+and high, as with rock grown on it; crystals, geodes and cubes that grow out
+of its stones have the bottom right quarter of it. `game.leftOut` is there
+only when something picked is not on it in full: what, and why
+(`{"pattern": "bare rock has no skin to be marked"}`). Everything else picked
+is on it, in stone. Besides what bare rock cannot have, it can hold:
+
+- `ornaments`: some of its small spikes and ridges are left off. This only
+  happens on a monster with a great many parts at once (ten legs, a segmented
+  back, spiny claws and geodes, say), which would go over 3,200 triangles.
+  Every stone is cut simpler first, and a few small spikes go only if that is
+  not enough. Its body, legs, claws, tail and eyes are always whole.
+- `eyes`: "Scorpion (on top)" eyes on a scorpion's shell are its two big eyes
+  only; the six small ones would be under its stones. Other shells have all
+  of them.
+
+With crystals, geodes or fool's gold on it, whole stones of it (on its legs,
+claws and tail) are broken open and have them inside, rooted in the rock; its
+body is the same as without them.
+
+Read back by `packages/monster_kit/test/stone_scorpion_test.dart`;
+`stone_budget_test.dart` holds every shell plate with every element's part
+under 3,200 triangles.
+
+**A flat jelly slime with a big mouth** keeps its chin and what is in its mouth
+over its foot, and its foot on the ground, in every clip: it is pressed only as
+flat, and opens only as wide, as that leaves it. Read back by the
+`slime_bases`, `slime_battle` and `slime_moves` tests.
+
+**A slime made out of stones** (`elementSkin` `rockMade`, on any of the ten
+shapes): its shape is a heap of chunks, each whole and rigid on a joint of its
+own, `stone1`, `stone2`... (children of `body`; `stone1` is the heart they lie
+round). Tendrils are rows of stones, and horns, spikes, leaves, droplets and
+the ledges over its eyes are stones too. Every clip turns and moves each
+`stone<n>` (rotation and translation tracks): play the clip and they shift on
+each other, slide, fall apart in `ko` and come back together. To let a game's
+own physics have them, take each where the clip has it and let go: every
+stone is a closed solid. `game.madeOf` is `stone`, `game.stones` how many its
+body has (without tendrils and what lies round its foot).
+
+- Crystals, geodes and fool's gold are in stones of it that are broken open;
+  `game.element.stones` lists each one's `kind`, the stone it is in (`on`:
+  `stone<n>`) and its size (`metres`).
+- `game.leftOut` names what was picked and is not on it, with why:
+  `surface` (but smooth and spiny), `veins`, `finish` (but solid), `inside`,
+  `digest` and `skullJaw` (rock cannot be seen into), `mouth` (a smile, cat
+  mouth or frown is a plain break in the rock), and, only where no stone has
+  room for it, `eyes`, `top`, `tendrils`, `base` or `elementParts`. Nothing
+  else picked is missing.
+
+- The battle blows `bodySlam`, `lash`, `splash`, `swellUp` and
+  `callBlobs`, start and end with every joint where the first key of
+  `battleIdle` has it, so a game can cut from that to them and back with no
+  blend. Its stones are heavy and come after what they are told, and the moves
+  allow for that: a blow lands on its `events` time.
+- In every clip, `ko` too, its lowest stone stands on the ground (on the
+  clip's path in a leap), and nothing it is made of or carries goes under it.
+  What lies round its foot stays there when it leaps.
+- At rest a crystal or cube that reaches lower than its stones has all of it
+  stand that much higher (millimetres): `body` is then not at 0 in the rest
+  pose. The clips place it.
+
+Read back by `stone_slime_export_test.dart` (every option shows or is named
+there; every stone, clip and triangle on all ten shapes; the one with the most
+on it keeps its seven geodes), `stone_breaks_test.dart` (eyes in sight,
+crystals rooted in their stones), the `stone_slime_parts` tests (nothing goes
+through anything in any move), `stone_slime_sweep_1` to `3` (every option mix:
+on the ground, loops closed, blows from the battle idle and back) and
+`stone_tendrils_test.dart` (tendrils keep to their own sides).
 
 A game pack holds the effects its monsters' `effects` name.
 **Fire Cat** and **Burning Panther** share every joint of the cat's body and
@@ -4878,7 +4952,7 @@ play it anyway. Measured on the exported moves; read back by
 | Materials | the body, tendrils and bubbles are `monster_clear` (`alphaMode: BLEND`) unless the finish is solid; what floats inside, the eyes and the mouth are `monster`. `monster_clear`'s alpha is 0.45, 0.66 for the cloudy finish. With something part digested inside, `monster` is `alphaMode: MASK`: the eaten edge is in the picture's alpha |
 | Attach points | `mouth` (on `jaw`), `core` (on `inside`), `head_top` (on `crown`), `back` (on `sideB`), `lash` (what it lashes with: its first tendril's tip, on `tendril1c`; on `sideF`, its front, with no tendrils or only nubs) |
 | Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `bodySlam` (heavy: flattens quivering, leaps high and splats: `hit` at `core`), `lash` (quick: whips its first tendril through, or throws out a lump of its front: `hit` at `lash`), `splash` (blows up and bursts out flat, sticking everybody down: `cast` and `web` at `core`), `swellUp` (a power-up, three gulps bigger: `power` at `core`), `callBlobs` (draws its top up on a tall neck and waves it from side to side for help: `call` at `mouth`; these last five start and end on the first key of `battleIdle`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root, and a scale track for `thing*`, `fizz*`, `pulse*` (each vein swells to about 1.5 times and settles, one after another: a beat every 1.2 s or so, 0.8 s in battle moves, a whole number of beats a clip, so loops close) and, with the big mouth (`maw`), `jaw` (pressed flat with the jelly round it). A slime with a `maw` opens it wide in `threat`, and its `attack` is a bite: wide open, shut at the `hit`, then a swallow. A jelly cube (`shape` `block` or `squishy`) swings on after each move by itself, less each time, a small one faster (2.6 swings a second at 0.5 m, slower with the square root of its size); its `happy` is one hop, a squashed landing and the swings after it. Every key has the slime on the ground (or off it only while it hops) |
-| `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `swallowed` (what is in it: `thing` one of `oldSkull`, `helmet`, `breastplate`, `shield`, `relicSword`, `greave`; its `joint`; `digested` `whole`, `part` or `most`; one carrying a lot else shows fewer, and lists only those), `tendrils`, `maw` (`true`, only with the big mouth), `veinJoints` (the joints its veins beat on, only with raised veins), `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height). Its flesh, veins, mouth and wet pool are read back by `packages/monster_kit/test/slime_flesh_test.dart` |
+| `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `swallowed` (what is in it: `thing` one of `oldSkull`, `helmet`, `breastplate`, `shield`, `relicSword`, `greave`; its `joint`; `digested` `whole`, `part` or `most`; one carrying a lot else shows fewer, and lists only those), `tendrils`, `maw` (`true`, only with the big mouth), `veinJoints` (the joints its veins beat on, only with raised veins), `madeOf`, `stones` and `leftOut` (only on one made out of stones: above), `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height). Its flesh, veins, mouth and wet pool are read back by `packages/monster_kit/test/slime_flesh_test.dart` |
 
 **A scorpion / crab** (one kind: scorpions, crabs and mixes, every part
 fitting every other) differs from the spider where this says (the rest is
@@ -4895,7 +4969,7 @@ read back by engine3d with every clip):
 | Materials | `monster`, and with clear legs `monster_clear` (legs and feelers) |
 | Attach points | `mouth`, `core`, `head_top` (on `body`), `back` (on `back`, on top of the segments or the spiral shell; on `body` when tucked), `tail_tip` (the tail's last joint; behind the shell on `body` with no tail), `claw_L`/`claw_R` (in each claw's grip, on `hand`; on `body` at the front corners with no claws), `leg_L`/`leg_R` (the front legs' tips) |
 | Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `whirl` (heavy, over everyone: winds up low, then spins right round: `hit` at `tail_tip` as it passes the front; with no tail at `claw_L`, with no claws either at `leg_L`), `clawSwipe` (quick: `hit` at `claw_L`; with no claws a shell butt: `hit` at `mouth`), `toxicSpray` (the tail squirts over the head: `cast` and `poison` at `tail_tip`; with no tail it froths: both at `mouth`), `clackCall` (calls for help, claws clacking, or front legs beating with no claws: `call` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground; `whirl`, `clawSwipe`, `toxicSpray` and `clackCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/scorpion_crab_attacks_test.dart`) |
-| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs`, and `element` when it has one (An element, above) |
+| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs`, `madeOf` (`stone`, only on one made out of stones) and `leftOut` (Made out of stones, below), and `element` when it has one (An element, above) |
 
 **A walking mushroom** (its cap, underside, stem, legs, arms, face and
 extras all swap with each other) differs from the spider where this says

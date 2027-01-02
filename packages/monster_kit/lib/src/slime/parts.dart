@@ -11,6 +11,7 @@ library;
 import '../design.dart';
 import '../elements.dart';
 import '../registry.dart';
+import '../rock.dart';
 import 'moves.dart';
 
 const _swallowed = {'oldSkull', 'armour', 'arms', 'meal'};
@@ -245,7 +246,7 @@ final slimeType = MonsterType(
       start: 1.0,
       area: 'inside',
     ),
-    ...electricSliders,
+    ...elementPartSliders,
   ],
   channels: const [
     MonsterChannel('jelly', 'Jelly', 0xFF58D068, [
@@ -298,6 +299,7 @@ final slimeType = MonsterType(
       0xFF3A7A4A, 0xFFE05A20, 0xFF40E0F0, 0xFFC8F020, 0xFFE07AB0,
     ], area: 'colours'),
     ...electricChannels,
+    rockOreChannel,
   ],
   colorways: _colorways,
   start: slimeStart,
@@ -335,6 +337,7 @@ MonsterColorway _way(
   // (Its element's light, the same on every one.)
   'glow': electricGlow,
   'glowHot': electricHot,
+  'ore': rockOre,
 });
 
 /// What fleshy ones come in.
@@ -907,6 +910,61 @@ final slimePresets = <MonsterDesign>[
       'deep': 0xFF9A0E1E,
       'top': 0xFF5AA038,
       'bone': 0xFFF4E0A0,
+    },
+  ),
+  // Made of broken rock through and through.
+  _preset(
+    'Stone Cube',
+    'Tar Pit',
+    {
+      'shape': 'block',
+      'eyes': 'angry',
+      'mouth': 'fanged',
+      'finish': 'solid',
+      'inside': 'none',
+      'base': 'none',
+      'elementSkin': 'rockMade',
+    },
+    {'size': 0.8},
+    {'jelly': 0xFF7C766C, 'deep': 0xFF3A3632},
+  ),
+  // Stone ones: a block of rock broken open on its crystals, and quartz
+  // grown through black jelly.
+  _preset(
+    'Geode Cube',
+    'Tar Pit',
+    {
+      'shape': 'block',
+      'eyes': 'none',
+      'mouth': 'none',
+      'finish': 'solid',
+      'elementSkin': 'rockBoulder',
+      'elementParts': 'rockGeodes',
+    },
+    {'size': 0.8},
+    {
+      'jelly': 0xFF6A6660,
+      'deep': 0xFF3A3632,
+      'glow': 0xFFC4561C,
+      'glowHot': 0xFFF8DCB0,
+    },
+  ),
+  _preset(
+    'Quartz Jelly',
+    'Tar Pit',
+    {
+      'shape': 'squishy',
+      'eyes': 'none',
+      'mouth': 'none',
+      'finish': 'cloudy',
+      'elementParts': 'rockCrystals',
+    },
+    {'size': 0.7},
+    {
+      'jelly': 0xFF3A3048,
+      'deep': 0xFF100C18,
+      'glow': 0xFF8A8C98,
+      'glowHot': 0xFFF6F4F8,
     },
   ),
   // Flesh: a cut of meat with a pulse, a brain that looks back, a mouth on

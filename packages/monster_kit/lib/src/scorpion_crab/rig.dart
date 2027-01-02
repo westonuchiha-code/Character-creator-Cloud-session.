@@ -271,13 +271,38 @@ class ScorpionCrabRig {
     return out;
   }
 
+  /// Whether its legs in [p] keep out of its arms, its back and each
+  /// other (one made of stones: its parts are thick).
+  bool legsClear(ScPose p) {
+    final angles = legAngles(p);
+    for (final side in const [1, -1]) {
+      final ways = [
+        for (final l in spec.legs)
+          if (l.side == side) angles[l.suffix]!.yaw,
+      ];
+      final rest = [
+        for (final l in spec.legs)
+          if (l.side == side) l.restYaw,
+      ];
+      if (ways.first < rest.first - 0.1 || ways.last > rest.last + 0.14) {
+        return false;
+      }
+      for (var i = 0; i + 1 < ways.length; i++) {
+        if (ways[i + 1] - ways[i] < (rest[i + 1] - rest[i]) * 0.75) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
   /// Claw [c]'s angles in [p]: from rest toward the pose's, kept its own
   /// side of the middle.
   ClawAngles clawAngles(ClawSpec c, ScPose p) {
     final want = c.side > 0 ? p.clawL : (p.clawR ?? p.clawL);
     if (want == null || p.clawWeight <= 0) return c.rest;
     final a = c.rest.lerp(want, p.clawWeight.clamp(0.0, 1.0));
-    return c.safe(a, 0.015 * spec.u);
+    return c.safe(a, spec.handGap * spec.u);
   }
 
   /// Every joint's turn against its parent, and the body joint's place,

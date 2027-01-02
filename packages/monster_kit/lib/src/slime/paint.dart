@@ -425,7 +425,8 @@ Uint32List paintSlimePage(SlimeSpec s, int scale) {
     return shadeColor(mixColor(t, _white, 0.2 * (1 - u)), 1.05 - 0.25 * u);
   });
 
-  if (s.maw) _paintMaw(s, fill);
+  // (Flesh's eyes have lids, their edge as wet as a lip.)
+  if (s.maw || (s.isFlesh && s.eyes.isNotEmpty)) _paintMaw(s, fill);
   if (s.veins != 'none') {
     fill(SlimeTex.vein, (u, v, x, y) => _veinColor(s, u, v));
   }

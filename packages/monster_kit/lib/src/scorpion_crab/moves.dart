@@ -100,11 +100,18 @@ class ScGait {
   }
 }
 
-ScGait scWalkGait(ScorpionCrabSpec s) =>
-    ScGait(1.1, 0.26 * _avgLeg(s), math.max(0.12 * s.height, 0.04 * s.u));
+/// How much of a stride legs made of stones have room for, side by side.
+double _strideRoom(ScorpionCrabSpec s) =>
+    s.stony ? math.min(1, 3 / math.max(1, s.pairs - 1)) : 1;
+
+ScGait scWalkGait(ScorpionCrabSpec s) => ScGait(
+  1.1,
+  0.26 * _strideRoom(s) * _avgLeg(s),
+  math.max(0.12 * s.height, 0.04 * s.u),
+);
 ScGait scRunGait(ScorpionCrabSpec s) => ScGait(
   0.6,
-  0.4 * _avgLeg(s),
+  (s.stony ? 0.3 * _strideRoom(s) : 0.4) * _avgLeg(s),
   math.max(0.2 * s.height, 0.06 * s.u),
   duty: 0.52,
 );
@@ -206,6 +213,25 @@ double _most(ScorpionCrabRig rig, String id, bool Function(double k) fits) {
   }();
 }
 
+/// The feet of one made of stones, that step along as its body goes [by]
+/// at [t] (its legs have no room to lean so far past each other); none for
+/// any other, which stands where it is.
+Map<String, LegCommand> _stepping(
+  ScorpionCrabRig rig,
+  double t,
+  double Function(double t) by,
+) {
+  if (!rig.spec.stony) return {};
+  final s = rig.spec;
+  final z = by(t) * 0.75;
+  final fast = (by(t + 0.02) - by(t - 0.02)).abs() / 0.04;
+  final up = 0.2 * s.height * (1 - math.exp(-fast / (0.5 * s.u)));
+  return {
+    for (final l in s.legs)
+      l.suffix: LegCommand(rig.restFoot[l.suffix]! + Vector3(0, up, z)),
+  };
+}
+
 /// How much of a move's sway its standing legs can follow with their feet
 /// where [pose] puts them.
 double _reach(
@@ -217,6 +243,7 @@ double _reach(
   final n = (duration * 20).ceil();
   for (var i = 0; i <= n; i++) {
     final p = pose(duration * i / n, k);
+    if (rig.spec.stony && !rig.legsClear(p)) return false;
     final inv = rig.bodyTurn(p).conjugated();
     final at = rig.bodyRest + p.offset;
     for (final l in rig.spec.legs) {
@@ -259,7 +286,8 @@ bool _tailClear(ScorpionCrabRig rig, ScPose p) {
   for (var i = 1; i + 1 < pts.length; i++) {
     for (final f in const [0.5, 1.0]) {
       final q = pts[i] + (pts[i + 1] - pts[i]) * f;
-      if (s.inBody(q, tail.radii[math.min(i, tail.radii.length - 1)] * 0.9)) {
+      final r = tail.radii[math.min(i, tail.radii.length - 1)];
+      if (s.inBody(q, r * (s.stony ? 1.4 : 0.9))) {
         return false;
       }
     }
@@ -333,7 +361,8 @@ ScPose _whirl(ScorpionCrabRig rig, double t) {
     final up = 0.5 * s.height * math.sin(math.pi * x);
     final turn = Quaternion.axisAngle(
       Vector3(0, 1, 0),
-      -2 * math.pi * _ramp(x, 0.06, 0.94),
+      // (Stone legs have no room to trail behind the body.)
+      -2 * math.pi * (s.stony ? _ease(x) : _ramp(x, 0.06, 0.94)),
     );
     return {
       for (final l in s.legs)
@@ -611,6 +640,7 @@ ScPose _clack(ScorpionCrabRig rig, double t) {
           ),
           k,
         );
+        if (s.stony && !rig.legsClear(p)) return false;
         final inv = rig.bodyTurn(p).conjugated();
         final at = rig.bodyRest + p.offset;
         for (final l in s.legs) {
@@ -711,7 +741,7 @@ final scorpionCrabMoves = <ScMove>[
       offset: Vector3(0, -0.08 * s.height + 0.015 * s.u * math.sin(2 * w), 0),
       pitch: -0.04,
       roll: 0.03 * math.sin(w),
-      backYaw: 0.06 * math.sin(w),
+      backYaw: (s.stony ? 0.02 : 0.06) * math.sin(w),
       tailYaw: 0.14 * math.sin(w),
       tailCurl: 0.1,
       clawL: _strike,
@@ -746,6 +776,7 @@ final scorpionCrabMoves = <ScMove>[
         openL: open,
         openR: open,
         feelers: 0.4 * up,
+        legs: _stepping(rig, t, (t) => 0.28 * s.u * _bump(t, 0.3, 0.55, 1.1)),
       );
     },
   ),
@@ -782,12 +813,27 @@ final scorpionCrabMoves = <ScMove>[
           eyeFold: 0.4 * hit,
         );
       }
+      // (A tail of stones is thick: it strikes as far as it has room.)
+      final room = !s.stony
+          ? 1.0
+          : _most(
+              rig,
+              'sting tail',
+              (k) => _tailClear(
+                rig,
+                ScPose(
+                  backPitch: -0.05,
+                  tailCurl: 0.45 * k,
+                  tailStrike: 1.1 * k,
+                ),
+              ),
+            );
       return ScPose(
         offset: Vector3(0, -0.04 * s.height * cock, 0.08 * s.u * hit),
         pitch: -0.08 * cock + 0.1 * hit,
         backPitch: 0.12 * cock - 0.05 * hit,
-        tailCurl: -0.35 * cock + 0.45 * hit,
-        tailStrike: 1.1 * hit,
+        tailCurl: -0.35 * cock + 0.45 * hit * room,
+        tailStrike: 1.1 * hit * room,
         clawL: _guard,
         clawWeight: 0.4 * math.max(cock, hit),
         openL: 0.3 * cock,
@@ -901,7 +947,9 @@ final scorpionCrabMoves = <ScMove>[
     final legs = <String, LegCommand>{};
     for (final l in s.legs) {
       // Each foot lifts and lands again a little after the body.
-      final fk = _ramp(t, 0.08 + 0.02 * l.pair, 0.48 + 0.02 * l.pair);
+      final fk = s.stony
+          ? _ramp(t, 0.05 + 0.004 * l.pair, 0.5 + 0.004 * l.pair)
+          : _ramp(t, 0.08 + 0.02 * l.pair, 0.48 + 0.02 * l.pair);
       final lift = math.sin(math.pi * fk) * 0.3 * s.height;
       legs[l.suffix] = LegCommand(
         rig.restFoot[l.suffix]! + Vector3(0.6 * s.u * fk, lift, 0),
@@ -910,7 +958,7 @@ final scorpionCrabMoves = <ScMove>[
     return ScPose(
       offset: Vector3(0.6 * s.u * k, 0.1 * s.height * hop, 0),
       roll: -0.12 * hop,
-      backYaw: -0.12 * hop,
+      backYaw: (s.stony ? -0.03 : -0.12) * hop,
       tailYaw: -0.3 * hop,
       clawL: _guard,
       clawWeight: 0.4 * hop,
@@ -927,11 +975,14 @@ final scorpionCrabMoves = <ScMove>[
     for (final l in s.legs) {
       final rest = rig.restAngles[l.suffix]!;
       // Legs splay flat as it sinks, then curl up as it rolls over.
-      final splay = LegAngles(rest.yaw, 0.05, -0.15, -0.35);
+      final splay = s.stony
+          ? LegAngles(rest.yaw, 0.5, -0.45, -0.7)
+          : LegAngles(rest.yaw, 0.05, -0.15, -0.35);
       final curled = LegAngles(
-        rest.yaw * 0.85,
-        -0.15,
-        -1.75 - 0.1 * l.pair,
+        rest.yaw * (s.stony ? 1 : 0.85),
+        // (Stone ones by turns higher and lower, clear of each other.)
+        s.stony && l.pair.isOdd ? 0.2 : -0.15,
+        (s.stony ? -1.45 : -1.75) - 0.1 * l.pair,
         -2.6,
       );
       legs[l.suffix] = LegCommand(
@@ -948,7 +999,7 @@ final scorpionCrabMoves = <ScMove>[
       roll: math.pi * flip,
       backPitch: -0.1 * curl,
       tailCurl: -0.3 * curl,
-      clawL: _tuck,
+      clawL: s.stony ? _tuck.copyWith(armYaw: 0.56) : _tuck,
       clawWeight: curl,
       openL: 0.6 * curl,
       openR: 0.6 * curl,

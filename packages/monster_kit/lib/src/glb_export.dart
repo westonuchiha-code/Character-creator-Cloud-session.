@@ -607,7 +607,7 @@ Uint8List exportMonsterGlb(
             // (A fairy's wings have theirs in the picture itself.)
             m.facts['rig'] == 'fairy'
                 ? 1
-                : m.facts['finish'] == 'cloudy'
+                : m.facts['finish'] == 'cloudy' || cloudyCrystal(m)
                 ? 0.66
                 : 0.45,
           ],

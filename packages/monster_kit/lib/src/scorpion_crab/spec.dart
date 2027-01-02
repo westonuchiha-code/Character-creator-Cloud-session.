@@ -131,7 +131,12 @@ class ClawSpec {
     required this.fingerRadius,
     required this.upright,
     required this.rest,
+    this.armOut,
   });
+
+  /// The furthest out its arm swings while it is low (null: as far as a
+  /// move says): what stands beside it has no more room.
+  final double? armOut;
   final int side;
   final Vector3 shoulder;
   final double armLength, foreLength, palmLength, fingerLength;
@@ -214,7 +219,9 @@ class ClawSpec {
   /// tipped over the top would swing its hand across).
   ClawAngles safe(ClawAngles a, double gap, {double? low}) {
     const step = 6 * _deg;
-    var out = a;
+    var out = armOut == null
+        ? a
+        : a.copyWith(armYaw: math.min(a.armYaw, armOut!));
     for (var k = 0; k < 90; k++) {
       var inner = double.infinity, lo = double.infinity;
       for (final (p, r) in handSamples(out)) {
@@ -238,7 +245,7 @@ class ClawSpec {
           foreYaw: out.foreYaw + step,
           handYaw: out.handYaw + step,
         );
-      } else if (out.armYaw < 120 * _deg) {
+      } else if (out.armYaw < (armOut ?? 120 * _deg)) {
         out = out.copyWith(
           armYaw: out.armYaw + step,
           foreYaw: out.foreYaw + step,
@@ -298,6 +305,71 @@ class ScEye {
   final double radius;
 }
 
+/// A spiral shell of stones: a stair that winds up round [axis] from [foot],
+/// [wide0] across from its middle where it starts (in front) and narrower
+/// every turn, [high] to its point.
+class StoneCoil {
+  StoneCoil(this.foot, this.axis, this.wide0, this.high, this.stretch);
+
+  /// How much wider across the body it is than along it.
+  final double stretch;
+  final Vector3 foot, axis;
+  final double wide0, high;
+
+  /// How many stones, what each takes of a turn (no whole number of them to a
+  /// turn: a joint over a joint would look sawn), and how much narrower each
+  /// turn is.
+  static const stones = 19, step = 2 * math.pi / 6.5, shrink = 0.64;
+
+  late final Vector3 _front = (Vector3(0, 0, 1) - axis * axis.z).normalized();
+  late final Vector3 _side = axis.cross(_front);
+
+  double _left(double phi) => math.pow(shrink, phi / (2 * math.pi)).toDouble();
+
+  /// How far from its middle it is outside at [phi].
+  double wide(double phi) => wide0 * _left(phi);
+
+  /// How high the underside of the turn is at [phi].
+  double low(double phi) => high * (1 - _left(phi));
+
+  /// Whether [p] is in it, with [r] to spare.
+  bool holds(Vector3 p, double r) {
+    final q = p - foot;
+    q.x /= stretch;
+    final t = q.dot(axis);
+    if (t < -r || t > high + r) return false;
+    final across = (q - axis * t).length;
+    final turn = math.atan2(q.dot(_side), q.dot(_front)) % (2 * math.pi);
+    if (t < 0) return across < wide(turn) + r;
+    for (var phi = turn - 2 * math.pi; phi < 40; phi += 2 * math.pi) {
+      if (t < low(phi + 2 * math.pi)) {
+        return across < wide(math.max(0, phi)) + r;
+      }
+    }
+    return across < r;
+  }
+
+  /// How low its underside comes.
+  double get lowest =>
+      [for (var k = 0; k < 6; k++) at(k * step, 0.85, -0.12).y]
+          .reduce(math.min);
+
+  /// Straight out from its middle at [phi], and on round it.
+  Vector3 out(double phi) => _front * math.cos(phi) + _side * math.sin(phi);
+  Vector3 on(double phi) => _side * math.cos(phi) - _front * math.sin(phi);
+
+  /// At [phi], [far] of the way out and [up] of the way up that turn.
+  Vector3 at(double phi, double far, double up) => spread(
+    foot +
+        out(phi) * (wide(phi) * far) +
+        axis * (low(phi) + (low(phi + 2 * math.pi) - low(phi)) * up),
+  );
+
+  /// [p] of a coil as wide as it is long, on this one.
+  Vector3 spread(Vector3 p) =>
+      Vector3(foot.x + (p.x - foot.x) * stretch, p.y, p.z);
+}
+
 /// Everything about one scorpion / crab, in metres, body space: origin at
 /// the body joint (the shell's middle), +Z forward, +X its left, +Y up.
 /// The body joint stands [height] above the ground at rest.
@@ -335,6 +407,9 @@ class ScorpionCrabSpec {
   late final List<Vector3> spiralPath;
   late final List<double> spiralRadii;
 
+  /// How it winds when it is made of stones.
+  StoneCoil? stoneCoil;
+
   /// How much wider than tall each of its rings is (its mouth flares out
   /// round the body, the coil settles round).
   late final List<double> spiralWide;
@@ -360,6 +435,12 @@ class ScorpionCrabSpec {
   late final double height;
   late final Map<String, int> colors;
 
+  /// Made out of stones: thicker than its own shapes all over.
+  bool get stony => design.parts['elementSkin'] == 'rockMade';
+
+  /// How far each hand keeps from the middle, of its size.
+  double get handGap => stony ? 0.035 : 0.015;
+
   int get pairs => legs.length ~/ 2;
   String get tailParent => backJoint == null ? 'body' : 'back';
 
@@ -383,6 +464,7 @@ class ScorpionCrabSpec {
   /// two rings, its size and width going from one to the next), with [r]
   /// to spare.
   bool inSpiral(Vector3 p, double r) {
+    if (stoneCoil case final c?) return c.holds(p, r);
     for (var i = 0; i + 1 < spiralPath.length; i++) {
       final a = spiralPath[i], ab = spiralPath[i + 1] - a;
       final len2 = ab.length2;
@@ -449,7 +531,8 @@ class ScorpionCrabSpec {
     };
     shell = Lofted(
       centre: Vector3.zero(),
-      length: sl * u * sk,
+      // (One of stones needs its limbs' roots further apart.)
+      length: (stony ? math.max(sl, 0.4) : sl) * u * sk,
       width: sw * u * sk,
       height: sh * u * sk,
       e: se,
@@ -595,7 +678,62 @@ class ScorpionCrabSpec {
         spiral.add(mouth);
         spiralR.add(rm);
         wide.add(wide0);
-        for (var i = 0; i <= steps; i++) {
+        if (stony) {
+          // (Of stones it is a whelk's: a stair of stones that winds up
+          // round a leaning middle, each turn set in from the one under it,
+          // so its winding is there to see from every side. Its first turn
+          // is what the body's back end goes into, and is as wide as that
+          // takes.)
+          final into = [
+            for (var sv = -0.95; sv <= spiralMouthAt + 1e-9; sv += 0.05)
+              for (var k = -6; k <= 6; k++) shell.point(sv, k * math.pi / 12),
+          ];
+          final side = shell.point(spiralMouthAt, math.pi / 2).y;
+          final axis = Vector3(0.14, 1, -0.3).normalized();
+          // (Its underside just under all of that.)
+          final foot = Vector3(0, side, (mz + start.z) / 2);
+          foot.y -=
+              0.04 * h +
+              into.fold(0.0, (m, q) => math.max(m, -(q - foot).dot(axis))) /
+                  axis.y;
+          var wide0 = rm * 1.2, stretch = 1.0;
+          StoneCoil make() => StoneCoil(
+            // (Its front edge a little over its mouth, however wide it is.)
+            foot +
+                (Vector3(0, 0, 1) - axis * axis.z) *
+                    (mz - foot.z - 0.55 * wide0),
+            axis,
+            wide0,
+            math.max(
+              wide0 * 2 * bkc * math.sqrt(stretch),
+              (top - foot.y) * 1.12 / (1 - StoneCoil.shrink),
+            ),
+            stretch,
+          );
+          var c = make();
+          while (!into.every((q) => c.holds(q, 0))) {
+            stretch += 0.08;
+            if (stretch > 1.5) {
+              stretch = 1;
+              wide0 *= 1.04;
+            }
+            c = make();
+          }
+          wide0 *= math.max(1, bkc);
+          c = stoneCoil = make();
+          // (It turns on the body in the thick of its first turn.)
+          backAt = c.foot + c.axis * (c.low(2 * math.pi) * 0.45);
+          spiral.clear();
+          spiralR.clear();
+          wide.clear();
+          for (var i = 0; i <= StoneCoil.stones; i++) {
+            final phi = i * StoneCoil.step;
+            spiral.add(c.at(phi, 0.6, 0.5));
+            spiralR.add(c.wide(phi) * 0.44);
+            wide.add(1);
+          }
+        }
+        for (var i = 0; i <= steps && !stony; i++) {
           final phi = turn * i / steps;
           final grow = math.exp(-k * phi);
           spiral.add(
@@ -615,9 +753,12 @@ class ScorpionCrabSpec {
           wide.add(1 + (wide0 - 1) * math.pow(grow, 3));
         }
         spiralWide = wide;
-        backLen = big * 2 + rm * 0.4;
+        backLen = stony ? stoneCoil!.wide0 * 2.2 : big * 2 + rm * 0.4;
         // (A tail comes out from under the shell's back end, at its rim.)
-        tailRoot = Vector3(0, yc - rm * 0.72, start.z - rm * 0.72);
+        tailRoot = stony
+            // (Out from under the back of its stones.)
+            ? stoneCoil!.at(math.pi, 0.8, 0.14)
+            : Vector3(0, yc - rm * 0.72, start.z - rm * 0.72);
       default:
         backAt = null;
         tailRoot = Vector3(0, shell.height * 0.05, rearZ * 0.94);
@@ -640,22 +781,37 @@ class ScorpionCrabSpec {
     };
     final base = u * 0.62 * z('legLength') * lenK * math.sqrt(sk);
     final thick = u * 0.028 * z('legThickness') * thickK * math.sqrt(sk);
-    final (yaw0, yaw1, tilt, reach, hFactor) = switch (stance) {
+    var (yaw0, yaw1, tilt, reach, hFactor) = switch (stance) {
       'sideways' => (72.0, 116.0, 0.5, 0.8, 0.26),
       'tall' => (62.0, 122.0, 0.25, 0.62, 0.42),
       'low' => (52.0, 132.0, 0.9, 0.94, 0.12),
       _ => (40.0, 140.0, 0.6, 0.78, 0.22),
     };
+    // (Made of stones it is thicker all over: its legs stand spread out
+    // evenly, each with room to swing past the next, its arms and its back.)
+    final coil = stoneCoil != null;
+    if (stony) {
+      yaw0 = math.max(yaw0, 67);
+      // (The last clear of a spiral shell, that is over them.)
+      yaw1 = math.max(yaw1, coil ? 125 : 135);
+    }
+    final (hip0, hip1) = !stony ? (0.3, -0.65) : (0.46, coil ? -0.72 : -0.76);
+    final room = stony
+        ? shell.length / 2 * (hip0 - hip1) / math.max(1, n - 1) * 0.43
+        : double.infinity;
     final legList = <LegSpec>[];
     for (var i = 0; i < n; i++) {
       final f = n == 1 ? 0.5 : i / (n - 1);
       final m = 0.92 + 0.12 * math.sin(math.pi * f) - 0.06 * f;
-      final r = thick * (legType == 'paddle' && i == n - 1 ? 1.15 : 1);
+      final r = math.min(
+        room,
+        thick * (legType == 'paddle' && i == n - 1 ? 1.15 : 1),
+      );
       final total = base * m;
       for (final side in const [1, -1]) {
-        final along = 0.3 - 0.95 * f;
+        final along = hip0 + (hip1 - hip0) * f;
         final hip = shell.point(along, side * (math.pi / 2 + 0.5));
-        hip.x -= side * r * 0.4;
+        hip.x += side * r * (stony ? 0.25 : -0.4);
         legList.add(
           LegSpec(
             pair: i,
@@ -687,16 +843,19 @@ class ScorpionCrabSpec {
       lowest = math.min(lowest, b.lowest);
     }
     for (var i = 0; i < spiralPath.length; i++) {
-      lowest = math.min(lowest, spiralPath[i].y - spiralRadii[i]);
+      lowest = math.min(
+        lowest,
+        stoneCoil?.lowest ?? spiralPath[i].y - spiralRadii[i],
+      );
     }
     // (Thick legs' knuckles at the hips and a thick tail's root too.)
     for (final l in legs) {
-      lowest = math.min(lowest, l.hip.y - l.radius * 1.2);
+      lowest = math.min(lowest, l.hip.y - l.radius * (stony ? 1.45 : 1.2));
     }
     if (tailKind != 'none') {
       lowest = math.min(
         lowest,
-        tailRoot.y - 0.042 * u * z('tailThickness') * 1.25,
+        tailRoot.y - 0.042 * u * z('tailThickness') * (stony ? 1.6 : 1.25),
       );
     }
     height = math.max(shortest * hFactor, -lowest + 0.05 * u);
@@ -737,7 +896,10 @@ class ScorpionCrabSpec {
           }
         }
         final armR = 0.03 * u * math.sqrt(sk) * math.sqrt(math.max(k, 0.5));
-        final shoulder = shell.point(0.62, side * (math.pi / 2 + 0.55));
+        final shoulder = shell.point(
+          stony ? 0.84 : 0.62,
+          side * (math.pi / 2 + 0.55),
+        );
         shoulder.x -= side * armR * 0.5;
         final hold = switch (clawHold) {
           'folded' => const ClawAngles.deg(62, -4, 0, -6, -62, -10),
@@ -759,8 +921,9 @@ class ScorpionCrabSpec {
             _ => true,
           },
           rest: hold,
+          armOut: stony ? 42 * _deg : null,
         );
-        c.rest = c.safe(hold, 0.015 * u, low: ground);
+        c.rest = c.safe(hold, handGap * u, low: ground);
         clawList.add(c);
       }
     }
@@ -915,7 +1078,11 @@ class ScorpionCrabSpec {
         eyeList
           ..add(eye(0.42, 0.16, 0.09))
           ..add(eye(0.42, -0.16, 0.09));
-        for (final side in const [1.0, -1.0]) {
+        // (Made of stones, its own front corners stand over where those are.)
+        for (final side
+            in stony && shellKind == 'scorpion'
+                ? const <double>[]
+                : const [1.0, -1.0]) {
           for (var k = 0; k < 3; k++) {
             eyeList.add(eye(0.9 - 0.05 * k, side * (0.95 + 0.14 * k), 0.035));
           }
@@ -953,6 +1120,9 @@ class ScorpionCrabSpec {
     feelers = fl;
     whipTips = tips;
   }
+
+  /// Whether its eyes glare straight ahead.
+  bool get eyesAhead => eyeKind == 'glare' || eyeKind == 'single';
 
   /// The leg [suffix] names ('L1' its left front leg).
   LegSpec leg(String suffix) => legs.firstWhere((l) => l.suffix == suffix);

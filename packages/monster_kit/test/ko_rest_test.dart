@@ -26,7 +26,8 @@ const _bodies = {
   'dog': (['torso'], 0.15),
   'cat': (['torso'], 0.13),
   'slime': (['body'], 0.08),
-  'scorpionCrab': (['shell', 'back'], 0.02),
+  // (On its back it lies on the stones that grow there, as on its thorns.)
+  'scorpionCrab': (['shell', 'back', 'rock', 'crystal'], 0.02),
   'mushroom': (['stem', 'thigh'], 0.12),
   // (On her front, wrapped in her skirt.)
   'fairy': (['body', 'skirt'], 0.03),
@@ -124,6 +125,8 @@ void main() {
     ('dog', 'Golden Dog'),
     ('bat', 'Long-eared Bat'),
     ('scorpionCrab', 'Emperor Scorpion'),
+    ('scorpionCrab', 'Blue Crystal Stinger'),
+    ('slime', 'Quartz Jelly'),
     ('spider', 'Golden Weaver'),
     ('fairy', 'Coal Fairy'),
     ('fairy', 'Faun Fairy'),

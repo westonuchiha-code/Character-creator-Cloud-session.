@@ -53,7 +53,8 @@ export 'src/catalogue.dart';
 export 'src/colourways.dart';
 export 'src/decal_objects.dart';
 export 'src/design.dart';
-export 'src/dungeon_finishes.dart' show dungeonFinishes, dungeonKindFinishes;
+export 'src/dungeon_finishes.dart'
+    show dungeonFinishes, dungeonKindFinishes, dungeonPhotoTile;
 export 'src/dungeons.dart';
 export 'src/platform_fit.dart';
 export 'src/platform_hall.dart';

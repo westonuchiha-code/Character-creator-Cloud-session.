@@ -4774,6 +4774,21 @@ wash. Nothing is locked: the exported file marks which move and how far
   rows more: Digested (still whole, part eaten away, mostly gone, some more
   than others) and the skull's lower jaw (on, gone).
   Greyed out on a solid slime (you could not see it).
+- **Element**: a skin, parts and an effect, mixed as you like: electric (what
+  glows in it), or rock: the same six stone skins as the scorpion's, and
+  crystals growing out of it, geodes broken open in its sides and top, or
+  fool's gold in cubes; Element part size sets how big. A stone skin wants the
+  Solid finish to look like a block of stone. The stones ride on the skin as it
+  wobbles and melts: crystals keep their shape, a geode gives with it.
+  **Rock: made out of stones** makes the slime itself a heap of rocks, on every
+  shape: no jelly at all. Its tendrils, horns, spikes and the ledges over its
+  eyes are stones as well, and crystals, geodes and fool's gold sit in stones
+  of it that are broken open. The stones shift on each other as it moves and
+  tumble apart when it is knocked out, and lie on the ground then. Its battle
+  moves start from its battle idle and go back to it, its blows land on their
+  moment, and its tendrils keep to their own sides. What bare rock cannot have (most
+  surfaces, veins, a clear finish, things inside, a curved smile) is left off,
+  and the exported file says which and why.
 - **Colours**: Colourway (23) and Colours (jelly, deep colour, eyes, mouth,
   teeth and fangs, bone, gold, steel, top, and, only where it has them, fat,
   gums and tongue, veins; the jelly colour tints the clear
@@ -4792,7 +4807,15 @@ slime, in any mix, and look best with the solid finish. The brain's folds and
 the meat's muscles are really cut in, and run on over every edge. The veins
 beat all the time, faster in a fight. The big mouth gapes in the aggressive
 move, and its lunge is a bite: wide open, shut on the blow, then a swallow. On
-a puddle it is small: there is little height for it.
+a puddle it lies open on top, wide and round, and bites upwards. Eyes on these
+bodies sit in a lid of their own and ride on the skin whole as it folds.
+
+Eyes and mouth keep clear of each other on every slime, also with the mouth at
+its widest: of many eyes, one that would be in its way sits elsewhere, and a
+pair or a big mouth gives a little. A small, gaping or fanged mouth opens along
+the skin and stays on the body in every move. On a flat slime the big mouth
+stays over its foot: it is pressed only as flat, and opens only as wide, as its
+foot still stands on the ground.
 
 The jelly cubes have flat bowed sides, a soft edge the light gathers in and a
 top that dishes in. They wobble like jelly: the foot holds, the top lags,
@@ -4803,13 +4826,15 @@ Every slime is round and smoothly shaded, its spikes, horns and tendrils
 included; one carrying a lot is cut a little coarser, so none goes over 3,200
 triangles (with a lot on it, it shows fewer of the things it swallowed).
 
-34 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
+37 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
 Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
 Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw,
 Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone
 Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Jelly Cube, Dungeon Cube,
 Black Jelly, Squishy Cube, Strawberry Cube, Meat Cube, Brain Cube, Mouth Cube,
-Deep Light.
+Deep Light, **Stone Cube** (made out of stones), **Geode Cube** (stone all
+through, geodes in its sides),
+**Quartz Jelly** (dark jelly, quartz growing out).
 
 Camera shots: Whole monster, Side, From above, Face, Back, Inside (through
 the jelly), Moving room (the Moves page: room to hop and dodge). The caption
@@ -4866,6 +4891,28 @@ a hermit's spiral shell, and so on.
     Cast magic strikes the ground in front of it. With no tail, or
     one that trails behind, the bolt comes from its claws or its mouth.
   - Effect: a spark off it now and then.
+  Or rock, on the same page:
+  - Skin: slate, sandstone in its beds, field stone with lichen, pebbles set
+    in grit, dried cracked mud, or fool's gold. Or **made out of stones**: no
+    skin at all, the whole of it broken rock in the Shell colour. Every shell,
+    back, claw, leg, tail tip, jaw and shell plate has its own version in
+    stone (bristles are splinters); coral and barnacles grow out of it, and the
+    crystals, geodes and cubes below fill whole stones of its legs, claws and
+    tail that are broken open. Only patterns, leg markings and clear legs
+    have no place on bare rock. "Scorpion (on top)" eyes are its two big ones
+    on a scorpion's shell. With a great many parts on at once (ten legs, a
+    segmented back, spiny claws and geodes, say) a few of its small spikes
+    and ridges are left off, so it stays light enough for a game. The saved
+    file says so whenever something is left off.
+  - Parts: crystals growing out of its back, claws and tail; a crystal for a
+    sting; both; geodes broken open on it (a rough rind, coloured bands, a
+    hollow full of crystals); fool's gold in cubes; or slabs of slate down
+    its back. Element part size sets how big. They sit on any build, and it
+    lies on them when it is knocked out.
+  - Effect: none of its own. Any of the others can go with it.
+  - Colours: the crystals and their bright tips, and the fool's gold (a
+    geode's bands take it too). Colours that nothing on it wears now stand
+    under a line of their own.
 - **Colours**: Colourway (21, four with clear legs) and Colours (shell,
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
@@ -4876,13 +4923,15 @@ a hermit's spiral shell, and so on.
   at the mouth), clack for help, hit, guard (claws up), dodge (a side
   skitter), KO (flips over onto its back), victory.
 
-28 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
+32 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
 Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
 Land, Fiddler, Ghost, King, Spider, Hermit, Coconut, Shore, Horseshoe.
 Mixes: Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail,
 Dome Lancer. Water: **Water Crab** (0.45 m across) and what it grows into,
 **Giant Armoured Crab** (2.2 m). Electric: **Storm Scorpion** (lightning
-colours, sparks in its pincers and a plasma ball on its tail).
+colours, sparks in its pincers and a plasma ball on its tail). Rock:
+**Geode Crab**, **Fool's Gold Scorpion**, **Blue Crystal Stinger** and
+**Stone Scorpion** (made out of stones).
 
 Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
 Legs, Eyes and feelers, From behind, Moving room (the Moves page). The

@@ -99,4 +99,23 @@ void main() {
       contains(waterElementCategory),
     );
   });
+
+  test('scorpions and slimes have rock on their Element page, and the file '
+      'made there holds its stones', () {
+    for (final (type, name, category) in [
+      (scorpionCrabType, 'Geode Crab', waterElementCategory),
+      (scorpionCrabType, 'Blue Crystal Stinger', waterElementCategory),
+      (slimeType, 'Geode Cube', electricElementCategory),
+      (slimeType, 'Quartz Jelly', electricElementCategory),
+    ]) {
+      expect(monsterCategoriesOf(type), contains(category));
+      final file = _file(type.presets.firstWhere((d) => d.name == name));
+      final element =
+          ((file['extras'] as Map)['game'] as Map)['element'] as Map;
+      expect(element['elements'], ['rock'], reason: name);
+      expect(element['stones'], isNotEmpty, reason: name);
+      // (Rock has no effect of its own for a pack to take.)
+      expect(clipEffects(file), isNot(contains('coat_sparks')));
+    }
+  });
 }

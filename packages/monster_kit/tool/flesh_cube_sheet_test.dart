@@ -5,7 +5,10 @@
 //                   pictures a second
 //   big_<name>.png  one large still of each of WHO
 //   views.png       the first of WHO large: corner, top, low on its front
-//   bases.png       PARTS (slot=option,...) on every shape, rest and threat
+//   sides.png       the first of WHO large, from four sides
+//   seams.png       it close up, at rest and mid-threat, from two corners
+//   bases.png       PARTS (slot=option,...) on every shape (or SHAPES, large),
+//                   at rest and in BASE_MOVE (threat) at BASE_MS
 //
 //   flutter test tool/flesh_cube_sheet_test.dart --dart-define=OUT=/some/dir \
 //     --dart-define=WHO='Meat Cube' --dart-define=MODE=stills,big,film,bases \
@@ -16,19 +19,23 @@ import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
 
 const _sky = 0xFF232129, _ground = 0xFF3C3840, _stripe = 0xFF454149;
 
-void _draw(
+final _deep = GpuRenderer();
+
+Future<void> _draw(
   ui.Canvas canvas,
   ui.Rect at,
   List<Node> nodes,
   Camera cam,
   double step,
-) {
-  final renderer = Renderer();
+) async {
+  // (GPU=true, with Impeller and Flutter GPU on: drawn by depth, as the app does.)
+  const gpu = bool.fromEnvironment('GPU');
   final scene = Scene(sky: _sky, fogNear: 200, fogFar: 400)
     ..root.add(
       Node(
@@ -52,9 +59,23 @@ void _draw(
   canvas.save();
   canvas.translate(at.left, at.top);
   canvas.clipRect(ui.Rect.fromLTWH(0, 0, at.width, at.height));
-  renderer.paint(canvas, at.size, scene, cam, RenderOptions.clean);
+  if (gpu) {
+    await GpuRenderer.prepare();
+    final img = await _deep.renderImage(
+      scene,
+      cam,
+      RenderOptions.clean,
+      width: at.width.round(),
+      height: at.height.round(),
+    );
+    canvas.drawImage(img, ui.Offset.zero, ui.Paint());
+    img.dispose();
+  } else {
+    final renderer = Renderer();
+    renderer.paint(canvas, at.size, scene, cam, RenderOptions.clean);
+    renderer.clearCache();
+  }
   canvas.restore();
-  renderer.clearCache();
 }
 
 Camera _shot(Vector3 target, double span, double pitch, double yaw) {
@@ -128,7 +149,7 @@ void main() {
           (0.3, -0.18, 'idle', 0.0, 0.5),
         ].indexed) {
           m.pose(move, at);
-          _draw(
+          await _draw(
             canvas,
             ui.Rect.fromLTWH(c % 3 * w, (r * 2 + c ~/ 3) * h, w, h),
             [m.root],
@@ -149,7 +170,7 @@ void main() {
       for (final m in cast) {
         final rec = ui.PictureRecorder();
         m.pose('idle', 0);
-        _draw(
+        await _draw(
           ui.Canvas(rec),
           const ui.Rect.fromLTWH(0, 0, w, h),
           [m.root],
@@ -171,7 +192,7 @@ void main() {
         (middle(m), 1.0, -1.15, 0.42),
         (low, 0.55, -0.3, 0.0),
       ].indexed) {
-        _draw(
+        await _draw(
           canvas,
           ui.Rect.fromLTWH(i * w, 0, w, h),
           [m.root],
@@ -182,10 +203,16 @@ void main() {
       await _save(rec, 3 * w, h, '$out/views.png');
     }
     if (modes.contains('bases')) {
-      const w = 420.0, h = 400.0;
+      const only = String.fromEnvironment('SHAPES');
+      const w = only == '' ? 420.0 : 840.0, h = only == '' ? 400.0 : 800.0;
+      const move = String.fromEnvironment('BASE_MOVE', defaultValue: 'threat');
+      const at = int.fromEnvironment('BASE_MS', defaultValue: 200) / 1000;
       final rec = ui.PictureRecorder();
       final canvas = ui.Canvas(rec);
-      final shapes = kind.slot('shape')!.options;
+      final shapes = [
+        for (final o in kind.slot('shape')!.options)
+          if (only == '' || only.split(',').contains(o.id)) o,
+      ];
       for (final (i, o) in shapes.indexed) {
         final d = kind.presets.firstWhere(
           (d) => d.name == who.split(',').first,
@@ -194,6 +221,14 @@ void main() {
           buildMonsterModel(
             MonsterKit.repair(
               d.copyWith(
+                sizes: {
+                  ...d.sizes,
+                  // (BASE_END: every size at its least, 0, or its most, 1000.)
+                  if (const int.fromEnvironment('BASE_END', defaultValue: -1)
+                      case final e when e >= 0)
+                    for (final z in MonsterKit.of('slime')!.sliders)
+                      z.id: z.min + (z.max - z.min) * e / 1000,
+                },
                 parts: {
                   ...d.parts,
                   'shape': o.id,
@@ -208,16 +243,17 @@ void main() {
         // ignore: avoid_print
         print('${o.id} ${m.model.triangles}');
         for (var q = 0; q < 2; q++) {
-          m.pose(q == 0 ? 'idle' : 'threat', q * 0.2);
-          _draw(
+          m.pose(q == 0 ? 'idle' : move, q * at);
+          await _draw(
             canvas,
             ui.Rect.fromLTWH(i % 5 * w, (i ~/ 5 * 2 + q) * h, w, h),
             [m.root],
             _shot(
               middle(m) + Vector3(0, q * 0.06 * span(m), 0),
               span(m) * (1 + 0.1 * q),
-              -0.2,
-              0.45,
+              const int.fromEnvironment('BASE_PITCH', defaultValue: -200) /
+                  1000,
+              const int.fromEnvironment('BASE_YAW', defaultValue: 450) / 1000,
             ),
             span(m) * 0.15,
           );
@@ -226,10 +262,48 @@ void main() {
       }
       await _save(
         rec,
-        5 * w,
+        math.min(5, shapes.length) * w,
         (shapes.length / 5).ceil() * 2 * h,
         '$out/bases.png',
       );
+    }
+    for (final (name, much, shots) in const [
+      (
+        'sides',
+        1.0,
+        [
+          ('idle', 0.0, 0.5, -0.2),
+          ('idle', 0.0, 2.07, -0.2),
+          ('idle', 0.0, 3.64, -0.2),
+          ('idle', 0.0, 5.21, -0.2),
+        ],
+      ),
+      (
+        'seams',
+        0.5,
+        [
+          ('idle', 0.0, 0.5, -0.1),
+          ('threat', 0.4, 0.5, -0.1),
+          ('idle', 0.0, 2.3, -0.35),
+          ('threat', 0.4, 2.3, -0.35),
+        ],
+      ),
+    ]) {
+      if (!modes.contains(name)) continue;
+      const w = 900.0, h = 820.0;
+      final m = cast.first, rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      for (final (c, (move, at, yaw, pitch)) in shots.indexed) {
+        m.pose(move, at);
+        await _draw(
+          canvas,
+          ui.Rect.fromLTWH(c % 2 * w, c ~/ 2 * h, w, h),
+          [m.root],
+          _shot(middle(m), span(m) * much, pitch, yaw),
+          span(m) * 0.15,
+        );
+      }
+      await _save(rec, 2 * w, 2 * h, '$out/$name.png');
     }
     if (modes.contains('film')) {
       Directory('$out/film').createSync(recursive: true);
@@ -238,7 +312,7 @@ void main() {
         final secs = [for (final m in cast) m.model.clip(id)!.duration]
             .reduce(math.max);
         for (var f = 0; f < secs * fps; f++, n++) {
-          const w = 480.0, h = 440.0;
+          const w = 640.0, h = 560.0;
           final rec = ui.PictureRecorder();
           final canvas = ui.Canvas(rec);
           for (final (c, m) in cast.indexed) {
@@ -248,13 +322,13 @@ void main() {
               id,
               clip.loop ? t % clip.duration : math.min(t, clip.duration),
             );
-            _draw(
+            await _draw(
               canvas,
               ui.Rect.fromLTWH(c * w, 0, w, h),
               [m.root],
               _shot(
                 middle(m) + Vector3(0, 0.1 * m.model.bounds.$2.y, 0),
-                span(m) * 1.22,
+                span(m) * 1.4,
                 -0.16,
                 0.5,
               ),

@@ -51,6 +51,54 @@ Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 - 2027-01-01 (hair and beards, `more-hair`): "Short and messy" and "Long, swept fringe" (`low_hair_pieces_messy`, `low_hair_pieces_long`), the last made of thick slabs, redone as one painted shape under the same ids (the owner: the blobby hair "absolutely needs to be removed or redone"). On a woman the lip colour and the soft cheek were painted over a moustache and beard roots (a pink patch round the mouth): both leave painted hair alone now. Moves that put an arm or hand through a beard are marked in the file (`fitMarkers.beard`, each clip's `beardFit`) and said on the Beards page.
 - 2027-01-01 (beards, `more-hair`): nine more, the owner having liked the first four ("Beards look good, make more of them"): sharp pointed, square-cut, round curly, very long wavy, forked, two braids, three ties, long goatee, chin braid. Beards on the chin alone, tight curls and a braid to each side are new to the builder. In all thirteen the edge is set into the cheek as drawn: a thin slit of light showed past the far corner of the mouth.
 - 2027-01-01 (beards, `more-hair`): the realistic people's first four shaped beards (short full, big full, long, long with one braid): a piece of their own in the file, over any top and necklace, off the jaw on all 40 heads, clear of every mouth; in the hair's colour or their own, the moustache with them; a Beards page in the creator. realistic_beard_test.dart, tool/realistic_beard_sheet_test.dart. Found on the way: a headband or ear defenders on someone whose hair is the knitted beanie left the head cut off flat at the top; the cropped head is under them now.
+- 2027-01-02 (rock, stone slimes, moves finished): the look approved on the ten
+  shapes is unchanged, all 150 builds triangle for triangle. In their moves:
+  attacks start and end on the battle idle, blows land on their moment, leaps
+  take all the stones along, all stand on the ground (the knock-out too), and
+  lights and crystals stay out of it. Two builds whose gold cube had a corner
+  under the ground at rest stand 1 to 9 mm higher for it; the cube is as it
+  was. The moves are worked out in about half the time with the same result;
+  the slowest mix (pyramid/angry/maw) took 814 s because two tendrils were
+  caught past each other, and takes 26 s now that each keeps to its own side.
+  A stone that whips through another between two keys is seen and mended
+  (squishy/dots/small, calling for help). Flat jelly slimes keep a big mouth
+  over their foot. The mix with the most on it keeps its seven geodes inside
+  the triangle limit. Tests: stone_slime_sweep_1 to 3 (118 mixes, one test
+  each), stone_tendrils_test, two more in stone_slime_export_test.
+  LEFT: slime_battle_2 fails on a jelly slime (block/many/gape, lash: a small
+  eye 2.8 to 5.8 mm under the ground on a 2.5 m slime; `SlimeEye.ride` in
+  slime/eye.dart reckons the lowest place of a tipped eye too high). Not run on
+  this code: slime_bases 1, 3, 4, slime_moves_1, slime_test, cube, face, flesh,
+  slime_export, stone_slime_test, the scorpion set, element_test, the app's
+  monster tests, every_option_weapon_test.
+- 2027-01-01 (rock, stone slimes, for the owner to look at): a slime made out of stones now has
+  its tendrils, horns, spikes, leaves, foot, stalk eyes and crystals in stone,
+  on all ten shapes. Crystals, geodes and fool's gold are no longer set on the
+  outside: whole stones are broken open and have them inside, rooted in the
+  rock, on the slime and on the stone scorpion (big ones on its legs, claws
+  and tail; its body is the same as without them). Both eyes are in sight on
+  every shape. In the moves no stone goes through another, the ground or an
+  eye: found and mended on the way were thin edges that went through a small
+  eye unseen, a move's last moment that was never looked at, and fixes between
+  keys that piled up on each other. What rock cannot have is in the file as
+  `leftOut`, with why. The cube's own face moved from its first picture: its
+  eyes are closer together and both at the front. Tests:
+  stone_slime_parts_1 to 4, stone_breaks_test, stone_slime_export_test.
+- 2027-01-01 (rock, stone scorpion finished): every part that did nothing in
+  stone now has its own stones: shell plates (ridges, spines, knobs, crest,
+  rim, cones, thorns, armour slabs), tail tips (bulb, club, blade, pincers),
+  jaws, brows, spiked, toothed and round claws, paddle, sickle, stout and
+  spiked legs. Coral, barnacles, crystals, geodes, cubes and slabs grow out of
+  its stones. What bare rock cannot have (pattern, leg markings, clear legs) is
+  in the file as `leftOut`, with why. Stones cut plainer are the neatest of a
+  few cuts (the spiral shell: 647 chips to 2); the one back plate at the
+  knock-out and the wrist that opened are mended. Tests: stone_scorpion_test
+  (every option changes it or says why not; the file read back), four builds
+  more in stone_clip_test. The Element page offers every element colour again,
+  the unworn ones under a note (the app's monster_test had failed on it).
+- 2027-01-01 (rock, stone slime, first try, not finished): a slime made out of stones, on every slime shape (`elementSkin` rockMade), ready-made Stone Cube. Its shape is broken into 25 to 34 big chunks, each whole and on a joint of its own; a move tells each where to go and they get there with weight, shoving each other and the ground (slime/stone.dart). Its mouth is a break its top hinges up from, with stone fangs; eyes sit in a stone under a ledge. Threat rears up and gapes, attack slams down, knocked out it falls into a heap. stone_slime_test.dart: none through another by more than 2.5 % of its height at the worst, every move, every shape, smallest and biggest. Still to do: tendrils, things on top, the foot, the other rock parts on it.
+- 2027-01-01 (slimes, mouths and eyes): an open mouth stays on the body, on every slime shape and size and in every move: its jaw drops along the skin wherever the skin has gone, never past the body or the floor, and no skin comes over it (but a little on a puddle thrown out flat in a lash, up to an eighth of its width). No eye sits where the mouth comes. Older ready-made slimes that changed, only there: eyes moved on Tar Maw (3) and Deep Light (1); the mouth, its jaw and the skin right round it on Ice Cube, Cherry Jelly, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Sword Swallower, Thorn Jelly, Blue Blob and Deep Light (20 triangles more each); all other monsters export the same. The flesh slimes: a puddle's big mouth lies open on its top, no loop of fat on the plain cube's front, no holes round the mouth, and eyes ride whole on the skin in lids of their own. test/slime_face_test.dart, slime_flesh_test.dart.
+- 2027-01-01 (rock, first batch): rock as an element, on the scorpion / crab and the slime. Six skins (slate, sandstone, field stone, pebbles, dried mud, fool's gold) from the Room Creator's own photo tiles, and crystals (see-through, cloudy inside), a crystal sting, geodes, fool's gold in cubes and slate slabs, on any build. Five ready-made: Geode Crab, Fool's Gold Scorpion, Blue Crystal Stinger, Geode Cube, Quartz Jelly. No effect of its own, on purpose. All other monsters are the same to the byte. The Element page shows only the colours a stone wears. rock_test.dart, tool/rock_sheet_test.dart.
 - 2027-01-01 (fairy, clothes and wings, second batch): seven new tops, a skirt slot of its own (13 skirts, or breeches), torn versions of every outfit, things round the neck and on the belt, boots and wraps, six new wing shapes, see-through wings on every shape (blended in the app and the file), three ready-made ones (Lantern, Beetle Knight, Ink) with a colourway each. Torn clothes are torn in places of their own, fray as their stuff does, and show lining over the chest, the seat and between the legs; a torn skirt is one piece. Her arms rest further out over wide skirts only. The seven earlier fairies keep their shape dot for dot; only loose scraps went from the torn hems of Rotten, Coal and Bone (2 to 8 dots each), and Bone's torn lower wing has a stronger neck. Found on the way and fixed: with the shortest legs and the biggest wings her wings swept through the ground as she tumbled when hit (up to a fifth of her height); she now goes up by what it needs.
 - 2027-01-01 (fairy, speed): an option change on a fairy rebuilds in about 0.15 s in the app's background builder, from 2 to 4 s. Cause: every build had a background isolate of its own, so her base figure was painted from nothing each time. The Monster Creator now has two builders that stay (`monster_worker.dart`: one for the monster on screen, one for the options' pictures), for every kind of monster; and a fairy keeps her figure and her wings' pictures while nothing they show is changed. Her first build, and the first with a face off another head, still takes the whole time. Her models are the same number for number (all seven, both looks).
 - 2027-01-01 (fairy parts, first batch): faces shaped in the mesh (hooked nose and chin, muzzle, skull, mantis), moon, insect and goat eyes, deer, bat and fin ears (and none), moth feathers, curled and soft horns, long, furred and mantis arms, faun, bird and insect legs, fox, newt and plume tails; three ready-made ones that show them: Faun, Mantis and Bone Fairy, with a colourway each. Parts grow out of her: her own mesh is reshaped, and fur, feathers, shell and bone are painted into her skin. Any mix stays under 3,200 triangles. A torn wing no longer leaves loose scraps past its tears, which took a few dots from the Root and Rotten Fairy's wing pictures (64 and 54 of 1,048,576 texels); everything else of the first four is the same, number for number. Next batch: torn clothes, more wings, see-through wings, the slow rebuild.

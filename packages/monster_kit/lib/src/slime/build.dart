@@ -17,6 +17,9 @@ import '../design.dart';
 import '../elements.dart';
 import '../mesher.dart';
 import '../model.dart';
+import '../rock.dart';
+import '../rock_body.dart' show paintStoneBody;
+import 'eye.dart';
 import 'maw.dart';
 import 'moves.dart';
 import 'paint.dart';
@@ -24,6 +27,7 @@ import 'relics.dart';
 import 'rig.dart';
 import 'round.dart';
 import 'spec.dart';
+import 'stone.dart';
 import 'veins.dart';
 
 /// A ball (an ellipsoid of radii [rx], [ry], [rz] turned by [turn]) at
@@ -320,7 +324,10 @@ void _fleshBody(
     return SlimeTex.crown.at(u, v);
   }
 
-  Vector3 axis(double t) => s.centre(t) + Vector3(0, math.min(t, 0.6) * h, 0);
+  // (Under a face of it: each goes round the same way as the next, so none is
+  // ever inside out, not even on a lip that stands up off a flat top.)
+  Vector3 under(Vector3 a, Vector3 b, Vector3 c) =>
+      (a + b + c) / 3 - (b - a).cross(c - a).normalized() * s.radius;
   // (How far in each corner is: a face is cut along a groove, not across it.)
   final deep = [
     for (final row in at)
@@ -343,7 +350,11 @@ void _fleshBody(
         m.face(
           [for (final (j, i) in q) pts[j][i]],
           [for (final (j, i) in q) top ? crown(j, i) : uv(j, i)],
-          inside: axis((ts[j] + ts[j + 1]) / 2),
+          inside: under(
+            pts[q[0].$1][q[0].$2],
+            pts[q[1].$1][q[1].$2],
+            pts[q[2].$1][q[2].$2],
+          ),
           weights: [for (final (j, i) in q) ws[j][i]],
         );
       }
@@ -377,7 +388,7 @@ void _fleshBody(
           ),
         ],
       ],
-      inside: axis(0.8),
+      inside: s.centre(0.8) + Vector3(0, 0.6 * h, 0),
       weights: [
         ws[last][i],
         ws[last][i + 1],
@@ -391,11 +402,16 @@ void _fleshBody(
 MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
   final s = SlimeSpec(d);
   final rig = SlimeRig(s);
+  if (s.stony) return _stoneModel(s, rig, look);
   final seats = _elementSeats(s, rig);
+  final rocks = _rockSeats(s);
   final lights = seats.isEmpty ? null : elementFlames(s.design, seats);
   var lit = 0;
   for (final p in lights?.pieces ?? const <MonsterPiece>[]) {
     lit += p.mesh.indices.length ~/ 3;
+  }
+  for (final p in rockPieces(rocks, (j) => rig.bind[j]!, slimeBudget).pieces) {
+    lit += p.mesh.triangleCount;
   }
   // (As fine as what it carries leaves room for.)
   var pieces = <MonsterPiece>[];
@@ -407,8 +423,203 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
     }
     if (n <= slimeBudget) break;
   }
-  return _model(s, rig, look, pieces, seats, lights);
+  return _model(s, rig, look, pieces, seats, lights, rocks);
 }
+
+/// The stones of [s], cut as plain as its triangles need: what its model is
+/// laid from and moved by.
+StoneHeap stoneHeap(SlimeSpec s, SlimeRig rig) {
+  final wanted = _rockSeats(s);
+  final shine = _elementSeats(s, rig);
+  // (What a living light has of triangles.)
+  final lit = shine.isEmpty
+      ? 0
+      : elementFlames(
+          s.design,
+          shine,
+        ).pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+  late StoneHeap heap;
+  for (var plain = 0; plain < 17; plain++) {
+    // (Cut no plainer than so: fewer broken open then, three at the
+    // least.)
+    heap = StoneHeap(
+      s,
+      plain: plain,
+      wanted: wanted,
+      most: plain < 12 ? 9 : 19 - plain,
+    );
+    final used = heap.pieces(rig).fold(lit, (n, p) => n + p.mesh.triangleCount);
+    // (What is set in it has its own room, as plain as that must be.)
+    if (used <= slimeBudget - (wanted.isEmpty ? 0 : 700)) break;
+    if (plain < 7 || wanted.isEmpty) continue;
+    // (Where that is hard to come by: just what it takes.)
+    final set = rockPieces(
+      heap.seats,
+      (j) => heap.chunks.firstWhere((c) => c.joint == j).at,
+      slimeBudget - used,
+    ).pieces.fold<int>(used, (n, p) => n + p.mesh.triangleCount);
+    if (set <= slimeBudget + 40) break;
+  }
+  return heap;
+}
+
+/// One made out of stones.
+MonsterModel _stoneModel(SlimeSpec s, SlimeRig rig, FacetLook look) {
+  final u = s.u, fu = s.faceU;
+  final heap = stoneHeap(s, rig);
+  final pieces = heap.pieces(rig);
+  var seats = heap.onStone(_elementSeats(s, rig));
+  var lights = seats.isEmpty ? null : elementFlames(s.design, seats);
+  if (lights != null) {
+    // (None of a light down at its foot is in the ground.)
+    final low = [
+      for (final (i, p) in lights.pieces.indexed)
+        seats[i].at.y + _lowest(p.mesh) * _most(seats[i]),
+    ];
+    if (low.any((y) => y < 0)) {
+      seats = [
+        for (final (i, e) in seats.indexed)
+          low[i] < 0 ? e.raised(0.002 * u - low[i]) : e,
+      ];
+      lights = elementFlames(s.design, seats);
+    }
+  }
+  final lit = lights?.pieces.fold(0, (n, p) => n + p.mesh.triangleCount) ?? 0;
+  final own = pieces.length;
+  var stones = const <RockSeat>[];
+  var up = 0.0;
+  if (heap.wanted.isNotEmpty) {
+    final used = pieces.fold(lit, (n, p) => n + p.mesh.triangleCount);
+    final made = rockPieces(
+      heap.seats,
+      (j) => heap.chunks.firstWhere((c) => c.joint == j).at,
+      slimeBudget - used,
+    );
+    // (Their pictures stand in the quarter of its page that is free.)
+    moveUvs(made.pieces, 0, 0.5);
+    // (What reaches under the ground at rest brings all of it up by as much:
+    // nothing it is made of is moved or cut for that.)
+    for (final p in made.pieces) {
+      final at = heap.chunks.firstWhere((c) => c.joint == p.joint).at;
+      up = math.max(up, -at.y - _lowest(p.mesh));
+    }
+    if (up < 1e-6 * u) up = 0;
+    pieces.addAll(made.pieces);
+    stones = made.seats;
+  }
+  final scale = look.textureScale;
+  final size = (slimePageTexels * scale).round();
+  // (What its stones carry stays out of the ground with them.)
+  for (final c in heap.chunks) {
+    for (final p in pieces.skip(own)) {
+      if (p.joint == c.joint) c.hung.addAll(_corners(p.mesh, c.at));
+    }
+    for (final (i, e) in seats.indexed) {
+      if (e.joint != c.joint) continue;
+      // (A flame stands up whichever way its stone lies: its foot only.)
+      c.hung.addAll(
+        const {'flash', 'light'}.contains(e.kind)
+            ? _corners(lights!.pieces[i].mesh, e.at, _most(e))
+            : [e.at],
+      );
+    }
+  }
+  final joints = heap.joints(rig);
+  var clips = [for (final mv in slimeMoves) heap.bake(rig, mv)];
+  if (lights != null) {
+    joints.addAll(lights.joints);
+    pieces.addAll(lights.pieces);
+    clips = burnClips(clips, joints, seats);
+  }
+  final page = paintSlimePage(s, scale);
+  final leftOut = heap.leftOut;
+  final model = MonsterModel(
+    design: s.design,
+    look: look,
+    joints: up == 0
+        ? joints
+        : [
+            for (final j in joints)
+              MonsterJoint(j.name, j.parent, j.bind + Vector3(0, up, 0)),
+          ],
+    pieces: pieces,
+    page: paintStoneBody(
+      page,
+      size,
+      scale,
+      s.colors['jelly']!,
+      rock: stones.isEmpty
+          ? null
+          : widenForRock(s.design, page, size, scale, own: s.colors['jelly']!),
+    ),
+    pageSize: size * 2,
+    glowPage: seats.isEmpty ? null : paintElementPage(s.design, scale),
+    glowPageSize: seats.isEmpty ? 0 : elementPageTexels * scale,
+    effects: elementEffects(s.design, [
+      ('core', 2.2 * math.max(s.radius, s.height)),
+    ]),
+    clips: clips,
+    attach: [
+      MonsterAttach('mouth', 'jaw', s.mouthNormal * (0.05 * fu)),
+      MonsterAttach('core', 'inside', Vector3.zero()),
+      MonsterAttach(
+        'head_top',
+        'crown',
+        s.topAt - s.crownJoint + Vector3(0, 0.02 * u, 0),
+      ),
+      MonsterAttach('back', 'sideB', Vector3.zero()),
+      if (s.lashes)
+        MonsterAttach(
+          'lash',
+          SlimeRig.tendrilJoints(0).last,
+          s.tendrilList[0].points[3] - s.tendrilList[0].points[2],
+        )
+      else
+        MonsterAttach('lash', 'sideF', Vector3.zero()),
+    ],
+    facts: {},
+  );
+  final (lo, hi) = elementBodyBounds(model);
+  model.facts.addAll({
+    'rig': 'slime',
+    'shape': s.shape,
+    'madeOf': 'stone',
+    'stones': heap.outer.length,
+    'tendrils': s.tendrils,
+    if (s.maw) 'maw': true,
+    'height': hi.y,
+    'bodyHeight': s.height,
+    'width': hi.x - lo.x,
+    'sizeClass': slimeSizeClass(s.height),
+    'element': elementFacts(s.design, seats, rocks: stones),
+    // (What bare rock cannot have, or has no room for: why.)
+    if (leftOut.isNotEmpty) 'leftOut': leftOut,
+  });
+  return model;
+}
+
+/// How big it ever is, lit.
+double _most(ElementSeat e) => e.kind == 'light' ? elementLightMost : 1;
+
+/// The corners of [m], which stands at [at], [big] as big.
+Iterable<Vector3> _corners(Mesh m, Vector3 at, [double big = 1]) sync* {
+  for (var i = 0; i + 2 < m.positions.length; i += 3) {
+    yield at +
+        Vector3(m.positions[i], m.positions[i + 1], m.positions[i + 2]) * big;
+  }
+}
+
+double _lowest(Mesh m) =>
+    _corners(m, Vector3.zero()).fold(0.0, (y, p) => math.min(y, p.y));
+
+/// What size a game would call one [h] high.
+String slimeSizeClass(double h) => h < 0.25
+    ? 'tiny'
+    : h < 0.6
+    ? 'small'
+    : h < 1.3
+    ? 'medium'
+    : 'large';
 
 /// Its body and everything on and in it, cut as fine as [cut].
 List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
@@ -500,10 +711,18 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
     final m = skinned();
     final ts = [0.0, 0.01, ...placesAlong(s.outline, 0.035, 0.997, cut.rings)];
     final pts = [
-      for (final t in ts) [for (var i = 0; i < k; i++) s.point(t, ang(i))],
+      for (final t in ts)
+        [
+          for (var i = 0; i < k; i++)
+            switch (s.behindMouth(t, ang(i))) {
+              0 => s.point(t, ang(i)),
+              final d => s.point(t, ang(i)) - s.normal(t, ang(i)) * d,
+            },
+        ],
     ];
     final ws = [
-      for (final t in ts) [for (var i = 0; i < k; i++) s.weightsAt(t, ang(i))],
+      for (final t in ts)
+        [for (var i = 0; i < k; i++) s.skinWeights(t, ang(i))],
     ];
     final r = SlimeTex.bodyOf(s);
     // (Under a top that dishes in.)
@@ -552,7 +771,7 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
           r.at(across(i + 1), 1 - ts[last]),
           r.at((across(i) + across(i + 1)) / 2, 0.01),
         ],
-        inside: axis(0.8),
+        inside: s.centre(0.8) + Vector3(0, 0.6 * h, 0),
         weights: [
           ws[last][i],
           ws[last][i1],
@@ -680,11 +899,49 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
   {
     final m = skinned();
     final many = s.eyeKind == 'many';
-    for (final e in s.eyes) {
+    rig.eyeSeats.clear();
+    for (final (i, e) in s.eyes.indexed) {
       m.defaultWeights = w(e.at);
       final tex = many
           ? (e.second ? SlimeTex.eyeSmall2 : SlimeTex.eyeSmall)
           : (e.second ? SlimeTex.eye2 : SlimeTex.eye);
+      if (s.isFlesh) {
+        // (Its folds would cut it to spikes: a seat of its own, and a lid.)
+        final lid = many ? 1.14 : 1.24;
+        final onTop = s.hasCrown && e.at.y / h >= s.crownFrom;
+        (double, double) place(Vector3 p) {
+          final c = s.centre((p.y / h).clamp(0.0, 1.0));
+          return ((p.y / h).clamp(0.0, 1.0), math.atan2(p.x - c.x, p.z - c.z));
+        }
+
+        final seat = seatedEye(
+          m,
+          EyeBed(
+            pieces.firstWhere((p) => p.name == 'body'),
+            e.at,
+            e.normal,
+            e.radius * (many ? 8.1 : 2.7),
+          ),
+          rig.bind,
+          ballJoints(s.eyes.length)[i],
+          e.radius,
+          tex,
+          SlimeTex.lip,
+          (p) {
+            final (t, a) = place(p);
+            if (onTop) {
+              final (u, v) = s.crownUv(t, a);
+              return SlimeTex.crown.at(u, v);
+            }
+            return SlimeTex.bodyOf(s).at(a / (2 * math.pi) + 0.5, s.skinV(t));
+          },
+          k: many ? math.min(8, cut.eye) : math.max(8, cut.eye),
+          lid: lid,
+          plain: many,
+        );
+        rig.eyeSeats.add(seat);
+        continue;
+      }
       roundDome(
         m,
         e.at,
@@ -838,6 +1095,28 @@ List<MonsterPiece> _pieces(SlimeSpec s, SlimeRig rig, SlimeCut cut) {
           inside: s.mouthAt - s.mouthNormal * fu * 2,
           weights: backW,
         );
+        // (What opens between its halves: dark from lip to lip, over its skin.)
+        for (var q = 0; q < n; q++) {
+          double x(int q) => math.cos(math.pi * q / n) * 0.5;
+          // (Proud of the skin at its corners, which that draws in over.)
+          Vector3 lie(int q, double y) =>
+              on(x(q) * mw, y * hh, q > 2 && q < n - 2 ? 0.95 : 1.3);
+          // (Behind the edges of both, to a point at its corners.)
+          double edge(int q) => q == 0 || q == n ? 0.005 : 0.06;
+          final four = [
+            lie(q, edge(q)),
+            lie(q + 1, edge(q + 1)),
+            lie(q + 1, -edge(q + 1)),
+            lie(q, -edge(q)),
+          ];
+          m.face(
+            four,
+            [for (final _ in four) SlimeTex.mouth.at(0.5, 0.1)],
+            inside: s.mouthAt - s.mouthNormal * fu,
+            sort: sort * 0.9,
+            weights: [w(four[0]), w(four[1]), jaw, jaw],
+          );
+        }
         for (final lower in [false, true]) {
           // (In strips from its corners' line to its lip, lying on the
           // curve of its front.)
@@ -1496,6 +1775,7 @@ MonsterModel _model(
   List<MonsterPiece> body,
   List<ElementSeat> seats,
   ({List<MonsterJoint> joints, List<MonsterPiece> pieces})? lights,
+  List<RockSeat> rocks,
 ) {
   final u = s.u, h = s.height, fu = s.faceU;
   final pieces = [...body];
@@ -1503,6 +1783,21 @@ MonsterModel _model(
   // Moves, baked.
   final low = _lowPoints(pieces, rig);
   var clips = <MonsterClip>[for (final mv in slimeMoves) _bake(rig, mv, low)];
+
+  // Stones, where none of them reaches the ground in any move: it lies on
+  // its jelly, never on them.
+  var stones = const <RockSeat>[];
+  if (rocks.isNotEmpty) {
+    shrinkUvs(pieces);
+    final used = pieces.fold(0, (n, p) => n + p.mesh.triangleCount);
+    final made = rockPieces(
+      _rockSeats(s, clear: _offGround(rig, clips)),
+      (j) => rig.bind[j]!,
+      slimeBudget - used,
+    );
+    pieces.addAll(made.pieces);
+    stones = made.seats;
+  }
 
   // An element's lights, each on a joint of its own.
   final joints = [
@@ -1537,9 +1832,9 @@ MonsterModel _model(
   ];
 
   final scale = look.textureScale;
-  final page = paintSlimePage(s, scale);
-  final size = (slimePageTexels * scale).round();
-  final glowMap = paintElementSkin(
+  var page = paintSlimePage(s, scale);
+  var size = (slimePageTexels * scale).round();
+  var glowMap = paintElementSkin(
     s.design,
     page,
     size,
@@ -1547,6 +1842,17 @@ MonsterModel _model(
     _elementPatches(s),
     struck: _nerves,
   );
+  if (rocks.isNotEmpty) {
+    page = widenForRock(
+      s.design,
+      page,
+      size,
+      scale,
+      own: s.design.colors['jelly']!,
+    );
+    glowMap = widenGlow(glowMap, size);
+    size *= 2;
+  }
   final model = MonsterModel(
     design: s.design,
     look: look,
@@ -1586,14 +1892,9 @@ MonsterModel _model(
     'height': hi.y,
     'bodyHeight': h,
     'width': hi.x - lo.x,
-    'sizeClass': h < 0.25
-        ? 'tiny'
-        : h < 0.6
-        ? 'small'
-        : h < 1.3
-        ? 'medium'
-        : 'large',
-    if (hasElement(s.design)) 'element': elementFacts(s.design, seats),
+    'sizeClass': slimeSizeClass(h),
+    if (hasElement(s.design))
+      'element': elementFacts(s.design, seats, rocks: stones),
   });
   return model;
 }
@@ -1621,10 +1922,20 @@ List<ElementPatch> _elementPatches(SlimeSpec s) => [
     9,
     round: true,
     // (Both ways round from the front, the same: they meet at the back.)
-    place: (u, v) =>
-        Vector3(0, (1 - v) * _nerveDown, (u - 0.5).abs() * 2 * _nerveAcross),
+    place: elementOf(s.design.parts['elementSkin']) == 'rock'
+        // (Stone: where it is in the block itself.)
+        ? (u, v) {
+            final at = s.point(1 - v, (u - 0.5) * 2 * math.pi);
+            return at * (3.5 / s.radius) + Vector3(20, 0, 0);
+          }
+        : (u, v) => Vector3(
+            0,
+            (1 - v) * _nerveDown,
+            (u - 0.5).abs() * 2 * _nerveAcross,
+          ),
     // (Clear of its face.)
     much: (u, v) {
+      if (elementOf(s.design.parts['elementSkin']) == 'rock') return 1;
       final a = (u - 0.5).abs() * 2 * math.pi;
       final face = math.exp(
         -math.pow(a / 0.62, 4) - math.pow((v - 0.5) / 0.32, 4),
@@ -1638,13 +1949,11 @@ List<ElementPatch> _elementPatches(SlimeSpec s) => [
 /// back like a comb jelly's, and one at the end of each long tendril.
 List<ElementSeat> _elementSeats(SlimeSpec s, SlimeRig rig) {
   if (!elementSeatGroups(s.design).contains('light')) return const [];
-  final k = s.design.sizes['elementSize'] ?? 1.0;
   final out = <ElementSeat>[];
-  final r = 0.075 * math.sqrt(s.radius * s.height) * k;
-  const rows = [0.98, 1.62, 2.26, 2.9];
-  for (final (i, row) in rows.indexed) {
+  final r = s.lightSize;
+  for (final (i, row) in SlimeSpec.lightRows.indexed) {
     for (final side in const [1.0, -1.0]) {
-      for (final (n, t) in const [0.86, 0.68, 0.5, 0.32, 0.15].indexed) {
+      for (final (n, t) in SlimeSpec.lightUps.indexed) {
         final a = side * row;
         // (Never over an eye.)
         final at = s.point(t, a);
@@ -1695,6 +2004,140 @@ List<ElementSeat> _elementSeats(SlimeSpec s, SlimeRig rig) {
   return out;
 }
 
+/// Where stones grow on [s], the biggest first: on its crown and its
+/// shoulders, clear of its face and high enough to stay off the ground as
+/// it melts.
+///
+/// One that is not [clear] sits further up, then smaller, or is left out.
+List<RockSeat> _rockSeats(SlimeSpec s, {bool Function(RockSeat seat)? clear}) {
+  final groups = elementSeatGroups(s.design);
+  final kind = const [
+    'geode',
+    'crystal',
+    'gold',
+  ].where(groups.contains).firstOrNull;
+  if (kind == null) return const [];
+  final k = s.design.sizes['elementSize'] ?? 1.0;
+  final big = math.sqrt(s.radius * s.height) * k;
+  final out = <RockSeat>[];
+  // (A block is broken open on its faces, the biggest where its mouth would
+  // be.)
+  final faced = kind == 'geode' && s.isBlock;
+  for (final (t, a, f)
+      in faced
+          ? const [
+              (0.5, 0.06, 1.3),
+              (0.54, 1.5, 0.95),
+              (0.97, -2.4, 0.9),
+              (0.46, -1.7, 0.62),
+              (0.6, 2.95, 0.8),
+            ]
+          : const [
+              (0.97, 0.5, 1.0),
+              (0.6, 1.5, 0.95),
+              (0.62, -2.5, 0.8),
+              (0.72, -1.35, 0.7),
+              (0.55, 2.6, 0.6),
+              (0.86, -0.6, 0.5),
+            ]) {
+    // (No wider than a body that narrows can carry.)
+    final r = math.min(
+      big *
+          f *
+          switch (kind) {
+            'geode' => 0.38,
+            'gold' => 0.33,
+            _ => 0.24,
+          },
+      s.isBlock ? double.infinity : 0.62 * f * s.radiusAt(0.8, a),
+    );
+    RockSeat? seat(double t, double r) {
+      final at = s.point(t, a), n = s.normal(t, a);
+      if (s.eyes.any((e) => (e.at - at).length < e.radius + r)) return null;
+      if (s.design.parts['mouth'] != 'none' && n.z > 0.7 && a.abs() < 0.5) {
+        return null;
+      }
+      var x = Vector3(0, 1, 0).cross(n);
+      if (x.length < 0.2) x = Vector3(1, 0, 0) - n * n.x;
+      x.normalize();
+      final y = n.cross(x);
+      // (A round one falls away under it; a crystal stands a little way into
+      // clear jelly, its foot seen through it.)
+      final round = s.isBlock ? 0.0 : 0.5 / s.radius;
+      final sink = kind == 'crystal' && s.finish != 'solid' ? 0.5 * r : 0.0;
+      return RockSeat(
+        kind,
+        'body',
+        r,
+        (p, q, lift) =>
+            at + x * p + y * q + n * (lift - sink - (p * p + q * q) * round),
+        seed: out.length + 3,
+        small: f < 0.65,
+        long: kind == 'geode' && f == 1 ? 1.2 : 1,
+        flat: faced ? 0.45 : 0.7,
+        follow: s.weightsOf,
+      );
+    }
+
+    final first = seat(t, r);
+    if (first == null) continue;
+    if (clear == null || clear(first)) {
+      out.add(first);
+      continue;
+    }
+    // (Not into one that is there.)
+    bool free(RockSeat q) => out.every(
+      (o) => (o.on(0, 0, 0) - q.on(0, 0, 0)).length > 0.85 * (o.size + q.size),
+    );
+    search:
+    for (final less in const [1.0, 0.75, 0.55]) {
+      for (var up = t; up <= 0.98; up += 0.07) {
+        final q = seat(up, r * less);
+        if (q == null || !free(q) || !clear(q)) continue;
+        out.add(q);
+        break search;
+      }
+    }
+  }
+  return out;
+}
+
+/// Whether a stone keeps off the ground as it stands and at every key of
+/// [clips].
+bool Function(RockSeat seat) _offGround(SlimeRig rig, List<MonsterClip> clips) {
+  final s = rig.spec;
+  final worlds = <(Map<String, Matrix4>, double)>[
+    ({for (final j in rig.joints) j: Matrix4.translation(rig.bind[j]!)}, 0.0),
+  ];
+  for (final c in clips) {
+    final lift = slimeMove(c.id)!.lift, n = c.times.length - 1;
+    for (var i = 0; i <= n; i++) {
+      final world = <String, Matrix4>{};
+      for (final j in rig.joints) {
+        final up = rig.parent[j], r = c.rotations[j]!;
+        final at = up == null ? c.rootPlace : c.places[j];
+        final local = Matrix4.compose(
+          at == null
+              ? rig.bind[j]! - rig.bind[up]!
+              : Vector3(at[i * 3], at[i * 3 + 1], at[i * 3 + 2]),
+          Quaternion(r[i * 4], r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]),
+          Vector3.all(1),
+        );
+        world[j] = up == null ? local : world[up]! * local;
+      }
+      final share = c.loop && i == n ? 0.0 : c.times[i] / c.duration;
+      worlds.add((world, 0.002 * s.u + (lift?.call(s, share) ?? 0)));
+    }
+  }
+  return (seat) {
+    final low = _lowPoints(
+      rockPieces([seat], (j) => rig.bind[j]!, slimeBudget).pieces,
+      rig,
+    );
+    return worlds.every((w) => slimeLowest(rig, w.$1, low) >= w.$2);
+  };
+}
+
 /// Points that can touch the ground: every corner of every piece, as each
 /// joint it follows holds it.
 class _Low {
@@ -1721,6 +2164,8 @@ _Low _lowPoints(List<MonsterPiece> pieces, SlimeRig rig) {
   }
 
   for (final p in pieces) {
+    // (Eyes that ride on the skin are kept off the ground by themselves.)
+    if (p.name == 'eyes' && rig.eyeSeats.isNotEmpty) continue;
     final pos = p.mesh.positions;
     final seen = <(int, int, int)>{};
     final skin = p.skin;
@@ -1870,6 +2315,24 @@ void _float(
   }
 }
 
+/// [pose], pressed no flatter and its mouth no wider than its foot still
+/// stands on the ground: what is in its mouth, and its chin, hang no more than
+/// a little below that.
+SlimePose _kept(SlimeRig rig, SlimePose pose, _Low low) {
+  final most = 0.019 * rig.spec.u;
+  bool stands(SlimePose p) =>
+      p.offset.y - slimeLowest(rig, rig.world(p), low) <= most;
+  if (stands(pose)) return pose;
+  SlimePose less(double k) =>
+      pose.swung(squash: -k * math.max(0, pose.squash), jaw: -k * pose.jaw);
+  var on = 0.0, off = 1.0;
+  for (var i = 0; i < 10; i++) {
+    final k = (on + off) / 2;
+    stands(less(k)) ? off = k : on = k;
+  }
+  return less(off);
+}
+
 MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
   final s = rig.spec;
   final duration = mv.duration(s);
@@ -1888,7 +2351,7 @@ MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
     times[i] = t;
     // (A loop's last key is its first.)
     final at = mv.loop && i == n ? 0.0 : t;
-    final pose = told(at);
+    final pose = _kept(rig, told(at), low);
     // On the ground (its lowest point just on it), or hopping above it.
     final target = 0.002 * s.u + (mv.lift?.call(s, at / duration) ?? 0);
     for (var k = 0; k < 3; k++) {
@@ -1904,6 +2367,20 @@ MonsterClip _bake(SlimeRig rig, SlimeMove mv, _Low low) {
         e.value.y,
         e.value.z,
       ]);
+    }
+    if (rig.eyeSeats.isNotEmpty) {
+      final world = rig.world(pose), root = world['body']!;
+      final back = Matrix4.inverted(root);
+      final unturn = Quaternion.fromRotation(back.getRotation());
+      for (final e in rig.eyeSeats) {
+        // (Nor lower than its foot while that is off the ground.)
+        final (to, turn) = e.ride(
+          world,
+          0.003 * s.u + (mv.lift?.call(s, at / duration) ?? 0),
+        );
+        places[e.joint] = back.transformed3(to);
+        turns[e.joint] = unturn * turn;
+      }
     }
     if (s.beats.isNotEmpty) {
       beatVeins(
