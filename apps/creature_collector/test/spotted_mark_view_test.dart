@@ -35,7 +35,10 @@ void main() {
 
     test('each plays over someone and leaves all as it was', () {
       for (final name in spottedMarkNames) {
-        final who = Node()..position = Vector3(3, 0.5, -2);
+        final body = Node()..position = Vector3(0, 0.1, 0);
+        final shadow = Node();
+        final who = Node(children: [body, shadow])
+          ..position = Vector3(3, 0.5, -2);
         final camera = Camera(fov: 55)
           ..yaw = 0.4
           ..pitch = -0.3;
@@ -54,7 +57,10 @@ void main() {
           v.advance(1 / 60, camera);
           frames++;
           if (v.root.children.length > most) most = v.root.children.length;
-          if (who.position.y > 0.5) lifted = true;
+          if (body.position.y > 0.1) lifted = true;
+          // (Their shadow stays on the ground.)
+          expect(shadow.position, Vector3.zero());
+          expect(who.position, Vector3(3, 0.5, -2));
           for (final n in v.root.children) {
             // Over their head, or at their feet; never through them.
             expect(
@@ -74,11 +80,9 @@ void main() {
         }
         expect(v.root.children, isEmpty);
         expect(camera.fov, 55);
-        who
-          ..position = Vector3(3, 0.5, -2)
-          ..rotation = Quaternion.identity();
         v.advance(1 / 60, camera);
-        expect(who.position, Vector3(3, 0.5, -2));
+        expect(body.position, Vector3(0, 0.1, 0));
+        expect(body.rotation.w, 1);
         expect(camera.yaw, 0.4);
       }
     });

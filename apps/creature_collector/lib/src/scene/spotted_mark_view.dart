@@ -111,9 +111,13 @@ class SpottedMarkView {
   Node? _person;
   double _height = 0, _time = 0;
 
-  // What was last done to them and to the camera, to be taken back.
-  Vector3? _put;
-  Vector3 _feet = Vector3.zero();
+  // Their body under the node they are placed by (their shadow, beside
+  // it, stays on the ground), and how it sat there.
+  Node? _body;
+  Vector3 _bodyAt = Vector3.zero();
+  Quaternion _bodyTurn = Quaternion.identity();
+
+  // What was last done to the camera, to be taken back.
   double? _fov;
   Camera? _camera;
   double _yaw = 0, _pitch = 0;
@@ -121,13 +125,17 @@ class SpottedMarkView {
   bool get playing => _player != null;
 
   /// Shows [mark] (or the one in [use]) over [person], who is [height]
-  /// metres tall. False: there is none to show.
+  /// metres tall: the node they are placed by, its first child their
+  /// body. False: there is none to show.
   bool play(Node person, double height, {String? mark}) {
     final file = _file, name = mark ?? use;
     if (file == null || !names.contains(name)) return false;
     stop();
     _player = SpottedMarkPlayer(file, name);
     _person = person;
+    final body = _body = person.children.firstOrNull ?? person;
+    _bodyAt = body.position.clone();
+    _bodyTurn = body.rotation.clone();
     _height = height;
     _time = 0;
     return true;
@@ -137,25 +145,28 @@ class SpottedMarkView {
   void stop() {
     if (_fov case final fov?) _camera?.fov = fov;
     root.children.clear();
+    if (_body case final body? when !identical(body, _person)) {
+      body
+        ..position = _bodyAt
+        ..rotation = _bodyTurn;
+    }
     _player = null;
     _person = null;
-    _put = null;
+    _body = null;
     _fov = null;
+    _camera = null;
   }
 
   /// Once each frame, after everyone and the camera have been placed.
   void advance(double dt, Camera c) {
     final p = _player, who = _person;
     if (p == null || who == null) return;
-    // (Where they were put this frame; or, if nobody has placed them
-    // since, where they were before they were lifted.)
-    if (_put == null || who.position != _put) _feet = who.position.clone();
     final turn =
         Quaternion.axisAngle(Vector3(0, 1, 0), c.yaw) *
         Quaternion.axisAngle(Vector3(1, 0, 0), c.pitch);
     final right = turn.rotated(Vector3(1, 0, 0));
     final up = turn.rotated(Vector3(0, 1, 0));
-    final now = p.at(_time, feet: _feet, height: _height, right: right);
+    final now = p.at(_time, feet: who.position, height: _height, right: right);
     _time += dt;
     root.children.clear();
     if (now.over) {
@@ -185,12 +196,18 @@ class SpottedMarkView {
       root.add(n);
     }
     // They start: off their heels, tipped back from what they look at.
-    if (now.hop != 0 || now.lean != 0) {
+    final body = _body!;
+    if (identical(body, who)) {
+      // (Placed anew each frame by whoever places them.)
       who
-        ..position = _feet + Vector3(0, now.hop, 0)
+        ..position = who.position + Vector3(0, now.hop, 0)
         ..rotation =
             who.rotation * Quaternion.axisAngle(Vector3(1, 0, 0), -now.lean);
-      _put = who.position.clone();
+    } else {
+      body
+        ..position = _bodyAt + Vector3(0, now.hop, 0)
+        ..rotation =
+            Quaternion.axisAngle(Vector3(1, 0, 0), -now.lean) * _bodyTurn;
     }
     // The camera is nudged, from where it was put this frame.
     _fov ??= c.fov;
