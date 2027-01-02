@@ -804,12 +804,150 @@ extension StoneParts on StoneHeap {
     final (n, k, _) = c.limb!;
     // (Stone on stone bends less than slime does.)
     final own = _rig.tendrilTurns(p, n)[k], pin = c.path[k];
-    final turn = q * (k == 0 ? own : StoneHeap._part(own, 0.5));
+    var turn = q * (k == 0 ? own : StoneHeap._part(own, 0.5));
+    if (k == 0) turn = (_aside[n] ?? Quaternion.identity()) * turn;
     return (
       x + _by(q, pin - chunks[_before(i)].at) + _by(turn, c.at - pin),
       turn,
     );
   }
+
+  /// Its tendrils' stones, from the root out, by which tendril it is.
+  Map<int, List<int>> get _tendrils {
+    final out = <int, List<int>>{};
+    for (final (i, c) in chunks.indexed) {
+      if (c.limb != null) (out[c.limb!.$1] ??= []).add(i);
+    }
+    return out;
+  }
+
+  /// Where the tendril of [stones] turns and ends in pose [p], from its root
+  /// out, the stone it grows from at [x], turned [q].
+  List<Vector3> _bends(List<int> stones, SlimePose p, Vector3 x, Quaternion q) {
+    final out = <Vector3>[];
+    for (final i in stones) {
+      final c = chunks[i];
+      (x, q) = _limbAt(i, p, x, q);
+      if (out.isEmpty) out.add(x + _by(q, c.path.first - c.at));
+      final end = i == stones.last ? c.path.length - 1 : c.limb!.$2 + 1;
+      out.add(x + _by(q, c.path[end] - c.at));
+    }
+    return out;
+  }
+
+  /// How far the two [a] and [b] are off each other where each bends, along
+  /// the way their roots are (less than nothing: curled past each other).
+  static Iterable<double> _off(List<Vector3> a, List<Vector3> b, Vector3 way) =>
+      [
+        for (var k = 1; k < math.min(a.length, b.length); k++)
+          (a[k] - b[k]).dot(way),
+      ];
+
+  static Vector3 _wayOf(List<Vector3> a, List<Vector3> b) =>
+      ((a.first - b.first)..y = 0).normalized();
+
+  /// Whether two of its tendrils are to curl so far past each other, ready for
+  /// battle, that they would be caught in each other for good: pulled back to
+  /// where each grows, they could only go through each other.
+  bool _knots() {
+    final all = _tendrils;
+    if (all.length < 2) return false;
+    final idle = slimeMove('battleIdle')!, length = idle.duration(spec);
+    final most = -0.6 * math.min(spec.height, 2 * spec.radius);
+    final turns = math.max(1, (length / 1.6).round());
+    for (var f = 0; f < 60; f++) {
+      final p = _pose(_rig, idle, length * f / 60, length);
+      final bends = [
+        for (final of in all.values)
+          () {
+            final on = _wish(
+              _before(of.first),
+              p,
+              2 * math.pi * turns * f / 60,
+            );
+            return _bends(of, p, on.$1, on.$2);
+          }(),
+      ];
+      for (final (i, a) in bends.indexed) {
+        for (final b in bends.skip(i + 1)) {
+          if (_off(a, b, _wayOf(a, b)).any((d) => d < most)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Leans its tendrils off each other in pose [p], the stones they grow from
+  /// where [stands] has them, so that none curls past another: each only as
+  /// far as it takes, on its own side.
+  void _leanOff(SlimePose p, (Vector3, Quaternion) Function(int stone) stands) {
+    _aside.clear();
+    final up = Vector3(0, 1, 0), all = _tendrils;
+    final bends = {
+      for (final e in all.entries)
+        e.key: () {
+          final (x, q) = stands(_before(e.value.first));
+          return _bends(e.value, p, x, q);
+        }(),
+    };
+    for (var round = 0; round < 4; round++) {
+      var moved = false;
+      for (final a in all.keys) {
+        for (final b in all.keys) {
+          if (a >= b) continue;
+          final pa = bends[a]!, pb = bends[b]!;
+          final apart = pa.first - pb.first
+            ..y = 0;
+          // (Room for both of them, as far as their roots have that.)
+          final room = math.min(
+            1.3 * (_thick(all[a]!) + _thick(all[b]!)),
+            0.9 * apart.length,
+          );
+          final way = apart.normalized(), axis = up.cross(way);
+          List<Vector3> leant(List<Vector3> of, double by) {
+            final q = Quaternion.axisAngle(axis, by);
+            return [for (final v in of) of.first + _by(q, v - of.first)];
+          }
+
+          bool clear(double by) =>
+              _off(leant(pa, by), leant(pb, -by), way).every((d) => d >= room);
+          if (clear(0)) continue;
+          var less = 0.0, more = 1.2;
+          if (!clear(more)) {
+            // (No room for them however they lean: as far as it helps.)
+            double least(double by) =>
+                _off(leant(pa, by), leant(pb, -by), way).reduce(math.min);
+            more = 0;
+            for (var k = 1; k <= 24; k++) {
+              if (least(0.05 * k) > least(more)) more = 0.05 * k;
+            }
+            less = more;
+          }
+          for (var k = 0; k < 12; k++) {
+            final by = (less + more) / 2;
+            clear(by) ? more = by : less = by;
+          }
+          for (final (n, by) in [(a, more), (b, -more)]) {
+            final q = Quaternion.axisAngle(axis, by);
+            _aside[n] = q * (_aside[n] ?? Quaternion.identity());
+            bends[n] = leant(bends[n]!, by);
+          }
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+  }
+
+  /// Half how thick the thickest of a tendril's [stones] past its root is.
+  double _thick(List<int> stones) => stones.skip(1).fold(0.0, (most, i) {
+    final c = chunks[i], k = c.limb!.$2;
+    final from = c.path[k], d = (c.path[k + 1] - from).normalized();
+    return c.stone.corners.fold(most, (m, p) {
+      final v = p - from;
+      return math.max(m, (v - d * v.dot(d)).length);
+    });
+  });
 
   /// An element's lights on its stones: each on the one it is over, where
   /// that shows (a tendril's on that one's last stone).
