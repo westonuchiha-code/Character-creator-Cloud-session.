@@ -170,6 +170,15 @@ final slimeType = MonsterType(
       area: 'inside',
       fits: _jawFits,
     ),
+    // What it is painted as, over its own look (a rare colour's material):
+    // paint only, the shape stays.
+    MonsterSlot('material', 'Material', [
+      MonsterOption('none', 'Its own'),
+      MonsterOption('marble', 'Veined marble'),
+      MonsterOption('porcelain', 'Cracked porcelain, mended with gold'),
+      MonsterOption('oilslick', 'Oil slick'),
+      MonsterOption('frozen', 'Something frozen inside'),
+    ], area: 'body', extra: true),
     ...slimeElementSlots,
   ],
   sliders: const [

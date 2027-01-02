@@ -313,26 +313,34 @@ Uint32List paintSlimePage(SlimeSpec s, int scale) {
     return grain(solid ? rubber : acrylic, col, x, y, 0.22);
   }
 
+  final made = s.material != 'none';
   fill(SlimeTex.bodyOf(s), (u, v, x, y) {
     final col = skinAt(u, v, x, y);
-    return bed == null ? col : bed.over(col, u, v);
+    final out = bed == null ? col : bed.over(col, u, v);
+    return made ? slimeMaterial(s, out, u, v) : out;
   });
   if (s.hasCrown) {
     fill(SlimeTex.crown, (u, v, x, y) {
       final (t, a) = s.crownAt(u, v);
       final u1 = a / (2 * math.pi) + 0.5, v1 = s.skinV(t);
       final col = fleshColor(s, u1, v1, (u * 96).floor(), (v * 96).floor());
-      return bed == null ? col : bed.over(col, u1, v1);
+      final out = bed == null ? col : bed.over(col, u1, v1);
+      return made ? slimeMaterial(s, out, u1, v1) : out;
     });
   }
   fill(SlimeTex.pool, (u, v, x, y) {
     if (s.base == 'wetPool') return _wetPool(s, u, v);
-    final col = mixColor(jellyAt(0.9), deep, 0.2 * v);
-    return grain(acrylic, col, x, y, 0.2);
+    final col = grain(acrylic, mixColor(jellyAt(0.9), deep, 0.2 * v), x, y, 0.2);
+    // (What it is made of runs out into its pool; nothing is frozen there.)
+    return made && s.material != 'frozen'
+        ? slimeMaterial(s, col, u, 0.6 + 0.4 * v)
+        : col;
   });
   fill(SlimeTex.stalk, (u, v, x, y) {
-    final col = jellyAt(0.3 + 0.4 * u);
-    return grain(acrylic, col, x, y, 0.2);
+    final col = grain(acrylic, jellyAt(0.3 + 0.4 * u), x, y, 0.2);
+    return made && s.material != 'frozen'
+        ? slimeMaterial(s, col, v, 0.3 + 0.4 * u)
+        : col;
   });
   fill(SlimeTex.blister, (u, v, x, y) {
     final dx = u - 0.5, dy = v - 0.5;
@@ -568,6 +576,121 @@ Uint32List paintSlimePage(SlimeSpec s, int scale) {
     }
   }
   return px;
+}
+
+/// How near the edge between two cells ([x], [y]) is (0: on it), the cells
+/// the same again every [wrap] across; and a number of its own cell's.
+(double, double) _cell(double x, double y, int seed, int wrap) {
+  final i = x.floor(), j = y.floor();
+  var a = 9.0, b = 9.0, id = 0.0;
+  for (var dj = -1; dj <= 1; dj++) {
+    for (var di = -1; di <= 1; di++) {
+      final ci = ((i + di) % wrap + wrap) % wrap;
+      final cx = i + di + 0.15 + 0.7 * slimeHash(ci, j + dj, seed);
+      final cy = j + dj + 0.15 + 0.7 * slimeHash(ci, j + dj, seed + 9);
+      final d = math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+      if (d < a) {
+        b = a;
+        a = d;
+        id = slimeHash(ci, j + dj, seed + 5);
+      } else if (d < b) {
+        b = d;
+      }
+    }
+  }
+  return (b - a, id);
+}
+
+/// How light [c] is, 0-1.
+double _lum(int c) =>
+    (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) /
+    255;
+
+/// [col], the body's own picture at ([u] round it, 0.5 its front; [v] its
+/// top 0 to its foot 1), as what [s] is painted as ([SlimeSpec.material]):
+/// the light and dark of its own look kept, so its folds, muscles and
+/// gleams still read.
+int slimeMaterial(SlimeSpec s, int col, double u, double v) {
+  final c = s.colors;
+  final jelly = c['jelly']!, deep = c['deep']!, vein = c['vein']!;
+  final l = _lum(col);
+  switch (s.material) {
+    case 'marble':
+      // White stone, stained a little with its own colour, clouded and
+      // veined.
+      final stone = mixColor(0xFFFAF7F2, jelly, 0.06);
+      var out = shadeColor(stone, (0.84 + 0.26 * l).clamp(0.8, 1.06));
+      final w = _noise(u * 4, v * 3, 52, 4) - 0.5;
+      out = mixColor(
+        out,
+        mixColor(stone, vein, 0.3),
+        0.5 * _soft(_noise(u * 6 + w, v * 4, 51, 6), 0.45, 0.85),
+      );
+      // (Its own colour soaked up into it from its foot.)
+      out = mixColor(
+        out,
+        mixColor(jelly, deep, 0.3),
+        0.8 *
+            _soft(v + 0.22 * (_noise(u * 14, v * 3, 55, 14) - 0.5), 0.7, 1.0),
+      );
+      final big = (_noise(u * 5 + 1.6 * w, v * 3.2 + 1.2 * w, 53, 5) - 0.5)
+          .abs();
+      final ink = shadeColor(vein, 0.55);
+      out = mixColor(out, ink, 0.95 * _soft(big, 0.045, 0.005));
+      out = mixColor(out, vein, 0.3 * _soft(big, 0.16, 0.04));
+      final fine = (_noise(u * 12 + 2 * w, v * 8 - w, 54, 12) - 0.5).abs();
+      return mixColor(out, ink, 0.6 * _soft(fine, 0.024, 0.0));
+    case 'porcelain':
+      // A white glaze, its own dark pooled in the hollows, crazed all
+      // over, its breaks mended with gold.
+      final glaze = mixColor(0xFFFBF9F4, jelly, 0.1);
+      var out = shadeColor(glaze, (0.74 + 0.4 * l).clamp(0.62, 1.1));
+      out = mixColor(out, mixColor(glaze, deep, 0.6), 0.5 * _soft(l, 0.42, 0.12));
+      final (craze, _) = _cell(u * 22, v * 10, 61, 22);
+      out = mixColor(out, shadeColor(deep, 0.6), 0.5 * _soft(craze, 0.06, 0.0));
+      final w = 0.5 * (_noise(u * 9, v * 6, 64, 9) - 0.5);
+      final (seam, _) = _cell(u * 5 + w, v * 2.4 + w, 62, 5);
+      final gold = c['gold']!;
+      final lit = 0.78 + 0.6 * _noise(u * 48, v * 30, 63, 48);
+      out = mixColor(out, shadeColor(gold, 0.5), 0.6 * _soft(seam, 0.1, 0.05));
+      return mixColor(out, shadeColor(gold, lit), _soft(seam, 0.065, 0.035));
+    case 'oilslick':
+      // Black, a film of every colour swimming on it.
+      final dark = mixColor(shadeColor(col, 0.3), 0xFF07070B, 0.55);
+      final w = _noise(u * 4, v * 3, 71, 4);
+      final ph = 2.6 * w + 1.3 * v + 0.9 * _noise(u * 9, v * 7, 72, 9);
+      int wave(double at) =>
+          (255 * (0.5 + 0.5 * math.cos(2 * math.pi * (ph + at)))).round();
+      final film =
+          0xFF000000 | wave(0) << 16 | wave(0.33) << 8 | wave(0.67);
+      final thick = _soft(_noise(u * 6, v * 4.5, 73, 6), 0.28, 0.66);
+      final out = mixColor(dark, film, 0.08 + 0.62 * thick * thick);
+      return mixColor(out, _white, 0.55 * _soft(l, 0.72, 1.0));
+    case 'frozen':
+      // A dark knot in the middle of it, seen through each side, threads
+      // reaching out of it; fine white cracks through the ice round it.
+      final n = s.isBlock || s.shape == 'cube' ? 4 : 2;
+      final x = ((u * n + 0.5) % 1.0 - 0.5) * 4 / n, y = (v - 0.56) * 1.15;
+      final r = math.sqrt(x * x + y * y);
+      final g = math.atan2(y, x) / (2 * math.pi) * 9 + 9;
+      final k = _noise(g, r * 7, 81, 9);
+      final body = _soft(r, 0.27 + 0.14 * k, 0.12);
+      final thread =
+          _soft((k - 0.5).abs(), 0.09, 0.0) * _soft(r, 0.5, 0.2);
+      var out = mixColor(
+        col,
+        shadeColor(vein, 1.1),
+        0.95 * math.max(body, 0.8 * thread),
+      );
+      out = mixColor(out, shadeColor(vein, 0.2), 0.8 * _soft(r, 0.15, 0.03));
+      final (crack, _) = _cell(u * 10, v * 5, 82, 10);
+      return mixColor(
+        out,
+        _white,
+        0.4 * _soft(crack, 0.035, 0.0) * _soft(r, 0.1, 0.3),
+      );
+  }
+  return col;
 }
 
 /// The light the detail is painted under: from above, in front, to its right.

@@ -105,6 +105,8 @@ class SlimeSpec {
   SlimeSpec._(this.design);
   final MonsterDesign design;
 
+  /// What it is painted as over its own look ('none': its own).
+  late final String material;
   late final String shape,
       surface,
       finish,
@@ -273,6 +275,7 @@ class SlimeSpec {
     mouthSize = z('mouthSize');
     surface = p('surface');
     finish = p('finish');
+    material = p('material');
     base = p('base');
     eyeKind = p('eyes');
     mouth = p('mouth');
