@@ -16,6 +16,12 @@ Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
   over their foot. The mix with the most on it keeps its seven geodes inside
   the triangle limit. Tests: stone_slime_sweep_1 to 3 (118 mixes, one test
   each), stone_tendrils_test, two more in stone_slime_export_test.
+  LEFT: slime_battle_2 fails on a jelly slime (block/many/gape, lash: a small
+  eye 2.8 to 5.8 mm under the ground on a 2.5 m slime; `SlimeEye.ride` in
+  slime/eye.dart reckons the lowest place of a tipped eye too high). Not run on
+  this code: slime_bases 1, 3, 4, slime_moves_1, slime_test, cube, face, flesh,
+  slime_export, stone_slime_test, the scorpion set, element_test, the app's
+  monster tests, every_option_weapon_test.
 - 2027-01-01 (rock, stone slimes, for the owner to look at): a slime made out of stones now has
   its tendrils, horns, spikes, leaves, foot, stalk eyes and crystals in stone,
   on all ten shapes. Crystals, geodes and fool's gold are no longer set on the
