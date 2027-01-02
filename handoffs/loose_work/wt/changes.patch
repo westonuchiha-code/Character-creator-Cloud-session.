@@ -1,0 +1,747 @@
+diff --git a/apps/character_creator/EXPORTS.md b/apps/character_creator/EXPORTS.md
+index 0d4d404d..7647c735 100644
+--- a/apps/character_creator/EXPORTS.md
++++ b/apps/character_creator/EXPORTS.md
+@@ -1449,7 +1449,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
+ | Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
+ | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
+ | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
+-| Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
++| Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
+ | Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
+ | Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
+ | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0` (linear, 16 bits); glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
+@@ -1543,7 +1543,9 @@ Switching, as the creator does: which lamps light for which switch is
+ car_kit's `CarLights.level` (headlamps on low and high beam, `high` only
+ on high beam, indicators while blinking on their side, tail lamps dim
+ with the lights on and full on the brakes, reverse, fogs, roof, the
+-dials with the lights or the ignition, the glow lamps with the glow). A
++dials with the lights or the ignition, the glow lamps with the glow; a
++taxi's sign and meter and a patrol car's beacons with their own
++switches, Cars: Taxi and patrol parts). A
+ lit lamp hides its piece and shows its `litNode`. car_kit's
+ `CarGlbSwitches` does it on a car read with engine3d's loader (`lights`,
+ `bayShown`); checked against the creator, triangle for triangle, with
+@@ -1994,6 +1996,91 @@ centre the loaded nodes' box, sane masses, `out` up and away). Review
+ sheet: `racing_fx_sheet_test.dart` MODE=breakoff (a wreck throwing every
+ piece by its `out`, mass and order, its debris at its impact seat).
+ 
++### Cars: Taxi and patrol parts
++
++A car can carry a taxi's or a patrol car's parts (master list 10m2), on
++every body with a roof (the fare meter: every body with a cabin). They
++are the Car Creator's **Taxi & patrol** category: design slots
++`roofSign` (`none`, `taxiLantern`, `taxiGlobe`, `patrolBar`, `patrolVee`
++(the swept light bar), `beacon` (one beacon on a magnet foot, over the
++driver)), `fareMeter` (`none`, `dash`) and `doorCrest` (`none`,
++`crestLantern`, `crestChecker`, `crestPatrol`, `crestTower`,
++`crestLeaf`: made-up marks, painted on the middle of each front door;
++a race number has that place first), and colours `sign` (the sign's
++lens), `signMark` (the mark on it), `beacon` (a light bar's left half,
++a single beacon) and `beacon2` (a light bar's right half). A sign or a
++bar takes the roof rack's place. The push bar is a front bumper
++(`bumperF: pushBar`); the liveries `cabBand`, `cabDoors`,
++`patrolHalves` and `patrolBand` are the livery's (`livery`). The
++ready-made looks (car_kit's `taxiLooks`, `patrolLooks`) are colourways
++with these parts: a design that used one is a plain design.
++
++**Nodes** (only those the car has):
++
++| Node | What |
++|---|---|
++| `roof.sign` | what the sign, the bar or the beacon stands on: its stand and feet (cut to the roof's slope, on the roof's true surface) and the bar's siren speaker |
++| `light.sign` | a taxi sign's lens with its mark (lamp `sign`) |
++| `light.beacon.left`, `light.beacon.right` | a light bar's two halves (lamp `beacon`, `side` -1 / 1) |
++| `light.beacon` | a single beacon (lamp `beacon`, `side` 0) |
++| `light.meter` | the fare meter on the dash, before the passenger, turned to the driver; its display is the lamp (lamp `meter`, on the `cabin` page) |
++| `pushbar` | the push bar on the front bumper |
++
++Each lamp has its lit look beside it, hidden: `light.sign.lit`,
++`light.beacon.left.lit`, `light.beacon.right.lit`, `light.beacon.lit`,
++`light.meter.lit` (`extras: {litOf, lamp, visible: false}`), as every
++lamp (Cars: `<name>.glb`, Lamps). The lit sign is hot at its middle,
++its mark a dark shape on it; a lit beacon is its colour at full; the
++meter's lit display is its digits' glow (`0xFFFF6A30`). They are also
++in `gameData.lights` (kinds `sign`, `beacon`, `meter`, each with its
++`node`, `litNode`, `position`, `color`).
++
++**Switches** (car_kit's `CarLights`; `CarGlbSwitches.lights` does them
++on a car read from the .glb, as the creator does): `sign` (the sign
++lit), `meter` (the meter's display on), `beacon` (the beacons on),
++`beaconLeft` and `beaconRight` (which halves are lit while `beacon` is
++on; a single beacon goes with `beaconLeft`). Steady: `beacon` with both
++halves. All off to start; `CarLights.toJson` leaves them out while off.
++
++**`gameData.service`** (absent on a car with none of these parts):
++
++| Key | Value |
++|---|---|
++| `roof` | the `roofSign` choice |
++| `role` | `taxi` (a taxi sign, or a fare meter with no patrol light) or `patrol` (a light bar or a beacon); absent for a crest alone |
++| `crest` | the door crest's id, when there is one |
++| `sign` | `nodes` (`["light.sign"]`), `color` (the lens, ARGB), `mark` (the mark's colour), `states` (`off`, `lit`) |
++| `meter` | `nodes` (`["light.meter"]`), `color` (the display's glow), `states` (`off`, `lit`) |
++| `beacon` | `nodes` by side (`left`, `right` for a bar; `middle` for a single beacon), `colors` (`left`, `right`: ARGB), `modes` (`off`, `steady`, `flash`), `pattern` (the pattern the car starts with: `alternate` for a bar, `sweep` for a beacon), `patterns` (every pattern, by id) |
++
++Each of `patterns` is `{label, stepMs, steps}`: `steps` is a list of
++`[left, right]` (1 lit, 0 dark), each step `stepMs` milliseconds long,
++round and round. The patterns: `alternate` (side to side, 280 ms a
++step), `double` (two quick flashes a side, 70 ms), `together` (both
++halves on and off, 240 ms) and `sweep` (a turning beacon: on, a short
++dark, 150 ms).
++
++**How a game flashes them.** Which mode, which pattern, when the sign is
++lit (for hire, hired, off duty) and when the meter runs are the game's
++choices: the file carries every lamp's lit look and every pattern, and
++the creator decides none of them (its Lamps page only previews them). To
++flash: take a pattern from `patterns` (`pattern` is only where the car
++starts; any of them goes on any car), keep the time `t` (ms) since the
++flashing began, and each frame take step `steps[(t ~/ stepMs) %
++steps.length]`; show `light.beacon.left.lit` (and `light.beacon.lit`)
++while its `left` is 1, `light.beacon.right.lit` while its `right` is 1,
++hiding each lamp's own node while its lit node shows. With car_kit:
++`BeaconPattern.lights(lights, t)` gives the `CarLights` for that moment.
++Steady: both lit. Off: both dark. A game may make patterns of its own the
++same way.
++
++Checked on every body (`packages/car_kit/test/service_test.dart`: the
++registry, the paint, every look whole on every body, the export read
++back and switched, every pattern step; `service_flush_test.dart`: draw
++order on every body, lamps off and lit, doors shut and open; the
++creator's page: `apps/character_creator/test/car_test.dart`). Review
++sheet: `packages/car_kit/tool/service_sheet_test.dart`.
++
+ ## Monsters: `<name>.glb`
+ 
+ The Monster Creator (Start menu) exports the monster (package
+diff --git a/apps/character_creator/MANUAL.md b/apps/character_creator/MANUAL.md
+index b9c82a45..2b79cb0a 100644
+--- a/apps/character_creator/MANUAL.md
++++ b/apps/character_creator/MANUAL.md
+@@ -859,6 +859,43 @@ Categories and pages:
+ - **Rear**: bumper, exhaust.
+ - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
+   wing, louvres, finish), Roof (roof rack, snorkel).
++- **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
++  with a roof (the meter: every body with a cabin). **Parts**: the
++  **Taxi and patrol** row is what stands on the roof, in the roof rack's
++  place (take the rack off first): Taxi lantern (a wide lantern sign
++  across the roof, its mark front and back), Taxi globe (a round lamp on
++  a collar, a band round it), Patrol light bar (two long lenses and a
++  siren speaker between them, on a raised stand), Swept light bar (its
++  lenses swept back from the speaker) or Beacon (one round beacon on a
++  magnet foot, over the driver). Each stands level on the roof's true
++  surface, on feet cut to its slope. Then its colours: **Taxi sign** (the
++  lens), **Sign mark** (the mark on it), **Beacon** (a bar's left half, a
++  single beacon) and **Beacon second colour** (a bar's right half: red
++  and blue, or one colour twice). **Door crest**: a made-up mark on the
++  middle of each front door (Cab lantern crest, Checker shield, Patrol
++  shield, Watchtower roundel, Ranger leaf; no real force's or company's); a race number takes
++  that place first. **Fare meter**: a meter on the dash before the
++  passenger, turned to the driver (the camera opens the doors). The
++  **push bar** is with the front bumpers (Front), and the four taxi and
++  patrol liveries with the liveries (Livery): Cab band (a chequered
++  band right round the car), Cab panels (the side between the wheels in
++  a second colour, a stripe at its foot), Patrol two-tone (the lower
++  body, the bonnet and the tail in a second colour) and Patrol band (a
++  wide band along the side, hashed at the tail). **Looks**: ready-made
++  **Taxi looks** (Sunflower, Mint, Tangerine, Plum, Sky and Night Cab)
++  and **Patrol looks** (Panda Patrol, Harbour Patrol, Night Watch,
++  Orchard Ranger, Violet Beat): each sets the paint, the livery and its
++  colours, the sign's or the beacons' colours and the parts that make
++  it (the roof's sign, the crest, the livery; a taxi's meter, a patrol
++  car's push bar), on any body; afterwards each part is yours to change.
++  **Lamps**: switches to see them lit: **Sign lit**, **Meter on** and
++  **Beacons** (Off, Steady, Flashing), and **Flash pattern** (Side to
++  side, Double flash, Together, Sweep; picking one flashes it). Only the
++  rows for the parts the car has show. They are a preview: in a game,
++  the game decides when the sign is lit, when the meter runs and how
++  the beacons flash, and the car's `.glb` carries every lamp's lit look
++  and every flash pattern for it (EXPORTS.md, Cars: Taxi and patrol
++  parts).
+ - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
+   (underglow, dash glow, glow colour). Lit, a tail lamp is a deeper,
+   brighter red than unlit (never pink), on every taillight style; an LED
+diff --git a/apps/character_creator/lib/src/cars/car_home.dart b/apps/character_creator/lib/src/cars/car_home.dart
+index e2a3ec9c..b17e98cc 100644
+--- a/apps/character_creator/lib/src/cars/car_home.dart
++++ b/apps/character_creator/lib/src/cars/car_home.dart
+@@ -23,6 +23,10 @@ class CarSession {
+   /// car's lamps and glow on.
+   bool night = false;
+ 
++  /// How the taxi and patrol lamps show (the Taxi and patrol category's
++  /// Lamps page): a preview only, kept while the creator is elsewhere.
++  CarServiceShow service = const CarServiceShow();
++
+   /// The id of the save the car was loaded from (or last saved as).
+   String? savedId;
+   CarLibrary? library;
+@@ -130,6 +134,8 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
+           s.thumbs!,
+           night: s.night,
+           onNight: setNight,
++          service: s.service,
++          onService: setService,
+           typeText: _typeText,
+         );
+ 
+@@ -140,6 +146,13 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
+     sfx.play(Blip.select);
+   }
+ 
++  /// Shows the taxi and patrol lamps as [show] says.
++  void setService(CarServiceShow show) {
++    if (show == s.service) return;
++    setState(() => s.service = show);
++    sfx.play(Blip.select);
++  }
++
+   Future<String?> _typeText(BuildContext context, CarText t) {
+     final chars = t.allowed.split('').map(RegExp.escape).join('|');
+     return askText(
+@@ -620,6 +633,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
+                 backdrop: _backdrop,
+                 view: page.view,
+                 night: s.night,
++                service: s.service,
+               ),
+               panel: (compact) => RowPanel(
+                 key: ValueKey('car/${category.id}/${page.label}'),
+diff --git a/apps/character_creator/lib/src/cars/car_render.dart b/apps/character_creator/lib/src/cars/car_render.dart
+index c13b2ae7..3978f77f 100644
+--- a/apps/character_creator/lib/src/cars/car_render.dart
++++ b/apps/character_creator/lib/src/cars/car_render.dart
+@@ -64,6 +64,81 @@ const carShowLights = CarLights(
+   glow: true,
+ );
+ 
++/// How a patrol car's beacons show in the preview: the game data's
++/// beacon modes ('off', 'steady', 'flash').
++enum BeaconShow {
++  off('Off'),
++  steady('Steady'),
++  flash('Flashing');
++
++  const BeaconShow(this.label);
++  final String label;
++}
++
++/// How the preview shows a car's taxi and patrol lamps: the sign lit,
++/// the meter on, the beacons off, steady or flashing in a [pattern]. In
++/// a game these are the game's to set (EXPORTS.md, Cars: Taxi and
++/// patrol parts); the car's file carries every lamp's lit look and
++/// every pattern, whatever is shown here.
++class CarServiceShow {
++  const CarServiceShow({
++    this.sign = false,
++    this.meter = false,
++    this.beacons = BeaconShow.off,
++    this.pattern,
++  });
++  final bool sign, meter;
++  final BeaconShow beacons;
++
++  /// The flash pattern's id (null: the one the car's beacons start
++  /// with, `RoofSign.pattern`).
++  final String? pattern;
++
++  bool get flashing => beacons == BeaconShow.flash;
++
++  /// The pattern [d]'s beacons flash in.
++  BeaconPattern patternFor(CarDesign d) =>
++      BeaconPattern.byId(pattern) ?? RoofSign.of(d).pattern;
++
++  /// [lights] with these lamps as they are [ms] after the flashing
++  /// began, on [d].
++  CarLights apply(CarLights lights, CarDesign d, int ms) {
++    final l = lights.copyWith(sign: sign, meter: meter);
++    return switch (beacons) {
++      BeaconShow.off => l.copyWith(beacon: false),
++      BeaconShow.steady => l.copyWith(
++        beacon: true,
++        beaconLeft: true,
++        beaconRight: true,
++      ),
++      BeaconShow.flash => patternFor(d).lights(l, ms),
++    };
++  }
++
++  CarServiceShow copyWith({
++    bool? sign,
++    bool? meter,
++    BeaconShow? beacons,
++    String? pattern,
++  }) => CarServiceShow(
++    sign: sign ?? this.sign,
++    meter: meter ?? this.meter,
++    beacons: beacons ?? this.beacons,
++    pattern: pattern ?? this.pattern,
++  );
++
++  @override
++  bool operator ==(Object other) =>
++      other is CarServiceShow &&
++      other.sign == sign &&
++      other.meter == meter &&
++      other.beacons == beacons &&
++      other.pattern == pattern;
++
++  @override
++  int get hashCode => Object.hash(sign, meter, beacons, pattern);
++}
++
+ /// What is open for [view] on [m], each part 0 (shut) to 1 (open).
+ Map<String, double> carOpenFor(String view, CarModel m) {
+   final mode = view.contains('@') ? view.split('@').last : '';
+diff --git a/apps/character_creator/lib/src/cars/car_stage.dart b/apps/character_creator/lib/src/cars/car_stage.dart
+index dcf599cd..016b7a3d 100644
+--- a/apps/character_creator/lib/src/cars/car_stage.dart
++++ b/apps/character_creator/lib/src/cars/car_stage.dart
+@@ -159,7 +159,9 @@ class CarCam extends OrbitCam {
+ /// The live preview of a car on a turntable, in the PS1 or clean [look],
+ /// over a [backdrop]. The page's [view] opens what it shows (the bonnet
+ /// on Engine, the doors on Interior) and switches the lights on (Lights);
+-/// [night] darkens the scene and lights it with the car's own lamps.
++/// [night] darkens the scene and lights it with the car's own lamps;
++/// [service] lights the taxi sign, the meter and the beacons (flashing
++/// them in their pattern).
+ class CarStage extends StatefulWidget {
+   const CarStage({
+     super.key,
+@@ -170,6 +172,7 @@ class CarStage extends StatefulWidget {
+     this.backdrop = Backdrop.dark,
+     this.view = 'full',
+     this.night = false,
++    this.service = const CarServiceShow(),
+   });
+   final CarController controller;
+   final CarFactory factory;
+@@ -178,6 +181,7 @@ class CarStage extends StatefulWidget {
+   final Backdrop backdrop;
+   final String view;
+   final bool night;
++  final CarServiceShow service;
+ 
+   @override
+   State<CarStage> createState() => CarStageState();
+@@ -286,7 +290,9 @@ class CarStageState extends State<CarStage>
+       widget.controller.addListener(_changed);
+     }
+     if (old.look != widget.look) _renderer.clearCache();
+-    if (old.night != widget.night || old.view != widget.view) {
++    if (old.night != widget.night ||
++        old.view != widget.view ||
++        old.service != widget.service) {
+       _lightScene();
+     }
+     _changed();
+@@ -391,8 +397,26 @@ class CarStageState extends State<CarStage>
+     if (first && mounted) setState(() {});
+   }
+ 
+-  CarLights get _lights =>
+-      widget.night || carLitFor(widget.view) ? carShowLights : CarLights.off;
++  CarLights get _lights => widget.service.apply(
++    widget.night || carLitFor(widget.view) ? carShowLights : CarLights.off,
++    _car?.model.design ?? widget.controller.shown,
++    (_time * 1000).round(),
++  );
++
++  /// The lamps on show (a flashing beacon changes them as it goes).
++  CarLights? _lit;
++
++  /// Steps a flashing beacon on (the lamps' looks are swapped only when
++  /// the pattern's step changes).
++  void _flash() {
++    final c = _car;
++    if (c == null || !widget.service.flashing) return;
++    final l = _lights;
++    if (l == _lit) return;
++    _lit = l;
++    // (Only the lamps' materials change: what is open stays as it is.)
++    c.lights = l;
++  }
+ 
+   /// The scene's light: day, or a dim moon with a pool before each lit
+   /// lamp and the glow under the car (from the car's game data).
+@@ -441,7 +465,8 @@ class CarStageState extends State<CarStage>
+         }
+       }
+     }
+-    c?.lights = _lights;
++    _lit = _lights;
++    c?.lights = _lit!;
+     _renderer.clearCache();
+   }
+ 
+@@ -486,6 +511,7 @@ class CarStageState extends State<CarStage>
+     if (!_building && _settle.due()) _rebuild();
+     widget.cam.update(dt);
+     _glide(dt);
++    _flash();
+     for (final (i, r) in _rings.indexed) {
+       final k = 1 + 0.06 * math.sin(_time * 1.6 - i * 0.9);
+       r.scale = Vector3(k, 1, k);
+diff --git a/apps/character_creator/lib/src/cars/car_tabs.dart b/apps/character_creator/lib/src/cars/car_tabs.dart
+index bb4327eb..c2c7a3ae 100644
+--- a/apps/character_creator/lib/src/cars/car_tabs.dart
++++ b/apps/character_creator/lib/src/cars/car_tabs.dart
+@@ -7,8 +7,9 @@ import 'car_controller.dart';
+ import 'car_render.dart';
+ 
+ /// What a car page needs: the car, how to change it, the look its
+-/// pictures are drawn in and what draws them, the night preview, and a
+-/// way to type the words on the car.
++/// pictures are drawn in and what draws them, the night preview, how
++/// the taxi and patrol lamps show, and a way to type the words on the
++/// car.
+ class CarCtx {
+   CarCtx(
+     this.controller,
+@@ -16,6 +17,8 @@ class CarCtx {
+     this.thumbs, {
+     this.night = false,
+     this.onNight,
++    this.service = const CarServiceShow(),
++    this.onService,
+     this.typeText,
+   });
+   final CarController controller;
+@@ -23,6 +26,8 @@ class CarCtx {
+   final CarThumbs thumbs;
+   final bool night;
+   final ValueChanged<bool>? onNight;
++  final CarServiceShow service;
++  final ValueChanged<CarServiceShow>? onService;
+ 
+   /// Asks for the words of [t] (null: nothing typed).
+   final Future<String?> Function(BuildContext context, CarText t)? typeText;
+@@ -197,6 +202,35 @@ final List<CarCategory> carCategories = [
+     ],
+     const ['sides', 'aero', 'roof'],
+   ),
++  // A taxi's sign and meter, a patrol car's lights; the doors' crest
++  // (EXPORTS.md, Cars: Taxi and patrol parts).
++  CarCategory(
++    'service',
++    'Taxi & patrol',
++    Icons.local_taxi_outlined,
++    [
++      CarPage(
++        'Parts',
++        'full',
++        (c) => [
++          ?_slot(c, 'roofSign', 'full'),
++          ..._colours(c, const ['sign', 'signMark', 'beacon', 'beacon2']),
++          ?_slot(c, 'doorCrest', 'side'),
++          ?_slot(c, 'fareMeter', 'cabin@doors'),
++        ],
++      ),
++      CarPage(
++        'Looks',
++        'full',
++        (c) => [
++          _looks(c, 'Taxi looks', taxiLooks, 'looks:taxi'),
++          _looks(c, 'Patrol looks', patrolLooks, 'looks:patrol'),
++        ],
++      ),
++      const CarPage('Lamps', 'full', _serviceLamps),
++    ],
++    const ['service'],
++  ),
+   CarCategory(
+     'lights',
+     'Lights',
+@@ -558,6 +592,79 @@ List<PageRow> _colourway(CarCtx ctx) => [
+   ..._colours(ctx, const ['paint', 'paint2']),
+ ];
+ 
++/// Ready-made looks ([taxiLooks], [patrolLooks]): each a colourway with
++/// the parts that make it, repaired for the body (a part that does not
++/// fit it is left off).
++ChoiceRow _looks(
++  CarCtx ctx,
++  String label,
++  List<CarColorway> looks,
++  String id,
++) => _row(
++  ctx,
++  label,
++  [
++    for (final w in looks)
++      if (CarKit.repair(w.applyTo(ctx.d)) case final r)
++        (w.label, r, r == ctx.d, null),
++  ],
++  view: 'full',
++  id: id,
++);
++
++/// The taxi and patrol lamps' switches: the sign lit, the meter on, the
++/// beacons off, steady or flashing, and the flash pattern. They show the
++/// car as a game may (a game sets them itself; the car's file carries
++/// every pattern).
++List<PageRow> _serviceLamps(CarCtx ctx) {
++  final s = ServiceSpec.of(ctx.d), show = ctx.service;
++  void set(CarServiceShow next) => ctx.onService?.call(next);
++  return [
++    _night(ctx),
++    if (s.roof.isTaxi)
++      SwitchRow(
++        'Sign lit',
++        id: 'lamp:sign',
++        value: show.sign,
++        onChanged: (v) => set(show.copyWith(sign: v)),
++      ),
++    if (s.hasMeter)
++      SwitchRow(
++        'Meter on',
++        id: 'lamp:meter',
++        value: show.meter,
++        onChanged: (v) => set(show.copyWith(meter: v)),
++      ),
++    if (s.roof.isPatrol) ...[
++      ChoiceRow('Beacons', [
++        for (final b in BeaconShow.values)
++          Choice(
++            b.label,
++            selected: show.beacons == b,
++            pick: () => set(show.copyWith(beacons: b)),
++          ),
++      ], id: 'lamp:beacons'),
++      // (Picking a pattern flashes it.)
++      ChoiceRow('Flash pattern', [
++        for (final p in BeaconPattern.all)
++          Choice(
++            p.label,
++            selected: show.patternFor(ctx.d) == p,
++            pick: () =>
++                set(show.copyWith(pattern: p.id, beacons: BeaconShow.flash)),
++          ),
++      ], id: 'lamp:pattern'),
++    ],
++    if (!s.roof.isTaxi && !s.hasMeter && !s.roof.isPatrol)
++      NoteRow('This car has no taxi sign, fare meter or patrol light.')
++    else
++      NoteRow(
++        'A preview: in a game the game switches these, and the car\'s '
++        'file carries every flash pattern.',
++      ),
++  ];
++}
++
+ /// The night preview: the scene dark, the car's lamps and glow on.
+ SwitchRow _night(CarCtx ctx) => SwitchRow(
+   'Night preview',
+diff --git a/apps/character_creator/test/car_test.dart b/apps/character_creator/test/car_test.dart
+index 75947e9b..accc5450 100644
+--- a/apps/character_creator/test/car_test.dart
++++ b/apps/character_creator/test/car_test.dart
+@@ -5,6 +5,7 @@ import 'package:car_kit/car_kit.dart';
+ import 'package:character_creator/main.dart';
+ import 'package:character_creator/src/cars/car_controller.dart';
+ import 'package:character_creator/src/cars/car_render.dart';
++import 'package:character_creator/src/cars/car_stage.dart';
+ import 'package:character_creator/src/cars/car_tabs.dart';
+ import 'package:character_creator/src/home.dart';
+ import 'package:character_creator/src/library.dart';
+@@ -15,6 +16,7 @@ import 'package:character_creator/src/rows.dart';
+ import 'package:character_creator/src/sfx.dart';
+ import 'package:character_creator/src/subject.dart';
+ import 'package:character_kit/facet.dart' show glbJson;
++import 'package:engine3d/engine3d.dart' show TextureCache;
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:material_ui/material_ui.dart' show Size;
+ import 'package:pad_input/pad_input.dart';
+@@ -341,6 +343,113 @@ void main() {
+     expect(car.ctl.design.body, CarKit.presets[1].body);
+   });
+ 
++  test('the preview lights the taxi and patrol lamps as a game would', () {
++    final d = CarKit.repair(patrolLooks.first.applyTo(CarKit.start));
++    expect(RoofSign.of(d).isBar, isTrue);
++    const off = CarServiceShow();
++    expect(off.apply(CarLights.off, d, 0), CarLights.off);
++    final steady = off
++        .copyWith(beacons: BeaconShow.steady)
++        .apply(CarLights.off, d, 0);
++    expect(steady.beacon && steady.beaconLeft && steady.beaconRight, isTrue);
++    // (Flashing: each step as the pattern says, the pattern the car's
++    // file names.)
++    final flash = off.copyWith(beacons: BeaconShow.flash);
++    final p = flash.patternFor(d);
++    final m = buildCarModel(d);
++    final beacon = (m.gameData['service']! as Map)['beacon']! as Map;
++    expect(beacon['pattern'], p.id);
++    expect((beacon['modes']! as List), [
++      for (final b in BeaconShow.values) b.name,
++    ]);
++    for (var ms = 0; ms < p.roundMs; ms += p.stepMs) {
++      expect(flash.apply(CarLights.off, d, ms), p.lights(CarLights.off, ms));
++    }
++    for (final q in BeaconPattern.all) {
++      expect(flash.copyWith(pattern: q.id).patternFor(d), q);
++      expect((beacon['patterns']! as Map).containsKey(q.id), isTrue);
++    }
++    final lit = off
++        .copyWith(sign: true, meter: true)
++        .apply(carShowLights, d, 0);
++    expect(lit.sign && lit.meter && !lit.beacon, isTrue);
++    expect(lit.copyWith(sign: false, meter: false), carShowLights);
++  });
++
++  testWidgets('the Taxi & patrol pages: looks, lamps, the flash preview', (
++    tester,
++  ) async {
++    final service = carCategories[_cat('service')];
++    expect(service.pages.map((p) => p.label), ['Parts', 'Looks', 'Lamps']);
++    // (The car is built for real here: an upload an earlier test left
++    // unfinished in the shared texture cache would hold it up.)
++    TextureCache.instance.enabled = false;
++    addTearDown(() => TextureCache.instance.enabled = true);
++    await _pump(tester, cat: _cat('service'), page: 1);
++    final car = tester.state<CarHomeState>(find.byType(CarHome));
++    car.setInputMode(InputMode.pad);
++    List<PageRow> rows() => car.panelNav.rows();
++    PageRow row(String key) => rows().firstWhere((r) => rowKey(r) == key);
++    // A taxi look: its sign, meter, livery and crest.
++    final taxi = row('looks:taxi') as ChoiceRow;
++    expect(taxi.choices.length, taxiLooks.length);
++    taxi.choices.first.pick();
++    await tester.pump(const Duration(milliseconds: 50));
++    expect(RoofSign.of(car.ctl.design), RoofSign.taxiLantern);
++    expect(FareMeter.of(car.ctl.design), FareMeter.dash);
++    expect((row('looks:taxi') as ChoiceRow).at, 0);
++    car.goPage(2);
++    await tester.pump(const Duration(milliseconds: 50));
++    var keys = rows().map(rowKey).toList();
++    expect(keys, containsAll(['night', 'lamp:sign', 'lamp:meter']));
++    expect(keys, isNot(contains('lamp:beacons')));
++    (row('lamp:sign') as SwitchRow).step(1);
++    (row('lamp:meter') as SwitchRow).step(1);
++    await tester.pump(const Duration(milliseconds: 50));
++    expect(car.s.service.sign && car.s.service.meter, isTrue);
++    // A patrol look: its beacons, and a pattern picked flashes them.
++    car.goPage(1);
++    await tester.pump(const Duration(milliseconds: 50));
++    (row('looks:patrol') as ChoiceRow).choices.first.pick();
++    await tester.pump(const Duration(milliseconds: 50));
++    expect(RoofSign.of(car.ctl.design), RoofSign.patrolBar);
++    expect(FareMeter.of(car.ctl.design), FareMeter.none);
++    car.goPage(2);
++    await tester.pump(const Duration(milliseconds: 50));
++    keys = rows().map(rowKey).toList();
++    expect(keys, containsAll(['lamp:beacons', 'lamp:pattern']));
++    expect(keys, isNot(contains('lamp:sign')));
++    final pattern = row('lamp:pattern') as ChoiceRow;
++    expect(pattern.choices[pattern.at].label, BeaconPattern.alternate.label);
++    pattern.choices[1].pick();
++    await tester.pump(const Duration(milliseconds: 50));
++    expect(car.s.service.flashing, isTrue);
++    expect(car.s.service.pattern, BeaconPattern.all[1].id);
++    // (The car on the stage flashes: its beacons' halves change. The car
++    // is built for real, so this waits for it, a minute at most.)
++    final stage = tester.state<CarStageState>(find.byType(CarStage));
++    final seen = <(bool, bool)>{};
++    final waited = Stopwatch()..start();
++    while (waited.elapsed < const Duration(minutes: 1) && seen.length < 2) {
++      await tester.runAsync(
++        () => Future<void>.delayed(const Duration(milliseconds: 5)),
++      );
++      await tester.pump(const Duration(milliseconds: 35));
++      final l = stage.car?.lights;
++      if (l != null && stage.built == car.ctl.design) {
++        expect(l.beacon, isTrue);
++        seen.add((l.beaconLeft, l.beaconRight));
++      }
++    }
++    expect(seen.length, greaterThan(1));
++    // Off again.
++    (row('lamp:beacons') as ChoiceRow).choices.first.pick();
++    await tester.pump(const Duration(milliseconds: 50));
++    expect(car.s.service.beacons, BeaconShow.off);
++    expect(stage.car?.lights.beacon, isFalse);
++    expect(tester.takeException(), isNull);
++  });
++
+   testWidgets('every car page fits the Retroid and a phone', (tester) async {
+     for (final size in const [Size(451, 393), Size(390, 844)]) {
+       await _pump(tester, size: size);
+diff --git a/packages/car_kit/lib/src/parts/service.dart b/packages/car_kit/lib/src/parts/service.dart
+index 2fa20161..7daff1ab 100644
+--- a/packages/car_kit/lib/src/parts/service.dart
++++ b/packages/car_kit/lib/src/parts/service.dart
+@@ -47,6 +47,11 @@ enum RoofSign {
+ 
+   /// A light bar: two lenses, flashed a side at a time.
+   bool get isBar => this == patrolBar || this == patrolVee;
++
++  /// The flash pattern its beacons start with (the game data's
++  /// 'pattern'; a game may pick any of [BeaconPattern.all]).
++  BeaconPattern get pattern =>
++      isBar ? BeaconPattern.alternate : BeaconPattern.sweep;
+ }
+ 
+ /// The least flat roof a sign or a bar stands on, across the car and
+@@ -186,6 +191,14 @@ class BeaconPattern {
+ 
+   static const all = [alternate, doubleFlash, together, sweep];
+ 
++  /// The pattern called [id] (null: none is).
++  static BeaconPattern? byId(String? id) {
++    for (final p in all) {
++      if (p.id == id) return p;
++    }
++    return null;
++  }
++
+   /// How long one round takes (milliseconds).
+   int get roundMs => stepMs * steps.length;
+ 
+@@ -267,8 +280,7 @@ Map<String, Object?>? serviceGameData(ServiceSpec s, Iterable<String> lamps) {
+           if (right.isNotEmpty) 'right': s.beacon2,
+         },
+         'modes': ['off', 'steady', 'flash'],
+-        'pattern':
+-            (s.roof.isBar ? BeaconPattern.alternate : BeaconPattern.sweep).id,
++        'pattern': s.roof.pattern.id,
+         'patterns': {for (final p in BeaconPattern.all) p.id: p.toJson()},
+       },
+   };
+diff --git a/packages/car_kit/lib/src/parts/service_looks.dart b/packages/car_kit/lib/src/parts/service_looks.dart
+index 1aad9cdb..7992f104 100644
+--- a/packages/car_kit/lib/src/parts/service_looks.dart
++++ b/packages/car_kit/lib/src/parts/service_looks.dart
+@@ -118,6 +118,8 @@ CarColorway _patrol(
+   },
+   parts: {
+     'roofSign': roof,
++    // (No fare meter: one left from a taxi look goes.)
++    'fareMeter': 'none',
+     'roofRack': 'none',
+     'bumperF': bumper,
+     'livery': livery,
+diff --git a/packages/car_kit/test/paint_test.dart b/packages/car_kit/test/paint_test.dart
+index ba208edb..b95a9dfc 100644
+--- a/packages/car_kit/test/paint_test.dart
++++ b/packages/car_kit/test/paint_test.dart
+@@ -47,7 +47,7 @@ void main() {
+     test('colour channels: body, second, accent, trim, rim, calliper, '
+         'interior, the seats and their inserts, the back\'s lining and '
+         'fit-out, the engine cover and the plug leads, the glow, three '
+-        'for the livery', () {
++        'for the livery, the taxi sign and its mark, the beacons', () {
+       expect(CarKit.channels.map((c) => c.id).toSet(), {
+         'paint',
+         'paint2',
+@@ -67,6 +67,10 @@ void main() {
+         'livery1',
+         'livery2',
+         'livery3',
++        'sign',
++        'signMark',
++        'beacon',
++        'beacon2',
+       });
+     });
+ 

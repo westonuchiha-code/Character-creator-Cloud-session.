@@ -1,0 +1,62 @@
+diff --git a/apps/creature_collector/tool/export/lib/blocks.dart b/apps/creature_collector/tool/export/lib/blocks.dart
+index c7786345..0f4730f1 100644
+--- a/apps/creature_collector/tool/export/lib/blocks.dart
++++ b/apps/creature_collector/tool/export/lib/blocks.dart
+@@ -645,3 +645,21 @@ const woodsEastBlock = TownBlock(
+     (0, 7),
+   ],
+ );
++
++/// (Trying out only.) [b] turned to face the other side of its lane.
++TownBlock tryTurned(TownBlock b, List<TownWay> ways) => TownBlock(
++  b.id,
++  building: b.building,
++  wide: b.wide,
++  deep: b.deep,
++  yard: b.yard,
++  ways: ways,
++  things: [
++    for (final o in b.things)
++      o.must
++          ? BlockThing(o.type, -o.x, -o.z, turn: o.turn == null ? null : (o.turn! + 2) % 4)
++          : BlockThing.about(o.type, -o.x, -o.z, o.spread),
++  ],
++);
++final tryHome = tryTurned(homeBlock, const [TownWay('homePath', _dirt, 1.5, [(0, 8), (0, 0)])]);
++final tryRival = tryTurned(rivalBlock, const [TownWay('rivalPath', _dirt, 1.5, [(0, 0), (0, 6), (-10, 12.5)])]);
+diff --git a/apps/creature_collector/tool/export/lib/town.dart b/apps/creature_collector/tool/export/lib/town.dart
+index 5f88ba2f..c12a151f 100644
+--- a/apps/creature_collector/tool/export/lib/town.dart
++++ b/apps/creature_collector/tool/export/lib/town.dart
+@@ -36,17 +36,19 @@ enum TownPlace {
+   final String label;
+ }
+ 
++const tryMoved = bool.fromEnvironment('MOVED');
++
+ /// The town: which blocks it is made of and where each is set down.
+ final townLayout = [
+   const SetDown(squareBlock, 0, 0),
+   const SetDown(laneBlock, -5, 1),
+   const SetDown(lakeLaneBlock, 5, 1),
+   const SetDown(grassTrackBlock, 2, -7.5),
+-  SetDown(homeBlock, -23, 8),
+-  SetDown(rivalBlock, -3.5, 10),
++  if (!tryMoved) SetDown(homeBlock, -23, 8) else SetDown(tryHome, -24.5, -9),
++  if (!tryMoved) SetDown(rivalBlock, -3.5, 10) else SetDown(tryRival, 34, -4),
+   SetDown(labBlock, 28, -19),
+   SetDown(coupleBlock, 13, -7),
+-  SetDown(gamerBlock, -30, -8),
++  SetDown(gamerBlock, tryMoved ? -38 : -30, tryMoved ? -6 : -8),
+   SetDown(storeBlock, -9, -8),
+   const SetDown(lakeBlock, 26, 14),
+   const SetDown(woodsWestBlock, -46, 4),
+@@ -493,7 +495,7 @@ RoomDesign firstTown() {
+       // leaves the town: from the town's middle, like everything a file
+       // holds.)
+       for (final (kind, x, z, to) in [
+-        (MarkKind.start, -23.0, 5.0, ''),
++        (MarkKind.start, tryMoved ? -24.5 : -23.0, tryMoved ? -4.0 : 5.0, ''),
+         (MarkKind.exit, -3.0, -80.5, 'north'),
+       ])
+         RoomMark(kind, placed(x, z).$1, placed(x, z).$2, to: to),
