@@ -373,3 +373,9 @@ Owner: the poster maker was never wanted ("I wanted you to create posters ... I 
 - 2026-12-29 (sky tracks, far away): main joined in again (light tiles for the distance). A floating deck was missing from those, so it would have vanished past the full tiles: it now has a light version of its own there (`far_track`), by day and by night, in every look. A cloud or balloon whose track passes just outside its tile is no longer left out of that tile.
 - 2026-12-30 (tracks far away): race tracks on the ground have a light version in the far tiles and blocks too: road, edges, barriers, start gantry, in the tile's own colours by day, at dusk and at night (`world_far_track_test.dart`).
 - 2026-12-30 (sky tracks, owner on the four looks): "It looks okay but I feel like the sky track should be like a separate thing I feel like including it in the world map like in the open world is weird." So the looks are fine and a sky track is an area of its own; EXPORTS.md says so.
+
+## 2027-01-02: everything joined and tested together
+- `all-together` = every finished branch. Tests: 380 of 391 pieces passed on 8 of GitHub's computers (one run, the owner's one-time yes), about 390 files here, the rest at the helper session.
+- New faults the joins showed, mended: the fairy's belt key in her thigh (breeches, guard); the phone test expected the old stand's hands.
+- Old faults, the same on `main` before: battle_space (7), cloth_moves' baggy jeans, realistic_fold.
+- Ran out of time on slow computers, pass alone: game_pack, road_hairpin, sounds, slime_export. synth_engine is tested with `dart test` (two of its files hang under `flutter test`).
