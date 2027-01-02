@@ -189,6 +189,15 @@ speaks.
    called back, sent out. `tool/look_test.dart`, `WHAT=catch`, takes pictures.
 
 27. **To be settled by the owner: what a monster is caught in.** Not a ball.
+28. Coming out (owner, 2027-01-02): "reversing it doesn't look as good as I thought
+    it would and maybe we just need to actually build an animation that's serves the
+    opposite purpose". All 59 catching looks (19 and 40 more) get their own way out;
+    the ways in "look good". Being made.
+29. Every attack its own look (branch `attack-looks`). Being made.
+30. Rare colors for all monsters (session and branch `rare-colors`). Being made.
+31. Changing form, how fights open and end, rewards, being spotted (session and
+    branch `big-moments`). Being made.
+32. The soundtracks (session and branch `monster-music`). Being made; to be wired in.
 
 Later, not now: the gym; a look for the rare colors (only the rule is there).
 

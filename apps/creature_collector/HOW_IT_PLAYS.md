@@ -18,7 +18,12 @@ that is not certain, ask; don't make it up.
   that none is useless or unbeatable (`tool/balance.dart`).
 - A thing in the bag has a picture of a real model of ours, and a name of our
   own that goes with it. Disks, tapes, videos and CDs teach moves.
-- No sound for now.
+- Music (owner, 2027-01-02): "music similar to Pokemon but a little darker", full
+  tracks like the PlayStation 1 or 2 era; "I wanted to sound like real music not
+  just beeps and boops". Made with our Modern Synth, which may grow for it. Also
+  whole soundtracks in heavy metal, drum and bass, funk, psychedelic rock, hip hop,
+  and boom bap with a lot of scratching. The first tracks, made without the synth,
+  are kept and labeled "old sound". No other sounds for now.
 - NO BALLS. What monsters are caught in will not be a ball (owner, 2027-01-02:
   "this game isn't going to have balls ... they're going to be changed into
   something else they're not going to be balls"). What it is instead is the
