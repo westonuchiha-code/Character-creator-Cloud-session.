@@ -69,7 +69,7 @@ void main() {
     late BattleView arena;
     setUpAll(() async {
       view = await WorldView.load(exported);
-      arena = await BattleView.load(exported, kinds.keys.toList());
+      arena = await BattleView.load(exported, [...partners, 'giantCrab']);
     });
 
     (Session, Warden) begin({int level = 12, List<(String, int)>? has}) {
@@ -284,9 +284,12 @@ void main() {
       w.people.remove(p);
     });
 
-    test('none is in the game', () async {
+    test('five stand by the first road, each with someone to send', () async {
       final fresh = await WorldView.load(exported);
-      expect(fresh.world.people.whereType<Warden>(), isEmpty);
+      final all = fresh.world.people.whereType<Warden>();
+      expect(all.length, 5);
+      expect(all.every((p) => p.has.isNotEmpty && !p.beaten), true);
+      expect({for (final p in all) p.place}, {'road_1'});
     });
   });
 }

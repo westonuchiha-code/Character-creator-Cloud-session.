@@ -1,0 +1,187 @@
+/// Pictures as the game draws them: every monster's page (WHAT=monsters), and
+/// each Warden of the road as they spot you, speak and fight (WHAT=wardens).
+/// flutter test --enable-impeller --enable-flutter-gpu tool/look_test.dart
+library;
+
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:creature_collector/src/battle/battle.dart';
+import 'package:creature_collector/src/battle/journal.dart';
+import 'package:creature_collector/src/battle/monsters.dart';
+import 'package:creature_collector/src/game/hud.dart';
+import 'package:creature_collector/src/game/play_page.dart';
+import 'package:creature_collector/src/game/session.dart';
+import 'package:creature_collector/src/scene/battle_view.dart';
+import 'package:creature_collector/src/scene/world_view.dart';
+import 'package:creature_collector/src/game/input.dart';
+import 'package:creature_collector/src/world/boxes.dart';
+import 'package:creature_collector/src/world/warden.dart';
+import 'package:engine3d/gpu.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../test/support/files.dart';
+import '../test/support/player.dart';
+
+void main() {
+  const what = String.fromEnvironment('WHAT', defaultValue: 'monsters');
+  const out = String.fromEnvironment('OUT', defaultValue: 'build/look');
+  const hour = int.fromEnvironment('HOUR', defaultValue: 10);
+  const w = 620, h = 540, ratio = 1.375;
+  const size = ui.Size(w / ratio, h / ratio);
+
+  test('look', () async {
+    await GpuRenderer.prepare();
+    final renderer = GpuRenderer();
+    final hud = await Hud.load(exported);
+    final arena = await BattleView.load(exported, const ['waterCrab']);
+    final view = what == 'monsters'
+        ? await WorldView.open(exported)
+        : await WorldView.load(exported, of: placeFiles);
+    view.world.clock.set(hour, 0);
+    final s = Session(view, arena)
+      ..shape(
+        size,
+        () => Hud.battleBoxes(hud, size, ratio),
+        (p) => Hud.pageBoxes(hud, size, ratio, p),
+      );
+    Directory(out).createSync(recursive: true);
+
+    Future<ui.Image> shot() async {
+      final bare = await renderer.renderImage(
+        s.scene,
+        s.camera,
+        worldOptions.copyWith(drawDistance: 200, fog: s.scene.fogNear < 100),
+        width: w,
+        height: h,
+      );
+      final rec = ui.PictureRecorder();
+      final c = ui.Canvas(rec)
+        ..drawImage(
+          bare,
+          ui.Offset.zero,
+          ui.Paint()..colorFilter = tinted(s.tint),
+        )
+        ..scale(ratio);
+      HudPainter(
+        hud,
+        () => view.world.box,
+        () => s.battle,
+        () => s.black,
+        () => s.time,
+        ratio,
+        null,
+        ValueNotifier(0),
+      ).paint(c, size);
+      return rec.endRecording().toImage(w, h);
+    }
+
+    Future<void> sheet(String name, List<ui.Image> all, int across) async {
+      const cw = w * 0.6, ch = h * 0.6;
+      final rec = ui.PictureRecorder();
+      final c = ui.Canvas(rec);
+      for (final (i, img) in all.indexed) {
+        c.drawImageRect(
+          img,
+          const ui.Rect.fromLTWH(0, 0, w * 1.0, h * 1.0),
+          ui.Rect.fromLTWH((i % across) * cw, (i ~/ across) * ch, cw, ch),
+          ui.Paint()..filterQuality = ui.FilterQuality.medium,
+        );
+      }
+      final img = await rec.endRecording().toImage(
+        (cw * across).round(),
+        (ch * (all.length / across).ceil()).round(),
+      );
+      final d = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('$out/$name.png').writeAsBytesSync(d!.buffer.asUint8List());
+    }
+
+    /// Goes on for [n] frames, those that are still to be read waited for.
+    Future<void> go(int n, {Player? p, Fighter? f}) async {
+      for (var i = 0; i < n; i++) {
+        final b = s.battle;
+        if (b != null && f != null) {
+          s.advance(1 / 60, f.play(b, 1 / 60));
+        } else {
+          s.advance(
+            1 / 60,
+            p == null ? const Asked() : asPushed(p.play(1 / 60), s),
+          );
+        }
+        if (i % 10 == 0) await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    if (what == 'monsters') {
+      final all = <ui.Image>[];
+      for (final k in Journal.all) {
+        await arena.fetch({(Side.mine, k)});
+        view.world.box = Reading(k, whole: true, then: () {});
+        await go(40);
+        all.add(await shot());
+        view.world.box = null;
+        await go(3);
+      }
+      for (var i = 0; i < all.length; i += 15) {
+        await sheet(
+          'monsters_${i ~/ 15}',
+          all.sublist(i, math.min(all.length, i + 15)),
+          3,
+        );
+      }
+      return;
+    }
+    final world = view.world
+      ..story.you = 'Nico'
+      ..story.momCalled = true
+      ..story.journal = true
+      ..goTo('lab_inside', 'start_0')
+      ..picked('waterCrab')
+      ..story.won = true
+      ..team.mine[0] = Monster('waterCrab', 30);
+    for (final (n, p) in [...world.people.whereType<Warden>()].indexed) {
+      world.goTo('road_1', world.places['road_1']!.spots.first.name);
+      final floor = world.place.solids;
+      final d = p.sight - 0.8;
+      final x = p.x + math.sin(p.facing) * d, z = p.z + math.cos(p.facing) * d;
+      world.you
+        ..x = x
+        ..z = z
+        ..y = floor.floorBelow(x, z, 60)!.y
+        ..facing = p.facing + math.pi / 2;
+      world.follower!.through(world.you);
+      // (The camera has come along before they look up.)
+      p.beaten = true;
+      await go(90);
+      p.beaten = false;
+      final player = Player(world, [Rest(600)]);
+      final all = <ui.Image>[];
+      await go(36, p: player);
+      all.add(await shot());
+      for (var i = 0; i < 60 && world.box == null; i++) {
+        await go(10, p: player);
+      }
+      await go(90);
+      all.add(await shot());
+      final reader = Player(world, [Read(), Rest(600)]);
+      for (var i = 0; i < 400 && s.battle == null; i++) {
+        await go(10, p: reader);
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await go(150);
+      all.add(await shot());
+      await sheet('warden_${n + 1}', all, 3);
+      final fighter = Fighter([0]);
+      for (var i = 0; i < 900 && s.battle != null; i++) {
+        await go(10, f: fighter);
+      }
+      p.beaten = true;
+      world.box = null;
+      await go(60);
+      world.box = null;
+      world.team.rest();
+    }
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}

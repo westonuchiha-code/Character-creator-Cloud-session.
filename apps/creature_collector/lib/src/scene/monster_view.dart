@@ -31,7 +31,7 @@ class Clip {
 }
 
 class MonsterView {
-  MonsterView._(this.root, this._moves, Json extras)
+  MonsterView._(this._model, this.root, this._moves, Json extras)
     : size = (extras['size']! as List).cast<num>(),
       clips = {
         for (final e in (extras['clips']! as Json).entries)
@@ -42,6 +42,7 @@ class MonsterView {
   static Future<MonsterView> load(Uint8List bytes) async {
     final m = await readModel(bytes, _about);
     final v = MonsterView._(
+      m,
       Node(name: 'monster', children: [m.node]),
       Animator(m.animations)..play('idle'),
       m.also,
@@ -54,6 +55,14 @@ class MonsterView {
   }
 
   static Json _about(GlbFile glb, Node _) => glb.extras;
+
+  final Model<Json> _model;
+
+  /// It is not to be drawn again.
+  void drop() {
+    letGo();
+    _model.letGo();
+  }
 
   final Node root;
   final Animator _moves;

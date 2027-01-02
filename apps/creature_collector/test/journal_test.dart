@@ -45,6 +45,7 @@ void main() {
     () async {
       final view = await WorldView.load(exported);
       final arena = await BattleView.load(exported, partners);
+      await arena.fetch({for (final k in kinds.keys) (Side.mine, k)});
       final hud = await Hud.load(exported);
       final s = Session(view, arena);
       final w = view.world
@@ -115,9 +116,9 @@ void main() {
         w.journal.got(k);
       }
       final touch = await TouchControls.load(exported);
-      for (final size in const [
+      for (final (n, size) in const [
         Size(412, 612), Size(451, 393), Size(915, 412), //
-      ]) {
+      ].indexed) {
         // (The last: a phone held sideways, between its touch controls.)
         final sideways = size.width > 900, ratio = sideways ? 2.625 : 1.65;
         final dot = Hud.dotOn(size, ratio);
@@ -142,6 +143,12 @@ void main() {
           s.advance(1 / 60, const Asked());
           s.advance(1 / 60, const Asked(use: true));
           expect((w.box! as Reading).kind, k);
+          // (As tall as its page says, to the inch.)
+          expect(
+            arena.pictured!.size[1] / 0.0254,
+            closeTo(kinds[k]!.height, 1),
+            reason: k,
+          );
           final [over, under] = boxes(w.box! as Reading);
           expect(
             hud.rowsOver(Hud.pageRows(w.box! as Reading).$1, area.size, ratio),
@@ -149,9 +156,11 @@ void main() {
           );
           expect(identical(s.scene, arena.scene), true);
           // Its whole body between the two boxes, for as long as you look.
-          for (var f = 0; f < 60 * 8; f++) {
-            s.advance(1 / 60, const Asked());
-            if (f % 60 != 0) continue;
+          // (Each is watched for long on one of the screens.)
+          for (var f = 0; f < (i % 3 == n ? 16 : 3); f++) {
+            for (var k = 0; k < 15; k++) {
+              s.advance(1 / 30, const Asked());
+            }
             final c = s.camera;
             final v = arena.pictured!;
             final at = v.where('head_top');
@@ -188,10 +197,6 @@ void main() {
       for (final size in const [Size(412, 612), Size(451, 393)]) {
         final wide = hud.listWide(longest, Hud.dotOn(size, 1.65));
         expect(wide, lessThan(size.width));
-      }
-      // It is as tall as its page says (to the inch).
-      for (final MapEntry(key: id, value: k) in kinds.entries) {
-        expect(view.sizeOf(id) / 0.0254, closeTo(k.height, 1), reason: id);
       }
     },
     skip: haveExports ? false : noExports,

@@ -22,7 +22,10 @@ void main() {
   test('each medicine does what it says to whoever needs it, no more', () {
     // (As HOW_IT_PLAYS.md has them.)
     expect(
-      {for (final e in medicines.entries) e.key: e.value.price},
+      {
+        for (final e in medicines.entries)
+          if (e.value.holds == null) e.key: e.value.price,
+      },
       {
         'potion': 300, 'betterPotion': 700, 'bestPotion': 1200, //
         'fullPotion': 2500, 'reviver': 1500, 'antidote': 100,

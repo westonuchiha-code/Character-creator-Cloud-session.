@@ -9,7 +9,7 @@ import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 
-import '../battle/monsters.dart' show kinds, partners;
+import '../battle/monsters.dart' show ownKinds, partners;
 import '../exports/glb.dart';
 import '../world/boxes.dart';
 import '../world/people.dart' show Follower, Rester, Someone;
@@ -71,17 +71,12 @@ class WorldView {
     };
     final blots = await imageFromBytes(await file(shadowFile));
     final you = await _person(file, blots, 'you', 'idle');
-    final monsters = <String, MonsterView>{};
-    for (final k in kinds.keys) {
-      final m = monsters[k] = await MonsterView.load(await file('$k.glb'));
-      m.root.add(shadowUnder(blots, m.size[0] * 1.5, m.size[2] * 1.2));
-    }
     final v = WorldView._(
       World({...marked}, walks: you.walks, runs: you.runs, ways: joined),
       file,
       blots,
       you,
-      monsters,
+      {},
       await EffectsView.load(const [
         'emote_exclaim',
         'coat_embers',
@@ -102,14 +97,19 @@ class WorldView {
 
   /// With every place there is, for as long as it is used: what is gone into
   /// at once, with no black between (films, tests).
+  /// ([monsters]: those of them that may walk with you.)
   static Future<WorldView> load(
     ReadFile file, {
     List<String> of = placeFiles,
     List<(End, End)> joined = ways,
+    List<String> monsters = ownKinds,
   }) async {
     final v = await open(file, of: of, joined: joined);
     for (final id in of) {
       await v.fetch(id);
+    }
+    for (final k in monsters) {
+      await v._monster(k);
     }
     v
       .._all = true
@@ -164,7 +164,46 @@ class WorldView {
   };
 
   bool _has(String place) =>
-      _rooms.containsKey(place) && _folk(place).every(_others.containsKey);
+      _rooms.containsKey(place) &&
+      _folk(place).every(_others.containsKey) &&
+      (place != _lab || partners.every(_monsters.containsKey));
+  static const _lab = 'lab_inside';
+
+  /// Reads one of the monsters, if it is not there yet.
+  final _coming = <String, Future<void>>{};
+  Future<void> _monster(String kind) => _monsters.containsKey(kind)
+      ? Future.value()
+      : _coming[kind] ??=
+            () async {
+              final m = await MonsterView.load(await _file('$kind.glb'));
+              m.root.add(shadowUnder(_blots, m.size[0] * 1.5, m.size[2] * 1.2));
+              _monsters[kind] = m;
+            }().whenComplete(() {
+              _coming.remove(kind);
+            });
+
+  /// Whoever walks with you or your rival is read as it comes; those that
+  /// nobody has with them any more are let go.
+  void _tendMonsters() {
+    final now = DateTime.now();
+    final want = {?world.follower?.kind, ?world.rivalsOwn?.kind};
+    for (final k in want) {
+      if (_monsters.containsKey(k) || _coming.containsKey(k)) continue;
+      if (_again[k]?.isAfter(now) ?? false) continue;
+      _monster(k).catchError((Object e, StackTrace s) {
+        _again[k] = DateTime.now().add(const Duration(seconds: 2));
+        Error.throwWithStackTrace(e, s);
+      });
+    }
+    if (_all || _reading.isNotEmpty || _coming.isNotEmpty) return;
+    final lab = _wanted(1.5).contains(_lab) || _shown?.id == _lab;
+    for (final k in [..._monsters.keys]) {
+      if (want.contains(k) || lab && partners.contains(k)) continue;
+      final m = _monsters.remove(k)!;
+      _shows(m.root, false);
+      m.drop();
+    }
+  }
 
   /// Whether [place] can be gone into; the one you are in, be seen.
   bool ready(String place) => _has(place) && (place != _shown?.id || _settled);
@@ -202,6 +241,11 @@ class WorldView {
         world.phoneMoves = phone.moves;
       }
       world.take(place);
+    }
+    if (id == _lab) {
+      for (final k in partners) {
+        await _monster(k);
+      }
     }
     for (final who in _folk(id)) {
       if (_others.containsKey(who)) continue;
@@ -406,6 +450,11 @@ class WorldView {
     'town_lower': 'idle',
     'road_walker': 'benchIdle',
     'road_jumper': 'idle',
+    'road_warden_1': 'lookAround',
+    'road_warden_2': 'idle',
+    'road_warden_3': 'think',
+    'road_warden_4': 'standHandsHips',
+    'road_warden_5': 'standHandsBack',
     'town2_sleeper': 'sleep',
     'town2_kin': 'idle',
     'town2_hall': 'idle',
@@ -433,6 +482,11 @@ class WorldView {
     'town_lower': 'talkExplain',
     'road_walker': 'benchTalk',
     'road_jumper': 'talkExplain',
+    'road_warden_1': 'talkExcited',
+    'road_warden_2': 'talkExcited',
+    'road_warden_3': 'talkExplain',
+    'road_warden_4': 'talkCalm',
+    'road_warden_5': 'talkArgue',
     'town2_kin': 'talkExplain',
     'town2_hall': 'talkArgue',
     'town2_pond': 'talkCalm',
@@ -640,7 +694,8 @@ class WorldView {
   static const _tooTall = 1.5;
 
   void _partners(double dt) {
-    for (final k in kinds.keys) {
+    _tendMonsters();
+    for (final k in _monsters.keys) {
       final i = partners.indexOf(k);
       final m = _monsters[k]!, his = world.rivalsOwn;
       final f = world.follower?.kind == k
@@ -680,7 +735,7 @@ class WorldView {
       // At the gait that suits its hurry.
       var gait = 'idle';
       if (f.speed > 0.05) {
-        for (final g in const ['walk', 'trot', 'run']) {
+        for (final g in const ['fly', 'walk', 'trot', 'run']) {
           final c = m.clips[g];
           if (c == null || c.pace <= 0) continue;
           gait = g;

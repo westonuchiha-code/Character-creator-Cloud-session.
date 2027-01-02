@@ -1,6 +1,5 @@
 /// Another Warden: one who looks out for you, fights you once, and pays if
-/// you win. Pure Dart. (None is in the game yet: who they are, where they
-/// stand and what they have is still to be settled.)
+/// you win. Pure Dart. (Who is where: road_wardens.dart.)
 library;
 
 import 'dart:math' as math;

@@ -75,3 +75,37 @@ class UiPiece {
     }
   }
 }
+
+/// Many small pictures in one file, each by its name.
+class Pictures {
+  Pictures._(this.image, this._side, this._across, this._at);
+
+  static Future<Pictures> load(ReadFile file, String name) async {
+    final about = jsonDecode(utf8.decode(await file('$name.json'))) as Json;
+    return Pictures._(
+      await imageFromBytes(Uint8List.fromList(await file('$name.png'))),
+      (about['size']! as num).toDouble(),
+      about['across']! as int,
+      {
+        for (final (i, n) in (about['names']! as List).cast<String>().indexed)
+          n: i,
+      },
+    );
+  }
+
+  final ui.Image image;
+  final double _side;
+  final int _across;
+  final Map<String, int> _at;
+
+  /// Where [name]'s picture is in it (null: it has none).
+  Rect? of(String name) => switch (_at[name]) {
+    null => null,
+    final i => Rect.fromLTWH(
+      (i % _across) * _side,
+      (i ~/ _across) * _side,
+      _side,
+      _side,
+    ),
+  };
+}

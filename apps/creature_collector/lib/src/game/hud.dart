@@ -23,7 +23,7 @@ import 'battle_play.dart';
 import 'ui_piece.dart';
 
 class Hud {
-  Hud._(this._pieces, this._cell, this._line);
+  Hud._(this._pieces, this._cell, this._line, this._pictures);
 
   static const pieces = [
     'window', 'arrow_next', 'hand_theme', 'bar_frame', 'bar_fill', //
@@ -43,6 +43,7 @@ class Hud {
       {for (final n in pieces) n: await UiPiece.load(file, 'ui/$n')},
       of('info', 'size'),
       of('common', 'lineHeight'),
+      await Pictures.load(file, 'ui/items'),
     );
   }
 
@@ -54,6 +55,7 @@ class Hud {
 
   /// The letters' height and the lines' distance, in dots.
   final double _cell, _line;
+  final Pictures _pictures;
   final _choices = <Rect>[];
 
   /// How big one of its dots is on a screen.
@@ -320,7 +322,7 @@ class Hud {
     final list = play.picking;
     if (play.lists) {
       _write(c, at, dot, [(play.tells, _ink)], wide: frame.width - 20 * dot);
-      _list(c, frame, dot, play.rows, play.chosen, time);
+      _list(c, frame, dot, play.rows, play.chosen, time, play.things);
       return;
     }
     if (list == Picking.what) {
@@ -392,6 +394,9 @@ class Hud {
     );
   }
 
+  /// How wide a move's name is, dots.
+  double nameWide(String move) => _wide(moves[move]!.name, 1);
+
   /// How far [m]'s moves reach past their room on [size], dots (0: not).
   double moveOver(Monster m, Size size, double ratio) {
     final dot = dotOn(size, ratio);
@@ -440,6 +445,21 @@ class Hud {
     return most * dot;
   }
 
+  /// A picture of [thing] in a window of its own, left of [corner].
+  void _picture(Canvas c, Offset corner, double dot, String thing) {
+    final from = _pictures.of(thing);
+    if (from == null) return;
+    final side = 44 * dot;
+    final r = Rect.fromLTWH(corner.dx - side, corner.dy, side, side);
+    _pieces['window']!.drawOver(c, r, dot);
+    c.drawImageRect(
+      _pictures.image,
+      from,
+      r.deflate(6 * dot),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
+
   /// Your monsters, or what is in the bag, above the words.
   void _list(
     Canvas c,
@@ -447,8 +467,9 @@ class Hud {
     double dot,
     List<Entry> all,
     int chosen,
-    double time,
-  ) {
+    double time, [
+    List<String?> things = const [],
+  ]) {
     const most = 6;
     final n = all.length, rows = math.min(n, most);
     final from = math.min(
@@ -463,6 +484,9 @@ class Hud {
       high,
     );
     _pieces['window']!.drawOver(c, r, dot);
+    if (things.elementAtOrNull(chosen) case final thing?) {
+      _picture(c, r.topLeft - Offset(2 * dot, 0), dot, thing);
+    }
     if (from + rows < n) {
       _more(
         c,
@@ -568,7 +592,7 @@ class Hud {
         }
       case Listing():
         _write(c, at, dot, [(box.tells(box.chosen), _ink)], wide: room);
-        _list(c, frame, dot, box.rows, box.chosen, time);
+        _list(c, frame, dot, box.rows, box.chosen, time, box.things);
       case Paged():
         final over = _page(size, dot, box).$1;
         window.drawOver(c, over, dot);

@@ -15,6 +15,7 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:creature_collector/src/world/place.dart' show Place;
 import 'package:export_assets/insides.dart';
+import 'package:export_assets/icons.dart';
 import 'package:export_assets/people.dart';
 import 'package:export_assets/slim.dart';
 import 'package:export_assets/road.dart';
@@ -38,6 +39,44 @@ const monsters = {
   'burningPanther': 'Burning Panther',
   'giantCrab': 'Giant Armoured Crab',
   'thornyGiant': 'Thorny Giant',
+  // The wild ones, and the Wardens'.
+  'hoodedRat': 'Hooded Rat',
+  'plagueKing': 'Plague King',
+  'fiddlerCrab': 'Fiddler Crab',
+  'hermitCrab': 'Hermit Crab',
+  'kingCrab': 'King Crab',
+  'ghostCrab': 'Ghost Crab',
+  'geodeCrab': 'Geode Crab',
+  'desertScorpion': 'Desert Scorpion',
+  'emperorScorpion': 'Emperor Scorpion',
+  'stoneScorpion': 'Stone Scorpion',
+  'stormScorpion': 'Storm Scorpion',
+  'crystalStinger': 'Blue Crystal Stinger',
+  'gardenWriter': 'Garden Writer',
+  'cobaltTarantula': 'Cobalt Tarantula',
+  'pondStrider': 'Pond Strider',
+  'bandedGhost': 'Banded Ghost',
+  'caveCrusher': 'Cave Crusher',
+  'tabbyKitten': 'Tabby Kitten',
+  'alleyBoss': 'Alley Boss',
+  'blackCat': 'Black Cat',
+  'templeCat': 'Temple Cat',
+  'emberProwler': 'Ember Prowler',
+  'scruffyTerrier': 'Scruffy Terrier',
+  'whiteBulldog': 'White Bulldog',
+  'lightningHound': 'Lightning Hound',
+  'snowFoxDog': 'Snow Fox Dog',
+  'woollyDog': 'Woolly Water Dog',
+  'meatCube': 'Meat Cube',
+  'brainCube': 'Brain Cube',
+  'mouthCube': 'Mouth Cube',
+  'toxicPuddle': 'Toxic Puddle',
+  'iceCube': 'Ice Cube',
+  'butterflyFairy': 'Butterfly Fairy',
+  'rootFairy': 'Root Fairy',
+  'rottenFairy': 'Rotten Fairy',
+  'coalFairy': 'Coal Fairy',
+  'lanternFairy': 'Lantern Fairy',
 };
 
 /// The Game UI's pieces on the screen, in one theme, and the touch controls
@@ -116,6 +155,7 @@ void main() {
   // Everyone else, out of doors and in.
   for (final id in [
     ...labFolk,
+    ...roadWardens,
     ...townFolk,
     ...town2Folk,
     for (final l in insideFolk.values) ...l,
@@ -212,6 +252,14 @@ void main() {
           .writeAsBytesSync(encodePng(exportSheet(green)));
       File('${dir.path}/${green.name}.vfx.json')
           .writeAsStringSync(jsonEncode(sidecar(green)));
+    });
+  }
+  if (wanted('icons')) {
+    test('icons', () async {
+      final made = await itemIcons();
+      final dir = Directory('${out.path}/ui')..createSync();
+      File('${dir.path}/items.png').writeAsBytesSync(made.png);
+      File('${dir.path}/items.json').writeAsBytesSync(made.json);
     });
   }
   files('fonts', () => fontFilesJob('dialog'));

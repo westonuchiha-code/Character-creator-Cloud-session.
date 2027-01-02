@@ -211,7 +211,13 @@ void main() {
       warden: null,
       others: const [],
     );
-    await rest(0.2);
+    // (Who comes out is read first.)
+    for (var i = 0; i < 100 && s.battle == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await rest(0.1);
+    }
     BattlePlay b() => s.battle!;
     for (var i = 0; i < 40 && !b().choosing; i++) {
       await tap(const Offset(200, 120));

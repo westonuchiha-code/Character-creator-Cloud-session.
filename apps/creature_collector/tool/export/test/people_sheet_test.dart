@@ -29,6 +29,11 @@ const _only = String.fromEnvironment('ONLY');
 
 /// Where you meet them.
 const _meet = {
+  'road_warden_1': 'A Warden beside the first road',
+  'road_warden_2': 'A Warden beside the first road',
+  'road_warden_3': 'A Warden beside the first road',
+  'road_warden_4': 'A Warden beside the first road',
+  'road_warden_5': 'A Warden beside the first road',
   'you': 'The player: you start in your bedroom',
   'professor': 'The lab, first town',
   'rival': 'The lab, first town',

@@ -313,7 +313,7 @@ const moves = <String, Move>{
     about: 'Drinks from the other: heals by half the hurt.',
   ),
   'badSpores': Move(
-    'Bad Spores',
+    'Sick Dust',
     .poison,
     35,
     accuracy: 75,
@@ -358,7 +358,7 @@ const moves = <String, Move>{
     about: 'Heavy, sweet dust. Puts the other to sleep.',
   ),
   'thornLash': Move(
-    'Thorn Lash',
+    'Lash',
     .grass,
     15,
     power: 70,
@@ -399,7 +399,7 @@ const moves = <String, Move>{
     about: 'Lands on the other, and lies there. May paralyze.',
   ),
   'recklessRun': Move(
-    'Reckless Run',
+    'Wild Run',
     .normal,
     15,
     power: 120,
@@ -497,7 +497,7 @@ const moves = <String, Move>{
     about: 'Nothing gets through this turn. Seldom works twice running.',
   ),
   'lickWounds': Move(
-    'Lick Wounds',
+    'Self Lick',
     .normal,
     10,
     accuracy: null,
@@ -505,7 +505,7 @@ const moves = <String, Move>{
     about: 'Gets half its health back.',
   ),
   'howlAway': Move(
-    'Howl Away',
+    'Howl',
     .normal,
     20,
     last: true,
@@ -528,7 +528,7 @@ const moves = <String, Move>{
     about: 'The other forgets how its last move went.',
   ),
   'makeEyes': Move(
-    'Make Eyes',
+    'Big Eyes',
     .normal,
     15,
     odd: .charms,
@@ -543,7 +543,7 @@ const moves = <String, Move>{
     about: 'Gives some of its health for a double that takes the hits.',
   ),
   'stareDown': Move(
-    'Stare Down',
+    'Long Look',
     .normal,
     5,
     odd: .pins,
@@ -592,7 +592,7 @@ const moves = <String, Move>{
   ),
   // fire
   'coalBreath': Move(
-    'Coal Breath',
+    'Coal Puff',
     .fire,
     15,
     power: 95,
@@ -617,7 +617,7 @@ const moves = <String, Move>{
     about: 'One paw, red hot. May burn.',
   ),
   'ringOfFire': Move(
-    'Ring of Fire',
+    'Fire Ring',
     .fire,
     15,
     power: 15,
@@ -626,7 +626,7 @@ const moves = <String, Move>{
     about: 'Shuts the other in, two to five turns.',
   ),
   'warmFront': Move(
-    'Warm Front',
+    'Hot Day',
     .fire,
     5,
     accuracy: null,
@@ -635,7 +635,7 @@ const moves = <String, Move>{
   ),
   // water
   'bubbleBeam': Move(
-    'Bubble Stream',
+    'Bubbles',
     .water,
     20,
     power: 65,
@@ -658,7 +658,7 @@ const moves = <String, Move>{
     about: 'All of it, straight at you.',
   ),
   'pincerClamp': Move(
-    'Pincer Clamp',
+    'Big Clamp',
     .water,
     10,
     power: 90,
@@ -708,7 +708,7 @@ const moves = <String, Move>{
     about: 'Runs at you, humming. May paralyze.',
   ),
   'forkedBolt': Move(
-    'Forked Bolt',
+    'Forked',
     .electric,
     15,
     power: 95,
@@ -735,7 +735,7 @@ const moves = <String, Move>{
     about: 'Thin, and sharper than paper. Often a critical hit.',
   ),
   'deepRoots': Move(
-    'Deep Roots',
+    'Roots',
     .grass,
     10,
     power: 60,
@@ -793,7 +793,7 @@ const moves = <String, Move>{
     about: 'Somebody left a door open. Slows it down.',
   ),
   'frostBeam': Move(
-    'Frost Beam',
+    'Cold Beam',
     .ice,
     10,
     power: 95,
@@ -811,7 +811,7 @@ const moves = <String, Move>{
   ),
   // fighting
   'doubleKick': Move(
-    'Double Kick',
+    'Two Kicks',
     .fighting,
     30,
     power: 30,
@@ -826,7 +826,7 @@ const moves = <String, Move>{
     about: 'Hurts by its level.',
   ),
   'crossChop': Move(
-    'Cross Chop',
+    'Big Chop',
     .fighting,
     5,
     power: 100,
@@ -845,7 +845,7 @@ const moves = <String, Move>{
   ),
   // poison
   'venomSting': Move(
-    'Venom Sting',
+    'Bad Sting',
     .poison,
     35,
     power: 15,
@@ -861,7 +861,7 @@ const moves = <String, Move>{
     about: 'It was in there a long time. May poison.',
   ),
   'sludgeBomb': Move(
-    'Sludge Bomb',
+    'Bile Bomb',
     .poison,
     10,
     power: 90,
@@ -869,7 +869,7 @@ const moves = <String, Move>{
     about: 'All of it, thrown. May poison.',
   ),
   'slowVenom': Move(
-    'Slow Venom',
+    'Slow Bite',
     .poison,
     10,
     accuracy: 85,
@@ -954,7 +954,7 @@ const moves = <String, Move>{
     about: 'A hum behind your eyes. May confuse.',
   ),
   'mindPress': Move(
-    'Mind Press',
+    'Headache',
     .psychic,
     10,
     power: 90,
@@ -962,7 +962,7 @@ const moves = <String, Move>{
     about: 'Leans on your thoughts. May lower special defense.',
   ),
   'strangeBeam': Move(
-    'Strange Beam',
+    'Odd Beam',
     .psychic,
     20,
     power: 65,
@@ -978,7 +978,7 @@ const moves = <String, Move>{
     about: 'Look here. Puts to sleep.',
   ),
   'sleepOff': Move(
-    'Sleep It Off',
+    'Sleep Off',
     .psychic,
     10,
     accuracy: null,
@@ -986,7 +986,7 @@ const moves = <String, Move>{
     about: 'Sleeps two turns, and is whole again.',
   ),
   'glassWall': Move(
-    'Glass Wall',
+    'Glass',
     .psychic,
     20,
     accuracy: null,
@@ -1010,7 +1010,7 @@ const moves = <String, Move>{
     about: 'Goes very quiet inside: much higher special defense.',
   ),
   'nimble': Move(
-    'Nimble Feet',
+    'Fast Feet',
     .psychic,
     30,
     accuracy: null,
@@ -1019,7 +1019,7 @@ const moves = <String, Move>{
   ),
   // bug
   'stringOut': Move(
-    'Spin Thread',
+    'Thread',
     .bug,
     40,
     accuracy: 95,
@@ -1070,7 +1070,7 @@ const moves = <String, Move>{
   ),
   // rock
   'stoneThrow': Move(
-    'Stone Throw',
+    'Rock Toss',
     .rock,
     15,
     power: 50,
@@ -1096,7 +1096,7 @@ const moves = <String, Move>{
     about: 'Five turns of rolling, harder each time.',
   ),
   'elderStone': Move(
-    'Elder Stone',
+    'Old Stone',
     .rock,
     5,
     power: 60,
@@ -1105,7 +1105,7 @@ const moves = <String, Move>{
     about: 'It remembers being a mountain. May raise its numbers.',
   ),
   'dustStorm': Move(
-    'Dust Storm',
+    'Dust Wind',
     .rock,
     10,
     accuracy: null,
@@ -1123,14 +1123,14 @@ const moves = <String, Move>{
     about: 'A tongue from nowhere. May paralyze.',
   ),
   'nightGrip': Move(
-    'Night Grip',
+    'Cold Grip',
     .ghost,
     15,
     byLevel: true,
     about: 'A bad dream with hands. Hurts by its level.',
   ),
   'shadeBall': Move(
-    'Shade Ball',
+    'Dark Ball',
     .ghost,
     15,
     power: 80,
@@ -1197,7 +1197,7 @@ const moves = <String, Move>{
     about: 'A tail like a gate. May lower defense.',
   ),
   'steelEdge': Move(
-    'Steel Edge',
+    'Iron Edge',
     .steel,
     25,
     power: 70,
@@ -1216,7 +1216,7 @@ const moves = <String, Move>{
   ),
   // (More.)
   'sweetKiss': Move(
-    'Peck on the Cheek',
+    'Wet Kiss',
     .normal,
     10,
     accuracy: 75,
@@ -1224,7 +1224,7 @@ const moves = <String, Move>{
     about: 'So sweet that it confuses.',
   ),
   'moonbathe': Move(
-    'Moonbathe',
+    'Moon Dip',
     .normal,
     5,
     accuracy: null,
@@ -1232,7 +1232,7 @@ const moves = <String, Move>{
     about: 'Gets health back, more in clear weather.',
   ),
   'thornField': Move(
-    'Thorn Field',
+    'Thorns',
     .ground,
     20,
     accuracy: null,

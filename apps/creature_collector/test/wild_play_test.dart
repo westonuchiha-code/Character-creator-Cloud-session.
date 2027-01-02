@@ -11,6 +11,7 @@ import 'package:creature_collector/src/scene/world_view.dart';
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/words.dart';
 import 'package:flutter/widgets.dart' show Size;
+import 'package:creature_collector/src/battle/wild.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/files.dart';
@@ -21,8 +22,13 @@ void main() {
     'fight, run, catch or lose, and on you go',
     () async {
       final view = await WorldView.load(exported);
-      final s = Session(view, await BattleView.load(exported, partners))
-        ..shape(const Size(412, 612), () => const []);
+      final s = Session(
+        view,
+        await BattleView.load(exported, [
+          ...partners,
+          for (final (k, _) in areas['town']!.lives) k,
+        ]),
+      )..shape(const Size(412, 612), () => const []);
       final w = view.world;
       w
         ..goTo('lab_inside', 'start_0')

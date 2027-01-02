@@ -69,9 +69,14 @@ class Listing extends Choosing {
     void Function(int) then, {
     super.chosen,
     super.back,
+    this.things = const [],
   }) : super('', [for (final r in rows) r.what], then);
   final List<Entry> rows;
   final String Function(int) tells;
+
+  /// The thing in each row, by its name in the bag, for its picture (none:
+  /// no pictures; null: not in that row).
+  final List<String?> things;
 }
 
 /// Something on a screen of its own: a [kind] of monster, and boxes over and

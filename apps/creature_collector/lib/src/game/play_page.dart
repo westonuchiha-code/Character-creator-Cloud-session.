@@ -12,7 +12,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadKeys, isGameButtonKey;
 
-import '../battle/monsters.dart' show partners;
 import '../scene/battle_view.dart';
 import '../scene/world_view.dart';
 import '../world/boxes.dart';
@@ -109,7 +108,7 @@ class PlayPageState extends State<PlayPage> {
         ..settles = _settle;
       final last = await file.read(view.world.places.keys);
       await view.fetch(last.saved?.you.place ?? view.world.place.id);
-      final arena = await BattleView.load(widget.file, partners);
+      final arena = await BattleView.load(widget.file, const []);
       if (!mounted) return;
       _pad.start();
       view.world

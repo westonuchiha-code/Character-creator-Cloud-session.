@@ -141,7 +141,7 @@ void main() {
     expect(t.put('ball'), false);
     t.take('ball');
     expect(t.bag['ball'], 98);
-    for (var i = 1; i < 20; i++) {
+    for (var i = 1; i < Team.kindsMost; i++) {
       expect(t.put('$i'), true);
     }
     expect(t.put('one more'), false);

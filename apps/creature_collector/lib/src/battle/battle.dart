@@ -492,8 +492,8 @@ class Battle {
     final u = usable(Side.theirs);
     if (u.isEmpty) return null;
     if (wild) return u[_r.nextInt(u.length)];
-    final m = monster(Side.theirs);
     if (!keen) {
+      final m = monster(Side.theirs);
       bool hurts(int i) => moves[m.moveIds[i]]!.strikes;
       final some = u.where(hurts).toList(), rest = u.where((i) => !hurts(i));
       final from = some.isEmpty || rest.isNotEmpty && _r.nextBool()
@@ -501,7 +501,14 @@ class Battle {
           : some;
       return from[_r.nextInt(from.length)];
     }
-    final worth = {for (final i in u) i: _worth(moves[m.moveIds[i]]!)};
+    return sensible(Side.theirs);
+  }
+
+  /// A good idea for [side], the better the likelier (null: it has none left).
+  int? sensible(Side side) {
+    final u = usable(side), m = monster(side);
+    if (u.isEmpty) return null;
+    final worth = {for (final i in u) i: _worth(moves[m.moveIds[i]]!, side)};
     final all = worth.values.fold(0.0, (a, b) => a + b);
     if (all <= 0) return u[_r.nextInt(u.length)];
     var n = _r.nextDouble() * all;
@@ -511,9 +518,10 @@ class Battle {
     return worth.entries.lastWhere((e) => e.value > 0).key;
   }
 
-  /// How good an idea [v] is for theirs just now.
-  double _worth(Move v) {
-    final me = _f[Side.theirs]!, you = _f[Side.mine]!;
+  /// How good an idea [v] is for [side] just now.
+  double _worth(Move v, Side side) {
+    final other = side.other;
+    final me = _f[side]!, you = _f[other]!;
     final m = me.monster, o = you.monster;
     final types = strength(v.element, o.kind.elements);
     if (v.strikes) {
@@ -545,8 +553,8 @@ class Battle {
         m.hp * 2 > m.maxHp ? 0.0 : (m.hp == m.maxHp ? 0.0 : 0.6),
       Odd.sleepsItOff => m.hp * 3 > m.maxHp ? 0.0 : 0.4,
       Odd.guards => me.guards > 0 ? 0.0 : 0.12,
-      Odd.wall => _wall[Side.theirs]! > 0 ? 0.0 : 0.25,
-      Odd.veil => _veil[Side.theirs]! > 0 ? 0.0 : 0.25,
+      Odd.wall => _wall[side]! > 0 ? 0.0 : 0.25,
+      Odd.veil => _veil[side]! > 0 ? 0.0 : 0.25,
       Odd.sun => weather == Weather.sun ? 0.0 : 0.2,
       Odd.rain => weather == Weather.rain ? 0.0 : 0.2,
       Odd.sand => weather == Weather.sand ? 0.0 : 0.2,
@@ -560,7 +568,7 @@ class Battle {
       Odd.forbids => you.forbidFor > 0 || you.last == null ? 0.0 : 0.15,
       Odd.charms => you.charmed || !_mayCharm(m, o) ? 0.0 : 0.3,
       Odd.double => me.double_ > 0 || m.hp * 3 < m.maxHp ? 0.0 : 0.2,
-      Odd.thorns => _thorns.contains(Side.mine) || team.length < 2 ? 0.0 : 0.2,
+      Odd.thorns => _thorns.contains(other) || team.length < 2 ? 0.0 : 0.2,
       Odd.pins => 0.03,
       Odd.cures => _all.any((t) => t.up && t.status != null) ? 0.4 : 0.0,
       Odd.allIn =>

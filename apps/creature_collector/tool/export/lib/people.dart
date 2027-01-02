@@ -695,11 +695,147 @@ RealisticDesign townLower() =>
       },
     );
 
+/// The Wardens on the first road, from the town up. The first: looks under
+/// every stone.
+RealisticDesign roadWarden1() =>
+    RealisticDesign.dressed(name: 'The stone turner').copyWith(
+      face: const RFaceLook(head: 10, age: 0.05),
+      proportions: const Proportions(height: 0.95, build: 0.95),
+      clothes: const {
+        'hair': 'low_hair_plain_short_top',
+        'head': 'low_hat_boonie',
+        'top': 'low_shirt_leaves',
+        'bottom': 'low_shorts_long',
+        'shoes': 'low_boot_work',
+        'waist': 'low_waist_bum_bag',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF4A2E1E,
+        ColorChannel.hat: 0xFFC8703A,
+        ColorChannel.top: 0xFFE0A93A,
+        ColorChannel.accent: 0xFF2F6B5E,
+        ColorChannel.trim: 0xFFF4E6C4,
+        ColorChannel.bottom: 0xFF5B6E8C,
+        ColorChannel.shoe: 0xFF6E4630,
+      },
+    );
+
+/// The second: in a hurry to be good at it.
+RealisticDesign roadWarden2() =>
+    RealisticDesign.dressed(
+      name: 'The hurried one',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 9, age: 0),
+      proportions: const Proportions(height: 0.94, build: 0.97),
+      clothes: const {
+        'hair': 'low_hair_ponytail',
+        'top': 'low_track_top',
+        'bottom': 'low_track_striped',
+        'shoes': 'low_shoe_runner',
+        'wrists': 'low_wrist_band',
+        'neck': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF1E1A24,
+        ColorChannel.top: 0xFF3E4FA8,
+        ColorChannel.accent: 0xFFF08A3C,
+        ColorChannel.trim: 0xFFF6EBD2,
+        ColorChannel.bottom: 0xFF3E4FA8,
+        ColorChannel.shoe: 0xFFF2E9DA,
+      },
+    );
+
+/// The third: has read all about it.
+RealisticDesign roadWarden3() =>
+    RealisticDesign.dressed(name: 'The reader').copyWith(
+      face: const RFaceLook(head: 16, age: 0.2),
+      proportions: const Proportions(height: 1.0, build: 0.94),
+      clothes: const {
+        'hair': 'low_hair_chin_curls',
+        'face': 'low_glasses_wire_round',
+        'top': 'low_cardigan_diamond',
+        'bottom': 'low_khakis_loose',
+        'shoes': 'low_shoe_moccasin',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFF3A2418,
+        ColorChannel.top: 0xFF7B3F6E,
+        ColorChannel.accent: 0xFFE6C04C,
+        ColorChannel.trim: 0xFFF0E2C8,
+        ColorChannel.bottom: 0xFF8A7A58,
+        ColorChannel.shoe: 0xFF4A3628,
+      },
+    );
+
+/// The fourth: here every day for years.
+RealisticDesign roadWarden4() =>
+    RealisticDesign.dressed(
+      name: 'The old hand',
+      sex: RealisticSex.female,
+    ).copyWith(
+      face: const RFaceLook(head: 20, age: 0.7),
+      proportions: const Proportions(height: 0.96, build: 1.05),
+      clothes: const {
+        'hair': 'low_hair_soft_bob',
+        'head': 'low_hat_straw',
+        'top': 'low_shirt_check_short',
+        'bottom': 'low_dungarees',
+        'shoes': 'low_shoe_clog',
+        'neck': LowWear.bare,
+        'wrists': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFFA49C96,
+        ColorChannel.hat: 0xFFE2C27A,
+        ColorChannel.top: 0xFFB8443C,
+        ColorChannel.accent: 0xFFF2D9A0,
+        ColorChannel.trim: 0xFFF2D9A0,
+        ColorChannel.bottom: 0xFF3C6A78,
+        ColorChannel.shoe: 0xFF7A4A2C,
+      },
+    );
+
+/// The last before the second town: thinks a lot of himself.
+RealisticDesign roadWarden5() =>
+    RealisticDesign.dressed(name: 'The proud one').copyWith(
+      face: const RFaceLook(head: 25, age: 0.15),
+      proportions: const Proportions(height: 1.04, build: 1.04),
+      clothes: const {
+        'hair': 'low_hair_shaggy_chunks',
+        'top': 'low_vest_patches',
+        'bottom': 'low_jeans_black',
+        'shoes': 'low_shoe_hightop',
+        'wrists': 'low_wrist_band',
+        'neck': LowWear.bare,
+        'waist': LowWear.bare,
+      },
+      colors: const {
+        ColorChannel.hair: 0xFFC9A24A,
+        ColorChannel.top: 0xFF4B2E6E,
+        ColorChannel.accent: 0xFF5FC3A8,
+        ColorChannel.trim: 0xFFF0C850,
+        ColorChannel.bottom: 0xFF2A2C34,
+        ColorChannel.shoe: 0xFFC43E4E,
+      },
+    );
+
 /// Every one of them, by its file's name (assets/exports/<name>.glb).
 final townspeople = <String, RealisticDesign Function()>{
   'rival_sister': rivalSister,
   'road_walker': roadWalker,
   'road_jumper': roadJumper,
+  for (final (i, make) in [
+    roadWarden1, roadWarden2, roadWarden3, roadWarden4, roadWarden5, //
+  ].indexed)
+    roadWardens[i]: make,
   for (final (i, make) in [
     oldSleeper, sleeperKin, hallWaiter, pondWatcher, farSide, healHelper, //
   ].indexed)
@@ -719,6 +855,12 @@ final townspeople = <String, RealisticDesign Function()>{
   'town_fence': townFence,
   'town_lower': townLower,
 };
+
+/// The Wardens on the first road, from the town up.
+const roadWardens = [
+  'road_warden_1', 'road_warden_2', 'road_warden_3', 'road_warden_4', //
+  'road_warden_5',
+];
 
 /// The professor's helpers, at the laboratory's marks npc_2 and npc_3.
 const labFolk = ['lab_bench', 'lab_tubes'];
@@ -750,6 +892,12 @@ const _seated = [
 /// The moves of somebody who needs only a few; anybody not here has every
 /// move there is.
 const peopleMoves = <String, List<String>>{
+  // (Look out for you, come up, have their say; one wins, one loses.)
+  'road_warden_1': ['lookAround', 'walk', 'idle', 'talkExcited', 'shrug'],
+  'road_warden_2': ['idle', 'walk', 'talkExcited', 'shrug'],
+  'road_warden_3': ['think', 'walk', 'idle', 'talkExplain', 'shrug'],
+  'road_warden_4': ['standHandsHips', 'walk', 'idle', 'talkCalm', 'shrug'],
+  'road_warden_5': ['standHandsBack', 'walk', 'idle', 'talkArgue', 'shrug'],
   // (Rests, talks where they sit, gets up and hands you something.)
   'road_walker': [
     'idle', 'benchSit', 'benchIdle', 'benchTalk', 'benchListen', 'benchUp', //

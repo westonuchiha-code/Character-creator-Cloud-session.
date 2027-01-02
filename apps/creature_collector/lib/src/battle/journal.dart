@@ -18,16 +18,16 @@ class Journal {
   /// right after it.
   static final all = _all();
   static List<String> _all() {
-    final later = {for (final k in kinds.values) ?k.becomes?.$2};
-    return [
+    final later = {for (final k in kinds.values) ...k.into};
+    return {
       for (final k in kinds.keys)
         if (!later.contains(k)) ..._line(k),
-    ];
+    }.toList();
   }
 
   static List<String> _line(String k) => [
     k,
-    if (kinds[k]!.becomes case (_, final to)) ..._line(to),
+    for (final to in kinds[k]!.into) ..._line(to),
   ];
 
   static int numberOf(String kind) => all.indexOf(kind) + 1;
@@ -39,6 +39,6 @@ class Journal {
   /// Where wild ones are met (none: not known).
   static List<String> homesOf(String kind) => [
     for (final a in areas.values)
-      if (a.lives.any((l) => l.$1 == kind)) a.name,
+      if ([...a.lives, ...a.atNight].any((l) => l.$1 == kind)) a.name,
   ];
 }

@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import '../battle/battle.dart';
 import '../battle/journal.dart';
 import '../battle/monsters.dart';
+import '../battle/moves.dart';
 import '../battle/team.dart';
 import '../battle/wild.dart';
 import 'bag.dart';
@@ -15,6 +16,7 @@ import 'boxes.dart';
 import 'clock.dart';
 import 'people.dart';
 import 'place.dart';
+import 'road_wardens.dart';
 import 'saved.dart';
 import 'story.dart';
 import 'things.dart';
@@ -102,6 +104,7 @@ class World with Asks {
       people.addAll([
         Rester.at('road_walker', road, 'npc_0'),
         Someone.at('road_jumper', road, 'npc_1'),
+        ...roadWardens(),
       ]);
     }
     for (final MapEntry(key: id, value: folk) in _livesIn.entries) {
@@ -182,6 +185,11 @@ class World with Asks {
     _note();
   }
 
+  /// What beating [p] brings (twice that, with the right thing).
+  int prizeOf(Warden p) =>
+      p.prize *
+      (team.mine.any((m) => items[m.held]?.holds?.what == Hold.pays) ? 2 : 1);
+
   void _keepOf(Battle b) {
     final warden = fight?.warden;
     fight = null;
@@ -191,7 +199,7 @@ class World with Asks {
     if (warden != null) {
       if (b.won == Side.mine) {
         warden.beaten = true;
-        team.money += warden.prize;
+        team.money += prizeOf(warden);
       } else {
         warden.goBack();
         _home();
@@ -228,8 +236,17 @@ class World with Asks {
   /// Metres gone through tall grass since the last look for something.
   double _inGrass = 0;
 
+  double _walked = 0;
+
   /// What a spray does is over after so many steps, wherever they are.
   bool _wearsOff(double gone) {
+    // (The longer they go with you, the fonder they are.)
+    if ((_walked += gone) >= 128) {
+      _walked = 0;
+      for (final m in team.mine) {
+        m.warms(1);
+      }
+    }
     if (team.spray <= 0) return false;
     team.spray = math.max(0, team.spray - gone);
     if (team.spray > 0) return false;
@@ -246,7 +263,13 @@ class World with Asks {
     _inGrass += gone;
     if (_inGrass < 1) return false;
     _inGrass -= 1;
-    final m = area.step(luck);
+    final m = area.step(
+      luck,
+      often: items[team.mine.first.held]?.holds?.what == Hold.keepsOff
+          ? 0.5
+          : 1,
+      night: isNight,
+    );
     if (m == null) return false;
     if (team.spray > 0 && m.level < team.first!.level) return false;
     you.speed = 0;
@@ -263,6 +286,9 @@ class World with Asks {
     _acts.add((dt) => fight == null);
     return true;
   }
+
+  /// Other wild ones come out.
+  bool get isNight => clock.daylight < 0.5;
 
   /// Whether wild ones live at ([x], [z]): in the tall grass out of town,
   /// not in a tuft between the houses.
@@ -494,12 +520,15 @@ class World with Asks {
   void _openMine(int i) {
     final m = team.mine[i];
     void again() => _openTeam(i);
-    box = Choosing(m.name, const ['Look', 'Swap', closes], (k) {
-      switch (k) {
-        case 0:
+    final does = ['Look', 'Swap', if (m.held != null) 'Take', closes];
+    box = Choosing(m.name, does, (k) {
+      switch (does[k]) {
+        case 'Look':
           box = Looking(m, again);
-        case 1:
+        case 'Swap':
           _swap(i);
+        case 'Take':
+          _takeFrom(i);
         default:
           again();
       }
@@ -552,14 +581,31 @@ class World with Asks {
       },
       chosen: math.min(on, all.length),
       back: () {},
+      things: [...all, null],
     );
   }
 
   void _openItem(String id, int row) {
     final item = items[id]!, have = team.bag[id]!;
     void again() => _openBag(row);
-    box = Choosing('${item.name} x$have', const ['Use', 'Toss', closes], (i) {
+    final does = ['Use', if (item.holds != null) 'Give', 'Toss', closes];
+    box = Choosing('${item.name} x$have', does, (at) {
+      // (0: use; 1: throw away; 2: nothing; 3: give.)
+      final i = switch (does[at]) {
+        'Use' => 0,
+        'Toss' => 1,
+        'Give' => 3,
+        _ => 2,
+      };
       switch (i) {
+        case 0 || 3 when !item.key && item.mayBeGiven && team.mine.isEmpty:
+          say(const ['You have no monster to use it on.'], then: again);
+        case 3:
+          _giveTo(id, row);
+        case 0 when item.teaches != null:
+          _teach(id, row);
+        case 0 when item.turns:
+          _turn(id, row);
         case 0 when id == 'townMap':
           say([...mapSays, mapHere.replaceAll('{where}', _where)], then: again);
         case 0 when item.key:
@@ -573,6 +619,10 @@ class World with Asks {
             ..take(id)
             ..spray = item.keepsOff * 1.0;
           say(sprayed, then: again);
+        case 0 when item.raises != null:
+          say(const ['That is for a fight.'], then: again);
+        case 0 when !item.medicine && item.holds != null:
+          say(const ['Give it to one of yours to hold.'], then: again);
         case 0 when !item.medicine:
           say(const ['That is for a fight with a wild monster.'], then: again);
         case 0 when team.mine.isEmpty:
@@ -616,6 +666,106 @@ class World with Asks {
 
         if (!item.asksMove) return give();
         box = whichMove(item, m, give, () => _treat(id, row, i));
+      },
+      chosen: on,
+      back: again,
+    );
+  }
+
+  /// One of yours has [id] with it from now on; what it had goes back in the
+  /// bag.
+  void _giveTo(String id, int row, [int on = 0]) {
+    final item = items[id]!;
+    void again() => _openBag(row);
+    box = Listing(
+      monsterRows(team.mine),
+      (i) => stateOf(team.mine[i]),
+      (i) {
+        final m = team.mine[i], had = m.held;
+        team.take(id);
+        if (had != null && !team.put(had)) {
+          team.put(id);
+          return say(noRoom, then: again);
+        }
+        m.held = id;
+        say([
+          if (had != null) 'You took back the ${items[had]!.name}.',
+          '${m.name} has the ${item.name} now.',
+        ], then: again);
+      },
+      chosen: on,
+      back: again,
+    );
+  }
+
+  /// What one of yours has goes back in the bag.
+  void _takeFrom(int i) {
+    final m = team.mine[i], had = m.held!;
+    void again() => _openTeam(i);
+    if (!team.put(had)) return say(noRoom, then: again);
+    m.held = null;
+    say(['You took back the ${items[had]!.name}.'], then: again);
+  }
+
+  /// A disk or a tape played to one of yours: gone, once it has learned.
+  void _teach(String id, int row, [int on = 0]) {
+    final item = items[id]!, move = item.teaches!, name = moves[move]!.name;
+    void again() => _openBag(row);
+    box = Listing(
+      monsterRows(team.mine),
+      (i) => whetherIt(item, team.mine[i]),
+      (i) {
+        final m = team.mine[i];
+        if (m.moveIds.contains(move) || !m.kind.canLearn(move)) {
+          return say([whetherIt(item, m)], then: () => _teach(id, row, i));
+        }
+        void learns([int? at]) {
+          final old = at == null ? null : moves[m.moveIds[at]]!.name;
+          m.take(move, at);
+          if (!item.lasts) team.take(id);
+          say([
+            if (old != null) '${m.name} forgot $old...',
+            '${m.name} learned $name!',
+          ], then: again);
+        }
+
+        if (m.moveIds.length < Monster.movesMost) return learns();
+        box = Listing(
+          moveRows(m),
+          (_) => 'Which one should it forget for $name?',
+          learns,
+          back: () => _teach(id, row, i),
+        );
+      },
+      chosen: on,
+      back: again,
+    );
+  }
+
+  /// Something that makes some of them change.
+  void _turn(String id, int row, [int on = 0]) {
+    void again() => _openBag(row);
+    box = Listing(
+      monsterRows(team.mine),
+      (i) => 'Use it on which one?',
+      (i) {
+        final m = team.mine[i], to = m.turnedBy(id);
+        if (to == null || !m.mayChange) {
+          return say(noEffect, then: () => _turn(id, row, i));
+        }
+        team.take(id);
+        final name = m.name;
+        say(
+          ['What? $name is changing!'],
+          then: () {
+            m.change(to);
+            journal.got(to);
+            _follows();
+            say([
+              '$name changed into: ${m.kind.name}!',
+            ], then: () => box = Looking(m, again));
+          },
+        );
       },
       chosen: on,
       back: again,
@@ -1181,6 +1331,12 @@ class World with Asks {
   static const stock = {
     'store_inside': [
       'ball', 'antidote', 'paralysisCure', 'burnCure', 'potion', //
+      'cookie', 'candyBar', 'glowCap', 'inkCap', //
+      'drinkAttack', 'drinkDefence', 'drinkSpeed', //
+      'floppy_headbutt', 'floppy_mudSlap', 'floppy_doubleKick', //
+      'tape_lullaby', 'tape_shriek', 'video_nightGrip', 'video_bite', //
+      'fastWatch', 'luckyDice', 'sneaker', 'statuette', //
+      'battery', 'frozenPint', 'seaShell', 'oldBook', //
     ],
   };
   static const _gone = {
@@ -1243,6 +1399,7 @@ class World with Asks {
       },
       chosen: on,
       back: _trade,
+      things: [...all, null],
     );
   }
 
@@ -1283,6 +1440,7 @@ class World with Asks {
       },
       chosen: math.min(on, all.length),
       back: _trade,
+      things: [...all, null],
     );
   }
 

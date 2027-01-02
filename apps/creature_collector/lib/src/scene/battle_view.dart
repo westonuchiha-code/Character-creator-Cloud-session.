@@ -3,6 +3,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 
@@ -103,7 +104,7 @@ class Ground {
 }
 
 class BattleView {
-  BattleView._(this._monsters, this._effects, this._own) {
+  BattleView._(this._file, this._blots, this._effects, this._own) {
     _field.root.add(_effects.root);
     at(_own);
   }
@@ -145,6 +146,8 @@ class BattleView {
     'buff_up', 'debuff_down', 'poison_hit', 'level_up', 'level_up_column',
   ];
 
+  /// ([kinds]: those that are there from the start, and stay. All else is
+  /// read by [fetch].)
   static Future<BattleView> load(
     ReadFile file,
     List<String> kinds, {
@@ -152,29 +155,72 @@ class BattleView {
     (double, double) spot = (0, 1.6),
   }) async {
     final blots = await imageFromBytes(await file(shadowFile));
-    final monsters = <(Side, String), MonsterView>{};
-    // (What they become: only yours change.)
-    final later = {for (final k in kinds) ?monster.kinds[k]!.becomes?.$2};
-    for (final k in {...kinds, ...later}) {
-      // (One for each side: two of a kind can meet.)
-      final bytes = await file('$k.glb');
-      for (final s in kinds.contains(k) ? Side.values : [Side.mine]) {
-        final m = monsters[(s, k)] = await MonsterView.load(bytes);
-        m.root.add(shadowUnder(blots, m.size[0] * 1.6, m.size[2] * 1.3));
-      }
-    }
     final room = await readModel(await file('$place.glb'), _groundOf(place));
-    return BattleView._(
-      monsters,
+    final v = BattleView._(
+      file,
+      blots,
       await EffectsView.load(_effectNames, file),
       Ground(room.node, room.also, spot),
     );
+    // (What they become: only yours change.)
+    v._stay.addAll([
+      for (final k in kinds) ...[
+        (Side.mine, k),
+        (Side.theirs, k),
+        if (monster.kinds[k]!.becomes case (_, final to)) (Side.mine, to),
+      ],
+    ]);
+    await v.fetch(const {});
+    return v;
+  }
+
+  final ReadFile _file;
+  final ui.Image _blots;
+  final _stay = <(Side, String)>{};
+  Future<void>? _fetching;
+  DateTime? _again;
+
+  /// Whether all of [these] can be shown.
+  bool has(Iterable<(Side, String)> these) =>
+      these.every(_monsters.containsKey);
+
+  /// Has [these] ready, and lets go of the rest. ([has] says when.)
+  Future<void> fetch(Set<(Side, String)> these) =>
+      _fetching ??= _fetch(these).whenComplete(() => _fetching = null);
+  Future<void> _fetch(Set<(Side, String)> these) async {
+    final want = {..._stay, ...these};
+    // (One for each side: two of a kind can meet.)
+    for (final one in want) {
+      if (_monsters.containsKey(one)) continue;
+      final m = await MonsterView.load(await _file('${one.$2}.glb'));
+      m.root.add(shadowUnder(_blots, m.size[0] * 1.6, m.size[2] * 1.3));
+      _monsters[one] = m;
+    }
+    for (final one in [..._monsters.keys]) {
+      final m = _monsters[one]!;
+      if (want.contains(one) || _shown == m || _of.containsValue(m)) continue;
+      _monsters.remove(one);
+      m.drop();
+    }
+  }
+
+  /// [has], and if not, they are on their way.
+  bool wants(Set<(Side, String)> these) {
+    if (has(these)) return true;
+    if (_fetching != null || (_again?.isAfter(DateTime.now()) ?? false)) {
+      return false;
+    }
+    fetch(these).catchError((Object e, StackTrace s) {
+      _again = DateTime.now().add(const Duration(seconds: 2));
+      Error.throwWithStackTrace(e, s);
+    });
+    return false;
   }
 
   static Solids Function(GlbFile, Node) _groundOf(String place) =>
       (glb, _) => Place.of(place, glb).solids;
 
-  final Map<(Side, String), MonsterView> _monsters;
+  final _monsters = <(Side, String), MonsterView>{};
   final EffectsView _effects;
   final _field = Scene(sky: _dark, fogNear: 200, fogFar: 400);
   Scene get scene => alone ? _bareScene : _field;
@@ -443,10 +489,10 @@ class BattleView {
   /// [m] becomes what it is to become, before your eyes: now the one, now
   /// the other, faster and faster. [keepAsItIs] stops it; [kept] says
   /// whether it was.
-  void change(Monster m) {
+  void change(Monster m, String to) {
     _kept = false;
     final old = _monsters[(Side.mine, m.kindId)]!;
-    final next = _monsters[(Side.mine, m.next)]!;
+    final next = _monsters[(Side.mine, to)]!;
     _beats.add(_Beat(0.35, during: (k) => shade = k));
     _wait(0, start: () => _bare(old, next));
     _beats.add(_Beat(0.4, during: (k) => shade = 1 - k));
@@ -560,6 +606,10 @@ class BattleView {
         ..advance(0);
     }
     _of[Side.mine] = _shown = old;
+    _tall = [
+      for (final v in [old, next])
+        math.max(v.size[1].toDouble(), v.where('head_top').y),
+    ].reduce(math.max);
     _bareScene.root.add(old.root);
     _say('');
     _roundFor = 0;
@@ -579,8 +629,11 @@ class BattleView {
 
   /// The one that is shown fills what the text box leaves of the picture,
   /// big or small.
+  /// How high it reaches: what floats, further than it is tall.
+  double _tall = 1;
+
   void _lookAt(MonsterView v) {
-    final [wide, high, long] = [for (final n in v.size) n * 1.2];
+    final wide = v.size[0] * 1.2, long = v.size[2] * 1.2, high = _tall * 1.2;
     final turn = 0.75 + math.min(0.6, _roundFor * 0.05);
     final across = (long * math.sin(turn) + wide * math.cos(turn)) / 2;
     final deep = (long * math.cos(turn) + wide * math.sin(turn)) / 2;

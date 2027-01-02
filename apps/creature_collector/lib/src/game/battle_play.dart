@@ -24,6 +24,7 @@ class BattlePlay with Asks {
     required List<String> opening,
     this.closing,
     this.team,
+    this.night = false,
   }) {
     picking = _first;
     view.begin(battle);
@@ -84,16 +85,22 @@ class BattlePlay with Asks {
   /// The caught one has its name, or none.
   bool _named = false;
 
+  /// It is night out there: some change only then.
+  final bool night;
+  String? _into(Monster m) => m.nextAt(night: night);
+
   /// Those that were to change, and did or were kept from it.
   final _changed = <Monster>{};
   Monster? get _due => battle.rose
-      .where((m) => m.up && m.next != null && !_changed.contains(m))
+      .where((m) => m.up && _into(m) != null && !_changed.contains(m))
       .firstOrNull;
 
   /// The things in your bag.
   List<String> get bag => [
     for (final k in team?.bag.keys ?? const <String>[])
-      if (!items[k]!.key && items[k]!.keepsOff == 0) k,
+      if (items[k] case final i?
+          when i.ball != null || i.medicine || i.raises != null)
+        k,
   ];
 
   /// What the medicine is that is being given.
@@ -103,6 +110,9 @@ class BattlePlay with Asks {
       picking == Picking.monster ||
       picking == Picking.item ||
       picking == Picking.patient;
+
+  /// The things in the list, for their pictures.
+  List<String?> get things => picking == Picking.item ? bag : const [];
 
   /// The list to pick from, and what is told of the one the hand is on.
   List<Entry> get rows =>
@@ -179,7 +189,11 @@ class BattlePlay with Asks {
       }
       return;
     }
-    if (_due case final m?) _change(m);
+    if (_due case final m?) {
+      // (Until what it becomes has been read, it waits.)
+      if (view.wants({(Side.mine, m.kindId), (Side.mine, _into(m)!)}))
+        _change(m);
+    }
   }
 
   /// Another Warden has one more: you may change yours first.
@@ -255,10 +269,11 @@ class BattlePlay with Asks {
   void _change(Monster m) {
     _changed.add(m);
     final was = m.kind.name, name = m.name;
-    view.change(m);
+    final to = _into(m)!;
+    view.change(m, to);
     _then = () {
       if (view.kept) return view.tell('$name stopped changing.', 1.8);
-      m.change();
+      m.change(to);
       view.tell('$name changed into ${_a(m.kind.name)}!', 2.6);
       assert(m.kind.name != was);
       view.show(battle.comesToKnow(m));

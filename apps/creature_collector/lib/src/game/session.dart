@@ -68,6 +68,7 @@ class Session {
   void _turnTo(Paged? page) {
     final a = arena;
     if (identical(page, _open) || a == null) return;
+    if (page != null && !a.wants({(Side.mine, page.kind)})) return;
     if (_open != null) a.endPortrait();
     if (page != null) {
       a
@@ -80,6 +81,17 @@ class Session {
   List<Part> Function() _boxes = () => const [];
 
   void _fight(Meeting f) {
+    // (It is dark until all who may come out have been read.)
+    final all = {
+      for (final m in world.team.mine) ...[
+        (Side.mine, m.kindId),
+        if (m.kind.becomes case (final at, final to) when m.level >= at - 3)
+          (Side.mine, to),
+      ],
+      (Side.mine, f.mine.kindId),
+      for (final m in [f.theirs, ...f.others]) (Side.theirs, m.kindId),
+    };
+    if (!arena!.wants(all)) return;
     final a = arena!
       ..at(f.wild || f.warden != null ? view.ground() : null)
       ..frame(view.aspect, _boxes());
@@ -97,6 +109,7 @@ class Session {
         seed: seed,
       ),
       team: world.team,
+      night: world.isNight,
       opening: [
         if (f.warden case final p?) ...[
           '${p.name} wants to fight!',
@@ -111,7 +124,7 @@ class Session {
           if (b.won == Side.mine) ...[
             '${world.story.you} beat ${p.name}!',
             '${p.name}: ${p.beatenSays}',
-            '${world.story.you} got ${dollars(p.prize)} for winning!',
+            '${world.story.you} got ${dollars(world.prizeOf(p))} for winning!',
           ],
         ] else if (!f.wild)
           for (final l in b.won == Side.mine ? youWon : youLost) world.named(l),

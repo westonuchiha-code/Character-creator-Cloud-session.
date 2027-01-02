@@ -16,10 +16,24 @@ List<Entry> monsterRows(List<Monster> all) => [
     (what: '${m.name} L${m.level}', much: '${m.hp}/${m.maxHp}', dull: !m.up),
 ];
 
-/// How [m] is, in words.
-String stateOf(Monster m) => !m.up
-    ? '${m.name} has fainted.'
-    : '${m.name} is ${m.status?.label ?? 'well'}.';
+/// How [m] is, in words, and what it has with it.
+String stateOf(Monster m) => [
+  !m.up
+      ? '${m.name} has fainted.'
+      : '${m.name} is ${m.status?.label ?? 'well'}.',
+  if (items[m.held] case final Item i?) 'It has: ${i.name}.',
+].join('\n');
+
+/// Asked with the hand on [m], of something to teach or to change it with.
+String whetherIt(Item item, Monster m) => switch (item.teaches) {
+  final String move =>
+    m.moveIds.contains(move)
+        ? '${m.name} knows it already.'
+        : m.kind.canLearn(move)
+        ? '${m.name} can learn it.'
+        : "${m.name} can't learn it.",
+  null => 'Use it on which one?',
+};
 
 /// Asked with the hand on [m].
 String onWhich(Monster m) => [
