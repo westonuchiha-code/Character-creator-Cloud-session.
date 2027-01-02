@@ -26,7 +26,11 @@ void main() {
         view,
         await BattleView.load(exported, [
           ...partners,
-          for (final (k, _) in areas['town']!.lives) k,
+          for (final (k, _) in [
+            ...areas['town']!.lives,
+            ...areas['town']!.atNight,
+          ])
+            k,
         ]),
       )..shape(const Size(412, 612), () => const []);
       final w = view.world;
@@ -42,6 +46,8 @@ void main() {
           ..goTo('town', 'lab_door_out')
           ..luck = math.Random(n)
           ..team.rest();
+        // By day and by night, whatever the time is here.
+        w.clock.set(n % 4 == 3 ? 23 : 12, 0);
         final (gx, gz, _) =
             (w.place.tall
                 .where((g) => w.wildAt(g.$1, g.$2) && g.$1.abs() < 14)
