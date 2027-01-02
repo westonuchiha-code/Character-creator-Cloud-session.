@@ -27,6 +27,9 @@ import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart' show exportRoomGlb;
 import 'package:vfx_kit/vfx_kit.dart'
     show
+        attackLookEffects,
+        attackLooks,
+        attackLooksFile,
         catchLookEffects,
         catchLooksFile,
         encodePng,
@@ -250,8 +253,16 @@ void main() {
   if (wanted('effects')) {
     test('effects', () {
       final dir = Directory('${out.path}/effects')..createSync();
-      for (final e in [...effects, ...catchLookEffects()]) {
+      for (final e in {
+        ...effects,
+        ...catchLookEffects(),
+        ...attackLookEffects(attackLooks),
+      }) {
         final made = packEffectJob(e);
+        // (How each attack is shown: one file.)
+        if (made.rigs[attackLooksFile] case final looks?) {
+          File('${dir.path}/$attackLooksFile').writeAsBytesSync(looks.bytes);
+        }
         // (How a monster is caught and comes out again: one file.)
         if (made.rigs[catchLooksFile] case final looks?) {
           File('${dir.path}/$catchLooksFile').writeAsBytesSync(looks.bytes);

@@ -63,6 +63,7 @@ void main() {
       'Guns',
       'Row blast',
       'On a creature',
+      'Attacks',
       'Catching',
     ]);
     expect(gunEffects.map((e) => e.name), [

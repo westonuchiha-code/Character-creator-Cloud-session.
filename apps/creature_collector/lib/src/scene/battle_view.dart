@@ -9,86 +9,21 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 
 import '../battle/battle.dart';
+import '../battle/move_looks.dart';
 import '../battle/monsters.dart' as monster;
 import '../battle/monsters.dart' show Monster;
 import '../battle/moves.dart';
 import '../battle/telling.dart';
-import '../battle/types.dart' show Element;
 import '../exports/glb.dart';
 import '../world/place.dart';
 import '../world/solids.dart';
+import 'attack_look_player.dart';
 import 'battle_camera.dart';
 import 'effects_view.dart';
 import 'model.dart';
 import 'monster_view.dart';
 import 'shadow.dart';
 import 'world_view.dart' show ReadFile;
-
-/// How a move looks: which of its clips the monster does (the first it
-/// has), and the effect on the one it is done to.
-class MoveLook {
-  const MoveLook(this.clips, [this.effect, this.wide = 0.9, this.low = false])
-    : blown = false;
-
-  /// Blown out of the mouth at the other one.
-  const MoveLook.blown(this.clips, this.effect)
-    : wide = 0,
-      low = false,
-      blown = true;
-  final List<String> clips;
-  final String? effect;
-  final double wide;
-
-  /// From the ground up, not in its middle.
-  final bool low;
-  final bool blown;
-}
-
-/// By the move's name. One not named here is told by [_plain].
-const moveLooks = <String, MoveLook>{
-  'Claw': MoveLook(['attack'], 'claw_light'),
-  'Pinch': MoveLook(['clawSwipe', 'attack'], 'claw_light', 0.8),
-  'Thump': MoveLook(['attack'], 'blunt_heavy', 0.8),
-  'Hiss': MoveLook(['threat']),
-  'Stare': MoveLook(['threat', 'clackCall', 'stampCall']),
-  'Bristle': MoveLook(['irritated', 'threat']),
-  'Shell Up': MoveLook(['guard']),
-  'Kick Silt': MoveLook(['whirl', 'attack'], 'dive_dust', 0.9, true),
-  'Reek': MoveLook.blown(['castMagic'], 'poison_breath'),
-  'Bite': MoveLook(['bite', 'attack'], 'bite_light', 1),
-  'Crunch': MoveLook(['bite', 'attack'], 'bite_light', 1.2),
-  'Rake': MoveLook(['attack'], 'claw_light', 1),
-  'Slasher': MoveLook(['attack'], 'claw_light', 1.2),
-  'Iron Claw': MoveLook(['clawSwipe', 'attack'], 'claw_light', 1.1),
-  'Root Down': MoveLook(['quake', 'guard']),
-  'Sick Dust': MoveLook(
-    ['sleepSpores', 'castMagic'],
-    'spore_cloud_green',
-    1.1,
-    true,
-  ),
-};
-
-MoveLook _plain(Move m) {
-  if (m.power == 0) return const MoveLook(['castMagic']);
-  final own = m.element.special || m.element == Element.ghost;
-  // (By its type, on the one it is done to.)
-  final (effect, wide, low) = switch (m.element) {
-    Element.fire || Element.dragon => ('vape_fire', 1.3, false),
-    Element.water => ('vape_water', 1.3, false),
-    Element.electric => ('vape_lightning', 1.3, false),
-    Element.ice => ('vape_ice', 1.3, false),
-    Element.grass => ('spore_cloud_green', 1.1, true),
-    Element.ground || Element.rock => ('vape_earth', 1.2, false),
-    Element.flying => ('vape_wind', 1.2, false),
-    Element.psychic => ('vape_holy', 1.2, false),
-    Element.ghost || Element.dark => ('vape_dark', 1.2, false),
-    Element.bug => ('bite_light', 0.9, false),
-    Element.poison => ('poison_hit', 1.0, false),
-    _ => ('blunt_heavy', 0.7, false),
-  };
-  return MoveLook([if (own) 'castMagic' else 'attack'], effect, wide, low);
-}
 
 /// A stretch of the show.
 class _Beat {
@@ -135,6 +70,7 @@ class BattleView {
     this._file,
     this._blots,
     this._catchLooks,
+    this._attackLooks,
     this._effects,
     this._own,
   ) {
@@ -192,11 +128,14 @@ class BattleView {
   }) async {
     final blots = await imageFromBytes(await file(shadowFile));
     final looks = jsonDecode(utf8.decode(await file(catchLooksPath))) as Json;
+    final attacks =
+        jsonDecode(utf8.decode(await file(attackLooksPath))) as Json;
     final room = await readModel(await file('$place.glb'), _groundOf(place));
     final v = BattleView._(
       file,
       blots,
       looks,
+      attacks['looks']! as Json,
       await EffectsView.load([
         ..._effectNames,
         ...(looks['effects']! as List).cast<String>(),
@@ -278,7 +217,53 @@ class BattleView {
 
   final _monsters = <(Side, String), MonsterView>{};
   final Json _catchLooks;
+
+  /// The attack looks by name (the creators' own file).
+  final Json _attackLooks;
   final EffectsView _effects;
+
+  /// The look [m] is shown by.
+  Json _lookOf(Move m) =>
+      (_attackLooks[moveLooks[m.name]] ?? _attackLooks[flailLook])! as Json;
+
+  /// The effects of every attack those who are out can make are read.
+  Future<void> effectsReady = Future.value();
+  void _wantEffects() {
+    final names = <String>{};
+    void of(Json? look) {
+      for (final s in ((look?['steps'] as List?) ?? const []).cast<Json>()) {
+        names.add(s['effect']! as String);
+      }
+    }
+
+    of(_attackLooks[flailLook] as Json?);
+    for (final s in Side.values) {
+      for (final id in battle.monster(s).moveIds) {
+        final m = moves[id]!;
+        of(_lookOf(m));
+        of(_attackLooks[readyLooks[m.name]] as Json?);
+      }
+    }
+    effectsReady = _effects.want(names);
+  }
+
+  /// Who cannot be seen: dug in, or flown up, until its next move.
+  final _away = <Side, bool>{};
+
+  /// [s]'s is seen again, with what clings to it.
+  void _seen(Side s) {
+    if (_away[s] != true) return;
+    _away[s] = false;
+    _of[s]!
+      ..root.scale = Vector3.all(1)
+      ..cling(_effects);
+  }
+
+  /// The attack that is being shown.
+  (Side, AttackLookPlayer)? _acting;
+
+  /// Where the health bars are on their way to.
+  final _hpTo = <Side, double>{};
 
   /// How many effects are to be seen (what clings to the two among them).
   int get effects => _effects.playing;
@@ -347,18 +332,24 @@ class BattleView {
       _field.root.children.remove(m.root);
     }
     _beats.clear();
+    _acting?.$2.end();
+    _acting = null;
+    _away.clear();
+    _hpTo.clear();
     grown = null;
     _leaveBare();
     battle = b;
     for (final s in Side.values) {
       _of[s] = _monsters[(s, b.monster(s).kindId)]!;
     }
+    _wantEffects();
     _place();
     for (final s in Side.values) {
       final m = _of[s]!;
       _field.root.add(m.root);
       _home(s);
       m
+        ..root.scale = Vector3.all(1)
         ..play('battleIdle', fade: 0)
         ..advance(0)
         ..cling(_effects);
@@ -430,7 +421,10 @@ class BattleView {
     _place();
     _field.root.add(m.root);
     Side.values.forEach(_home);
+    _away[s] = false;
+    _wantEffects();
     m
+      ..root.scale = Vector3.all(1)
       ..play('battleIdle', fade: 0)
       ..advance(0)
       ..cling(_effects);
@@ -489,17 +483,33 @@ class BattleView {
   void show(List<Happening> turn) {
     for (var i = 0; i < turn.length; i++) {
       final h = turn[i];
+      // (Whoever is dug in or flown up is there to be caught or called.)
+      if (h is Thrown || h is Sent) _wait(0, start: () => _seen(h.side));
       switch (h) {
         case Used():
-          // What it did straight away belongs to the same stretch.
-          final next = i + 1 < turn.length ? turn[i + 1] : null;
-          final own = next is Hurt && next.hit
-              ? next
-              : next is Missed
-              ? next
-              : null;
+          // What it did straight away belongs to the same stretch: that it
+          // missed or did nothing, or every hit of it.
+          final own = <Happening>[];
+          if (i + 1 < turn.length) {
+            final next = turn[i + 1];
+            if (next is Missed || next is NoUse) own.add(next);
+          }
+          while (own.every((o) => o is Hurt) &&
+              i + 1 + own.length < turn.length) {
+            final next = turn[i + 1 + own.length];
+            if (next is! Hurt || !next.hit || next.side != h.side.other) break;
+            own.add(next);
+          }
           _use(h, own);
-          if (own != null) i++;
+          i += own.length;
+        case Notes(what: Note.readies, :final move?)
+            when _attackLooks[readyLooks[move.name]] != null:
+          // It gets ready: dug in, flown up, taking in the light.
+          final lines = told(battle, h);
+          _wait(0, start: () => shots.take(Shot.start, about: h.side));
+          tell(lines.first, 0.7);
+          _act(h.side, _attackLooks[readyLooks[move.name]]! as Json);
+          lines.skip(1).forEach(tell);
         case Hurt():
           _bars(h);
           told(battle, h).forEach(tell);
@@ -540,6 +550,7 @@ class BattleView {
           _wait(
             ko.lasts,
             start: () {
+              _seen(h.side);
               shots.take(Shot.falls, about: h.side);
               _status[h.side] = null;
               m.play('ko');
@@ -723,8 +734,10 @@ class BattleView {
     _field.root.children.remove(_effects.root);
     _bareScene.root.children.clear();
     _bareScene.root.add(_effects.root);
+    _away.clear();
     for (final v in [old, next]) {
       v
+        ..root.scale = Vector3.all(1)
         ..x = 0
         ..y = 0
         ..z = 0
@@ -841,80 +854,92 @@ class BattleView {
     );
   }
 
-  void _use(Used u, Happening? own) {
-    final s = u.side, m = _of[s]!, other = _of[s.other]!;
-    final look = moveLooks[u.move.name] ?? _plain(u.move);
-    final name = m.can(look.clips);
-    final clip = m.clips[name]!;
+  void _use(Used u, List<Happening> own) {
+    final s = u.side;
+    final hurts = own.whereType<Hurt>().toList();
+    final failed = own.isNotEmpty && own.first is! Hurt;
     _wait(0, start: () => shots.take(Shot.start, about: s));
     tell(told(battle, u).single, 0.7);
-    final contact = u.move.power > 0 && clip.reach > 0;
-    final (hx, hz) = _spots[s]!;
-    final (ox, oz) = _spots[s.other]!;
-    final far = math.sqrt((ox - hx) * (ox - hx) + (oz - hz) * (oz - hz));
-    // Near enough for its own reach.
-    final k = contact
-        ? 1 - (clip.reach * 0.8 + other.size[2] * 0.25) / far
-        : 0.0;
-    void at(double t) => m
-      ..x = hx + (ox - hx) * k * t
-      ..z = hz + (oz - hz) * k * t;
-    if (contact) {
-      _beats.add(
-        _Beat(0.42, start: () => m.play('run', fade: 0.08), during: at),
-      );
-    }
-    // (What it does to itself is seen on itself.)
-    final to = u.move.shift?.own ?? false ? s : s.other;
-    final lasts = clip.loops ? 1.1 : clip.lasts;
-    final lands = math.min(clip.lands ?? lasts * 0.5, lasts);
-    _wait(
-      lands,
-      start: () {
-        m.play(name, fade: 0.08);
-        // (From the side as they meet, or from in front of whoever it is
-        // done to.)
-        shots.take(
-          contact ? Shot.lands : Shot.happens,
-          about: contact ? s : to,
-        );
-      },
+    _act(
+      s,
+      _lookOf(u.move),
+      hurts: hurts,
+      lands: !failed,
+      missed: failed && own.first is Missed,
     );
-    _wait(
-      lasts - lands,
-      start: () {
-        if (own is Missed) {
-          other.play('dodge');
-          return;
-        }
-        if (look.effect case final e? when look.blown) {
-          // (Its picture reaches a little past the other one.)
-          final from = m.where('mouth'), way = other.middle - from;
-          _effects.play(
-            e,
-            from,
-            wide: way.length * 1.35,
-            way: way.normalized(),
+    // (The bars have gone down as it hit: what is left of that.)
+    if (hurts.isNotEmpty) _wait(0.3);
+    for (final o in own) {
+      told(battle, o).forEach(tell);
+    }
+  }
+
+  /// [s]'s monster does what [look] shows, to the other or to itself.
+  void _act(
+    Side s,
+    Json look, {
+    List<Hurt> hurts = const [],
+    bool lands = true,
+    bool missed = false,
+  }) {
+    late AttackLookPlayer p;
+    _beats.add(
+      _Beat.long(
+        () {
+          final m = _of[s]!, other = _of[s.other]!;
+          _seen(s);
+          p = AttackLookPlayer(
+            look,
+            attacker: m,
+            target: other,
+            effects: _effects,
+            camera: camera,
+            hits: math.max(1, hurts.length),
+            lands: lands,
+            shake: (by) => _shake = math.max(_shake, 0.12 + 0.38 * by),
+            hit: (k) {
+              if (missed) {
+                if (k == 0) other.play('dodge');
+              } else if (k < hurts.length) {
+                other.play('hit', fade: 0.04);
+                _hpTo[s.other] = hurts[k].hpNow.toDouble();
+                _shake = math.max(
+                  _shake,
+                  0.2 + 0.25 * math.min(1, hurts[k].by / 8),
+                );
+              } else if (lands && k == 0) {
+                final c = other.can(p.targetClips);
+                if (c != 'idle') other.play(c);
+              }
+            },
           );
-        } else if (look.effect case final e?) {
-          // (As big as what it lands on.)
-          final on = math.min(other.size[0], other.size[1]) * 1.15;
-          _on(s.other, e, math.max(look.wide, on), low: look.low);
-        }
-        if (own is Hurt) {
-          other.play('hit', fade: 0.04);
-          _shake = 0.2 + 0.25 * math.min(1, own.by / 8);
-        }
-      },
+          _acting = (s, p);
+          // (From the side as something goes between them, or from in
+          // front of whoever it is done to.)
+          switch (p.view) {
+            case 'side':
+              shots.take(Shot.lands, about: s);
+            case 'target':
+              shots.take(Shot.happens, about: s.other);
+            default:
+              shots.take(Shot.happens, about: s);
+          }
+          return p.seconds;
+        },
+        during: (k) {
+          p.at(k * p.seconds);
+          if (k < 1) return;
+          p.end();
+          _acting = null;
+          _away[s] = p.staysGone;
+          _home(s);
+          final m = _of[s]!, other = _of[s.other]!;
+          if (m.doing != 'ko') m.play('battleIdle');
+          // (What the other did at it, if that goes round and round.)
+          if (other.clips[other.doing]!.loops) other.play('battleIdle');
+        },
+      ),
     );
-    if (contact) {
-      _beats.add(
-        _Beat(0.3, start: () => m.play('battleIdle'), during: (t) => at(1 - t)),
-      );
-    }
-    _wait(0, start: () => m.play('battleIdle'));
-    if (own is Hurt) _bars(own);
-    if (own != null) told(battle, own).forEach(tell);
   }
 
   void _bars(Happening h) {
@@ -928,7 +953,7 @@ class BattleView {
       _Beat(
         0.55,
         start: () {
-          from = hp[h.side]!;
+          from = _hpTo.remove(h.side) ?? hp[h.side]!;
           if (h is Hurt && !h.hit) {
             _of[h.side]!.play('hit');
             if (h.from == Status.poisoned) _on(h.side, 'poison_hit', 0.6);
@@ -967,7 +992,24 @@ class BattleView {
         if (_over[s]! > c.lasts) m.play('battleIdle');
       }
       if (c.loops) _over[s] = 0;
-      m.advance(dt, pace: m.doing == 'run' ? 1 + _pace : 1);
+      final acts = _acting != null && _acting!.$1 == s ? _acting!.$2 : null;
+      m.advance(
+        dt,
+        pace: m.doing == 'run'
+            ? 1 + _pace
+            : acts != null && m.doing == acts.clip
+            ? acts.pace
+            : 1,
+      );
+    }
+    for (final s in [..._hpTo.keys]) {
+      final to = _hpTo[s]!, by = whole[s]! * dt / 0.4;
+      if ((to - hp[s]!).abs() <= by) {
+        hp[s] = to;
+        _hpTo.remove(s);
+      } else {
+        hp[s] = hp[s]! + by * (to - hp[s]!).sign;
+      }
     }
     _shake = math.max(0, _shake - dt);
     _effects.advance(dt, camera);

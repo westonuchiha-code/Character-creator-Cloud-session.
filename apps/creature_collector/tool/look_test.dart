@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:creature_collector/src/battle/battle.dart';
 import 'package:creature_collector/src/battle/journal.dart';
 import 'package:creature_collector/src/battle/monsters.dart';
+import 'package:creature_collector/src/battle/move_looks.dart';
 import 'package:creature_collector/src/battle/moves.dart';
 import 'package:creature_collector/src/battle/team.dart';
 import 'package:creature_collector/src/game/hud.dart';
@@ -252,6 +253,110 @@ void main() {
       }
       return sheet('hits', shots, 4);
     }
+    if (what == 'attacks') {
+      // Attacks as they are played in a fight: MOVES=who:move:target,...
+      // Every fifth picture of each into OUT/<n>_<move>/, half size, for a
+      // GIF, and a strip of six moments of each (attacks_<k>.png).
+      const list = String.fromEnvironment('MOVES');
+      final w = view.world
+        ..story.momCalled = true
+        ..story.won = true;
+      final strips = <ui.Image>[];
+      Future<ui.Image> half(ui.Image img) {
+        final rec = ui.PictureRecorder();
+        ui.Canvas(rec).drawImageRect(
+          img,
+          ui.Rect.fromLTWH(0, 0, img.width * 1.0, img.height * 1.0),
+          ui.Rect.fromLTWH(0, 0, img.width / 2, img.height / 2),
+          ui.Paint()..filterQuality = ui.FilterQuality.medium,
+        );
+        return rec.endRecording().toImage(img.width ~/ 2, img.height ~/ 2);
+      }
+
+      for (final (n, one) in list.split(',').indexed) {
+        final [who, id, target] = one.split(':');
+        w
+          ..goTo('road_1', 'start_0')
+          ..box = null;
+        final mine = Monster(who, 60, knows: [id]);
+        w.team.mine
+          ..clear()
+          ..add(mine);
+        w.fight = (
+          mine: mine,
+          theirs: Monster(target, 60, knows: const ['stare']),
+          wild: true,
+          warden: null,
+          others: const [],
+        );
+        while (s.battle == null || s.battle!.view.busy || s.black > 0) {
+          await go(1);
+        }
+        await arena.fetch({(Side.mine, who), (Side.theirs, target)});
+        await arena.effectsReady;
+        final move = moves[id]!;
+        final their = arena.battle.monster(Side.theirs);
+        final hits = move.hits?.$2 ?? 1;
+        final turn = <Happening>[
+          if (readyLooks.containsKey(move.name))
+            Notes(Side.mine, Note.readies, move: move),
+          Used(Side.mine, move),
+          if (move.strikes)
+            for (var k = 1; k <= hits; k++)
+              Hurt(
+                Side.theirs,
+                their.maxHp ~/ 8,
+                their.hp - their.maxHp * k ~/ 8,
+              ),
+        ];
+        final dir = Directory('$out/${n.toString().padLeft(2, '0')}_$id')
+          ..createSync(recursive: true);
+        final seen = <ui.Image>[];
+        arena.show(turn);
+        for (var i = 0; arena.busy && i < 600; i++) {
+          await go(1);
+          if (i % 5 != 0) continue;
+          final img = await half(await shot());
+          final d = await img.toByteData(format: ui.ImageByteFormat.png);
+          File(
+            '${dir.path}/${(i ~/ 5).toString().padLeft(3, '0')}.png',
+          ).writeAsBytesSync(d!.buffer.asUint8List());
+          seen.add(img);
+        }
+        // (Six moments of it, from when it is named to when it is over.)
+        final from = seen.length > 14 ? 8 : 0;
+        for (var k = 0; k < 6; k++) {
+          strips.add(seen[from + (seen.length - 1 - from) * k ~/ 5]);
+        }
+        s.battle = null;
+      }
+      Future<void> strip(String name, List<ui.Image> all) async {
+        final cw = all.first.width, ch = all.first.height;
+        final rec = ui.PictureRecorder();
+        final c = ui.Canvas(rec);
+        for (final (i, img) in all.indexed) {
+          c.drawImage(
+            img,
+            ui.Offset((i % 6) * cw * 1.0, (i ~/ 6) * ch * 1.0),
+            ui.Paint(),
+          );
+        }
+        final img = await rec.endRecording().toImage(
+          cw * 6,
+          ch * (all.length / 6).ceil(),
+        );
+        final d = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('$out/$name.png').writeAsBytesSync(d!.buffer.asUint8List());
+      }
+
+      for (var i = 0; i < strips.length; i += 36) {
+        await strip(
+          'attacks_${i ~/ 36}',
+          strips.sublist(i, math.min(strips.length, i + 36)),
+        );
+      }
+      return;
+    }
     if (what == 'spots') {
       final w = view.world
         ..story.momCalled = true
@@ -344,5 +449,5 @@ void main() {
       world.box = null;
       world.team.rest();
     }
-  }, timeout: const Timeout(Duration(minutes: 8)));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 }

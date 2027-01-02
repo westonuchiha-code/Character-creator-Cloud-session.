@@ -5,6 +5,8 @@
 library;
 
 export 'src/anchors.dart';
+export 'src/attack_looks.dart';
+export 'src/attack_looks_table.dart';
 export 'src/casts.dart';
 export 'src/catch_looks.dart';
 export 'src/catching.dart';

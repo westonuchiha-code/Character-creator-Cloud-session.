@@ -147,6 +147,12 @@ PackEffect packEffectJob(String name) {
           bytes: utf8.encode(enc.convert(catchLooksJson())),
           effects: catchLookEffects(),
         ),
+      // (The attack looks that use it: one file for them all, too.)
+      if (attackLookEffects(attackLooks).contains(fx.name))
+        attackLooksFile: (
+          bytes: utf8.encode(enc.convert(attackLooksJson(attackLooks))),
+          effects: attackLookEffects(attackLooks),
+        ),
     });
   }
   final files = emoteFiles(name.substring(6));

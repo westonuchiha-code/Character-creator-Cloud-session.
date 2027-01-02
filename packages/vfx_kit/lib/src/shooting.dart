@@ -20,6 +20,7 @@ import 'magic.dart' show magicTints;
 import 'racing.dart' show racingFrame, tyreSmokePuff, tyreSmokes;
 import 'spells.dart' show vapeDark, vapeHoly, vapeWind;
 
+part 'attack_fx.dart';
 part 'battle_more.dart';
 part 'driving.dart';
 part 'gun_fx.dart';

@@ -68,7 +68,15 @@ class _Book {
 
 /// One playing.
 class Effect {
-  Effect._(this._book, this._node, this.at, this.size, this._way, this._flat);
+  Effect._(
+    this._book,
+    this._node,
+    this.at,
+    this.size,
+    this._way,
+    this._flat, [
+    this._lie,
+  ]);
   final _Book _book;
   final Node _node;
   Vector3 at;
@@ -80,6 +88,10 @@ class Effect {
   /// Flat on the ground, its right side turned this way (across, to the
   /// front), or null.
   final (int, int)? _flat;
+
+  /// Flat on the ground, turned so far about the upright (radians), or
+  /// null.
+  final double? _lie;
   double _time = 0, _held = 0;
   bool _over = false;
 
@@ -90,20 +102,65 @@ class Effect {
 const catchLooksPath = 'effects/catch_looks.json';
 
 class EffectsView {
-  EffectsView._(this._books);
+  EffectsView._(this._books, this._file) : _stay = {..._books.keys};
 
   static Future<EffectsView> load(
     List<String> names,
     Future<Uint8List> Function(String path) file,
-  ) async => EffectsView._({
-    for (final n in names)
-      n: _Book(
-        jsonDecode(utf8.decode(await file('effects/$n.vfx.json'))) as Json,
-        await imageFromBytes(Uint8List.fromList(await file('effects/$n.png'))),
-      ),
-  });
+  ) async =>
+      EffectsView._({for (final n in names) n: await _read(n, file)}, file);
+
+  static Future<_Book> _read(
+    String n,
+    Future<Uint8List> Function(String path) file,
+  ) async => _Book(
+    jsonDecode(utf8.decode(await file('effects/$n.vfx.json'))) as Json,
+    await imageFromBytes(Uint8List.fromList(await file('effects/$n.png'))),
+  );
 
   final Map<String, _Book> _books;
+  final Future<Uint8List> Function(String path) _file;
+
+  /// Those that are there from the start, and stay.
+  final Set<String> _stay;
+  Future<void>? _reading;
+  var _wanted = <String>{};
+
+  /// Whether [name] can be played now.
+  bool has(String name) => _books.containsKey(name);
+
+  /// How long [name] plays once through.
+  double lasts(String name) {
+    final b = _books[name]!;
+    return b.frames / b.fps;
+  }
+
+  /// Has [names] ready before long (the attacks of whoever is out), and
+  /// lets go of those read for others that nothing plays any more. One
+  /// that cannot be read is left out: what would play it is not shown.
+  Future<void> want(Set<String> names) {
+    _wanted = names;
+    return _reading ??= _readWanted().whenComplete(() => _reading = null);
+  }
+
+  Future<void> _readWanted() async {
+    for (var before = <String>{}; !identical(before, _wanted);) {
+      final now = before = _wanted;
+      for (final n in now) {
+        if (_books.containsKey(n)) continue;
+        try {
+          _books[n] = await _read(n, _file);
+        } on Object {
+          // (Not there: not shown.)
+        }
+      }
+      for (final n in [..._books.keys]) {
+        if (_stay.contains(n) || _wanted.contains(n)) continue;
+        if (_playing.any((e) => identical(e._book, _books[n]))) continue;
+        ImageReleaser.instance.releaseImage(_books.remove(n)!.picture);
+      }
+    }
+  }
 
   /// Those a catching look has now, drawn anew each frame.
   final _cues = Node(name: 'cues');
@@ -120,21 +177,24 @@ class EffectsView {
     double from = 0,
     Vector3? way,
     (int, int)? flat,
+    double? lie,
+    int tint = 0xFFFFFFFF,
     double held = 0,
   }) {
     final b = _books[name]!;
     // (Each a little before the last: two at one spot never cut each other.)
     final n = Node(
       name: name,
-      material: b.surface,
+      material: b.of(tint),
       depthBias: 0.05 + 0.04 * (_made++ % 12),
     );
     root.add(n);
     // ([held]: how long its last picture stays; [wide]: drawn so many metres
     // across; [from]: seconds in.)
-    final e = Effect._(b, n, at, wide == null ? size : wide / b.wide, way, flat)
-      .._time = from
-      .._held = held;
+    final e =
+        Effect._(b, n, at, wide == null ? size : wide / b.wide, way, flat, lie)
+          .._time = from
+          .._held = held;
     _playing.add(e);
     return e;
   }
@@ -224,6 +284,11 @@ class EffectsView {
             Vector3(0, 1, 0),
             math.atan2(-z.toDouble(), x.toDouble()),
           ) *
+          Quaternion.axisAngle(Vector3(1, 0, 0), -math.pi / 2);
+    }
+    if (e._lie case final lie?) {
+      turn =
+          Quaternion.axisAngle(Vector3(0, 1, 0), lie) *
           Quaternion.axisAngle(Vector3(1, 0, 0), -math.pi / 2);
     }
     e._node
