@@ -134,7 +134,7 @@ class CatchLookPlayer {
       'glow' => Surface(
         color: colour,
         lit: false,
-        clear: const Clear(glow: true, cover: 0.75, edge: 0.6),
+        clear: const Clear(glow: true, cover: 0.4, edge: 0.9),
       ),
       _ => Surface(color: colour, lit: false),
     };

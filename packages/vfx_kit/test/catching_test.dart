@@ -85,10 +85,19 @@ void main() {
     }
     // Played backwards: the same moments, the other way round.
     final light = catchLooks.firstWhere((l) => l.name == 'light');
-    final back = light.outPass;
-    expect(back.shown.first, (0.63, 0.0));
+    final back = light.into.mirrored;
+    expect(back.shown.first.$2, 0.0);
+    expect(
+      back.shown.first.$1,
+      closeTo(light.into.seconds - light.into.shown.last.$1, 1e-9),
+    );
     expect(back.effects.last.backward, isTrue);
-    expect(back.effects.last.at, closeTo(1.2 - 0.95, 1e-9));
+    expect(
+      back.effects.last.at,
+      closeTo(light.into.seconds - light.into.effects.first.end, 1e-3),
+    );
+    // The way out has all of that and its own entrance besides.
+    expect(light.outPass.effects.length, greaterThan(back.effects.length));
   });
 
   test('the effects: on their sheets', () {

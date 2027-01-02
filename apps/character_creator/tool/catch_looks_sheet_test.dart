@@ -342,9 +342,10 @@ void main() {
                 at.bottomRight,
                 at.bottomLeft,
               ],
+              colors: List.filled(4, ui.Color(cue.tint)),
               indices: const [0, 1, 2, 0, 2, 3],
             ),
-            ui.BlendMode.srcOver,
+            ui.BlendMode.modulate,
             ui.Paint()
               ..shader = ui.ImageShader(
                 b.sheet,
@@ -352,10 +353,6 @@ void main() {
                 ui.TileMode.clamp,
                 Matrix4.identity().storage,
                 filterQuality: ui.FilterQuality.none,
-              )
-              ..colorFilter = ui.ColorFilter.mode(
-                ui.Color(cue.tint),
-                ui.BlendMode.modulate,
               ),
           );
         }
