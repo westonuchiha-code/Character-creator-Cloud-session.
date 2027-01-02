@@ -496,13 +496,15 @@ class FairyWorn {
           pointed: false,
         );
       case 'key':
-        // Against her skirt and off it.
+        // Against her skirt and off it (further off a bare thigh, which
+        // comes forward under it when she crouches).
         const a = -1.0, long = 0.16;
+        final hang = s.skirt == 'breeches' ? 0.045 : 0.03;
         final (p, out) = at(a, 0.004, 0.016);
         final side = Vector3(out.z, 0, -out.x);
         final rows = [
           for (final t in const [0.0, 0.5, 1.0])
-            at(a, 0.004 + long * t, 0.022 + 0.03 * t).$1,
+            at(a, 0.004 + long * t, 0.022 + hang * t).$1,
         ];
         for (final o in const [0.004, -0.004]) {
           for (var i = 0; i < 2; i++) {
