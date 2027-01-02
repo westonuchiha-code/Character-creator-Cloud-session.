@@ -151,10 +151,15 @@ class MomentsView {
       if (m['kind'] == kind) m['name']! as String,
   ];
 
+  /// A game's own choice for a kind, over what [pick] would take: any name
+  /// of the file.
+  final chosen = <String, String>{};
+
   /// The moment of [kind] for a monster of [element]: the first that suits
   /// it, or the demo's usual one. (A fall that is the whole fall is not for
   /// monsters that have a falling move of their own: all of these have.)
   String pick(String kind, [String? element]) {
+    if (chosen[kind] case final name?) return name;
     if (element != null) {
       for (final m in (_file['moments']! as List).cast<Json>()) {
         if (m['kind'] == kind &&
