@@ -25,6 +25,12 @@ void walkMonsters(Set<String> ids) =>
             if (ids.contains(key))
               for (final d in value.presets) (d.name, d),
         ],
+        // (Where their page says what they wait for.)
+        said: [
+          for (final id in ['glow', 'glowHot', 'ore'])
+            ('colour:$id', 'Nothing on it wears these now'),
+          ('part:legFinish', 'Rock is not clear'),
+        ],
         // (A move to look at: no part of the monster.)
         preview: (r, _) => r.id == 'move',
         load: c.load,

@@ -730,7 +730,7 @@ final List<MonsterCategory> monsterCategories = [
         'side',
         (c) => [
           ?_slot(c, 'legMarks', 'side'),
-          ?_slot(c, 'legFinish', 'side'),
+          ..._legFinish(c),
           ?_slider(c, 'legLength'),
           ?_slider(c, 'legThickness'),
         ],
@@ -1448,8 +1448,16 @@ List<PageRow> _colourway(MonsterCtx ctx) => [
     view: 'full',
     id: 'colourway',
   ),
-  ?_slot(ctx, 'legFinish', 'side'),
+  ..._legFinish(ctx),
   ?_slot(ctx, 'membrane', 'top'),
+];
+
+/// How its legs are finished, and why that waits on one made out of stones.
+List<PageRow> _legFinish(MonsterCtx c) => [
+  if (c.type.slot('legFinish') != null &&
+      c.d.parts['elementSkin'] == 'rockMade')
+    NoteRow('Rock is not clear: its legs are stone while its skin is.'),
+  ?_slot(c, 'legFinish', 'side'),
 ];
 
 /// Which kind of monster it is: each starts from its own first monster
