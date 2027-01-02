@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:creature_collector/src/battle/battle.dart';
 import 'package:creature_collector/src/battle/journal.dart';
 import 'package:creature_collector/src/battle/monsters.dart';
+import 'package:creature_collector/src/battle/team.dart';
 import 'package:creature_collector/src/game/hud.dart';
 import 'package:creature_collector/src/game/play_page.dart';
 import 'package:creature_collector/src/game/session.dart';
@@ -18,6 +19,7 @@ import 'package:creature_collector/src/scene/world_view.dart';
 import 'package:creature_collector/src/game/input.dart';
 import 'package:creature_collector/src/world/boxes.dart';
 import 'package:creature_collector/src/world/warden.dart';
+import 'package:creature_collector/src/world/world.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -132,6 +134,29 @@ void main() {
         );
       }
       return;
+    }
+    if (what == 'bag') {
+      // The bag and the shop, with the hand on a few of the things.
+      final w = view.world
+        ..story.momCalled = true
+        ..goTo('town', 'lab_door_out')
+        ..black = 0;
+      items.keys.take(Team.kindsMost).forEach(w.team.put);
+      await go(60);
+      final shots = <ui.Image>[];
+      await go(1);
+      s.advance(1 / 60, const Asked(menu: true));
+      await go(3);
+      final menu = w.box! as Choosing;
+      menu.chosen = menu.choices.indexOf(World.bag);
+      s.advance(1 / 60, const Asked(use: true));
+      await go(3);
+      for (final i in const [3, 22, 30, 38, 42, 47]) {
+        (w.box! as Listing).chosen = i;
+        await go(3);
+        shots.add(await shot());
+      }
+      return sheet('bag', shots, 3);
     }
     if (what == 'spots') {
       final w = view.world

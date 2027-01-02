@@ -22,7 +22,8 @@ void main() {
     expect({for (final i in items.values) i.name}.length, items.length);
     for (final i in items.values) {
       if (i.teaches case final m?) {
-        expect(moves, contains(m), reason: i.name);
+        expect(i.name, endsWith(': ${moves[m]!.name}'));
+        expect(i.about, contains(moves[m]!.name));
         expect(
           kinds.values.where((k) => k.canLearn(m)).length,
           greaterThan(2),
