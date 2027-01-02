@@ -423,6 +423,13 @@ Owner: the poster maker was never wanted ("I wanted you to create posters ... I 
 - 2026-12-30 (sky tracks, owner on the four looks): "It looks okay but I feel like the sky track should be like a separate thing I feel like including it in the world map like in the open world is weird." So the looks are fine and a sky track is an area of its own; EXPORTS.md says so.
 
 ## 2027-01-02: everything joined and tested together
+
+- The joined copy is `main` since ~03:49 UTC, with phone builds of all five apps from it.
+- The ten stone slimes and the rock element joined (~05:10 UTC). Their whole test list passes;
+  the Monster Creator says why a leg finish waits on a monster of stones.
+- Still open: a second look at older pieces (cars, older creator files, racing demo, wizard
+  school). Known old faults: baggy jeans in deep kneels, `battle_space` (7 places),
+  `realistic_fold`, `clip_studio`'s `export_cast`; the Terrain row test's own search limit.
 - `all-together` = every finished branch. Tests: 380 of 391 pieces passed on 8 of GitHub's computers (one run, the owner's one-time yes), about 390 files here, the rest at the helper session.
 - New faults the joins showed, mended: the fairy's belt key in her thigh (breeches, guard); the phone test expected the old stand's hands.
 - Old faults, the same on `main` before: battle_space (7), cloth_moves' baggy jeans, realistic_fold.
