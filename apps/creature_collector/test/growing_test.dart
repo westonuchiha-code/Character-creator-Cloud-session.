@@ -48,7 +48,7 @@ void main() {
   test('a level up: every number the same or more, the hurt stays', () {
     final m = Monster('fireCat', 5)..hp = 7;
     final hurt = m.maxHp - m.hp;
-    final (b, out) = beat(m, 'waterCrab', 12, wild: false);
+    final (b, out) = beat(m, 'poisonMushroom', 12, wild: false);
     final rose = out.whereType<Rose>().toList();
     expect(m.level, 5 + rose.length);
     expect(rose.length, greaterThan(1));
@@ -93,14 +93,14 @@ void main() {
   });
 
   test('room for a move: known at once; a fifth waits to be asked about', () {
-    final m = Monster('waterCrab', 7, knows: ['pinch', 'stare'])
-      ..learnt = Monster.learntAt(8) - 1;
+    final m = Monster('waterCrab', 5, knows: ['pinch', 'stare'])
+      ..learnt = Monster.learntAt(6) - 1;
     final (b, out) = beat(m, 'fireCat', 2);
     expect(out.whereType<Knows>().single.move.name, 'Froth');
     expect(b.wants, isEmpty);
     expect(m.moveIds, ['pinch', 'stare', 'froth']);
 
-    final full = Monster('waterCrab', 7)..learnt = Monster.learntAt(8) - 1;
+    final full = Monster('waterCrab', 5)..learnt = Monster.learntAt(6) - 1;
     final had = [...full.moveIds];
     final (b2, _) = beat(full, 'fireCat', 2);
     expect(b2.wants, [(full, 'froth')]);

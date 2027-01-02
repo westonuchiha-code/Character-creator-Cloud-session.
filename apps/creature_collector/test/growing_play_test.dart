@@ -86,7 +86,7 @@ void main() {
   }, skip: haveExports ? false : noExports);
 
   test('a fifth move: one forgotten for it, or not learned', () {
-    final m = nearly('fireCat', 9), had = [...m.moveIds];
+    final m = nearly('fireCat', 6), had = [...m.moveIds];
     var said = fight(m, Fighter([0, hit(m)], says: ['Yes', 'Hiss']));
     expect(
       said,
@@ -98,7 +98,7 @@ void main() {
     );
     expect(m.moveIds, [had[0], 'cinder', had[2], had[3]]);
 
-    final n = nearly('fireCat', 9);
+    final n = nearly('fireCat', 6);
     // (No to forgetting, yes to leaving it.)
     var asked = 0;
     final f = Fighter([0, hit(m)], says: ['No']);

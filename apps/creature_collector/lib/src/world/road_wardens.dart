@@ -45,7 +45,7 @@ List<Warden> roadWardens([String road = 'road_1']) {
       1.29,
       68,
       west, //
-      const [('hoodedRat', 3), ('gardenWriter', 3)],
+      const [('hoodedRat', 3), ('desertScorpion', 3)],
       12,
       const ['Wait! Look what I found under that rock!'],
       "Well, it was asleep a minute ago.",
@@ -71,7 +71,7 @@ List<Warden> roadWardens([String road = 'road_1']) {
       5.487,
       15.6,
       north, //
-      const [('pondStrider', 4), ('butterflyFairy', 5)],
+      const [('pondStrider', 5)],
       20,
       const ['I have read everything there is about this. Allow me.'],
       'That was not in the book.',
@@ -84,7 +84,7 @@ List<Warden> roadWardens([String road = 'road_1']) {
       10.3,
       -44.6,
       north, //
-      const [('fiddlerCrab', 5), ('meatCube', 5)],
+      const [('fiddlerCrab', 4), ('meatCube', 5)],
       24,
       const ["Forty years I've stood here. Nobody walks by for free."],
       'Good. Good! Off you go, then.',
@@ -97,7 +97,7 @@ List<Warden> roadWardens([String road = 'road_1']) {
       10.63,
       -58,
       north, //
-      const [('tabbyKitten', 5), ('emberProwler', 6)],
+      const [('tabbyKitten', 5), ('blackCat', 5)],
       32,
       const ["You won't get to the next town. Not past me."],
       'I was not even trying.',
