@@ -310,8 +310,16 @@ did and what I do instead.
 - Several sessions share one account: before pushing, check what other sessions pushed, so GitHub's own limits aren't neared.
 - No tokens in code, logs, or chat. Never share a token between tools to get around limits.
 
+### The owner's own rule (not GitHub's): 20 minutes between pushes
+- At least 20 minutes between any two pushes, all sessions counted together. The owner made this
+  rule up and can lift it (lifted 2027-01-02, verbatim: "I don't care about the 20 minutes rule
+  right now"). When it's lifted, GitHub's own limits above still hold.
+- This section and GITHUB RULES around it are the saved copy of the rules: read it here first
+  whenever a GitHub question comes up, before looking anywhere else.
+
 ### Actions, Pages, Releases
 - Actions: Free = ~2,000 min/month on private repos (public standard runners free); 500 MB artifacts+Packages; 10 GB cache/repo. Prefer NO workflows; never add cron or push-triggered workflows without the owner's yes.
+- Free plan, public repo (checked 2027-01-02): standard runners are free; 20 jobs at once; 6 hours a job; 256 jobs a run. "Excessive usage" can get Actions or the account restricted or suspended, and GitHub decides what that is: run few jobs, once, started by hand.
 - Actions must only build/test/deploy the project itself. Never crypto mining, CDN use, serverless backends, remote desktop.
 - Pages: static project showcase only, site under 1 GB, ~100 GB/month soft bandwidth, 10 builds/hour soft. No shops, no logins/payments.
 - Releases: up to 1,000 assets, each under 2 GiB, but we only attach small files with the owner's yes. No game builds or zips in git history.
