@@ -2,6 +2,20 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2027-01-02 (rock, stone slimes, moves finished): the look approved on the ten
+  shapes is unchanged, all 150 builds triangle for triangle. In their moves:
+  attacks start and end on the battle idle, blows land on their moment, leaps
+  take all the stones along, all stand on the ground (the knock-out too), and
+  lights and crystals stay out of it. Two builds whose gold cube had a corner
+  under the ground at rest stand 1 to 9 mm higher for it; the cube is as it
+  was. The moves are worked out in about half the time with the same result;
+  the slowest mix (pyramid/angry/maw) took 814 s because two tendrils were
+  caught past each other, and takes 26 s now that each keeps to its own side.
+  A stone that whips through another between two keys is seen and mended
+  (squishy/dots/small, calling for help). Flat jelly slimes keep a big mouth
+  over their foot. The mix with the most on it keeps its seven geodes inside
+  the triangle limit. Tests: stone_slime_sweep_1 to 3 (118 mixes, one test
+  each), stone_tendrils_test, two more in stone_slime_export_test.
 - 2027-01-01 (rock, stone slimes, for the owner to look at): a slime made out of stones now has
   its tendrils, horns, spikes, leaves, foot, stalk eyes and crystals in stone,
   on all ten shapes. Crystals, geodes and fool's gold are no longer set on the

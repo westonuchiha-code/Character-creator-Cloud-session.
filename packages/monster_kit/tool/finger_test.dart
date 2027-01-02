@@ -8,7 +8,9 @@
 //   out block/many/none, whose geodes changed in the next commit;
 // - all_mixes_speed.txt: all 119 later, after the speed work. Two differ from
 //   before it, as meant: crest/cyclops/maw (its geode no longer flattened) and
-//   pyramid/angry/maw (its tendrils kept off each other: moves only);
+//   pyramid/angry/maw (its tendrils kept off each other: moves only). Eight
+//   more have other moves since stones that whip through another between two
+//   keys are seen;
 // - build_times_c6f7a732.txt, ground_472124dc.txt: what time and ground
 //   measurements gave, the last for 95 of the mixes (stone_ground_test.dart);
 // - ten_shapes_c6f7a732.txt: the ten again, later, with their moves. Two differ

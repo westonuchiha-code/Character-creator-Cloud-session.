@@ -303,7 +303,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime (`slime`)
 
-- **Ready-made**: Green Blob, Ice Cube, Toxic Puddle, Sand Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound, Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Jelly Cube, Dungeon Cube, Black Jelly, Squishy Cube, Strawberry Cube, Meat Cube, Brain Cube, Mouth Cube, Deep Light
+- **Ready-made**: Green Blob, Ice Cube, Toxic Puddle, Sand Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound, Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Jelly Cube, Dungeon Cube, Black Jelly, Squishy Cube, Strawberry Cube, Stone Cube, Geode Cube, Quartz Jelly, Meat Cube, Brain Cube, Mouth Cube, Deep Light
 - **Colourways**: Lime Jelly, Grape Soda, Blood Orange, Glacier Mint, Amber Honey, Tar Pit, Toxic Waste, Bubblegum, Midnight Ink, Lava Lamp, Sea Glass, Swamp Moss, Pumpkin Spice, Ghost Milk, Cherry Cola, Neon Teal, Sunset Duo, Rust Ooze, Acid Pool, Dune, Butcher's Window, Grey Matter, Cold Cut
 - **Moves**: Idle, jiggling (loop) `idle` / Battle idle, bouncing (loop) `battleIdle` / Walk, a squishing slide (loop) `walk` / Run, bounding hops (loop) `run` / Creep, oozing low (loop) `creep` / Resting, melted low (loop) `rest` / Happy, bouncing (loop) `happy` / Scared, shivering (loop) `scared` / Aggressive, reared up (loop) `threat` / Lunge (once) `attack` / Spit (once) `castMagic` / Body slam, a heavy leap and splat (once) `bodySlam` / Lash, quick (once) `lash` / Splash, sticks everybody down (once) `splash` / Swells up, a power-up (once) `swellUp` / Calls for help, waving up tall (once) `callBlobs` / Hit (once) `hit` / Guard, pulled in flat (loop) `guard` / Dodge, a hop aside (once) `dodge` / Knocked out, melts (once) `ko` / Victory, springing (loop) `victory`
 
@@ -349,12 +349,12 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime: Element > Skin
 
-- **Element skin** (`parts.elementSkin`): None `none`, Electric: glowing nerves in the jelly `electricNerves`
+- **Element skin** (`parts.elementSkin`): None `none` / Electric: glowing nerves in the jelly `electricNerves` / Rock: made out of stones `rockMade` / Rock: slate `rockSlate` / Rock: sandstone in its beds `rockSandstone` / Rock: field stone with lichen `rockBoulder` / Rock: pebbles set in grit `rockGravel` / Rock: dried, cracked mud `rockMud` / Rock: fool's gold `rockGold`
 
 ## Slime: Element > Parts
 
-- **Element parts** (`parts.elementParts`): None `none`, Electric: rows of living lights `electricLights`
-- **Sliders**: Spark and light size 50% to 180%
+- **Element parts** (`parts.elementParts`): None `none`, Electric: rows of living lights `electricLights`, Rock: crystals growing out of it `rockCrystals`, Rock: geodes broken open on it `rockGeodes`, Rock: fool's gold in cubes `rockGold`
+- **Sliders**: Element part size 50% to 180%
 
 ## Slime: Element > Effect
 
@@ -366,11 +366,11 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime: Element > Colours
 
-- **Colours of your own**: Element glow, Element, brightest
+- **Colours of your own**: Element glow, Element, brightest, Fool's gold
 
 ## Scorpion / crab (`scorpionCrab`)
 
-- **Ready-made**: Emperor Scorpion, Desert Scorpion, Fat-tail Scorpion, Bark Scorpion, Forest Scorpion, Hairy Scorpion, Whip Scorpion, Tailless Whip, Red Rock Crab, Blue Swimmer, Land Crab, Fiddler Crab, Ghost Crab, King Crab, Spider Crab, Hermit Crab, Coconut Crab, Shore Crab, Horseshoe Crab, Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail, Dome Lancer, Storm Scorpion, Water Crab, Giant Armoured Crab
+- **Ready-made**: Emperor Scorpion, Desert Scorpion, Fat-tail Scorpion, Bark Scorpion, Forest Scorpion, Hairy Scorpion, Whip Scorpion, Tailless Whip, Red Rock Crab, Blue Swimmer, Land Crab, Fiddler Crab, Ghost Crab, King Crab, Spider Crab, Hermit Crab, Coconut Crab, Shore Crab, Horseshoe Crab, Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail, Dome Lancer, Stone Scorpion, Storm Scorpion, Geode Crab, Fool's Gold Scorpion, Blue Crystal Stinger, Water Crab, Giant Armoured Crab
 - **Colourways**: Desert Straw, Lava Crawler, Sally Neon, Cobalt Tide, Glass Ghost, Bubblegum Bruiser, Toxic Neon, Gold Pharaoh, Midnight Arcade, Coral Candy, Rust and Patina, Ice Pop, Hazard Stripe, Moss Tank, Grape Soda, Sunset Boulevard, Obsidian Ruby, Sea Glass, Cream Soda, Volt, Drowned Lantern
 - **Moves**: Idle (loop) `idle` / Battle idle (loop) `battleIdle` / Walk (loop) `walk` / Run (loop) `run` / Pinch (once) `attack` / Tail strike (once; a crab smashes) `sting` / Cast magic (once) `castMagic` / Whirl, heavy, hits everyone (once) `whirl` / Claw swipe, quick (once) `clawSwipe` / Toxic spray, poison (once; a crab froths) `toxicSpray` / Clack for help (once) `clackCall` / Hit (once) `hit` / Guard (loop) `guard` / Dodge, side skitter (once) `dodge` / Knocked out, flips over (once) `ko` / Victory (loop) `victory`
 
@@ -434,12 +434,30 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Scorpion / crab: Element > Skin
 
-- **Element skin** (`parts.elementSkin`): None `none` / Water: wet, with deep-sea lights `waterSpots` / Water: light rippling through it `waterRipple` / Electric: lightning colours `electricBands` / Electric: current alight in its joints `electricSeams`
+- **Element skin** (`parts.elementSkin`): None `none` / Water: wet, with deep-sea lights `waterSpots` / Water: light rippling through it `waterRipple` / Electric: lightning colours `electricBands` / Electric: current alight in its joints `electricSeams` / Rock: made out of stones `rockMade` / Rock: slate `rockSlate` / Rock: sandstone in its beds `rockSandstone` / Rock: field stone with lichen `rockBoulder` / Rock: pebbles set in grit `rockGravel` / Rock: dried, cracked mud `rockMud` / Rock: fool's gold `rockGold`
 
 ## Scorpion / crab: Element > Parts
 
-- **Element parts** (`parts.elementParts`): None `none` / Water: weed hanging off it `waterWeed` / Water: vents blowing water `waterJets` / Water: weed and vents `waterAll` / Electric: sparks across its pincers `electricPincers` / Electric: glowing sting, zaps the ground `electricSting` / Electric: plasma ball for a sting `electricGlobe` / Electric: pincers and glowing sting `electricStingAll` / Electric: pincers and plasma ball `electricGlobeAll` / Electric: claw to claw to sting, casting `electricArcs`
-- **Sliders**: Weed and jet size 50% to 180%
+- **Sliders**: Element part size 50% to 180%
+
+### Scorpion / crab: Element > Parts: Element parts (`parts.elementParts`)
+
+- None `none`
+- Water: weed hanging off it `waterWeed`
+- Water: vents blowing water `waterJets`
+- Water: weed and vents `waterAll`
+- Electric: sparks across its pincers `electricPincers`
+- Electric: glowing sting, zaps the ground `electricSting`
+- Electric: plasma ball for a sting `electricGlobe`
+- Electric: pincers and glowing sting `electricStingAll`
+- Electric: pincers and plasma ball `electricGlobeAll`
+- Electric: claw to claw to sting, casting `electricArcs`
+- Rock: crystals growing out of it `rockCrystals`
+- Rock: a crystal for a sting `rockSting`
+- Rock: crystals, and a crystal sting `rockCrystalAll`
+- Rock: geodes broken open on it `rockGeodes`
+- Rock: fool's gold in cubes `rockGold`
+- Rock: slabs down its back `rockSlabs`
 
 ## Scorpion / crab: Element > Effect
 
@@ -455,7 +473,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Scorpion / crab: Element > Colours
 
-- **Colours of your own**: Element glow, Element, brightest
+- **Colours of your own**: Element glow, Element, brightest, Fool's gold
 
 ## Walking mushroom (`mushroom`)
 
