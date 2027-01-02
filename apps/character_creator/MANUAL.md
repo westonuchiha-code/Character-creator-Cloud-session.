@@ -5267,6 +5267,13 @@ Magic sizes, Weather, Guns, Row blast, On a creature.**
   anything a game keeps its monsters in. Exporting any Catching effect also
   writes `catch_looks.json`, which tells a game how to play each look on
   any monster, in and out.
+- **A rare one appears** (in Effects, under A rare one appears): a short
+  effect, under a second and a half, for a game to play once on a monster
+  in its rare colours as it comes out. `rare_appear` is the one to use (the
+  glass cracks, an eye opens and looks, moths come out); seven other ideas
+  are beside it (`rare_appear_mirror`, `_moths`, `_keyhole`, `_eye`, `_ink`,
+  `_static`, `_oil`). Each has pale parts and black parts, so it shows on a
+  white, black or bright monster, and exports like any effect.
 - **Hits in sizes**: the smaller hits (sparks, slashes, punches, kicks, the
   comic star `crit star burst`, the poison, burn and other status hits) have
   a row to pick **As made**, **Small**, **Medium** or **Large** (left and
