@@ -958,18 +958,20 @@ class StoneHeap {
     int keys,
   ) {
     _raised = 0;
-    final sims = <(int, double), _Fall>{};
+    final sims = <(int, double, bool), _Fall>{};
     if (mv.id != 'threat') {
       // (Where two are left well into each other: what keeps them off shared
-      // out between the keys by how near each is, then in finer steps.)
+      // out between the keys by how near each is, then in finer steps. And
+      // last, its tendrils leant off each other.)
       List<List<(Vector3, Quaternion)>>? best;
       var least = double.infinity;
-      for (final (steps, shared) in const [
-        (4, false),
-        (4, true),
-        (6, true),
-        (9, true),
-        (12, true),
+      for (final (steps, shared, lean) in [
+        const (4, false, false),
+        const (4, true, false),
+        const (6, true, false),
+        const (9, true, false),
+        const (12, true, false),
+        if (!_tangled && _tendrils.length > 1) const (4, true, true),
       ]) {
         final (out, wrong) = _walk(
           rig,
@@ -979,6 +981,7 @@ class StoneHeap {
           least,
           steps: steps,
           shared: shared,
+          lean: lean,
         );
         if (wrong < least) (best, least) = (out, wrong);
         if (wrong == 0) break;
@@ -1062,10 +1065,11 @@ class StoneHeap {
     SlimeRig rig,
     SlimeMove mv,
     int keys,
-    Map<(int, double), _Fall> sims,
+    Map<(int, double, bool), _Fall> sims,
     double least, {
     int steps = 4,
     bool shared = false,
+    bool lean = false,
   }) {
     final s = spec, length = mv.duration(s);
     final ko = mv.id == 'ko';
@@ -1077,7 +1081,7 @@ class StoneHeap {
       ready = walk(rig, idle, _keys(idle) + 1).first;
     }
     final dt = length / ((keys - 1) * steps);
-    final fell = sims[(steps, _raised)];
+    final fell = sims[(steps, _raised, lean)];
     final bodies =
         fell?.bodies ??
         [
@@ -1199,7 +1203,8 @@ class StoneHeap {
       return (x, q);
     }
 
-    final tangled = _tangled;
+    _aside.clear();
+    final tangled = lean || _tangled;
     void put(double t) {
       if (tangled) {
         _leanOff(
@@ -1271,7 +1276,7 @@ class StoneHeap {
         }
         out.add(now());
       }
-      sims[(steps, _raised)] = _Fall(
+      sims[(steps, _raised, lean)] = _Fall(
         bodies,
         touches,
         [
@@ -1367,7 +1372,13 @@ class StoneHeap {
     final h = math.min(spec.height, 2 * spec.radius);
     var most = 0.0;
     for (var k = 0; k + 1 < out.length; k++) {
-      for (final part in [..._shares, if (k + 2 == out.length) 1.0]) {
+      for (final part in [
+        ..._shares,
+        if (k + 2 == out.length) 1.0,
+        // (One that turns fast may be in another for less than that.)
+        0.06, 0.12, 0.38, 0.62, 0.88, 0.94, //
+      ]) {
+        final between = part != 1 && !_shares.contains(part);
         for (final (i, b) in bodies.indexed) {
           final (x0, q0) = out[k][i];
           final (x1, q1) = out[k + 1][i];
@@ -1379,7 +1390,7 @@ class StoneHeap {
             ..moves += 1;
         }
         for (final b in bodies) {
-          if (b.sunk(0.005 * h)) most = math.max(most, 0.02);
+          if (!between && b.sunk(0.005 * h)) most = math.max(most, 0.02);
         }
         if (most >= math.max(least, 0.018)) return most;
         final near = _close(touches);
@@ -1387,7 +1398,14 @@ class StoneHeap {
           // (Looked at only: each is put back as it was.)
           final (ax, aq) = (t.a.x.clone(), t.a.q.clone());
           final (bx, bq) = (t.b.x.clone(), t.b.q.clone());
-          final d = t.part(), eye = t.own.eye ?? t.other.eye;
+          final eye = t.own.eye ?? t.other.eye;
+          // (As deep as it is before any of it is pushed out.)
+          if (eye == null) {
+            final d = t.part(look: true) / h;
+            if (d > 0.022) most = math.max(most, d);
+          }
+          if (between) continue;
+          final d = t.part();
           if (d == 0) continue;
           t.a
             ..start(ax, aq)
@@ -2251,7 +2269,9 @@ class _Touch {
 
   /// What of [a] is in it pushed out, and [b] off [a]: how deep the deepest
   /// was.
-  double part() {
+  ///
+  /// [look]: only looked at, none of it pushed.
+  double part({bool look = false}) {
     if (_am == a.moves && _bm == b.moves) return 0;
     _look();
     var parted = _clear(_between);
@@ -2337,6 +2357,7 @@ class _Touch {
           }
         }
         deep = math.max(deep, -worst);
+        if (look) continue;
         final o = b.r;
         Vector3 out(double x, double y, double z) => Vector3(
           o[0] * x + o[1] * y + o[2] * z,
