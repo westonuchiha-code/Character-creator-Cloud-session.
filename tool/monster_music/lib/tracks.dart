@@ -3,6 +3,7 @@ library;
 
 import 'songs/early.dart';
 import 'songs/first.dart';
+import 'songs/jingles.dart';
 import 'songs/road.dart';
 import 'track.dart';
 
@@ -24,4 +25,16 @@ final Map<String, Track Function()> allTracks = {
   'battle_warden': battleWarden,
   'battle_wild_day': () => battleWild(false),
   'battle_wild_night': () => battleWild(true),
+  'win_wild': winWild,
+  'win_warden': winWarden,
+  'lose': lose,
+  'caught': caught,
+  'level_up': levelUp,
+  'new_move': newMove,
+  'changing_form': evolving,
+  'changed_form': evolved,
+  'item_found': itemFound,
+  'healed': healed,
+  'key_item': keyItem,
+  'journal': journal,
 };

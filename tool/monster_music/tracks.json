@@ -628,9 +628,7 @@
      "mallet": 9.1
     }
    },
-   "warnings": [
-    "part bell never plays"
-   ],
+   "warnings": [],
    "notesToCheck": []
   },
   {
@@ -653,27 +651,484 @@
    "loopLengthSamples": 2288432,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.6,
+    "peakDb": -1.7,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -64.1,
     "powerShares": {
-     "under120": 14.7,
-     "to500": 22.6,
-     "to2k": 31.1,
-     "to6k": 22.5,
-     "over6k": 9.1
+     "under120": 13.4,
+     "to500": 21.5,
+     "to2k": 33.4,
+     "to6k": 22.7,
+     "over6k": 9.0
     },
     "tuneOverRestDb": {
-     "lead": 4.2,
-     "lead2": -10.0,
+     "lead": 1.3,
+     "lead2": -5.0,
      "violins": 3.4,
      "mallet": 0.4
     }
    },
-   "warnings": [
-    "the tune (lead2) sits 10.0 dB under the rest"
-   ],
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "win_wild",
+   "title": "Sent Packing",
+   "use": "won against a wild one",
+   "group": "fights",
+   "file": "win_wild.wav",
+   "listen": "win_wild.mp3",
+   "seconds": 20.4,
+   "samples": 899256,
+   "sampleRate": 44100,
+   "bpm": 138.0,
+   "beatsPerBar": 4.0,
+   "key": "A major",
+   "loops": true,
+   "introEndSample": 153391,
+   "loopStartSample": 285691,
+   "loopEndSample": 899256,
+   "loopLengthSamples": 613565,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -141.5,
+    "powerShares": {
+     "under120": 12.5,
+     "to500": 26.8,
+     "to2k": 30.9,
+     "to6k": 22.3,
+     "over6k": 7.5
+    },
+    "tuneOverRestDb": {
+     "trumpet": 12.5,
+     "flute": 6.5
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "win_warden",
+   "title": "The Road Is Yours",
+   "use": "won against a Warden",
+   "group": "fights",
+   "file": "win_warden.wav",
+   "listen": "win_warden.mp3",
+   "seconds": 19.7,
+   "samples": 867300,
+   "sampleRate": 44100,
+   "bpm": 144.0,
+   "beatsPerBar": 4.0,
+   "key": "E major",
+   "loops": true,
+   "introEndSample": 147000,
+   "loopStartSample": 279300,
+   "loopEndSample": 867300,
+   "loopLengthSamples": 588000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.2,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -103.9,
+    "powerShares": {
+     "under120": 12.1,
+     "to500": 32.7,
+     "to2k": 30.2,
+     "to6k": 17.1,
+     "over6k": 7.9
+    },
+    "tuneOverRestDb": {
+     "trumpet": 2.2
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "lose",
+   "title": "Lights Out",
+   "use": "you lost",
+   "group": "jingles",
+   "file": "lose.wav",
+   "listen": "lose.mp3",
+   "seconds": 21.2,
+   "samples": 934118,
+   "sampleRate": 44100,
+   "bpm": 66.0,
+   "beatsPerBar": 4.0,
+   "key": "D minor",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 4.2,
+     "to500": 26.7,
+     "to2k": 48.3,
+     "to6k": 15.9,
+     "over6k": 4.9
+    },
+    "tuneOverRestDb": {
+     "piano": 6.2
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "caught",
+   "title": "Got It!",
+   "use": "something caught",
+   "group": "jingles",
+   "file": "caught.wav",
+   "listen": "caught.mp3",
+   "seconds": 6.6,
+   "samples": 292664,
+   "sampleRate": 44100,
+   "bpm": 132.0,
+   "beatsPerBar": 4.0,
+   "key": "A major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.1,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 11.7,
+     "to500": 21.4,
+     "to2k": 17.7,
+     "to6k": 28.2,
+     "over6k": 21.0
+    },
+    "tuneOverRestDb": {
+     "glock": 0.7
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "level_up",
+   "title": "One Higher",
+   "use": "level up",
+   "group": "jingles",
+   "file": "level_up.wav",
+   "listen": "level_up.mp3",
+   "seconds": 6.2,
+   "samples": 273420,
+   "sampleRate": 44100,
+   "bpm": 150.0,
+   "beatsPerBar": 4.0,
+   "key": "C major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.1,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 3.2,
+     "to500": 9.3,
+     "to2k": 36.7,
+     "to6k": 39.2,
+     "over6k": 11.5
+    },
+    "tuneOverRestDb": {
+     "celesta": 1.1,
+     "flute": -3.1
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "new_move",
+   "title": "A New Trick",
+   "use": "a new move learned",
+   "group": "jingles",
+   "file": "new_move.wav",
+   "listen": "new_move.mp3",
+   "seconds": 7.0,
+   "samples": 308700,
+   "sampleRate": 44100,
+   "bpm": 120.0,
+   "beatsPerBar": 4.0,
+   "key": "G major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.3,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 10.8,
+     "to500": 22.9,
+     "to2k": 37.6,
+     "to6k": 21.7,
+     "over6k": 7.0
+    },
+    "tuneOverRestDb": {
+     "marimba": -4.1,
+     "glock": 1.9
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "changing_form",
+   "title": "Something Is Happening",
+   "use": "a monster is changing form",
+   "group": "story",
+   "file": "changing_form.wav",
+   "listen": "changing_form.mp3",
+   "seconds": 16.7,
+   "samples": 737100,
+   "sampleRate": 44100,
+   "bpm": 140.0,
+   "beatsPerBar": 4.0,
+   "key": "A minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 737100,
+   "loopLengthSamples": 604800,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -60.5,
+    "powerShares": {
+     "under120": 7.9,
+     "to500": 29.4,
+     "to2k": 43.8,
+     "to6k": 14.8,
+     "over6k": 4.1
+    },
+    "tuneOverRestDb": {
+     "celesta": 6.4
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "changed_form",
+   "title": "Look at You Now",
+   "use": "the monster has changed form",
+   "group": "jingles",
+   "file": "changed_form.wav",
+   "listen": "changed_form.mp3",
+   "seconds": 10.3,
+   "samples": 453027,
+   "sampleRate": 44100,
+   "bpm": 132.0,
+   "beatsPerBar": 4.0,
+   "key": "A major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.3,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 9.8,
+     "to500": 35.2,
+     "to2k": 26.4,
+     "to6k": 20.6,
+     "over6k": 8.0
+    },
+    "tuneOverRestDb": {
+     "brass": 0.6
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "item_found",
+   "title": "Finders Keepers",
+   "use": "item found",
+   "group": "jingles",
+   "file": "item_found.wav",
+   "listen": "item_found.mp3",
+   "seconds": 4.7,
+   "samples": 205800,
+   "sampleRate": 44100,
+   "bpm": 144.0,
+   "beatsPerBar": 4.0,
+   "key": "F major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -5.3,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 0.1,
+     "to500": 3.6,
+     "to2k": 19.7,
+     "to6k": 51.5,
+     "over6k": 25.1
+    },
+    "tuneOverRestDb": {
+     "glock": 18.2
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "healed",
+   "title": "All Better",
+   "use": "healed",
+   "group": "jingles",
+   "file": "healed.wav",
+   "listen": "healed.mp3",
+   "seconds": 10.2,
+   "samples": 449820,
+   "sampleRate": 44100,
+   "bpm": 100.0,
+   "beatsPerBar": 4.0,
+   "key": "C major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.5,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 0.3,
+     "to500": 14.6,
+     "to2k": 47.2,
+     "to6k": 30.3,
+     "over6k": 7.6
+    },
+    "tuneOverRestDb": {
+     "celesta": 14.7
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "key_item",
+   "title": "This Matters",
+   "use": "got something important",
+   "group": "jingles",
+   "file": "key_item.wav",
+   "listen": "key_item.mp3",
+   "seconds": 8.7,
+   "samples": 384300,
+   "sampleRate": 44100,
+   "bpm": 126.0,
+   "beatsPerBar": 4.0,
+   "key": "D major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.4,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 11.5,
+     "to500": 34.4,
+     "to2k": 28.8,
+     "to6k": 18.1,
+     "over6k": 7.3
+    },
+    "tuneOverRestDb": {
+     "brass": 0.2
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "journal",
+   "title": "The Journal",
+   "use": "journal received",
+   "group": "jingles",
+   "file": "journal.wav",
+   "listen": "journal.mp3",
+   "seconds": 15.0,
+   "samples": 661500,
+   "sampleRate": 44100,
+   "bpm": 120.0,
+   "beatsPerBar": 4.0,
+   "key": "D major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -5.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 6.5,
+     "to500": 25.5,
+     "to2k": 36.4,
+     "to6k": 23.2,
+     "over6k": 8.3
+    },
+    "tuneOverRestDb": {
+     "trumpet": 5.3
+    }
+   },
+   "warnings": [],
    "notesToCheck": []
   }
  ]
