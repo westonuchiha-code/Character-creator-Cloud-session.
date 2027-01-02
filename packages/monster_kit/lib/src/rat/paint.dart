@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart'
     show PhotoTile, TexRect, mixColor, photoTile, shadeColor;
 
+import 'finish.dart';
 import 'spec.dart';
 
 /// The page is laid out in texels of a 128 square (scaled up for the
@@ -145,7 +146,15 @@ Uint32List paintRatPage(RatSpec s, int scale) {
       rubber = photoTile('rubber'),
       felt = photoTile('paper');
 
-  void fill(TexRect r, int Function(double u, double v, int x, int y) f) {
+  // A finish ([on]: what the rows are; [round]: whether u goes round the
+  // part, as on the body, or v, as on the legs and tail) is laid over it.
+  final finish = s.finish;
+  void fill(
+    TexRect r,
+    int Function(double u, double v, int x, int y) f, [
+    RatSurface on = RatSurface.other,
+    bool round = true,
+  ]) {
     final x0 = (r.x * scale).round(), y0 = (r.y * scale).round();
     final w = (r.w * scale).round(), h = (r.h * scale).round();
     for (var j = 0; j < h; j++) {
@@ -153,7 +162,23 @@ Uint32List paintRatPage(RatSpec s, int scale) {
         final u = (i + 0.5) / w, v = (j + 0.5) / h;
         final tx = ((i + 0.5) / scale).floor() + r.x.toInt();
         final ty = ((j + 0.5) / scale).floor() + r.y.toInt();
-        px[(y0 + j) * size + x0 + i] = _to15(f(u, v, tx, ty));
+        var col = f(u, v, tx, ty);
+        if (finish != 'none') {
+          col = ratFinish(
+            finish,
+            on,
+            col,
+            r.x + u * r.w,
+            r.y + v * r.h,
+            ((round ? u : v) - 0.5).abs() * 2,
+            round ? v : u,
+            u,
+            v,
+            thread: c['whiskers']!,
+            patch: c['inner']!,
+          );
+        }
+        px[(y0 + j) * size + x0 + i] = _to15(col);
       }
     }
   }
@@ -225,7 +250,7 @@ Uint32List paintRatPage(RatSpec s, int scale) {
       1.12 - 0.32 * side,
     );
     return furry(col, x, y);
-  });
+  }, RatSurface.coat);
 
   // The head: u round (0.5 its top), v front (the nose, 0) to back. The
   // muzzle's tip is bare skin; the mouth's line runs under it.
@@ -248,7 +273,7 @@ Uint32List paintRatPage(RatSpec s, int scale) {
       if (_hash(x, y, 8) > 0.8) col = shadeColor(col, 0.78);
     }
     return col;
-  });
+  }, RatSurface.coat);
 
   // The jaw: its top is the mouth inside, the rest the chin.
   fill(RatTex.jaw, (u, v, x, y) {
@@ -256,21 +281,31 @@ Uint32List paintRatPage(RatSpec s, int scale) {
     if (side < 0.3) return grain(rubber, inner, x, y, 0.2);
     final col = coatCol(ratCoatAt(s, 'head', 0.98, 0.15 + 0.2 * v));
     return furry(shadeColor(col, 1.0 - 0.2 * side), x, y);
-  });
+  }, RatSurface.coat);
   fill(RatTex.mouth, (u, v, x, y) => shadeColor(inner, 0.7));
 
   // Legs: the coat (u down the leg), and the bare paws.
-  fill(RatTex.limb, (u, v, x, y) {
-    final col = coatCol(ratCoatAt(s, 'limb', u, v));
-    return furry(shadeColor(col, 1.05 - 0.25 * (v - 0.5).abs() * 2), x, y);
-  });
+  fill(
+    RatTex.limb,
+    (u, v, x, y) {
+      final col = coatCol(ratCoatAt(s, 'limb', u, v));
+      return furry(shadeColor(col, 1.05 - 0.25 * (v - 0.5).abs() * 2), x, y);
+    },
+    RatSurface.coat,
+    false,
+  );
   final pawC = s.marking == 'himalayan' ? mixColor(skinC, furC, 0.5) : skinC;
-  fill(RatTex.paw, (u, v, x, y) {
-    var col = shadeColor(pawC, 1.05 - 0.3 * (v - 0.5).abs() * 2);
-    // (Knuckle creases.)
-    if (math.sin(u * 26) > 0.8) col = shadeColor(col, 0.86);
-    return grain(rubber, col, x, y, 0.25);
-  });
+  fill(
+    RatTex.paw,
+    (u, v, x, y) {
+      var col = shadeColor(pawC, 1.05 - 0.3 * (v - 0.5).abs() * 2);
+      // (Knuckle creases.)
+      if (math.sin(u * 26) > 0.8) col = shadeColor(col, 0.86);
+      return grain(rubber, col, x, y, 0.25);
+    },
+    RatSurface.skin,
+    false,
+  );
 
   // The tail: u along (0 the root), v round (0.5 its top). Bare and
   // scaly, or furred (bushy).
@@ -280,32 +315,41 @@ Uint32List paintRatPage(RatSpec s, int scale) {
       : tailFur
       ? coatCol(0)
       : mixColor(skinC, furC, 0.18);
-  fill(RatTex.tail, (u, v, x, y) {
-    final top = 1 - (v - 0.5).abs() * 2; // 1 top .. 0 under
-    var col = tailBase;
-    switch (s.tailLook) {
-      case 'ringed':
-        if ((u * 9).floor().isEven) col = mixColor(col, furC, 0.75);
-      case 'tip':
-        col = mixColor(col, markC, _ramp(u, 0.6, 0.7));
-      case 'twoTone':
-        col = mixColor(
-          mixColor(col, furC, 0.7),
-          bellyC,
-          _ramp(0.45 - top, 0, 0.15),
-        );
-    }
-    col = shadeColor(col, 0.85 + 0.25 * top);
-    // (Its root is furred, fading into the bare tail.)
-    if (!bare) col = mixColor(col, coatCol(0), 1 - _ramp(u, 0.03, 0.09));
-    if (tailFur) return furry(col, x, y);
-    // Rings of small scales, a few bristles.
-    if (math.sin(u * 140) > 0.65) col = shadeColor(col, 0.82);
-    if (_hash(x, y, 31) > 0.93) col = shadeColor(col, 0.7);
-    return grain(rubber, col, x, y, 0.3);
-  });
+  fill(
+    RatTex.tail,
+    (u, v, x, y) {
+      final top = 1 - (v - 0.5).abs() * 2; // 1 top .. 0 under
+      var col = tailBase;
+      switch (s.tailLook) {
+        case 'ringed':
+          if ((u * 9).floor().isEven) col = mixColor(col, furC, 0.75);
+        case 'tip':
+          col = mixColor(col, markC, _ramp(u, 0.6, 0.7));
+        case 'twoTone':
+          col = mixColor(
+            mixColor(col, furC, 0.7),
+            bellyC,
+            _ramp(0.45 - top, 0, 0.15),
+          );
+      }
+      col = shadeColor(col, 0.85 + 0.25 * top);
+      // (Its root is furred, fading into the bare tail.)
+      if (!bare) col = mixColor(col, coatCol(0), 1 - _ramp(u, 0.03, 0.09));
+      if (tailFur) return furry(col, x, y);
+      // Rings of small scales, a few bristles.
+      if (math.sin(u * 140) > 0.65) col = shadeColor(col, 0.82);
+      if (_hash(x, y, 31) > 0.93) col = shadeColor(col, 0.7);
+      return grain(rubber, col, x, y, 0.3);
+    },
+    RatSurface.skin,
+    false,
+  );
   final tuftC = s.tailLook == 'tip' ? markC : coatCol(0);
-  fill(RatTex.tuft, (u, v, x, y) => shadeColor(tuftC, 0.8 + 0.35 * u));
+  fill(
+    RatTex.tuft,
+    (u, v, x, y) => shadeColor(tuftC, 0.8 + 0.35 * u),
+    RatSurface.tuft,
+  );
 
   // Ears: thin skin outside with fur at the foot; inside, the inner
   // colour with fine veins.
@@ -317,7 +361,7 @@ Uint32List paintRatPage(RatSpec s, int scale) {
     var col = shadeColor(earSkin, 0.92 + 0.12 * (1 - v));
     if (v > 0.72 && !bare) col = mixColor(col, furC, (v - 0.72) / 0.28);
     return grain(leather, col, x, y, 0.25);
-  });
+  }, RatSurface.skin);
   fill(RatTex.earIn, (u, v, x, y) {
     var col = mixColor(earSkin, inner, 0.55);
     final edge = (u - 0.5).abs() * 2;
@@ -326,7 +370,7 @@ Uint32List paintRatPage(RatSpec s, int scale) {
       col = shadeColor(col, 0.84);
     }
     return grain(leather, shadeColor(col, 0.9 + 0.2 * v), x, y, 0.2);
-  });
+  }, RatSurface.skin);
 
   // The nose pad: (u across, v up) nostrils at its foot, a groove (split).
   fill(RatTex.nose, (u, v, x, y) {
@@ -336,17 +380,17 @@ Uint32List paintRatPage(RatSpec s, int scale) {
     if (s.noseKind == 'split' && dx < 0.05) col = shadeColor(col, 0.6);
     if (u < 0.08 || u > 0.92) col = shadeColor(col, 0.75);
     return grain(rubber, col, x, y, 0.3);
-  });
+  }, RatSurface.skin);
 
   fill(RatTex.tooth, (u, v, x, y) {
     final t = c['teeth']!;
     final col = mixColor(t, _white, 0.25 * (1 - u));
     return u > 0.85 ? shadeColor(col, 0.85) : col;
-  });
+  }, RatSurface.hard);
   fill(RatTex.claw, (u, v, x, y) {
     final col = mixColor(c['claws']!, _black, 0.3 * (1 - u));
     return shadeColor(col, 1.1 - 0.3 * (v - 0.5).abs() * 2);
-  });
+  }, RatSurface.hard);
   fill(
     RatTex.whisker,
     (u, v, x, y) => shadeColor(c['whiskers']!, 1.1 - 0.2 * u),
@@ -366,7 +410,7 @@ Uint32List paintRatPage(RatSpec s, int scale) {
         k = mixColor(k, 0xFFE0B060, 0.3);
       }
       return k;
-    });
+    }, RatSurface.tuft);
   }
 
   // Eyes: a dome seen from the front (centre 0.5, 0.5): a big dark
@@ -396,7 +440,7 @@ Uint32List paintRatPage(RatSpec s, int scale) {
       }
       if (hi && s.eyeLook != 'glow') col = mixColor(col, _white, 0.9);
       return col;
-    });
+    }, r == RatTex.eye ? RatSurface.eye : RatSurface.eye2);
   }
 
   eye(RatTex.eye, c['eyes']!);

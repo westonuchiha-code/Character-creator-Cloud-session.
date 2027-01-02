@@ -155,7 +155,8 @@ class SpiderSpec {
       eyeKind,
       eyeLook,
       jawKind,
-      palpKind;
+      palpKind,
+      finish;
   late final bool fan, clearLegs;
 
   /// The unit every size is in (a 1 m spider: 1/2.2).
@@ -252,6 +253,7 @@ class SpiderSpec {
     eyeLook = p('eyeLook');
     jawKind = p('jaws');
     palpKind = p('palps');
+    finish = p('finish');
     colors = {for (final c in t.channels) c.id: c.valueIn(d)};
     sizeLength = z('size');
     u = sizeLength / 2.2;

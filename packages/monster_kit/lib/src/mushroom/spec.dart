@@ -262,6 +262,7 @@ class MushroomSpec {
     topper = p('topper');
     thorns = p('thorns');
     growth = p('growth');
+    finish = p('finish');
     glow = p('glow') == 'on';
     legCount = int.parse(p('legCount'));
     colors = {for (final c in t.channels) c.id: c.valueIn(design)};
@@ -273,7 +274,7 @@ class MushroomSpec {
 
   final MonsterDesign design;
   late final String cap, pattern, under, stem, legKind, armKind, eyeKind;
-  late final String mouth, ring, drips, topper, thorns, growth;
+  late final String mouth, ring, drips, topper, thorns, growth, finish;
   late final bool glow;
   late final int legCount;
   late final Map<String, int> colors;

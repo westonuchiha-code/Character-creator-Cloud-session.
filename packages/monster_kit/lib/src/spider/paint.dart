@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart'
     show PhotoTile, TexRect, mixColor, photoTile, shadeColor;
 
+import 'finish.dart';
 import 'spec.dart';
 
 /// The page is laid out in texels of a 128 square (scaled up for the
@@ -63,7 +64,15 @@ Uint32List paintSpiderPage(SpiderSpec s, int scale) {
 
   // Fills [r] with f(u, v, x, y): u, v 0..1 across it, x, y whole texels
   // (of the 128 page) for the grain.
-  void fill(TexRect r, int Function(double u, double v, int x, int y) f) {
+  // A finish ([on]: what the rows are; [round]: whether u goes round the
+  // part, as on the bodies, or v, as on the legs) is laid over it.
+  final finish = s.finish;
+  void fill(
+    TexRect r,
+    int Function(double u, double v, int x, int y) f, [
+    SpiderSurface on = SpiderSurface.other,
+    bool round = true,
+  ]) {
     final x0 = (r.x * scale).round(), y0 = (r.y * scale).round();
     final w = (r.w * scale).round(), h = (r.h * scale).round();
     for (var j = 0; j < h; j++) {
@@ -71,7 +80,19 @@ Uint32List paintSpiderPage(SpiderSpec s, int scale) {
         final u = (i + 0.5) / w, v = (j + 0.5) / h;
         final tx = ((i + 0.5) / scale).floor() + r.x.toInt();
         final ty = ((j + 0.5) / scale).floor() + r.y.toInt();
-        px[(y0 + j) * size + x0 + i] = _to15(f(u, v, tx, ty));
+        var col = f(u, v, tx, ty);
+        if (finish != 'none') {
+          col = spiderFinish(
+            finish,
+            on,
+            col,
+            r.x + u * r.w,
+            r.y + v * r.h,
+            ((round ? u : v) - 0.5).abs() * 2,
+            round ? v : u,
+          );
+        }
+        px[(y0 + j) * size + x0 + i] = _to15(col);
       }
     }
   }
@@ -120,8 +141,12 @@ Uint32List paintSpiderPage(SpiderSpec s, int scale) {
     // Painted light: lighter on top, darker down the sides.
     col = shadeColor(col, 1.12 - 0.45 * side);
     return hairy(grain(enamel, col, x, y, 0.3), x, y);
-  });
-  fill(SpiderTex.turret, (u, v, x, y) => grain(enamel, shell, x, y, 0.3));
+  }, SpiderSurface.shell);
+  fill(
+    SpiderTex.turret,
+    (u, v, x, y) => grain(enamel, shell, x, y, 0.3),
+    SpiderSurface.shell,
+  );
 
   // The abdomen, round (u, 0.5 its top) and along (v front to back).
   final belly = c['abdomen']!, pat = c['pattern']!;
@@ -215,7 +240,7 @@ Uint32List paintSpiderPage(SpiderSpec s, int scale) {
       col = mixColor(col, _white, 0.35 * glint);
     }
     return hairy(grain(leather, col, x, y, 0.32), x, y);
-  });
+  }, SpiderSurface.abdomen);
 
   // Legs: along each row (u) and round (v: 0.5 its upper side).
   final legs = c['legs']!, marks = c['legMarks']!;
@@ -224,35 +249,50 @@ Uint32List paintSpiderPage(SpiderSpec s, int scale) {
     (SpiderTex.shin, 1),
     (SpiderTex.foot, 2),
   ]) {
-    fill(row, (u, v, x, y) {
-      var col = legs;
-      switch (s.legMarks) {
-        case 'rings':
-          if (u > 0.82) col = marks;
-        case 'tips':
-          if (k == 2 && u > 0.3) col = marks;
-          if (k == 1 && u > 0.88) col = marks;
-        case 'bands':
-          if (((u * 3 + k * 0.5) % 1.0) > 0.6) col = marks;
-        case 'twoTone':
-          if (k == 2 || (k == 1 && u > 0.55)) col = marks;
-      }
-      final under = (v - 0.5).abs() * 2;
-      col = shadeColor(col, 1.1 - 0.35 * under);
-      return hairy(grain(rubber, col, x, y, 0.25), x, y);
-    });
+    fill(
+      row,
+      (u, v, x, y) {
+        var col = legs;
+        switch (s.legMarks) {
+          case 'rings':
+            if (u > 0.82) col = marks;
+          case 'tips':
+            if (k == 2 && u > 0.3) col = marks;
+            if (k == 1 && u > 0.88) col = marks;
+          case 'bands':
+            if (((u * 3 + k * 0.5) % 1.0) > 0.6) col = marks;
+          case 'twoTone':
+            if (k == 2 || (k == 1 && u > 0.55)) col = marks;
+        }
+        final under = (v - 0.5).abs() * 2;
+        col = shadeColor(col, 1.1 - 0.35 * under);
+        return hairy(grain(rubber, col, x, y, 0.25), x, y);
+      },
+      SpiderSurface.leg,
+      false,
+    );
   }
   final jaws = c['jaws']!;
-  fill(SpiderTex.jaw, (u, v, x, y) {
-    var col = u > 0.7 ? mixColor(jaws, _black, 0.55) : jaws;
-    col = shadeColor(col, 1.1 - 0.3 * (v - 0.5).abs() * 2);
-    final glint = (v - 0.3).abs() < 0.08 && u < 0.7;
-    return grain(enamel, glint ? mixColor(col, _white, 0.3) : col, x, y, 0.2);
-  });
-  fill(SpiderTex.palp, (u, v, x, y) {
-    final col = u > 0.75 ? mixColor(legs, marks, 0.6) : legs;
-    return hairy(grain(rubber, shadeColor(col, 1.05), x, y, 0.25), x, y);
-  });
+  fill(
+    SpiderTex.jaw,
+    (u, v, x, y) {
+      var col = u > 0.7 ? mixColor(jaws, _black, 0.55) : jaws;
+      col = shadeColor(col, 1.1 - 0.3 * (v - 0.5).abs() * 2);
+      final glint = (v - 0.3).abs() < 0.08 && u < 0.7;
+      return grain(enamel, glint ? mixColor(col, _white, 0.3) : col, x, y, 0.2);
+    },
+    SpiderSurface.shell,
+    false,
+  );
+  fill(
+    SpiderTex.palp,
+    (u, v, x, y) {
+      final col = u > 0.75 ? mixColor(legs, marks, 0.6) : legs;
+      return hairy(grain(rubber, shadeColor(col, 1.05), x, y, 0.25), x, y);
+    },
+    SpiderSurface.leg,
+    false,
+  );
   fill(
     SpiderTex.under,
     (u, v, x, y) => grain(leather, shadeColor(sternum, 0.7), x, y, 0.3),
@@ -287,7 +327,7 @@ Uint32List paintSpiderPage(SpiderSpec s, int scale) {
     }
     if (hi && s.eyeLook != 'glow') col = mixColor(col, _white, 0.85);
     return col;
-  });
+  }, SpiderSurface.eye);
 
   // The fan: rings round its hinge (u across, v out from it).
   final shimmer = c['shimmer']!;
@@ -299,7 +339,7 @@ Uint32List paintSpiderPage(SpiderSpec s, int scale) {
     var col = band ? shimmer : mixColor(shimmer, pat, 0.55);
     if (dx.abs() < 0.08 && r < 0.7) col = mixColor(belly, _black, 0.6);
     return mixColor(col, _white, 0.18 * (1 - r));
-  });
+  }, SpiderSurface.fan);
   fill(
     SpiderTex.fanUnder,
     (u, v, x, y) => grain(leather, shadeColor(belly, 0.7), x, y, 0.3),

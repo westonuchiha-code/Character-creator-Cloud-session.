@@ -146,6 +146,18 @@ final mushroomType = MonsterType(
       MonsterOption('off', 'Off'),
       MonsterOption('on', 'Glowing'),
     ], area: 'extras'),
+    // Materials painted over the whole mushroom (the shape stays).
+    MonsterSlot(
+      'finish',
+      'Finish',
+      [
+        MonsterOption('none', 'None'),
+        MonsterOption('porcelain', 'Bruised porcelain'),
+        MonsterOption('kintsugi', 'Porcelain mended with gold'),
+      ],
+      area: 'colours',
+      extra: true,
+    ),
     ...poisonSlots,
   ],
   sliders: const [

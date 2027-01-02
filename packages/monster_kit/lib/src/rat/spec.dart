@@ -65,7 +65,8 @@ class RatSpec {
       tailLook,
       coat,
       marking,
-      furLook;
+      furLook,
+      finish;
   late final Map<String, int> colors;
 
   /// The body length (metres, nose to rump): every size is a share of it.
@@ -141,6 +142,7 @@ class RatSpec {
     coat = p('coat');
     marking = p('marking');
     furLook = p('furLook');
+    finish = p('finish');
     colors = {for (final c in t.channels) c.id: c.valueIn(d)};
     u = z('size');
     bodyK = z('body');

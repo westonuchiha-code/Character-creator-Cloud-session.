@@ -153,6 +153,21 @@ final spiderType = MonsterType(
       MonsterOption('long', 'Long'),
       MonsterOption('none', 'None'),
     ], area: 'head'),
+    // Materials painted over the whole spider (the shape stays).
+    const MonsterSlot(
+      'finish',
+      'Finish',
+      [
+        MonsterOption('none', 'None'),
+        MonsterOption('glass', 'Blown glass'),
+        MonsterOption('rust', 'Rust and verdigris'),
+        MonsterOption('oil', 'Oil film'),
+        MonsterOption('magma', 'Obsidian and magma'),
+        MonsterOption('bone', 'Old bone'),
+      ],
+      area: 'colours',
+      extra: true,
+    ),
   ],
   sliders: const [
     MonsterSlider(

@@ -125,6 +125,22 @@ final ratType = MonsterType(
       MonsterOption('tip', 'Pale tip'),
       MonsterOption('twoTone', 'Two-tone'),
     ], area: 'tail'),
+    // Materials painted over the whole rat (the shape stays). A plush toy
+    // is sewn with the whiskers' colour and patched with the inside
+    // colour.
+    MonsterSlot(
+      'finish',
+      'Finish',
+      [
+        MonsterOption('none', 'None'),
+        MonsterOption('plush', 'Stitched plush toy'),
+        MonsterOption('mothEaten', 'Moth-eaten toy'),
+        MonsterOption('gilt', 'Metal leaf'),
+        MonsterOption('tarnish', 'Tarnished metal and boils'),
+      ],
+      area: 'colours',
+      extra: true,
+    ),
   ],
   sliders: const [
     MonsterSlider(

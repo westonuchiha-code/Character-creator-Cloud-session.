@@ -1,7 +1,81 @@
-/// The rare colours of the ready-made mushroom monsters, by the monster's
-/// name: the best first, then the alternates.
+/// The rare colours of the ready-made mushroom monsters, by the
+/// monster's name: the best first, then the alternates.
 library;
 
 import '../rare.dart';
 
-const mushroomRares = <String, List<RareLook>>{};
+const mushroomRares = <String, List<RareLook>>{
+  // A blue-and-white china ornament, bruised under its glaze, that grows
+  // into one broken and mended with gold; or a mourning cap whose gills
+  // fill with blood as it grows.
+  'Poison Mushroom': [
+    RareLook(
+      'boneChina',
+      'Bone China',
+      colors: {
+        'cap': 0xFF2444C8,
+        'pattern': 0xFFF8F8F4,
+        'under': 0xFFF0A0B8,
+        'stem': 0xFFF4F0EA,
+        'limbs': 0xFFC0CCE8,
+        'tips': 0xFF1E2E8A,
+        'eyes': 0xFFE83030,
+        'drip': 0xFF2444C8,
+        'veil': 0xFFF4F0EA,
+      },
+      parts: {'finish': 'porcelain'},
+      about: 'A blue-and-white china ornament, bruised under its glaze.',
+    ),
+    RareLook(
+      'mourningCap',
+      'Mourning Cap',
+      colors: {
+        'cap': 0xFF15121A,
+        'pattern': 0xFFEDE6D2,
+        'under': 0xFFF0A0A8,
+        'stem': 0xFFEDE6D2,
+        'limbs': 0xFF1E1A22,
+        'tips': 0xFFEDE6D2,
+        'eyes': 0xFFE83030,
+        'drip': 0xFFC81E2D,
+        'veil': 0xFF15121A,
+      },
+      about: 'Black and bone, in mourning, its gills still pale.',
+    ),
+  ],
+  'Thorny Giant': [
+    RareLook(
+      'mendedChina',
+      'Mended China',
+      colors: {
+        'cap': 0xFF2444C8,
+        'pattern': 0xFFF8F8F4,
+        'under': 0xFFE86A90,
+        'stem': 0xFFF4F0EA,
+        'limbs': 0xFFC0CCE8,
+        'tips': 0xFF1E2E8A,
+        'eyes': 0xFFF0C030,
+        'drip': 0xFFE8A820,
+        'veil': 0xFFF4F0EA,
+      },
+      parts: {'finish': 'kintsugi'},
+      about: 'The china ornament grown huge, broken, and joined with gold.',
+    ),
+    RareLook(
+      'funeralGiant',
+      'Funeral Giant',
+      colors: {
+        'cap': 0xFF121016,
+        'pattern': 0xFFEDE6D2,
+        'under': 0xFFD01020,
+        'stem': 0xFFEDE6D2,
+        'limbs': 0xFF1A161C,
+        'tips': 0xFFEDE6D2,
+        'eyes': 0xFFE83030,
+        'drip': 0xFFD01020,
+        'veil': 0xFF121016,
+      },
+      about: 'Black and bone, its gills gone blood red.',
+    ),
+  ],
+};

@@ -16,6 +16,7 @@ import 'package:character_kit/facet.dart'
 import 'package:item_kit/item_kit.dart' show GameItemDesign, MushSkin;
 
 import '../elements.dart' show elementSeatGroups;
+import 'finish.dart';
 import 'spec.dart';
 
 /// The page is laid out in texels of a 128 square (scaled up for the
@@ -142,7 +143,13 @@ Uint32List paintMushroomPage(MushroomSpec s, int scale) {
           ),
         );
 
-  void fill(TexRect r, int Function(double u, double v, int x, int y) f) {
+  // A finish ([on]: what the place is) is laid over it.
+  final finish = s.finish;
+  void fill(
+    TexRect r,
+    int Function(double u, double v, int x, int y) f, [
+    MushSurface on = MushSurface.part,
+  ]) {
     final x0 = (r.x * scale).round(), y0 = (r.y * scale).round();
     final w = (r.w * scale).round(), h = (r.h * scale).round();
     for (var j = 0; j < h; j++) {
@@ -150,20 +157,36 @@ Uint32List paintMushroomPage(MushroomSpec s, int scale) {
         final u = (i + 0.5) / w, v = (j + 0.5) / h;
         final tx = ((i + 0.5) / scale).floor() + r.x.toInt();
         final ty = ((j + 0.5) / scale).floor() + r.y.toInt();
-        px[(y0 + j) * size + x0 + i] = _to15(f(u, v, tx, ty));
+        var col = f(u, v, tx, ty);
+        if (finish != 'none') {
+          col = mushroomFinish(
+            finish,
+            on,
+            col,
+            r.x + u * r.w,
+            r.y + v * r.h,
+            u,
+            v,
+          );
+        }
+        px[(y0 + j) * size + x0 + i] = _to15(col);
       }
     }
   }
 
   /// A round map: [f] gets how far out (0..1) and the angle (0 the
   /// front, down the page).
-  void polar(TexRect r, int Function(double s, double a, int x, int y) f) {
+  void polar(
+    TexRect r,
+    int Function(double s, double a, int x, int y) f, [
+    MushSurface on = MushSurface.part,
+  ]) {
     fill(r, (u, v, x, y) {
       final dx = (u - 0.5) * 2, dy = (v - 0.5) * 2;
       // (The map reaches a little past the rim, so no bare corner shows.)
       final out = math.min(1.0, math.sqrt(dx * dx + dy * dy) / 0.96);
       return f(out, math.atan2(dx, dy), x, y);
-    });
+    }, on);
   }
 
   int grain(PhotoTile? t, int col, int x, int y, double gain) =>
@@ -181,7 +204,7 @@ Uint32List paintMushroomPage(MushroomSpec s, int scale) {
     final plain = plainCap.cap(x, y, out, a);
     final marked = skin.cap(x, y, out, a);
     return marked == plain ? pits : mixColor(pits, marked, 0.6);
-  });
+  }, MushSurface.cap);
   polar(MushTex.under, (far, a, x, y) {
     final out = ((far - mushUnderInner) / (1 - mushUnderInner)).clamp(0.0, 1.0);
     // Gills and ridges: clear blades from the stem out to the rim, few
@@ -260,8 +283,12 @@ Uint32List paintMushroomPage(MushroomSpec s, int scale) {
     if (_hash(x, 0, 3) > 0.7) col = shadeColor(col, 0.92);
     return skin.lit(grain(paper, col, x, y, 0.3), 0.7);
   });
-  fill(MushTex.eye, (u, v, x, y) => _eye(s, stemLid, u, v, x, y));
-  fill(MushTex.capEye, (u, v, x, y) => skin.eye(x, y, u, v));
+  fill(
+    MushTex.eye,
+    (u, v, x, y) => _eye(s, stemLid, u, v, x, y),
+    MushSurface.eye,
+  );
+  fill(MushTex.capEye, (u, v, x, y) => skin.eye(x, y, u, v), MushSurface.eye);
   fill(MushTex.drip, (u, v, x, y) {
     var col = shadeColor(dripC, 0.85 + 0.15 * v);
     if ((u - 0.32).abs() < 0.14) col = mixColor(col, _white, 0.35);
