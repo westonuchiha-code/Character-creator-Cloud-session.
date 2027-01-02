@@ -70,6 +70,42 @@ class _Book {
     return ui.Rect.fromLTWH(k % cols * w, k ~/ cols * w, w, w);
   }
 
+  /// Its frames as pictures of their own, cut out where they are not
+  /// solid: for one that lies on the ground, drawn in the scene under
+  /// the model (the engine cuts a picture's edge out, a game blends it).
+  final cut = <int, Surface>{};
+  late final img.Image _png;
+
+  Future<Surface> frameSurface(int k, int tint) async {
+    final w = n('frameWidth').toInt(), at = frame(k);
+    return cut[k * 31 + tint] ??= Surface(
+      color: tint | 0xFF000000,
+      texture: await imageFromArgb(
+        Uint32List.fromList([
+          for (var y = 0; y < w; y++)
+            for (var x = 0; x < w; x++)
+              () {
+                final p = _png.getPixel(
+                  at.left.toInt() + x,
+                  at.top.toInt() + y,
+                );
+                return p.a > 110
+                    ? 0xFF000000 |
+                          p.r.toInt() << 16 |
+                          p.g.toInt() << 8 |
+                          p.b.toInt()
+                    : 0;
+              }(),
+        ]),
+        w,
+        w,
+      ),
+      lit: false,
+      fogged: false,
+      doubleSided: true,
+    );
+  }
+
   static Future<_Book> read(String dir, String name) async {
     final j = jsonDecode(
       File('$dir/$name.vfx.json').readAsStringSync(),
@@ -86,7 +122,7 @@ class _Book {
           c.g.toInt() * a ~/ 255 << 8 |
           c.b.toInt() * a ~/ 255;
     }
-    return _Book(j, await imageFromArgb(px, p.width, p.height));
+    return _Book(j, await imageFromArgb(px, p.width, p.height)).._png = p;
   }
 }
 
@@ -192,6 +228,7 @@ void main() {
               ),
             )
             ..root.add(g.node);
+      final flats = scene.root.add(Node(name: 'flats'));
       final before = _state(g.node);
       // (Its blob shadow is a mesh of its own beside its body.)
       final shadows = <Node>[];
@@ -227,6 +264,42 @@ void main() {
       /// The picture [t] seconds into [p], [w] x [h].
       Future<ui.Image> shot(CatchLookPlayer p, double t, int w, int h) async {
         p.apply(t);
+        final cues = p.cues(t);
+        flats.children.clear();
+        for (final cue in cues) {
+          final b = books[cue.effect]!;
+          if (b.json['flat'] == null) continue;
+          final pivot = (b.json['pivot']! as List).cast<num>();
+          final pos = Float32List(12), nrm = Float32List(12);
+          for (final (q, v)
+              in cue
+                  .corners(
+                    right,
+                    up,
+                    billboardMetres: b.n('billboardMetres'),
+                    pivotX: pivot[0].toDouble(),
+                    pivotY: pivot[1].toDouble(),
+                    flat: true,
+                  )
+                  .indexed) {
+            pos.setAll(q * 3, [v.x, v.y + 0.01 * size, v.z]);
+            nrm.setAll(q * 3, [0, 1, 0]);
+          }
+          flats.add(
+            Node(
+              mesh: Mesh(
+                positions: pos,
+                normals: nrm,
+                uvs: Float32List.fromList(const [0, 0, 1, 0, 1, 1, 0, 1]),
+                indices: Uint32List.fromList(const [0, 1, 2, 0, 2, 3]),
+              ),
+              material: await b.frameSurface(
+                cue.frame(b.json['frameCount']! as int, b.n('fps')),
+                cue.tint,
+              ),
+            ),
+          );
+        }
         final model = await _renderer.renderImage(
           scene,
           cam,
@@ -244,8 +317,9 @@ void main() {
           );
         }
 
-        for (final cue in p.cues(t)) {
+        for (final cue in cues) {
           final b = books[cue.effect]!;
+          if (b.json['flat'] != null) continue;
           final pivot = (b.json['pivot']! as List).cast<num>();
           final corners = cue.corners(
             right,
@@ -255,23 +329,35 @@ void main() {
             pivotY: pivot[1].toDouble(),
             aimDegrees: (b.json['aimDegrees'] as num?)?.toDouble(),
           );
-          final a = screen(corners[0]), across = screen(corners[1]) - a;
-          c
-            ..save()
-            ..translate(a.dx, a.dy)
-            ..rotate(across.direction)
-            ..drawImageRect(
-              b.sheet,
-              b.frame(cue.frame(b.json['frameCount']! as int, b.n('fps'))),
-              ui.Rect.fromLTWH(0, 0, across.distance, across.distance),
-              ui.Paint()
-                ..filterQuality = ui.FilterQuality.none
-                ..colorFilter = ui.ColorFilter.mode(
-                  ui.Color(cue.tint),
-                  ui.BlendMode.modulate,
-                ),
-            )
-            ..restore();
+          final at = b.frame(
+            cue.frame(b.json['frameCount']! as int, b.n('fps')),
+          );
+          c.drawVertices(
+            ui.Vertices(
+              ui.VertexMode.triangles,
+              [for (final v in corners) screen(v)],
+              textureCoordinates: [
+                at.topLeft,
+                at.topRight,
+                at.bottomRight,
+                at.bottomLeft,
+              ],
+              indices: const [0, 1, 2, 0, 2, 3],
+            ),
+            ui.BlendMode.srcOver,
+            ui.Paint()
+              ..shader = ui.ImageShader(
+                b.sheet,
+                ui.TileMode.clamp,
+                ui.TileMode.clamp,
+                Matrix4.identity().storage,
+                filterQuality: ui.FilterQuality.none,
+              )
+              ..colorFilter = ui.ColorFilter.mode(
+                ui.Color(cue.tint),
+                ui.BlendMode.modulate,
+              ),
+          );
         }
         return rec.endRecording().toImage(w, h);
       }

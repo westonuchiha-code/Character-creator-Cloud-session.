@@ -47,7 +47,8 @@ class CatchCueNow {
   /// Its square's corners (top left, top right, bottom right, bottom
   /// left) facing a camera whose [right] and [up] are given, from its
   /// .vfx.json's `billboardMetres`, `pivot` and (an aimed one)
-  /// `aimDegrees`.
+  /// `aimDegrees`. [flat]: the .vfx.json has `flat` (it lies on the ground,
+  /// whatever the camera).
   List<Vector3> corners(
     Vector3 right,
     Vector3 up, {
@@ -55,7 +56,13 @@ class CatchCueNow {
     required double pivotX,
     required double pivotY,
     double? aimDegrees,
+    bool flat = false,
   }) {
+    // (One that lies on the ground: its right along +x, its up along -z.)
+    if (flat) {
+      right = Vector3(1, 0, 0);
+      up = Vector3(0, 0, -1);
+    }
     final m = billboardMetres * size;
     var turn = 0.0;
     final d = direction;
@@ -118,13 +125,33 @@ class CatchLookPlayer {
     _hold = _n(l['hold']);
     final reveal = l['reveal'] as Map;
     final from = reveal['from'] as String, noise = _n(reveal['noise']);
-    _edge = Surface(
-      color: int.parse(
-        (reveal['edgeColour'] as String).replaceFirst('#', ''),
-        radix: 16,
+    final colour = _argb(reveal['edgeColour']);
+    final body = (l['body'] as Map?) ?? const {};
+    final style = body['style'] as String? ?? 'flat';
+    _edge = switch (style) {
+      'shaded' => Surface(color: colour),
+      'glass' => Surface(color: colour, clear: Clear.glass),
+      'glow' => Surface(
+        color: colour,
+        lit: false,
+        clear: const Clear(glow: true, cover: 0.75, edge: 0.6),
       ),
-      lit: false,
-    );
+      _ => Surface(color: colour, lit: false),
+    };
+    // (Its own picture and light under the colour.)
+    if (style == 'tinted') {
+      final made = <Surface?, Surface>{};
+      _edgeOf = (own) => made[own] ??= Surface(
+        color: colour,
+        texture: own?.texture,
+        lit: own?.lit ?? true,
+        doubleSided: own?.doubleSided ?? false,
+      );
+    }
+    if (body['rim'] != null) {
+      _rimEdge = Surface(color: _argb(body['rim']), lit: false);
+      _rim = _n(body['rimWidth'] ?? 0.06);
+    }
     // (The key of vfx_kit's Reveal.)
     _dissolve = Dissolve(
       node,
@@ -239,6 +266,9 @@ class CatchLookPlayer {
   late final Map<String, List<(double, double)>> _tracks;
   late final List<Map> _effects;
   late final Surface _edge;
+  Surface Function(Surface? own)? _edgeOf;
+  Surface? _rimEdge;
+  double _rim = 0;
   late final Dissolve _dissolve;
   late final Vector3 _anchor, _stood;
 
@@ -247,6 +277,9 @@ class CatchLookPlayer {
   double _tallNow = 1;
 
   static double _n(Object? v) => (v! as num).toDouble();
+
+  static int _argb(Object? v) =>
+      int.parse((v! as String).replaceFirst('#', ''), radix: 16);
 
   static List<(double, double)> _keys(Object? v) => [
     for (final k in v! as List) (_n((k as List)[0]), _n(k[1])),
@@ -288,6 +321,10 @@ class CatchLookPlayer {
       front: shown >= 1 ? 1.0001 : shown,
       band: lit <= 0 ? 0 : (lit >= 1 ? 2 : lit),
       edge: _edge,
+      edgeOf: _edgeOf,
+      // (No wider than what is lit.)
+      rim: lit <= 0 ? 0 : math.min(_rim, lit),
+      rimEdge: _rimEdge,
     );
     final size = _track('size', t);
     final wide = size * _track('wide', t);

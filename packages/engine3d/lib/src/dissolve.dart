@@ -125,16 +125,25 @@ class Dissolve {
 
   /// Shows the triangles with a key below `front - band`, draws those from
   /// there up to [front] in [edge] (unlit, its colour) and leaves the rest
-  /// out.
+  /// out. [edgeOf] gives the band's material for a mesh from the mesh's
+  /// own (so a band can keep the model's texture under a colour) in place
+  /// of [edge]. The part of the band within [rim] of the front, the
+  /// leading line of it, is drawn in [rimEdge] instead.
   void apply({
     required double front,
     required double band,
     required Surface edge,
+    Surface Function(Surface? own)? edgeOf,
+    double rim = 0,
+    Surface? rimEdge,
   }) {
+    if (rimEdge == null) rim = 0;
     for (final p in _pieces) {
-      final shown = <int>[], glow = <int>[];
+      final shown = <int>[], glow = <int>[], lead = <int>[];
       final so = p.mesh.sortOffsets;
-      final shownSort = <double>[], glowSort = <double>[];
+      final shownSort = <double>[],
+          glowSort = <double>[],
+          leadSort = <double>[];
       // (By material: what is shown of each stays in it.)
       final left = <(int, int, Surface)>[];
       for (final (start, count, material)
@@ -143,18 +152,27 @@ class Dissolve {
         for (var t = start; t < start + count && t < p.keys.length; t++) {
           final k = p.keys[t];
           if (k >= front) continue;
-          final into = k >= front - band ? glow : shown;
+          final into = k < front - band
+              ? shown
+              : k >= front - rim
+              ? lead
+              : glow;
           into.addAll(p.mesh.indices.sublist(t * 3, t * 3 + 3));
           if (so != null) {
-            (into == glow ? glowSort : shownSort).addAll(
-              so.sublist(t * 3, t * 3 + 3),
-            );
+            (into == glow
+                    ? glowSort
+                    : into == lead
+                    ? leadSort
+                    : shownSort)
+                .addAll(so.sublist(t * 3, t * 3 + 3));
           }
         }
         final n = shown.length ~/ 3 - before;
         if (n > 0) left.add((before, n, material));
       }
-      if (glow.isEmpty && shown.length == p.mesh.indices.length) {
+      if (glow.isEmpty &&
+          lead.isEmpty &&
+          shown.length == p.mesh.indices.length) {
         p.node.mesh = p.mesh;
         if (p.parts != null) p.node.parts = p.parts;
       } else {
@@ -171,20 +189,25 @@ class Dissolve {
             ..material = left.isEmpty ? p.material : left.first.$3;
         }
       }
-      final g = p.edgeNode;
-      if (glow.isEmpty) {
-        g.visible = false;
-      } else {
-        g
-          ..visible = true
-          ..mesh = _withIndices(p.mesh, glow, so == null ? null : glowSort)
-          ..material = edge
-          ..skin = p.node.skin
-          ..sortGroup = p.node.sortGroup
-          ..depthBias = p.node.depthBias
-          ..layer = p.node.layer;
-        if (!p.node.children.contains(g)) p.node.add(g);
+      for (final (g, idx, sort, material) in [
+        (p.edgeNode, glow, glowSort, edgeOf?.call(p.material) ?? edge),
+        if (rimEdge != null) (p.rimNode, lead, leadSort, rimEdge),
+      ]) {
+        if (idx.isEmpty) {
+          g.visible = false;
+        } else {
+          g
+            ..visible = true
+            ..mesh = _withIndices(p.mesh, idx, so == null ? null : sort)
+            ..material = material
+            ..skin = p.node.skin
+            ..sortGroup = p.node.sortGroup
+            ..depthBias = p.node.depthBias
+            ..layer = p.node.layer;
+          if (!p.node.children.contains(g)) p.node.add(g);
+        }
       }
+      if (rimEdge == null) p.rimNode.visible = false;
     }
   }
 
@@ -198,6 +221,7 @@ class Dissolve {
           ..material = p.material;
       }
       p.node.children.remove(p.edgeNode);
+      p.node.children.remove(p.rimNode);
     }
   }
 
@@ -235,4 +259,7 @@ class _Piece {
 
   /// The glowing band: a child of [node] (its space), sharing its corners.
   final edgeNode = Node(name: 'dissolveEdge');
+
+  /// The leading line of it.
+  final rimNode = Node(name: 'dissolveRim');
 }

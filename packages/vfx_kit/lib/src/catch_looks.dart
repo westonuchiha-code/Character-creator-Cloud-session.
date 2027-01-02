@@ -238,6 +238,24 @@ class CatchPass {
   };
 }
 
+/// How the body's lit pieces are drawn.
+enum CatchBody {
+  /// In the look's colour, flat and unlit: a cut-out of light.
+  flat,
+
+  /// In the look's colour, lit and shaded as the model is: a statue.
+  shaded,
+
+  /// The model's own picture and light, multiplied by the look's colour.
+  tinted,
+
+  /// See-through, coloured like glass, with bright rims and glints.
+  glass,
+
+  /// Glowing: the colour added to what is behind, brighter at the rims.
+  glow,
+}
+
 /// A look: the way in ([into]) and the way out.
 class CatchLook {
   const CatchLook({
@@ -248,6 +266,9 @@ class CatchLook {
     this.noise = 0.3,
     this.colour = 0xFFFFFFFF,
     this.hold = 0.5,
+    this.body = CatchBody.flat,
+    this.rim,
+    this.rimWidth = 0.06,
     required this.into,
     this.out,
   });
@@ -270,6 +291,15 @@ class CatchLook {
   /// The point of the body its scaling and turning are about, and that is
   /// carried to the point: 0 its lowest point, 1 its top.
   final double hold;
+
+  /// How the lit pieces are drawn.
+  final CatchBody body;
+
+  /// The colour of the leading line of the lit pieces, the [rimWidth] of
+  /// them next to `shown` (flat, unlit: a bright edge running over the
+  /// body); null: none.
+  final int? rim;
+  final double rimWidth;
 
   final CatchPass into;
 
@@ -294,6 +324,13 @@ class CatchLook {
     'elements': elements,
     'reveal': reveal.toJson(),
     'hold': hold,
+    'body': {
+      'style': body.name,
+      if (rim != null) ...{
+        'rim': '#${rim!.toRadixString(16).padLeft(8, '0').toUpperCase()}',
+        'rimWidth': rimWidth,
+      },
+    },
     'in': into.toJson(),
     'out': outPass.toJson(),
   };
@@ -398,6 +435,8 @@ final catchLooks = <CatchLook>[
         'the ball shoots to the point.',
     elements: const ['normal'],
     noise: 0.15,
+    body: CatchBody.glow,
+    rim: 0xFFFFFFFF,
     into: CatchPass(
       seconds: 1.2,
       lit: const [(0, 0), (0.3, 1)],
@@ -485,6 +524,8 @@ final catchLooks = <CatchLook>[
     elements: const ['water'],
     noise: 0.2,
     colour: 0xFF5CB8FF,
+    body: CatchBody.glass,
+    rim: 0xFFE8F8FF,
     hold: 0,
     into: CatchPass(
       seconds: 1.5,
@@ -902,6 +943,14 @@ Map<String, Object?> catchLooksJson() => {
         '`shown` are not drawn; those less than `lit` below it are drawn '
         'in reveal.edgeColour, unlit; the rest as they are. `shown` 1 is '
         'the whole body, 0 none of it; `lit` 1 all of what is there.',
+    'How the lit pieces are drawn is body.style: `flat` (the colour, '
+        'unlit), `shaded` (the colour, lit as the model is), `tinted` (the '
+        'model\'s own picture and light multiplied by the colour), `glass` '
+        '(see-through, the colour filtering what is behind, bright rims '
+        'and glints) or `glow` (the colour added to what is behind, '
+        'brighter at the rims). With body.rim, the lit pieces less than '
+        'body.rimWidth below `shown` are drawn in that colour instead, '
+        'flat and unlit: a bright line leading the change.',
     'The body as a whole: the point `hold` of the way up it (0 its lowest '
         'point, 1 its top) is what the rest is about. Scale x and z by '
         '`size` x `wide` and y by `size` x `tall` about it; turn `spin` '
@@ -921,7 +970,8 @@ Map<String, Object?> catchLooksJson() => {
         '`up` of the way up the body where it stood (`ground`: on the '
         'ground under it; `follow`: on the body where it is now). '
         '`aimed`: it points right as drawn; turn it about its pivot to '
-        'the way it is going (one that stays put: to the point).',
+        'the way it is going (one that stays put: to the point). One '
+        'whose .vfx.json has `flat` lies on the ground.',
     'After the way out the creature is exactly as it was before.',
   ],
   'elements': catchElements,
