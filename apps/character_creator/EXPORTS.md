@@ -11790,6 +11790,19 @@ jet, pivot in the middle), `glow` (the glow pool on the ground, 2 m,
 additive). Exporting a fire from the Effects screen also writes its
 rigs at their standard seats and the parts they use.
 
+**Catching looks: `catch_looks.json`** (`format: "catch-looks/1"`), written
+into `effects/` beside any `catch_*` effect. How a monster goes into what it
+is caught in (`in`) and comes out again (`out`). `elements` says which look
+suits which type (a game may use any look for any monster); `effects` lists
+the flipbooks they use. Each of the `looks` has, for each way: `seconds`;
+`tracks` over time for the model itself (`shown`, `lit`, `size`, `wide`,
+`tall`, `spin`, `shake`, `rise`, `drop`, `travel`), with `reveal` saying
+which pieces of it go first; and `effects`, each with when it plays, where
+between the body (0) and the point (1), its size and its tint. `how` in the
+file explains every field. The point is the game's: a hand, a spot on the
+ground, whatever the monster is kept in. Hide the model's shadow while it is
+not standing whole. In engine3d, `CatchLookPlayer` plays it from the file.
+
 **Fire rig: `<name>.firerig.json`** (`format: "vfx-fire-rig/1"`), named
 `fire_rig_<seat>_<kind>_<size>`: the panel, line and point rigs of wood,
 electrical and engine fires, and the gas jet (`fire_rig_jet_gas_<size>`).

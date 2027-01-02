@@ -183,7 +183,10 @@ speaks.
    ... they turn into like a beam of light or whatever. So you could just do a
    bunch of variations of how the monsters would look when they're captured or
    how they would look when they were coming out of whatever they end up inside
-   of." Made by Fable (this job only). **Being made.**
+   of." **Made and in the fights**, waiting for the owner's word on the looks:
+   nineteen (`packages/vfx_kit/lib/src/catch_looks.dart`). A monster goes in, and
+   comes out, by its first type's look (`BattleView._pass`): caught, broken out,
+   called back, sent out. `tool/look_test.dart`, `WHAT=catch`, takes pictures.
 
 27. **To be settled by the owner: what a monster is caught in.** Not a ball.
 

@@ -5259,6 +5259,14 @@ Magic sizes, Weather, Guns, Row blast, On a creature.**
   hands over to the wreck's fire. Spray comes light, medium or heavy (the
   game picks). A car's .glb says where each rig goes on it, and which
   pieces fly off in a wreck.
+- **Catching looks** (in Effects, under Catching): how a monster goes into
+  whatever it is caught in, and how it comes out again. Nineteen of them:
+  disintegrate, smoke, light, dark, flame, and one each for water,
+  electric, grass, ice, fighting, poison, ground, flying, psychic, bug,
+  rock, ghost, dragon and steel. They end at a plain point, so they suit
+  anything a game keeps its monsters in. Exporting any Catching effect also
+  writes `catch_looks.json`, which tells a game how to play each look on
+  any monster, in and out.
 - **Hits in sizes**: the smaller hits (sparks, slashes, punches, kicks, the
   comic star `crit star burst`, the poison, burn and other status hits) have
   a row to pick **As made**, **Small**, **Medium** or **Large** (left and

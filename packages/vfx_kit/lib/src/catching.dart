@@ -909,7 +909,7 @@ const catchWhirl = VfxEffect(
 /// pivot is on the ground.
 const catchDust = VfxEffect(
   name: 'catch_dust',
-  frames: 15,
+  frames: 14,
   fps: 14,
   blend: BlendMode.alpha,
   dither: true,
