@@ -321,25 +321,30 @@ Track spotted(String kind) {
   }
 }
 
-Track battleWild(bool night) {
+/// [kind]: 'day', 'night', or 'rare' (a fight with a rare one).
+Track battleWild(String kind) {
+  final night = kind == 'night', rare = kind == 'rare';
   final t = night
       ? Track('battle_wild_night', 'Eyes in the Grass (Night)', 'wild fight, night',
           bpm: 148, key: 'F# minor', group: 'fights', transpose: -3, hall: Hall(seconds: 1.9))
-      : Track('battle_wild_day', 'Eyes in the Grass', 'wild fight, daytime',
-          bpm: 156, key: 'A minor', group: 'fights', hall: Hall(seconds: 1.5));
+      : rare
+          ? Track('battle_rare', 'One in a Thousand', 'wild fight with a rare one',
+              bpm: 162, key: 'B minor', group: 'fights', transpose: 2, hall: Hall(seconds: 1.8))
+          : Track('battle_wild_day', 'Eyes in the Grass', 'wild fight, daytime',
+              bpm: 156, key: 'A minor', group: 'fights', hall: Hall(seconds: 1.5));
   const chA = 'Am | Am | F | G | Am | Am | F | E7';
   const chB = 'F | G | Em | Am | F | G | E7sus4 | E7';
   const chC = 'Dm | Am | Dm | Am | Bb | F | E7 | E7';
   const tuneA = 'a5e a5e re e5e a5e c6e b5q | a5q. g5e e5h | f5e f5e re c5e f5e a5e g5q | b5q. a5e g5q d5q | a5e a5e re e5e a5e c6e b5q | c6q. d6e e6h | f6q. e6e d6q c6q | b5h g#5q b5q |';
   const tuneB = 'c6h a5q f5q | d6h b5q g5q | e6q. d6e b5q g5q | a5h. e5q | c6h a5q c6q | d6h b5q d6q | e6w | e6q d6q b5q g#5q |';
   const tuneC = 'd5e f5e a5e d6e a5e f5e d5q | c5e e5e a5e c6e a5e e5e c5q | d5e f5e a5e d6e f6q d6q | e6h c6h | d6q. bb5e f5q d6q | c6q. a5e f5q c6q | b5h g#5h | b5q d6q e6h |';
-  t.part('lead', night ? 'oboe' : 'sawLead', Role.lead, pan: 0.1, rev: 0.25, echo: night ? 0.15 : 0.1, gain: night ? 2 : 0);
-  t.part('lead2', night ? 'organ' : 'flute', Role.lead, pan: -0.1, rev: 0.25, gain: night ? 5 : 1);
+  t.part('lead', night ? 'oboe' : rare ? 'brass' : 'sawLead', Role.lead, pan: 0.1, rev: 0.25, echo: night ? 0.15 : 0.1, gain: night ? 2 : rare ? 4 : 0);
+  t.part('lead2', night ? 'organ' : rare ? 'glock' : 'flute', Role.lead, pan: -0.1, rev: 0.25, gain: night ? 5 : 1);
   t.part('violins', 'strings', Role.lead, rev: 0.3, gain: 3);
   t.part('mallet', night ? 'vibes' : 'marimba', Role.lead, pan: 0.2, rev: 0.25, echo: 0.15, gain: 2);
   t.part('stacc', 'stringsStacc', Role.rhythm, rev: 0.2, gain: 2);
   t.part('comp', night ? 'harpsichord' : 'epiano', Role.rhythm, pan: -0.3, rev: 0.2, gain: 1);
-  t.part('pad', night ? 'choir' : 'brass', Role.pad, rev: 0.4, gain: night ? 1 : -1);
+  t.part('pad', night || rare ? 'choir' : 'brass', Role.pad, rev: 0.4, gain: night || rare ? 1 : -1);
   t.part('bass', night ? 'synthBass' : 'pickBass', Role.bass, rev: 0.03);
   if (night) t.part('bell', 'bell', Role.perc, rev: 0.5, gain: 4);
   t.part('drums', night ? 'kit:hop' : 'kit:rock', Role.drums, rev: 0.12, human: 2);
@@ -369,7 +374,7 @@ Track battleWild(bool night) {
     'drums': drive + crash,
   });
   t.section('A2', from: 'A', {
-    'lead2': n(tuneA, vel: 0.72).oct(night ? -1 : 0),
+    'lead2': n(tuneA, vel: 0.72).oct(night ? -1 : rare ? 1 : 0),
     'pad': chords(center: 60, voices: 3, rhythm: 'x-----x-........|........x-x-x---', vel: 0.7, gate: 0.8),
   });
   t.section('B', bars: 8, chords: chB, {

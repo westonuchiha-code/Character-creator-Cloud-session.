@@ -33,9 +33,16 @@ Track winWild() {
   return t;
 }
 
-Track winWarden() {
-  final t = Track('win_warden', 'The Road Is Yours', 'won against a Warden',
-      bpm: 144, key: 'E major', group: 'fights', hall: Hall(seconds: 1.7));
+Track winWarden([bool leader = false]) {
+  final t = leader
+      ? Track('win_leader', 'The Hall Falls Silent', "won against the gym's leader",
+          bpm: 138, key: 'D major', group: 'gym', transpose: -2, hall: Hall(seconds: 2.1))
+      : Track('win_warden', 'The Road Is Yours', 'won against a Warden',
+          bpm: 144, key: 'E major', group: 'fights', hall: Hall(seconds: 1.7));
+  if (leader) {
+    t.part('choir', 'choir', Role.pad, rev: 0.45, gain: 1);
+    t.part('glock', 'glock', Role.counter, pan: 0.3, rev: 0.35, gain: -3);
+  }
   t.part('trumpet', 'brass', Role.lead, rev: 0.3, gain: 1);
   t.part('violins', 'strings', Role.counter, rev: 0.35);
   t.part('horns', 'horn', Role.pad, pan: -0.2, rev: 0.35, gain: 2);
@@ -46,6 +53,7 @@ Track winWarden() {
   t.section('fanfare', bars: 2, chords: 'E | B7', {
     'trumpet': n('b4e e5e g#5e b5e e6h | d#6q b5q f#5h |').dbl(-12, 0.7),
     'horns': chords(center: 57, voices: 3, vel: 0.8),
+    'choir': chords(center: 64, voices: 3, vel: 0.75),
     'timp': n('e2q rq e2e e2e e2q | b2q b2q b2e b2e b2e b2e |'),
     'bass': n('e1w | b1w |'),
     'drums': drums({'c': 'x...............|................', 's': '................|o.o.x.x.xxxxXXXX'}),
@@ -54,6 +62,8 @@ Track winWarden() {
     'trumpet': n('b5q. e6e d#6q e6q | g#6h e6q c#6q | c#6q. e6e a5q c#6q | b5h. f#5q | b5q. e6e d#6q e6q | g#6q. f#6e e6h | a5q c#6q b5q d#6q | e6h. rq |').oct(-1),
     'violins': n('g#5w | e5w | e5w | d#5h f#5h | g#5w | g#5w | a5h f#5h | g#5h. rq |', vel: 0.65),
     'horns': chords(center: 57, voices: 3, vel: 0.6),
+    'choir': chords(center: 64, voices: 3, vel: 0.65),
+    'glock': n('rw | rh g#6q e6q | rw | rh b6q f#6q | rw | rh g#6q b6q | rw | rq b6q e7h |', vel: 0.6),
     'stacc': chords(center: 64, voices: 3, rhythm: '.x.x.x.x', vel: 0.7, gate: 0.5),
     'bass': bass('1...5.1.'),
     'timp': n('e2q rh. | rw | rw | b2q rh. | e2q rh. | rw | rw | e2q rq e2q rq |', vel: 0.7),

@@ -2,6 +2,7 @@
 library;
 
 import 'songs/early.dart';
+import 'songs/extras.dart';
 import 'songs/first.dart';
 import 'songs/jingles.dart';
 import 'songs/later.dart';
@@ -24,10 +25,10 @@ final Map<String, Track Function()> allTracks = {
   'spotted_sly': () => spotted('sly'),
   'spotted_creepy': () => spotted('creepy'),
   'battle_warden': battleWarden,
-  'battle_wild_day': () => battleWild(false),
-  'battle_wild_night': () => battleWild(true),
+  'battle_wild_day': () => battleWild('day'),
+  'battle_wild_night': () => battleWild('night'),
   'win_wild': winWild,
-  'win_warden': winWarden,
+  'win_warden': () => winWarden(),
   'lose': lose,
   'caught': caught,
   'level_up': levelUp,
@@ -48,4 +49,17 @@ final Map<String, Track Function()> allTracks = {
   'battle_leader': battleLeader,
   'badge': badge,
   'ending': ending,
+  'win_leader': () => winWarden(true),
+  'battle_rare': () => battleWild('rare'),
+  'professor': professor,
+  'naming': naming,
+  'rival_appears': rivalAppears,
+  'tension': tension,
+  'memory': memory,
+  'journal_pages': journalPages,
+  'errand': errand,
+  'spotted_fancy': () => spottedMore('fancy'),
+  'spotted_young': () => spottedMore('young'),
+  'rest_at_home': restAtHome,
+  'phone': phone,
 };

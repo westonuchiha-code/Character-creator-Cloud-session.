@@ -65,11 +65,15 @@ class Track {
       this.echoFeedback = 0.35,
       this.group = '',
       this.transpose = 0,
+      this.air = 3,
       this.tail = 3.5})
       : hall = hall ?? Hall();
   final String id, title, use, key, group;
   final double bpm, meter, swing, swingUnit, echoBeats, echoFeedback, tail;
   final Hall hall;
+
+  /// Treble lift on the whole mix, dB.
+  final double air;
 
   /// Every pitched note moved by so many semitones.
   final int transpose;
@@ -363,6 +367,30 @@ Rendered render(Track t, {void Function(String)? log}) {
   final hpL = Biquad.highPass(28), hpR = Biquad.highPass(28);
   hpL.process(mix.l);
   hpR.process(mix.r);
+  // A little air on top, as a mastering desk would add.
+  Biquad.highShelf(4500, t.air).process(mix.l);
+  Biquad.highShelf(4500, t.air).process(mix.r);
+  // Tonal balance, as mastering would: a track that comes out boomy has
+  // its lows eased, a dull one gets more top (and a shrill one less).
+  final pre = bandShares(mix, 0, at);
+  var lowDb = 0.0, highDb = 0.0;
+  if (pre[0] > 0.33) {
+    lowDb = (10 * math.log(0.30 / pre[0]) / math.ln10).clamp(-5.0, 0.0);
+  }
+  final top = pre[3] + pre[4];
+  if (top < 0.06) {
+    highDb = (0.65 * 10 * math.log(0.06 / top) / math.ln10).clamp(0.0, 5.5);
+  } else if (top > 0.25) {
+    highDb = (10 * math.log(0.22 / top) / math.ln10).clamp(-5.0, 0.0);
+  }
+  if (lowDb != 0) {
+    Biquad.lowShelf(130, lowDb).process(mix.l);
+    Biquad.lowShelf(130, lowDb).process(mix.r);
+  }
+  if (highDb != 0) {
+    Biquad.highShelf(2800, highDb).process(mix.l);
+    Biquad.highShelf(2800, highDb).process(mix.r);
+  }
 
   // Level: the same loudness for every track, nothing over the ceiling.
   final measureTo = t.once ? total : introEnd + 2 * loopLen;
@@ -459,7 +487,8 @@ Rendered render(Track t, {void Function(String)? log}) {
     warnings.add('loop seam differs by ${seamDb.toStringAsFixed(1)} dB');
   }
   if (shares[0] > 0.45) warnings.add('bass heavy');
-  if (shares[3] + shares[4] < 0.004) warnings.add('dull: almost no treble');
+  if (shares[3] + shares[4] < 0.012) warnings.add('dull: little treble');
+  if (shares[3] + shares[4] > 0.3) warnings.add('harsh: a lot of treble');
   for (final e in leadOver.entries) {
     if (e.value < -9) {
       warnings.add(
@@ -500,6 +529,7 @@ Rendered render(Track t, {void Function(String)? log}) {
       },
       'tuneOverRestDb': {for (final e in leadOver.entries) e.key: r1(e.value)},
     },
+    'masterEq': {'lowShelfDb': r1(lowDb), 'highShelfDb': r1(highDb), 'airDb': t.air},
     'warnings': warnings,
     'notesToCheck': lint.toSet().take(12).toList(),
   };

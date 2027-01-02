@@ -259,7 +259,7 @@ Track cave() {
 Track gym() {
   final t = Track('gym', 'The Proving Hall', 'inside the gym',
       bpm: 112, key: 'D minor', group: 'gym', hall: Hall(seconds: 2.0));
-  t.part('harpsi', 'harpsichord', Role.lead, pan: 0.1, rev: 0.3, gain: 0, fx: [lowPass(7000)]);
+  t.part('harpsi', 'harpsichord', Role.lead, pan: 0.1, rev: 0.3, gain: 3, fx: [lowPass(7000)]);
   t.part('synth', 'squareLead', Role.lead, pan: -0.1, rev: 0.25, echo: 0.15, gain: 3);
   t.part('choir', 'choir', Role.lead, rev: 0.45, gain: 5);
   t.part('violins', 'strings', Role.counter, rev: 0.35);

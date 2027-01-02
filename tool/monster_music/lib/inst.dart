@@ -172,7 +172,7 @@ NoteFn _strings({
     (midi, dur, vel, seed) {
       final r = Rng(seed);
       final f0 = mtof(midi);
-      final roll = (1800 + 4200 * vel) * bright;
+      final roll = (2800 + 5200 * vel) * bright;
       final table = harmTable(f0, (n, hz) {
         final body = 0.55 +
             0.9 * _pk(hz, 290, 110) +
@@ -180,7 +180,7 @@ NoteFn _strings({
             0.5 * _pk(hz, 1100, 400) +
             0.9 * _pk(hz, 2700, 900);
         final x = hz / roll;
-        return body / n / (1 + x * x);
+        return body / math.pow(n, 0.85) / (1 + x * x);
       }, phases: r);
       final b = _noteBuf(dur, release);
       final att = attack * (1.5 - 0.7 * vel);
@@ -195,6 +195,12 @@ NoteFn _strings({
       if (bow > 0) {
         _addNoise(b, r, att + 0.08, bow * (0.5 + vel),
             lo: f0 * 2, hi: f0 * 8 + 1500);
+      }
+      // Rosin: a faint hiss under the whole note.
+      final air = Svf()..set(5200, 0.6);
+      for (var i = 0; i < b.length; i++) {
+        air.run(r.bi());
+        b[i] += air.bp * 0.035;
       }
       _shape(b, dur, att, release, decayTo: decayTo, decayTime: decayTime);
       final g = 0.30 * math.pow(vel, 1.2);
@@ -218,25 +224,25 @@ NoteFn _choir({bool ooh = false, double attack = 0.2, double release = 0.4}) =>
               ? [
                   [400, 90, 1],
                   [800, 110, 0.32],
-                  [2800, 200, 0.04],
+                  [2800, 200, 0.12],
                 ]
               : [
                   [340, 80, 1],
                   [640, 100, 0.3],
-                  [2500, 200, 0.05],
+                  [2500, 200, 0.12],
                 ])
           : (high
               ? [
                   [820, 110, 1],
                   [1180, 130, 0.55],
-                  [2900, 220, 0.2],
-                  [3900, 260, 0.07],
+                  [2900, 220, 0.38],
+                  [3900, 260, 0.16],
                 ]
               : [
                   [640, 100, 1],
                   [1080, 120, 0.5],
-                  [2600, 200, 0.28],
-                  [3300, 240, 0.12],
+                  [2600, 200, 0.45],
+                  [3300, 240, 0.24],
                 ]);
       final table = harmTable(f0, (n, hz) {
         var a = 0.015;
@@ -250,11 +256,13 @@ NoteFn _choir({bool ooh = false, double attack = 0.2, double release = 0.4}) =>
           voices: 6, detune: 16, vibHz: 5.2, vibCents: 13, vibDelay: 0.3);
       // Breath through the first two formants.
       final f1 = Svf()..set(fm[0][0], 4), f2 = Svf()..set(fm[1][0], 5);
+      final f3 = Svf()..set(3400, 1.5);
       for (var i = 0; i < b.length; i++) {
         final x = r.bi();
         f1.run(x);
         f2.run(x);
-        b[i] += (f1.bp + f2.bp * 0.5) * 0.05;
+        f3.run(x);
+        b[i] += (f1.bp + f2.bp * 0.5) * 0.06 + f3.bp * 0.035;
       }
       _shape(b, dur, attack * (1.4 - 0.6 * vel), release);
       final g = 0.30 * math.pow(vel, 1.1);
@@ -303,7 +311,7 @@ NoteFn _filtered({
           vibCents: vibCents,
           vibDelay: vibDelay);
       if (breath > 0) {
-        final f = Svf()..set(f0 * 2.5 + 600, 1.2);
+        final f = Svf()..set(f0 * 2.5 + 1800, 0.8);
         for (var i = 0; i < b.length; i++) {
           f.run(r.bi());
           b[i] += f.bp * breath;
@@ -454,7 +462,10 @@ NoteFn _piano({double detune = 0.7, double bright = 1}) =>
       final bInh = 0.00012 * math.pow(f0 / 110, 1.1) + 0.00005;
       final count = math.max(3, math.min(26, (9500 / f0).floor()));
       final base = (10 * math.pow(110 / f0, 0.55)).clamp(0.9, 12.0);
-      final br = (2.5 + 13 * vel * vel) * bright * (1 + 40 / f0 * 0.0);
+      // High notes have fewer, weaker overtones.
+      final br = (4 + 15 * vel * vel) *
+          bright *
+          math.min(1.3, math.sqrt(330 / f0));
       final freqs = <double>[], amps = <double>[], t60 = <double>[];
       for (var n = 1; n <= count; n++) {
         final f = n * f0 * math.sqrt(1 + bInh * n * n);
@@ -480,7 +491,7 @@ NoteFn _piano({double detune = 0.7, double bright = 1}) =>
         }
       }
       final b = modal(freqs, amps, t60, dur, relT60: 0.22, maxLen: 7);
-      _addNoise(b, r, 0.02, 0.10 * vel, lo: 200, hi: 3000);
+      _addNoise(b, r, 0.02, 0.16 * vel, lo: 300, hi: 6000);
       final g = 0.36 * math.pow(vel, 1.3);
       for (var i = 0; i < b.length; i++) {
         b[i] *= g;
@@ -535,14 +546,14 @@ Float32List _epiano(double midi, double dur, double vel, int seed) {
   final tc = (2.8 * math.pow(220 / f0, 0.35)).clamp(0.6, 5.0);
   final kAmp = math.exp(-1 / (tc * srd));
   final kIdx = math.exp(-1 / (0.22 * srd));
-  final kTine = math.exp(-1 / (0.05 * srd));
+  final kTine = math.exp(-1 / (0.09 * srd));
   var amp = 1.0, idx = 1.0, tine = 1.0;
   final i0 = 0.35 + 2.2 * vel * vel;
   for (var i = 0; i < b.length; i++) {
     final ph = w * i;
     final m = math.sin(ph) * (i0 * idx + 0.25);
     final s = math.sin(ph + m) +
-        0.35 * vel * tine * math.sin(ph * 7.03 + 0.5 * math.sin(ph * 7.03));
+        0.6 * vel * tine * math.sin(ph * 7.03 + 0.5 * math.sin(ph * 7.03));
     b[i] = s * amp;
     amp *= kAmp;
     idx *= kIdx;
@@ -714,7 +725,7 @@ final Map<String, Inst> band = {
           cutSustain: 0.8,
           vibCents: 11,
           vibDelay: 0.25,
-          breath: 0.05,
+          breath: 0.1,
           level: 0.27)),
   'ocarina': Inst(
       'ocarina',
@@ -754,7 +765,7 @@ final Map<String, Inst> band = {
       'clarinet',
       _filtered(
           spectrum: (n, hz, v) =>
-              (n.isOdd ? 1.0 : 0.06) / n / (1 + (hz / 3200) * (hz / 3200)),
+              (n.isOdd ? 1.0 : 0.06) / n / (1 + (hz / 4800) * (hz / 4800)),
           voices: 1,
           attack: 0.04,
           release: 0.1,
@@ -788,13 +799,13 @@ final Map<String, Inst> band = {
       'harpsichord',
       _pluck(
           pos: 0.07,
-          slope: 0.75,
+          slope: 1.0,
           t0: 2.6,
-          beta: 0.1,
+          beta: 0.14,
           partials: 34,
           rel: 0.07,
-          noise: 0.16,
-          bright: 2.5,
+          noise: 0.08,
+          bright: 1.0,
           octave: 0.4,
           level: 0.3)),
   'organ': Inst(
@@ -842,24 +853,24 @@ final Map<String, Inst> band = {
   // Mallets and bells.
   'marimba': Inst(
       'marimba',
-      _bar([1, 3.93, 9.6], [1, 0.3, 0.08], [0.75, 0.2, 0.07],
-          scaleRef: 262, scalePow: 0.6, softMs: 1.2, level: 0.42)),
+      _bar([1, 3.93, 9.6], [1, 0.4, 0.16], [0.75, 0.22, 0.09],
+          scaleRef: 262, scalePow: 0.6, softMs: 0.8, click: 0.14, level: 0.42)),
   'vibes': Inst(
       'vibes',
-      _bar([1, 3.99, 9.9], [1, 0.22, 0.05], [5, 1.2, 0.3],
-          rel: 0.35, trem: 5.2, softMs: 1.0, level: 0.36)),
+      _bar([1, 3.99, 9.9], [1, 0.32, 0.12], [5, 1.4, 0.4],
+          rel: 0.35, trem: 5.2, softMs: 0.7, click: 0.1, level: 0.36)),
   'glock': Inst(
       'glock',
-      _bar([1, 2.76, 5.4, 8.93], [1, 0.4, 0.2, 0.07], [2.4, 1.1, 0.5, 0.25],
+      _bar([1, 2.76, 5.4, 8.93], [1, 0.6, 0.38, 0.16], [2.4, 1.3, 0.7, 0.35],
           scaleRef: 1760, scalePow: 0.3, level: 0.26)),
   'musicBox': Inst(
       'musicBox',
-      _bar([1, 2.0, 6.27, 17.5], [1, 0.07, 0.2, 0.05], [1.9, 1.5, 0.5, 0.12],
-          scaleRef: 1047, scalePow: 0.5, wobble: 7, click: 0.1, level: 0.3)),
+      _bar([1, 2.0, 6.27, 17.5], [1, 0.1, 0.45, 0.16], [1.9, 1.5, 0.7, 0.2],
+          scaleRef: 1047, scalePow: 0.5, wobble: 7, click: 0.2, level: 0.3)),
   'celesta': Inst(
       'celesta',
-      _bar([1, 2, 3, 4.1], [1, 0.28, 0.07, 0.1], [1.7, 0.9, 0.5, 0.3],
-          rel: 0.3, softMs: 2.5, click: 0.02, scaleRef: 880, level: 0.32)),
+      _bar([1, 2, 3, 4.1, 6.3], [1, 0.35, 0.12, 0.22, 0.1], [1.7, 1.0, 0.6, 0.4, 0.2],
+          rel: 0.3, softMs: 1.2, click: 0.08, scaleRef: 880, level: 0.32)),
   'bell': Inst(
       'bell',
       _bar([0.5, 1, 1.2, 1.5, 2, 2.5, 3.01, 4.16],
@@ -868,7 +879,7 @@ final Map<String, Inst> band = {
           scaleRef: 523, scalePow: 0.3, click: 0.1, level: 0.3)),
   'timpani': Inst('timpani', _timpani),
   // Plucked.
-  'guitar': Inst('guitar', _pluck(), strum: 0.018),
+  'guitar': Inst('guitar', _pluck(bright: 1.7, noise: 0.14, beta: 0.28), strum: 0.018),
   'steel': Inst(
       'steel',
       _pluck(
@@ -900,12 +911,13 @@ final Map<String, Inst> band = {
   'harp': Inst(
       'harp',
       _pluck(
-          pos: 0.42,
+          pos: 0.3,
           t0: 4.2,
-          beta: 0.5,
-          partials: 18,
+          beta: 0.35,
+          partials: 22,
           rel: 1.2,
-          noise: 0.04,
+          noise: 0.09,
+          bright: 1.6,
           level: 0.36),
       strum: 0.03),
   'zither': Inst(
@@ -931,8 +943,8 @@ final Map<String, Inst> band = {
           beta: 0.45,
           partials: 16,
           rel: 0.06,
-          noise: 0.05,
-          bright: 0.8,
+          noise: 0.09,
+          bright: 1.2,
           drive: 0.9,
           level: 0.5)),
   'pickBass': Inst(
@@ -1018,8 +1030,8 @@ final Map<String, Inst> band = {
           detune: 14,
           attack: 0.45,
           release: 0.7,
-          cutLow: 500,
-          cutRange: 1700,
+          cutLow: 700,
+          cutRange: 2800,
           cutAttack: 0.9,
           cutSustain: 0.8,
           vibCents: 4,

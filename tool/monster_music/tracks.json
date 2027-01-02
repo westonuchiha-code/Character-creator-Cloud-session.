@@ -22,21 +22,21 @@
    "loopLengthSamples": 3024000,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -3.9,
+    "peakDb": -3.7,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -83.6,
     "powerShares": {
-     "under120": 4.3,
-     "to500": 21.4,
-     "to2k": 53.3,
-     "to6k": 16.7,
-     "over6k": 4.3
+     "under120": 14.4,
+     "to500": 33.7,
+     "to2k": 48.8,
+     "to6k": 2.7,
+     "over6k": 0.5
     },
     "tuneOverRestDb": {
-     "box": 7.0,
-     "horn": -2.7,
-     "violins": -0.5
+     "box": 6.6,
+     "horn": -3.2,
+     "violins": -0.7
     }
    },
    "warnings": [],
@@ -61,20 +61,20 @@
    "loopEndSample": 3156300,
    "loopLengthSamples": 3024000,
    "measured": {
-    "loudnessLufs": -16.1,
+    "loudnessLufs": -16.2,
     "peakDb": -1.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -82.2,
     "powerShares": {
-     "under120": 4.6,
-     "to500": 14.2,
-     "to2k": 52.6,
-     "to6k": 22.2,
-     "over6k": 6.4
+     "under120": 14.5,
+     "to500": 21.5,
+     "to2k": 57.6,
+     "to6k": 5.0,
+     "over6k": 1.5
     },
     "tuneOverRestDb": {
-     "box": 4.5
+     "box": 4.4
     }
    },
    "warnings": [],
@@ -100,21 +100,26 @@
    "loopLengthSamples": 3528000,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.9,
+    "peakDb": -3.1,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -111.4,
+    "loopSeamDb": -110.6,
     "powerShares": {
-     "under120": 8.5,
-     "to500": 25.3,
-     "to2k": 48.8,
-     "to6k": 14.0,
-     "over6k": 3.4
+     "under120": 28.5,
+     "to500": 29.0,
+     "to2k": 40.0,
+     "to6k": 1.9,
+     "over6k": 0.5
     },
     "tuneOverRestDb": {
-     "flute": 4.0,
-     "oboe": 7.6
+     "flute": 3.6,
+     "oboe": 7.4
     }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 3.7,
+    "airDb": 3.0
    },
    "warnings": [],
    "notesToCheck": []
@@ -139,23 +144,30 @@
    "loopLengthSamples": 4233600,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -1.3,
+    "peakDb": -1.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -72.4,
+    "loopSeamDb": -71.6,
     "powerShares": {
-     "under120": 4.3,
-     "to500": 20.9,
-     "to2k": 59.1,
-     "to6k": 12.9,
-     "over6k": 2.8
+     "under120": 14.7,
+     "to500": 38.3,
+     "to2k": 45.5,
+     "to6k": 1.4,
+     "over6k": 0.1
     },
     "tuneOverRestDb": {
-     "vibes": 5.1,
-     "ocarina": 2.5
+     "vibes": 4.1,
+     "ocarina": 2.2
     }
    },
-   "warnings": [],
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 5.5,
+    "airDb": 3.0
+   },
+   "warnings": [
+    "dull: little treble"
+   ],
    "notesToCheck": []
   },
   {
@@ -178,20 +190,20 @@
    "loopLengthSamples": 3136000,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.6,
+    "peakDb": -2.8,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -158.7,
+    "loopSeamDb": -154.6,
     "powerShares": {
-     "under120": 8.0,
-     "to500": 23.1,
-     "to2k": 41.8,
-     "to6k": 20.7,
-     "over6k": 6.4
+     "under120": 25.7,
+     "to500": 21.6,
+     "to2k": 47.9,
+     "to6k": 4.4,
+     "over6k": 0.4
     },
     "tuneOverRestDb": {
-     "clar": 0.1,
-     "flute": -1.5
+     "clar": 0.2,
+     "flute": -1.6
     }
    },
    "warnings": [],
@@ -217,21 +229,26 @@
    "loopLengthSamples": 2919724,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -1.3,
+    "peakDb": -1.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -87.6,
+    "loopSeamDb": -87.1,
     "powerShares": {
-     "under120": 14.9,
-     "to500": 27.9,
-     "to2k": 35.7,
-     "to6k": 16.6,
-     "over6k": 4.9
+     "under120": 34.8,
+     "to500": 18.5,
+     "to2k": 42.9,
+     "to6k": 3.7,
+     "over6k": 0.1
     },
     "tuneOverRestDb": {
-     "lead": 6.2,
-     "clar": 8.8
+     "lead": 5.9,
+     "clar": 8.3
     }
+   },
+   "masterEq": {
+    "lowShelfDb": -1.6,
+    "highShelfDb": 2.4,
+    "airDb": 3.0
    },
    "warnings": [],
    "notesToCheck": []
@@ -256,20 +273,20 @@
    "loopLengthSamples": 2228210,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -3.8,
+    "peakDb": -3.7,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -65.3,
+    "loopSeamDb": -65.5,
     "powerShares": {
-     "under120": 2.8,
-     "to500": 21.8,
-     "to2k": 44.9,
-     "to6k": 24.0,
-     "over6k": 6.5
+     "under120": 7.4,
+     "to500": 33.9,
+     "to2k": 54.8,
+     "to6k": 4.0,
+     "over6k": 0.1
     },
     "tuneOverRestDb": {
-     "celesta": 0.2,
-     "flute": 8.3
+     "celesta": -0.9,
+     "flute": 6.4
     }
    },
    "warnings": [],
@@ -295,21 +312,26 @@
    "loopLengthSamples": 3681392,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -1.8,
+    "peakDb": -1.4,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -78.8,
+    "loopSeamDb": -77.7,
     "powerShares": {
-     "under120": 18.0,
-     "to500": 32.0,
-     "to2k": 34.3,
-     "to6k": 11.4,
-     "over6k": 4.3
+     "under120": 39.7,
+     "to500": 23.4,
+     "to2k": 31.6,
+     "to6k": 4.3,
+     "over6k": 1.0
     },
     "tuneOverRestDb": {
-     "lead": 2.9,
-     "brass": 2.5
+     "lead": 2.6,
+     "brass": 2.2
     }
+   },
+   "masterEq": {
+    "lowShelfDb": -2.5,
+    "highShelfDb": 1.7,
+    "airDb": 3.0
    },
    "warnings": [],
    "notesToCheck": []
@@ -337,19 +359,19 @@
     "peakDb": -4.3,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -128.9,
+    "loopSeamDb": -128.4,
     "powerShares": {
-     "under120": 13.2,
-     "to500": 31.2,
-     "to2k": 26.1,
-     "to6k": 19.2,
-     "over6k": 10.2
+     "under120": 41.1,
+     "to500": 19.7,
+     "to2k": 27.9,
+     "to6k": 8.7,
+     "over6k": 2.5
     },
     "tuneOverRestDb": {
      "organ": -4.0,
      "synth": -0.3,
-     "trumpet": 3.6,
-     "violins": 4.2
+     "trumpet": 3.4,
+     "violins": 4.1
     }
    },
    "warnings": [],
@@ -375,16 +397,16 @@
    "loopLengthSamples": 2688000,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.9,
+    "peakDb": -3.5,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -119.9,
     "powerShares": {
-     "under120": 8.3,
-     "to500": 21.3,
-     "to2k": 28.6,
-     "to6k": 29.1,
-     "over6k": 12.8
+     "under120": 27.0,
+     "to500": 16.8,
+     "to2k": 43.6,
+     "to6k": 10.8,
+     "over6k": 1.8
     },
     "tuneOverRestDb": {
      "trumpet": -0.1,
@@ -414,23 +436,30 @@
    "loopLengthSamples": 3386880,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -3.6,
+    "peakDb": -3.1,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -87.5,
+    "loopSeamDb": -88.0,
     "powerShares": {
-     "under120": 6.2,
-     "to500": 22.8,
-     "to2k": 49.2,
-     "to6k": 18.0,
-     "over6k": 3.9
+     "under120": 19.0,
+     "to500": 33.2,
+     "to2k": 46.7,
+     "to6k": 1.1,
+     "over6k": 0.0
     },
     "tuneOverRestDb": {
-     "ocarina": 11.8,
-     "vibes": 4.5
+     "ocarina": 10.5,
+     "vibes": 4.0
     }
    },
-   "warnings": [],
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 5.5,
+    "airDb": 3.0
+   },
+   "warnings": [
+    "dull: little treble"
+   ],
    "notesToCheck": [
     "A/ocarina beat 30.00: Ab5 on E7sus4"
    ]
@@ -455,22 +484,24 @@
    "loopLengthSamples": 282240,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.9,
+    "peakDb": -3.1,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -157.6,
+    "loopSeamDb": -154.0,
     "powerShares": {
-     "under120": 15.4,
-     "to500": 32.4,
-     "to2k": 26.1,
-     "to6k": 17.1,
-     "over6k": 9.0
+     "under120": 45.3,
+     "to500": 17.1,
+     "to2k": 27.8,
+     "to6k": 6.1,
+     "over6k": 3.7
     },
     "tuneOverRestDb": {
      "trumpet": 3.3
     }
    },
-   "warnings": [],
+   "warnings": [
+    "bass heavy"
+   ],
    "notesToCheck": []
   },
   {
@@ -496,13 +527,13 @@
     "peakDb": -1.5,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -160.5,
+    "loopSeamDb": -154.2,
     "powerShares": {
-     "under120": 13.5,
-     "to500": 28.4,
-     "to2k": 23.9,
-     "to6k": 27.0,
-     "over6k": 7.2
+     "under120": 42.9,
+     "to500": 9.7,
+     "to2k": 43.4,
+     "to6k": 3.7,
+     "over6k": 0.3
     },
     "tuneOverRestDb": {
      "clar": 11.0
@@ -534,16 +565,16 @@
     "peakDb": -1.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -75.4,
+    "loopSeamDb": -75.3,
     "powerShares": {
-     "under120": 3.3,
-     "to500": 19.1,
-     "to2k": 41.7,
-     "to6k": 28.7,
-     "over6k": 7.1
+     "under120": 8.0,
+     "to500": 21.5,
+     "to2k": 64.5,
+     "to6k": 3.6,
+     "over6k": 2.3
     },
     "tuneOverRestDb": {
-     "box": 6.3
+     "box": 5.4
     }
    },
    "warnings": [],
@@ -572,20 +603,25 @@
     "peakDb": -3.6,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -102.1,
+    "loopSeamDb": -102.8,
     "powerShares": {
-     "under120": 11.4,
-     "to500": 31.6,
-     "to2k": 26.3,
-     "to6k": 20.8,
-     "over6k": 9.9
+     "under120": 32.6,
+     "to500": 21.4,
+     "to2k": 34.1,
+     "to6k": 9.0,
+     "over6k": 3.0
     },
     "tuneOverRestDb": {
-     "trumpet": -2.0,
+     "trumpet": -2.1,
      "synth": -5.1,
      "violins": -4.8,
-     "box": 9.9
+     "box": 9.4
     }
+   },
+   "masterEq": {
+    "lowShelfDb": -0.8,
+    "highShelfDb": 0.0,
+    "airDb": 3.0
    },
    "warnings": [],
    "notesToCheck": []
@@ -610,22 +646,22 @@
    "loopLengthSamples": 2171076,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.9,
+    "peakDb": -3.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -112.0,
+    "loopSeamDb": -111.9,
     "powerShares": {
-     "under120": 12.6,
-     "to500": 29.3,
-     "to2k": 28.5,
-     "to6k": 20.1,
-     "over6k": 9.5
+     "under120": 38.1,
+     "to500": 17.7,
+     "to2k": 34.2,
+     "to6k": 7.4,
+     "over6k": 2.6
     },
     "tuneOverRestDb": {
-     "lead": -1.6,
+     "lead": -1.7,
      "lead2": -0.9,
-     "violins": 5.5,
-     "mallet": 9.1
+     "violins": 5.2,
+     "mallet": 9.0
     }
    },
    "warnings": [],
@@ -651,21 +687,21 @@
    "loopLengthSamples": 2288432,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -1.7,
+    "peakDb": -1.9,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -64.1,
     "powerShares": {
-     "under120": 13.4,
-     "to500": 21.5,
-     "to2k": 33.4,
-     "to6k": 22.7,
-     "over6k": 9.0
+     "under120": 39.2,
+     "to500": 14.5,
+     "to2k": 39.1,
+     "to6k": 6.7,
+     "over6k": 0.5
     },
     "tuneOverRestDb": {
      "lead": 1.3,
      "lead2": -5.0,
-     "violins": 3.4,
+     "violins": 3.7,
      "mallet": 0.4
     }
    },
@@ -695,17 +731,17 @@
     "peakDb": -4.9,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -141.5,
+    "loopSeamDb": -139.6,
     "powerShares": {
-     "under120": 12.5,
-     "to500": 26.8,
-     "to2k": 30.9,
-     "to6k": 22.3,
-     "over6k": 7.5
+     "under120": 37.9,
+     "to500": 17.1,
+     "to2k": 39.4,
+     "to6k": 4.6,
+     "over6k": 1.1
     },
     "tuneOverRestDb": {
-     "trumpet": 12.5,
-     "flute": 6.5
+     "trumpet": 11.6,
+     "flute": 6.3
     }
    },
    "warnings": [],
@@ -731,19 +767,19 @@
    "loopLengthSamples": 588000,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -4.2,
+    "peakDb": -3.9,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -103.9,
+    "loopSeamDb": -104.1,
     "powerShares": {
-     "under120": 12.1,
-     "to500": 32.7,
+     "under120": 38.0,
+     "to500": 23.1,
      "to2k": 30.2,
-     "to6k": 17.1,
-     "over6k": 7.9
+     "to6k": 5.9,
+     "over6k": 2.8
     },
     "tuneOverRestDb": {
-     "trumpet": 2.2
+     "trumpet": 2.0
     }
    },
    "warnings": [],
@@ -774,14 +810,14 @@
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 4.2,
-     "to500": 26.7,
-     "to2k": 48.3,
-     "to6k": 15.9,
-     "over6k": 4.9
+     "under120": 12.1,
+     "to500": 45.3,
+     "to2k": 38.3,
+     "to6k": 4.1,
+     "over6k": 0.2
     },
     "tuneOverRestDb": {
-     "piano": 6.2
+     "piano": 4.0
     }
    },
    "warnings": [],
@@ -807,19 +843,19 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -4.1,
+    "peakDb": -3.8,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 11.7,
-     "to500": 21.4,
-     "to2k": 17.7,
-     "to6k": 28.2,
-     "over6k": 21.0
+     "under120": 37.6,
+     "to500": 13.3,
+     "to2k": 20.0,
+     "to6k": 23.0,
+     "over6k": 6.2
     },
     "tuneOverRestDb": {
-     "glock": 0.7
+     "glock": 0.3
     }
    },
    "warnings": [],
@@ -845,19 +881,19 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.1,
+    "peakDb": -2.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 3.2,
-     "to500": 9.3,
-     "to2k": 36.7,
-     "to6k": 39.2,
-     "over6k": 11.5
+     "under120": 10.9,
+     "to500": 12.8,
+     "to2k": 68.0,
+     "to6k": 7.9,
+     "over6k": 0.4
     },
     "tuneOverRestDb": {
-     "celesta": 1.1,
+     "celesta": 1.0,
      "flute": -3.1
     }
    },
@@ -884,20 +920,20 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.3,
+    "peakDb": -1.1,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 10.8,
-     "to500": 22.9,
-     "to2k": 37.6,
-     "to6k": 21.7,
-     "over6k": 7.0
+     "under120": 33.6,
+     "to500": 22.3,
+     "to2k": 36.6,
+     "to6k": 6.2,
+     "over6k": 1.3
     },
     "tuneOverRestDb": {
-     "marimba": -4.1,
-     "glock": 1.9
+     "marimba": -3.9,
+     "glock": 1.5
     }
    },
    "warnings": [],
@@ -910,32 +946,32 @@
    "group": "story",
    "file": "changing_form.wav",
    "listen": "changing_form.mp3",
-   "seconds": 16.7,
-   "samples": 737100,
+   "seconds": 18.7,
+   "samples": 825300,
    "sampleRate": 44100,
    "bpm": 140.0,
    "beatsPerBar": 4.0,
    "key": "A minor",
    "loops": true,
    "introEndSample": 0,
-   "loopStartSample": 132300,
-   "loopEndSample": 737100,
+   "loopStartSample": 220500,
+   "loopEndSample": 825300,
    "loopLengthSamples": 604800,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -3.9,
+    "peakDb": -3.4,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -60.5,
+    "loopSeamDb": -116.5,
     "powerShares": {
-     "under120": 7.9,
+     "under120": 26.4,
      "to500": 29.4,
-     "to2k": 43.8,
-     "to6k": 14.8,
-     "over6k": 4.1
+     "to2k": 40.3,
+     "to6k": 2.2,
+     "over6k": 1.7
     },
     "tuneOverRestDb": {
-     "celesta": 6.4
+     "celesta": 5.6
     }
    },
    "warnings": [],
@@ -961,19 +997,19 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -4.3,
+    "peakDb": -4.7,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 9.8,
-     "to500": 35.2,
-     "to2k": 26.4,
-     "to6k": 20.6,
-     "over6k": 8.0
+     "under120": 32.4,
+     "to500": 22.8,
+     "to2k": 36.7,
+     "to6k": 6.5,
+     "over6k": 1.6
     },
     "tuneOverRestDb": {
-     "brass": 0.6
+     "brass": 0.7
     }
    },
    "warnings": [],
@@ -999,22 +1035,24 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -5.3,
+    "peakDb": -5.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 0.1,
-     "to500": 3.6,
-     "to2k": 19.7,
-     "to6k": 51.5,
-     "over6k": 25.1
+     "under120": 0.4,
+     "to500": 9.3,
+     "to2k": 49.9,
+     "to6k": 32.3,
+     "over6k": 8.2
     },
     "tuneOverRestDb": {
-     "glock": 18.2
+     "glock": 17.8
     }
    },
-   "warnings": [],
+   "warnings": [
+    "harsh: a lot of treble"
+   ],
    "notesToCheck": []
   },
   {
@@ -1037,19 +1075,19 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -3.5,
+    "peakDb": -2.8,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 0.3,
-     "to500": 14.6,
-     "to2k": 47.2,
-     "to6k": 30.3,
-     "over6k": 7.6
+     "under120": 0.8,
+     "to500": 28.6,
+     "to2k": 66.1,
+     "to6k": 4.3,
+     "over6k": 0.2
     },
     "tuneOverRestDb": {
-     "celesta": 14.7
+     "celesta": 12.4
     }
    },
    "warnings": [],
@@ -1075,16 +1113,16 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -4.4,
+    "peakDb": -4.5,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 11.5,
-     "to500": 34.4,
-     "to2k": 28.8,
-     "to6k": 18.1,
-     "over6k": 7.3
+     "under120": 36.8,
+     "to500": 22.0,
+     "to2k": 33.6,
+     "to6k": 6.1,
+     "over6k": 1.5
     },
     "tuneOverRestDb": {
      "brass": 0.2
@@ -1113,19 +1151,19 @@
    "loopLengthSamples": null,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -5.0,
+    "peakDb": -4.9,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 6.5,
-     "to500": 25.5,
-     "to2k": 36.4,
-     "to6k": 23.2,
-     "over6k": 8.3
+     "under120": 22.7,
+     "to500": 25.2,
+     "to2k": 44.6,
+     "to6k": 7.1,
+     "over6k": 0.4
     },
     "tuneOverRestDb": {
-     "trumpet": 5.3
+     "trumpet": 4.8
     }
    },
    "warnings": [],
@@ -1153,21 +1191,23 @@
     "loudnessLufs": -16.0,
     "peakDb": -2.1,
     "clippedSamples": 0,
-    "longestQuietSeconds": 0.2,
-    "loopSeamDb": -74.9,
+    "longestQuietSeconds": 0.1,
+    "loopSeamDb": -75.0,
     "powerShares": {
-     "under120": 16.7,
-     "to500": 28.5,
-     "to2k": 32.2,
-     "to6k": 17.4,
-     "over6k": 5.3
+     "under120": 46.7,
+     "to500": 15.4,
+     "to2k": 34.8,
+     "to6k": 2.7,
+     "over6k": 0.4
     },
     "tuneOverRestDb": {
-     "flute": 6.2,
-     "brass": 3.7
+     "flute": 6.0,
+     "brass": 3.4
     }
    },
-   "warnings": [],
+   "warnings": [
+    "bass heavy"
+   ],
    "notesToCheck": []
   },
   {
@@ -1190,23 +1230,25 @@
    "loopLengthSamples": 4032000,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.5,
+    "peakDb": -2.1,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -71.8,
+    "loopSeamDb": -71.7,
     "powerShares": {
-     "under120": 9.0,
-     "to500": 16.7,
-     "to2k": 47.9,
-     "to6k": 21.4,
-     "over6k": 5.0
+     "under120": 26.1,
+     "to500": 14.0,
+     "to2k": 57.7,
+     "to6k": 2.1,
+     "over6k": 0.1
     },
     "tuneOverRestDb": {
-     "vibes": 10.5,
-     "clar": 10.6
+     "vibes": 10.1,
+     "clar": 10.1
     }
    },
-   "warnings": [],
+   "warnings": [
+    "dull: little treble"
+   ],
    "notesToCheck": []
   },
   {
@@ -1232,17 +1274,17 @@
     "peakDb": -1.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -93.5,
+    "loopSeamDb": -93.0,
     "powerShares": {
-     "under120": 6.2,
-     "to500": 20.9,
-     "to2k": 38.3,
-     "to6k": 25.5,
-     "over6k": 9.0
+     "under120": 18.6,
+     "to500": 26.1,
+     "to2k": 45.5,
+     "to6k": 4.5,
+     "over6k": 5.3
     },
     "tuneOverRestDb": {
-     "celesta": 4.7,
-     "flute": 10.2
+     "celesta": 4.6,
+     "flute": 9.4
     }
    },
    "warnings": [],
@@ -1271,20 +1313,22 @@
     "peakDb": -1.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -157.8,
+    "loopSeamDb": -153.3,
     "powerShares": {
-     "under120": 14.9,
-     "to500": 34.6,
-     "to2k": 25.5,
-     "to6k": 16.4,
-     "over6k": 8.6
+     "under120": 45.4,
+     "to500": 21.6,
+     "to2k": 24.0,
+     "to6k": 7.4,
+     "over6k": 1.6
     },
     "tuneOverRestDb": {
-     "organ": 0.0,
-     "marimba": -0.1
+     "organ": -0.1,
+     "marimba": -0.2
     }
    },
-   "warnings": [],
+   "warnings": [
+    "bass heavy"
+   ],
    "notesToCheck": []
   },
   {
@@ -1312,15 +1356,15 @@
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -89.0,
     "powerShares": {
-     "under120": 1.8,
-     "to500": 17.6,
-     "to2k": 47.5,
-     "to6k": 25.4,
-     "over6k": 7.8
+     "under120": 5.1,
+     "to500": 33.4,
+     "to2k": 55.8,
+     "to6k": 5.6,
+     "over6k": 0.1
     },
     "tuneOverRestDb": {
-     "bassoon": -0.6,
-     "flute": 3.4
+     "bassoon": -0.9,
+     "flute": 3.1
     }
    },
    "warnings": [],
@@ -1355,16 +1399,16 @@
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -87.4,
     "powerShares": {
-     "under120": 9.1,
-     "to500": 22.6,
-     "to2k": 45.9,
-     "to6k": 17.7,
-     "over6k": 4.8
+     "under120": 29.8,
+     "to500": 22.5,
+     "to2k": 44.2,
+     "to6k": 3.1,
+     "over6k": 0.4
     },
     "tuneOverRestDb": {
-     "glock": 5.4,
-     "ocarina": 6.3,
-     "vibes": 10.5
+     "glock": 5.2,
+     "ocarina": 5.9,
+     "vibes": 9.7
     }
    },
    "warnings": [],
@@ -1390,21 +1434,21 @@
    "loopLengthSamples": 3024000,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -1.0,
+    "peakDb": -1.6,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
-    "loopSeamDb": -76.6,
+    "loopSeamDb": -75.9,
     "powerShares": {
-     "under120": 11.5,
-     "to500": 22.1,
-     "to2k": 25.3,
-     "to6k": 24.1,
-     "over6k": 17.0
+     "under120": 26.7,
+     "to500": 12.0,
+     "to2k": 46.0,
+     "to6k": 13.6,
+     "over6k": 1.7
     },
     "tuneOverRestDb": {
-     "harpsi": 1.5,
-     "synth": -6.7,
-     "choir": -7.2
+     "harpsi": -0.7,
+     "synth": -2.6,
+     "choir": -4.2
     }
    },
    "warnings": [],
@@ -1430,22 +1474,22 @@
    "loopLengthSamples": 2490355,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -2.3,
+    "peakDb": -1.0,
     "clippedSamples": 0,
     "longestQuietSeconds": 0.0,
     "loopSeamDb": -109.2,
     "powerShares": {
-     "under120": 11.8,
-     "to500": 30.9,
-     "to2k": 24.5,
-     "to6k": 21.0,
-     "over6k": 11.8
+     "under120": 37.6,
+     "to500": 20.5,
+     "to2k": 28.6,
+     "to6k": 10.0,
+     "over6k": 3.3
     },
     "tuneOverRestDb": {
      "brass": -2.2,
      "synth": -2.5,
-     "violins": 1.7,
-     "box": 9.7
+     "violins": 2.0,
+     "box": 9.8
     }
    },
    "warnings": [],
@@ -1476,11 +1520,11 @@
     "longestQuietSeconds": 0.0,
     "loopSeamDb": null,
     "powerShares": {
-     "under120": 10.6,
-     "to500": 33.6,
-     "to2k": 29.0,
-     "to6k": 19.8,
-     "over6k": 7.1
+     "under120": 34.7,
+     "to500": 21.0,
+     "to2k": 37.4,
+     "to6k": 5.9,
+     "over6k": 1.0
     },
     "tuneOverRestDb": {
      "brass": -0.1
@@ -1509,28 +1553,548 @@
    "loopLengthSamples": 4810910,
    "measured": {
     "loudnessLufs": -16.0,
-    "peakDb": -1.6,
+    "peakDb": -1.8,
     "clippedSamples": 0,
-    "longestQuietSeconds": 0.3,
-    "loopSeamDb": -88.7,
+    "longestQuietSeconds": 0.4,
+    "loopSeamDb": -87.8,
     "powerShares": {
-     "under120": 8.2,
-     "to500": 26.8,
-     "to2k": 40.6,
-     "to6k": 18.1,
-     "over6k": 6.3
+     "under120": 27.1,
+     "to500": 32.1,
+     "to2k": 34.2,
+     "to6k": 5.6,
+     "over6k": 1.0
     },
     "tuneOverRestDb": {
-     "piano": 12.2,
-     "violins": 3.1,
-     "oboe": 13.4,
-     "box": 11.2
+     "piano": 11.3,
+     "violins": 2.9,
+     "oboe": 11.7,
+     "box": 10.4
     }
    },
    "warnings": [],
    "notesToCheck": [
     "C/box beat 22.00: A6 on Bm"
    ]
+  },
+  {
+   "id": "win_leader",
+   "title": "The Hall Falls Silent",
+   "use": "won against the gym's leader",
+   "group": "gym",
+   "file": "win_leader.wav",
+   "listen": "win_leader.mp3",
+   "seconds": 20.4,
+   "samples": 899256,
+   "sampleRate": 44100,
+   "bpm": 138.0,
+   "beatsPerBar": 4.0,
+   "key": "D major",
+   "loops": true,
+   "introEndSample": 153391,
+   "loopStartSample": 285691,
+   "loopEndSample": 899256,
+   "loopLengthSamples": 613565,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.4,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -99.3,
+    "powerShares": {
+     "under120": 37.9,
+     "to500": 22.7,
+     "to2k": 30.5,
+     "to6k": 6.1,
+     "over6k": 2.9
+    },
+    "tuneOverRestDb": {
+     "trumpet": -0.8
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "battle_rare",
+   "title": "One in a Thousand",
+   "use": "wild fight with a rare one",
+   "group": "fights",
+   "file": "battle_rare.wav",
+   "listen": "battle_rare.mp3",
+   "seconds": 53.4,
+   "samples": 2353635,
+   "sampleRate": 44100,
+   "bpm": 162.0,
+   "beatsPerBar": 4.0,
+   "key": "B minor",
+   "loops": true,
+   "introEndSample": 130667,
+   "loopStartSample": 262967,
+   "loopEndSample": 2353635,
+   "loopLengthSamples": 2090668,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.2,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -116.4,
+    "powerShares": {
+     "under120": 34.4,
+     "to500": 15.8,
+     "to2k": 36.5,
+     "to6k": 10.0,
+     "over6k": 3.3
+    },
+    "tuneOverRestDb": {
+     "lead": -0.5,
+     "lead2": -3.4,
+     "violins": 5.1,
+     "mallet": 3.7
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "professor",
+   "title": "Hold On a Minute!",
+   "use": "the professor (running to stop you)",
+   "group": "story",
+   "file": "professor.wav",
+   "listen": "professor.mp3",
+   "seconds": 33.5,
+   "samples": 1476300,
+   "sampleRate": 44100,
+   "bpm": 126.0,
+   "beatsPerBar": 4.0,
+   "key": "C major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 1476300,
+   "loopLengthSamples": 1344000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.2,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -150.8,
+    "powerShares": {
+     "under120": 37.8,
+     "to500": 27.4,
+     "to2k": 32.0,
+     "to6k": 1.8,
+     "over6k": 0.9
+    },
+    "tuneOverRestDb": {
+     "bassoon": 5.6,
+     "clar": 10.6
+    }
+   },
+   "warnings": [
+    "dull: little treble"
+   ],
+   "notesToCheck": []
+  },
+  {
+   "id": "naming",
+   "title": "What Was Your Name?",
+   "use": "naming yourself; the professor's welcome",
+   "group": "story",
+   "file": "naming.wav",
+   "listen": "naming.mp3",
+   "seconds": 44.7,
+   "samples": 1972996,
+   "sampleRate": 44100,
+   "bpm": 92.0,
+   "beatsPerBar": 4.0,
+   "key": "F major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 1972996,
+   "loopLengthSamples": 1840696,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.1,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -116.0,
+    "powerShares": {
+     "under120": 24.0,
+     "to500": 28.8,
+     "to2k": 44.5,
+     "to6k": 2.2,
+     "over6k": 0.5
+    },
+    "tuneOverRestDb": {
+     "vibes": 4.7
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 3.3,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "rival_appears",
+   "title": "Oh, It's You",
+   "use": "the rival turns up",
+   "group": "jingles",
+   "file": "rival_appears.wav",
+   "listen": "rival_appears.mp3",
+   "seconds": 7.7,
+   "samples": 340337,
+   "sampleRate": 44100,
+   "bpm": 92.0,
+   "beatsPerBar": 4.0,
+   "key": "C minor",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.2,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 53.2,
+     "to500": 21.0,
+     "to2k": 22.4,
+     "to6k": 2.8,
+     "over6k": 0.6
+    },
+    "tuneOverRestDb": {
+     "lead": 3.5
+    }
+   },
+   "warnings": [
+    "bass heavy"
+   ],
+   "notesToCheck": []
+  },
+  {
+   "id": "tension",
+   "title": "Something Is Wrong",
+   "use": "a tense or mysterious moment",
+   "group": "story",
+   "file": "tension.wav",
+   "listen": "tension.mp3",
+   "seconds": 58.5,
+   "samples": 2581010,
+   "sampleRate": 44100,
+   "bpm": 76.0,
+   "beatsPerBar": 4.0,
+   "key": "D minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 352800,
+   "loopEndSample": 2581010,
+   "loopLengthSamples": 2228210,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.2,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -90.0,
+    "powerShares": {
+     "under120": 26.2,
+     "to500": 54.5,
+     "to2k": 16.2,
+     "to6k": 2.8,
+     "over6k": 0.3
+    },
+    "tuneOverRestDb": {
+     "cello": 6.7
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 2.9,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "memory",
+   "title": "What the Fog Keeps",
+   "use": "a quiet, sad moment",
+   "group": "story",
+   "file": "memory.wav",
+   "listen": "memory.mp3",
+   "seconds": 56.3,
+   "samples": 2484300,
+   "sampleRate": 44100,
+   "bpm": 72.0,
+   "beatsPerBar": 4.0,
+   "key": "B minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 2484300,
+   "loopLengthSamples": 2352000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -72.9,
+    "powerShares": {
+     "under120": 5.4,
+     "to500": 28.3,
+     "to2k": 51.4,
+     "to6k": 13.8,
+     "over6k": 1.0
+    },
+    "tuneOverRestDb": {
+     "piano": 4.0
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "journal_pages",
+   "title": "Pages",
+   "use": "reading the journal; menus",
+   "group": "story",
+   "file": "journal_pages.wav",
+   "listen": "journal_pages.mp3",
+   "seconds": 25.0,
+   "samples": 1102500,
+   "sampleRate": 44100,
+   "bpm": 96.0,
+   "beatsPerBar": 4.0,
+   "key": "G major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 220500,
+   "loopEndSample": 1102500,
+   "loopLengthSamples": 882000,
+   "measured": {
+    "loudnessLufs": -16.3,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -112.5,
+    "powerShares": {
+     "under120": 19.6,
+     "to500": 34.4,
+     "to2k": 34.7,
+     "to6k": 2.7,
+     "over6k": 8.6
+    },
+    "tuneOverRestDb": {
+     "glock": 8.1
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "errand",
+   "title": "An Errand to Run",
+   "use": "the first errand; walking with a purpose",
+   "group": "roads",
+   "file": "errand.wav",
+   "listen": "errand.mp3",
+   "seconds": 32.1,
+   "samples": 1415210,
+   "sampleRate": 44100,
+   "bpm": 132.0,
+   "beatsPerBar": 4.0,
+   "key": "G major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 1415210,
+   "loopLengthSamples": 1282910,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.4,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -142.6,
+    "powerShares": {
+     "under120": 38.0,
+     "to500": 19.1,
+     "to2k": 35.3,
+     "to6k": 5.7,
+     "over6k": 1.9
+    },
+    "tuneOverRestDb": {
+     "flute": 7.2,
+     "oboe": 6.6
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "spotted_fancy",
+   "title": "I Beg Your Pardon (the fancy ones)",
+   "use": "a Warden spots you: the rich and the proud",
+   "group": "stings",
+   "file": "spotted_fancy.wav",
+   "listen": "spotted_fancy.mp3",
+   "seconds": 12.1,
+   "samples": 533209,
+   "sampleRate": 44100,
+   "bpm": 132.0,
+   "beatsPerBar": 4.0,
+   "key": "Bb major",
+   "loops": true,
+   "introEndSample": 80182,
+   "loopStartSample": 212482,
+   "loopEndSample": 533209,
+   "loopLengthSamples": 320727,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -142.2,
+    "powerShares": {
+     "under120": 6.0,
+     "to500": 20.0,
+     "to2k": 37.7,
+     "to6k": 32.3,
+     "over6k": 4.0
+    },
+    "tuneOverRestDb": {
+     "harpsi": 8.4
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": -3.3,
+    "airDb": 3.0
+   },
+   "warnings": [
+    "harsh: a lot of treble"
+   ],
+   "notesToCheck": []
+  },
+  {
+   "id": "spotted_young",
+   "title": "Hey! You! (the young ones)",
+   "use": "a Warden spots you: children",
+   "group": "stings",
+   "file": "spotted_young.wav",
+   "listen": "spotted_young.mp3",
+   "seconds": 11.0,
+   "samples": 485100,
+   "sampleRate": 44100,
+   "bpm": 150.0,
+   "beatsPerBar": 4.0,
+   "key": "C major",
+   "loops": true,
+   "introEndSample": 70560,
+   "loopStartSample": 202860,
+   "loopEndSample": 485100,
+   "loopLengthSamples": 282240,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -153.3,
+    "powerShares": {
+     "under120": 44.8,
+     "to500": 17.4,
+     "to2k": 34.0,
+     "to6k": 2.2,
+     "over6k": 1.6
+    },
+    "tuneOverRestDb": {
+     "marimba": 5.0
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "rest_at_home",
+   "title": "Back in Your Own Bed",
+   "use": "resting on your bed (healed at home)",
+   "group": "jingles",
+   "file": "rest_at_home.wav",
+   "listen": "rest_at_home.mp3",
+   "seconds": 12.1,
+   "samples": 532350,
+   "sampleRate": 44100,
+   "bpm": 84.0,
+   "beatsPerBar": 3.0,
+   "key": "G major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.8,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 0.1,
+     "to500": 22.1,
+     "to2k": 72.5,
+     "to6k": 3.6,
+     "over6k": 1.7
+    },
+    "tuneOverRestDb": {
+     "box": 13.3
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "phone",
+   "title": "Mom Is Calling",
+   "use": "the phone rings (Mom)",
+   "group": "jingles",
+   "file": "phone.wav",
+   "listen": "phone.mp3",
+   "seconds": 6.0,
+   "samples": 264600,
+   "sampleRate": 44100,
+   "bpm": 120.0,
+   "beatsPerBar": 4.0,
+   "key": "C major",
+   "loops": false,
+   "introEndSample": null,
+   "loopStartSample": null,
+   "loopEndSample": null,
+   "loopLengthSamples": null,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -8.4,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.8,
+    "loopSeamDb": null,
+    "powerShares": {
+     "under120": 0.0,
+     "to500": 0.0,
+     "to2k": 87.4,
+     "to6k": 11.8,
+     "over6k": 0.8
+    },
+    "tuneOverRestDb": {
+     "ring": 8.8
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
   }
  ]
 }

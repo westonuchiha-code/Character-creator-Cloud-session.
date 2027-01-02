@@ -211,7 +211,7 @@ double tanh(double x) => _tanh(x);
 class Hall {
   Hall({
     this.seconds = 2.2,
-    this.damp = 5200,
+    this.damp = 6500,
     this.preDelayMs = 22,
     this.size = 1.0,
     this.lowCut = 180,
@@ -437,24 +437,22 @@ double activeRms(Stereo b) {
 /// above.
 List<double> bandShares(Stereo b, [int from = 0, int? to]) {
   to ??= b.length;
-  final cuts = [120.0, 500.0, 2000.0, 6000.0];
-  final lps = [for (final c in cuts) Svf()..set(c, 0.707)];
-  final lps2 = [for (final c in cuts) Svf()..set(c, 0.707)];
+  const cuts = [120.0, 500.0, 2000.0, 6000.0];
   final p = Float64List(5);
-  for (var i = from; i < to; i++) {
-    var x = (b.l[i] + b.r[i]) * 0.5;
-    var prev = 0.0;
-    final total = x;
-    for (var k = 0; k < 4; k++) {
-      lps[k].run(total);
-      lps2[k].run(lps[k].lp);
-      final low = lps2[k].lp;
-      final band = low - prev;
-      p[k] += band * band;
-      prev = low;
+  for (var k = 0; k < 5; k++) {
+    final f = <Biquad>[
+      if (k > 0) ...[Biquad.highPass(cuts[k - 1]), Biquad.highPass(cuts[k - 1])],
+      if (k < 4) ...[Biquad.lowPass(cuts[k]), Biquad.lowPass(cuts[k])],
+    ];
+    var sum = 0.0;
+    for (var i = from; i < to; i++) {
+      var x = (b.l[i] + b.r[i]) * 0.5;
+      for (final q in f) {
+        x = q.run(x);
+      }
+      sum += x * x;
     }
-    x = total - prev;
-    p[4] += x * x;
+    p[k] = sum;
   }
   final s = p.reduce((a, b) => a + b) + 1e-20;
   return [for (final v in p) v / s];

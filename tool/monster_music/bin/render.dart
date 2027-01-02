@@ -44,7 +44,7 @@ Future<void> main(List<String> args) async {
         final m = info['measured'] as Map;
         stdout.writeln(
             '$id ${info['seconds']}s ${m['loudnessLufs']} LUFS peak ${m['peakDb']} seam ${m['loopSeamDb']} '
-            'bands ${(m['powerShares'] as Map).values.join('/')} tune ${m['tuneOverRestDb']} '
+            'bands ${(m['powerShares'] as Map).values.join('/')} eq ${(info['masterEq'] as Map)['lowShelfDb']}/${(info['masterEq'] as Map)['highShelfDb']} tune ${m['tuneOverRestDb']} '
             '(${sw.elapsed.inSeconds}s)');
         for (final w in info['warnings'] as List) {
           stdout.writeln('   WARNING $w');

@@ -249,9 +249,9 @@ final HitFn _splash = metal(
 /// u cymbal swell (it peaks two seconds after its place).
 Map<String, Piece> kit(String style) {
   final common = <String, Piece>{
-    'h': Piece(_hatClosed, level: 0.27, pan: 0.3, choke: 'H'),
-    'H': Piece(_hatOpen, level: 0.27, pan: 0.3),
-    'r': Piece(_ride, level: 0.25, pan: -0.35),
+    'h': Piece(_hatClosed, level: 0.33, pan: 0.3, choke: 'H'),
+    'H': Piece(_hatOpen, level: 0.32, pan: 0.3),
+    'r': Piece(_ride, level: 0.3, pan: -0.35),
     'R': Piece(_rideBell, level: 0.3, pan: -0.35),
     'c': Piece(_crash, level: 0.42, pan: -0.25),
     'C': Piece(_china, level: 0.38, pan: 0.4),
@@ -261,7 +261,7 @@ Map<String, Piece> kit(String style) {
     '3': Piece(tom(98, decay: 0.26), level: 0.75, pan: -0.35),
     'p': Piece(_clap, level: 0.55, pan: 0.05),
     'b': Piece(_tamb, level: 0.22, pan: -0.4),
-    'a': Piece(_shaker, level: 0.2, pan: 0.45),
+    'a': Piece(_shaker, level: 0.27, pan: 0.45),
     'w': Piece(block([1150, 2700], 0.09), level: 0.4, pan: 0.35),
     'W': Piece(block([760, 1900], 0.11), level: 0.4, pan: -0.3),
     't': Piece(block([2100, 4900, 7300], 0.045), level: 0.3, pan: 0.1),
@@ -297,7 +297,7 @@ Map<String, Piece> kit(String style) {
         's': Piece(
             snare(tone: 210, noiseT: 0.14, lo: 2500, hi: 8000, body: 0.3),
             level: 0.5),
-        'h': Piece(_hatClosed, level: 0.18, pan: 0.3, choke: 'H'),
+        'h': Piece(_hatClosed, level: 0.24, pan: 0.3, choke: 'H'),
       };
     default:
       return {

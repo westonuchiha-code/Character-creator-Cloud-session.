@@ -29,7 +29,11 @@ void main() {
   for (final e in band.entries) {
     for (final m in [36, 60, 84]) {
       final b = e.value.fn(m.toDouble(), 1.0, 0.8, 7);
-      print('${e.key.padRight(13)} $m ${describe(b)}');
+      final st = Stereo(b.length);
+      st.l.setAll(0, b);
+      st.r.setAll(0, b);
+      final sh = bandShares(st).map((v) => (v * 100).toStringAsFixed(1)).join('/');
+      print('${e.key.padRight(13)} $m $sh  ${describe(b)}');
     }
   }
   for (final style in ['rock', 'hop', 'soft']) {
