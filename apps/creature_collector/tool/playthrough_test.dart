@@ -325,7 +325,8 @@ class Play {
     await act([Read()]);
     log('beaten on the way: from ${w.place.id} back to $place');
     const on = {
-      'home_downstairs': ('exit_0', 'town'),
+      'home_bedroom': ('exit_0', 'home_downstairs'),
+      'home_downstairs': ('exit_1', 'town'),
       'heal_inside': ('exit_0', 'town_2'),
       'town': ('exit_0', 'road_1'),
       'road_1': ('exit_1', 'town_2'),
@@ -345,6 +346,7 @@ class Play {
   Future<void> greet() async {
     final place = w.place.id;
     for (final p in [...w.people.where((p) => p.place == place)]) {
+      if (w.place.id != place) await _backTo(place);
       if (routeTo(w, p.x, p.z, p.reach * 0.9) == null) {
         log('${p.id}: out of reach');
         continue;
@@ -625,7 +627,7 @@ void main() {
     /// Fights in the grass by the town until the first is at [level], to bed
     /// in between when it has had enough.
     Future<void> toField() async {
-      if (p.w.place.id != 'town') await p.into('exit_0', 'town');
+      if (p.w.place.id != 'town') await p.into('exit_1', 'town');
       await p.walk(-1, -14, near: 1);
     }
 

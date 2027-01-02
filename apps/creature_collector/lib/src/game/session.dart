@@ -68,7 +68,9 @@ class Session {
   void _turnTo(Paged? page) {
     final a = arena;
     if (identical(page, _open) || a == null) return;
-    if (page != null && !a.wants({(Side.mine, page.kind)})) return;
+    if (page != null &&
+        !a.wants({(Side.mine, page.kind)}, also: battle != null))
+      return;
     if (_open != null) a.endPortrait();
     if (page != null) {
       a

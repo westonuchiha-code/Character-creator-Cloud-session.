@@ -177,6 +177,9 @@ class BattleView {
   final ReadFile _file;
   final ui.Image _blots;
   final _stay = <(Side, String)>{};
+
+  /// Those the fight or the page that is on needs.
+  var _need = <(Side, String)>{};
   Future<void>? _fetching;
   DateTime? _again;
 
@@ -185,7 +188,12 @@ class BattleView {
       these.every(_monsters.containsKey);
 
   /// Has [these] ready, and lets go of the rest. ([has] says when.)
-  Future<void> fetch(Set<(Side, String)> these) =>
+  Future<void> fetch(Set<(Side, String)> these) {
+    _need = {...these};
+    return _start(these);
+  }
+
+  Future<void> _start(Set<(Side, String)> these) =>
       _fetching ??= _fetch(these).whenComplete(() => _fetching = null);
   Future<void> _fetch(Set<(Side, String)> these) async {
     final want = {..._stay, ...these};
@@ -198,19 +206,26 @@ class BattleView {
     }
     for (final one in [..._monsters.keys]) {
       final m = _monsters[one]!;
-      if (want.contains(one) || _shown == m || _of.containsValue(m)) continue;
+      // (What is needed may be more by now than when this began.)
+      if (want.contains(one) ||
+          _need.contains(one) ||
+          _shown == m ||
+          _of.containsValue(m))
+        continue;
       _monsters.remove(one);
       m.drop();
     }
   }
 
-  /// [has], and if not, they are on their way.
-  bool wants(Set<(Side, String)> these) {
+  /// [has], and if not, they are on their way. ([also]: with those already
+  /// needed, and not in their place.)
+  bool wants(Set<(Side, String)> these, {bool also = false}) {
+    _need = {if (also) ..._need, ...these};
     if (has(these)) return true;
     if (_fetching != null || (_again?.isAfter(DateTime.now()) ?? false)) {
       return false;
     }
-    fetch(these).catchError((Object e, StackTrace s) {
+    _start({..._need}).catchError((Object e, StackTrace s) {
       _again = DateTime.now().add(const Duration(seconds: 2));
       Error.throwWithStackTrace(e, s);
     });
@@ -733,11 +748,9 @@ class BattleView {
       ..x = hx + (ox - hx) * k * t
       ..z = hz + (oz - hz) * k * t;
     if (contact) {
-      final run = m.clips['run']!;
       _beats.add(
         _Beat(0.42, start: () => m.play('run', fade: 0.08), during: at),
       );
-      assert(run.loops);
     }
     // (What it does to itself is seen on itself.)
     final to = u.move.shift?.own ?? false ? s : s.other;

@@ -93,7 +93,17 @@ class MonsterView {
   String can(List<String> names) =>
       names.firstWhere(clips.containsKey, orElse: () => 'idle');
 
-  Clip play(String clip, {double fade = 0.12}) {
+  /// How it runs or walks: what has wings flies.
+  String _own(String clip) => clips.containsKey(clip)
+      ? clip
+      : can(switch (clip) {
+          'run' => const ['trot', 'fly', 'walk'],
+          'walk' => const ['fly', 'trot', 'run'],
+          _ => const ['battleIdle'],
+        });
+
+  Clip play(String what, {double fade = 0.12}) {
+    final clip = _own(what);
     if (clip != _doing || !clips[clip]!.loops) _moves.play(clip, fade: fade);
     _doing = clip;
     return clips[clip]!;
