@@ -175,7 +175,8 @@ class WorldView {
       ? Future.value()
       : _coming[kind] ??=
             () async {
-              final m = await MonsterView.load(await _file('$kind.glb'));
+              // (A rare one by its own name, `fireCat*`.)
+              final m = await MonsterView.read(_file, kind);
               m.root.add(shadowUnder(_blots, m.size[0] * 1.5, m.size[2] * 1.2));
               _monsters[kind] = m;
             }().whenComplete(() {

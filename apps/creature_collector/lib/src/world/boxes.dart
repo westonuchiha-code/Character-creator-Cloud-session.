@@ -84,6 +84,9 @@ class Listing extends Choosing {
 sealed class Paged extends Box {
   String get kind;
 
+  /// What is drawn of it: its kind, or one of yours in its own colours.
+  String get looks => kind;
+
   /// Lines in the box under it.
   int get under => 3;
 }
@@ -98,6 +101,8 @@ class Looking extends Paged {
   bool moves = false;
   @override
   String get kind => monster.kindId;
+  @override
+  String get looks => monster.looks;
   @override
   int get under => 4;
 }

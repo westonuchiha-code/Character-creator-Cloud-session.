@@ -436,7 +436,7 @@ class World with Asks {
     final own = _own;
     follower = own == null
         ? null
-        : Follower(own.kindId, a.x, a.y, a.z, a.facing);
+        : Follower(own.looks, a.x, a.y, a.z, a.facing);
     _put(a.place, a.x, a.y, a.z, a.facing);
     // (Saved in a doorway: that does not take you through it.)
     _spent = _doorway?.name;
@@ -554,7 +554,7 @@ class World with Asks {
 
   /// The first of yours is the one that walks with you.
   void _follows() {
-    final f = follower, now = _own?.kindId;
+    final f = follower, now = _own?.looks;
     if (f == null || now == null || now == f.kind) return;
     // (Another size: it is put down beside you anew.)
     f

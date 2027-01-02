@@ -1407,6 +1407,13 @@ class Monster {
   /// One in 8,192 is born in another color.
   bool get rare => born & 0xFFF == 0xAAA && (born >> 12 & 2) != 0;
 
+  /// What it is to look at, for whoever draws it: its kind, and for a
+  /// rare one that with a `*` after it.
+  String get looks => looksAs(kindId);
+
+  /// [kind] as this one would look as it (what it becomes is rare too).
+  String looksAs(String kind) => rare ? '$kind*' : kind;
+
   /// What you call it (null: by its kind).
   String? called;
 

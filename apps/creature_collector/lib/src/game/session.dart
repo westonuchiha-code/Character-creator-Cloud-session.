@@ -69,13 +69,13 @@ class Session {
     final a = arena;
     if (identical(page, _open) || a == null) return;
     if (page != null &&
-        !a.wants({(Side.mine, page.kind)}, also: battle != null))
+        !a.wants({(Side.mine, page.looks)}, also: battle != null))
       return;
     if (_open != null) a.endPortrait();
     if (page != null) {
       a
         ..frame(view.aspect, _pages(page))
-        ..portrait(page.kind);
+        ..portrait(page.looks);
     }
     _open = page;
   }
@@ -86,12 +86,12 @@ class Session {
     // (It is dark until all who may come out have been read.)
     final all = {
       for (final m in world.team.mine) ...[
-        (Side.mine, m.kindId),
+        (Side.mine, m.looks),
         if (m.kind.becomes case (final at, final to) when m.level >= at - 3)
-          (Side.mine, to),
+          (Side.mine, m.looksAs(to)),
       ],
-      (Side.mine, f.mine.kindId),
-      for (final m in [f.theirs, ...f.others]) (Side.theirs, m.kindId),
+      (Side.mine, f.mine.looks),
+      for (final m in [f.theirs, ...f.others]) (Side.theirs, m.looks),
     };
     if (!arena!.wants(all)) return;
     final a = arena!

@@ -192,8 +192,8 @@ class BattlePlay with Asks {
     if (_due case final m?) {
       // (Until what it becomes has been read, it waits.)
       if (view.wants({
-        (Side.mine, m.kindId),
-        (Side.mine, _into(m)!),
+        (Side.mine, m.looks),
+        (Side.mine, m.looksAs(_into(m)!)),
       }, also: true))
         _change(m);
     }

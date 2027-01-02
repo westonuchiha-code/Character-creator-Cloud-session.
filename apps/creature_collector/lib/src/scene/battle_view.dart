@@ -245,7 +245,7 @@ class BattleView {
     // (One for each side: two of a kind can meet.)
     for (final one in want) {
       if (_monsters.containsKey(one)) continue;
-      final m = await MonsterView.load(await _file('${one.$2}.glb'));
+      final m = await MonsterView.read(_file, one.$2);
       m.root.add(shadowUnder(_blots, m.size[0] * 1.6, m.size[2] * 1.3));
       _monsters[one] = m;
     }
@@ -355,7 +355,7 @@ class BattleView {
     _leaveBare();
     battle = b;
     for (final s in Side.values) {
-      _of[s] = _monsters[(s, b.monster(s).kindId)]!;
+      _of[s] = _monsters[(s, b.monster(s).looks)]!;
     }
     _place();
     for (final s in Side.values) {
@@ -447,7 +447,7 @@ class BattleView {
     _whole();
     final was = _of[s]!..letGo();
     _field.root.children.remove(was.root);
-    final m = _of[s] = _monsters[(s, battle.monster(s).kindId)]!;
+    final m = _of[s] = _monsters[(s, battle.monster(s).looks)]!;
     _place();
     _field.root.add(m.root);
     Side.values.forEach(_home);
@@ -640,8 +640,8 @@ class BattleView {
   /// whether it was.
   void change(Monster m, String to) {
     _kept = false;
-    final old = _monsters[(Side.mine, m.kindId)]!;
-    final next = _monsters[(Side.mine, to)]!;
+    final old = _monsters[(Side.mine, m.looks)]!;
+    final next = _monsters[(Side.mine, m.looksAs(to))]!;
     _beats.add(_Beat(0.35, during: (k) => shade = k));
     _wait(0, start: () => _bare(old, next));
     _beats.add(_Beat(0.4, during: (k) => shade = 1 - k));

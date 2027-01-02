@@ -39,14 +39,24 @@ typedef _Read<T> = ({
 
 /// Reads [bytes] (a .glb). [also]: what else is wanted of it, done on the
 /// other core too (it may hold on to nothing but plain values). [more]:
-/// pictures wanted besides those its shapes are painted with.
+/// pictures wanted besides those its shapes are painted with. [repaint]:
+/// in other colours, as a creator's own file beside it says (a monster's
+/// rare ones).
 Future<Model<T>> readModel<T>(
   Uint8List bytes,
   T Function(GlbFile, Node) also, {
   Iterable<int> Function(GlbFile)? more,
+  Repaint? repaint,
 }) =>
     // (Nothing here holds on to [bytes] while it waits: an area is 70 MB.)
-    _made(_elsewhere(TransferableTypedData.fromList([bytes]), also, more));
+    _made(
+      _elsewhere(TransferableTypedData.fromList([bytes]), also, more, repaint),
+    );
+
+/// Other pictures (PNG) for a file's textures, by the textures' names, and
+/// what its materials are then, by theirs (all but which pictures they
+/// have).
+typedef Repaint = ({Map<String, Uint8List> textures, Json materials});
 
 Future<Model<T>> _made<T>(Future<_Read<T>> reading) async {
   final read = await reading;
@@ -68,16 +78,24 @@ Future<_Read<T>> _elsewhere<T>(
   TransferableTypedData bytes,
   T Function(GlbFile, Node) also,
   Iterable<int> Function(GlbFile)? more,
-) => Isolate.run(() => _read(bytes, also, more));
+  Repaint? repaint,
+) => Isolate.run(() => _read(bytes, also, more, repaint));
 
 Future<_Read<T>> _read<T>(
   TransferableTypedData sent,
   T Function(GlbFile, Node) also,
   Iterable<int> Function(GlbFile)? more,
+  Repaint? repaint,
 ) async {
   final bytes = sent.materialize().asUint8List();
   final glb = GlbFile.parse(bytes);
-  final materials = (glb.json['materials'] as List? ?? const []).cast<Json>();
+  final materials = [
+    for (final m in (glb.json['materials'] as List? ?? const []).cast<Json>())
+      if (repaint?.materials[m['name']] case final Json other)
+        _repainted(m, other)
+      else
+        m,
+  ];
   // (Pictures can only be made on the screen's own core: the shapes are read
   // from a file without any, its materials called by their numbers.)
   final model = await loadGltfModel(
@@ -113,6 +131,12 @@ Future<_Read<T>> _read<T>(
   }
 
   walk(model.node);
+  // (A picture in other colours: in the place of the one of that name.)
+  final other = <int, Uint8List>{
+    for (final t in textures)
+      if (repaint?.textures[t['name']] case final png?)
+        if (t['source'] case final int i) i: png,
+  };
   return (
     node: model.node,
     animations: model.animations,
@@ -120,9 +144,22 @@ Future<_Read<T>> _read<T>(
     painted: [for (final e in painted.entries) (e.key, e.value)],
     pictures: {
       for (final i in {...painted.values.nonNulls, ...?more?.call(glb)})
-        i: glb.imageBytes(i),
+        i: other[i] ?? glb.imageBytes(i),
     },
   );
+}
+
+/// [m] as [other] has it, with the pictures it had.
+Json _repainted(Json m, Json other) {
+  const pbr = 'pbrMetallicRoughness', light = 'emissiveTexture';
+  return {
+    ...other,
+    pbr: {
+      ...?other[pbr] as Json?,
+      'baseColorTexture': ?(m[pbr] as Json?)?['baseColorTexture'],
+    }..removeWhere((k, v) => v is Json && v.containsKey('texture')),
+    light: ?m[light],
+  }..removeWhere((k, v) => v is Json && v.containsKey('texture'));
 }
 
 /// The same .glb saying [json] instead (written over what it said, if that

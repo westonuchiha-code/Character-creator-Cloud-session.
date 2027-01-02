@@ -2,6 +2,7 @@
 /// clings to it (embers, drips, spores).
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -39,8 +40,9 @@ class MonsterView {
       },
       _clings = ((extras['effects'] as List?) ?? const []).cast<Json>();
 
-  static Future<MonsterView> load(Uint8List bytes) async {
-    final m = await readModel(bytes, _about);
+  /// [rare]: in its rare colours ([rareOf]), not its own.
+  static Future<MonsterView> load(Uint8List bytes, {Repaint? rare}) async {
+    final m = await readModel(bytes, _about, repaint: rare);
     final v = MonsterView._(
       m,
       Node(name: 'monster', children: [m.node]),
@@ -55,6 +57,48 @@ class MonsterView {
   }
 
   static Json _about(GlbFile glb, Node _) => glb.extras;
+
+  /// What is after a kind's id in the name of one in its rare colours
+  /// (`Monster.looks`): 'fireCat*'.
+  static const rareMark = '*';
+
+  /// The one that [looks] names, out of [file]: a kind, or a kind in its
+  /// rare colours.
+  static Future<MonsterView> read(
+    Future<Uint8List> Function(String path) file,
+    String looks,
+  ) async {
+    final rare = looks.endsWith(rareMark);
+    final kind = rare ? looks.substring(0, looks.length - 1) : looks;
+    return load(
+      await file('$kind.glb'),
+      rare: rare ? await rareOf(file, kind) : null,
+    );
+  }
+
+  /// A kind's rare colours as the Monster Creator wrote them beside its
+  /// .glb (`<kind>.rare.json`, EXPORTS.md): the first of its looks. Null
+  /// where there are none: it is then seen in its own colours.
+  static Future<Repaint?> rareOf(
+    Future<Uint8List> Function(String path) file,
+    String kind,
+  ) async {
+    try {
+      final said = jsonDecode(utf8.decode(await file('$kind.rare.json')));
+      if (said is! Json || said['kind'] != 'monsterRare') return null;
+      final look = (said['looks']! as List).first as Json;
+      return (
+        textures: {
+          for (final e in (look['textures']! as Json).entries)
+            e.key: await file(e.value! as String),
+        },
+        materials: (look['materials'] as Json?) ?? const {},
+      );
+    } on Object {
+      // (An export without them.)
+      return null;
+    }
+  }
 
   final Model<Json> _model;
 
