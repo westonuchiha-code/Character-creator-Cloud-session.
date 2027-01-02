@@ -278,3 +278,5 @@ placeholders in `world/words.dart`, like all the others.
 - `attack-looks`: all 131 moves; about 90 to be seen in a fight, notes being worked in, alternates.
 - Sessions, each on its own branch: `monster-music`, `rare-colors`, `big-moments`, `demo-writing`, `demo-wardens`, `catch-things`.
 - Then: join all, export, run the fight tests, phone build. The owner picks the writing, the Wardens and what a monster is caught in.
+- Seen in the demo's own fights: the new ways in and out of the first 19 work there (fire, water, grass,
+  bug, normal). To mend: grass comes out of a bud that is one flat green blob; bug's cocoon is a pale blur.
