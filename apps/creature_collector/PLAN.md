@@ -271,3 +271,10 @@ placeholders in `world/words.dart`, like all the others.
 | `lab_tubes` | Assistant | its mark `npc_3`, at the tubes |
 | `town_fence` | Neighbor | the town's mark `npc_0`, by the corner of your fence |
 | `town_lower` | Local | its mark `npc_1`, beside the lane down to the lake |
+
+## Stopped part way, 2027-01-02 (usage ran out; go on after the reset)
+- `all-together`: own ways out for the first 19 looks: 5 seen, 14 elements written, to be rendered and seen.
+- `catch-more`: 40 more looks done; effects sized by the monster and their own ways out begun.
+- `attack-looks`: all 131 moves; about 90 to be seen in a fight, notes being worked in, alternates.
+- Sessions, each on its own branch: `monster-music`, `rare-colors`, `big-moments`, `demo-writing`, `demo-wardens`, `catch-things`.
+- Then: join all, export, run the fight tests, phone build. The owner picks the writing, the Wardens and what a monster is caught in.
