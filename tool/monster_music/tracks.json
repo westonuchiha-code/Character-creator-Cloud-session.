@@ -1,0 +1,86 @@
+{
+ "format": "monster-music/1",
+ "howToLoop": "Play a file from its start. When play reaches loopEndSample, jump to loopStartSample (both counted in sample frames at sampleRate). Files with loops=false play once.",
+ "tracks": [
+  {
+   "id": "town1_day",
+   "title": "Ashgrove by Day",
+   "use": "first town, daytime",
+   "group": "towns",
+   "file": "town1_day.wav",
+   "listen": "town1_day.mp3",
+   "seconds": 88.0,
+   "samples": 3880800,
+   "sampleRate": 44100,
+   "bpm": 96.0,
+   "beatsPerBar": 4.0,
+   "key": "D major",
+   "loops": true,
+   "introEndSample": 220500,
+   "loopStartSample": 352800,
+   "loopEndSample": 3880800,
+   "loopLengthSamples": 3528000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -111.4,
+    "powerShares": {
+     "under120": 8.5,
+     "to500": 25.3,
+     "to2k": 48.8,
+     "to6k": 14.0,
+     "over6k": 3.4
+    },
+    "tuneOverRestDb": {
+     "flute": 4.0,
+     "oboe": 7.6
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "battle_warden",
+   "title": "Warden on the Road",
+   "use": "fight with a Warden (trainer)",
+   "group": "fights",
+   "file": "battle_warden.wav",
+   "listen": "battle_warden.mp3",
+   "seconds": 67.4,
+   "samples": 2971911,
+   "sampleRate": 44100,
+   "bpm": 164.0,
+   "beatsPerBar": 4.0,
+   "key": "E minor",
+   "loops": true,
+   "introEndSample": 258146,
+   "loopStartSample": 390446,
+   "loopEndSample": 2971911,
+   "loopLengthSamples": 2581465,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.6,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -102.1,
+    "powerShares": {
+     "under120": 11.4,
+     "to500": 31.6,
+     "to2k": 26.3,
+     "to6k": 20.8,
+     "over6k": 9.9
+    },
+    "tuneOverRestDb": {
+     "trumpet": -2.0,
+     "synth": -5.1,
+     "violins": -4.8,
+     "box": 9.9
+    }
+   },
+   "warnings": [],
+   "notesToCheck": []
+  }
+ ]
+}

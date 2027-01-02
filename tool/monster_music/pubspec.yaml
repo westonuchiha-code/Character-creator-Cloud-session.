@@ -1,0 +1,8 @@
+name: monster_music
+description: Renders the monster demo's soundtrack (WAV with loop points, MP3, tracks.json).
+publish_to: none
+environment:
+  sdk: ^3.10.0
+dependencies:
+  mp3_kit:
+    path: ../../packages/mp3_kit
