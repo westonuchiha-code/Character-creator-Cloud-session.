@@ -2,7 +2,7 @@
 /// creature in on its bedding and slides shut ([catchMatchbox]). Four
 /// grades: a small paper box; a bigger one with tin corners and a ribbon
 /// pull; a board box bound in brass with a knob; a lacquered casket on
-/// feet with a carrying loop and a lock plate. About 6 to 8 cm long.
+/// feet with a carrying loop on a crest plate. About 6 to 8 cm long.
 ///
 /// Lying as on a table, front +z; the drawer (`tray`) goes out +x. The
 /// sleeve is four thin walls, the drawer five, with its bedding: the
@@ -33,7 +33,7 @@ const _cols = [
   (0xFF26242E, 0xFFA8E040, 0xFFD82A44, 0xFFE83C8C, 0xFFE0BC50),
 ];
 
-const _wall = 0.0012;
+const _wall = 0.0012, _lift = 0.002;
 const _small = TexMap(0.05, 0.05);
 
 double _feet(int g) => g == 3 ? 0.004 : 0;
@@ -54,25 +54,52 @@ void _shape(ShapeKit k, int g) {
         ? 'brass'
         : 'silver_chrome',
   );
-  void s(double bw, double bh, double bd, double x, double y, double z) =>
-      k.box(bw, bh, bd, sleeve, x, y, z, tex: skin, map: _small);
+  // (Long faces next to small pieces sort badly: the sleeve's walls and
+  // the strips on it are cut in short lengths.)
+  const cuts = 4;
+  void s(double bw, double bh, double bd, double x, double y, double z) {
+    for (var i = 0; i < cuts; i++) {
+      k.box(
+        bw / cuts,
+        bh,
+        bd,
+        sleeve,
+        x + bw * ((i + 0.5) / cuts - 0.5),
+        y,
+        z,
+        tex: skin,
+        map: _small,
+      );
+    }
+  }
+
   s(w, _wall, d, 0, y0 + _wall / 2, 0);
   s(w, _wall, d, 0, y0 + h - _wall / 2, 0);
   s(w, h - 2 * _wall, _wall, 0, y0 + h / 2, d / 2 - _wall / 2);
   s(w, h - 2 * _wall, _wall, 0, y0 + h / 2, -d / 2 + _wall / 2);
-  // The striking strip, on the front and the back.
+  // The striking strip, on the front and the back (raised pieces: what
+  // lies on a face stands [_lift] off it).
+  final strike =
+      w *
+      (g >= 2
+          ? 0.8
+          : g == 1
+          ? 0.72
+          : 0.84);
   for (final side in [1.0, -1.0]) {
-    k.box(
-      w * 0.84,
-      h * 0.56,
-      0.0006,
-      accent,
-      0,
-      y0 + h / 2,
-      side * (d / 2 + 0.0003),
-      tex: photoTexId('rubber'),
-      map: _small,
-    );
+    for (var i = 0; i < 3; i++) {
+      k.box(
+        strike / 3,
+        h * 0.56,
+        _lift,
+        accent,
+        strike * ((i + 0.5) / 3 - 0.5),
+        y0 + h / 2,
+        side * (d / 2 + _lift / 2),
+        tex: photoTexId('rubber'),
+        map: _small,
+      );
+    }
   }
 
   // The drawer.
@@ -140,21 +167,22 @@ void _shape(ShapeKit k, int g) {
     tex: metalTex,
     map: _small,
   );
+  // A band over the sleeve at [x], [bw] wide: its top strip and the
+  // plates down the front and the back meet at their edges.
+  void band(double x, double bw) {
+    final l = (d + 2 * _lift) / 3;
+    for (final i in [-1, 0, 1]) {
+      m(bw, _lift, l, x, y0 + h + _lift / 2, i * l);
+    }
+    for (final side in [1.0, -1.0]) {
+      m(bw, h, _lift, x, y0 + h / 2, side * (d / 2 + _lift / 2));
+    }
+  }
+
   if (g == 1) {
     // Tin corners on the sleeve, a ribbon to pull the drawer by.
-    for (final sx in [1.0, -1.0]) {
-      for (final sz in [1.0, -1.0]) {
-        m(
-          0.007,
-          h + 0.0012,
-          0.0008,
-          sx * (w / 2 - 0.0035),
-          y0 + h / 2,
-          sz * (d / 2 + 0.0004),
-        );
-      }
-      m(0.007, 0.0008, d + 0.0016, sx * (w / 2 - 0.0035), y0 + h + 0.0004, 0);
-    }
+    band(w / 2 - 0.0035, 0.007);
+    band(-w / 2 + 0.0035, 0.007);
     t(
       0.014,
       0.0008,
@@ -167,13 +195,9 @@ void _shape(ShapeKit k, int g) {
     );
   }
   if (g >= 2) {
-    // Bands round the sleeve.
-    final bands = g == 2 ? [-0.3, 0.3] : [-0.34, 0.0, 0.34];
-    for (final bx in bands) {
-      final x = w * bx;
-      m(0.005, 0.0008, d + 0.0016, x, y0 + h + 0.0004, 0);
-      m(0.005, h, 0.0008, x, y0 + h / 2, d / 2 + 0.0004);
-      m(0.005, h, 0.0008, x, y0 + h / 2, -d / 2 - 0.0004);
+    // Bands round the sleeve (clear of the striking strip's ends).
+    for (final bx in g == 2 ? [-0.455, 0.455] : [-0.46, 0.46]) {
+      band(w * bx, 0.005);
     }
     // The drawer's end plate and its knob.
     m(0.0016, th, td, tw / 2 + 0.0008, ty + th / 2, 0, group: 'tray');
@@ -205,12 +229,11 @@ void _shape(ShapeKit k, int g) {
         );
       }
       // The carrying loop's posts.
-      m(0.002, 0.009, 0.002, sx * 0.015, y0 + h + 0.0045, -0.012);
+      m(0.002, 0.009, 0.002, sx * 0.015, y0 + h + 0.0045, 0);
     }
-    m(0.032, 0.002, 0.002, 0, y0 + h + 0.010, -0.012);
-    // The lock plate and its keyhole.
-    m(0.009, 0.011, 0.0008, 0.0, y0 + h / 2, d / 2 + 0.0012);
-    k.box(0.002, 0.005, 0.0006, 0xFF1A1820, 0, y0 + h / 2, d / 2 + 0.0019);
+    m(0.032, 0.002, 0.002, 0, y0 + h + 0.010, 0);
+    // A crest plate on the lid, under the loop.
+    m(0.018, _lift, 0.018, 0, y0 + h + _lift / 2, 0);
   }
 }
 
@@ -427,7 +450,7 @@ final catchMatchbox = CatchThing(
     'small and plain, teal paper',
     'bigger, tin corners and a ribbon pull, pink',
     'board bound in two brass bands, a knob, plum',
-    'black lacquer on feet, a carrying loop, a lock plate, three gold bands',
+    'black lacquer on feet, a carrying loop on a crest plate, gold bands',
   ],
   shape: _shape,
   slots: _slots,

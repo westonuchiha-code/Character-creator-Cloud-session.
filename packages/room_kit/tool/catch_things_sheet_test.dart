@@ -166,7 +166,7 @@ void main() {
                   bounds,
                   col == 1 ? 0.7 : 0.45,
                   -0.42,
-                  col == 1 ? 1.5 : 1.1,
+                  col == 1 ? 1.9 : 1.1,
                 );
           canvas.save();
           canvas.translate(col * cell, head + g * cell);
