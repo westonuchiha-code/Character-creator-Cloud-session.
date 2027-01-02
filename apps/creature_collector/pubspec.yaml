@@ -68,6 +68,7 @@ flutter:
   assets:
     - assets/exports/
     - assets/exports/effects/
+    - assets/exports/fightOpenings/
     - assets/exports/fonts/
     - assets/exports/lighting/
     - assets/exports/ui/

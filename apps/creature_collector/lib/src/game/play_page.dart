@@ -15,6 +15,7 @@ import 'package:pad_input/pad_input.dart' show PadKeys, isGameButtonKey;
 import '../scene/battle_view.dart';
 import '../scene/world_view.dart';
 import '../world/boxes.dart';
+import 'fight_opening_view.dart';
 import 'hud.dart';
 import 'save_file.dart';
 import 'input.dart';
@@ -114,7 +115,9 @@ class PlayPageState extends State<PlayPage> {
       view.world
         ..keeps = file.write
         ..open(last.saved, broken: last.broken);
-      setState(() => session = Session(view, arena));
+      final opening = await FightOpeningView.load(widget.file);
+      if (!mounted) return;
+      setState(() => session = Session(view, arena)..opening = opening);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
@@ -298,9 +301,13 @@ class PlayPageState extends State<PlayPage> {
                     children: [
                       ValueListenableBuilder(
                         valueListenable: _tick,
-                        builder: (_, _, child) => ColorFiltered(
-                          colorFilter: tinted(s.tint),
-                          child: child,
+                        builder: (_, _, child) => Transform(
+                          transform:
+                              s.opening?.moved(picture) ?? Matrix4.identity(),
+                          child: ColorFiltered(
+                            colorFilter: tinted(s.tint),
+                            child: child,
+                          ),
                         ),
                         child: Viewport3D(
                           scene: s.scene,
@@ -342,6 +349,11 @@ class PlayPageState extends State<PlayPage> {
                             area,
                             _tick,
                           ),
+                        ),
+                      ),
+                      IgnorePointer(
+                        child: CustomPaint(
+                          painter: FightOpeningPainter(() => s.opening, _tick),
                         ),
                       ),
                     ],

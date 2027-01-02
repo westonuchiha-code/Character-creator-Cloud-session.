@@ -17,6 +17,7 @@ import '../world/boxes.dart';
 import '../world/words.dart';
 import '../world/world.dart';
 import 'battle_play.dart';
+import 'fight_opening_view.dart';
 import 'input.dart';
 
 class Session {
@@ -30,6 +31,10 @@ class Session {
   /// The fight going on (null: none).
   BattlePlay? battle;
 
+  /// How the screen goes into a fight (null: it only comes up out of the
+  /// dark).
+  FightOpeningView? opening;
+
   Scene get scene =>
       battle?.view.scene ?? (_open == null ? view.scene : arena!.scene);
   Camera get camera =>
@@ -40,10 +45,21 @@ class Session {
 
   /// How the hour colors the picture: not what is on a screen of its own.
   (double, double, double) get tint =>
-      _open != null || (battle?.view.alone ?? false) ? (1, 1, 1) : view.tint;
+      _open != null || (battle?.view.alone ?? false) ? (1, 1, 1) : _opened;
 
-  double get black =>
-      battle == null ? world.black : math.max(battle!.black, _gone);
+  /// The hour's color, and what a fight's opening does to the picture.
+  (double, double, double) get _opened {
+    final t = view.tint, o = opening;
+    if (o == null || !o.playing) return t;
+    final m = o.multiply;
+    return (t.$1 * m.$1, t.$2 * m.$2, t.$3 * m.$3);
+  }
+
+  double get black => battle == null
+      ? world.black
+      : (opening?.playing ?? false)
+      ? _gone
+      : math.max(battle!.black, _gone);
 
   /// How dark it is again after the fight.
   double _gone = 0;
@@ -94,6 +110,15 @@ class Session {
       for (final m in [f.theirs, ...f.others]) (Side.theirs, m.kindId),
     };
     if (!arena!.wants(all)) return;
+    // (The walking picture is covered first.)
+    if (opening case final o?) {
+      final which = fightOpeningCase(
+        wild: f.wild,
+        warden: f.warden != null,
+        night: world.isNight,
+      );
+      if (!o.covered(which)) return;
+    }
     final a = arena!
       ..at(f.wild || f.warden != null ? view.ground() : null)
       ..frame(view.aspect, _boxes());
@@ -173,6 +198,7 @@ class Session {
   void advance(double dt, Asked a) {
     dt = math.min(dt, 0.1);
     time += dt;
+    opening?.advance(dt, hurried: a.use && !_was.use);
     final down = a.z > 0.5, up = a.z < -0.5;
     final first = (down && _was.z <= 0.5) || (up && _was.z >= -0.5);
     var again = false;

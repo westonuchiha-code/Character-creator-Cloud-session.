@@ -130,7 +130,7 @@ int tornPaper(int x, int y, OpeningNow n) {
     final edge = (_fbm(x * 0.06, 0, 11) - 0.5) * 10;
     final by = (y + edge) / (_h / bands);
     final i = by.floor().clamp(0, bands - 1);
-    final p = _out(n.a * 1.45 - i * 0.15);
+    final p = _out(n.a * 1.18 - i * 0.06);
     if (p <= 0) return 0;
     final rag =
         (_fbm(y * 0.22, i * 7.0, 21) - 0.5) * 14 + (_hash(0, y, i) - 0.5) * 3;
@@ -156,7 +156,7 @@ int tornPaper(int x, int y, OpeningNow n) {
   if (dr >= 0) {
     return dr < 2.5 ? 0xFFFFFDF4 : _paper((x - pull).round(), ry.round() + 93);
   }
-  final near = math.max(dl, -dr);
+  final near = math.max(dl, dr);
   if (near > -6) return _shadow((1 + near / 6) * 0.45);
   return 0;
 }

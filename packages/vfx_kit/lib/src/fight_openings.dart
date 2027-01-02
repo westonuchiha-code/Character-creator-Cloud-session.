@@ -160,7 +160,7 @@ const fightOpenings = <FightOpening>[
     fill: 0xFFEFE5CA,
     colours: [0xFFEFE5CA, 0xFFD6C8A4, 0xFF7F97B4],
     shake: [(0, 0), (0.1, 0.012), (0.2, 0.004), (0.3, 0.012), (0.5, 0)],
-    zoom: [(0.62, 1.08), (1.0, 1)],
+    zoom: [(0, 1), (0.61, 1), (0.62, 1.08), (1.0, 1)],
   ),
   FightOpening(
     'crayon_scribble',
@@ -313,7 +313,7 @@ const fightOpenings = <FightOpening>[
     swapFrame: 17,
     colours: [0xFF17171B, 0xFFF0A820, 0xFFB8C4D8],
     shake: [(0.38, 0), (0.42, 0.016), (0.7, 0.016), (0.75, 0)],
-    zoom: [(0.7, 1.1), (1.2, 1)],
+    zoom: [(0, 1), (0.7, 1), (0.71, 1.1), (1.2, 1)],
   ),
   FightOpening(
     'equalizer',
@@ -340,8 +340,8 @@ const fightOpenings = <FightOpening>[
     frames: 30,
     swapFrame: 17,
     colours: [0xFFEC1F7E, 0xFF9C12A0, 0xFFFF7AB8],
-    zoom: [(0.7, 1.12), (1.2, 1)],
-    flash: [(0.7, 0.5), (0.95, 0)],
+    zoom: [(0, 1), (0.7, 1), (0.71, 1.12), (1.2, 1)],
+    flash: [(0, 0), (0.7, 0), (0.71, 0.5), (0.95, 0)],
     flashColour: 0xFFFFD0E6,
   ),
   FightOpening(

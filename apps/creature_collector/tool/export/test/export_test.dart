@@ -46,6 +46,10 @@ import 'package:vfx_kit/vfx_kit.dart'
         exportSheet,
         sidecar;
 
+import 'package:vfx_kit/vfx_kit.dart' as form_change;
+
+import 'package:vfx_kit/vfx_kit.dart' as fightOpenings show fightOpeningFiles;
+
 const look = FacetLook.clean;
 
 /// The monsters, ready-made ones by name.
@@ -294,6 +298,21 @@ void main() {
           .writeAsStringSync(jsonEncode(vfx.momentsJson()));
     });
   }
+  if (wanted('formChange')) {
+    // A monster changing form on a screen of its own: one file and its
+    // flipbooks.
+    test('formChange', () {
+      final dir = Directory('${out.path}/effects')..createSync();
+      for (final e in form_change.formChangeEffects) {
+        File('${dir.path}/${e.name}.png')
+            .writeAsBytesSync(form_change.encodePng(form_change.exportSheet(e)));
+        File('${dir.path}/${e.name}.vfx.json')
+            .writeAsStringSync(jsonEncode(form_change.sidecar(e)));
+      }
+      File('${dir.path}/${form_change.formChangesFile}')
+          .writeAsStringSync(jsonEncode(form_change.formChangesJson()));
+    });
+  }
   if (wanted('icons')) {
     test('icons', () async {
       final made = await itemIcons();
@@ -303,6 +322,8 @@ void main() {
     });
   }
   files('fonts', () => fontFilesJob('dialog'));
+  // How the screen goes from walking to fighting: one file and its sheets.
+  files('fightOpenings', fightOpenings.fightOpeningFiles);
   if (wanted('spottedMarks')) {
     // The marks over someone who sees you: one file and its flipbooks.
     test('spottedMarks', () {
