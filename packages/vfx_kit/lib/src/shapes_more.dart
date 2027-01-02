@@ -21,6 +21,7 @@ const moreShapes = {
   SpriteShape.bar,
   SpriteShape.blot,
   SpriteShape.sign,
+  SpriteShape.bubble,
 };
 
 double _hash(double x) {
@@ -187,7 +188,7 @@ double _seg(double x, double y, double ax, double ay, double bx, double by) {
             : (_hash(lump * 6.1 + n * 7.7 + j * 13.3) - 0.5) * 0.22 * r;
         final across =
             d * math.sin(th - a) - (jag(i) * (1 - f) + jag(i + 1) * f);
-        final w = math.max(0.7, r * 0.045 * (1.4 - along / reach));
+        final w = math.max(0.7, r * 0.025 * (1.4 - along / reach));
         if (across.abs() < w) best = math.max(best, 1.0);
         // A fork off its middle.
         final fa = a + (n.isEven ? 0.6 : -0.6);
@@ -213,10 +214,9 @@ double _seg(double x, double y, double ax, double ay, double bx, double by) {
       final lid = 0.56 * r * open * (1 - x * x);
       if (dy.abs() > lid + 1) return none;
       if (dy.abs() > lid - 0.9) return (1, 0.1);
-      final gx = dx + 0.13 * r, gy = dy + 0.13 * r;
-      if (gx * gx + gy * gy < 0.006 * r * r) return (1, 1.0);
-      if (d < 0.15 * r) return (1, 0.0);
-      if (d < 0.37 * r) return (1, d > 0.31 * r ? 0.2 : 0.5);
+      // (Its pupil is a hole: what is behind it shows.)
+      if (d < 0.2 * r) return none;
+      if (d < 0.4 * r) return (1, d > 0.34 * r ? 0.2 : 0.55);
       return (1, 1.0);
 
     case SpriteShape.cog:
@@ -230,13 +230,14 @@ double _seg(double x, double y, double ax, double ay, double bx, double by) {
 
     case SpriteShape.web:
       if (d > r) return none;
-      const spokes = 8;
+      const spokes = 6;
       final a = math.atan2(v, u);
       final between = a / (2 * math.pi / spokes);
       final f = between - between.roundToDouble();
-      if ((d * math.sin(f * 2 * math.pi / spokes)).abs() < 0.7)
+      if ((d * math.sin(f * 2 * math.pi / spokes)).abs() < 0.7) {
         return (1, 0.95);
-      for (final ring in const [0.3, 0.55, 0.78, 0.97]) {
+      }
+      for (final ring in const [0.5, 0.97]) {
         // (Each stretch of a ring sags towards the middle.)
         final at = r * ring * (1 - 0.16 * math.cos(f * math.pi));
         if ((d - at).abs() < 0.7) return (1, 0.8);
@@ -299,6 +300,16 @@ double _seg(double x, double y, double ax, double ay, double bx, double by) {
       on = stroke(-1, 1, 1, -1, 0.25) || on;
       on = stroke(0, -1, 0, 1, 0.3) || on;
       return on ? (1, 0.9) : none;
+
+    case SpriteShape.bubble:
+      if (d > r) return none;
+      if (d > r - math.max(1.0, r * 0.06)) return (1, 0.9);
+      // (A glint up on its left, a fainter one down on its right.)
+      final gx = dx + 0.45 * r, gy = dy + 0.45 * r;
+      if (gx * gx + gy * gy < 0.02 * r * r) return (1, 1.0);
+      final hx = dx - 0.5 * r, hy = dy - 0.5 * r;
+      if (hx * hx + hy * hy < 0.006 * r * r) return (0.7, 1.0);
+      return (0.16, 0.9);
 
     default:
       return none;

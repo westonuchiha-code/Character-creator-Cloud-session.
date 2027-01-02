@@ -734,6 +734,7 @@ double _coverage(
     case SpriteShape.bar:
     case SpriteShape.blot:
     case SpriteShape.sign:
+    case SpriteShape.bubble:
       final th = math.max(1.0, 0.3 * r);
       if (u.abs() > r || v.abs() > r + th * 0.5) return 0;
       final bar = (v + r).abs() <= th * 0.5 || (v - r).abs() <= th * 0.5;

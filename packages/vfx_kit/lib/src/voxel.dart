@@ -600,6 +600,7 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
     case SpriteShape.eye:
     case SpriteShape.moth:
     case SpriteShape.card:
+    case SpriteShape.bubble:
       grid.ball(pos, r * 0.7);
     case SpriteShape.scrawl:
     case SpriteShape.sign:

@@ -149,6 +149,9 @@ enum SpriteShape {
   /// Made-up sign: a few strokes of a square grid, upright, each particle
   /// its own.
   sign,
+
+  /// Soap bubble: a thin round line, all but clear inside, with a glint.
+  bubble,
 }
 
 /// How a frame is meant to be composited in the game.
