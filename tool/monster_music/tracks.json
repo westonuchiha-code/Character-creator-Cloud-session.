@@ -2771,6 +2771,357 @@
    },
    "warnings": [],
    "notesToCheck": []
+  },
+  {
+   "id": "wood_deep",
+   "title": "No Way Back",
+   "use": "deep in the wood",
+   "group": "wilds",
+   "file": "wood_deep.wav",
+   "listen": "wood_deep.mp3",
+   "seconds": 83.3,
+   "samples": 3671805,
+   "sampleRate": 44100,
+   "bpm": 92.0,
+   "beatsPerBar": 3.0,
+   "key": "C# minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 220500,
+   "loopEndSample": 3671805,
+   "loopLengthSamples": 3451305,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -73.6,
+    "powerShares": {
+     "under120": 7.3,
+     "to500": 34.6,
+     "to2k": 53.9,
+     "to6k": 4.1,
+     "over6k": 0.1
+    },
+    "tuneOverRestDb": {
+     "bassoon": -1.2,
+     "flute": 3.3
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 1.4,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": [
+    "B2/bassoon beat 9.00: D5 on Em/G",
+    "B/flute beat 9.00: D6 on Em/G",
+    "A2/celesta beat 7.00: B5 on F/E"
+   ]
+  },
+  {
+   "id": "credits",
+   "title": "Names in the Fog",
+   "use": "credits",
+   "group": "story",
+   "file": "credits.wav",
+   "listen": "credits.mp3",
+   "seconds": 86.3,
+   "samples": 3804300,
+   "sampleRate": 44100,
+   "bpm": 98.0,
+   "beatsPerBar": 4.0,
+   "key": "D major",
+   "loops": true,
+   "introEndSample": 216000,
+   "loopStartSample": 348300,
+   "loopEndSample": 3804300,
+   "loopLengthSamples": 3456000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.1,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.2,
+    "loopSeamDb": -135.4,
+    "powerShares": {
+     "under120": 38.4,
+     "to500": 22.5,
+     "to2k": 34.6,
+     "to6k": 3.7,
+     "over6k": 0.9
+    },
+    "tuneOverRestDb": {
+     "brass": 1.5,
+     "flute": 4.7
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": -2.3,
+    "highShelfDb": 2.2,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "sister",
+   "title": "The Map Is Yours",
+   "use": "the rival's sister; a kind neighbour",
+   "group": "story",
+   "file": "sister.wav",
+   "listen": "sister.mp3",
+   "seconds": 33.0,
+   "samples": 1455300,
+   "sampleRate": 44100,
+   "bpm": 96.0,
+   "beatsPerBar": 3.0,
+   "key": "A major",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 1455300,
+   "loopLengthSamples": 1323000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -108.7,
+    "powerShares": {
+     "under120": 19.4,
+     "to500": 15.0,
+     "to2k": 51.7,
+     "to6k": 13.1,
+     "over6k": 0.7
+    },
+    "tuneOverRestDb": {
+     "violin": 10.2
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 0.0,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "gamer_house",
+   "title": "Player Two",
+   "use": "the gamer's house",
+   "group": "towns",
+   "file": "gamer_house.wav",
+   "listen": "gamer_house.mp3",
+   "seconds": 33.0,
+   "samples": 1455300,
+   "sampleRate": 44100,
+   "bpm": 128.0,
+   "beatsPerBar": 4.0,
+   "key": "E minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 1455300,
+   "loopLengthSamples": 1323000,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.1,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -92.6,
+    "powerShares": {
+     "under120": 36.0,
+     "to500": 15.4,
+     "to2k": 43.4,
+     "to6k": 4.6,
+     "over6k": 0.6
+    },
+    "tuneOverRestDb": {
+     "lead": 7.1
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": -1.8,
+    "highShelfDb": 1.4,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "rival_house",
+   "title": "Boarded Windows",
+   "use": "the rival's house",
+   "group": "towns",
+   "file": "rival_house.wav",
+   "listen": "rival_house.mp3",
+   "seconds": 45.0,
+   "samples": 1984500,
+   "sampleRate": 44100,
+   "bpm": 72.0,
+   "beatsPerBar": 3.0,
+   "key": "C minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 220500,
+   "loopEndSample": 1984500,
+   "loopLengthSamples": 1764000,
+   "measured": {
+    "loudnessLufs": -16.1,
+    "peakDb": -1.0,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -80.1,
+    "powerShares": {
+     "under120": 9.0,
+     "to500": 30.0,
+     "to2k": 52.9,
+     "to6k": 7.6,
+     "over6k": 0.5
+    },
+    "tuneOverRestDb": {
+     "piano": 4.0
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 0.0,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "chase",
+   "title": "Run!",
+   "use": "a chase; get out fast",
+   "group": "story",
+   "file": "chase.wav",
+   "listen": "chase.mp3",
+   "seconds": 24.8,
+   "samples": 1094482,
+   "sampleRate": 44100,
+   "bpm": 176.0,
+   "beatsPerBar": 4.0,
+   "key": "G minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 132300,
+   "loopEndSample": 1094482,
+   "loopLengthSamples": 962182,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -3.9,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -119.5,
+    "powerShares": {
+     "under120": 37.6,
+     "to500": 23.6,
+     "to2k": 27.5,
+     "to6k": 8.1,
+     "over6k": 3.3
+    },
+    "tuneOverRestDb": {
+     "violins": 7.5,
+     "brass": 5.8
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": -1.9,
+    "highShelfDb": 0.0,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "title_quiet",
+   "title": "Fog Over Ashgrove (Music Box)",
+   "use": "a quiet title: continue screen, options",
+   "group": "story",
+   "file": "title_quiet.wav",
+   "listen": "title_quiet.mp3",
+   "seconds": 53.0,
+   "samples": 2337300,
+   "sampleRate": 44100,
+   "bpm": 80.0,
+   "beatsPerBar": 4.0,
+   "key": "D minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 220500,
+   "loopEndSample": 2337300,
+   "loopLengthSamples": 2116800,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -2.6,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -60.7,
+    "powerShares": {
+     "under120": 6.7,
+     "to500": 28.9,
+     "to2k": 55.5,
+     "to6k": 4.7,
+     "over6k": 4.2
+    },
+    "tuneOverRestDb": {
+     "box": 6.0
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": 0.0,
+    "highShelfDb": 0.0,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
+  },
+  {
+   "id": "dark_hall",
+   "title": "The Shut Hall",
+   "use": "the big dark hall; a place you cannot enter yet",
+   "group": "wilds",
+   "file": "dark_hall.wav",
+   "listen": "dark_hall.mp3",
+   "seconds": 40.0,
+   "samples": 1764000,
+   "sampleRate": 44100,
+   "bpm": 60.0,
+   "beatsPerBar": 4.0,
+   "key": "C minor",
+   "loops": true,
+   "introEndSample": 0,
+   "loopStartSample": 352800,
+   "loopEndSample": 1764000,
+   "loopLengthSamples": 1411200,
+   "measured": {
+    "loudnessLufs": -16.0,
+    "peakDb": -4.3,
+    "clippedSamples": 0,
+    "longestQuietSeconds": 0.0,
+    "loopSeamDb": -74.8,
+    "powerShares": {
+     "under120": 33.7,
+     "to500": 30.7,
+     "to2k": 28.9,
+     "to6k": 6.3,
+     "over6k": 0.4
+    },
+    "tuneOverRestDb": {
+     "organ": 10.1
+    }
+   },
+   "masterEq": {
+    "lowShelfDb": -1.0,
+    "highShelfDb": 0.0,
+    "airDb": 3.0
+   },
+   "warnings": [],
+   "notesToCheck": []
   }
  ]
 }

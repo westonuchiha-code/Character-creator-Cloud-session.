@@ -159,9 +159,13 @@ Track shop() {
   return t;
 }
 
-Track wood() {
-  final t = Track('wood', 'The Paths All Look Alike', 'the maze-like wood',
-      bpm: 108, meter: 3, key: 'E minor', group: 'wilds', hall: Hall(seconds: 2.8, damp: 4200));
+/// [deep]: the heart of the wood: lower, slower, more echo.
+Track wood([bool deep = false]) {
+  final t = deep
+      ? Track('wood_deep', 'No Way Back', 'deep in the wood',
+          bpm: 92, meter: 3, key: 'C# minor', group: 'wilds', transpose: -3, hall: Hall(seconds: 3.6, damp: 3600, size: 1.3))
+      : Track('wood', 'The Paths All Look Alike', 'the maze-like wood',
+          bpm: 108, meter: 3, key: 'E minor', group: 'wilds', hall: Hall(seconds: 2.8, damp: 4200));
   t.part('bassoon', 'bassoon', Role.lead, pan: -0.1, rev: 0.4);
   t.part('flute', 'flute', Role.lead, pan: 0.1, rev: 0.45);
   t.part('celesta', 'celesta', Role.counter, pan: 0.3, rev: 0.45, echo: 0.2, gain: -2);

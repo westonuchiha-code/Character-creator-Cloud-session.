@@ -134,6 +134,14 @@ the eerie places; the rival has a blues climb of their own.
 | `gift` | For You | someone gives you something |
 | `saved` | Written Down | the game is saved |
 | `solved` | That Did It | a puzzle solved, a way opens |
+| `wood_deep` | No Way Back | deep in the wood |
+| `credits` | Names in the Fog | credits |
+| `sister` | The Map Is Yours | the rival's sister; a kind neighbour |
+| `gamer_house` | Player Two | the gamer's house |
+| `rival_house` | Boarded Windows | the rival's house |
+| `chase` | Run! | a chase; get out fast |
+| `title_quiet` | Fog Over Ashgrove (Music Box) | a quiet title: continue screen, options |
+| `dark_hall` | The Shut Hall | the big dark hall; a place you cannot enter yet |
 
 `dart run bin/check.dart` checks the rendered files as a game would use them
 (each WAV there and as long as `tracks.json` says, loop points in range and

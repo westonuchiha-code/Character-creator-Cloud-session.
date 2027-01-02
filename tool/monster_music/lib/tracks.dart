@@ -6,6 +6,7 @@ import 'songs/extras.dart';
 import 'songs/first.dart';
 import 'songs/jingles.dart';
 import 'songs/later.dart';
+import 'songs/more.dart';
 import 'songs/road.dart';
 import 'track.dart';
 
@@ -43,7 +44,7 @@ final Map<String, Track Function()> allTracks = {
   'town2_night': () => town2(true),
   'heal_place': healPlace,
   'shop': shop,
-  'wood': wood,
+  'wood': () => wood(),
   'cave': cave,
   'gym': gym,
   'battle_leader': battleLeader,
@@ -73,4 +74,12 @@ final Map<String, Track Function()> allTracks = {
   'gift': gift,
   'saved': saved,
   'solved': solved,
+  'wood_deep': () => wood(true),
+  'credits': credits,
+  'sister': sister,
+  'gamer_house': gamerHouse,
+  'rival_house': rivalHouse,
+  'chase': chase,
+  'title_quiet': titleBox,
+  'dark_hall': darkHall,
 };
