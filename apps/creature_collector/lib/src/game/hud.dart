@@ -137,11 +137,20 @@ class Hud {
     hand.drawAt(c, tip, dot, (time * 6).floor() % frames);
   }
 
+  /// How wide a plate is, dots: room for the longest name beside its level.
+  late final double _plateWide = math.max(126, () {
+    var most = 0.0;
+    for (final k in kinds.values) {
+      most = math.max(most, _wide(k.name, 1));
+    }
+    return (most + _wide('L100', 1)).ceilToDouble() + 22;
+  }());
+
   /// Where the other's plate stands, and yours.
   (Rect, Rect) _plates(Size size, double dot) {
     double whole(double v) => (v / dot).roundToDouble() * dot;
     // (How much health the other has left is seen, not told.)
-    final wide = 126 * dot, high = (_line * 2 + 16) * dot;
+    final wide = _plateWide * dot, high = (_line * 2 + 16) * dot;
     return (
       Rect.fromLTWH(4 * dot, 4 * dot, wide, (_line + 18) * dot),
       Rect.fromLTWH(
