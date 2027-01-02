@@ -331,7 +331,8 @@ class Play {
       'town': ('exit_0', 'road_1'),
       'road_1': ('exit_1', 'town_2'),
     };
-    while (w.place.id != place) {
+    for (var i = 0; w.place.id != place; i++) {
+      expect(i, lessThan(8), reason: 'no way back to $place: $here');
       // (From the second town it is the other way.)
       final (spot, next) = w.place.id == 'town_2'
           ? ('exit_0', 'road_1')
@@ -366,6 +367,8 @@ class Play {
         await rest(0.2);
       }
     }
+    // (Beaten by the last of them: back to where this was.)
+    if (w.place.id != place) await _backTo(place);
   }
 
   int _tight = 0;
