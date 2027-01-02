@@ -30,6 +30,7 @@ import 'package:vfx_kit/vfx_kit.dart'
         attackLookEffects,
         attackLooks,
         attackLooksFile,
+        attackLooksJson,
         catchLookEffects,
         catchLooksFile,
         encodePng,
@@ -278,6 +279,15 @@ void main() {
           .writeAsBytesSync(encodePng(exportSheet(green)));
       File('${dir.path}/${green.name}.vfx.json')
           .writeAsStringSync(jsonEncode(sidecar(green)));
+    });
+  }
+  if (only.split(',').contains('attack_looks')) {
+    // (Only the file of the attack looks again: their effects are there.)
+    test('attack_looks', () {
+      File('${out.path}/effects/$attackLooksFile').writeAsStringSync(
+        const JsonEncoder.withIndent('  ')
+            .convert(attackLooksJson(attackLooks)),
+      );
     });
   }
   if (wanted('icons')) {

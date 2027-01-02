@@ -59,6 +59,7 @@ class AttackLookPlayer {
     pace = needs > room ? math.min(1.6, needs / math.max(0.05, room)) : 1;
     _late = math.max(0, needs / pace - room);
     _clipAt = act + _late - needs / pace;
+    _needs = needs / pace;
     final gap = (look['hitGap'] as num?)?.toDouble() ?? 0;
     final more = (hits - 1) * gap;
     _strike = of(look, 'strikeAt');
@@ -136,7 +137,10 @@ class AttackLookPlayer {
   late final List<(num, num)> _lift;
   (double, double)? _gone;
   final _steps = <_Step>[];
-  var _hit = 0;
+  var _hit = 0, _again = 1;
+
+  /// How long the clip takes to get to its moment, as it is played.
+  late final double _needs;
   var _doing = '';
   var _hidden = false;
   double _was = -1;
@@ -190,13 +194,16 @@ class AttackLookPlayer {
     }
     final gone = _gone != null && t >= _gone!.$1 && t < _gone!.$2;
     hide(gone || (staysGone && t >= (_gone?.$1 ?? seconds)));
-    // The hits.
-    while (_hit < _hits.length && t >= _hits[_hit]) {
-      // (A further hit: its clip over again, if there is time for it.)
-      if (_hit > 0 && !m.clips[clip]!.loops) {
+    // A further hit: its clip over again, in time to land with it.
+    if (_again < _hits.length &&
+        t >= math.max(_hits[_again - 1] + 0.05, _hits[_again] - _needs)) {
+      _again++;
+      if (!m.clips[clip]!.loops) {
         _doing = '';
         _play(clip, fade: 0.04);
       }
+    }
+    while (_hit < _hits.length && t >= _hits[_hit]) {
       hit?.call(_hit++);
     }
     for (final s in _steps) {
@@ -211,7 +218,8 @@ class AttackLookPlayer {
   void hide(bool gone) {
     if (gone == _hidden) return;
     _hidden = gone;
-    attacker.root.scale = gone ? Vector3.zero() : Vector3.all(1);
+    // (All but nothing: a size of none cannot be drawn with.)
+    attacker.root.scale = Vector3.all(gone ? 0.001 : 1);
     if (gone) {
       attacker.letGo();
     } else {

@@ -255,7 +255,7 @@ void main() {
     }
     if (what == 'attacks') {
       // Attacks as they are played in a fight: MOVES=who:move:target,...
-      // Every fifth picture of each into OUT/<n>_<move>/, half size, for a
+      // Every fifth picture of each into OUT/<n>_<move>/, smaller, for a
       // GIF, and a strip of six moments of each (attacks_<k>.png).
       const list = String.fromEnvironment('MOVES');
       final w = view.world
@@ -267,10 +267,13 @@ void main() {
         ui.Canvas(rec).drawImageRect(
           img,
           ui.Rect.fromLTWH(0, 0, img.width * 1.0, img.height * 1.0),
-          ui.Rect.fromLTWH(0, 0, img.width / 2, img.height / 2),
+          ui.Rect.fromLTWH(0, 0, img.width * 0.7, img.height * 0.7),
           ui.Paint()..filterQuality = ui.FilterQuality.medium,
         );
-        return rec.endRecording().toImage(img.width ~/ 2, img.height ~/ 2);
+        return rec.endRecording().toImage(
+          (img.width * 0.7).round(),
+          (img.height * 0.7).round(),
+        );
       }
 
       for (final (n, one) in list.split(',').indexed) {
@@ -309,8 +312,9 @@ void main() {
                 their.hp - their.maxHp * k ~/ 8,
               ),
         ];
-        final dir = Directory('$out/${n.toString().padLeft(2, '0')}_$id')
-          ..createSync(recursive: true);
+        final dir = Directory(
+          '$out/${n.toString().padLeft(2, '0')}_${move.name.replaceAll(' ', '-')}',
+        )..createSync(recursive: true);
         final seen = <ui.Image>[];
         arena.show(turn);
         for (var i = 0; arena.busy && i < 600; i++) {
@@ -318,9 +322,8 @@ void main() {
           if (i % 5 != 0) continue;
           final img = await half(await shot());
           final d = await img.toByteData(format: ui.ImageByteFormat.png);
-          File(
-            '${dir.path}/${(i ~/ 5).toString().padLeft(3, '0')}.png',
-          ).writeAsBytesSync(d!.buffer.asUint8List());
+          File('${dir.path}/${(i ~/ 5).toString().padLeft(3, '0')}.png')
+              .writeAsBytesSync(d!.buffer.asUint8List());
           seen.add(img);
         }
         // (Six moments of it, from when it is named to when it is over.)

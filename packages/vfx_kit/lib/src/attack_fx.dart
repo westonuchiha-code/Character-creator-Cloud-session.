@@ -10,8 +10,9 @@ part of 'shooting.dart';
 const _aWhite = [Key(0, 0xFFFFFFFF)];
 const _aPale = [Key(0, 0xFFD0D0D8)];
 const _endings = {
-  'beam_straight': 2, 'rock_fall': 2, 'hands_grab': 2, 'aim_mark': 2, //
-  'loop_arrows': 2, 'roots_up': 4, 'eye_open': 4, 'crack_ground': 4,
+  'beam_straight': 4, 'rock_fall': 3, 'hands_grab': 2, 'aim_mark': 4, //
+  'loop_arrows': 4, 'roots_up': 4, 'eye_open': 4, 'crack_ground': 4, //
+  'moon_crescent': 5, 'veil_curtain': 2, 'gather_in': 5, 'water_fall': 4,
 };
 
 VfxEffect _attack(
@@ -552,7 +553,7 @@ final sprayLow = _attack(
 final waveCrash = _attack(
   'wave_crash',
   1312,
-  3.2,
+  3.5,
   17,
   16,
   'feet',
@@ -643,6 +644,70 @@ final waveCrash = _attack(
 );
 
 // ---- On the one it is done to ----
+
+/// A wall of water comes straight down and bursts along the ground.
+final waterFall = _attack(
+  'water_fall',
+  1337,
+  3.4,
+  16,
+  16,
+  'feet',
+  pivotY: 0.8,
+  [
+    Emitter(
+      shape: EmitterShape.box,
+      width: 1.3,
+      height: 0.2,
+      offsetY: 1.85,
+      burst: 8,
+      rate: 90,
+      emitFor: 0.55,
+      lifeMin: 0.3,
+      lifeMax: 0.34,
+      speedMin: 6.2,
+      speedMax: 7,
+      direction: 270,
+      sprite: SpriteShape.streak,
+      size: [Key(0, 0.5), Key(1, 0.4)],
+      colour: _solid(0xFFFFFF, hold: 0.9),
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 1.2,
+      height: 0.2,
+      offsetY: 1.85,
+      burst: 3,
+      rate: 26,
+      emitFor: 0.55,
+      lifeMin: 0.3,
+      lifeMax: 0.34,
+      speedMin: 6.2,
+      speedMax: 7,
+      direction: 270,
+      sprite: SpriteShape.billow,
+      size: [Key(0, 0.2), Key(1, 0.26)],
+      colour: _solid(0xC0C0CC, hold: 0.9),
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 1.0,
+      offsetY: 0.1,
+      rate: 70,
+      emitFor: 0.7,
+      lifeMin: 0.3,
+      lifeMax: 0.5,
+      speedMin: 1.5,
+      speedMax: 3,
+      direction: 90,
+      spread: 110,
+      gravity: -8,
+      sprite: SpriteShape.drop,
+      size: [Key(0, 0.07), Key(1, 0.04)],
+      colour: _solid(0xFFFFFF, hold: 0.85),
+    ),
+  ],
+);
 
 /// Water going round and in (a loop).
 final whirlpool = _attack('whirlpool', 1313, 2.4, 16, 16, 'feet', pivotY: 0.7, [
@@ -1567,6 +1632,7 @@ final attackEffects = [
   beamStraight,
   sprayLow,
   waveCrash,
+  waterFall,
   whirlpool,
   rootsUp,
   thornRing,
