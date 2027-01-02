@@ -64,6 +64,20 @@ Uint8List monsterGlbVariantsJob((Map<String, Object?>, int, bool) job) {
   );
 }
 
+/// A ready-made monster's rare colours as the files that go beside its
+/// `<stem>.glb` (monster_kit's `monsterRareFiles`; EXPORTS.md, Rare
+/// colours), by file name: design, look, stem. Empty where it has none.
+Map<String, Uint8List> monsterRareJob((Map<String, Object?>, int, String) job) {
+  final m = buildMonsterJob((job.$1, job.$2));
+  final look = FacetLook.values[job.$2];
+  return monsterRareFilesOf(
+        job.$3,
+        m,
+        (l) => buildMonsterModel(l.applyTo(m.design), look),
+      ) ??
+      const {};
+}
+
 /// A camera shot of a monster: what it looks at, how much it shows
 /// across, and from where.
 class MonsterShot {

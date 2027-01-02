@@ -1,6 +1,6 @@
 // Writes the demo's assets with the creators' own exporters into
 // ../../assets/exports: all the game reads. --dart-define=ONLY=people,effects
-// writes some.
+// writes some (ONLY=rare: the monsters' rare colours).
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -214,6 +214,24 @@ void main() {
           .firstWhere((m) => m.name == name);
       return monsterGlbJob((d.toJson(), look.index));
     });
+  }
+  // Their rare colours, beside them: `<id>.rare.json` and its pictures
+  // (ONLY=rare: these alone).
+  for (final MapEntry(key: id, value: name) in monsters.entries) {
+    if (!wanted('monsters') && !wanted('rare') && !wanted(id)) continue;
+    test('$id rare', () {
+      final d = monsterPreset(name)!;
+      final made = monsterRareJob((d.toJson(), look.index, id));
+      // (None left of a look that is no more.)
+      for (final f in out.listSync().whereType<File>()) {
+        if (f.uri.pathSegments.last.startsWith('$id.rare')) f.deleteSync();
+      }
+      for (final MapEntry(key: f, value: bytes) in made.entries) {
+        File('${out.path}/$f').writeAsBytesSync(bytes);
+      }
+      // ignore: avoid_print
+      print('$id rare: ${made.length} files');
+    }, timeout: const Timeout(Duration(minutes: 30)));
   }
   void files(String of, Map<String, Uint8List> Function() make) {
     if (!wanted(of)) return;
