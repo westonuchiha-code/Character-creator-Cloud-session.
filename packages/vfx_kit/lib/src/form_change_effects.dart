@@ -1179,7 +1179,7 @@ const formPulse = VfxEffect(
       lifeMin: 0.4,
       lifeMax: 0.4,
       sprite: SpriteShape.puff,
-      size: [Key(0, 0.3), Key(0.4, 1.1), Key(1, 1.3)],
+      size: [Key(0, 0.3), Key(0.4, 0.8), Key(1, 0.95)],
       colour: [Key(0, 0xC0FFFFFF), Key(0.4, 0x70FFFFFF), Key(1, 0x00FFFFFF)],
     ),
     Emitter(
@@ -1187,7 +1187,7 @@ const formPulse = VfxEffect(
       lifeMin: 0.45,
       lifeMax: 0.45,
       sprite: SpriteShape.ring,
-      size: [Key(0, 0.3), Key(1, 1.9)],
+      size: [Key(0, 0.2), Key(1, 1.25)],
       colour: _solid,
     ),
   ],

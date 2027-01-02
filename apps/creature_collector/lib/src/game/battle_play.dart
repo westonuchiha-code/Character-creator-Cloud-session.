@@ -134,6 +134,7 @@ class BattlePlay with Asks {
   void advance(double dt, Wish w, {int sideways = 0}) {
     _dark = math.max(0, _dark - dt / 0.4);
     if (w.back) view.keepAsItIs();
+    if (w.use) view.forms?.hurry();
     if (box case final b?) {
       answer(b, dt, w);
     } else if (choosing) {

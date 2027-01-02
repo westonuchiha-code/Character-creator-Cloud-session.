@@ -389,6 +389,98 @@ const fightOpenings = <FightOpening>[
     flash: [(0, 0), (0.1, 0.45), (0.3, 0), (0.67, 0.7), (1.0, 0)],
     flashColour: 0xFFFFF6C8,
   ),
+  FightOpening(
+    'halftone_dots',
+    says:
+        'Printed dots in three inks swell until they run together; each '
+        'bursts into a ring that thins away, from the middle outwards.',
+    foes: ['wild'],
+    times: ['day'],
+    places: ['town', 'road', 'any'],
+    paint: halftoneDots,
+    fill: 0xFF18C8E8,
+    frames: 28,
+    swapFrame: 15,
+    colours: [0xFF18C8E8, 0xFFF0308C, 0xFFFFE030],
+    zoom: [(0, 1), (0.62, 1), (0.63, 1.08), (1.1, 1)],
+  ),
+  FightOpening(
+    'slime_drip',
+    says:
+        'Green slime comes down the screen with fat drops running ahead of '
+        'it; bubbles swell in it and burst, each leaving a hole.',
+    foes: ['wild'],
+    places: ['cave', 'water'],
+    paint: slimeDrip,
+    fill: 0xFF4FA822,
+    frames: 30,
+    swapFrame: 17,
+    colours: [0xFF86DC2C, 0xFF2F7A1C, 0xFFD8FF8A],
+    tint: [(0, 0), (0.6, 0.45), (0.72, 0.35), (1.2, 0)],
+    tintColour: 0xFF86DC2C,
+  ),
+  FightOpening(
+    'cobweb',
+    says:
+        'A web is spun over the screen, thread by thread, as its spinner '
+        'comes down on a line; it is torn open from the middle.',
+    foes: ['wild'],
+    times: ['night'],
+    places: ['cave', 'grass', 'indoors'],
+    paint: cobweb,
+    fill: 0xFFB8BAD0,
+    frames: 32,
+    swapFrame: 18,
+    colours: [0xFFF0F2FA, 0xFF7C7E9C, 0xFF0C0810],
+    tint: [(0, 0), (0.6, 0.4), (0.76, 0.3), (1.2, 0)],
+    tintColour: 0xFF30304A,
+  ),
+  FightOpening(
+    'glitch_blocks',
+    says:
+        'Blocks of loud colour stutter on all over the screen until it is '
+        'full; its rows are dragged off sideways, this way and that.',
+    foes: ['rival', 'warden'],
+    places: ['town', 'indoors', 'any'],
+    paint: glitchBlocks,
+    fill: 0xFF2A2AFF,
+    frames: 28,
+    swapFrame: 15,
+    colours: [0xFF00F0C8, 0xFFFF2A6D, 0xFF2A2AFF, 0xFFF8F000],
+    shake: [(0, 0.004), (0.4, 0.012), (0.62, 0.012), (0.7, 0)],
+  ),
+  FightOpening(
+    'stitched_shut',
+    says:
+        'Two flaps of sackcloth close over the screen and are sewn '
+        'together with crosses; the thread snaps and they are wrenched '
+        'apart.',
+    foes: ['warden', 'rare'],
+    places: ['any', 'indoors'],
+    paint: stitchedShut,
+    fill: 0xFFC2A472,
+    frames: 32,
+    swapFrame: 18,
+    colours: [0xFFC2A472, 0xFF8E7448, 0xFF2A1418],
+    shake: [(0.74, 0), (0.76, 0.02), (0.9, 0)],
+    tint: [(0, 0), (0.4, 0.5), (0.76, 0.4), (1.2, 0)],
+    tintColour: 0xFF2A1418,
+  ),
+  FightOpening(
+    'pocket_watch',
+    says:
+        'A clock hand goes once round the screen and leaves a watch face '
+        'behind it; the watch is lifted away on its chain, swinging.',
+    foes: ['rare', 'gym_leader'],
+    paint: pocketWatch,
+    fill: 0xFF0E1A16,
+    frames: 33,
+    swapFrame: 18,
+    colours: [0xFFF6ECD0, 0xFFF0CC50, 0xFF0E1A16],
+    zoom: [(0, 1), (0.74, 1), (0.76, 1.1), (1.3, 1)],
+    flash: [(0, 0), (0.74, 0), (0.76, 0.5), (1.0, 0)],
+    flashColour: 0xFFF6ECD0,
+  ),
 ];
 
 /// A pick for each case, for a game with no wish of its own.

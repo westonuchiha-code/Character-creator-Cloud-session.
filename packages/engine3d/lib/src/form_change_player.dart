@@ -471,6 +471,7 @@ class FormChangePlayer {
     // (Stopped: what was playing thins out with the old one's return.)
     final c = _clock(t), back = _back(t);
     if (back >= 1) return out;
+    final fit = _fit(c);
     for (final e in _effects) {
       final at = _n(e['at']), until = _n(e['until']);
       if (c < at || c >= until) continue;
@@ -478,9 +479,9 @@ class FormChangePlayer {
         'old' => (_old.size, _old.height, _old.foot),
         'next' => (_next.size, _next.height, _next.foot),
         _ => (
-          math.max(_old.size, _next.size),
-          math.max(_old.height, _next.height),
-          _old.foot,
+          _old.size + (_next.size - _old.size) * fit,
+          _old.height + (_next.height - _old.height) * fit,
+          _old.foot + (_next.foot - _old.foot) * fit,
         ),
       };
       final p = foot.clone()

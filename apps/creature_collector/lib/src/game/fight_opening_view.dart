@@ -17,7 +17,8 @@ import '../scene/world_view.dart' show ReadFile;
 /// torn_paper, crayon_scribble, blinds, tv_static, eyes_in_the_dark,
 /// tape_tracking, ink_blot, rising_water, jaws, falling_tiles,
 /// scratched_record, equalizer, spray_paint, shattering_glass,
-/// stage_curtain, gold_diamonds.
+/// stage_curtain, gold_diamonds, halftone_dots, slime_drip, cobweb,
+/// glitch_blocks, stitched_shut, pocket_watch.
 const fightOpeningPicks = {
   'wild_day': 'torn_paper',
   'wild_night': 'tv_static',

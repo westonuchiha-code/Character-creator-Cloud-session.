@@ -114,8 +114,8 @@ enum FormOf {
   /// What it becomes.
   next,
 
-  /// The bigger of the two in each direction: what fills the picture
-  /// whoever is there.
+  /// The one the camera is fitted to at that moment (between the two on
+  /// the way from one to the other): what fills the picture.
   both,
 }
 
@@ -438,7 +438,7 @@ final formChanges = <FormChange>[
     camera: const FormCamera(
       turn: [(0, 0.10), (4, 0.16), (4.6, 0.06), (7, 0.03)],
       tilt: [(0, 12), (4, 8), (5.2, -4), (7, 2)],
-      far: [(0, 2.1), (3.8, 1.55), (4.3, 1.5), (4.8, 2.1), (7, 1.8)],
+      far: [(0, 1.37), (3.8, 1.01), (4.3, 0.98), (4.8, 1.37), (7, 1.17)],
       fit: [(4.0, 0), (4.6, 1)],
       shake: [(0, 0), (3.0, 0), (4.2, 0.012), (4.5, 0)],
     ),
@@ -541,7 +541,7 @@ final formChanges = <FormChange>[
     camera: const FormCamera(
       turn: [(0, 0.12), (3.4, 0.2), (4.6, 0.14), (7, 0.08)],
       tilt: [(0, 6), (3.4, 16), (4.6, 4), (7, 0)],
-      far: [(0, 1.9), (3.4, 1.6), (4.4, 2.2), (7, 1.8)],
+      far: [(0, 1.23), (3.4, 1.04), (4.4, 1.43), (7, 1.17)],
       fit: [(3.5, 0), (4.4, 1)],
     ),
     old: const FormBody(
@@ -572,6 +572,7 @@ final formChanges = <FormChange>[
         until: 4.2,
         of: FormOf.old,
         tint: _dry,
+        scale: 0.75,
       ),
       const FormEffect(
         'form_cracks',
@@ -649,7 +650,7 @@ final formChanges = <FormChange>[
     camera: FormCamera(
       turn: const [(0, 0.08), (4.2, -0.06), (4.4, 0.1), (6.8, 0.05)],
       tilt: const [(0, 10), (4.2, -6), (6.8, 3)],
-      far: const [(0, 2.2), (4.2, 1.7), (4.5, 2.2), (6.8, 1.8)],
+      far: const [(0, 1.43), (4.2, 1.1), (4.5, 1.43), (6.8, 1.17)],
       fit: const [(4.2, 0), (4.35, 1)],
       shake: _jolts(_strikes, 0.03),
     ),
@@ -764,7 +765,7 @@ final formChanges = <FormChange>[
     camera: const FormCamera(
       turn: [(0, 0.15), (4.2, -0.1), (7, 0.04)],
       tilt: [(0, 14), (4.2, 20), (5.2, 6), (7, 2)],
-      far: [(0, 2.0), (4.2, 1.5), (5.0, 2.2), (7, 1.8)],
+      far: [(0, 1.3), (4.2, 0.98), (5.0, 1.43), (7, 1.17)],
       fit: [(4.15, 0), (4.6, 1)],
     ),
     old: const FormBody(
@@ -802,7 +803,8 @@ final formChanges = <FormChange>[
         at: 2.8,
         until: 4.25,
         tint: 0xFFFFF8D0,
-        scale: 0.8,
+        of: FormOf.old,
+        scale: 0.6,
         up: 0.7,
       ),
       const FormEffect('form_pulse', at: 4.2, tint: 0xFFFFF8D0, up: 0.7),
@@ -859,7 +861,7 @@ final formChanges = <FormChange>[
     camera: const FormCamera(
       turn: [(0, 0.09), (3.4, 0.14), (4.4, 0.06), (7.2, 0.09)],
       tilt: [(0, 8), (7.2, 3)],
-      far: [(0, 2.4), (3.4, 2.1), (4.4, 2.5), (7.2, 1.8)],
+      far: [(0, 1.56), (3.4, 1.37), (4.4, 1.62), (7.2, 1.17)],
       fit: [(3.5, 0), (4.4, 1)],
       shake: [(0, 0), (4.38, 0), (4.4, 0.03), (4.8, 0)],
     ),
@@ -977,7 +979,7 @@ final formChanges = <FormChange>[
     camera: FormCamera(
       turn: const [(0, -0.1), (4.2, -0.04), (6.8, -0.09)],
       tilt: const [(0, 4), (4.2, 10), (5, -5), (6.8, 0)],
-      far: const [(0, 2.1), (4.2, 1.7), (4.6, 2.3), (6.8, 1.8)],
+      far: const [(0, 1.37), (4.2, 1.1), (4.6, 1.49), (6.8, 1.17)],
       fit: const [(4.1, 0), (4.3, 1)],
       shake: _jolts(_blows, 0.035),
     ),
@@ -1079,7 +1081,7 @@ final formChanges = <FormChange>[
     camera: const FormCamera(
       turn: [(0, 0.06), (3.8, 0.14), (7.2, 0.07)],
       tilt: [(0, 10), (3.8, 24), (5.4, 6), (7.2, 2)],
-      far: [(0, 2.0), (3.8, 1.7), (5.4, 2.2), (7.2, 1.8)],
+      far: [(0, 1.3), (3.8, 1.1), (5.4, 1.43), (7.2, 1.17)],
       look: [(0, 0.5), (2.6, 0.5), (3.8, 0.15), (5.4, 0.5)],
       fit: [(3.9, 0), (4.4, 1)],
     ),
@@ -1168,7 +1170,7 @@ final formChanges = <FormChange>[
     camera: const FormCamera(
       turn: [(0, -0.07), (7, 0.09)],
       tilt: [(0, 8), (3.2, 22), (4.6, 0), (7, 3)],
-      far: [(0, 2), (3.2, 1.4), (4.6, 2.3), (7, 1.8)],
+      far: [(0, 1.3), (3.2, 0.91), (4.6, 1.49), (7, 1.17)],
       look: [(0, 0.5), (1.8, 0.5), (3.2, 0.15), (4.6, 0.5)],
       fit: [(3.3, 0), (3.8, 1)],
     ),
@@ -1309,8 +1311,8 @@ Map<String, Object?> formChangesJson() => {
         '.vfx.json), drawn facing the camera from `at` to `until` (`loop`: '
         'round and round), multiplied by `tint`. It is drawn for a body '
         '`bodyMetres` big: its side is its own billboardMetres x the '
-        'size of the body it is `of` (old, next, or both: the bigger of '
-        'the two) / bodyMetres x scale (scale[0] at `at` to scale[1] at '
+        'size of the body it is `of` (old, next, or both: the one the '
+        'camera is fitted to at that moment, by `fit`) / bodyMetres x scale (scale[0] at `at` to scale[1] at '
         '`until`). Its pivot: `up` of the way up that body as it stands '
         'unchanged (0 the ground), `front` sizes in front of its middle, '
         '`side` to its left, then `near` sizes towards the camera (away, '

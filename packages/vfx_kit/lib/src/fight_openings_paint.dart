@@ -822,3 +822,296 @@ int crayonScribble(int x, int y, OpeningNow n) {
   }
   return _crayon(x, y);
 }
+
+// ---- halftone dots ----
+
+int halftoneDots(int x, int y, OpeningNow n) {
+  const gap = 12.0;
+  const inks = [0xFF18C8E8, 0xFFF0308C, 0xFFFFE030];
+  // (Rows set off from each other, as printed dots are.)
+  final row = (y / (gap * 0.87)).round();
+  final col = ((x - (row.isOdd ? gap / 2 : 0)) / gap).round();
+  var best = 1e9, bc = col, br = row;
+  for (var r = row - 1; r <= row + 1; r++) {
+    for (var c = col - 1; c <= col + 1; c++) {
+      final d = _far(
+        x - (c * gap + (r.isOdd ? gap / 2 : 0)),
+        y - r * gap * 0.87,
+      );
+      if (d < best) {
+        best = d;
+        bc = c;
+        br = r;
+      }
+    }
+  }
+  final cx = bc * gap + (br.isOdd ? gap / 2 : 0), cy = br * gap * 0.87;
+  final ink = inks[(bc + br * 2) % 3 < 0 ? 0 : (bc + br * 2) % 3];
+  if (n.b <= 0) {
+    final grown = _c((n.a * 1.45 - (cx + cy * 0.6) / 240 * 0.6) / 0.5);
+    final r = grown * 9.2;
+    if (n.a < 1 && best > r) return 0;
+    if (n.a < 1 && best > r - 1.3) return 0xFF1A1440;
+    return best < r * 0.45 ? _mix(ink, 0xFFFFFFFF, 0.25) : ink;
+  }
+  // Each bursts into a ring that thins away, from the middle outwards.
+  final when =
+      _far(cx - _w / 2, cy - _h / 2) / 110 * 0.5 + _hash(bc, br, 200) * 0.1;
+  final burst = _c((n.b * 1.1 - when) / 0.4);
+  if (burst <= 0) return ink;
+  final hole = burst * 10.5;
+  if (best < hole) return 0;
+  return best < hole + 1.3 ? 0xFFFFFFFF : ink;
+}
+
+// ---- slime ----
+
+int slimeDrip(int x, int y, OpeningNow n) {
+  int slime(double depth) {
+    var c = _mix(0xFF86DC2C, 0xFF2F7A1C, _fbm(x * 0.07, y * 0.04, 210));
+    if (depth < 2.2) return 0xFF1C4A12;
+    if (depth < 5) c = _mix(c, 0xFFD8FF8A, 0.55);
+    if (_hash(x ~/ 2, y ~/ 2, 211) > 0.96) c = _mix(c, 0xFFE8FFB0, 0.6);
+    return c;
+  }
+
+  if (n.b <= 0) {
+    final base = _ease(n.a) * (_h + 34) - 34 + math.sin(x * 0.09) * 3;
+    var bottom = base;
+    // (Fat drops hang under its edge and run ahead of it.)
+    final j = (x / 15).round();
+    for (var k = j - 1; k <= j + 1; k++) {
+      final cx = k * 15 + (_hash(k, 0, 212) - 0.5) * 8;
+      final wide = 4 + _hash(k, 1, 213) * 5;
+      final off = (x - cx) / wide;
+      if (off.abs() >= 1) continue;
+      final long = (14 + 48 * _hash(k, 2, 214)) * _c(n.a * 2.2);
+      final drop = base + long * math.sqrt(1 - off * off);
+      if (drop > bottom) bottom = drop;
+    }
+    return y < bottom ? slime(bottom - y) : 0;
+  }
+  // Bubbles swell in it and burst, each leaving a hole.
+  var hole = 1e9;
+  for (var i = 0; i < 16; i++) {
+    final r =
+        _ease((n.b * 1.25 - i * 0.045) / 0.55) * (26 + 30 * _hash(i, 3, 215));
+    if (r <= 0) continue;
+    final d =
+        _far(
+          x - (8 + _hash(i, 4, 216) * (_w - 16)),
+          y - (8 + _hash(i, 5, 217) * (_h - 16)),
+        ) -
+        r;
+    if (d < hole) hole = d;
+  }
+  if (hole < 0 || n.b > 0.97) return 0;
+  if (hole < 1.5) return 0xFFE8FFB0;
+  if (hole < 3.5) return 0xFF1C4A12;
+  return slime(9);
+}
+
+// ---- glitch blocks ----
+
+int glitchBlocks(int x, int y, OpeningNow n) {
+  const neon = [
+    0xFF00F0C8, 0xFFFF2A6D, 0xFF2A2AFF, 0xFFF8F000, //
+    0xFF101018, 0xFFF4F4FF, 0xFF8A2BE2,
+  ];
+  int block(int sx, int sy) {
+    final bx = sx ~/ 32, by = sy ~/ 24;
+    // (Some big ones are cut into smaller.)
+    final fine = _hash(bx, by, 220) > 0.5;
+    final id = fine ? _hash(sx ~/ 16, sy ~/ 8, 221) : _hash(bx, by, 222);
+    var c = neon[(id * neon.length).floor() % neon.length];
+    if (sy.isOdd) c = _shade(c, 0.78);
+    if (_hash(sx ~/ 4, sy ~/ 2, 223) > 0.9) c = _mix(c, 0xFFFFFFFF, 0.5);
+    return c;
+  }
+
+  if (n.b <= 0) {
+    final cx = x ~/ 8, cy = y ~/ 8;
+    final when =
+        _hash(x ~/ 32, y ~/ 24, 224) * 0.55 + _hash(cx, cy, 225) * 0.3 + 0.03;
+    if (n.a >= when) return block(x, y);
+    // (It stutters before it sticks.)
+    if (n.a > when - 0.12 && _hash(cx, cy, n.k) > 0.55) return block(x + 8, y);
+    return 0;
+  }
+  // The rows are dragged off sideways, this way and that.
+  final j = y ~/ 8;
+  final go = _ease((n.b * 1.35 - _hash(j, 0, 226) * 0.35) / 0.8);
+  final off = (go * (_w + 12)).round() * (j.isEven ? 1 : -1);
+  final sx = x - off;
+  if (sx < 0 || sx >= _w) return 0;
+  if (go > 0 && (j.isEven ? sx < 2 : sx >= _w - 2)) return 0xFFF4F4FF;
+  return block(sx, y);
+}
+
+// ---- cobweb ----
+
+int cobweb(int x, int y, OpeningNow n) {
+  const hx = 96.0, hy = 44.0, spokes = 17, gap = 9.0;
+  final dx = x - hx, dy = y - hy;
+  final r = _far(dx, dy), th = math.atan2(dy, dx);
+  // (Threads between the spokes sag towards the middle.)
+  final between = _frac(th * spokes / (2 * math.pi) + 0.27);
+  final sag = r * (1 + 0.07 * math.cos(between * 2 * math.pi));
+  final toSpoke = (between - 0.5).abs() < 0.5
+      ? (0.5 - (between - 0.5).abs()) * 2 * math.pi / spokes * r
+      : 0.0;
+  final toRing = (0.5 - (_frac(sag / gap) - 0.5).abs()) * gap;
+  final near = math.min(toSpoke, toRing);
+  int silk(double thick) {
+    final t = _c(near / (thick + 0.01));
+    var c = _mix(0xFFF0F2FA, 0xFF7C7E9C, t * t);
+    if (_hash(x, y, 230) > 0.93) c = _mix(c, 0xFFFFFFFF, 0.6);
+    return c;
+  }
+
+  if (n.b <= 0) {
+    final thick = 0.5 + n.a * n.a * 5.2;
+    final reach = n.a * 3.2 * 190;
+    if (n.a >= 1) return silk(4.6);
+    // (What spins it, let down on its own thread.)
+    final sy = -8 + _out(n.a * 1.3) * 52, sdx = x - 34;
+    if (_far(sdx, (y - sy) * 0.8) < 4.2 || _far(sdx, y - sy + 5) < 2.4) {
+      return 0xFF0C0810;
+    }
+    if (y < sy && sdx == 0) return 0xFFE0E2EE;
+    if (y > sy - 6 && y < sy + 5) {
+      final leg = (sdx.abs() - 3 - (y - sy).abs() * 0.8).abs();
+      if (sdx.abs() < 10 && leg < 0.8 && (y - sy).round() % 3 != 2) {
+        return 0xFF0C0810;
+      }
+    }
+    if (r < reach && near < thick) return silk(thick);
+    return 0;
+  }
+  // Torn from the middle: a ragged hole opens and the threads let go.
+  final rag =
+      r * (1 + 0.28 * math.cos(th * 5 + 1.3) + 0.12 * math.cos(th * 11)) +
+      (_hash(x ~/ 2, y ~/ 2, 231) - 0.5) * 7;
+  final hole = n.b * n.b * 210 + n.b * 22 - 6;
+  if (rag < hole) return 0;
+  if (rag < hole + 9 && toSpoke > 1.4) return 0;
+  return silk(4.6);
+}
+
+// ---- stitched shut ----
+
+int stitchedShut(int x, int y, OpeningNow n) {
+  int cloth(int sx, int sy) {
+    var c = _mix(0xFFC2A472, 0xFF8E7448, _fbm(sx * 0.04, sy * 0.04, 240));
+    // (Its weave.)
+    if ((sx ~/ 2 + sy ~/ 2).isEven) c = _shade(c, 0.9);
+    if (_hash(sx, sy, 241) > 0.95) c = _shade(c, 0.75);
+    return c;
+  }
+
+  const thread = 0xFF2A1418;
+  bool cross(int sx, int sy, double upTo) {
+    final i = ((sx - 10) / 20).round();
+    if (i < 0 || i > 7 || i >= upTo) return false;
+    final lx = sx - (10 + i * 20), ly = sy - _h ~/ 2;
+    if (lx.abs() > 6 || ly.abs() > 7) return false;
+    return (lx.abs() * 1.15 - ly.abs()).abs() < 1.3;
+  }
+
+  if (n.b <= 0) {
+    final shut = _ease(n.a / 0.62);
+    final top = shut * (_h / 2 + 4) - 4 + math.sin(x * 0.11) * 2 * (1 - shut);
+    final low = _h - top;
+    final sewn = (n.a - 0.62) / 0.32 * 8.5;
+    if (n.a > 0.62 && cross(x, y, sewn)) return thread;
+    final slid = (_h / 2 - top).round();
+    if (y < top) return y > top - 2 ? 0xFF5A4628 : cloth(x, y + slid);
+    if (y >= low) return y < low + 2 ? 0xFF5A4628 : cloth(x, y - slid);
+    if (y < top + 5) return _shadow((1 - (y - top) / 5) * 0.45);
+    return 0;
+  }
+  // The thread snaps and the two halves are wrenched apart, askew.
+  final apart = n.b * n.b * 100 + n.b * 6;
+  final skew = (x / _w - 0.5) * n.b * 70;
+  final ty = (y + apart + skew).round(),
+      by = (y - apart * 1.1 + skew * 0.7).round();
+  if (ty < _h / 2) {
+    if (cross(x, ty, 8) && ty < _h / 2 - 1) return thread;
+    // (Ends of thread hang from it.)
+    return ty > _h / 2 - 3 ? 0xFF5A4628 : cloth(x, ty);
+  }
+  if (by >= _h / 2) {
+    return by < _h / 2 + 2 ? 0xFF5A4628 : cloth(x, by);
+  }
+  final i = ((x - 10) / 20).round();
+  if ((x - 10 - i * 20).abs() < 1 && ty < _h / 2 + 4 + 9 * _hash(i, 0, 242)) {
+    return thread;
+  }
+  return 0;
+}
+
+// ---- pocket watch ----
+
+int _watchFace(double sx, double sy, double hand) {
+  final dx = sx - _w / 2, dy = sy - _h / 2;
+  final r = _far(dx, dy), th = math.atan2(dx, -dy);
+  if (r > 58) {
+    if (r < 61) return 0xFF6A4E10;
+    if (r < 66) return _mix(0xFFF0CC50, 0xFFB08418, _frac(th * 3));
+    if (r < 68) return 0xFF6A4E10;
+    // (The cloth it lies on.)
+    final c = _mix(0xFF0E1A16, 0xFF1C2E28, _fbm(sx * 0.06, sy * 0.06, 250));
+    return ((sx + sy) ~/ 3).isEven ? c : _shade(c, 0.85);
+  }
+  if (r < 3.5) return 0xFF2A1A10;
+  // The hands.
+  double off(double at) {
+    var d = (th - at) % (2 * math.pi);
+    if (d > math.pi) d -= 2 * math.pi;
+    return d.abs() * r;
+  }
+
+  if (r < 50 && off(hand) < 1.6) return 0xFF1A1014;
+  if (r < 30 && off(hand / 12 + 2.2) < 2.2) return 0xFF1A1014;
+  // The marks of the hours.
+  final hour = _frac(th / (2 * math.pi) * 12 + 0.5) - 0.5;
+  if (r > 46 && r < 55 && hour.abs() * 2 * math.pi / 12 * r < 1.4) {
+    return 0xFF3A2418;
+  }
+  var c = _mix(0xFFF6ECD0, 0xFFD8C69C, r / 58);
+  if (r > 55.5) c = 0xFFB8A070;
+  return c;
+}
+
+int pocketWatch(int x, int y, OpeningNow n) {
+  if (n.b <= 0) {
+    // The long hand goes once round and leaves the watch behind it.
+    final swept = _ease(n.a / 0.86) * 2 * math.pi;
+    final dx = x - _w / 2 + 0.5, dy = y - _h / 2 + 0.5;
+    var th = math.atan2(dx, -dy);
+    if (th < 0) th += 2 * math.pi;
+    final r = _far(dx, dy);
+    if (n.a < 0.86 && th > swept) {
+      // (The hand itself, ahead of what it uncovers.)
+      if ((th - swept) * r < 2.2 && r < 140) return 0xFF1A1014;
+      return r < 3.5 ? 0xFF2A1A10 : 0;
+    }
+    return _watchFace(x + 0.5, y + 0.5, swept);
+  }
+  // It is lifted away on its chain, swinging.
+  final s = 1 - _ease(n.b) * 0.93;
+  final cx = _w / 2 + math.sin(n.b * 7.5) * 30 * n.b;
+  final cy = _h / 2 - _ease(n.b) * 82;
+  final sx = (x + 0.5 - cx) / s + _w / 2, sy = (y + 0.5 - cy) / s + _h / 2;
+  final keep = 68 + (1 - _c(n.b / 0.22)) * 70;
+  if (_far(sx - _w / 2, sy - _h / 2) < keep) {
+    return _watchFace(sx, sy, 2 * math.pi + n.b * 9);
+  }
+  // (Its chain.)
+  final top = cy - 68 * s;
+  if (n.b > 0.22 && y < top) {
+    final at = cx + (_w / 2 - cx) * (top - y) / (top + 6);
+    if ((x - at).abs() < 1.2 && (y ~/ 2).isEven) return 0xFFF0CC50;
+  }
+  return 0;
+}

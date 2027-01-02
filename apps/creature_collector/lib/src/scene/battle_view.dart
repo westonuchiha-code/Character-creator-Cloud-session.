@@ -19,6 +19,7 @@ import '../world/place.dart';
 import '../world/solids.dart';
 import 'battle_camera.dart';
 import 'effects_view.dart';
+import 'form_change_view.dart';
 import 'model.dart';
 import 'moments_view.dart';
 import 'monster_view.dart';
@@ -217,6 +218,7 @@ class BattleView {
         if (monster.kinds[k]!.becomes case (_, final to)) (Side.mine, to),
       ],
     ]);
+    v.forms = await FormChangeView.load(file);
     await v.fetch(const {});
     try {
       final m = await MomentsView.load(file);
@@ -292,6 +294,9 @@ class BattleView {
   final _monsters = <(Side, String), MonsterView>{};
   final Json _catchLooks;
   final EffectsView _effects;
+
+  /// Changing form as a screen of its own (null: its scenes are not there).
+  FormChangeView? forms;
 
   /// How many effects are to be seen (what clings to the two among them).
   int get effects => _effects.playing;
@@ -658,6 +663,37 @@ class BattleView {
       _shown = v;
     }
 
+    if (forms case final f?) {
+      // Its own scene, for as long as that takes (less, if it is hurried).
+      late final _Beat scene;
+      scene = _Beat(
+        600,
+        start: () {
+          _changing = true;
+          f.begin(m.kindId, old, next, _bareScene);
+        },
+        during: (k) {
+          if (_kept) f.keep();
+          f.advance(k * 600, camera);
+          _changing = f.holds;
+          _kept = f.held;
+          if (f.over) scene.lasts = 0;
+        },
+      );
+      _beats.add(scene);
+      _wait(
+        0.3,
+        start: () {
+          _changing = false;
+          _kept = f.held;
+          f.end();
+          final v = _of[Side.mine] = _kept ? old : next;
+          shows(v);
+          v.cling(_effects);
+        },
+      );
+      return;
+    }
     var turns = 0.0;
     _beats.add(
       _Beat(
@@ -772,6 +808,7 @@ class BattleView {
 
   /// Back to where the fight is.
   void _leaveBare() {
+    forms?.end();
     _bareScene.root.children.clear();
     if (!_field.root.children.contains(_effects.root)) {
       _field.root.add(_effects.root);
@@ -1013,6 +1050,7 @@ class BattleView {
   final _over = <Side, double>{};
 
   void _look() {
+    if (alone && (forms?.look(camera, _aspect, _boxes) ?? false)) return;
     if (alone) return _lookAt(_shown!);
     final p = shots.pose;
     final j = math.sin(_time * 70) * _shake * 0.06;
