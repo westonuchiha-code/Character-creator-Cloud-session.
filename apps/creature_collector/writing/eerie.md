@@ -165,13 +165,13 @@ A draft. Nothing here is in the demo until the owner picks.
 - Professor: Yours is young. Each fight adds a little. I have the figures somewhere.
 
 **wildComes**
-- A wild {wild}. It was here before you.
+- A wild {wild} is in your way.
 
 **allDown**
 - {you} has no monster left that can fight.
 
 **backHome**
-- Home. Nobody saw you come in. Your monsters are rested.
+- You are home. The lamp is on. Your monsters are rested.
 
 **backAtHealers**
 - The healing house. Nobody says how you got here. Your monsters are rested.
@@ -217,7 +217,7 @@ A draft. Nothing here is in the demo until the owner picks.
 
 ### People to talk to
 
-- **Filer** (lab_bench): I keep the professor's notes in order. It takes all day. / Each morning there are more than I left. I have not asked who writes at night.
+- **Filer** (lab_bench): I keep the professor's notes in order. It takes all day. / Each morning there are more than I left. I file those too.
 - **Assistant** (lab_tubes): I work for the professor. I count things and write the number down. / When a number changes I write that down as well. Nobody reads that column.
 - **Neighbor** (town_fence): I'm raising one of my own. It's still small. It sleeps in the sink. / I have stopped using the sink.
 - **Local** (town_lower): They keep monsters in a computer now. You get them back out whenever you want. / I asked where they go in between. The man said "in."
@@ -428,7 +428,7 @@ A draft. Nothing here is in the demo until the owner picks.
 - *console*: Your game console. The save says 61 hours. You can account for about 40.
 - *gamepad*: The controller. One button sticks. You have learned to play around it.
 - *computer*: Your computer. One message is open. / "Your first day as a Warden is today. Please be on time." / There is no sender. You have read it nine times.
-- *poster*: A poster of a bridge. You have never been there. Neither has anyone you've asked.
+- *poster*: A poster of a bridge. It came with the frame. You never changed it.
 - *bookshelf*: "Looking After Your Monster." Chapter one is soft from reading. The rest has never been opened.
 - *wardrobe*: Empty hangers. You were dressed by five.
 - *dresser*: Clean shirts, folded small. You folded them twice last night.
@@ -638,9 +638,9 @@ A draft. Nothing here is in the demo until the owner picks.
 - **Fire Cat**: It is warm to hold. The chair is warm an hour after it leaves. Keep it off the newspapers.
 - **Water Crab**: It has been to the bottom and come back. It brought nothing up. It means to go again when it is bigger.
 - **Poison Mushroom**: Something under the cap is breathing. They come up in rings. Stand inside a ring and they lean in.
-- **Burning Panther**: Nothing grows where it has slept. Farmers mark the bare places on a map. The places make a line.
+- **Burning Panther**: Nothing grows where it has slept. Farmers plow around the bare places and do not plant them.
 - **Giant Armored Crab**: Boats have been tied up to it by mistake. It lets them. By morning the boats are a mile out.
-- **Thorny Giant**: Twelve feet tall, and so still that birds move in. Nobody has seen the birds move out.
+- **Thorny Giant**: Twelve feet tall, and so still that birds move in. It lets them build. It is careful where it steps.
 - **Hooded Rat**: It was somebody's pet once. It still knows how the latch works. Some nights it comes back for the wheel.
 - **Plague King**: Where it goes, the others walk behind it in a line. The line is longer at every corner.
 - **Fiddler Crab**: It waves the big claw to say hello. It is not saying hello. It is taking a measurement.
@@ -662,7 +662,7 @@ A draft. Nothing here is in the demo until the owner picks.
 - **Alley Boss**: Every cat in town pays it in fish. It does not eat the fish. It counts them and puts them somewhere.
 - **Black Cat**: It crossed the road before there was a road. It only turns up after dark, and only for somebody it likes.
 - **Temple Cat**: It has been waiting for you. It will not say how long. It already knows which chair is yours.
-- **Ember Prowler**: It sleeps in chimneys. The smoke goes around it. In the morning the fire is laid, and nobody laid it.
+- **Ember Prowler**: It sleeps in chimneys. The smoke goes around it. In the morning the grate is swept clean.
 - **Scruffy Terrier**: It has buried something in every yard in town. What it digs up can change it. So can being loved.
 - **White Bulldog**: Once it holds on, you wait for it to change its mind. It was a small dog that somebody was kind to.
 - **Lightning Hound**: Count after you see it. That is how far off it was. It is not that far off now.
@@ -681,7 +681,7 @@ A draft. Nothing here is in the demo until the owner picks.
 
 ## Moves
 
-- **Claw**: Rakes with its claws. It does not look at what it hit.
+- **Claw**: Rakes with its claws. Quick, and not careful.
 - **Pinch**: Snaps a pincer shut on the nearest part.
 - **Thump**: Throws its whole weight. Then picks it back up.
 - **Hiss**: One long, level hiss. Lowers the other's attack.
@@ -692,7 +692,7 @@ A draft. Nothing here is in the demo until the owner picks.
 - **Root Down**: Takes hold of the ground. Raises its own defense.
 - **Cinder**: Spits embers that stay lit where they land. May burn.
 - **Shell Up**: Tucks itself in and waits. Raises its own defense.
-- **Brine Jet**: A hard jet of cold salt water. The sea is nowhere near.
+- **Brine Jet**: A hard jet of cold salt water. It stings after.
 - **Froth**: Clinging foam. May slow the other down.
 - **Creeper**: Whips with a thorny creeper it grew for this.
 - **Sap Sip**: Drinks from the other. Heals itself by half the hurt.
@@ -719,7 +719,7 @@ A draft. Nothing here is in the demo until the owner picks.
 - **Whet**: Sharpens its claws on what is there. Raises its attack a lot.
 - **Blur**: Goes hard to make out. It is harder to hit.
 - **Brace**: Nothing gets through this turn. Seldom works twice running.
-- **Lick Clean**: Gets half its health back. It does not hurry.
+- **Lick Clean**: Gets half its health back. It takes its time over it.
 - **Howl**: Drives the other off. That ends a wild fight. Goes last.
 - **Once More**: The other must do its last move again, and again.
 - **Hush**: The other loses the use of its last move a while. Often misses.
@@ -815,13 +815,13 @@ A draft. Nothing here is in the demo until the owner picks.
 
 - **Catcher**: Catches wild monsters. Works best on weak, tired ones.
 - **Better Catcher**: Catches better than a Catcher. The strong ones can tell.
-- **Best Catcher**: Catches better still. Not every time. Nothing is every time.
+- **Best Catcher**: Catches better still. Still not every time.
 - **Potion**: Gives a monster 20 health. Tastes of nothing, on purpose.
 - **Better Potion**: Gives a monster 50 health. Shake it first. It settles.
-- **Best Potion**: Gives a monster 200 health. Few have that much to lose. It gives what fits.
-- **Full Potion**: Gives a monster all its health. It does not ask how much that is.
+- **Best Potion**: Gives a monster 200 health. More than most of them have.
+- **Full Potion**: Gives a monster all its health. However much that is.
 - **Reviver**: Brings back one that has fainted. It comes back quiet.
-- **Antidote**: Cures poison. Every shop has plenty. Nobody says why.
+- **Antidote**: Cures poison. Shops keep more of these than of anything.
 - **Paralysis Cure**: Cures paralysis. The monster moves again, one joint at a time.
 - **Sleep Cure**: Wakes a monster up. All at once, with its eyes already open.
 - **Burn Cure**: Cures a burn. Cold to hold, even left in the sun.
@@ -830,7 +830,7 @@ A draft. Nothing here is in the demo until the owner picks.
 - **Move Drops**: Gives one move 10 uses back. Three drops. Count them.
 - **Strong Move Drops**: Gives one move all its uses back. The bottle is very small.
 - **Move Drink**: Gives every move 10 uses back. Flat, warm, and it works.
-- **Strong Move Drink**: Gives every move all its uses back. No flavor is listed.
+- **Strong Move Drink**: Gives every move all its uses back. Drink it slowly.
 - **Monster Spray**: Keeps weaker wild monsters off for 100 steps. They still watch.
 - **Professor's Parcel**: For the professor, from the shop. Taped on every edge.
 - **Town Map**: Shows where you are. Most of it is not filled in.
@@ -864,7 +864,7 @@ A draft. Nothing here is in the demo until the owner picks.
 - **Full Notebook**: Held: it learns half as much again. Every page is used. Not your writing.
 - **Coin Pouch**: Held: twice the money from a Warden. It was heavy before it had coins in.
 - **Left Sneaker**: Held: you always get away from wild ones. The right one got away first.
-- **Photo of You**: Held: it grows fond of you sooner. You don't recall it being taken.
+- **Photo of You**: Held: it grows fond of you sooner. You are looking at something off to the left.
 - **Little Statue**: Held: it never changes form. Neither has the statue.
 - **Old Amulet**: Held: by your first, fewer wild ones come. They know what it is.
 - **Cookie**: Held: eaten when half its health is gone. Gives 10 back. A little stale.
@@ -875,7 +875,7 @@ A draft. Nothing here is in the demo until the owner picks.
 - **Frost Cap**: Held: eaten at once against burns. Cold from the inside.
 - **Ember Cup**: Held: eaten at once against ice. Still warm from where it grew.
 - **Ink Cap**: Held: eaten at once when it is confused. The mouth stays black a day.
-- **Golden Jelly**: Held: eaten at once against anything that ails it. Nobody knows who makes it.
+- **Golden Jelly**: Held: eaten at once against anything that ails it. Sold by the spoonful.
 - **Leather Roll**: Held: its Normal moves hurt more. Plain leather, rolled tight. That is all it is.
 - **Lit Lighter**: Held: its Fire moves hurt more. It was lit when you got it.
 - **Sea Pearl**: Held: its Water moves hurt more. It is damp. It stays damp.
@@ -883,11 +883,11 @@ A draft. Nothing here is in the demo until the owner picks.
 - **Forest Morel**: Held: its Grass moves hurt more. Smells like the ground after rain.
 - **Ice Drop**: Held: its Ice moves hurt more. It has not melted. You have waited.
 - **Heavy Wrench**: Held: its Fighting moves hurt more. Too heavy for its size.
-- **Venom Sac**: Held: its Poison moves hurt more. Do not squeeze it. Do not ask whose.
+- **Venom Sac**: Held: its Poison moves hurt more. Do not squeeze it. Keep it upright.
 - **Ore Lump**: Held: its Ground moves hurt more. Somebody dug a long way down for it.
 - **Gray Feather**: Held: its Flying moves hurt more. It falls slower than it should.
 - **Crystal Globe**: Held: its Psychic moves hurt more. It shows the room a moment early.
-- **Spider Silk**: Held: its Bug moves hurt more. One thread. Nobody has found the end.
+- **Spider Silk**: Held: its Bug moves hurt more. One thread, very long. It does not tangle.
 - **Worry Stone**: Held: its Rock moves hurt more. Worn smooth by a thumb bigger than yours.
 - **Statue Eye**: Held: its Ghost moves hurt more. Stone. Yesterday it looked left.
 - **Old Scale**: Held: its Dragon moves hurt more. The size of a plate. Off nothing on record.
@@ -895,14 +895,14 @@ A draft. Nothing here is in the demo until the owner picks.
 - **Ingot**: Held: its Steel moves hurt more. Stamped with a number. Nothing else.
 - **Sports Squash**: In a fight: raises attack until it is over. Orange. Not orange flavor.
 - **Juice Box**: In a fight: raises defense until it is over. The straw is already in.
-- **Cola**: In a fight: raises speed until it is over. Warm. It works warm.
+- **Cola**: In a fight: raises speed until it is over. Shaken. Open it away from you.
 - **Pouch Punch**: In a fight: raises special attack until it is over. The flavor is "red."
 - **Milk**: In a fight: raises special defense until it is over. Whole. Dated tomorrow.
 - **Fish Soy**: In a fight: raises accuracy until it is over. One small plastic fish of it.
 - **Live Battery**: It hums. Some monsters change form when they touch it. Hold the flat end.
-- **Frozen Pint**: It never melts. Some monsters change form when they lick it. Flavor unknown.
+- **Frozen Pint**: It never melts. Some monsters change form when they lick it. The lid is lost.
 - **Wet Shell**: Something can be heard in it. Some monsters change form when they listen.
-- **Old Book**: Some monsters change form when it is read to them. Nobody reads it twice.
+- **Old Book**: Some monsters change form when it is read to them. It takes about an hour.
 
 ## More life
 
@@ -912,29 +912,29 @@ What people say as the story goes on (start: before you have a monster; partner:
 
 #### Professor (professor)
 
-- *partner*: Take it up the road. Note what it looks at. / Note what it won't look at. That list is shorter, and matters more.
+- *partner*: Take it up the road. Note what it looks at. / Note what it will not look at. That list is shorter. It matters more.
 - *parcel*: You are carrying something of mine. Put it on the desk. Not that desk.
-- *journal*: The Journal fills itself in. Don't read ahead. / There is no ahead. Don't look for it.
-- *night*: I work nights. They are more themselves at night. / So am I, I'm told.
+- *journal*: The Journal fills itself in. You only have to do the walking. / I walked for thirty years. I would do the walking again.
+- *night*: I work nights. They are more themselves at night. / So am I, I am told.
 - *again*: I have nothing to add. I rarely do.
 
 #### Mom (mom)
 
-- *partner*: You have one now. Good. / I had one, at your age. It used to sit by the... Anyway. Feed it.
+- *partner*: You have one now. Good. / I had one, at your age. It slept on my feet. Feed yours at the same time every day.
 - *parcel*: An errand for the professor. Fine. / Don't open it. I mean that. I'm not guessing.
-- *journal*: A book that writes itself. I had a diary like that. / I stopped keeping it. It didn't stop.
+- *journal*: A book that writes itself. So it'll all be down somewhere, for once. / Keep it dry. Keep yourself dry.
 - *night*: It's late. I was awake. / Lock the door. Then check the other door.
-- *again*: You called twice. Is something... No. All right. Good.
+- *again*: You called twice. That's fine. Call three times if you like.
 
 #### {rival}'s sister (sister)
 
-- *night*: You're up late! {rival}'s asleep, finally. / Talks in their sleep, you know. Mostly your name, and numbers.
+- *night*: You're up late. {rival}'s asleep, finally. / Talks in their sleep, you know. Mostly your name, and numbers.
 - *again*: Honestly, just look at the map. It's a good map. I drew the lake myself.
 
 #### Filer (lab_bench)
 
 - *start*: I file the professor's notes. There are more each morning than were written. / I file those too.
-- *partner*: That one left with you. Its place on the bench is still warm. / That was two hours ago.
+- *partner*: That one left with you. I moved its card from IN to OUT. / Two cards are still under IN. I look at them on the hour.
 - *parcel*: The parcel. It's lighter than the form says. / I have corrected the form.
 - *journal*: You have a Journal. Mine is this cabinet. / Yours will be faster. Mine has never once been wrong.
 - *night*: I go home at six. It's past six. I'm aware.
@@ -943,9 +943,9 @@ What people say as the story goes on (start: before you have a monster; partner:
 #### Assistant (lab_tubes)
 
 - *start*: I count what's in the tubes. Six tubes. / The count is four, or five. It depends when I look.
-- *partner*: Three on the table this morning. One now. / It has moved to the middle of the table. Nobody moved it.
+- *partner*: Three on the table this morning. One now. / It has moved to the middle of the table. I wrote that down too.
 - *journal*: Forty-three kinds on the professor's list. / The list is numbered to forty-four. I asked once.
-- *night*: The bubbles stop at night. Then one tube starts again, on its own.
+- *night*: The bubbles stop at night. All six. Then tube three starts again.
 - *again*: Four. No. Five.
 
 #### Neighbor (town_fence)
@@ -954,36 +954,36 @@ What people say as the story goes on (start: before you have a monster; partner:
 - *partner*: Yours walks behind you. Mine walks ahead, then waits at corners. / It's always the right corner. I have never told it where we're going.
 - *journal*: It's grown. The sink doesn't hold it now. / I've stopped using the bathtub.
 - *night*: It's awake at night. I hear it moving the chairs. / In the morning they're all where they were. A little closer to the bed.
-- *again*: It knows you stopped here. It keeps track of that kind of thing.
+- *again*: It's asleep. Go around the side, would you? The gate squeaks.
 
 #### Local (town_lower)
 
 - *start*: They keep monsters in a computer now. You put one in. You take it out. / I asked where they go in between. The man said "in."
 - *partner*: Six with you. The rest go in the computer. / My cousin took one out after a year. It was the same. She wasn't sure she was.
-- *journal*: The lake is lower every year. Nobody has seen it go anywhere.
-- *night*: I can't set my clock. It sets itself. It's four minutes off, on purpose.
+- *journal*: The lake is lower every year. They cut a new mark in the post each spring.
+- *night*: I can't set my clock. It sets itself. It's four minutes off. Always the same four.
 - *again*: "In." That's all he said.
 
 #### Granddaughter (town2_kin)
 
-- *partner*: That's my grandfather. He lies down there until he's had coffee. / Nobody has been able to move him. We've had a truck try.
+- *partner*: That's Grandpa. He lies down there until he's had his coffee. / He can't be moved. The one time we tried, we used a truck.
 - *journal*: He's had his coffee. He's up. / The grass under him hasn't come back. It's been a few years of this.
 - *night*: He's out here at night too. Eyes open, some nights. / He says he's asleep. We take his word.
 - *again*: It has to be his cup. We tried another cup.
 
 #### Man (town2_hall)
 
-- *partner*: Locked. It's been locked as long as I've lived here. / The steps are swept, though. Every morning. I've never seen who.
+- *partner*: Locked. It's been locked as long as I've lived here. / The steps get swept, though. Every morning, before I'm up. I'm up at five.
 - *journal*: Somebody pays the light bill for this place. I looked it up. / The name on the account is the town's.
-- *night*: One window is lit. Third from the left. It's a different window each night.
+- *night*: One window is lit. Third from the left tonight. Last night it was the second.
 - *again*: Still locked. I'd have said.
 
 #### Pond watcher (town2_pond)
 
-- *partner*: Yours walks with you. I've heard of that. / I watch the pond. Something in it walks with me, along the bottom. Same pace.
+- *partner*: Yours walks with you. I've heard of that. / I walk around the pond every evening, slowly. So far nothing has come along.
 - *journal*: The mist is on the pond by four. It leaves at nine. / It goes up the street toward the hall. I've followed it. It goes in.
 - *night*: At night the pond is level with the path. By day it's a foot lower. / I've measured.
-- *again*: Don't stand that close to the edge. It starts keeping pace with you.
+- *again*: If one ever does follow me home, the gate's open. I oil the hinge.
 
 #### Stranger (town2_far_side)
 
@@ -995,31 +995,31 @@ What people say as the story goes on (start: before you have a monster; partner:
 #### Helper (town2_healer)
 
 - *partner*: The mushrooms on the road are poisonous. Carry an antidote. / The cats aren't poisonous. That's all I'll say for the cats.
-- *journal*: To catch one, wear it down first. Don't knock it out. / Asleep is better. They don't see it coming. Neither would you.
+- *journal*: To catch one, wear it down first. Don't knock it out. / Asleep is better still. It's kinder, I think.
 - *night*: After dark the grass has different ones in it. / The day ones don't leave. They just stop moving.
 - *again*: Mushrooms: poison. Cats: not poison. Both bite.
 
 #### Helper (heal_friends)
 
-- *partner*: This counter is for trading with a friend, or fighting one. It isn't connected yet. / The other end is connected. Things arrive. We send them back.
-- *journal*: Not connected yet. Something arrived again this morning. It was polite.
-- *night*: I'm here nights. That's when the other end is busiest.
+- *partner*: This counter is for trading with a friend, or fighting one. It isn't connected yet. / We have our end of the cable. I keep it coiled, so it's ready.
+- *journal*: Not connected yet. I plugged our end in to test it. A light came on. I unplugged it.
+- *night*: I'm here nights. If the other end comes, it'll come at night. Deliveries do.
 - *again*: Not yet.
 
 #### Traveler (heal_bench)
 
-- *partner*: Every town has a healing house. Same counter. Same machine. / None of them has charged me. None of them has asked my name, either. They know it.
+- *partner*: Every town has a healing house. Same counter. Same machine. / None of them has charged me. I offer every time. It's only manners.
 - *night*: I sleep here. The machine hums one note. Every town, the same note.
 - *again*: Same attendant too, I think. I haven't asked.
 
 #### Visitor (heal_visitor)
 
 - *partner*: That computer is for anyone. The attendant said so. / It said "welcome back." I've never used one.
-- *again*: It knew how many I had. I hadn't told it.
+- *again*: I put one in and took it right out again. Just to see. It came out yawning.
 
 #### Customer (shop_customer)
 
-- *partner*: No potions. Sold out. Plenty of antidotes. / Think about what that tells you about the road.
+- *partner*: No potions. Sold out. Plenty of antidotes. / The clerk says Thursday. I asked which Thursday.
 - *journal*: Potions are back in. Antidotes are down to nine. / Somebody is having a worse week than I am.
 - *again*: I'm not buying. I'm counting the antidotes. Nine.
 
@@ -1032,14 +1032,14 @@ What people say as the story goes on (start: before you have a monster; partner:
 
 #### Housemate (ochre_keeper)
 
-- *partner*: We both love monsters here. Two beds. Three of us. / It picks a bed. Whoever it doesn't pick sleeps better.
-- *night*: It's picked mine tonight. I'm staying up.
-- *again*: It isn't heavy. It's just very sure.
+- *partner*: We both love monsters here. Two beds. Nine of us. / They pick a bed each night. Whoever they don't pick sleeps better.
+- *night*: Five on mine tonight. I'm staying up.
+- *again*: None of them is heavy. It's the number.
 
 #### Tailor (plum_sewer)
 
 - *partner*: Learn the conditions before you fight. Poison, sleep, a burn. / Each has a cure. The shop has most. Buy before you need it, not after.
-- *journal*: I make coats for them. They stand still for a fitting. Very still. / I've learned to count to be sure they're breathing.
+- *journal*: I make coats for them, too. They stand still for a fitting. / Better than people do. People look at the clock.
 - *again*: Poison costs the least to cure. It's also the one you'll get.
 
 #### Student (plum_sitter)
@@ -1050,16 +1050,16 @@ What people say as the story goes on (start: before you have a monster; partner:
 
 ### healing house
 
-- *first time*: Attendant: Welcome. We treat monsters here. There is no charge. / Attendant: There has never been a charge. Please don't ask who pays.
+- *first time*: Attendant: Welcome. We treat monsters here. There is no charge. / Attendant: There has never been a charge. We are told it is covered.
 - *welcome, 1*: Attendant: Welcome back. We had the machine ready.
 - *welcome, 2*: Attendant: Welcome. You're earlier than last time.
 - *welcome, 3*: Attendant: Welcome. No, you don't need to explain.
 - *welcome at night, 1*: Attendant: We don't close. The door has no lock. It was built that way.
 - *ask*: Attendant: Shall we treat yours?
-- *takes, 1*: Attendant: One moment. Please don't watch the tanks.
+- *takes, 1*: Attendant: One moment. You may sit. The chairs are for that.
 - *takes, 2*: Attendant: One moment. They'll be back. They always have been.
 - *done, 1*: Attendant: They're well. Nothing was kept.
-- *done, 2*: Attendant: All well. They were very quiet in there.
+- *done, 2*: Attendant: All well. We hope the road is kind to them.
 - *done, 3*: Attendant: They're well. One of them didn't want to come out. It's out.
 - *goodbye, 1*: Attendant: We'll see you again. Everyone says they hope not. We will.
 - *goodbye, 2*: Attendant: Take care. We'll be here.
@@ -1074,7 +1074,7 @@ What people say as the story goes on (start: before you have a monster; partner:
 - *ask at night, 1*: Clerk: Open late. The night stock is the same stock. People ask.
 - *bought, 1*: Clerk: That's out of my stock and into yours.
 - *bought, 2*: Clerk: Sold. I'll put another on order. It'll come. They come.
-- *sold, 1*: Clerk: In. I won't ask where it was.
+- *sold, 1*: Clerk: In. I'll find it a shelf.
 - *goodbye, 1*: Clerk: Thanks. The door sticks going out. Only going out.
 - *goodbye, 2*: Clerk: Thanks. Come back when you're low.
 
@@ -1085,8 +1085,8 @@ What people say as the story goes on (start: before you have a monster; partner:
 - *vgNotice1, 1*: The town notice board. / "The tall grass is off limits without a partner." / It is dated next year.
 - *vgNotice1, 2*: The town notice board. / "Found: one house key. It opens the Dunmores' door. The Dunmores say it isn't theirs."
 - *vgNotice1, 3*: The town notice board. / "Town meeting Thursday. Agenda: the lake. Same as last time."
-- *avWell1, 1*: An old stone well. It is a long way down. / A coin dropped in makes no sound. There are no coins at the bottom, either.
-- *bcRowboat1, 1*: A rowboat, tied up. The oars are wet. The boat is dry.
+- *avWell1, 1*: An old stone well. It is a long way down. / A dropped coin takes a long time. Longer than the rope is.
+- *bcRowboat1, 1*: A rowboat, tied up. The oars are wet. The footprint in the bottom is small, and bare.
 - *sfBench1, 1*: A bench by the water. It faces the lake. So does every bench in town.
 
 #### The first road
@@ -1096,22 +1096,22 @@ What people say as the story goes on (start: before you have a monster; partner:
 #### The second town, outdoors
 
 - *vgSignpost1, 1*: East: the shop. / South: the healing house. / West: the road out of town. / Nothing is listed for north.
-- *hall_door, 1*: It is locked. The lock is on this side.
+- *hall_door, 1*: It is locked. The mat says WELCOME. It faces the door.
 
 #### The healing house
 
-- *notice_board, 1*: "Monsters are treated for free, day and night." / "Do not tap on the tanks. They tap back."
+- *notice_board, 1*: "Monsters are treated for free, day and night." / "Please do not tap on the tanks. It wakes them."
 
 #### The shop
 
-- *notice_board, 1*: Lost things, found things, and a bus schedule. / The last bus is at 6:40. It is the only one listed.
+- *notice_board, 1*: Lost things, found things, and a bus schedule. / The last bus is at 6:40. The 4:10 has been inked out.
 
 ### books
 
 #### Your bedroom
 
-- *bookshelf, 1*: "Keeping a Monster." Chapter one, page one. / "It already knows which room is yours."
-- *bookshelf, 2*: "Keeping a Monster." Chapter four. / "If it brings you something, take it. Do not ask where it was."
+- *bookshelf, 1*: "Looking After Your Monster." Chapter one, page one. / "Give it a place to sleep. It will pick another. Let it."
+- *bookshelf, 2*: "Looking After Your Monster." Chapter one, the last page. / "If it brings you something, take it. Say thank you."
 
 #### Your house, downstairs
 
@@ -1134,8 +1134,8 @@ What people say as the story goes on (start: before you have a monster; partner:
 
 - *bookshelf_1, 1*: "A Field Guide." The heights are given in inches. / Several have been crossed out and raised.
 - *bookshelf_2, 1*: A book by the professor. The dedication reads: "To the other three."
-- *bookshelf_2, 2*: A book by the professor. The last chapter is titled "What I Will Not Write Down." / It is blank.
-- *filing_2, 1*: Field notes, thirty years of them. / The handwriting changes in year nineteen. The name on the cover doesn't.
+- *bookshelf_2, 2*: A book by the professor. Volume 5. Volume 4 is not on the shelf. / Volume 5 begins: "As I said."
+- *filing_2, 1*: Field notes, thirty years of them. / The handwriting gets smaller. The last year fits on one page.
 
 #### The ochre house
 
@@ -1148,7 +1148,7 @@ What people say as the story goes on (start: before you have a monster; partner:
 
 #### The shop
 
-- *magazines, 1*: A magazine about monsters. The cover story: "They Remember." / It is last month's issue. So is every copy behind it.
+- *magazines, 1*: A magazine about monsters. The cover story: "They Remember." / It is the cover story every month.
 - *magazines, 2*: A magazine. "Ten Towns Worth the Walk." / This one is not on the list. Neither is the next.
 
 ### tv
@@ -1165,7 +1165,7 @@ What people say as the story goes on (start: before you have a monster; partner:
 - *morning, 1*: The TV is on. A cooking show. / She says to leave it in for four hours. She doesn't say what it is.
 - *day, 1*: The TV is on. A man reads a list of towns. / Yours isn't on it. He pauses where it would be.
 - *evening, 1*: The TV is on. A film. Two people wait at a bus stop. / It has been on since noon. The bus hasn't come.
-- *night, 1*: The TV is on. No program. A room, filmed from the corner. / It looks like this room.
+- *night, 1*: The TV is on. The station has signed off. / A card says programs resume at six. The clock on the card says 6:14.
 
 #### The rival's house
 
@@ -1185,11 +1185,11 @@ What people say as the story goes on (start: before you have a monster; partner:
 #### Your house, downstairs
 
 - *fridge*: A note on the fridge, in Mom's writing: / "Eat. Sleep. Lock up. In that order."
-- *notice_board*: Bills, a bus schedule, and a note in your own writing: / "FIRST DAY. DON'T BE LATE." / There is a second note under it, the same, dated a year ago.
+- *notice_board*: Bills, a bus schedule, and a note in your own writing: / "FIRST DAY. DON'T BE LATE." / It is held with four pins. One at each corner.
 
 #### Your bedroom
 
-- *computer*: Your computer. One message is open. / "Your first day as a Warden is today. Please be on time." / No sender. It arrived before the computer was plugged in.
+- *computer*: Your computer. One message is open. / "Your first day as a Warden is today. Please be on time." / There is no sender. It is marked as read, nine times.
 
 #### The rival's bedroom
 
@@ -1201,20 +1201,20 @@ What people say as the story goes on (start: before you have a monster; partner:
 
 #### The old couple's house
 
-- *fridge*: Leftovers, each with the day written on it. / All of them say Thursday. Not all in the same year.
+- *fridge*: Leftovers, each with the day written on it. / Two portions of each. The older ones are at the back, in the other handwriting.
 
 #### The laboratory
 
-- *desk*: The professor's desk. One line is legible: / "Tube 5: empty since March. Still fogs from the inside."
+- *desk*: The professor's desk. One line is legible: / "Tube 5: empty since the 9th. Still fogs from the inside."
 - *control_panel*: Rows of switches. A note says DO NOT TOUCH. / One switch has no label. It is the only one worn smooth.
-- *whiteboard*: Fire beats grass. Grass beats water. Water beats fire. / Below, erased but readable: "What beats the other three?"
+- *whiteboard*: Fire beats grass. Grass beats water. Water beats fire. / Below, wiped off twice and still readable: "What beats the other three?"
 
 #### The healing house
 
-- *terminal*: The computer is on. A note is taped beside it: / "It does not need your name. It will use it anyway."
+- *terminal*: The computer is on. A note is taped beside it: / "Six with you at most. The rest wait in here. They do not mind."
 
 #### The shop
 
-- *barrel*: A barrel. It is full. / It was full yesterday. Nobody fills it.
+- *barrel*: A barrel. The lid is nailed. / Something inside shifts when the door opens. The clerk calls it settling.
 
 

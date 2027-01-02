@@ -148,13 +148,13 @@
   "Professor: Yours is young. Each fight adds a little. I have the figures somewhere."
  ],
  "wildComes": [
-  "A wild {wild}. It was here before you."
+  "A wild {wild} is in your way."
  ],
  "allDown": [
   "{you} has no monster left that can fight."
  ],
  "backHome": [
-  "Home. Nobody saw you come in. Your monsters are rested."
+  "You are home. The lamp is on. Your monsters are rested."
  ],
  "backAtHealers": [
   "The healing house. Nobody says how you got here. Your monsters are rested."
@@ -199,7 +199,7 @@
    "name": "Filer",
    "says": [
     "I keep the professor's notes in order. It takes all day.",
-    "Each morning there are more than I left. I have not asked who writes at night."
+    "Each morning there are more than I left. I file those too."
    ]
   },
   "lab_tubes": {

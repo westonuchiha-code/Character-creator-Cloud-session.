@@ -9,7 +9,7 @@
  },
  "bestBall": {
   "name": "Best Catcher",
-  "about": "Catches better still. Not every time. Nothing is every time."
+  "about": "Catches better still. Still not every time."
  },
  "potion": {
   "name": "Potion",
@@ -21,11 +21,11 @@
  },
  "bestPotion": {
   "name": "Best Potion",
-  "about": "Gives a monster 200 health. Few have that much to lose. It gives what fits."
+  "about": "Gives a monster 200 health. More than most of them have."
  },
  "fullPotion": {
   "name": "Full Potion",
-  "about": "Gives a monster all its health. It does not ask how much that is."
+  "about": "Gives a monster all its health. However much that is."
  },
  "reviver": {
   "name": "Reviver",
@@ -33,7 +33,7 @@
  },
  "antidote": {
   "name": "Antidote",
-  "about": "Cures poison. Every shop has plenty. Nobody says why."
+  "about": "Cures poison. Shops keep more of these than of anything."
  },
  "paralysisCure": {
   "name": "Paralysis Cure",
@@ -69,7 +69,7 @@
  },
  "strongMoveDrink": {
   "name": "Strong Move Drink",
-  "about": "Gives every move all its uses back. No flavor is listed."
+  "about": "Gives every move all its uses back. Drink it slowly."
  },
  "spray": {
   "name": "Monster Spray",
@@ -205,7 +205,7 @@
  },
  "photo": {
   "name": "Photo of You",
-  "about": "Held: it grows fond of you sooner. You don't recall it being taken."
+  "about": "Held: it grows fond of you sooner. You are looking at something off to the left."
  },
  "statuette": {
   "name": "Little Statue",
@@ -249,7 +249,7 @@
  },
  "goldenJelly": {
   "name": "Golden Jelly",
-  "about": "Held: eaten at once against anything that ails it. Nobody knows who makes it."
+  "about": "Held: eaten at once against anything that ails it. Sold by the spoonful."
  },
  "leatherRoll": {
   "name": "Leather Roll",
@@ -281,7 +281,7 @@
  },
  "venomSac": {
   "name": "Venom Sac",
-  "about": "Held: its Poison moves hurt more. Do not squeeze it. Do not ask whose."
+  "about": "Held: its Poison moves hurt more. Do not squeeze it. Keep it upright."
  },
  "oreLump": {
   "name": "Ore Lump",
@@ -297,7 +297,7 @@
  },
  "silkSpool": {
   "name": "Spider Silk",
-  "about": "Held: its Bug moves hurt more. One thread. Nobody has found the end."
+  "about": "Held: its Bug moves hurt more. One thread, very long. It does not tangle."
  },
  "worryStone": {
   "name": "Worry Stone",
@@ -329,7 +329,7 @@
  },
  "drinkSpeed": {
   "name": "Cola",
-  "about": "In a fight: raises speed until it is over. Warm. It works warm."
+  "about": "In a fight: raises speed until it is over. Shaken. Open it away from you."
  },
  "drinkSpAttack": {
   "name": "Pouch Punch",
@@ -349,7 +349,7 @@
  },
  "frozenPint": {
   "name": "Frozen Pint",
-  "about": "It never melts. Some monsters change form when they lick it. Flavor unknown."
+  "about": "It never melts. Some monsters change form when they lick it. The lid is lost."
  },
  "seaShell": {
   "name": "Wet Shell",
@@ -357,6 +357,6 @@
  },
  "oldBook": {
   "name": "Old Book",
-  "about": "Some monsters change form when it is read to them. Nobody reads it twice."
+  "about": "Some monsters change form when it is read to them. It takes about an hour."
  }
 }

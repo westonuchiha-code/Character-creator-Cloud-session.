@@ -4,18 +4,18 @@
    "name": "Professor",
    "partner": [
     "Take it up the road. Note what it looks at.",
-    "Note what it won't look at. That list is shorter, and matters more."
+    "Note what it will not look at. That list is shorter. It matters more."
    ],
    "parcel": [
     "You are carrying something of mine. Put it on the desk. Not that desk."
    ],
    "journal": [
-    "The Journal fills itself in. Don't read ahead.",
-    "There is no ahead. Don't look for it."
+    "The Journal fills itself in. You only have to do the walking.",
+    "I walked for thirty years. I would do the walking again."
    ],
    "night": [
     "I work nights. They are more themselves at night.",
-    "So am I, I'm told."
+    "So am I, I am told."
    ],
    "again": [
     "I have nothing to add. I rarely do."
@@ -25,28 +25,28 @@
    "name": "Mom",
    "partner": [
     "You have one now. Good.",
-    "I had one, at your age. It used to sit by the... Anyway. Feed it."
+    "I had one, at your age. It slept on my feet. Feed yours at the same time every day."
    ],
    "parcel": [
     "An errand for the professor. Fine.",
     "Don't open it. I mean that. I'm not guessing."
    ],
    "journal": [
-    "A book that writes itself. I had a diary like that.",
-    "I stopped keeping it. It didn't stop."
+    "A book that writes itself. So it'll all be down somewhere, for once.",
+    "Keep it dry. Keep yourself dry."
    ],
    "night": [
     "It's late. I was awake.",
     "Lock the door. Then check the other door."
    ],
    "again": [
-    "You called twice. Is something... No. All right. Good."
+    "You called twice. That's fine. Call three times if you like."
    ]
   },
   "sister": {
    "name": "{rival}'s sister",
    "night": [
-    "You're up late! {rival}'s asleep, finally.",
+    "You're up late. {rival}'s asleep, finally.",
     "Talks in their sleep, you know. Mostly your name, and numbers."
    ],
    "again": [
@@ -60,8 +60,8 @@
     "I file those too."
    ],
    "partner": [
-    "That one left with you. Its place on the bench is still warm.",
-    "That was two hours ago."
+    "That one left with you. I moved its card from IN to OUT.",
+    "Two cards are still under IN. I look at them on the hour."
    ],
    "parcel": [
     "The parcel. It's lighter than the form says.",
@@ -86,14 +86,14 @@
    ],
    "partner": [
     "Three on the table this morning. One now.",
-    "It has moved to the middle of the table. Nobody moved it."
+    "It has moved to the middle of the table. I wrote that down too."
    ],
    "journal": [
     "Forty-three kinds on the professor's list.",
     "The list is numbered to forty-four. I asked once."
    ],
    "night": [
-    "The bubbles stop at night. Then one tube starts again, on its own."
+    "The bubbles stop at night. All six. Then tube three starts again."
    ],
    "again": [
     "Four. No. Five."
@@ -118,7 +118,7 @@
     "In the morning they're all where they were. A little closer to the bed."
    ],
    "again": [
-    "It knows you stopped here. It keeps track of that kind of thing."
+    "It's asleep. Go around the side, would you? The gate squeaks."
    ]
   },
   "town_lower": {
@@ -132,10 +132,10 @@
     "My cousin took one out after a year. It was the same. She wasn't sure she was."
    ],
    "journal": [
-    "The lake is lower every year. Nobody has seen it go anywhere."
+    "The lake is lower every year. They cut a new mark in the post each spring."
    ],
    "night": [
-    "I can't set my clock. It sets itself. It's four minutes off, on purpose."
+    "I can't set my clock. It sets itself. It's four minutes off. Always the same four."
    ],
    "again": [
     "\"In.\" That's all he said."
@@ -144,8 +144,8 @@
   "town2_kin": {
    "name": "Granddaughter",
    "partner": [
-    "That's my grandfather. He lies down there until he's had coffee.",
-    "Nobody has been able to move him. We've had a truck try."
+    "That's Grandpa. He lies down there until he's had his coffee.",
+    "He can't be moved. The one time we tried, we used a truck."
    ],
    "journal": [
     "He's had his coffee. He's up.",
@@ -163,14 +163,14 @@
    "name": "Man",
    "partner": [
     "Locked. It's been locked as long as I've lived here.",
-    "The steps are swept, though. Every morning. I've never seen who."
+    "The steps get swept, though. Every morning, before I'm up. I'm up at five."
    ],
    "journal": [
     "Somebody pays the light bill for this place. I looked it up.",
     "The name on the account is the town's."
    ],
    "night": [
-    "One window is lit. Third from the left. It's a different window each night."
+    "One window is lit. Third from the left tonight. Last night it was the second."
    ],
    "again": [
     "Still locked. I'd have said."
@@ -180,7 +180,7 @@
    "name": "Pond watcher",
    "partner": [
     "Yours walks with you. I've heard of that.",
-    "I watch the pond. Something in it walks with me, along the bottom. Same pace."
+    "I walk around the pond every evening, slowly. So far nothing has come along."
    ],
    "journal": [
     "The mist is on the pond by four. It leaves at nine.",
@@ -191,7 +191,7 @@
     "I've measured."
    ],
    "again": [
-    "Don't stand that close to the edge. It starts keeping pace with you."
+    "If one ever does follow me home, the gate's open. I oil the hinge."
    ]
   },
   "town2_far_side": {
@@ -219,7 +219,7 @@
    ],
    "journal": [
     "To catch one, wear it down first. Don't knock it out.",
-    "Asleep is better. They don't see it coming. Neither would you."
+    "Asleep is better still. It's kinder, I think."
    ],
    "night": [
     "After dark the grass has different ones in it.",
@@ -233,13 +233,13 @@
    "name": "Helper",
    "partner": [
     "This counter is for trading with a friend, or fighting one. It isn't connected yet.",
-    "The other end is connected. Things arrive. We send them back."
+    "We have our end of the cable. I keep it coiled, so it's ready."
    ],
    "journal": [
-    "Not connected yet. Something arrived again this morning. It was polite."
+    "Not connected yet. I plugged our end in to test it. A light came on. I unplugged it."
    ],
    "night": [
-    "I'm here nights. That's when the other end is busiest."
+    "I'm here nights. If the other end comes, it'll come at night. Deliveries do."
    ],
    "again": [
     "Not yet."
@@ -249,7 +249,7 @@
    "name": "Traveler",
    "partner": [
     "Every town has a healing house. Same counter. Same machine.",
-    "None of them has charged me. None of them has asked my name, either. They know it."
+    "None of them has charged me. I offer every time. It's only manners."
    ],
    "night": [
     "I sleep here. The machine hums one note. Every town, the same note."
@@ -265,14 +265,14 @@
     "It said \"welcome back.\" I've never used one."
    ],
    "again": [
-    "It knew how many I had. I hadn't told it."
+    "I put one in and took it right out again. Just to see. It came out yawning."
    ]
   },
   "shop_customer": {
    "name": "Customer",
    "partner": [
     "No potions. Sold out. Plenty of antidotes.",
-    "Think about what that tells you about the road."
+    "The clerk says Thursday. I asked which Thursday."
    ],
    "journal": [
     "Potions are back in. Antidotes are down to nine.",
@@ -302,14 +302,14 @@
   "ochre_keeper": {
    "name": "Housemate",
    "partner": [
-    "We both love monsters here. Two beds. Three of us.",
-    "It picks a bed. Whoever it doesn't pick sleeps better."
+    "We both love monsters here. Two beds. Nine of us.",
+    "They pick a bed each night. Whoever they don't pick sleeps better."
    ],
    "night": [
-    "It's picked mine tonight. I'm staying up."
+    "Five on mine tonight. I'm staying up."
    ],
    "again": [
-    "It isn't heavy. It's just very sure."
+    "None of them is heavy. It's the number."
    ]
   },
   "plum_sewer": {
@@ -319,8 +319,8 @@
     "Each has a cure. The shop has most. Buy before you need it, not after."
    ],
    "journal": [
-    "I make coats for them. They stand still for a fitting. Very still.",
-    "I've learned to count to be sure they're breathing."
+    "I make coats for them, too. They stand still for a fitting.",
+    "Better than people do. People look at the clock."
    ],
    "again": [
     "Poison costs the least to cure. It's also the one you'll get."
@@ -342,7 +342,7 @@
  "healing house": {
   "first time": [
    "Attendant: Welcome. We treat monsters here. There is no charge.",
-   "Attendant: There has never been a charge. Please don't ask who pays."
+   "Attendant: There has never been a charge. We are told it is covered."
   ],
   "welcome": [
    [
@@ -365,7 +365,7 @@
   ],
   "takes": [
    [
-    "Attendant: One moment. Please don't watch the tanks."
+    "Attendant: One moment. You may sit. The chairs are for that."
    ],
    [
     "Attendant: One moment. They'll be back. They always have been."
@@ -376,7 +376,7 @@
     "Attendant: They're well. Nothing was kept."
    ],
    [
-    "Attendant: All well. They were very quiet in there."
+    "Attendant: All well. We hope the road is kind to them."
    ],
    [
     "Attendant: They're well. One of them didn't want to come out. It's out."
@@ -424,7 +424,7 @@
   ],
   "sold": [
    [
-    "Clerk: In. I won't ask where it was."
+    "Clerk: In. I'll find it a shelf."
    ]
   ],
   "goodbye": [
@@ -456,12 +456,12 @@
    "avWell1": [
     [
      "An old stone well. It is a long way down.",
-     "A coin dropped in makes no sound. There are no coins at the bottom, either."
+     "A dropped coin takes a long time. Longer than the rope is."
     ]
    ],
    "bcRowboat1": [
     [
-     "A rowboat, tied up. The oars are wet. The boat is dry."
+     "A rowboat, tied up. The oars are wet. The footprint in the bottom is small, and bare."
     ]
    ],
    "sfBench1": [
@@ -490,7 +490,7 @@
    ],
    "hall_door": [
     [
-     "It is locked. The lock is on this side."
+     "It is locked. The mat says WELCOME. It faces the door."
     ]
    ]
   },
@@ -498,7 +498,7 @@
    "notice_board": [
     [
      "\"Monsters are treated for free, day and night.\"",
-     "\"Do not tap on the tanks. They tap back.\""
+     "\"Please do not tap on the tanks. It wakes them.\""
     ]
    ]
   },
@@ -506,7 +506,7 @@
    "notice_board": [
     [
      "Lost things, found things, and a bus schedule.",
-     "The last bus is at 6:40. It is the only one listed."
+     "The last bus is at 6:40. The 4:10 has been inked out."
     ]
    ]
   }
@@ -515,12 +515,12 @@
   "home_bedroom": {
    "bookshelf": [
     [
-     "\"Keeping a Monster.\" Chapter one, page one.",
-     "\"It already knows which room is yours.\""
+     "\"Looking After Your Monster.\" Chapter one, page one.",
+     "\"Give it a place to sleep. It will pick another. Let it.\""
     ],
     [
-     "\"Keeping a Monster.\" Chapter four.",
-     "\"If it brings you something, take it. Do not ask where it was.\""
+     "\"Looking After Your Monster.\" Chapter one, the last page.",
+     "\"If it brings you something, take it. Say thank you.\""
     ]
    ]
   },
@@ -574,14 +574,14 @@
      "A book by the professor. The dedication reads: \"To the other three.\""
     ],
     [
-     "A book by the professor. The last chapter is titled \"What I Will Not Write Down.\"",
-     "It is blank."
+     "A book by the professor. Volume 5. Volume 4 is not on the shelf.",
+     "Volume 5 begins: \"As I said.\""
     ]
    ],
    "filing_2": [
     [
      "Field notes, thirty years of them.",
-     "The handwriting changes in year nineteen. The name on the cover doesn't."
+     "The handwriting gets smaller. The last year fits on one page."
     ]
    ]
   },
@@ -611,7 +611,7 @@
    "magazines": [
     [
      "A magazine about monsters. The cover story: \"They Remember.\"",
-     "It is last month's issue. So is every copy behind it."
+     "It is the cover story every month."
     ],
     [
      "A magazine. \"Ten Towns Worth the Walk.\"",
@@ -668,8 +668,8 @@
    ],
    "night": [
     [
-     "The TV is on. No program. A room, filmed from the corner.",
-     "It looks like this room."
+     "The TV is on. The station has signed off.",
+     "A card says programs resume at six. The clock on the card says 6:14."
     ]
    ]
   },
@@ -710,14 +710,14 @@
    "notice_board": [
     "Bills, a bus schedule, and a note in your own writing:",
     "\"FIRST DAY. DON'T BE LATE.\"",
-    "There is a second note under it, the same, dated a year ago."
+    "It is held with four pins. One at each corner."
    ]
   },
   "home_bedroom": {
    "computer": [
     "Your computer. One message is open.",
     "\"Your first day as a Warden is today. Please be on time.\"",
-    "No sender. It arrived before the computer was plugged in."
+    "There is no sender. It is marked as read, nine times."
    ]
   },
   "rival_bedroom": {
@@ -735,13 +735,13 @@
   "couple_house": {
    "fridge": [
     "Leftovers, each with the day written on it.",
-    "All of them say Thursday. Not all in the same year."
+    "Two portions of each. The older ones are at the back, in the other handwriting."
    ]
   },
   "lab_inside": {
    "desk": [
     "The professor's desk. One line is legible:",
-    "\"Tube 5: empty since March. Still fogs from the inside.\""
+    "\"Tube 5: empty since the 9th. Still fogs from the inside.\""
    ],
    "control_panel": [
     "Rows of switches. A note says DO NOT TOUCH.",
@@ -749,19 +749,19 @@
    ],
    "whiteboard": [
     "Fire beats grass. Grass beats water. Water beats fire.",
-    "Below, erased but readable: \"What beats the other three?\""
+    "Below, wiped off twice and still readable: \"What beats the other three?\""
    ]
   },
   "heal_inside": {
    "terminal": [
     "The computer is on. A note is taped beside it:",
-    "\"It does not need your name. It will use it anyway.\""
+    "\"Six with you at most. The rest wait in here. They do not mind.\""
    ]
   },
   "store_inside": {
    "barrel": [
-    "A barrel. It is full.",
-    "It was full yesterday. Nobody fills it."
+    "A barrel. The lid is nailed.",
+    "Something inside shifts when the door opens. The clerk calls it settling."
    ]
   }
  }

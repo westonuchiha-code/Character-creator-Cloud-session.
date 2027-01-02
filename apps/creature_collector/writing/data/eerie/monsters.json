@@ -13,7 +13,7 @@
  },
  "burningPanther": {
   "name": "Burning Panther",
-  "about": "Nothing grows where it has slept. Farmers mark the bare places on a map. The places make a line."
+  "about": "Nothing grows where it has slept. Farmers plow around the bare places and do not plant them."
  },
  "giantCrab": {
   "name": "Giant Armored Crab",
@@ -21,7 +21,7 @@
  },
  "thornyGiant": {
   "name": "Thorny Giant",
-  "about": "Twelve feet tall, and so still that birds move in. Nobody has seen the birds move out."
+  "about": "Twelve feet tall, and so still that birds move in. It lets them build. It is careful where it steps."
  },
  "hoodedRat": {
   "name": "Hooded Rat",
@@ -109,7 +109,7 @@
  },
  "emberProwler": {
   "name": "Ember Prowler",
-  "about": "It sleeps in chimneys. The smoke goes around it. In the morning the fire is laid, and nobody laid it."
+  "about": "It sleeps in chimneys. The smoke goes around it. In the morning the grate is swept clean."
  },
  "scruffyTerrier": {
   "name": "Scruffy Terrier",

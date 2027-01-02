@@ -1,7 +1,7 @@
 {
  "claw": {
   "name": "Claw",
-  "about": "Rakes with its claws. It does not look at what it hit."
+  "about": "Rakes with its claws. Quick, and not careful."
  },
  "pinch": {
   "name": "Pinch",
@@ -45,7 +45,7 @@
  },
  "brineJet": {
   "name": "Brine Jet",
-  "about": "A hard jet of cold salt water. The sea is nowhere near."
+  "about": "A hard jet of cold salt water. It stings after."
  },
  "froth": {
   "name": "Froth",
@@ -153,7 +153,7 @@
  },
  "lickWounds": {
   "name": "Lick Clean",
-  "about": "Gets half its health back. It does not hurry."
+  "about": "Gets half its health back. It takes its time over it."
  },
  "howlAway": {
   "name": "Howl",
