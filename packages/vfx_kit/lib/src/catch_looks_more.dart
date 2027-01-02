@@ -38,6 +38,29 @@ CatchEffect _there(
 }) =>
     CatchEffect(effect, at: t, tint: tint, scale: scale, along: const [(0, 1)]);
 
+/// An effect where the creature stands.
+CatchEffect _here(
+  String effect,
+  double t, {
+  int tint = 0xFFFFFFFF,
+  double scale = 1,
+  bool ground = false,
+  double up = 0.5,
+  bool backward = false,
+}) => CatchEffect(
+  effect,
+  at: t,
+  tint: tint,
+  scale: scale,
+  ground: ground,
+  up: up,
+  backward: backward,
+);
+
+/// It braces before it goes: a dip and a stretch.
+const CatchTrack _braceTall = [(0, 1), (0.1, 0.86), (0.2, 1.1), (0.3, 1)];
+const CatchTrack _braceWide = [(0, 1), (0.1, 1.12), (0.2, 0.93), (0.3, 1)];
+
 /// A track from [a] to [b] between [t0] and [t1] in [n] sudden steps.
 CatchTrack _steps(double t0, double t1, double a, double b, int n) => [
   (t0, a),
@@ -61,15 +84,21 @@ final catchMoreLooks = <CatchLook>[
     rimWidth: 0.05,
     into: CatchPass(
       seconds: 1.6,
-      lit: const [(0, 0), (0.12, 0.16)],
-      shake: const [(0.1, 0), (0.12, 0.012), (0.95, 0.012), (0.97, 0)],
-      shown: _steps(0.12, 0.96, 1, 0, 9),
+      tall: _braceTall,
+      wide: _braceWide,
+      lit: const [(0.1, 0), (0.25, 0.16)],
+      shake: const [(0.25, 0), (0.27, 0.012), (0.95, 0.012), (0.97, 0)],
+      shown: _steps(0.25, 0.96, 1, 0, 8),
       effects: [
-        const CatchEffect('catch_pixels', at: 0.1, ground: true),
+        const CatchEffect('catch_pixels', at: 0.2, ground: true),
         _carry('catch_pixel_stream', 0.85, 1.3, arc: 0.25, ground: true),
         _there('catch_in_blink', 1.1),
       ],
     ),
+    outAlso: [
+      _here('catch_glow', 0.55, tint: 0xFFA8E4FF, ground: true),
+      _here('catch_in_blink', 1.05, scale: 1.6, backward: true),
+    ],
   ),
   CatchLook(
     name: 'scribble',
@@ -100,6 +129,7 @@ final catchMoreLooks = <CatchLook>[
     from: RevealFrom.top,
     noise: 0.15,
     colour: 0xFF0C0814,
+    rim: 0xFF9060E0,
     hold: 0,
     into: CatchPass(
       seconds: 1.7,
@@ -175,7 +205,7 @@ final catchMoreLooks = <CatchLook>[
       shown: const [(0.98, 1), (1.0, 0)],
       effects: [
         const CatchEffect('catch_wick', until: 1.0, up: 1, follow: true),
-        const CatchEffect('catch_drips', at: 0.15, tint: 0xFFF6E8C4),
+        const CatchEffect('catch_drips', at: 0.1, tint: 0xFFF6E8C4),
         const CatchEffect(
           'catch_wick',
           at: 1.0,
@@ -212,6 +242,7 @@ final catchMoreLooks = <CatchLook>[
         _there('catch_in_snuff', 1.0),
       ],
     ),
+    outAlso: [_here('catch_fire_pop', 0.68, tint: 0xFFFFA028, scale: 1.3)],
   ),
   CatchLook(
     name: 'cards',
@@ -235,6 +266,9 @@ final catchMoreLooks = <CatchLook>[
         _there('catch_in_cards', 1.0),
       ],
     ),
+    outAlso: [
+      _here('catch_dust', 0.75, tint: 0xFFF8F2E2, ground: true, scale: 0.8),
+    ],
   ),
   CatchLook(
     name: 'record',
@@ -268,6 +302,9 @@ final catchMoreLooks = <CatchLook>[
         _there('catch_in_sip', 1.2),
       ],
     ),
+    outAlso: [
+      _here('catch_dust', 0.6, tint: 0xFFE0E0F0, ground: true, scale: 0.8),
+    ],
   ),
 ];
 
