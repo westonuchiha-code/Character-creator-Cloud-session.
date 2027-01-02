@@ -250,7 +250,7 @@ void main() {
       const gc = 200, top = 30, foot = 26, step = 0.08;
       final nodes = [for (final t in types) objectNode(t)];
       final big = visibleBounds(nodes[3])!;
-      final cam = _cam(big, 0.5, -0.4, 2.3);
+      final cam = _cam(big, 0.5, -0.4, 1.7);
       final span = math.max(big[3] - big[0], big[5] - big[2]);
       final sprite = Sprite.blank(gc * 2, top + gc * 2 + foot)..frames.clear();
       for (final (name, rest) in plays) {
@@ -278,7 +278,7 @@ void main() {
             if (name == catchThrown) {
               final land = clip.marks['land'] ?? clip.seconds;
               final k = (1 - at / land).clamp(0.0, 1.0);
-              home = Vector3(-span * 2.2 * k, span * 1.6 * k * (1.6 - k), 0);
+              home = Vector3(-span * 1.5 * k, span * 1.2 * k * (1.6 - k), 0);
             }
             poseCatchThing(nodes[g], types[g].id, clip, at, home: home);
             c.save();
