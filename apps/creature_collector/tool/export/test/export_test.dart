@@ -36,6 +36,16 @@ import 'package:vfx_kit/vfx_kit.dart'
         sidecar;
 import 'package:vfx_kit/vfx_kit.dart' as spotted show spottedMarkFiles;
 
+import 'package:vfx_kit/vfx_kit.dart'
+    as vfx
+    show
+        momentEffects,
+        momentsFile,
+        momentsJson,
+        encodePng,
+        exportSheet,
+        sidecar;
+
 const look = FacetLook.clean;
 
 /// The monsters, ready-made ones by name.
@@ -268,6 +278,20 @@ void main() {
           .writeAsBytesSync(encodePng(exportSheet(green)));
       File('${dir.path}/${green.name}.vfx.json')
           .writeAsStringSync(jsonEncode(sidecar(green)));
+    });
+  }
+  if (wanted('moments')) {
+    // How a fight ends and the small rewards: one file and its flipbooks.
+    test('moments', () {
+      final dir = Directory('${out.path}/effects')..createSync();
+      for (final e in vfx.momentEffects) {
+        File('${dir.path}/${e.name}.png')
+            .writeAsBytesSync(vfx.encodePng(vfx.exportSheet(e)));
+        File('${dir.path}/${e.name}.vfx.json')
+            .writeAsStringSync(jsonEncode(vfx.sidecar(e)));
+      }
+      File('${dir.path}/${vfx.momentsFile}')
+          .writeAsStringSync(jsonEncode(vfx.momentsJson()));
     });
   }
   if (wanted('icons')) {

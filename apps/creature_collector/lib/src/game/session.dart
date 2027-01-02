@@ -218,6 +218,7 @@ class Session {
     }
     final was = world.you;
     world.advance(dt, wish);
+    arena?.moments?.watch(world, dt, hurry: wish.use);
     if (world.fight case final f?) _fight(f);
     _turnTo(switch (world.box) {
       final Paged p => p,
