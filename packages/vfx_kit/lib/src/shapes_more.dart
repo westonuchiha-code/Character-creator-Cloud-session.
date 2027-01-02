@@ -62,11 +62,7 @@ double _seg(double x, double y, double ax, double ay, double bx, double by) {
     case SpriteShape.square:
       final h = math.max(r, 0.5);
       if (dx.abs() > h || dy.abs() > h) return none;
-      if (h < 1.5) return (1, 0.85);
-      return (
-        1,
-        dy < -h + 1.2 || dx < -h + 1.2 ? 1.0 : (dy > h - 1.2 ? 0.55 : 0.8),
-      );
+      return (1, h >= 1.5 && dy > h - 1.2 ? 0.6 : 0.85);
 
     case SpriteShape.scrawl:
       if (u.abs() > r) return none;
@@ -156,16 +152,16 @@ double _seg(double x, double y, double ax, double ay, double bx, double by) {
           : none;
 
     case SpriteShape.drip:
-      final len = 1.4 * r, bead = math.max(1.2, 0.2 * r);
+      // A thin run from where it starts, swelling into one fat drop.
+      final len = 1.4 * r, bead = math.max(1.3, 0.24 * r);
       if (dy < -0.5 || dy > len) return none;
       final by = dy - (len - bead);
       if (dx * dx + by * by < bead * bead) {
         return (1, dx < -bead * 0.2 && by < 0 ? 1.0 : 0.8);
       }
       if (dy > len - bead) return none;
-      // (Wide where it starts, a thin run under it.)
-      final w =
-          math.max(0.7, 0.07 * r) + 0.2 * r * math.max(0.0, 1 - dy / (0.3 * r));
+      final k = ((dy - (len - 3.2 * bead)) / (2.2 * bead)).clamp(0.0, 1.0);
+      final w = math.max(0.6, 0.035 * r) + (bead * 0.8 - 0.6) * k * k;
       return dx.abs() < w ? (1, 0.8) : none;
 
     case SpriteShape.crack:
@@ -303,6 +299,7 @@ double _seg(double x, double y, double ax, double ay, double bx, double by) {
 
     case SpriteShape.bubble:
       if (d > r) return none;
+      if (r < 3.2) return (1, d < r * 0.5 ? 1.0 : 0.85);
       if (d > r - math.max(1.0, r * 0.06)) return (1, 0.9);
       // (A glint up on its left, a fainter one down on its right.)
       final gx = dx + 0.45 * r, gy = dy + 0.45 * r;
